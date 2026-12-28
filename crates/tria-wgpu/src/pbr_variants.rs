@@ -19,6 +19,7 @@ use crate::{
     gpu_types_v5::PhysicalMaterialUniformV5,
     scene::{BatchKey, OpaqueFaceCull, Prepared},
     shader_compose::{only_for, switched},
+    vertex_streams::Streams,
 };
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -167,8 +168,9 @@ impl LitModules {
         }
     }
 
-    pub fn module(&self, parts: Parts, entry: &str) -> wgpu::ShaderModule {
-        let source = only_for(&switched(&self.source, &parts.switches()), &[entry]);
+    pub fn module(&self, parts: Parts, streams: Streams, entry: &str) -> wgpu::ShaderModule {
+        let source = switched(&self.source, &parts.switches());
+        let source = streams.wgsl(&only_for(&source, &[entry]));
         let mut made = self.made.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some((_, module)) = made.iter().find(|(known, _)| *known == source) {
             return module.clone();
@@ -182,6 +184,11 @@ impl LitModules {
         made.push((source, module.clone()));
         module
     }
+}
+
+/// The lit shader with all its parts, or one that is made from it, as far as `entries` use it.
+pub(crate) fn whole(source: &str, entries: &[&str]) -> String {
+    only_for(&switched(source, &Parts::ALL.switches()), entries)
 }
 
 /// Parts of the lit shader, one bit for each `override` of `clustered_pbr_v5.wgsl`.
@@ -316,6 +323,19 @@ impl Parts {
             .with(Self::LIGHTS.when(lights[0] | lights[1] | lights[2] != 0))
     }
 
+    /// Which streams of a mesh these parts read.
+    pub fn reads(self, mesh: Streams) -> Streams {
+        const SKIN: Streams = Streams::JOINTS.with(Streams::WEIGHTS);
+        let mut streams = mesh;
+        if !self.has(Self::POSE) {
+            streams = streams.without(SKIN);
+        }
+        if !self.any(Self::NORMAL_MAP.with(Self::LAYERS)) {
+            streams = streams.without(Streams::TANGENT);
+        }
+        streams
+    }
+
     /// Without the parts that no draw of the pipeline can reach.
     #[must_use]
     pub fn settled(self) -> Self {
@@ -351,6 +371,8 @@ fn has_layers(mat: &PhysicalMaterialUniformV5) -> bool {
 pub(crate) struct LitKind {
     pub cull: OpaqueFaceCull,
     pub transparent: bool,
+    /// What the vertices have beside place, normal and texture coordinates.
+    pub streams: Streams,
 }
 
 /// Compiled variants beyond this many share the pipelines that are there, and at last the full one.
@@ -427,6 +449,7 @@ mod tests {
     const KIND: LitKind = LitKind {
         cull: OpaqueFaceCull::Ccw,
         transparent: false,
+        streams: Streams::NONE,
     };
 
     #[test]

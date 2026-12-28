@@ -14,14 +14,13 @@ use wgpu::{Device, Limits, Queue, TextureFormat, util::DeviceExt};
 
 use crate::{
     GpuError, Stats,
-    cache::{Cache, GpuVertex},
+    cache::Cache,
     gpu::check_extent,
-    pipeline::{
-        DEPTH_FORMAT, DRAW_ID_ATTRS, GPU_VERTEX_ATTRS, HDR_FORMAT, Pipelines, sampler_entry,
-        tex2d_entry,
-    },
+    pbr_variants::whole,
+    pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines, sampler_entry, tex2d_entry},
     scene::{MaterialTexKey, OpaqueFaceCull, Prepared},
     shader_compose::{RenderTier, compose_pbr_wgsl},
+    vertex_streams::{Shaped, ShapedModule, Streams},
 };
 
 const MAX_BINDINGS: usize = 256;
@@ -287,7 +286,7 @@ fn compose() -> String {
 
 pub(crate) struct Pipeline {
     layout: wgpu::BindGroupLayout,
-    pipelines: [wgpu::RenderPipeline; 3],
+    pipelines: [Shaped; 3],
 }
 
 impl Pipeline {
@@ -314,7 +313,7 @@ impl Pipeline {
         pipe: &Pipelines,
         samples: u32,
         source: String,
-        fragment_entry: &str,
+        fragment_entry: &'static str,
         labels: [&str; 4],
     ) -> Self {
         let f = wgpu::ShaderStages::FRAGMENT;
@@ -347,75 +346,69 @@ impl Pipeline {
             ],
             push_constant_ranges: &[],
         });
-        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some(labels[2]),
-            source: wgpu::ShaderSource::Wgsl(source.into()),
-        });
+        let shader = ShapedModule::new(
+            device,
+            labels[2],
+            whole(&source, &["vs_main", fragment_entry]),
+        );
         let pipelines = [
             OpaqueFaceCull::Ccw,
             OpaqueFaceCull::Cw,
             OpaqueFaceCull::Both,
         ]
         .map(|cull| {
-            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some(labels[3]),
-                layout: Some(&pipeline_layout),
-                vertex: wgpu::VertexState {
-                    module: &shader,
-                    entry_point: Some("vs_main"),
-                    compilation_options: Default::default(),
-                    buffers: &[
-                        wgpu::VertexBufferLayout {
-                            array_stride: size_of::<GpuVertex>() as u64,
-                            step_mode: wgpu::VertexStepMode::Vertex,
-                            attributes: &GPU_VERTEX_ATTRS,
-                        },
-                        wgpu::VertexBufferLayout {
-                            array_stride: size_of::<u32>() as u64,
-                            step_mode: wgpu::VertexStepMode::Instance,
-                            attributes: &DRAW_ID_ATTRS,
-                        },
-                    ],
-                },
-                primitive: wgpu::PrimitiveState {
-                    topology: wgpu::PrimitiveTopology::TriangleList,
-                    front_face: if cull == OpaqueFaceCull::Cw {
-                        wgpu::FrontFace::Cw
-                    } else {
-                        wgpu::FrontFace::Ccw
+            let (device, shader) = (device.clone(), shader.clone());
+            let (layout, label) = (pipeline_layout.clone(), labels[3].to_owned());
+            Shaped::new(Streams::ALL, move |streams| {
+                device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                    label: Some(&label),
+                    layout: Some(&layout),
+                    vertex: wgpu::VertexState {
+                        module: shader.get(streams),
+                        entry_point: Some("vs_main"),
+                        compilation_options: Default::default(),
+                        buffers: &streams.layouts(),
                     },
-                    cull_mode: (cull != OpaqueFaceCull::Both).then_some(wgpu::Face::Back),
-                    ..Default::default()
-                },
-                depth_stencil: Some(wgpu::DepthStencilState {
-                    format: DEPTH_FORMAT,
-                    depth_write_enabled: true,
-                    depth_compare: wgpu::CompareFunction::Less,
-                    stencil: Default::default(),
-                    bias: Default::default(),
-                }),
-                multisample: wgpu::MultisampleState {
-                    count: samples,
-                    ..Default::default()
-                },
-                fragment: Some(wgpu::FragmentState {
-                    module: &shader,
-                    entry_point: Some(fragment_entry),
-                    compilation_options: Default::default(),
-                    targets: &[Some(wgpu::ColorTargetState {
-                        format: HDR_FORMAT,
-                        blend: None,
-                        write_mask: wgpu::ColorWrites::ALL,
-                    })],
-                }),
-                multiview: None,
-                cache: None,
+                    primitive: wgpu::PrimitiveState {
+                        topology: wgpu::PrimitiveTopology::TriangleList,
+                        front_face: if cull == OpaqueFaceCull::Cw {
+                            wgpu::FrontFace::Cw
+                        } else {
+                            wgpu::FrontFace::Ccw
+                        },
+                        cull_mode: (cull != OpaqueFaceCull::Both).then_some(wgpu::Face::Back),
+                        ..Default::default()
+                    },
+                    depth_stencil: Some(wgpu::DepthStencilState {
+                        format: DEPTH_FORMAT,
+                        depth_write_enabled: true,
+                        depth_compare: wgpu::CompareFunction::Less,
+                        stencil: Default::default(),
+                        bias: Default::default(),
+                    }),
+                    multisample: wgpu::MultisampleState {
+                        count: samples,
+                        ..Default::default()
+                    },
+                    fragment: Some(wgpu::FragmentState {
+                        module: shader.get(streams),
+                        entry_point: Some(fragment_entry),
+                        compilation_options: Default::default(),
+                        targets: &[Some(wgpu::ColorTargetState {
+                            format: HDR_FORMAT,
+                            blend: None,
+                            write_mask: wgpu::ColorWrites::ALL,
+                        })],
+                    }),
+                    multiview: None,
+                    cache: None,
+                })
             })
         });
         Self { layout, pipelines }
     }
 
-    pub(crate) fn pipeline(&self, cull: OpaqueFaceCull) -> &wgpu::RenderPipeline {
+    pub(crate) fn pipeline(&self, cull: OpaqueFaceCull) -> &Shaped {
         &self.pipelines[match cull {
             OpaqueFaceCull::Ccw => 0,
             OpaqueFaceCull::Cw => 1,

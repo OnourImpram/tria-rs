@@ -1058,7 +1058,7 @@ fn a_large_cloud_draws_like_its_pieces_and_keeps_its_full_vertices_for_other_use
     // The full pipeline of the tests needs the other vertices of the resident mesh.
     gpu.force_full_lit = true;
     let full = gpu.render_to_rgba(&whole, SIZE, SIZE).unwrap();
-    assert_eq!(gpu.cache.mesh(key).vertices().size(), 960_000);
+    assert_eq!(gpu.cache.mesh(key).vertices().size(), 480_000);
     assert_eq!(image.rgba, full.rgba);
 }
 

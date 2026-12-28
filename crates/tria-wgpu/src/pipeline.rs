@@ -7,7 +7,7 @@ use wgpu::{BindGroupLayout, Device, TextureFormat};
 
 use crate::{
     GpuError,
-    cache::{GpuVertex, StillPoint},
+    cache::StillPoint,
     gpu_types_v4::{PARTICLES_V4_WGSL, ParticleCameraV4, PostUniformV4, SsaoUniformV4},
     gpu_types_v5::{
         CsmUniformV5, CustomFrameUniformV5, CustomParamsUniformV5, FLAT_WGSL,
@@ -21,6 +21,7 @@ use crate::{
         SplatInstanceGpu,
     },
     shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose_post_wgsl, only_for},
+    vertex_streams::{MAIN_ATTRS, MainVertex, Shaped, ShapedModule, Streams},
 };
 
 pub(crate) const HDR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
@@ -28,28 +29,11 @@ pub(crate) const DEPTH_FORMAT: TextureFormat = TextureFormat::Depth32Float;
 
 const SHADOW_SLOTS: u32 = 4 + LOCAL_SHADOW_VIEWS as u32;
 
-pub(crate) const GPU_VERTEX_ATTRS: [wgpu::VertexAttribute; 8] = wgpu::vertex_attr_array![
-    0 => Float32x3,
-    1 => Float32x3,
-    2 => Float32x2,
-    3 => Float32x4,
-    4 => Float32x4,
-    5 => Uint16x4,
-    6 => Float32x4,
-    7 => Float32x2
-];
-
-/// Two of the attributes above, at the places of [`StillPoint`].
+/// Two of the attributes of the lit shader, at the places of [`StillPoint`].
 const STILL_POINT_ATTRS: [wgpu::VertexAttribute; 2] =
     wgpu::vertex_attr_array![0 => Float32x3, 4 => Float32x4];
 
 pub(crate) const DRAW_ID_ATTRS: [wgpu::VertexAttribute; 1] = wgpu::vertex_attr_array![8 => Uint32];
-
-const CUSTOM_VERTEX_ATTRS: [wgpu::VertexAttribute; 3] = wgpu::vertex_attr_array![
-    0 => Float32x3,
-    1 => Float32x3,
-    2 => Float32x2
-];
 
 const CUSTOM_INSTANCE_ATTRS: [wgpu::VertexAttribute; 7] = wgpu::vertex_attr_array![
     3 => Float32x4,
@@ -110,13 +94,13 @@ pub(crate) struct AdvancedPipelines {
 
 /// The two pipelines of one kind of raw lines or points.
 pub(crate) struct Primitives {
-    pub full: Lazy<wgpu::RenderPipeline>,
-    pub still: Lazy<wgpu::RenderPipeline>,
+    pub full: Shaped,
+    pub still: Shaped,
 }
 
 impl Primitives {
     /// The one for a batch that may or may not be deformed or masked by its vertices.
-    pub fn of(&self, still: bool) -> &wgpu::RenderPipeline {
+    pub fn of(&self, still: bool) -> &Shaped {
         if still { &self.still } else { &self.full }
     }
 }
@@ -160,17 +144,17 @@ pub(crate) struct Pipelines {
     // Shader module kept for built-in `vs_custom`
     pub primitives_module: Late,
     // Render pipelines
-    pub csm_depth: Lazy<wgpu::RenderPipeline>,
+    pub csm_depth: Shaped,
     /// The same without holes, morph targets and skins.
     pub csm_plain: Lazy<wgpu::RenderPipeline>,
     /// Lit triangles in every cull and blend mode.
     pub lit: LitPipelines,
-    pub untextured_unlit_opaque_cull: Lazy<wgpu::RenderPipeline>,
-    pub untextured_unlit_opaque_reflected_cull: Lazy<wgpu::RenderPipeline>,
-    pub untextured_unlit_opaque_double: Lazy<wgpu::RenderPipeline>,
-    pub static_unlit_opaque_cull: Lazy<wgpu::RenderPipeline>,
-    pub static_unlit_opaque_reflected_cull: Lazy<wgpu::RenderPipeline>,
-    pub static_unlit_opaque_double: Lazy<wgpu::RenderPipeline>,
+    pub untextured_unlit_opaque_cull: Shaped,
+    pub untextured_unlit_opaque_reflected_cull: Shaped,
+    pub untextured_unlit_opaque_double: Shaped,
+    pub static_unlit_opaque_cull: Shaped,
+    pub static_unlit_opaque_reflected_cull: Shaped,
+    pub static_unlit_opaque_double: Shaped,
     /// Raw lines and points, for all of them and for those that nothing deforms.
     pub pbr_lines: Primitives,
     pub pbr_points: Primitives,
@@ -659,15 +643,11 @@ impl Pipelines {
         // Compile all 6 live shader modules (composed for active RenderTier)
         let pbr_wgsl = compose_pbr_wgsl(tier);
         let post_wgsl = compose_post_wgsl(tier);
-        let [csm_module, csm_plain_module] =
-            [&["vs_csm_depth", "fs_csm_depth"][..], &["vs_csm_plain"]].map(|entries| {
-                Late::new(
-                    device,
-                    "Tria CSM shadow shader",
-                    compose_csm_wgsl(tier),
-                    entries,
-                )
-            });
+        let csm_label = "Tria CSM shadow shader";
+        let csm_wgsl = compose_csm_wgsl(tier);
+        let csm_module = only_for(&csm_wgsl, &["vs_csm_depth", "fs_csm_depth"]);
+        let csm_module = ShapedModule::new(device, csm_label, csm_module);
+        let csm_plain_module = Late::new(device, csm_label, csm_wgsl, &["vs_csm_plain"]);
         let pbr_modules = LitModules::new(device, pbr_wgsl);
         let primitives_module = Late::new(
             device,
@@ -689,19 +669,6 @@ impl Pipelines {
         );
         let post_wgsl: Arc<str> = post_wgsl.into();
 
-        let gpu_vertex_buffers = [
-            wgpu::VertexBufferLayout {
-                array_stride: size_of::<GpuVertex>() as u64,
-                step_mode: wgpu::VertexStepMode::Vertex,
-                attributes: &GPU_VERTEX_ATTRS,
-            },
-            wgpu::VertexBufferLayout {
-                array_stride: size_of::<u32>() as u64,
-                step_mode: wgpu::VertexStepMode::Instance,
-                attributes: &DRAW_ID_ATTRS,
-            },
-        ];
-
         // Pass 1: CSM depth pipeline
         let csm_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Tria CSM pipeline layout"),
@@ -719,27 +686,36 @@ impl Pipelines {
                 clamp: 0.0,
             },
         };
-        let csm_depth = lazy!((device, csm_layout, csm_module, gpu_vertex_buffers, shadow_depth) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("Tria CSM depth pipeline"),
-            layout: Some(&csm_layout),
-            vertex: wgpu::VertexState {
-                module: &csm_module,
-                entry_point: Some("vs_csm_depth"),
-                compilation_options: Default::default(),
-                buffers: &gpu_vertex_buffers,
-            },
-            primitive: wgpu::PrimitiveState::default(),
-            depth_stencil: Some(shadow_depth.clone()),
-            multisample: wgpu::MultisampleState::default(),
-            fragment: Some(wgpu::FragmentState {
-                module: &csm_module,
-                entry_point: Some("fs_csm_depth"),
-                compilation_options: Default::default(),
-                targets: &[],
-            }),
-            multiview: None,
-            cache: None,
-        }));
+        let csm_depth = {
+            let (device, depth) = (device.clone(), shadow_depth.clone());
+            Shaped::new(
+                Streams::COLOR.with(Streams::JOINTS).with(Streams::WEIGHTS),
+                move |streams| {
+                    let csm_module = csm_module.get(streams);
+                    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                        label: Some("Tria CSM depth pipeline"),
+                        layout: Some(&csm_layout),
+                        vertex: wgpu::VertexState {
+                            module: csm_module,
+                            entry_point: Some("vs_csm_depth"),
+                            compilation_options: Default::default(),
+                            buffers: &streams.layouts(),
+                        },
+                        primitive: wgpu::PrimitiveState::default(),
+                        depth_stencil: Some(depth.clone()),
+                        multisample: wgpu::MultisampleState::default(),
+                        fragment: Some(wgpu::FragmentState {
+                            module: csm_module,
+                            entry_point: Some("fs_csm_depth"),
+                            compilation_options: Default::default(),
+                            targets: &[],
+                        }),
+                        multiview: None,
+                        cache: None,
+                    })
+                },
+            )
+        };
         let csm_plain_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Tria plain shadow pipeline layout"),
             bind_group_layouts: &[&csm_global_layout],
@@ -754,9 +730,9 @@ impl Pipelines {
                 compilation_options: Default::default(),
                 buffers: &[
                     wgpu::VertexBufferLayout {
-                        array_stride: size_of::<GpuVertex>() as u64,
+                        array_stride: size_of::<MainVertex>() as u64,
                         step_mode: wgpu::VertexStepMode::Vertex,
-                        attributes: &GPU_VERTEX_ATTRS[..1],
+                        attributes: &MAIN_ATTRS[..1],
                     },
                     wgpu::VertexBufferLayout {
                         array_stride: size_of::<u32>() as u64,
@@ -791,14 +767,17 @@ impl Pipelines {
         });
         let make_pbr_entries = {
             let (device, modules) = (device.clone(), pbr_modules.clone());
-            let buffers = gpu_vertex_buffers.clone();
             let still_point_buffers = [
                 wgpu::VertexBufferLayout {
                     array_stride: size_of::<StillPoint>() as u64,
                     step_mode: wgpu::VertexStepMode::Vertex,
                     attributes: &STILL_POINT_ATTRS,
                 },
-                gpu_vertex_buffers[1].clone(),
+                wgpu::VertexBufferLayout {
+                    array_stride: size_of::<u32>() as u64,
+                    step_mode: wgpu::VertexStepMode::Instance,
+                    attributes: &DRAW_ID_ATTRS,
+                },
             ];
             move |label: &str,
                   topology: wgpu::PrimitiveTopology,
@@ -806,10 +785,18 @@ impl Pipelines {
                   face_cull: OpaqueFaceCull,
                   layout: &wgpu::PipelineLayout,
                   [vs_entry, fs_entry]: [&str; 2],
-                  parts: Parts| {
-                let modules = [vs_entry, fs_entry].map(|entry| modules.module(parts, entry));
+                  parts: Parts,
+                  streams: Streams| {
                 let still_points = topology == wgpu::PrimitiveTopology::PointList
                     && vs_entry == "vs_primitive_static";
+                let streams = if still_points {
+                    Streams::COLOR
+                } else {
+                    streams
+                };
+                let buffers = streams.layouts();
+                let modules =
+                    [vs_entry, fs_entry].map(|entry| modules.module(parts, streams, entry));
                 device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                     label: Some(label),
                     layout: Some(layout),
@@ -886,6 +873,7 @@ impl Pipelines {
                     &layout,
                     ["vs_main", "fs_main"],
                     parts,
+                    kind.streams,
                 )
             })
         };
@@ -905,17 +893,21 @@ impl Pipelines {
                     ["vs_main", "fs_unlit_opaque_untextured"],
                 )
             };
-            Lazy::new(move || {
-                make(
-                    label,
-                    wgpu::PrimitiveTopology::TriangleList,
-                    false,
-                    cull,
-                    &layout,
-                    entries,
-                    Parts::ALL,
-                )
-            })
+            Shaped::new(
+                if fixed { Streams::COLOR } else { Streams::ALL },
+                move |streams| {
+                    make(
+                        label,
+                        wgpu::PrimitiveTopology::TriangleList,
+                        false,
+                        cull,
+                        &layout,
+                        entries,
+                        Parts::ALL,
+                        streams,
+                    )
+                },
+            )
         };
         let untextured_unlit_opaque_cull = unlit(
             "Tria untextured opaque unlit cull",
@@ -948,9 +940,9 @@ impl Pipelines {
             true,
         );
         let primitive = |label: &'static str, topology, transparent| {
-            let build = |layout: &wgpu::PipelineLayout, entries: [&'static str; 2]| {
+            let build = |layout: &wgpu::PipelineLayout, entries: [&'static str; 2], reads| {
                 let (make, layout) = (make_pbr_entries.clone(), layout.clone());
-                Lazy::new(move || {
+                Shaped::new(reads, move |streams| {
                     make(
                         label,
                         topology,
@@ -959,14 +951,16 @@ impl Pipelines {
                         &layout,
                         entries,
                         Parts::ALL,
+                        streams,
                     )
                 })
             };
             Primitives {
-                full: build(&pbr_layout, ["vs_main", "fs_primitive"]),
+                full: build(&pbr_layout, ["vs_main", "fs_primitive"], Streams::ALL),
                 still: build(
                     &static_unlit_layout,
                     ["vs_primitive_static", "fs_primitive_static"],
+                    Streams::COLOR,
                 ),
             }
         };
@@ -1665,9 +1659,9 @@ impl Pipelines {
                 compilation_options: Default::default(),
                 buffers: &[
                     wgpu::VertexBufferLayout {
-                        array_stride: size_of::<GpuVertex>() as u64,
+                        array_stride: size_of::<MainVertex>() as u64,
                         step_mode: wgpu::VertexStepMode::Vertex,
-                        attributes: &CUSTOM_VERTEX_ATTRS,
+                        attributes: &MAIN_ATTRS,
                     },
                     wgpu::VertexBufferLayout {
                         array_stride: size_of::<CustomInstance>() as u64,
@@ -1776,10 +1770,7 @@ mod tests {
 
     #[test]
     fn vertex_attribute_offsets_match_packed_structs() {
-        assert_eq!(
-            GPU_VERTEX_ATTRS[7].offset + 8,
-            size_of::<GpuVertex>() as u64
-        );
+        assert_eq!(MAIN_ATTRS[2].offset + 8, size_of::<MainVertex>() as u64);
         assert_eq!(
             CUSTOM_INSTANCE_ATTRS[6].offset + 16,
             size_of::<CustomInstance>() as u64

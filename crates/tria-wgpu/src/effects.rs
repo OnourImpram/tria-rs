@@ -8,14 +8,15 @@ use tria_render::{Frame, PassId, RenderGraph, RenderGraphError, RenderPass, Reso
 use wgpu::{Device, TextureFormat, TextureView};
 
 use crate::{
-    cache::{Cache, GpuVertex},
+    cache::Cache,
+    pbr_variants::whole,
     pipeline::{
-        DEPTH_FORMAT, DRAW_ID_ATTRS, GPU_VERTEX_ATTRS, Pipelines, create_uniform, sampler_entry,
-        tex2d_entry, uniform_entry,
+        DEPTH_FORMAT, Pipelines, create_uniform, sampler_entry, tex2d_entry, uniform_entry,
     },
     scene::Batch,
     shader_compose::compose_pbr_wgsl,
     transient::{GraphKey, TextureClassDesc, TransientPool},
+    vertex_streams::{Shaped, ShapedModule, Streams},
 };
 
 const EFFECTS_V7_WGSL: &str = include_str!("../shaders/effects_v7.wgsl");
@@ -331,7 +332,7 @@ struct Lens {
 
 struct Outline {
     /// Every selected surface, then those in front, each with and without back face culling.
-    marks: [[wgpu::RenderPipeline; 2]; 2],
+    marks: [[Shaped; 2]; 2],
     rows: wgpu::RenderPipeline,
     columns: wgpu::RenderPipeline,
 }
@@ -621,10 +622,11 @@ fn mark_selection(
     for marks in &outline.marks {
         for batch in inputs.selected {
             let mesh = inputs.cache.mesh(batch.key.mesh);
-            pass.set_pipeline(&marks[usize::from(batch.key.double_sided)]);
+            let (vertices, marks) = (mesh.vertices(), &marks[usize::from(batch.key.double_sided)]);
+            pass.set_pipeline(marks.get(vertices.streams()));
+            vertices.bind(&mut pass, vertices.streams());
             pass.set_bind_group(2, inputs.cache.material_group(batch.key.textures), &[]);
             pass.set_bind_group(3, &mesh.morph_group, &[]);
-            pass.set_vertex_buffer(0, mesh.vertices().slice(..));
             pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
             if inputs.first_instance {
                 pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
@@ -637,11 +639,12 @@ fn mark_selection(
     }
 }
 
-fn selection_pipelines(device: &Device, pipe: &Pipelines) -> [[wgpu::RenderPipeline; 2]; 2] {
-    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some("Tria selection shader"),
-        source: wgpu::ShaderSource::Wgsl(compose_pbr_wgsl(pipe.tier)),
-    });
+fn selection_pipelines(device: &Device, pipe: &Pipelines) -> [[Shaped; 2]; 2] {
+    let module = ShapedModule::new(
+        device,
+        "Tria selection shader",
+        whole(&compose_pbr_wgsl(pipe.tier), &["vs_main", "fs_selection"]),
+    );
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
         label: Some("Tria selection layout"),
         bind_group_layouts: &[
@@ -653,66 +656,59 @@ fn selection_pipelines(device: &Device, pipe: &Pipelines) -> [[wgpu::RenderPipel
         push_constant_ranges: &[],
     });
     let make = |visible: bool, double_sided: bool| {
-        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("Tria selection"),
-            layout: Some(&layout),
-            vertex: wgpu::VertexState {
-                module: &module,
-                entry_point: Some("vs_main"),
-                compilation_options: Default::default(),
-                buffers: &[
-                    wgpu::VertexBufferLayout {
-                        array_stride: size_of::<GpuVertex>() as u64,
-                        step_mode: wgpu::VertexStepMode::Vertex,
-                        attributes: &GPU_VERTEX_ATTRS,
-                    },
-                    wgpu::VertexBufferLayout {
-                        array_stride: size_of::<u32>() as u64,
-                        step_mode: wgpu::VertexStepMode::Instance,
-                        attributes: &DRAW_ID_ATTRS,
-                    },
-                ],
-            },
-            primitive: wgpu::PrimitiveState {
-                cull_mode: (!double_sided).then_some(wgpu::Face::Back),
-                ..Default::default()
-            },
-            depth_stencil: Some(wgpu::DepthStencilState {
-                format: DEPTH_FORMAT,
-                depth_write_enabled: false,
-                depth_compare: if visible {
-                    wgpu::CompareFunction::LessEqual
-                } else {
-                    wgpu::CompareFunction::Always
+        let (device, layout, module) = (device.clone(), layout.clone(), module.clone());
+        let samples = pipe.samples;
+        Shaped::new(Streams::ALL, move |streams| {
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some("Tria selection"),
+                layout: Some(&layout),
+                vertex: wgpu::VertexState {
+                    module: module.get(streams),
+                    entry_point: Some("vs_main"),
+                    compilation_options: Default::default(),
+                    buffers: &streams.layouts(),
                 },
-                stencil: Default::default(),
-                // A little towards the eye, because the depth it meets there is its own.
-                bias: wgpu::DepthBiasState {
-                    constant: -4,
-                    slope_scale: -0.5,
-                    clamp: 0.0,
+                primitive: wgpu::PrimitiveState {
+                    cull_mode: (!double_sided).then_some(wgpu::Face::Back),
+                    ..Default::default()
                 },
-            }),
-            multisample: wgpu::MultisampleState {
-                count: pipe.samples,
-                ..Default::default()
-            },
-            fragment: Some(wgpu::FragmentState {
-                module: &module,
-                entry_point: Some("fs_selection"),
-                compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format: MASK_FORMAT,
-                    blend: None,
-                    write_mask: if visible {
-                        wgpu::ColorWrites::GREEN
+                depth_stencil: Some(wgpu::DepthStencilState {
+                    format: DEPTH_FORMAT,
+                    depth_write_enabled: false,
+                    depth_compare: if visible {
+                        wgpu::CompareFunction::LessEqual
                     } else {
-                        wgpu::ColorWrites::RED
+                        wgpu::CompareFunction::Always
                     },
-                })],
-            }),
-            multiview: None,
-            cache: None,
+                    stencil: Default::default(),
+                    // A little towards the eye, because the depth it meets there is its own.
+                    bias: wgpu::DepthBiasState {
+                        constant: -4,
+                        slope_scale: -0.5,
+                        clamp: 0.0,
+                    },
+                }),
+                multisample: wgpu::MultisampleState {
+                    count: samples,
+                    ..Default::default()
+                },
+                fragment: Some(wgpu::FragmentState {
+                    module: module.get(streams),
+                    entry_point: Some("fs_selection"),
+                    compilation_options: Default::default(),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format: MASK_FORMAT,
+                        blend: None,
+                        write_mask: if visible {
+                            wgpu::ColorWrites::GREEN
+                        } else {
+                            wgpu::ColorWrites::RED
+                        },
+                    })],
+                }),
+                multiview: None,
+                cache: None,
+            })
         })
     };
     [false, true].map(|visible| [false, true].map(|double_sided| make(visible, double_sided)))

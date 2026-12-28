@@ -6,7 +6,6 @@ use std::{
     sync::{Arc, Weak},
 };
 
-use bytemuck::{Pod, Zeroable};
 use tria_geometry::{MeshData, Topology};
 use tria_render::{
     AddressMode, ColorSpace, CustomShaderSource, Frame, ShadingModel, Texture, TextureFilter,
@@ -25,6 +24,7 @@ use crate::{
     pipeline::Pipelines,
     scene::{MaterialTexKey, Prepared, texture_wgpu_format},
     shader_compose::{DATA_TEX_WIDTH, RenderTier},
+    vertex_streams::{VertexBuffers, buffer_of, largest_buffer},
 };
 
 // R79 TEST-ONLY observer of the actual native material queue-write calls.
@@ -274,23 +274,7 @@ pub(crate) enum FrameDataStore {
     DataTextures(Box<DataTextureSet>),
 }
 
-/// 96-byte full PBR + Skinning + Vertex Color GPU vertex matching `clustered_pbr_v5.wgsl`
-/// and `csm_shadow_v5.wgsl`. First 32 bytes (`position`, `normal`, `uv0`) also match
-/// the locked Custom Shader vertex ABI directly.
-#[derive(Clone, Copy, Pod, Zeroable)]
-#[repr(C)]
-pub(crate) struct GpuVertex {
-    pub position: [f32; 3],
-    pub normal: [f32; 3],
-    pub uv0: [f32; 2],
-    pub tangent: [f32; 4],
-    pub color: [f32; 4],
-    pub joints: [u16; 4],
-    pub weights: [f32; 4],
-    pub uv1: [f32; 2],
-}
-
-/// All that a raw point needs which nothing deforms, in 28 bytes in place of 96.
+/// All that a raw point needs which nothing deforms, in 28 bytes.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct StillPoint {
@@ -298,86 +282,34 @@ pub(crate) struct StillPoint {
     pub color: [f32; 4],
 }
 
-// Capture the primary sampling coordinates and the private complementary stream
-// for built-in PBR. Custom vertices only consume the unchanged first 32 bytes;
-// the optional raw MASK line buffer replaces both raw-unused UVs below.
-fn source_vertex(source: &MeshData) -> impl Fn(usize) -> GpuVertex + '_ {
-    let vertices = source.vertices();
-    let tangents = source.tangents();
-    let colors = source.colors();
-    let joints = source.joints();
-    let weights = source.weights();
-    let secondary_uvs = source.secondary_sampling_uv();
-    move |i| {
-        let v = &vertices[i];
-        GpuVertex {
-            position: v.position.to_array(),
-            normal: v.normal.to_array(),
-            uv0: v.uv,
-            tangent: tangents.map_or([0.0, 0.0, 0.0, 0.0], |ts| ts[i]),
-            color: colors.map_or([1.0, 1.0, 1.0, 1.0], |cs| cs[i]),
-            joints: joints.map_or([0, 0, 0, 0], |js| js[i]),
-            weights: weights.map_or([0.0, 0.0, 0.0, 0.0], |ws| ws[i]),
-            uv1: secondary_uvs.map_or(v.uv, |uvs| uvs[i]),
-        }
-    }
-}
-
 fn raw_mask_line_bytes(count: u64, max_bytes: u64) -> Result<u64, GpuError> {
     if count == 0 || !count.is_multiple_of(2) || count > u64::from(u32::MAX) {
         return Err(GpuError::InvalidFrame("invalid raw MASK line vertex count"));
     }
-    let bytes = count
-        .checked_mul(size_of::<GpuVertex>() as u64)
+    let bytes = largest_buffer(count)
         .ok_or(GpuError::InvalidFrame("raw MASK line vertex size overflow"))?;
     check_buffer_size(bytes, max_bytes)?;
     Ok(bytes)
+}
+
+/// No buffer of a mesh is larger than that of its main vertices.
+fn check_vertices(device: &wgpu::Device, count: usize) -> Result<(), GpuError> {
+    let bytes = largest_buffer(count as u64);
+    check_buffer(
+        device,
+        bytes.ok_or(GpuError::InvalidFrame("vertex size overflow"))?,
+    )
 }
 
 fn encode_source_vertex_id(index: u32) -> [f32; 2] {
     [(index & 0xffff) as f32, (index >> 16) as f32]
 }
 
-/// A buffer of `count` items, written in its own mapped memory a few at a time, so that a large
-/// mesh does not need a second copy of all its vertices on the way.
-fn buffer_of<T: bytemuck::Pod>(
-    device: &wgpu::Device,
-    label: &str,
-    usage: wgpu::BufferUsages,
-    count: usize,
-    item: impl Fn(usize) -> T,
-) -> wgpu::Buffer {
-    const ITEMS: usize = 4096;
-    // Copies and maps go by 4 bytes, and WebGPU also wants offsets of maps that 8 divides.
-    const { assert!((size_of::<T>() * ITEMS).is_multiple_of(8) && size_of::<T>().is_multiple_of(4)) };
-    let size = size_of::<T>() as u64;
-    let buffer = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some(label),
-        size: size * count as u64,
-        usage,
-        mapped_at_creation: count > 0,
-    });
-    if count > 0 {
-        let mut part = Vec::with_capacity(ITEMS.min(count));
-        for start in (0..count).step_by(ITEMS) {
-            let end = count.min(start + ITEMS);
-            part.clear();
-            part.extend((start..end).map(&item));
-            buffer
-                .slice(size * start as u64..size * end as u64)
-                .get_mapped_range_mut()
-                .copy_from_slice(bytemuck::cast_slice(&part));
-        }
-        buffer.unmap();
-    }
-    buffer
-}
-
 /// One duplicate per index occurrence, not a new geometric tessellation.
 /// Bounds are exactly the two authored endpoint alphas, even with shared
 /// vertices, signed colors, or reversed segments. The original vertex ID
 /// is encoded as two exact f32 halves for full and downlevel morph lookup.
-fn raw_mask_line_vertices(source: &MeshData, max_bytes: u64) -> Result<Vec<GpuVertex>, GpuError> {
+fn raw_mask_line_uvs(source: &MeshData, max_bytes: u64) -> Result<Vec<[[f32; 2]; 2]>, GpuError> {
     if source.topology() != Topology::LineList {
         return Err(GpuError::InvalidFrame(
             "raw MASK line buffer needs LineList",
@@ -385,37 +317,31 @@ fn raw_mask_line_vertices(source: &MeshData, max_bytes: u64) -> Result<Vec<GpuVe
     }
     let indices = source.indices();
     raw_mask_line_bytes(indices.len() as u64, max_bytes)?;
-    let mut vertices = Vec::new();
-    vertices
-        .try_reserve_exact(indices.len())
+    let mut uvs = Vec::new();
+    uvs.try_reserve_exact(indices.len())
         .map_err(|_| GpuError::InvalidFrame("could not allocate raw MASK line vertices"))?;
-    let vertex = source_vertex(source);
+    let alpha = |id: u32| source.colors().map_or(1.0, |colors| colors[id as usize][3]);
     for &[a, b] in indices.as_chunks::<2>().0 {
         if a as usize >= source.vertices().len() || b as usize >= source.vertices().len() {
             return Err(GpuError::InvalidFrame("invalid raw MASK line index"));
         }
-        let mut va = vertex(a as usize);
-        let mut vb = vertex(b as usize);
-        let bounds = [va.color[3].min(vb.color[3]), va.color[3].max(vb.color[3])];
-        va.uv0 = bounds;
-        vb.uv0 = bounds;
-        va.uv1 = encode_source_vertex_id(a);
-        vb.uv1 = encode_source_vertex_id(b);
-        vertices.extend([va, vb]);
+        let (first, last) = (alpha(a), alpha(b));
+        let bounds = [first.min(last), first.max(last)];
+        uvs.extend([a, b].map(|id| [bounds, encode_source_vertex_id(id)]));
     }
-    Ok(vertices)
+    Ok(uvs)
 }
 
 pub(crate) struct GpuMesh {
     source: Weak<MeshData>,
     /// Missing while only still raw points are drawn from this mesh.
-    vertices: Option<wgpu::Buffer>,
+    vertices: Option<VertexBuffers>,
     /// The vertices of [`StillPoint`], for batches of points that nothing deforms.
     still_points: Option<wgpu::Buffer>,
     pub indices: wgpu::Buffer,
     /// Lazily allocated only for varying-alpha raw LineList MASK draws.
     /// Shares the original mesh's weak-source cache lifetime.
-    pub raw_mask_lines: Option<wgpu::Buffer>,
+    pub raw_mask_lines: Option<VertexBuffers>,
     pub morph_group: wgpu::BindGroup,
     pub count: u32,
 }
@@ -429,7 +355,7 @@ enum VertexKind {
 
 impl GpuMesh {
     /// The full vertices. [`Cache::update`] uploads them for every use but still raw points.
-    pub fn vertices(&self) -> &wgpu::Buffer {
+    pub fn vertices(&self) -> &VertexBuffers {
         self.vertices.as_ref().expect("full vertices are resident")
     }
 
@@ -444,32 +370,30 @@ impl GpuMesh {
 
     /// Uploads the vertices of this kind unless they are there. Says whether it did.
     fn ensure(&mut self, device: &wgpu::Device, kind: VertexKind) -> Result<bool, GpuError> {
-        let (slot, stride) = match kind {
-            VertexKind::Full => (&mut self.vertices, size_of::<GpuVertex>()),
-            VertexKind::StillPoints => (&mut self.still_points, size_of::<StillPoint>()),
+        let there = match kind {
+            VertexKind::Full => self.vertices.is_some(),
+            VertexKind::StillPoints => self.still_points.is_some(),
         };
-        if slot.is_some() {
+        if there {
             return Ok(false);
         }
         let source = self.source.upgrade().ok_or(GpuError::InvalidFrame(
             "mesh retired before the upload of its vertices",
         ))?;
-        let count = source.vertices().len();
-        check_buffer(device, count as u64 * stride as u64)?;
-        let usage = wgpu::BufferUsages::VERTEX;
-        *slot = Some(match kind {
-            VertexKind::Full => {
-                let vertex = source_vertex(&source);
-                buffer_of(device, "Tria GpuVertex buffer", usage, count, vertex)
-            }
+        let vertices = source.vertices();
+        check_vertices(device, vertices.len())?;
+        match kind {
+            VertexKind::Full => self.vertices = Some(VertexBuffers::new(device, &source)),
             VertexKind::StillPoints => {
-                let (vertices, colors) = (source.vertices(), source.colors());
-                buffer_of(device, "Tria still points", usage, count, |i| StillPoint {
+                let colors = source.colors();
+                let point = |i: usize| StillPoint {
                     position: vertices[i].position.to_array(),
                     color: colors.map_or([1.0; 4], |colors| colors[i]),
-                })
+                };
+                let points = buffer_of(device, "Tria still points", vertices.len(), point);
+                self.still_points = Some(points);
             }
-        });
+        }
         Ok(true)
     }
 
@@ -585,14 +509,9 @@ impl GpuMesh {
         let source = self.source.upgrade().ok_or(GpuError::InvalidFrame(
             "raw MASK line mesh retired before upload",
         ))?;
-        let data = raw_mask_line_vertices(&source, device.limits().max_buffer_size)?;
-        self.raw_mask_lines = Some(
-            device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("Tria raw MASK segment vertices"),
-                contents: bytemuck::cast_slice(&data),
-                usage: wgpu::BufferUsages::VERTEX,
-            }),
-        );
+        let uvs = raw_mask_line_uvs(&source, device.limits().max_buffer_size)?;
+        let lines = VertexBuffers::picked(device, &source, source.indices(), |i| uvs[i]);
+        self.raw_mask_lines = Some(lines);
         Ok(true)
     }
 }
@@ -1065,8 +984,7 @@ impl Cache {
                     let (tier, layout) = (self.tier, &pipe.morph_layout);
                     // As before, a mesh that is too large fails before anything of it is there.
                     if !points {
-                        let bytes = draw.mesh.vertices().len() * size_of::<GpuVertex>();
-                        check_buffer(device, bytes as u64)?;
+                        check_vertices(device, draw.mesh.vertices().len())?;
                     }
                     slot.insert(GpuMesh::upload(device, queue, tier, layout, &draw.mesh)?);
                     prepared.stats.mesh_uploads += 1;
@@ -2485,6 +2403,8 @@ fn make_sampler(
 
 #[cfg(test)]
 mod buffer_growth_tests {
+    use bytemuck::Zeroable as _;
+
     use super::*;
 
     #[test]
@@ -2590,27 +2510,23 @@ mod buffer_growth_tests {
         .unwrap()
         .with_tangents(vec![[1., 0., 0., 1.], [0., 1., 0., -1.], [0., 0., 1., 1.]])
         .unwrap();
-        assert_eq!(size_of::<GpuVertex>(), 96);
-        assert_eq!(raw_mask_line_bytes(4, 384).unwrap(), 384);
+        assert_eq!(raw_mask_line_bytes(4, 128).unwrap(), 128);
         assert!(matches!(
-            raw_mask_line_bytes(4, 383),
+            raw_mask_line_bytes(4, 127),
             Err(GpuError::BufferTooLarge {
-                size: 384,
-                max: 383
+                size: 128,
+                max: 127
             })
         ));
         for invalid in [0, 1, u64::from(u32::MAX) + 1, u64::MAX] {
             assert!(raw_mask_line_bytes(invalid, u64::MAX).is_err());
         }
-        assert!(raw_mask_line_vertices(&mesh, 383).is_err());
-        let expanded = raw_mask_line_vertices(&mesh, 384).unwrap();
-        assert_eq!(expanded.len(), 4);
-        let vertex = source_vertex(&mesh);
-        for (i, (&source, &actual)) in mesh.indices().iter().zip(&expanded).enumerate() {
-            let mut expected = vertex(source as usize);
-            expected.uv0 = if i < 2 { [0.2, 0.8] } else { [0.2, 1.] };
-            expected.uv1 = encode_source_vertex_id(source);
-            assert_eq!(bytemuck::bytes_of(&actual), bytemuck::bytes_of(&expected));
+        assert!(raw_mask_line_uvs(&mesh, 127).is_err());
+        let uvs = raw_mask_line_uvs(&mesh, 128).unwrap();
+        assert_eq!(uvs.len(), 4);
+        for (i, (&source, uvs)) in mesh.indices().iter().zip(&uvs).enumerate() {
+            let bounds = if i < 2 { [0.2, 0.8] } else { [0.2, 1.] };
+            assert_eq!(*uvs, [bounds, encode_source_vertex_id(source)]);
         }
         for id in [0, 1, 65535, 65536, 65537, 0x12ab_cdef, u32::MAX] {
             let [lo, hi] = encode_source_vertex_id(id);

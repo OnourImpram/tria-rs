@@ -26,6 +26,7 @@ mod sent;
 mod shader_compose;
 mod splat_cloud;
 mod transient;
+mod vertex_streams;
 
 #[cfg(feature = "demo")]
 pub mod demo;

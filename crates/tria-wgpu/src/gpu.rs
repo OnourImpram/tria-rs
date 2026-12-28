@@ -41,6 +41,7 @@ use crate::{
     screen_refraction::{self, GpuScreenRefractionStatus},
     shader_compose::RenderTier,
     transient::{FrameGraphPlan, GraphKey, PersistentPingPong, TextureClassDesc, TransientPool},
+    vertex_streams::Streams,
 };
 
 #[path = "static_opaque_bundle.rs"]
@@ -2227,20 +2228,22 @@ impl Renderer {
                             let plain = !batch.parts.any(Parts::MASK.with(Parts::POSE));
                             #[cfg(all(test, not(target_arch = "wasm32")))]
                             let plain = plain && !self.force_full_lit;
-                            if bound != Some(plain) {
-                                pass.set_pipeline(if plain {
-                                    &pipe.csm_plain
-                                } else {
-                                    &pipe.csm_depth
+                            let vertices = mesh.vertices();
+                            let streams =
+                                (!plain).then(|| pipe.csm_depth.reads(vertices.streams()));
+                            if bound != Some(streams) {
+                                pass.set_pipeline(match streams {
+                                    None => &pipe.csm_plain,
+                                    Some(streams) => pipe.csm_depth.get(streams),
                                 });
-                                bound = Some(plain);
+                                bound = Some(streams);
                             }
                             if !plain {
                                 let tex_bg = self.cache.single_tex_group(batch.key.textures[0]);
                                 pass.set_bind_group(1, &mesh.morph_group, &[]);
                                 pass.set_bind_group(2, tex_bg, &[]);
                             }
-                            pass.set_vertex_buffer(0, mesh.vertices().slice(..));
+                            vertices.bind(&mut pass, streams.unwrap_or_default());
                             pass.set_index_buffer(
                                 mesh.indices.slice(..),
                                 wgpu::IndexFormat::Uint32,
@@ -2367,7 +2370,7 @@ impl Renderer {
                 } else {
                     frame_parts
                 };
-                let mut cur_pbr_state: Option<(OpaqueLane, OpaqueFaceCull, Parts)> = None;
+                let mut cur_pbr_state = None;
                 let mut static_group_bound = false;
                 for batch in &data.batches {
                     if batch.transparent {
@@ -2402,17 +2405,20 @@ impl Renderer {
                                 OpaqueFaceCull::Cw => &pipe.static_unlit_opaque_reflected_cull,
                                 OpaqueFaceCull::Both => &pipe.static_unlit_opaque_double,
                             };
-                            pass.set_vertex_buffer(0, mesh.vertices().slice(..));
+                            let vertices = mesh.vertices();
+                            let streams = ordinary_pipeline.reads(vertices.streams());
+                            vertices.bind(&mut pass, streams);
                             pass.set_index_buffer(
                                 mesh.indices.slice(..),
                                 wgpu::IndexFormat::Uint32,
                             );
                             for (span, depth_only) in runs {
-                                pass.set_pipeline(if depth_only {
+                                let selected = if depth_only {
                                     depth_pipeline.pipeline(cull)
                                 } else {
                                     ordinary_pipeline
-                                });
+                                };
+                                pass.set_pipeline(selected.get(streams));
                                 pass.set_bind_group(1, static_unlit_draw_group, &[]);
                                 if self.supports_first_instance {
                                     pass.draw_indexed(0..mesh.count, 0, span);
@@ -2443,19 +2449,25 @@ impl Renderer {
                         {
                             debug_assert!(matches!(lane, OpaqueLane::General));
                             let mesh = self.cache.mesh(batch.key.mesh);
-                            pass.set_vertex_buffer(0, mesh.vertices().slice(..));
+                            let vertices = mesh.vertices();
+                            let streams = vertices.streams();
+                            vertices.bind(&mut pass, streams);
                             pass.set_index_buffer(
                                 mesh.indices.slice(..),
                                 wgpu::IndexFormat::Uint32,
                             );
                             for (span, group) in runs {
                                 let (selected, material) = match group {
-                                    Some(group) => (pipeline.pipeline(cull), bindings.group(group)),
+                                    Some(group) => {
+                                        let selected = pipeline.pipeline(cull);
+                                        (selected.get(streams), bindings.group(group))
+                                    }
                                     None => (
                                         &pipe.lit.get(
                                             LitKind {
                                                 cull,
                                                 transparent: false,
+                                                streams,
                                             },
                                             parts,
                                         ),
@@ -2511,39 +2523,46 @@ impl Renderer {
                                 (OpaqueLane::General, None) => parts,
                                 _ => Parts::ALL,
                             };
-                            let state = (lane, cull, parts);
+                            let vertices = self.cache.mesh(batch.key.mesh).vertices();
+                            let streams = match lane {
+                                OpaqueLane::General => parts.reads(vertices.streams()),
+                                OpaqueLane::UntexturedUnlit => vertices.streams(),
+                                OpaqueLane::StaticUnlit => vertices.streams().and(Streams::COLOR),
+                            };
+                            let state = (lane, cull, parts, streams);
                             if cur_pbr_state != Some(state) {
-                                let lit;
-                                pass.set_pipeline(match (lane, cull) {
-                                    (OpaqueLane::General, _) => {
-                                        lit = pipe.lit.get(
-                                            LitKind {
-                                                cull,
-                                                transparent: false,
-                                            },
-                                            parts,
-                                        );
-                                        &lit
-                                    }
+                                let unlit = match (lane, cull) {
+                                    (OpaqueLane::General, _) => None,
                                     (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Ccw) => {
-                                        &pipe.untextured_unlit_opaque_cull
+                                        Some(&pipe.untextured_unlit_opaque_cull)
                                     }
                                     (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Cw) => {
-                                        &pipe.untextured_unlit_opaque_reflected_cull
+                                        Some(&pipe.untextured_unlit_opaque_reflected_cull)
                                     }
                                     (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Both) => {
-                                        &pipe.untextured_unlit_opaque_double
+                                        Some(&pipe.untextured_unlit_opaque_double)
                                     }
                                     (OpaqueLane::StaticUnlit, OpaqueFaceCull::Ccw) => {
-                                        &pipe.static_unlit_opaque_cull
+                                        Some(&pipe.static_unlit_opaque_cull)
                                     }
                                     (OpaqueLane::StaticUnlit, OpaqueFaceCull::Cw) => {
-                                        &pipe.static_unlit_opaque_reflected_cull
+                                        Some(&pipe.static_unlit_opaque_reflected_cull)
                                     }
                                     (OpaqueLane::StaticUnlit, OpaqueFaceCull::Both) => {
-                                        &pipe.static_unlit_opaque_double
+                                        Some(&pipe.static_unlit_opaque_double)
                                     }
-                                });
+                                };
+                                match unlit {
+                                    Some(unlit) => pass.set_pipeline(unlit.get(streams)),
+                                    None => pass.set_pipeline(&pipe.lit.get(
+                                        LitKind {
+                                            cull,
+                                            transparent: false,
+                                            streams,
+                                        },
+                                        parts,
+                                    )),
+                                }
                                 cur_pbr_state = Some(state);
                             }
                             if static_group_bound != static_unlit {
@@ -2567,7 +2586,7 @@ impl Renderer {
                                 pass.set_bind_group(2, mat_bg, &[]);
                                 pass.set_bind_group(3, &mesh.morph_group, &[]);
                             }
-                            pass.set_vertex_buffer(0, mesh.vertices().slice(..));
+                            vertices.bind(&mut pass, streams);
                             pass.set_index_buffer(
                                 mesh.indices.slice(..),
                                 wgpu::IndexFormat::Uint32,
@@ -2599,17 +2618,24 @@ impl Renderer {
                 if !data.line_batches.is_empty() {
                     for batch in &data.line_batches {
                         let still = batch.static_unlit_opaque && !full;
-                        pass.set_pipeline(pipe.pbr_lines.of(still));
-                        pass.set_bind_group(1, records_for(still), &[]);
                         let mesh = self.cache.mesh(batch.key.mesh);
+                        let expanded = batch.uses_raw_mask_lines(&data.draw_records);
+                        let vertices = if expanded {
+                            mesh.raw_mask_lines.as_ref().ok_or(GpuError::InvalidFrame(
+                                "raw MASK line buffer not prepared",
+                            ))?
+                        } else {
+                            mesh.vertices()
+                        };
+                        let pipeline = pipe.pbr_lines.of(still);
+                        let streams = pipeline.reads(vertices.streams());
+                        pass.set_pipeline(pipeline.get(streams));
+                        vertices.bind(&mut pass, streams);
+                        pass.set_bind_group(1, records_for(still), &[]);
                         let mat_bg = self.cache.material_group(batch.key.textures);
                         pass.set_bind_group(2, mat_bg, &[]);
                         pass.set_bind_group(3, &mesh.morph_group, &[]);
-                        if batch.uses_raw_mask_lines(&data.draw_records) {
-                            let expanded = mesh.raw_mask_lines.as_ref().ok_or(
-                                GpuError::InvalidFrame("raw MASK line buffer not prepared"),
-                            )?;
-                            pass.set_vertex_buffer(0, expanded.slice(..));
+                        if expanded {
                             if self.supports_first_instance {
                                 pass.draw(0..mesh.count, batch.range.clone());
                             } else {
@@ -2619,7 +2645,6 @@ impl Renderer {
                             }
                             continue;
                         }
-                        pass.set_vertex_buffer(0, mesh.vertices().slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
@@ -2637,18 +2662,21 @@ impl Renderer {
                 if !data.point_batches.is_empty() {
                     for batch in &data.point_batches {
                         let still = batch.static_unlit_opaque && !full;
-                        pass.set_pipeline(pipe.pbr_points.of(still));
-                        pass.set_bind_group(1, records_for(still), &[]);
                         let mesh = self.cache.mesh(batch.key.mesh);
+                        let pipeline = pipe.pbr_points.of(still);
+                        if still {
+                            pass.set_pipeline(pipeline.get(Streams::NONE));
+                            pass.set_vertex_buffer(0, mesh.still_points().slice(..));
+                        } else {
+                            let vertices = mesh.vertices();
+                            let streams = pipeline.reads(vertices.streams());
+                            pass.set_pipeline(pipeline.get(streams));
+                            vertices.bind(&mut pass, streams);
+                        }
+                        pass.set_bind_group(1, records_for(still), &[]);
                         let mat_bg = self.cache.material_group(batch.key.textures);
                         pass.set_bind_group(2, mat_bg, &[]);
                         pass.set_bind_group(3, &mesh.morph_group, &[]);
-                        let vertices = if still {
-                            mesh.still_points()
-                        } else {
-                            mesh.vertices()
-                        };
-                        pass.set_vertex_buffer(0, vertices.slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
@@ -2695,7 +2723,7 @@ impl Renderer {
                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
                         pass.set_pipeline(cpipe);
                         pass.set_bind_group(1, pbg, &[item.params_index * 256]);
-                        pass.set_vertex_buffer(0, mesh.vertices().slice(..));
+                        mesh.vertices().bind(&mut pass, Streams::NONE);
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(
@@ -2722,7 +2750,7 @@ impl Renderer {
                     if self.supports_first_instance {
                         pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
                     }
-                    let mut cur_t_pipeline: Option<(Topology, bool, Parts, bool)> = None;
+                    let mut cur_t_pipeline: Option<(Topology, bool, Parts, bool, Streams)> = None;
                     for batch in data.batches.iter().filter(|b| b.transparent) {
                         if batch.flat {
                             let texture = self.cache.single_tex_group(batch.key.textures[0]);
@@ -2736,16 +2764,34 @@ impl Renderer {
                         if cur_t_pipeline.is_none() {
                             pass.set_bind_group(0, pbr_global_group, &[]);
                         }
+                        let mesh = self.cache.mesh(batch.key.mesh);
+                        let topology = batch.key.topology;
+                        let parts = batch.parts.with(frame_parts).settled();
+                        let still = batch.static_unlit_opaque && !full;
+                        let still_points = topology == Topology::PointList && still;
+                        let streams = if still_points {
+                            Streams::NONE
+                        } else {
+                            let has = mesh.vertices().streams();
+                            match topology {
+                                Topology::TriangleList => parts.reads(has),
+                                Topology::LineList => {
+                                    pipe.pbr_lines_transparent.of(still).reads(has)
+                                }
+                                Topology::PointList => has,
+                            }
+                        };
                         let state = (
-                            batch.key.topology,
-                            batch.key.topology != Topology::TriangleList || batch.key.double_sided,
-                            batch.parts.with(frame_parts).settled(),
-                            batch.static_unlit_opaque && !full,
+                            topology,
+                            topology != Topology::TriangleList || batch.key.double_sided,
+                            parts,
+                            still,
+                            streams,
                         );
                         if cur_t_pipeline != Some(state) {
                             let lit;
                             pass.set_pipeline(match state {
-                                (Topology::TriangleList, double_sided, parts, _) => {
+                                (Topology::TriangleList, double_sided, parts, ..) => {
                                     let cull = if double_sided {
                                         OpaqueFaceCull::Both
                                     } else {
@@ -2755,34 +2801,30 @@ impl Renderer {
                                         LitKind {
                                             cull,
                                             transparent: true,
+                                            streams,
                                         },
                                         parts,
                                     );
                                     &lit
                                 }
-                                (Topology::LineList, .., still) => {
-                                    pipe.pbr_lines_transparent.of(still)
+                                (Topology::LineList, ..) => {
+                                    pipe.pbr_lines_transparent.of(still).get(streams)
                                 }
-                                (Topology::PointList, .., still) => {
-                                    pipe.pbr_points_transparent.of(still)
+                                (Topology::PointList, ..) => {
+                                    pipe.pbr_points_transparent.of(still).get(streams)
                                 }
                             });
                             pass.set_bind_group(1, records_for(state.3), &[]);
                             cur_t_pipeline = Some(state);
                         }
-                        let mesh = self.cache.mesh(batch.key.mesh);
                         let mat_bg = self.cache.material_group(batch.key.textures);
                         pass.set_bind_group(2, mat_bg, &[]);
                         pass.set_bind_group(3, &mesh.morph_group, &[]);
-                        let still_points = batch.key.topology == Topology::PointList
-                            && batch.static_unlit_opaque
-                            && !full;
-                        let vertices = if still_points {
-                            mesh.still_points()
+                        if still_points {
+                            pass.set_vertex_buffer(0, mesh.still_points().slice(..));
                         } else {
-                            mesh.vertices()
-                        };
-                        pass.set_vertex_buffer(0, vertices.slice(..));
+                            mesh.vertices().bind(&mut pass, streams);
+                        }
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
@@ -2818,7 +2860,7 @@ impl Renderer {
                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
                         pass.set_pipeline(cpipe);
                         pass.set_bind_group(1, pbg, &[item.params_index * 256]);
-                        pass.set_vertex_buffer(0, mesh.vertices().slice(..));
+                        mesh.vertices().bind(&mut pass, Streams::NONE);
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(
@@ -2953,12 +2995,13 @@ impl Renderer {
                     timestamp_writes: None,
                     occlusion_query_set: None,
                 });
-                pass.set_pipeline(&optical.pipeline);
+                let vertices = mesh.vertices();
+                pass.set_pipeline(optical.pipeline.get(vertices.streams()));
+                vertices.bind(&mut pass, vertices.streams());
                 pass.set_bind_group(0, pbr_global_group, &[]);
                 pass.set_bind_group(1, pbr_draw_group, &[]);
                 pass.set_bind_group(2, &material, &[]);
                 pass.set_bind_group(3, &mesh.morph_group, &[]);
-                pass.set_vertex_buffer(0, mesh.vertices().slice(..));
                 pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                 if self.supports_first_instance {
                     pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
@@ -4858,12 +4901,12 @@ mod constrained_limit_tests {
             let baseline = gpu.render_to_rgba(&base, 64, 64).unwrap();
             assert!(baseline.rgba.as_chunks::<4>().0.contains(&[0, 255, 0, 255]));
             assert!(baseline.stats.shadow_draws > 0);
-            let mesh = Arc::new(MeshData::uv_sphere(0.25, 64, 32).unwrap());
-            let bytes = mesh.vertices().len() as u64 * size_of::<crate::cache::GpuVertex>() as u64;
+            let mesh = Arc::new(MeshData::uv_sphere(0.25, 128, 64).unwrap());
+            let bytes = mesh.vertices().len() as u64 * 32;
             assert!(bytes > BUFFER_LIMIT);
             // More than the deliberately constrained max-buffer limit, but
             // only a small normal portable mesh, not a giant allocation.
-            assert_eq!(bytes, 205_920);
+            assert_eq!(bytes, 268_320);
             let hidden = masked_upload_draw(mesh);
             for (visible, caster) in [(true, false), (false, true), (true, true)] {
                 let make = |draw: Draw| {
@@ -5164,7 +5207,11 @@ mod constrained_limit_tests {
         (true, 1, RenderTier::WebGl2Downlevel),
     ];
     const R31_RAW_CACHE_SIZE: u32 = 65;
-    const R31_RAW_VERTEX_BYTES: u64 = 96;
+    /// Place, normal and texture coordinates: the largest buffer, which the limit is for.
+    const R31_RAW_VERTEX_BYTES: u64 = 32;
+    /// With colors, and in the lines for masks with the numbers of the vertices.
+    const R31_RAW_ALL_BYTES: u64 = 48;
+    const R31_RAW_LINE_BYTES: u64 = 56;
 
     fn r31_raw_cache_renderer(
         force_tier1: bool,
@@ -5262,7 +5309,7 @@ mod constrained_limit_tests {
         (
             mesh.vertices().size(),
             mesh.indices.size(),
-            mesh.raw_mask_lines.as_ref().map(wgpu::Buffer::size),
+            mesh.raw_mask_lines.as_ref().map(|lines| lines.size()),
         )
     }
 
@@ -5282,7 +5329,7 @@ mod constrained_limit_tests {
             let anchor_image = r31_render(&mut gpu, &anchor_frame);
             assert_eq!(anchor_image.stats.mesh_uploads, 2);
             assert_eq!(anchor_image.stats.resident_meshes, 1);
-            assert_eq!(r31_raw_buffer_sizes(&gpu, anchor_key), (192, 8, Some(192)));
+            assert_eq!(r31_raw_buffer_sizes(&gpu, anchor_key), (96, 8, Some(112)));
             assert!(
                 anchor_image
                     .rgba
@@ -5317,7 +5364,7 @@ mod constrained_limit_tests {
                 let reference = r31_render(&mut gpu, &ordinary);
                 assert_eq!(reference.stats.mesh_uploads, 1);
                 assert_eq!(reference.stats.resident_meshes, 2);
-                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (192, 8, None));
+                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (96, 8, None));
                 assert_ne!(reference.rgba, anchor_image.rgba);
                 assert!(
                     previous.iter().all(|last| last != &reference.rgba),
@@ -5349,7 +5396,7 @@ mod constrained_limit_tests {
                 assert_eq!(revealed.rgba, reference.rgba);
                 assert_eq!(revealed.stats.mesh_uploads, 1);
                 assert_eq!(revealed.stats.resident_meshes, 2);
-                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (192, 8, Some(192)));
+                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (96, 8, Some(112)));
                 let repeat = r31_render(&mut gpu, &held);
                 assert_eq!(repeat.rgba, reference.rgba);
                 assert_eq!(repeat.stats.mesh_uploads, 0);
@@ -5363,7 +5410,7 @@ mod constrained_limit_tests {
                 assert_eq!(hidden_image.rgba, anchor_image.rgba);
                 assert_eq!(hidden_image.stats.mesh_uploads, 0);
                 assert_eq!(hidden_image.stats.resident_meshes, 2);
-                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (192, 8, Some(192)));
+                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (96, 8, Some(112)));
                 drop(hidden);
 
                 for node in [first, second] {
@@ -5389,12 +5436,12 @@ mod constrained_limit_tests {
                 assert_eq!(retired.rgba, anchor_image.rgba);
                 assert_eq!(retired.stats.resident_meshes, 1);
                 assert_eq!(retired.stats.mesh_uploads, 0);
-                assert_eq!(r31_raw_buffer_sizes(&gpu, anchor_key), (192, 8, Some(192)));
+                assert_eq!(r31_raw_buffer_sizes(&gpu, anchor_key), (96, 8, Some(112)));
                 drop(weak);
                 previous.push(reference.rgba);
                 gpu.check_errors().unwrap();
                 eprintln!(
-                    "R31_RAW_CHURN {tier:?} samples={samples} cycle={cycle} base=1 alternate=1 reuse=0 held=2 retired=1 bytes=192 exact_rgba=true"
+                    "R31_RAW_CHURN {tier:?} samples={samples} cycle={cycle} base=1 alternate=1 reuse=0 held=2 retired=1 bytes=112 exact_rgba=true"
                 );
             }
 
@@ -5422,7 +5469,6 @@ mod constrained_limit_tests {
     fn raw_mask_index_occurrence_bytes_and_constrained_recovery() {
         const OCCURRENCES: usize = 32_768;
         for (force_tier1, samples, tier) in R31_RAW_CACHE_MODES {
-            assert_eq!(std::mem::size_of::<crate::cache::GpuVertex>(), 96);
             let mut gpu = r31_raw_cache_renderer(force_tier1, samples, tier, false);
             let control = r31_single_line_frame(2, false);
             let expected = r31_render(&mut gpu, &control);
@@ -5433,7 +5479,7 @@ mod constrained_limit_tests {
             let expanded = r31_single_line_frame(OCCURRENCES, true);
             let key = Arc::as_ptr(&expanded.draws[0].mesh) as usize;
             let count = OCCURRENCES as u64;
-            let bytes = count * R31_RAW_VERTEX_BYTES;
+            let bytes = count * R31_RAW_LINE_BYTES;
             assert!(bytes <= gpu.device().limits().max_buffer_size);
             let actual = r31_render(&mut gpu, &expanded);
             assert_eq!(actual.rgba, expected.rgba);
@@ -5441,7 +5487,7 @@ mod constrained_limit_tests {
             assert_eq!(actual.stats.resident_meshes, 2);
             assert_eq!(
                 r31_raw_buffer_sizes(&gpu, key),
-                (192, count * 4, Some(bytes))
+                (2 * R31_RAW_ALL_BYTES, count * 4, Some(bytes))
             );
             drop(control);
             let repeat = r31_render(&mut gpu, &expanded);
@@ -5480,7 +5526,7 @@ mod constrained_limit_tests {
             ));
             assert_eq!(
                 r31_raw_buffer_sizes(&limited, rejected_key),
-                (192, rejected_count * 4, None)
+                (2 * R31_RAW_ALL_BYTES, rejected_count * 4, None)
             );
 
             // Reuse the rejected mesh as ordinary LineList on the same
@@ -5503,7 +5549,11 @@ mod constrained_limit_tests {
             assert_eq!(valid.stats.resident_meshes, 2);
             assert_eq!(
                 r31_raw_buffer_sizes(&limited, exact_key),
-                (192, fit * 4, Some(fit * R31_RAW_VERTEX_BYTES))
+                (
+                    2 * R31_RAW_ALL_BYTES,
+                    fit * 4,
+                    Some(fit * R31_RAW_LINE_BYTES)
+                )
             );
             let warm = r31_render(&mut limited, &exact_fit);
             assert_eq!(warm.rgba, expected.rgba);
