@@ -1,0 +1,119 @@
+{
+  "schema": "tria-r87-area-normal-corrected-source-binding-v1",
+  "base": {
+    "commit": "92d12cbbfe4c77533b3a1467ae7dcac908418f69",
+    "parents": [
+      "3f928c115d7b200ce60cceada805025ab216a18b",
+      "dbd7a29f7722ca16372fae38300ad6821f827c73"
+    ],
+    "tree": "713be7e1139f384a3cbd9c2cfbd5a901301d721b"
+  },
+  "canonical": {
+    "commit": "29de6b10a490806515af308d08c1f45a199c6707",
+    "parents": [
+      "92d12cbbfe4c77533b3a1467ae7dcac908418f69"
+    ],
+    "tree": "b8ec40f58e573b6f1b6355322b6727271290923e"
+  },
+  "oldHelper": {
+    "commit": "758ad1982d4414b66e5e156eab6db813b94ee16b",
+    "tree": "0368508b17db6e0537765396910b6ae8c8bab54b",
+    "parents": [
+      "29de6b10a490806515af308d08c1f45a199c6707"
+    ]
+  },
+  "preformat": {
+    "commit": "5cdc3cf1ace39147ec1f59d4e9f1fa9665a170c6",
+    "parents": [
+      "29de6b10a490806515af308d08c1f45a199c6707"
+    ],
+    "tree": "9b163aee1fb1d7e9a5399af7c0ddde6c9c80f68f"
+  },
+  "normalized": {
+    "commit": "b47e94abbf371909fa4b31fbca0af4d77284ee20",
+    "parents": [
+      "5cdc3cf1ace39147ec1f59d4e9f1fa9665a170c6"
+    ],
+    "tree": "e139be0191c3f5f675a4f04228cb0d5d604c436a"
+  },
+  "canonicalProjection": {
+    "entries": 89,
+    "sha256": "e293df3e988bb76c07d0e182662db04fd2fb1de288d664390a9b7970f48ee257"
+  },
+  "normalizedProjection": {
+    "entries": 89,
+    "sha256": "209d60dfb745ad2fc9726bcbdcf6790a00ecce963fcc9fe6c541e44dbf735e46"
+  },
+  "normalizedDelta": [
+    "M\tcrates/tria-geometry/tests/r87_area_normal_residual.rs"
+  ],
+  "formatter": {
+    "archive": {
+      "bytes": 566079,
+      "sha256": "6aa5326413231d54345c9bb5a7cf8dbdc4079e61ede4fe79fe190ac13566da62"
+    },
+    "artifact": 18067380508,
+    "changed": 16,
+    "commands": 15,
+    "job": 161861197778,
+    "receipt": {
+      "bytes": 10341,
+      "sha256": "972602a88ecf584bdb86ae3bd4505be714dde1014f006fcf7de3c2d3e4f8c39a"
+    },
+    "rows": {
+      "bytes": 9363,
+      "sha256": "ddc72f566864c122899484099e4512896dd3e9419a1685aaefc5987bd452844d"
+    },
+    "run": 52334341368,
+    "scopeEntries": 22
+  },
+  "preformatProduct": {
+    "crates/tria-geometry/src/mesh.rs": {
+      "before": {
+        "bytes": 30113,
+        "sha256": "c438b6dbc3b22a57106aa6fcebdbf0f676bef622bd2710702f9a4f47fc67b040",
+        "blob": "7ee981f7d8988203f28dc6a8134382dfc546e165"
+      },
+      "after": {
+        "bytes": 32898,
+        "sha256": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453",
+        "blob": "1ec5964b04a4c16612d1c180ea6c3ee56dc1ba43"
+      }
+    },
+    "docs/RECOMPUTED_SMOOTH_NORMALS.md": {
+      "before": {
+        "bytes": 3000,
+        "sha256": "60e4090a1534c47ecf10d18f0549312607441bf6d84e1340b1963dc10a3ca2b7",
+        "blob": "83e3a4308d7ab133c87acb2e4941cb98cfffcc2c"
+      },
+      "after": {
+        "bytes": 3428,
+        "sha256": "0d2777c1ffc8ab45e0d2c2e714f292e3f764deb553e17fd4d8a19dab13a9f242",
+        "blob": "c5ad6f18239fd6acc3866c8d64220930ed519f47"
+      }
+    }
+  },
+  "fixtureBefore": {
+    "blob": "d2937663e9423b178facc30d7c4caae603afaf55",
+    "bytes": 15059,
+    "path": "crates/tria-geometry/tests/r87_area_normal_residual.rs",
+    "sha256": "4f8eb4fa1da7e252c636cfb6aa011a8748cf5eb00d8c4a46c200778505f49ed1"
+  },
+  "normalizedPins": {
+    "crates/tria-geometry/src/mesh.rs": {
+      "blob": "1ec5964b04a4c16612d1c180ea6c3ee56dc1ba43",
+      "bytes": 32898,
+      "sha256": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453"
+    },
+    "crates/tria-geometry/tests/r87_area_normal_residual.rs": {
+      "blob": "89ae68b70f3c251f655dcb4e61cbb34ff62ec7a4",
+      "bytes": 15319,
+      "sha256": "3c0e4d37932a68f9af5b1dc0305f0f302d3d5576cca0e5cbae800c1f2a5ae37f"
+    },
+    "docs/RECOMPUTED_SMOOTH_NORMALS.md": {
+      "blob": "c5ad6f18239fd6acc3866c8d64220930ed519f47",
+      "bytes": 3428,
+      "sha256": "0d2777c1ffc8ab45e0d2c2e714f292e3f764deb553e17fd4d8a19dab13a9f242"
+    }
+  }
+}

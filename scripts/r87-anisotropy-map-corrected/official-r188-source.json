@@ -1,0 +1,25 @@
+{
+  "tar": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9",
+    "version": "0.188.0"
+  },
+  "members": {
+    "package/src/materials/MeshPhysicalMaterial.js": {
+      "bytes": 18323,
+      "sha256": "bcc28371f30daac8529f37c2e7208cde6ce8014782f55e11da69d89cbc98c885",
+      "lines": [[70, 91]]
+    },
+    "package/src/nodes/accessors/MaterialNode.js": {
+      "bytes": 22865,
+      "sha256": "a10027abe67bf163a2a7e12552dc7c7d859f5f90b2ea0bdd81e946bedbb3bd8e",
+      "lines": [[345, 357], [831, 839]]
+    },
+    "package/src/renderers/shaders/ShaderChunk/lights_physical_fragment.glsl.js": {
+      "bytes": 4875,
+      "sha256": "31229a1837d68e03900cd93b3934e5da9b7332e8c5cfe8f8f6cb85449856ff9d",
+      "lines": [[153, 180]]
+    }
+  },
+  "scope": "Pinned official source capability only: linear RG signed direction, normalized before authored rotation; B intensity. No Three.js rendered match, zero-lobe or full BRDF parity."
+}
