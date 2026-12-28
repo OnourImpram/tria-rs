@@ -381,10 +381,16 @@ impl GpuMesh {
             "mesh retired before the upload of its vertices",
         ))?;
         let vertices = source.vertices();
-        check_vertices(device, vertices.len())?;
         match kind {
-            VertexKind::Full => self.vertices = Some(VertexBuffers::new(device, &source)),
+            VertexKind::Full => {
+                check_vertices(device, vertices.len())?;
+                self.vertices = Some(VertexBuffers::new(device, &source));
+            }
             VertexKind::StillPoints => {
+                check_buffer(
+                    device,
+                    size_of::<StillPoint>() as u64 * vertices.len() as u64,
+                )?;
                 let colors = source.colors();
                 let point = |i: usize| StillPoint {
                     position: vertices[i].position.to_array(),
@@ -510,7 +516,7 @@ impl GpuMesh {
             "raw MASK line mesh retired before upload",
         ))?;
         let uvs = raw_mask_line_uvs(&source, device.limits().max_buffer_size)?;
-        let lines = VertexBuffers::picked(device, &source, source.indices(), |i| uvs[i]);
+        let lines = VertexBuffers::picked(device, &source, source.indices(), |i| uvs[i])?;
         self.raw_mask_lines = Some(lines);
         Ok(true)
     }

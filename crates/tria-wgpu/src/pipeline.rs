@@ -688,33 +688,30 @@ impl Pipelines {
         };
         let csm_depth = {
             let (device, depth) = (device.clone(), shadow_depth.clone());
-            Shaped::new(
-                Streams::COLOR.with(Streams::JOINTS).with(Streams::WEIGHTS),
-                move |streams| {
-                    let csm_module = csm_module.get(streams);
-                    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                        label: Some("Tria CSM depth pipeline"),
-                        layout: Some(&csm_layout),
-                        vertex: wgpu::VertexState {
-                            module: csm_module,
-                            entry_point: Some("vs_csm_depth"),
-                            compilation_options: Default::default(),
-                            buffers: &streams.layouts(),
-                        },
-                        primitive: wgpu::PrimitiveState::default(),
-                        depth_stencil: Some(depth.clone()),
-                        multisample: wgpu::MultisampleState::default(),
-                        fragment: Some(wgpu::FragmentState {
-                            module: csm_module,
-                            entry_point: Some("fs_csm_depth"),
-                            compilation_options: Default::default(),
-                            targets: &[],
-                        }),
-                        multiview: None,
-                        cache: None,
-                    })
-                },
-            )
+            Shaped::new(Streams::UNLIT, move |streams| {
+                let csm_module = csm_module.get(streams);
+                device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                    label: Some("Tria CSM depth pipeline"),
+                    layout: Some(&csm_layout),
+                    vertex: wgpu::VertexState {
+                        module: csm_module,
+                        entry_point: Some("vs_csm_depth"),
+                        compilation_options: Default::default(),
+                        buffers: &streams.layouts(),
+                    },
+                    primitive: wgpu::PrimitiveState::default(),
+                    depth_stencil: Some(depth.clone()),
+                    multisample: wgpu::MultisampleState::default(),
+                    fragment: Some(wgpu::FragmentState {
+                        module: csm_module,
+                        entry_point: Some("fs_csm_depth"),
+                        compilation_options: Default::default(),
+                        targets: &[],
+                    }),
+                    multiview: None,
+                    cache: None,
+                })
+            })
         };
         let csm_plain_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Tria plain shadow pipeline layout"),
@@ -893,7 +890,11 @@ impl Pipelines {
                 )
             };
             Shaped::new(
-                if fixed { Streams::COLOR } else { Streams::ALL },
+                if fixed {
+                    Streams::COLOR
+                } else {
+                    Streams::UNLIT
+                },
                 move |streams| {
                     make(
                         label,
@@ -955,7 +956,11 @@ impl Pipelines {
                 })
             };
             Primitives {
-                full: build(&pbr_layout, ["vs_main", "fs_primitive"], Streams::ALL),
+                full: build(
+                    &pbr_layout,
+                    ["vs_main", "fs_primitive"],
+                    Streams::UNLIT.with(Streams::UV1),
+                ),
                 still: build(
                     &static_unlit_layout,
                     ["vs_primitive_static", "fs_primitive_static"],

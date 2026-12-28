@@ -623,8 +623,9 @@ fn mark_selection(
         for batch in inputs.selected {
             let mesh = inputs.cache.mesh(batch.key.mesh);
             let (vertices, marks) = (mesh.vertices(), &marks[usize::from(batch.key.double_sided)]);
-            pass.set_pipeline(marks.get(vertices.streams()));
-            vertices.bind(&mut pass, vertices.streams());
+            let streams = marks.reads(vertices.streams());
+            pass.set_pipeline(marks.get(streams));
+            vertices.bind(&mut pass, streams);
             pass.set_bind_group(2, inputs.cache.material_group(batch.key.textures), &[]);
             pass.set_bind_group(3, &mesh.morph_group, &[]);
             pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
@@ -658,7 +659,7 @@ fn selection_pipelines(device: &Device, pipe: &Pipelines) -> [[Shaped; 2]; 2] {
     let make = |visible: bool, double_sided: bool| {
         let (device, layout, module) = (device.clone(), layout.clone(), module.clone());
         let samples = pipe.samples;
-        Shaped::new(Streams::ALL, move |streams| {
+        Shaped::new(Streams::UNLIT, move |streams| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some("Tria selection"),
                 layout: Some(&layout),

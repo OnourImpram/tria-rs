@@ -15,7 +15,7 @@ use std::sync::Arc as Shared;
 use bytemuck::{Pod, Zeroable};
 use tria_geometry::MeshData;
 
-use crate::pipeline::DRAW_ID_ATTRS;
+use crate::{GpuError, pipeline::DRAW_ID_ATTRS};
 
 /// What every mesh has. Custom shaders read these 32 bytes, too.
 #[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
@@ -89,6 +89,10 @@ impl Streams {
     pub const WEIGHTS: Self = Self(1 << 3);
     pub const UV1: Self = Self(1 << 4);
     pub const ALL: Self = Self((1 << COUNT) - 1);
+    /// What a skin takes.
+    pub const SKIN: Self = Self::JOINTS.with(Self::WEIGHTS);
+    /// What counts where nothing is lit: the pose and the color.
+    pub const UNLIT: Self = Self::COLOR.with(Self::SKIN);
 
     pub const fn with(self, other: Self) -> Self {
         Self(self.0 | other.0)
@@ -206,21 +210,29 @@ impl VertexBuffers {
         mesh: &MeshData,
         ids: &[u32],
         uvs: impl Fn(usize) -> [[f32; 2]; 2],
-    ) -> Self {
+    ) -> Result<Self, GpuError> {
         let vertices = mesh.vertices();
         let label = "Tria raw MASK segment stream";
         let source = stream_bytes(mesh);
-        let mut streams: [_; COUNT] = std::array::from_fn(|i| {
-            let bytes = source[i].filter(|_| !Streams::UV1.has(i))?;
+        let mut streams = [const { None }; COUNT];
+        let mut picked: Vec<u8> = Vec::new();
+        for (i, bytes) in source.iter().enumerate() {
+            let Some(bytes) = bytes.filter(|_| !Streams::UV1.has(i)) else {
+                continue;
+            };
             let size = LIST[i].bytes as usize;
-            let picked = ids.iter().flat_map(|&id| {
+            picked.clear();
+            picked
+                .try_reserve_exact(ids.len() * size)
+                .map_err(|_| GpuError::InvalidFrame("could not allocate raw MASK line vertices"))?;
+            for &id in ids {
                 let at = id as usize * size;
-                &bytes[at..at + size]
-            });
-            Some(copied(device, label, &picked.copied().collect::<Vec<_>>()))
-        });
+                picked.extend_from_slice(&bytes[at..at + size]);
+            }
+            streams[i] = Some(copied(device, label, &picked));
+        }
         streams[COUNT - 1] = Some(buffer_of(device, label, ids.len(), |i| uvs(i)[1]));
-        Self {
+        Ok(Self {
             main: buffer_of(device, "Tria raw MASK segment vertices", ids.len(), |i| {
                 let vertex = &vertices[ids[i] as usize];
                 MainVertex {
@@ -231,7 +243,7 @@ impl VertexBuffers {
             }),
             streams,
             has: Streams::of(mesh).with(Streams::UV1),
-        }
+        })
     }
 
     pub const fn streams(&self) -> Streams {
@@ -506,7 +518,7 @@ mod tests {
             .unwrap()
             .with_tangents(vec![[1.0, 0.0, 0.0, 1.0]; count])
             .unwrap();
-        let skin = Streams::JOINTS.with(Streams::WEIGHTS);
+        let skin = Streams::SKIN;
         assert_eq!(Streams::of(&skinned), skin.with(Streams::TANGENT));
         let reads = |parts: Parts| parts.reads(Streams::of(&skinned));
         assert_eq!(reads(Parts::LIT), Streams::NONE);
@@ -514,5 +526,9 @@ mod tests {
         assert_eq!(reads(Parts::NORMAL_MAP), Streams::TANGENT);
         assert_eq!(reads(Parts::LAYERS), Streams::TANGENT);
         assert_eq!(reads(Parts::ALL), Streams::of(&skinned));
+        let plain = Parts::LIT.with(Parts::BASE_MAP);
+        assert_eq!(plain.reads(Streams::ALL), Streams::COLOR);
+        let shiny = plain.with(Parts::SURFACE_MAPS);
+        assert_eq!(shiny.reads(Streams::ALL), Streams::COLOR.with(Streams::UV1));
     }
 }

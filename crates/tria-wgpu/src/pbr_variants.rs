@@ -344,13 +344,17 @@ impl Parts {
 
     /// Which streams of a mesh these parts read.
     pub fn reads(self, mesh: Streams) -> Streams {
-        const SKIN: Streams = Streams::JOINTS.with(Streams::WEIGHTS);
         let mut streams = mesh;
         if !self.has(Self::POSE) {
-            streams = streams.without(SKIN);
+            streams = streams.without(Streams::SKIN);
         }
-        if !self.any(Self::NORMAL_MAP.with(Self::LAYERS)) {
+        let shaped = Self::NORMAL_MAP.with(Self::LAYERS);
+        if !self.any(shaped) {
             streams = streams.without(Streams::TANGENT);
+        }
+        // The picture of the base color is always at the first coordinates.
+        if !self.any(shaped.with(Self::SURFACE_MAPS).with(Self::EMISSIVE_MAP)) {
+            streams = streams.without(Streams::UV1);
         }
         streams
     }
@@ -394,7 +398,8 @@ pub(crate) struct LitKind {
     pub streams: Streams,
 }
 
-/// Compiled variants beyond this many share the pipelines that are there, and at last the full one.
+/// Compiled variants beyond this many for vertices of one kind share the pipelines that are there,
+/// and at last the full one.
 const MOST_VARIANTS: usize = 48;
 
 /// The lit pipelines, compiled as scenes ask for them.
@@ -450,7 +455,8 @@ impl LitPipelines {
 /// The parts of the pipeline to draw with: the wanted ones, or past the limit the fewest that
 /// are ready and cover them.
 fn choose<P>(ready: &HashMap<(LitKind, Parts), P>, kind: LitKind, wanted: Parts) -> Parts {
-    if ready.len() < MOST_VARIANTS || ready.contains_key(&(kind, wanted)) {
+    let alike = ready.keys().filter(|(k, _)| k.streams == kind.streams);
+    if alike.count() < MOST_VARIANTS || ready.contains_key(&(kind, wanted)) {
         return wanted;
     }
     ready
@@ -651,6 +657,12 @@ mod tests {
             ..KIND
         };
         assert_eq!(choose(&ready, other, wanted), Parts::ALL);
+        // Vertices of another kind can share none of these.
+        let colored = LitKind {
+            streams: Streams::COLOR,
+            ..KIND
+        };
+        assert_eq!(choose(&ready, colored, wanted), wanted);
         ready.insert((KIND, wanted), ());
         assert_eq!(choose(&ready, KIND, wanted), wanted);
     }

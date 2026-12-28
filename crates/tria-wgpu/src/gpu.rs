@@ -2450,13 +2450,16 @@ impl Renderer {
                             debug_assert!(matches!(lane, OpaqueLane::General));
                             let mesh = self.cache.mesh(batch.key.mesh);
                             let vertices = mesh.vertices();
-                            let streams = vertices.streams();
-                            vertices.bind(&mut pass, streams);
                             pass.set_index_buffer(
                                 mesh.indices.slice(..),
                                 wgpu::IndexFormat::Uint32,
                             );
                             for (span, group) in runs {
+                                let mut streams = vertices.streams();
+                                if group.is_none() {
+                                    streams = parts.reads(streams);
+                                }
+                                vertices.bind(&mut pass, streams);
                                 let (selected, material) = match group {
                                     Some(group) => {
                                         let selected = pipeline.pipeline(cull);
@@ -2526,7 +2529,9 @@ impl Renderer {
                             let vertices = self.cache.mesh(batch.key.mesh).vertices();
                             let streams = match lane {
                                 OpaqueLane::General => parts.reads(vertices.streams()),
-                                OpaqueLane::UntexturedUnlit => vertices.streams(),
+                                OpaqueLane::UntexturedUnlit => {
+                                    vertices.streams().and(Streams::UNLIT)
+                                }
                                 OpaqueLane::StaticUnlit => vertices.streams().and(Streams::COLOR),
                             };
                             let state = (lane, cull, parts, streams);
@@ -2778,7 +2783,9 @@ impl Renderer {
                                 Topology::LineList => {
                                     pipe.pbr_lines_transparent.of(still).reads(has)
                                 }
-                                Topology::PointList => has,
+                                Topology::PointList => {
+                                    pipe.pbr_points_transparent.of(still).reads(has)
+                                }
                             }
                         };
                         let state = (

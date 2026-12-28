@@ -483,6 +483,113 @@ fn still_lines_and_points_draw_the_same_with_the_short_pipeline() {
     }
 }
 
+/// A mesh that brings every stream with neutral values draws like one that brings none, whatever
+/// it consists of, and whichever of the streams the pipeline of its material takes.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn streams_that_say_nothing_change_no_picture() {
+    use tria_geometry::{MorphTarget, Topology};
+    let ball = MeshData::uv_sphere(0.9, 24, 12).unwrap();
+    let count = ball.vertices().len();
+    let shape = |topology, every: bool, morph: bool| {
+        let (vertices, indices) = (ball.vertices().to_vec(), ball.indices().to_vec());
+        let uvs = vertices.iter().map(|vertex| vertex.uv).collect();
+        let mut mesh = MeshData::from_vertices_with_topology(vertices, indices, topology).unwrap();
+        if every {
+            mesh = (mesh.with_colors(vec![[1.0; 4]; count]).unwrap())
+                .with_uv1(uvs)
+                .unwrap()
+                .with_skinning(vec![[3; 4]; count], vec![[1.0, 0.0, 0.0, 0.0]; count])
+                .unwrap()
+                .with_tangents(vec![[1.0, 0.0, 0.0, 1.0]; count])
+                .unwrap();
+        }
+        if morph {
+            let target = MorphTarget {
+                name: None,
+                position_deltas: (0..count)
+                    .map(|i| [0.0, 0.0, (i % 5) as f32 * 0.1])
+                    .collect(),
+                normal_deltas: Vec::new(),
+                tangent_deltas: Vec::new(),
+            };
+            mesh = mesh.with_morph_targets(vec![target]).unwrap();
+        }
+        Arc::new(mesh)
+    };
+    let plain = Material::default();
+    let kinds = [
+        ("lit", plain.clone()),
+        (
+            "blended",
+            Material {
+                base_color: [0.9, 0.6, 0.7, 0.6],
+                ..plain.clone()
+            },
+        ),
+        (
+            "unlit",
+            Material {
+                unlit: true,
+                ..plain.clone()
+            },
+        ),
+        (
+            "masked",
+            Material {
+                texture: map(3),
+                alpha_cutoff: Some(0.4),
+                ..plain.clone()
+            },
+        ),
+        (
+            "mapped",
+            Material {
+                texture: map(1),
+                metallic_roughness_texture: map(2),
+                emissive_texture: map(4),
+                emissive: [0.4; 3],
+                ..plain
+            },
+        ),
+    ];
+    for force_tier1 in [false, true] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        for topology in [
+            Topology::TriangleList,
+            Topology::LineList,
+            Topology::PointList,
+        ] {
+            for (name, material) in &kinds {
+                for morph in [false, true] {
+                    let mut draw = |every| {
+                        let mut frame = frame();
+                        frame.csm = Some(CsmSettings::default());
+                        let mesh = shape(topology, every, morph);
+                        let mut draw =
+                            Draw::new(node(), mesh, Arc::new(material.clone()), Mat4::IDENTITY)
+                                .unwrap();
+                        if morph {
+                            draw = draw.with_morph_weights(vec![0.7]);
+                        }
+                        draw.selected = topology == Topology::TriangleList;
+                        frame.draws.push(draw);
+                        gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba
+                    };
+                    let what = format!("{topology:?} {name} morph {morph} tier 1 {force_tier1}");
+                    let (none, all) = (draw(false), draw(true));
+                    assert!(none.chunks(4).any(|p| p[..3] != none[..3]), "{what}");
+                    assert!(none == all, "{what}");
+                }
+            }
+        }
+    }
+}
+
 /// `n` small spheres on a grid, at another depth for every `turn`.
 fn grid(n: usize, turn: f32) -> Vec<f32> {
     let wide = (n as f32).sqrt().ceil() as usize;
