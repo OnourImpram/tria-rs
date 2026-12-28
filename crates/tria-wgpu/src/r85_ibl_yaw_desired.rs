@@ -21,7 +21,9 @@ fn backend(r: &mut Renderer, f: &Frame, t: &wgpu::Texture, yaw: f32) {
 }
 fn deny(r: &mut Renderer, f: &Frame, t: &wgpu::Texture, yaw: f32, expected: support::Denial) {
     use support::Denial as D;
-    let actual = r.render_with_environment_lighting_yaw(f, t, yaw).unwrap_err();
+    let actual = r
+        .render_with_environment_lighting_yaw(f, t, yaw)
+        .unwrap_err();
     match (actual, expected) {
         (E::InvalidYaw, D::InvalidYaw)
         | (E::UnsupportedTier, D::UnsupportedTier)

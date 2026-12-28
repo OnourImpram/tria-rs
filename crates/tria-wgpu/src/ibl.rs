@@ -59,10 +59,19 @@ pub(crate) struct HdrSourceKey {
 #[cfg(not(target_arch = "wasm32"))]
 impl HdrSourceKey {
     fn from_map(map: &EnvironmentMap) -> Option<Self> {
-        let EnvironmentMap::EquirectangularHdr { width, height, data } = map else {
+        let EnvironmentMap::EquirectangularHdr {
+            width,
+            height,
+            data,
+        } = map
+        else {
             return None;
         };
-        Some(Self { width: *width, height: *height, revision: data.revision() })
+        Some(Self {
+            width: *width,
+            height: *height,
+            revision: data.revision(),
+        })
     }
 }
 
@@ -81,7 +90,10 @@ impl CubeTrust {
     // A pending write at the beginning of a different frame was never
     // certified by its originating submission.
     fn begin_frame(&mut self) {
-        if matches!(self, Self::PendingStrict { .. } | Self::PendingOrdinary { .. }) {
+        if matches!(
+            self,
+            Self::PendingStrict { .. } | Self::PendingOrdinary { .. }
+        ) {
             *self = Self::Uncertain;
         }
     }
@@ -250,13 +262,23 @@ impl IblGpu {
         ibl: &IblData,
     ) -> Result<HdrSourceKey, crate::GpuEnvironmentLightingYawError> {
         use crate::GpuEnvironmentLightingYawError as E;
-        let EnvironmentMap::EquirectangularHdr { width, height, data } = &ibl.map else {
+        let EnvironmentMap::EquirectangularHdr {
+            width,
+            height,
+            data,
+        } = &ibl.map
+        else {
             return Err(E::InvalidSource);
         };
         let pixels = u64::from(*width) * u64::from(*height);
-        if pixels == 0 || pixels > 16 * 1024 * 1024 || pixels * 3 != data.len() as u64
-            || !ibl.intensity.is_finite() || ibl.intensity < 0.0
-            || !ibl.sh9.intensity.is_finite() || ibl.sh9.intensity < 0.0 {
+        if pixels == 0
+            || pixels > 16 * 1024 * 1024
+            || pixels * 3 != data.len() as u64
+            || !ibl.intensity.is_finite()
+            || ibl.intensity < 0.0
+            || !ibl.sh9.intensity.is_finite()
+            || ibl.sh9.intensity < 0.0
+        {
             return Err(E::InvalidSource);
         }
         let mut sums = [0.0_f64; 3];
@@ -268,7 +290,11 @@ impl IblGpu {
                 *sum += f64::from(value).abs();
             }
         }
-        let key = HdrSourceKey { width: *width, height: *height, revision: data.revision() };
+        let key = HdrSourceKey {
+            width: *width,
+            height: *height,
+            revision: data.revision(),
+        };
         let mut range_exceeded = ibl.intensity > 4.0 || sums.into_iter().any(|v| v > 1024.0);
         // SharedBuffer::validate_once is the ordinary generic finite check
         // and cannot certify this stricter range. Cache only our own exact
@@ -308,8 +334,10 @@ impl IblGpu {
             // five levels, including represented binary16 finiteness.
             for level in 0..EnvironmentCube::LEVELS {
                 for texel in cube.level(level) {
-                    if texel.iter().any(|&v| !(0.0..=65504.0).contains(&v)
-                        || f32_to_f16(v) & 0x7c00 == 0x7c00) {
+                    if texel
+                        .iter()
+                        .any(|&v| !(0.0..=65504.0).contains(&v) || f32_to_f16(v) & 0x7c00 == 0x7c00)
+                    {
                         return Err(E::SourceRange);
                     }
                 }
@@ -328,7 +356,9 @@ impl IblGpu {
         plan: &LightingYawPlan,
     ) -> Result<(), crate::GpuError> {
         if HdrSourceKey::from_map(&ibl.map) != Some(plan.key) {
-            return Err(crate::GpuError::InvalidFrame("IBL yaw source plan mismatch"));
+            return Err(crate::GpuError::InvalidFrame(
+                "IBL yaw source plan mismatch",
+            ));
         }
         if let Some(cube) = &plan.cube {
             self.yaw_trust = CubeTrust::PendingStrict {
@@ -337,7 +367,9 @@ impl IblGpu {
             };
             self.upload_cube(queue, cube);
         } else if self.yaw_trust != CubeTrust::Trusted(plan.key) {
-            return Err(crate::GpuError::InvalidFrame("IBL yaw trusted plan mismatch"));
+            return Err(crate::GpuError::InvalidFrame(
+                "IBL yaw trusted plan mismatch",
+            ));
         }
         Ok(())
     }
@@ -368,7 +400,9 @@ impl IblGpu {
         };
         let hash = hash_env(&ibl.map);
         #[cfg(not(target_arch = "wasm32"))]
-        let force_refresh = self.yaw_trust.force_ordinary(HdrSourceKey::from_map(&ibl.map));
+        let force_refresh = self
+            .yaw_trust
+            .force_ordinary(HdrSourceKey::from_map(&ibl.map));
         #[cfg(target_arch = "wasm32")]
         let force_refresh = false;
         if hash == self.last_env_hash && !force_refresh {
@@ -463,8 +497,16 @@ fn hash_env(map: &EnvironmentMap) -> u64 {
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[test]
 fn r85_strict_ibl_trust_requires_originating_completed_write() {
-    let a = HdrSourceKey { width: 32, height: 16, revision: 1 };
-    let b = HdrSourceKey { width: 16, height: 32, revision: 1 };
+    let a = HdrSourceKey {
+        width: 32,
+        height: 16,
+        revision: 1,
+    };
+    let b = HdrSourceKey {
+        width: 16,
+        height: 32,
+        revision: 1,
+    };
     let mut trust = CubeTrust::Legacy;
     let mut hash = 7;
     trust.invalidate();

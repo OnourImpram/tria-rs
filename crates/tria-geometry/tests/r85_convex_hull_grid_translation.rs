@@ -12,8 +12,14 @@ const TINY: f32 = 1.0 / 1_048_576.0;
 const HUGE: f32 = 1_099_511_627_776.0;
 const HUGE_SHIFT: f32 = 9_223_372_036_854_775_808.0;
 const CUBE: [Point; 8] = [
-    [0, 0, 0], [0, 0, 2], [0, 2, 0], [0, 2, 2],
-    [2, 0, 0], [2, 0, 2], [2, 2, 0], [2, 2, 2],
+    [0, 0, 0],
+    [0, 0, 2],
+    [0, 2, 0],
+    [0, 2, 2],
+    [2, 0, 0],
+    [2, 0, 2],
+    [2, 2, 0],
+    [2, 2, 2],
 ];
 const TETRA: [Point; 4] = [[0, 0, 0], [2, 0, 0], [0, 2, 0], [0, 0, 2]];
 
@@ -30,20 +36,37 @@ fn bits(v: Vec3) -> [u32; 3] {
 }
 
 fn words(values: impl IntoIterator<Item = u32>) -> String {
-    values.into_iter().map(|n| format!("{n:08x}")).collect::<Vec<_>>().join("/")
+    values
+        .into_iter()
+        .map(|n| format!("{n:08x}"))
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 fn point_words(points: &[Vec3]) -> String {
     if points.is_empty() {
         return "-".to_owned();
     }
-    points.iter().map(|v| words(bits(*v))).collect::<Vec<_>>().join(",")
+    points
+        .iter()
+        .map(|v| words(bits(*v)))
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 fn word_positions(mesh: &MeshData) -> String {
-    mesh.vertices().iter().map(|v| {
-        words(bits(v.position).into_iter().chain(bits(v.normal)).chain(v.uv.map(f32::to_bits)))
-    }).collect::<Vec<_>>().join(",")
+    mesh.vertices()
+        .iter()
+        .map(|v| {
+            words(
+                bits(v.position)
+                    .into_iter()
+                    .chain(bits(v.normal))
+                    .chain(v.uv.map(f32::to_bits)),
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 fn local_wide(v: Vec3, origin: Vec3, side: f32) -> [f64; 3] {
@@ -79,8 +102,10 @@ fn raw_mesh(mesh: &MeshData) -> String {
     let b = mesh.bounds().unwrap();
     format!(
         "{};{};{};{}",
-        words(bits(b.min())), words(bits(b.max())),
-        words(mesh.indices().iter().copied()), word_positions(mesh)
+        words(bits(b.min())),
+        words(bits(b.max())),
+        words(mesh.indices().iter().copied()),
+        word_positions(mesh)
     )
 }
 
@@ -98,7 +123,10 @@ fn inspect(
     assert_eq!(mesh.topology(), Topology::TriangleList);
     assert_eq!(mesh.triangle_count(), count);
     assert_eq!(mesh.vertices().len(), count * 3);
-    assert_eq!(mesh.indices(), (0..(count * 3) as u32).collect::<Vec<_>>().as_slice());
+    assert_eq!(
+        mesh.indices(),
+        (0..(count * 3) as u32).collect::<Vec<_>>().as_slice()
+    );
     assert!(mesh.tangents().is_none() && mesh.colors().is_none());
     assert!(mesh.uv1().is_none() && mesh.source_uv0().is_none());
     assert!(mesh.joints().is_none() && mesh.weights().is_none());
@@ -133,8 +161,11 @@ fn inspect(
         // face equations still give a nonpositive signed support in f64.
         for p in points {
             let q = local_wide(*p, origin, side);
-            let support: f64 = n.into_iter().enumerate()
-                .map(|(i, x)| x as f64 * (q[i] - a[i] as f64)).sum();
+            let support: f64 = n
+                .into_iter()
+                .enumerate()
+                .map(|(i, x)| x as f64 * (q[i] - a[i] as f64))
+                .sum();
             assert!(support <= 0.0, "point in front of a face");
         }
         let length = (dot(n, n) as f64).sqrt();
@@ -266,7 +297,13 @@ fn r85_prior_ordinary_and_far_admitted_solids() {
     points.reverse();
     points.push(Vec3::splat(0.5));
     points.extend([points[0], points[3]]);
-    solid("ordinary-duplicate-interior", Vec3::ZERO, 1.0, &CUBE, &points);
+    solid(
+        "ordinary-duplicate-interior",
+        Vec3::ZERO,
+        1.0,
+        &CUBE,
+        &points,
+    );
 }
 
 #[test]
@@ -275,7 +312,13 @@ fn r85_prior_nonexact_grid_still_admitted_on_ordinary_path() {
     // globally impose a new rejection on a previously successful path.
     let mut points = corners(Vec3::ZERO, 1.0, &CUBE);
     points.push(Vec3::new(0.5, 2.0_f32.powi(-50), 0.5));
-    solid("ordinary-nonexact-interior", Vec3::ZERO, 1.0, &CUBE, &points);
+    solid(
+        "ordinary-nonexact-interior",
+        Vec3::ZERO,
+        1.0,
+        &CUBE,
+        &points,
+    );
 }
 
 #[test]
@@ -294,31 +337,62 @@ fn r85_prior_lossy_grid_and_subtraction_stay_rejected() {
     assert_eq!(f64::from(y) - f64::from(at.y), 1.0);
     assert_ne!(y.to_bits(), 0.0_f32.to_bits());
     points.push(Vec3::new(SHIFT, y, 0.5));
-    deny("lost-subtraction-low-part", &points, MeshError::InvalidPrimitive);
+    deny(
+        "lost-subtraction-low-part",
+        &points,
+        MeshError::InvalidPrimitive,
+    );
 }
 
 #[test]
 fn r85_prior_relative_degeneracy_and_invalid_geometry() {
     let at = Vec3::new(SHIFT, 0.0, 0.0);
-    let thin: Vec<Vec3> = CUBE.iter().map(|p| {
-        Vec3::new(at.x + p[0] as f32 * 0.5, p[1] as f32 * 0.5, p[2] as f32 * 0.5 * 2.0_f32.powi(-24))
-    }).collect();
+    let thin: Vec<Vec3> = CUBE
+        .iter()
+        .map(|p| {
+            Vec3::new(
+                at.x + p[0] as f32 * 0.5,
+                p[1] as f32 * 0.5,
+                p[2] as f32 * 0.5 * 2.0_f32.powi(-24),
+            )
+        })
+        .collect();
     // Exactly represented in the uniform relative grid, but its actual
     // relative altitude is below the existing tolerance.
-    deny("relative-thin-exact-grid", &thin, MeshError::InvalidPrimitive);
-    let flat: Vec<Vec3> = CUBE.iter().map(|p| Vec3::new(at.x + p[0] as f32 * 0.5, p[1] as f32 * 0.5, 0.0)).collect();
+    deny(
+        "relative-thin-exact-grid",
+        &thin,
+        MeshError::InvalidPrimitive,
+    );
+    let flat: Vec<Vec3> = CUBE
+        .iter()
+        .map(|p| Vec3::new(at.x + p[0] as f32 * 0.5, p[1] as f32 * 0.5, 0.0))
+        .collect();
     deny("translated-coplanar", &flat, MeshError::InvalidPrimitive);
     let line = [at, at + Vec3::X, at + Vec3::X * 2.0, at + Vec3::X * 3.0];
     deny("translated-collinear", &line, MeshError::InvalidPrimitive);
     deny("duplicates-only", &[at; 8], MeshError::InvalidPrimitive);
     deny("empty", &[], MeshError::InvalidPrimitive);
-    deny("fewer-than-four", &[at, at + Vec3::X, at + Vec3::Y], MeshError::InvalidPrimitive);
+    deny(
+        "fewer-than-four",
+        &[at, at + Vec3::X, at + Vec3::Y],
+        MeshError::InvalidPrimitive,
+    );
     // Largest and smallest finite stored components cannot fit the same
     // uniform grid as an exact nondegenerate shape.
     let e = f32::MAX;
     let tiny = f32::from_bits(1);
-    let hostile = [Vec3::ZERO, Vec3::new(e, 0.0, 0.0), Vec3::new(0.0, tiny, 0.0), Vec3::new(0.0, 0.0, tiny)];
-    deny("extreme-mixed-grid-degenerate", &hostile, MeshError::InvalidPrimitive);
+    let hostile = [
+        Vec3::ZERO,
+        Vec3::new(e, 0.0, 0.0),
+        Vec3::new(0.0, tiny, 0.0),
+        Vec3::new(0.0, 0.0, tiny),
+    ];
+    deny(
+        "extreme-mixed-grid-degenerate",
+        &hostile,
+        MeshError::InvalidPrimitive,
+    );
     let mut invalid = corners(Vec3::ZERO, 1.0, &CUBE);
     invalid.push(Vec3::new(f32::INFINITY, 0.0, 0.0));
     deny("nonfinite-infinity", &invalid, MeshError::NonFiniteVertex);

@@ -4,7 +4,9 @@ use crate::wgpu;
 use tria_render::Frame;
 
 fn injected(r: &mut Renderer, f: &Frame, t: &wgpu::Texture, _yaw: f32) {
-    assert!(matches!(r.render(f, t), Err(GpuError::InvalidFrame(message)) if message == support::ABORT));
+    assert!(
+        matches!(r.render(f, t), Err(GpuError::InvalidFrame(message)) if message == support::ABORT)
+    );
 }
 fn no_call(_: &mut Renderer, _: &Frame, _: &wgpu::Texture, _: f32) {
     panic!("legacy consumed-fault sentinel must never claim strict API execution");

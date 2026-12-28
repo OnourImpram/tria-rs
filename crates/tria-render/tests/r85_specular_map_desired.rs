@@ -6,8 +6,8 @@ use std::sync::Arc;
 use tria_geometry::{MeshData, MorphTarget};
 use tria_math::{Mat4, Vec3};
 use tria_render::{
-    ColorSpace, CompressedFormat, CompressedMip, CpuSpecularMap, CpuSpecularMapError,
-    CpuSpecularMapSlot, CpuSpecularMapUv, CpuDrawSpecularMaps, CsmSettings, CustomShaderSource,
+    ColorSpace, CompressedFormat, CompressedMip, CpuDrawSpecularMaps, CpuSpecularMap,
+    CpuSpecularMapError, CpuSpecularMapSlot, CpuSpecularMapUv, CsmSettings, CustomShaderSource,
     DebugLineBatch, EnvironmentLighting, Fog, Frame, FrameError, HemisphereLight, IblData,
     Material, ParticleBatch, ParticleInstance, PointLight, RectAreaLight, ShadingModel,
     SkinPalette, SoftwareFramebuffer, SplatBatch, SpotLight, Store, Texture, TextureFilter,
@@ -101,17 +101,20 @@ fn r85_desired_specular_maps_and_atomic_admission() {
                 .map(|&r| binding(&chart.sources, r))
                 .collect();
             let old = s::ordinary(&chart.frame, worker);
-            let sources_before=chart.sources.clone();
+            let sources_before = chart.sources.clone();
             let actual = render(&chart.frame, &requests, worker);
-            for (before,after) in sources_before.iter().zip(chart.sources.iter()) {
-                assert_eq!(before.rgba(),after.rgba());
-                assert_eq!([before.width(),before.height()],[after.width(),after.height()]);
-                assert_eq!(before.color_space(),after.color_space());
-                assert_eq!(before.filter(),after.filter());
-                assert_eq!(before.address_modes(),after.address_modes());
-                assert_eq!(before.uses_secondary_uv(),after.uses_secondary_uv());
-                assert_eq!(before.mip_levels(),after.mip_levels());
-                assert_eq!(before.rgba().as_ptr(),after.rgba().as_ptr());
+            for (before, after) in sources_before.iter().zip(chart.sources.iter()) {
+                assert_eq!(before.rgba(), after.rgba());
+                assert_eq!(
+                    [before.width(), before.height()],
+                    [after.width(), after.height()]
+                );
+                assert_eq!(before.color_space(), after.color_space());
+                assert_eq!(before.filter(), after.filter());
+                assert_eq!(before.address_modes(), after.address_modes());
+                assert_eq!(before.uses_secondary_uv(), after.uses_secondary_uv());
+                assert_eq!(before.mip_levels(), after.mip_levels());
+                assert_eq!(before.rgba().as_ptr(), after.rgba().as_ptr());
             }
             s::check(&old, case, false);
             s::check(&actual, case, true);
@@ -124,13 +127,17 @@ fn r85_desired_specular_maps_and_atomic_admission() {
             } else {
                 assert_ne!(actual.pixels(), old.pixels(), "{}", s::name(case));
             }
-            if matches!(case,Case::SourceView|Case::DecoyChannels|Case::Budget) {
-                s::exact(&actual,&initial_result);
+            if matches!(case, Case::SourceView | Case::DecoyChannels | Case::Budget) {
+                s::exact(&actual, &initial_result);
             }
-            if case==Case::RetainedComplement {
-                let split=s::chart(Case::SplitCharts);
-                let req:Vec<_>=split.requests.iter().map(|&r|binding(&split.sources,r)).collect();
-                s::exact(&actual,&render(&split.frame,&req,worker));
+            if case == Case::RetainedComplement {
+                let split = s::chart(Case::SplitCharts);
+                let req: Vec<_> = split
+                    .requests
+                    .iter()
+                    .map(|&r| binding(&split.sources, r))
+                    .collect();
+                s::exact(&actual, &render(&split.frame, &req, worker));
             }
             if case == Case::PerspectiveComplement {
                 let p = s::chart(Case::Perspective);
@@ -173,27 +180,41 @@ fn r85_desired_specular_maps_and_atomic_admission() {
 
         // Alternating existing R84 and proposed R85 calls on one target must
         // never retain a previous borrowed map or silently compose sidecars.
-        let mut coat=both.frame.clone();
+        let mut coat = both.frame.clone();
         for draw in &mut coat.draws {
-            let mat=Arc::make_mut(&mut draw.material);
-            mat.specular=0.;mat.clearcoat=0.25;mat.clearcoat_roughness=0.5;
+            let mat = Arc::make_mut(&mut draw.material);
+            mat.specular = 0.;
+            mat.clearcoat = 0.25;
+            mat.clearcoat_roughness = 0.5;
         }
-        let coat_map=tria_render::CpuDrawClearcoatMaps {
-            draw_index:1,
-            amount:Some(tria_render::CpuClearcoatMap{source:&both.sources[0],uv:tria_render::CpuClearcoatMapUv::Primary,transform:TextureTransform::default()}),
-            roughness:None,
+        let coat_map = tria_render::CpuDrawClearcoatMaps {
+            draw_index: 1,
+            amount: Some(tria_render::CpuClearcoatMap {
+                source: &both.sources[0],
+                uv: tria_render::CpuClearcoatMapUv::Primary,
+                transform: TextureTransform::default(),
+            }),
+            roughness: None,
         };
-        let mut target=s::sentinel();
-        target.render_with_clearcoat_maps(&coat,&[coat_map],worker).unwrap();
-        let mut coat_oracle=s::sentinel();
-        coat_oracle.render_with_clearcoat_maps(&coat,&[coat_map],worker).unwrap();
-        s::exact(&target,&coat_oracle);
-        target.render_with_specular_maps(&both.frame,&initial,worker).unwrap();
-        s::exact(&target,&initial_result);
-        target.render_with_clearcoat_maps(&coat,&[coat_map],worker).unwrap();
-        s::exact(&target,&coat_oracle);
-        target.render_with_workers(&both.frame,worker).unwrap();
-        s::exact(&target,&empty);
+        let mut target = s::sentinel();
+        target
+            .render_with_clearcoat_maps(&coat, &[coat_map], worker)
+            .unwrap();
+        let mut coat_oracle = s::sentinel();
+        coat_oracle
+            .render_with_clearcoat_maps(&coat, &[coat_map], worker)
+            .unwrap();
+        s::exact(&target, &coat_oracle);
+        target
+            .render_with_specular_maps(&both.frame, &initial, worker)
+            .unwrap();
+        s::exact(&target, &initial_result);
+        target
+            .render_with_clearcoat_maps(&coat, &[coat_map], worker)
+            .unwrap();
+        s::exact(&target, &coat_oracle);
+        target.render_with_workers(&both.frame, worker).unwrap();
+        s::exact(&target, &empty);
 
         let base = &both.frame;
         let r = initial[0];
@@ -274,10 +295,9 @@ fn r85_desired_specular_maps_and_atomic_admission() {
             ("invalid-sheen", |m| m.sheen_color = [0.5; 3]),
             ("invalid-iridescence", |m| m.iridescence = 0.5),
             ("invalid-clearcoat", |m| m.clearcoat = 0.25),
-            ("invalid-emissive", |m| m.emissive = [0.25;3]),
+            ("invalid-emissive", |m| m.emissive = [0.25; 3]),
             ("invalid-legacy-ior", |m| m.ior = 0.),
             ("invalid-alpha", |m| m.base_color[3] = 0.75),
-
         ];
         for (label, edit) in edits {
             let mut bad = base.clone();
@@ -313,18 +333,23 @@ fn r85_desired_specular_maps_and_atomic_admission() {
             worker,
         );
         // Valid ordinary material maps are outside this additive two-slot profile.
-        for label in ["invalid-mr-map","invalid-ao-map","invalid-emissive-map","invalid-matcap-map"] {
-            let mut bad=base.clone();
-            let tex=Some(Arc::new(both.sources[0].clone()));
-            let mat=Arc::make_mut(&mut bad.draws[index].material);
+        for label in [
+            "invalid-mr-map",
+            "invalid-ao-map",
+            "invalid-emissive-map",
+            "invalid-matcap-map",
+        ] {
+            let mut bad = base.clone();
+            let tex = Some(Arc::new(both.sources[0].clone()));
+            let mat = Arc::make_mut(&mut bad.draws[index].material);
             match label {
-                "invalid-mr-map"=>mat.metallic_roughness_texture=tex,
-                "invalid-ao-map"=>mat.occlusion_texture=tex,
-                "invalid-emissive-map"=>mat.emissive_texture=tex,
-                "invalid-matcap-map"=>mat.matcap_texture=tex,
-                _=>unreachable!(),
+                "invalid-mr-map" => mat.metallic_roughness_texture = tex,
+                "invalid-ao-map" => mat.occlusion_texture = tex,
+                "invalid-emissive-map" => mat.emissive_texture = tex,
+                "invalid-matcap-map" => mat.matcap_texture = tex,
+                _ => unreachable!(),
             }
-            reject(label,&bad,&[r],unsupported.clone(),worker);
+            reject(label, &bad, &[r], unsupported.clone(), worker);
         }
         let mut bad = base.clone();
         bad.draws[index].selected = true;
@@ -383,70 +408,275 @@ fn r85_desired_specular_maps_and_atomic_admission() {
             worker,
         );
 
-        let compressed = |format| Texture::from_compressed(4,4,format,vec![CompressedMip {width:4,height:4,data:vec![0;16]}]).unwrap().with_filter(TextureFilter::Nearest);
-        let i=&both.sources[0];let c=&both.sources[1];
-        for (label,bad) in [
-            ("invalid-intensity-srgb",i.clone().with_color_space(ColorSpace::Srgb)),
-            ("invalid-intensity-linear",i.clone().with_filter(TextureFilter::Linear)),
-            ("invalid-intensity-mip",i.clone().with_mipmaps()),
-            ("invalid-intensity-active-mip",i.clone().with_cpu_nearest_mip_sampling(true)),
-            ("invalid-intensity-compressed",compressed(CompressedFormat::Bc7RgbaUnorm)),
+        let compressed = |format| {
+            Texture::from_compressed(
+                4,
+                4,
+                format,
+                vec![CompressedMip {
+                    width: 4,
+                    height: 4,
+                    data: vec![0; 16],
+                }],
+            )
+            .unwrap()
+            .with_filter(TextureFilter::Nearest)
+        };
+        let i = &both.sources[0];
+        let c = &both.sources[1];
+        for (label, bad) in [
+            (
+                "invalid-intensity-srgb",
+                i.clone().with_color_space(ColorSpace::Srgb),
+            ),
+            (
+                "invalid-intensity-linear",
+                i.clone().with_filter(TextureFilter::Linear),
+            ),
+            ("invalid-intensity-mip", i.clone().with_mipmaps()),
+            (
+                "invalid-intensity-active-mip",
+                i.clone().with_cpu_nearest_mip_sampling(true),
+            ),
+            (
+                "invalid-intensity-compressed",
+                compressed(CompressedFormat::Bc7RgbaUnorm),
+            ),
         ] {
-            reject(label,base,&[CpuDrawSpecularMaps{intensity:Some(primary(&bad)),..r}],E::UnsupportedSource{draw_index:index,slot:Slot::Intensity},worker);
+            reject(
+                label,
+                base,
+                &[CpuDrawSpecularMaps {
+                    intensity: Some(primary(&bad)),
+                    ..r
+                }],
+                E::UnsupportedSource {
+                    draw_index: index,
+                    slot: Slot::Intensity,
+                },
+                worker,
+            );
         }
-        for (label,bad) in [
-            ("invalid-color-linear-filter",c.clone().with_filter(TextureFilter::Linear)),
-            ("invalid-color-mip",c.clone().with_mipmaps()),
-            ("invalid-color-active-mip",c.clone().with_cpu_nearest_mip_sampling(true)),
-            ("invalid-color-compressed",compressed(CompressedFormat::Bc7RgbaUnormSrgb)),
+        for (label, bad) in [
+            (
+                "invalid-color-linear-filter",
+                c.clone().with_filter(TextureFilter::Linear),
+            ),
+            ("invalid-color-mip", c.clone().with_mipmaps()),
+            (
+                "invalid-color-active-mip",
+                c.clone().with_cpu_nearest_mip_sampling(true),
+            ),
+            (
+                "invalid-color-compressed",
+                compressed(CompressedFormat::Bc7RgbaUnormSrgb),
+            ),
         ] {
-            reject(label,base,&[CpuDrawSpecularMaps{color:Some(primary(&bad)),..r}],E::UnsupportedSource{draw_index:index,slot:Slot::Color},worker);
+            reject(
+                label,
+                base,
+                &[CpuDrawSpecularMaps {
+                    color: Some(primary(&bad)),
+                    ..r
+                }],
+                E::UnsupportedSource {
+                    draw_index: index,
+                    slot: Slot::Color,
+                },
+                worker,
+            );
         }
-        let bad=c.clone().with_filter(TextureFilter::Linear);
-        let invalid=Some(primary(&bad));
-        for (case,label) in [(Case::ZeroStrength,"invalid-zero-strength-source"),(Case::FullMetal,"invalid-metal-source")] {
-            let chart=s::chart(case);
-            reject(label,&chart.frame,&[CpuDrawSpecularMaps{color:invalid,..r}],E::UnsupportedSource{draw_index:index,slot:Slot::Color},worker);
-        }
-        reject("invalid-hidden-source",base,&[r,CpuDrawSpecularMaps{draw_index:0,color:invalid,..r}],E::UnsupportedSource{draw_index:0,slot:Slot::Color},worker);
-        reject("invalid-slot-after-valid",base,&[r,CpuDrawSpecularMaps{draw_index:2,color:invalid,..r}],E::UnsupportedSource{draw_index:2,slot:Slot::Color},worker);
-        for (label,slot,source) in [("invalid-intensity-complement",Slot::Intensity,i),("invalid-color-complement",Slot::Color,c)] {
-            let missing=Some(CpuSpecularMap{uv:CpuSpecularMapUv::Complementary,..primary(source)});
-            let binding=if slot==Slot::Intensity{CpuDrawSpecularMaps{intensity:missing,..r}}else{CpuDrawSpecularMaps{color:missing,..r}};
-            reject(label,base,&[binding],E::MissingSecondaryUv{draw_index:index,slot},worker);
-        }
-        for (label,slot,source,transform) in [
-            ("invalid-intensity-nan-transform",Slot::Intensity,i,TextureTransform{rotation:f32::NAN,..Default::default()}),
-            ("invalid-color-huge-transform",Slot::Color,c,TextureTransform{scale:[f32::MAX,1.],..Default::default()}),
-            ("invalid-intensity-infinite-offset",Slot::Intensity,i,TextureTransform{offset:[f32::INFINITY,0.],..Default::default()}),
-            ("invalid-color-huge-offset",Slot::Color,c,TextureTransform{offset:[f32::MAX,0.],..Default::default()}),
+        let bad = c.clone().with_filter(TextureFilter::Linear);
+        let invalid = Some(primary(&bad));
+        for (case, label) in [
+            (Case::ZeroStrength, "invalid-zero-strength-source"),
+            (Case::FullMetal, "invalid-metal-source"),
         ] {
-            let map=Some(CpuSpecularMap{transform,..primary(source)});
-            let binding=if slot==Slot::Intensity{CpuDrawSpecularMaps{intensity:map,..r}}else{CpuDrawSpecularMaps{color:map,..r}};
-            reject(label,base,&[binding],E::InvalidTransform{draw_index:index,slot},worker);
+            let chart = s::chart(case);
+            reject(
+                label,
+                &chart.frame,
+                &[CpuDrawSpecularMaps {
+                    color: invalid,
+                    ..r
+                }],
+                E::UnsupportedSource {
+                    draw_index: index,
+                    slot: Slot::Color,
+                },
+                worker,
+            );
         }
-        let mut big=s::chart(Case::SplitCharts);
-        let draw=&mut big.frame.draws[index];
-        Arc::make_mut(&mut draw.mesh).set_uv1(Some(vec![[f32::MAX,0.25];4])).unwrap();
-        let maps=[CpuDrawSpecularMaps{color:Some(CpuSpecularMap{uv:CpuSpecularMapUv::Complementary,..primary(c)}),..r}];
-        reject("invalid-selected-color-uv-domain",&big.frame,&maps,E::InvalidTransform{draw_index:index,slot:Slot::Color},worker);
+        reject(
+            "invalid-hidden-source",
+            base,
+            &[
+                r,
+                CpuDrawSpecularMaps {
+                    draw_index: 0,
+                    color: invalid,
+                    ..r
+                },
+            ],
+            E::UnsupportedSource {
+                draw_index: 0,
+                slot: Slot::Color,
+            },
+            worker,
+        );
+        reject(
+            "invalid-slot-after-valid",
+            base,
+            &[
+                r,
+                CpuDrawSpecularMaps {
+                    draw_index: 2,
+                    color: invalid,
+                    ..r
+                },
+            ],
+            E::UnsupportedSource {
+                draw_index: 2,
+                slot: Slot::Color,
+            },
+            worker,
+        );
+        for (label, slot, source) in [
+            ("invalid-intensity-complement", Slot::Intensity, i),
+            ("invalid-color-complement", Slot::Color, c),
+        ] {
+            let missing = Some(CpuSpecularMap {
+                uv: CpuSpecularMapUv::Complementary,
+                ..primary(source)
+            });
+            let binding = if slot == Slot::Intensity {
+                CpuDrawSpecularMaps {
+                    intensity: missing,
+                    ..r
+                }
+            } else {
+                CpuDrawSpecularMaps {
+                    color: missing,
+                    ..r
+                }
+            };
+            reject(
+                label,
+                base,
+                &[binding],
+                E::MissingSecondaryUv {
+                    draw_index: index,
+                    slot,
+                },
+                worker,
+            );
+        }
+        for (label, slot, source, transform) in [
+            (
+                "invalid-intensity-nan-transform",
+                Slot::Intensity,
+                i,
+                TextureTransform {
+                    rotation: f32::NAN,
+                    ..Default::default()
+                },
+            ),
+            (
+                "invalid-color-huge-transform",
+                Slot::Color,
+                c,
+                TextureTransform {
+                    scale: [f32::MAX, 1.],
+                    ..Default::default()
+                },
+            ),
+            (
+                "invalid-intensity-infinite-offset",
+                Slot::Intensity,
+                i,
+                TextureTransform {
+                    offset: [f32::INFINITY, 0.],
+                    ..Default::default()
+                },
+            ),
+            (
+                "invalid-color-huge-offset",
+                Slot::Color,
+                c,
+                TextureTransform {
+                    offset: [f32::MAX, 0.],
+                    ..Default::default()
+                },
+            ),
+        ] {
+            let map = Some(CpuSpecularMap {
+                transform,
+                ..primary(source)
+            });
+            let binding = if slot == Slot::Intensity {
+                CpuDrawSpecularMaps {
+                    intensity: map,
+                    ..r
+                }
+            } else {
+                CpuDrawSpecularMaps { color: map, ..r }
+            };
+            reject(
+                label,
+                base,
+                &[binding],
+                E::InvalidTransform {
+                    draw_index: index,
+                    slot,
+                },
+                worker,
+            );
+        }
+        let mut big = s::chart(Case::SplitCharts);
+        let draw = &mut big.frame.draws[index];
+        Arc::make_mut(&mut draw.mesh)
+            .set_uv1(Some(vec![[f32::MAX, 0.25]; 4]))
+            .unwrap();
+        let maps = [CpuDrawSpecularMaps {
+            color: Some(CpuSpecularMap {
+                uv: CpuSpecularMapUv::Complementary,
+                ..primary(c)
+            }),
+            ..r
+        }];
+        reject(
+            "invalid-selected-color-uv-domain",
+            &big.frame,
+            &maps,
+            E::InvalidTransform {
+                draw_index: index,
+                slot: Slot::Color,
+            },
+            worker,
+        );
         // The same unused out-of-scope chart is not implicitly selected by
         // either source. This positive reference is ordinary Both.
-        s::exact(&render(&big.frame,&[r,initial[1]],worker),&initial_result);
-        let material_denials:[MaterialEdit;7]=[
-            ("invalid-strength-nan",|m|m.specular=f32::NAN),
-            ("invalid-strength-negative",|m|m.specular=-0.125),
-            ("invalid-strength-above-unit",|m|m.specular=1.125),
-            ("invalid-tint-infinite",|m|m.specular_color[1]=f32::INFINITY),
-            ("invalid-ior-nan",|m|m.ior=f32::NAN),
-            ("invalid-ior-low",|m|m.ior=0.5),
-            ("invalid-tint-negative",|m|m.specular_color[0]=-0.125),
+        s::exact(
+            &render(&big.frame, &[r, initial[1]], worker),
+            &initial_result,
+        );
+        let material_denials: [MaterialEdit; 7] = [
+            ("invalid-strength-nan", |m| m.specular = f32::NAN),
+            ("invalid-strength-negative", |m| m.specular = -0.125),
+            ("invalid-strength-above-unit", |m| m.specular = 1.125),
+            ("invalid-tint-infinite", |m| {
+                m.specular_color[1] = f32::INFINITY
+            }),
+            ("invalid-ior-nan", |m| m.ior = f32::NAN),
+            ("invalid-ior-low", |m| m.ior = 0.5),
+            ("invalid-tint-negative", |m| m.specular_color[0] = -0.125),
         ];
-        for (label,edit) in material_denials {
-            let mut bad=base.clone();edit(Arc::make_mut(&mut bad.draws[index].material));
-            let error=bad.validate().unwrap_err();
-            assert_eq!(error.code(),"invalid_material");
-            reject(label,&bad,&[r],E::Frame(error),worker);
+        for (label, edit) in material_denials {
+            let mut bad = base.clone();
+            edit(Arc::make_mut(&mut bad.draws[index].material));
+            let error = bad.validate().unwrap_err();
+            assert_eq!(error.code(), "invalid_material");
+            reject(label, &bad, &[r], E::Frame(error), worker);
         }
 
         let mut bad = Frame::new(base.view_projection, base.eye);

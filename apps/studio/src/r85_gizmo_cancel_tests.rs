@@ -8,8 +8,15 @@ const BEFORE: Vec3 = Vec3::new(0.75, 0.125, 0.0);
 const EDITED: Vec3 = Vec3::new(0.75, 0.375, 0.0);
 const PARENT_POS: Vec3 = Vec3::new(-0.75, 0.0, 0.0);
 const ROWS: [&str; 9] = [
-    "before", "history-edited", "prior", "in-progress", "canceled",
-    "normal-in-progress", "normal-committed", "normal-undo", "normal-redo",
+    "before",
+    "history-edited",
+    "prior",
+    "in-progress",
+    "canceled",
+    "normal-in-progress",
+    "normal-committed",
+    "normal-undo",
+    "normal-redo",
 ];
 
 fn fixture() -> Vec<u8> {
@@ -67,7 +74,12 @@ fn fixture_ids(e: &Exhibit) -> (NodeId, NodeId) {
 }
 
 type Snapshot = (Vec<u8>, String, Vec<u8>, String);
-fn capture(e: &mut Exhibit, out: &Option<std::path::PathBuf>, label: &str, expected: Transform) -> Snapshot {
+fn capture(
+    e: &mut Exhibit,
+    out: &Option<std::path::PathBuf>,
+    label: &str,
+    expected: Transform,
+) -> Snapshot {
     let (p, c) = fixture_ids(e);
     let parent = e.stage.scene.node(p).unwrap();
     assert_eq!(parent.transform().translation(), PARENT_POS);
@@ -98,11 +110,24 @@ fn capture(e: &mut Exhibit, out: &Option<std::path::PathBuf>, label: &str, expec
     let exported = tria_assets::load_glb(&glb).unwrap();
     let exported_child = exported.nodes.iter().find(|n| n.name == CHILD).unwrap();
     assert_eq!(exported_child.transform, local);
-    assert_eq!(exported.nodes.iter().find(|n| n.name == PARENT).unwrap().transform.translation(), PARENT_POS);
+    assert_eq!(
+        exported
+            .nodes
+            .iter()
+            .find(|n| n.name == PARENT)
+            .unwrap()
+            .transform
+            .translation(),
+        PARENT_POS
+    );
     assert_eq!(exported.lights.len(), 1);
     let tree = e.scene_tree_json();
-    for (ext, bytes) in [("rgba", pixels.as_slice()), ("json", document.as_bytes()),
-                         ("glb", glb.as_slice()), ("tree.json", tree.as_bytes())] {
+    for (ext, bytes) in [
+        ("rgba", pixels.as_slice()),
+        ("json", document.as_bytes()),
+        ("glb", glb.as_slice()),
+        ("tree.json", tree.as_bytes()),
+    ] {
         save(out, &format!("{label}.{ext}"), bytes);
     }
     println!("R85_CANCEL_NATIVE {label}");
@@ -114,11 +139,18 @@ fn drag(e: &mut Exhibit, before: Transform) -> Transform {
     let (_, cam) = e.frame_sized(128, 96, 0.0, 0.45, 0.24, 1.0, -0.28).unwrap();
     let basis = e.gizmo.basis(&e.stage, cam.eye()).unwrap();
     let vp = cam.view_projection_matrix().unwrap();
-    let start = vp.transform_point(basis.origin + basis.axes[1] * (basis.handle_length * 0.65)).unwrap();
-    let end = vp.transform_point(basis.origin + basis.axes[1] * (basis.handle_length * 1.05)).unwrap();
+    let start = vp
+        .transform_point(basis.origin + basis.axes[1] * (basis.handle_length * 0.65))
+        .unwrap();
+    let end = vp
+        .transform_point(basis.origin + basis.axes[1] * (basis.handle_length * 1.05))
+        .unwrap();
     assert!(start.x.abs() < 1.0 && start.y.abs() < 1.0 && end.x.abs() < 1.0 && end.y.abs() < 1.0);
     let ray = cam.ray_from_ndc(start.x, start.y).unwrap();
-    assert_eq!(e.gizmo.hit_test(&e.stage, ray, cam.eye()), Some(tria_extras::GizmoAxis::Y));
+    assert_eq!(
+        e.gizmo.hit_test(&e.stage, ray, cam.eye()),
+        Some(tria_extras::GizmoAxis::Y)
+    );
     assert!(e.gizmo_pointer_down(cam, start.x, start.y).unwrap());
     assert!(e.gizmo.is_dragging());
     assert!(e.gizmo_pointer_move(cam, end.x, end.y).unwrap());
@@ -156,9 +188,17 @@ fn r85_native_existing_gizmo_cancel_and_history_reference() {
     let initial = capture(&mut e, &out, ROWS[0], before);
     let mut edited = before;
     edited.set_translation(EDITED);
-    e.history.execute(&mut e.stage, EditCommand::SetTransform {
-        node: c, before, after: edited, transaction_id: None,
-    }).unwrap();
+    e.history
+        .execute(
+            &mut e.stage,
+            EditCommand::SetTransform {
+                node: c,
+                before,
+                after: edited,
+                transaction_id: None,
+            },
+        )
+        .unwrap();
     let applied = capture(&mut e, &out, ROWS[1], edited);
     assert_ne!(initial.0, applied.0);
     assert_ne!(initial.1, applied.1);
@@ -191,7 +231,8 @@ fn r85_native_existing_gizmo_cancel_and_history_reference() {
     assert_eq!(capture(&mut e, &out, ROWS[8], normal), moving);
     let oracle = format!(
         r#"{{"schema":"tria-r85-native-gizmo-cancel-reference-v1","viewport":[128,96],"ids":[{},{}],"nativeReferenceOnly":true,"underlyingCpuFramesExcludeOverlay":true,"exactCancelPreservesRedo":true,"normalCommitOneHistory":true,"rows":["before","history-edited","prior","in-progress","canceled","normal-in-progress","normal-committed","normal-undo","normal-redo"]}}"#,
-        p.get(), c.get()
+        p.get(),
+        c.get()
     );
     save(&out, "oracle.json", oracle.as_bytes());
     println!("R85_CANCEL_CONTROL {oracle}");

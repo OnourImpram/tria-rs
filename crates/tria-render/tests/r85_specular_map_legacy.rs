@@ -7,31 +7,53 @@ use tria_render::{CompressedFormat, CompressedMip, FrameError, Texture};
 #[test]
 fn r85_legacy_specular_scalar_and_baked_controls() {
     // Malformed public inputs are denied before they could be bound as textures.
-    for (w,h,len) in [(0,1,0),(1,0,0),(2,2,15),(2,2,17),(u32::MAX,u32::MAX,0),(64*1024*1024+1,1,0)] {
-        assert_eq!(Texture::new(w,h,vec![0;len]).unwrap_err(),FrameError::InvalidTexture);
-    }
-    let block=|width,height,len|CompressedMip{width,height,data:vec![0;len]};
-    for (w,h,mips) in [
-        (4,4,vec![block(4,4,15)]),(3,4,vec![block(3,4,16)]),
-        (4,4,vec![block(4,4,16),block(1,2,16)]),(4,4,Vec::new()),
+    for (w, h, len) in [
+        (0, 1, 0),
+        (1, 0, 0),
+        (2, 2, 15),
+        (2, 2, 17),
+        (u32::MAX, u32::MAX, 0),
+        (64 * 1024 * 1024 + 1, 1, 0),
     ] {
-        assert_eq!(Texture::from_compressed(w,h,CompressedFormat::Bc7RgbaUnorm,mips).unwrap_err(),FrameError::InvalidTexture);
+        assert_eq!(
+            Texture::new(w, h, vec![0; len]).unwrap_err(),
+            FrameError::InvalidTexture
+        );
     }
-    let c=s::chart(Case::RetainedComplement);
-    let mut mesh=(*c.frame.draws[1].mesh).clone();
-    let uv1=mesh.uv1().unwrap().to_vec();
-    let retained=mesh.source_uv0().unwrap().to_vec();
-    assert!(mesh.set_uv1(Some(vec![[0.,0.];3])).is_err());
-    assert!(mesh.set_uv1(Some(vec![[f32::NAN,0.];4])).is_err());
-    assert!(mesh.set_source_uv0(Some(vec![[0.,0.];3])).is_err());
-    assert!(mesh.set_source_uv0(Some(vec![[0.,f32::NAN];4])).is_err());
-    assert_eq!(mesh.uv1(),Some(uv1.as_slice()));
-    assert_eq!(mesh.source_uv0(),Some(retained.as_slice()));
-    let neg=s::chart(Case::NegativeTiny);
-    let tiny=-1./1073741824.;
-    assert_eq!(neg.sources[0].sample([tiny,0.25])[3],1.);
-    assert_eq!(neg.sources[0].sample([-0.,0.25])[3],64./255.);
-    assert_eq!(neg.sources[1].sample([tiny,0.25]),neg.sources[1].sample([0.,0.25]));
+    let block = |width, height, len| CompressedMip {
+        width,
+        height,
+        data: vec![0; len],
+    };
+    for (w, h, mips) in [
+        (4, 4, vec![block(4, 4, 15)]),
+        (3, 4, vec![block(3, 4, 16)]),
+        (4, 4, vec![block(4, 4, 16), block(1, 2, 16)]),
+        (4, 4, Vec::new()),
+    ] {
+        assert_eq!(
+            Texture::from_compressed(w, h, CompressedFormat::Bc7RgbaUnorm, mips).unwrap_err(),
+            FrameError::InvalidTexture
+        );
+    }
+    let c = s::chart(Case::RetainedComplement);
+    let mut mesh = (*c.frame.draws[1].mesh).clone();
+    let uv1 = mesh.uv1().unwrap().to_vec();
+    let retained = mesh.source_uv0().unwrap().to_vec();
+    assert!(mesh.set_uv1(Some(vec![[0., 0.]; 3])).is_err());
+    assert!(mesh.set_uv1(Some(vec![[f32::NAN, 0.]; 4])).is_err());
+    assert!(mesh.set_source_uv0(Some(vec![[0., 0.]; 3])).is_err());
+    assert!(mesh.set_source_uv0(Some(vec![[0., f32::NAN]; 4])).is_err());
+    assert_eq!(mesh.uv1(), Some(uv1.as_slice()));
+    assert_eq!(mesh.source_uv0(), Some(retained.as_slice()));
+    let neg = s::chart(Case::NegativeTiny);
+    let tiny = -1. / 1073741824.;
+    assert_eq!(neg.sources[0].sample([tiny, 0.25])[3], 1.);
+    assert_eq!(neg.sources[0].sample([-0., 0.25])[3], 64. / 255.);
+    assert_eq!(
+        neg.sources[1].sample([tiny, 0.25]),
+        neg.sources[1].sample([0., 0.25])
+    );
     for worker in [1, 4] {
         for case in s::CASES {
             let chart = s::chart(case);
@@ -92,7 +114,11 @@ fn r85_legacy_specular_scalar_and_baked_controls() {
         );
         s::unchanged(&target);
         s::record("legacy-invalid-camera", worker, &target);
-        println!("R85_SPECULAR_LEGACY case=legacy-invalid-camera workers={worker} attachments=exact");
+        println!(
+            "R85_SPECULAR_LEGACY case=legacy-invalid-camera workers={worker} attachments=exact"
+        );
     }
-    println!("R85_SPECULAR_LEGACY_TERMINAL cases=32 baked=30 images=126 raw_buffers=252 constructors=10 uv=4 sampler=3");
+    println!(
+        "R85_SPECULAR_LEGACY_TERMINAL cases=32 baked=30 images=126 raw_buffers=252 constructors=10 uv=4 sampler=3"
+    );
 }

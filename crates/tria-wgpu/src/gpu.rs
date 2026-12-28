@@ -993,7 +993,9 @@ impl Renderer {
             || target.dimension() != wgpu::TextureDimension::D2
             || target.depth_or_array_layers() != 1
             || target.mip_level_count() != 1
-            || !target.usage().contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
         {
             return Err(E::Gpu(GpuError::InvalidTarget));
         }
@@ -1578,7 +1580,9 @@ impl Renderer {
         self.ibl.begin_yaw_frame();
         let trustworthy = self.check_frame_errors()?;
         if strict_lighting_yaw && !trustworthy {
-            return Err(GpuError::Backend("unreliable HDR IBL yaw frame boundary".to_owned()));
+            return Err(GpuError::Backend(
+                "unreliable HDR IBL yaw frame boundary".to_owned(),
+            ));
         }
         if strict_additive && !trustworthy {
             return Err(GpuError::Backend(
@@ -1817,7 +1821,10 @@ impl Renderer {
         // Update prefiltered IBL environment map when changed
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(plan) = &lighting_yaw {
-            let source = frame.environment.as_ref().ok_or(GpuError::InvalidFrame("missing IBL yaw source"))?;
+            let source = frame
+                .environment
+                .as_ref()
+                .ok_or(GpuError::InvalidFrame("missing IBL yaw source"))?;
             self.ibl.update_yaw(&self.queue, source, plan)?;
         } else {
             self.ibl.update(&self.queue, frame.environment.as_ref());
@@ -3629,7 +3636,8 @@ impl Renderer {
                         "unreliable additive blend pre-submission boundary"
                     } else {
                         "unreliable HDR IBL pre-submission boundary"
-                    }.to_owned(),
+                    }
+                    .to_owned(),
                 ));
             }
             self.queue.submit([command]);
@@ -3665,7 +3673,9 @@ impl Renderer {
             self.cache
                 .retain_submitted_custom_pipelines(&self.pipelines, &data);
         } else if strict_lighting_yaw || ibl_recovery_pending {
-            return Err(GpuError::Backend("unreliable HDR IBL submission".to_owned()));
+            return Err(GpuError::Backend(
+                "unreliable HDR IBL submission".to_owned(),
+            ));
         } else if strict_display || strict_viewport {
             return Err(GpuError::Backend(
                 if strict_viewport {

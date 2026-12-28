@@ -26,11 +26,10 @@ pub use flat::{FlatVertex, LineStyle, PointStyle, SizeUnit};
 pub use frame::{
     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
     DebugLineBatch, DebugLineVertex, Draw, DrawSurfacePick, EnvironmentMap, Frame, FramePicker,
-    IblData, Material,
-    NodeBinding, NodeShadows, ParticleBatch, ParticleInstance, PerspectiveTransparencySortFallback,
-    PerspectiveTransparencySortStatus, Pick, PickPrimitive, PixelPick, PostProcessConfig,
-    RawPointPixelPick, ShaderHandle, ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage,
-    Sun, Texture, TextureFilter,
+    IblData, Material, NodeBinding, NodeShadows, ParticleBatch, ParticleInstance,
+    PerspectiveTransparencySortFallback, PerspectiveTransparencySortStatus, Pick, PickPrimitive,
+    PixelPick, PostProcessConfig, RawPointPixelPick, ShaderHandle, ShadingModel, SkinPalette,
+    SplatBatch, SplatRecord, Stage, Sun, Texture, TextureFilter,
 };
 pub use ibl::{EnvironmentCube, split_sum_table};
 pub use png::encode_png;
@@ -74,8 +73,7 @@ pub use clearcoat_map::{
 };
 mod specular_map;
 pub use specular_map::{
-    CpuDrawSpecularMaps, CpuSpecularMap, CpuSpecularMapError, CpuSpecularMapSlot,
-    CpuSpecularMapUv,
+    CpuDrawSpecularMaps, CpuSpecularMap, CpuSpecularMapError, CpuSpecularMapSlot, CpuSpecularMapUv,
 };
 mod background;
 #[doc(hidden)]
