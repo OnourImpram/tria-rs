@@ -766,6 +766,12 @@ impl<'a> MeshBvh<'a> {
         Self::build(IndexedMesh::Borrowed(mesh))
     }
 
+    /// The mesh that is indexed.
+    #[must_use]
+    pub fn mesh(&self) -> &MeshData {
+        self.mesh.get()
+    }
+
     fn build(source: IndexedMesh<'a>) -> Self {
         let mesh = source.get();
         let tree = BoundsBvh::new((0..mesh.triangle_count()).map(|triangle| {

@@ -3,6 +3,7 @@ use crate::error::{Span, check};
 use crate::{
     ClipCaps, ClipPlane, EnvironmentLighting, FieldIssue, FrameError, Handle, LightingRig,
     SharedBuffer, Store, SubtreeCloneError, TextureTransform, ToneMapMode, WorldExtractError,
+    world_clip::{self, KeptRay},
 };
 use std::{
     collections::{HashMap, HashSet},
@@ -2381,7 +2382,7 @@ pub struct Frame {
     /// World planes that cut the meshes open, at most [`Frame::MAX_CLIP_PLANES`]. What is left of a
     /// triangle has `normal.dot(point) + constant >= 0` for every plane.
     ///
-    /// Picking, lines, points, splats and particles are not cut, nor are shadows unless
+    /// Lines, points, splats and particles are not cut, nor is [`Self::pick_pixel`], nor are shadows unless
     /// [`Self::clip_shadows`] says so, nor are materials with a
     /// shader of their own. Entry points of the CPU renderer that bind something to single draws
     /// leave these planes out. The inside of a mesh is seen where its material is double sided.
@@ -3100,6 +3101,7 @@ impl Frame {
     }
     /// One-off nearest triangle query in the current morph/skin pose. Ignores
     /// alpha and accepts both windings. Ties prefer the earlier draw, then triangle.
+    /// What [`Self::clip_planes`] cut away is not hit, and a filled cut is, where the ray enters it.
     /// Skips draws whose posed positions cannot be represented; use [`Self::picker`]
     /// to validate the snapshot and report an error instead.
     /// For repeated queries, build a [`FramePicker`] once using [`Self::picker`].
@@ -3128,16 +3130,22 @@ impl Frame {
 
     fn pick_draws(&self, ray: Ray, include: impl Fn(usize, &Draw) -> bool) -> Option<Pick> {
         let mut best: Option<Pick> = None;
+        let kept = KeptRay::new(&self.clip_planes, ray);
         for (index, draw) in self.draws.iter().enumerate() {
             if !include(index, draw) {
                 continue;
             }
+            let search = |mesh: &MeshData| {
+                cut_hit(self, draw, ray, kept.as_ref(), mesh, |ray| {
+                    mesh.intersect_world(ray, draw.model)
+                })
+            };
             let hit = if pick_pose(self, draw).is_some() {
                 posed_pick_mesh(self, draw)
                     .ok()
-                    .and_then(|mesh| mesh.intersect_world(ray, draw.model))
+                    .and_then(|mesh| search(&mesh))
             } else {
-                draw.mesh.intersect_world(ray, draw.model)
+                search(&draw.mesh)
             };
             if let Some(hit) = hit
                 && best.is_none_or(|current| hit.distance < current.distance)
@@ -3227,6 +3235,23 @@ impl Frame {
     pub fn picker(&self) -> Result<FramePicker<'_>, FrameError> {
         FramePicker::new(self)
     }
+}
+
+/// What a ray hits of a mesh that the planes of the frame may have cut.
+fn cut_hit(
+    frame: &Frame,
+    draw: &Draw,
+    ray: Ray,
+    kept: Option<&KeptRay>,
+    mesh: &MeshData,
+    search: impl Fn(Ray) -> Option<MeshHit>,
+) -> Option<MeshHit> {
+    if !world_clip::cuts(frame, draw) {
+        return search(ray);
+    }
+    let kept = kept?;
+    let solid = frame.clip_caps.is_some() && world_clip::is_solid(&draw.material);
+    kept.hit(search(kept.ray)?, solid, mesh, draw.model)
 }
 
 impl Pick {
@@ -3395,6 +3420,7 @@ impl<'a> FramePicker<'a> {
     /// changing the filter requires neither editing nor rebuilding it.
     #[must_use]
     pub fn pick_filtered(&self, ray: Ray, include: impl Fn(usize, &Draw) -> bool) -> Option<Pick> {
+        let kept = KeptRay::new(&self.frame.clip_planes, ray);
         let (_, hit) = self.instances.nearest(ray, |index| {
             let draw = &self.frame.draws[index];
             if !include(index, draw) {
@@ -3403,8 +3429,9 @@ impl<'a> FramePicker<'a> {
             let mesh = &self.meshes[self.mesh_for_draw[index]];
             // Reuse the validated inverse linear basis, but subtract the
             // original model translation before mapping the ray origin.
-            let hit =
-                mesh.intersect_with_world_inverse(ray, draw.model, draw.normal.transpose())?;
+            let hit = cut_hit(self.frame, draw, ray, kept.as_ref(), mesh.mesh(), |ray| {
+                mesh.intersect_with_world_inverse(ray, draw.model, draw.normal.transpose())
+            })?;
             Some((hit.distance, Pick::from_hit(draw, index, hit)))
         })?;
         Some(hit)
@@ -3440,6 +3467,7 @@ impl<'a> FramePicker<'a> {
         include: impl Fn(usize, &Draw) -> bool,
     ) -> Vec<Pick> {
         let mut hits = Vec::new();
+        let kept = KeptRay::new(&self.frame.clip_planes, ray);
         self.instances.search(
             |bounds| ray.intersect_aabb(bounds).is_some(),
             |index| {
@@ -3447,7 +3475,13 @@ impl<'a> FramePicker<'a> {
                 if include(index, draw) {
                     let mesh = &self.meshes[self.mesh_for_draw[index]];
                     if let Some(hit) =
-                        mesh.intersect_with_world_inverse(ray, draw.model, draw.normal.transpose())
+                        cut_hit(self.frame, draw, ray, kept.as_ref(), mesh.mesh(), |ray| {
+                            mesh.intersect_with_world_inverse(
+                                ray,
+                                draw.model,
+                                draw.normal.transpose(),
+                            )
+                        })
                         && hit.distance.is_finite()
                         && hit.distance >= 0.0
                     {

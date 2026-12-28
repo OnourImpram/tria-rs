@@ -54,3 +54,19 @@ test("caps fill the cut through a solid, in its color or in another", () => {
   assert.throws(() => engine.setClippingPlanes(planes, { shadows: 1 }), /shadows/);
   assert.throws(() => engine.setClippingPlanes(planes, { cap: true }));
 });
+
+test("a ray hits what is left of a mesh and the fill of a cut", () => {
+  const engine = new TriaEngine(32, 32);
+  const box = engine.scene.addPrimitive("box", "box", engine.materials.create({}));
+  engine.camera.lookAt({ eye: [0, 0, 3], target: [0, 0, 0] });
+  const planes = [{ normal: [0, 0, -1], constant: 0 }];
+  const at = () => { const hit = engine.pick(0, 0); return hit && [hit.nodeId, Math.round(hit.position[2] * 1000) / 1000]; };
+  const whole = at();
+  assert.deepEqual(whole, [box, 0.5]);
+  engine.setClippingPlanes(planes, { caps: true });
+  assert.deepEqual(at(), [whole[0], 0]);
+  engine.setClippingPlanes(planes);
+  assert.deepEqual(at(), [whole[0], -0.5]);
+  engine.setClippingPlanes([{ normal: [0, 0, 1], constant: -2 }]);
+  assert.equal(engine.pick(0, 0), null);
+});

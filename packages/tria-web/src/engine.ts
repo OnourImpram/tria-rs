@@ -3001,8 +3001,8 @@ export abstract class EngineBase {
    * engine.setClippingPlanes(planes, { caps: true, shadows: true });
    * ```
    *
-   * Picking, lines, points, splats, particles and custom shaders are not cut, nor are shadows
-   * unless `shadows` says so.
+   * `pick()` hits what is left, and a filled cut too. Lines, points, splats, particles, custom
+   * shaders and `pickPixel()` are not cut, nor are shadows unless `shadows` says so.
    */
   setClippingPlanes(planes: readonly ClippingPlane[], options: ClippingOptions = {}): this {
     checkOptions("clipping", options, CLIPPING_KEYS);

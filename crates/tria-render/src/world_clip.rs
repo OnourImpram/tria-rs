@@ -1,9 +1,10 @@
 //! Explicit, ephemeral world halfspaces for native CPU triangle rendering.
 use std::{fmt, sync::Arc};
 
-use tria_geometry::Topology;
-use tria_math::Vec3;
+use tria_geometry::{MeshData, MeshHit, Ray, Topology};
+use tria_math::{Mat4, Vec3};
 
+use crate::raster::upper3_det;
 use crate::{Draw, FieldIssue, Frame, FrameError, Material, ShadingModel};
 
 /// Keep the part of one original triangle draw whose world-plane value is nonnegative.
@@ -294,6 +295,78 @@ pub(crate) fn inside(
         ),
         None => Inside::Uncut,
     }
+}
+
+/// The part of a ray on the side of all planes that is kept, which is one piece.
+#[derive(Clone, Copy)]
+pub(crate) struct KeptRay {
+    /// Starts where that part does.
+    pub ray: Ray,
+    pub start: f32,
+    pub end: f32,
+}
+
+impl KeptRay {
+    /// `None` where all of the ray is cut away.
+    pub fn new(planes: &[ClipPlane], ray: Ray) -> Option<Self> {
+        let (mut start, mut end) = (0.0_f32, f32::INFINITY);
+        for plane in planes {
+            let from = plane.normal.dot(ray.origin()) + plane.constant;
+            let climb = plane.normal.dot(ray.direction());
+            if climb > 0.0 {
+                start = start.max(-from / climb);
+            } else if climb < 0.0 {
+                end = end.min(from / -climb);
+            } else if from < 0.0 {
+                return None;
+            }
+        }
+        if start > end {
+            return None;
+        }
+        let ray = if start > 0.0 {
+            Ray::new(ray.at(start), ray.direction())?
+        } else {
+            ray
+        };
+        Some(Self { ray, start, end })
+    }
+
+    /// The hit of [`Self::ray`] as one of the whole ray. `None` if it is behind a plane. A ray that
+    /// is in a solid where it starts has met the filled cut there.
+    pub fn hit(
+        &self,
+        mut hit: MeshHit,
+        solid: bool,
+        mesh: &MeshData,
+        model: Mat4,
+    ) -> Option<MeshHit> {
+        if hit.distance > self.end - self.start {
+            return None;
+        }
+        let from_within = || {
+            let corners = &mesh.indices()[3 * hit.triangle..][..3];
+            let [a, b, c] = [0, 1, 2].map(|i| {
+                let corner = mesh.vertices()[corners[i] as usize].position;
+                model.transform_point(corner).unwrap_or(corner)
+            });
+            let out = (b - a).cross(c - a).dot(self.ray.direction());
+            out * upper3_det(model).signum() > 0.0
+        };
+        if solid && self.start > 0.0 && from_within() {
+            hit.position = self.ray.origin();
+            hit.distance = 0.0;
+        }
+        hit.distance += self.start;
+        Some(hit)
+    }
+}
+
+/// Whether the planes of a frame cut this draw.
+pub(crate) fn cuts(frame: &Frame, draw: &Draw) -> bool {
+    !frame.clip_planes.is_empty()
+        && draw.mesh.topology() == Topology::TriangleList
+        && !matches!(draw.material.shading_model, ShadingModel::CustomShader(..))
 }
 
 /// The planes of a frame for each of its draws of triangles.

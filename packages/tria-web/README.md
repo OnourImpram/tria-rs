@@ -496,7 +496,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   in the color of the material, or in the linear RGB color that `caps` names. Such a mesh has to be
   closed. Parts should share no space, as real ones do not: a mesh within the material of another is
   not hidden by the fill. `shadows: true` cuts shadows too.
-  Picking still sees whole meshes, and lines, points, splats, particles and custom shaders are not
+  `engine.pick()` hits what is left, and the fill too. `pickPixel()`, lines, points, splats, particles and custom shaders are not
   cut.
 - `setSunShadow({ softness: 0.05 })` gives the sun a width. An edge of its shadow is then as wide as
   `softness` times the distance to what casts it: sharp at the foot of a pole, soft at its top. The
