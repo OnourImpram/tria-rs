@@ -105,7 +105,10 @@ impl Primitives {
     }
 }
 
-/// The pipelines of the scene for one format of its picture.
+/// Samples of a frame of WebGL2 with smooth edges.
+pub(crate) const SMOOTH_SAMPLES: u32 = 4;
+
+/// The pipelines of the scene for one format of its picture and one number of samples.
 pub(crate) struct ScenePipelines {
     /// Lit triangles in every cull and blend mode.
     pub lit: LitPipelines,
@@ -124,6 +127,9 @@ pub(crate) struct ScenePipelines {
     pub flat_transparent: Lazy<wgpu::RenderPipeline>,
     pub debug_lines_depth: Lazy<wgpu::RenderPipeline>,
     pub debug_lines_overlay: Lazy<wgpu::RenderPipeline>,
+    pub splats: Lazy<wgpu::RenderPipeline>,
+    pub particles_alpha: Lazy<wgpu::RenderPipeline>,
+    pub particles_additive: Lazy<wgpu::RenderPipeline>,
 }
 
 impl std::ops::Deref for Pipelines {
@@ -180,9 +186,8 @@ pub(crate) struct Pipelines {
     pub scene: ScenePipelines,
     /// The same for a frame that the target shows as it is, see `Target::shows()`.
     pub shown: ScenePipelines,
-    pub splats: Lazy<wgpu::RenderPipeline>,
-    pub particles_alpha: Lazy<wgpu::RenderPipeline>,
-    pub particles_additive: Lazy<wgpu::RenderPipeline>,
+    /// The same with `SMOOTH_SAMPLES`, for the frames of WebGL2 whose depth nothing reads.
+    pub smooth: Option<ScenePipelines>,
     pub ssao_1x: Lazy<wgpu::RenderPipeline>,
     pub ssao_4x: Option<Lazy<wgpu::RenderPipeline>>,
     pub ssao_blur: Lazy<wgpu::RenderPipeline>,
@@ -779,7 +784,17 @@ impl Pipelines {
             push_constant_ranges: &[],
         });
         let flat_module = Late::new(device, "Tria wide line and sprite shader", FLAT_WGSL, &[]);
-        let scene_set = |hdr_format: TextureFormat, write_mask: wgpu::ColorWrites| {
+        let splat_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("Tria splat layout"),
+            bind_group_layouts: &[&splat_vp_layout],
+            push_constant_ranges: &[],
+        });
+        let particle_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("Tria particle layout"),
+            bind_group_layouts: &[&particle_cam_layout, &single_tex_layout],
+            push_constant_ranges: &[],
+        });
+        let scene_set = |hdr_format: TextureFormat, write_mask: wgpu::ColorWrites, samples: u32| {
             let make_pbr_entries = {
                 let (device, modules) = (device.clone(), pbr_modules.clone());
                 let still_point_buffers = [
@@ -1112,104 +1127,24 @@ impl Pipelines {
             };
             let debug_lines_depth = make_debug_line("Tria debug lines depth", true);
             let debug_lines_overlay = make_debug_line("Tria debug lines overlay", false);
-            ScenePipelines {
-                lit,
-                untextured_unlit_opaque_cull,
-                untextured_unlit_opaque_reflected_cull,
-                untextured_unlit_opaque_double,
-                static_unlit_opaque_cull,
-                static_unlit_opaque_reflected_cull,
-                static_unlit_opaque_double,
-                pbr_lines,
-                pbr_points,
-                pbr_lines_transparent,
-                pbr_points_transparent,
-                flat_opaque,
-                flat_transparent,
-                debug_lines_depth,
-                debug_lines_overlay,
-            }
-        };
-        let scene = scene_set(hdr_format, wgpu::ColorWrites::ALL);
-        // Nothing shines through a canvas or a window: the pass clears the opacity to one.
-        let shown = scene_set(output_format.add_srgb_suffix(), wgpu::ColorWrites::COLOR);
-
-        // Pass 5: 3D Gaussian Splatting EWA quads
-        let splat_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Tria splat layout"),
-            bind_group_layouts: &[&splat_vp_layout],
-            push_constant_ranges: &[],
-        });
-        let splats = lazy!((device, splat_layout, splat_module) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("Tria 3D Gaussian Splats"),
-            layout: Some(&splat_layout),
-            vertex: wgpu::VertexState {
-                module: &splat_module,
-                entry_point: Some("vs_splat"),
-                compilation_options: Default::default(),
-                buffers: &[
-                    wgpu::VertexBufferLayout {
-                        array_stride: size_of::<[f32; 2]>() as u64,
-                        step_mode: wgpu::VertexStepMode::Vertex,
-                        attributes: &SPLAT_QUAD_ATTRS,
-                    },
-                    wgpu::VertexBufferLayout {
-                        array_stride: size_of::<SplatInstanceGpu>() as u64,
-                        step_mode: wgpu::VertexStepMode::Instance,
-                        attributes: &SPLAT_INST_ATTRS,
-                    },
-                ],
-            },
-            primitive: wgpu::PrimitiveState::default(),
-            depth_stencil: Some(wgpu::DepthStencilState {
-                format: DEPTH_FORMAT,
-                depth_write_enabled: false,
-                depth_compare: wgpu::CompareFunction::Less,
-                stencil: Default::default(),
-                bias: Default::default(),
-            }),
-            multisample: wgpu::MultisampleState {
-                count: samples,
-                ..Default::default()
-            },
-            fragment: Some(wgpu::FragmentState {
-                module: &splat_module,
-                entry_point: Some("fs_splat"),
-                compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format: hdr_format,
-                    blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
-            }),
-            multiview: None,
-            cache: None,
-        }));
-
-        // Pass 6: GPU Instanced Billboard Particles (alpha & additive)
-        let particle_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Tria particle layout"),
-            bind_group_layouts: &[&particle_cam_layout, &single_tex_layout],
-            push_constant_ranges: &[],
-        });
-        let make_particles = |label: &'static str, blend: wgpu::BlendState| {
-            lazy!((device, particle_layout, particle_module) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some(label),
-                layout: Some(&particle_layout),
+            // Pass 5: 3D Gaussian Splatting EWA quads
+            let splats = lazy!((device, splat_layout, splat_module) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some("Tria 3D Gaussian Splats"),
+                layout: Some(&splat_layout),
                 vertex: wgpu::VertexState {
-                    module: &particle_module,
-                    entry_point: Some("vs_main"),
+                    module: &splat_module,
+                    entry_point: Some("vs_splat"),
                     compilation_options: Default::default(),
                     buffers: &[
                         wgpu::VertexBufferLayout {
                             array_stride: size_of::<[f32; 2]>() as u64,
                             step_mode: wgpu::VertexStepMode::Vertex,
-                            attributes: &PARTICLE_QUAD_ATTRS,
+                            attributes: &SPLAT_QUAD_ATTRS,
                         },
                         wgpu::VertexBufferLayout {
-                            array_stride: size_of::<ParticleInstanceGpu>() as u64,
+                            array_stride: size_of::<SplatInstanceGpu>() as u64,
                             step_mode: wgpu::VertexStepMode::Instance,
-                            attributes: &PARTICLE_INST_ATTRS,
+                            attributes: &SPLAT_INST_ATTRS,
                         },
                     ],
                 },
@@ -1226,34 +1161,112 @@ impl Pipelines {
                     ..Default::default()
                 },
                 fragment: Some(wgpu::FragmentState {
-                    module: &particle_module,
-                    entry_point: Some("fs_main"),
+                    module: &splat_module,
+                    entry_point: Some("fs_splat"),
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format: hdr_format,
-                        blend: Some(blend),
-                        write_mask: wgpu::ColorWrites::ALL,
+                        blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+                        write_mask,
                     })],
                 }),
                 multiview: None,
                 cache: None,
-            }))
-        };
-        let particles_alpha = make_particles(
-            "Tria particles alpha",
-            wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING,
-        );
-        let particles_additive = make_particles(
-            "Tria particles additive",
-            wgpu::BlendState {
-                color: wgpu::BlendComponent {
-                    src_factor: wgpu::BlendFactor::One,
-                    dst_factor: wgpu::BlendFactor::One,
-                    operation: wgpu::BlendOperation::Add,
+            }));
+
+            // Pass 6: GPU Instanced Billboard Particles (alpha & additive)
+            let make_particles = |label: &'static str, blend: wgpu::BlendState| {
+                lazy!((device, particle_layout, particle_module) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                    label: Some(label),
+                    layout: Some(&particle_layout),
+                    vertex: wgpu::VertexState {
+                        module: &particle_module,
+                        entry_point: Some("vs_main"),
+                        compilation_options: Default::default(),
+                        buffers: &[
+                            wgpu::VertexBufferLayout {
+                                array_stride: size_of::<[f32; 2]>() as u64,
+                                step_mode: wgpu::VertexStepMode::Vertex,
+                                attributes: &PARTICLE_QUAD_ATTRS,
+                            },
+                            wgpu::VertexBufferLayout {
+                                array_stride: size_of::<ParticleInstanceGpu>() as u64,
+                                step_mode: wgpu::VertexStepMode::Instance,
+                                attributes: &PARTICLE_INST_ATTRS,
+                            },
+                        ],
+                    },
+                    primitive: wgpu::PrimitiveState::default(),
+                    depth_stencil: Some(wgpu::DepthStencilState {
+                        format: DEPTH_FORMAT,
+                        depth_write_enabled: false,
+                        depth_compare: wgpu::CompareFunction::Less,
+                        stencil: Default::default(),
+                        bias: Default::default(),
+                    }),
+                    multisample: wgpu::MultisampleState {
+                        count: samples,
+                        ..Default::default()
+                    },
+                    fragment: Some(wgpu::FragmentState {
+                        module: &particle_module,
+                        entry_point: Some("fs_main"),
+                        compilation_options: Default::default(),
+                        targets: &[Some(wgpu::ColorTargetState {
+                            format: hdr_format,
+                            blend: Some(blend),
+                            write_mask,
+                        })],
+                    }),
+                    multiview: None,
+                    cache: None,
+                }))
+            };
+            let particles_alpha = make_particles(
+                "Tria particles alpha",
+                wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING,
+            );
+            let particles_additive = make_particles(
+                "Tria particles additive",
+                wgpu::BlendState {
+                    color: wgpu::BlendComponent {
+                        src_factor: wgpu::BlendFactor::One,
+                        dst_factor: wgpu::BlendFactor::One,
+                        operation: wgpu::BlendOperation::Add,
+                    },
+                    alpha: wgpu::BlendComponent::OVER,
                 },
-                alpha: wgpu::BlendComponent::OVER,
-            },
+            );
+            ScenePipelines {
+                lit,
+                untextured_unlit_opaque_cull,
+                untextured_unlit_opaque_reflected_cull,
+                untextured_unlit_opaque_double,
+                static_unlit_opaque_cull,
+                static_unlit_opaque_reflected_cull,
+                static_unlit_opaque_double,
+                pbr_lines,
+                pbr_points,
+                pbr_lines_transparent,
+                pbr_points_transparent,
+                flat_opaque,
+                flat_transparent,
+                debug_lines_depth,
+                debug_lines_overlay,
+                splats,
+                particles_alpha,
+                particles_additive,
+            }
+        };
+        let scene = scene_set(hdr_format, wgpu::ColorWrites::ALL, samples);
+        // Nothing shines through a canvas or a window: the pass clears the opacity to one.
+        let shown = scene_set(
+            output_format.add_srgb_suffix(),
+            wgpu::ColorWrites::COLOR,
+            samples,
         );
+        let smooth = (tier == RenderTier::WebGl2Downlevel)
+            .then(|| scene_set(hdr_format, wgpu::ColorWrites::ALL, SMOOTH_SAMPLES));
 
         // Pass 7: SSAO, Bloom Downsample/Upsample, Post Composite, FXAA
         let post_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -1666,9 +1679,7 @@ impl Pipelines {
             csm_plain,
             scene,
             shown,
-            splats,
-            particles_alpha,
-            particles_additive,
+            smooth,
             ssao_1x,
             ssao_4x,
             ssao_blur,
@@ -1688,6 +1699,7 @@ impl Pipelines {
         source: &CustomShaderSource,
         transparent: bool,
         double_sided: bool,
+        samples: u32,
     ) -> Result<wgpu::RenderPipeline, GpuError> {
         let has_vertex_entry = has_custom_vertex_stage(&source.wgsl);
         let custom_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -1737,7 +1749,7 @@ impl Pipelines {
                 bias: Default::default(),
             }),
             multisample: wgpu::MultisampleState {
-                count: self.samples,
+                count: samples,
                 ..Default::default()
             },
             fragment: Some(wgpu::FragmentState {

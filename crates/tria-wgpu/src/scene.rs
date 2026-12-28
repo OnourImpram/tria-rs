@@ -896,6 +896,16 @@ pub(crate) fn is_neutral_post(p: &PostProcessConfig) -> bool {
 }
 
 impl Prepared {
+    /// Whether there is more to draw than splats and particles, which fade out at their borders.
+    pub fn has_edges(&self) -> bool {
+        !(self.batches.is_empty()
+            && self.line_batches.is_empty()
+            && self.point_batches.is_empty()
+            && self.flat_batches.is_empty()
+            && self.custom_draws.is_empty()
+            && self.debug_line_batches.is_empty())
+    }
+
     pub fn new(
         frame: &Frame,
         default_shadow_size: u32,

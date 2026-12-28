@@ -83,9 +83,6 @@ export function bench_bezier3d_in_ptr(): number;
  * Returns the byte offset of the resident `Float64Array` output scratch buffer for 3D Beziers (`4096 * 3` f64s).
  */
 export function bench_bezier3d_out_ptr(): number;
-/**
- * A canvas with the WebGPU or WebGL2 renderer that draws on it.
- */
 export class GpuRenderer {
   private constructor();
   free(): void;
@@ -1386,13 +1383,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2983: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2893: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3902: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3893: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2403: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2237: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9545: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2410: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2242: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2992: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2902: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3911: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3902: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9556: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

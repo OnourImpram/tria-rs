@@ -3,7 +3,7 @@
 //! The package wraps this in its own `GpuRenderer`, which picks the backend and brings a
 //! lost device back.
 
-use tria_wgpu::{GpuError, Options, Presenter, wgpu};
+use tria_wgpu::{GpuError, Options, Presenter, Renderer, wgpu};
 use wasm_bindgen::prelude::*;
 use web_sys::{HtmlCanvasElement, OffscreenCanvas, WebGl2RenderingContext, js_sys};
 
@@ -45,6 +45,27 @@ fn gpu_err(error: GpuError) -> JsValue {
 }
 
 /// A canvas with the WebGPU or WebGL2 renderer that draws on it.
+/// Whether the card draws the picture of `renderer` and its depth with that many samples. WebGL2
+/// promises it for neither of the two formats.
+fn takes_samples(gl: &WebGl2RenderingContext, renderer: &Renderer) -> bool {
+    use WebGl2RenderingContext as Gl;
+    let color = match renderer.hdr_format() {
+        wgpu::TextureFormat::Rgba16Float => Gl::RGBA16F,
+        _ => Gl::RGBA8,
+    };
+    [color, Gl::DEPTH_COMPONENT32F].iter().all(|format| {
+        gl.get_internalformat_parameter(Gl::RENDERBUFFER, *format, Gl::SAMPLES)
+            .ok()
+            .and_then(|counts| counts.dyn_into::<js_sys::Int32Array>().ok())
+            .is_some_and(|counts| {
+                counts
+                    .to_vec()
+                    .iter()
+                    .any(|count| *count >= renderer.sample_count() as i32)
+            })
+    })
+}
+
 #[wasm_bindgen]
 pub struct GpuRenderer {
     presenter: Presenter<'static>,
@@ -89,7 +110,7 @@ impl GpuRenderer {
             shadow_size,
             ..Default::default()
         };
-        let presenter = Presenter::new_with_backends(target, width, height, options, backends)
+        let mut presenter = Presenter::new_with_backends(target, width, height, options, backends)
             .await
             .map_err(gpu_err)?;
         // The presenter has made the context by now, so this returns the same one.
@@ -107,6 +128,12 @@ impl GpuRenderer {
         } else {
             None
         };
+        if let Some(gl) = &webgl
+            && presenter.renderer().sample_count() > 1
+            && !takes_samples(gl, presenter.renderer())
+        {
+            presenter.renderer_mut().keep_one_sample();
+        }
         Ok(Self {
             presenter,
             webgl,

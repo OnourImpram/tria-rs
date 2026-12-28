@@ -35,7 +35,7 @@ use crate::{
     ibl::IblGpu,
     opacity_map,
     pbr_variants::{LitKind, Parts},
-    pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines},
+    pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines, SMOOTH_SAMPLES},
     post_groups::PostBindGroups,
     scene::{CustomInstance, OpaqueFaceCull, ParticleInstanceGpu, Prepared},
     screen_refraction::{self, GpuScreenRefractionStatus},
@@ -52,7 +52,8 @@ mod static_opaque_bundle;
 pub struct Options {
     /// Request a fallback adapter, for example Mesa lavapipe in a CI environment.
     pub force_fallback_adapter: bool,
-    /// Color and depth sample count. Supported values are 1 and 4.
+    /// Color and depth sample count. Supported values are 1 and 4. The WebGL2 tier draws with one on
+    /// a processor, and in frames whose effects read the depth.
     pub sample_count: u32,
     /// Side in texels of a shadow map that covers the whole scene, for frames without
     /// [`Frame::csm`] (default 0, no such map). Positive sizes below 16 use 16 texels.
@@ -339,6 +340,10 @@ pub struct Renderer {
     frames_by_picture: u32,
     /// The pipelines for that are there. They are not made in the middle of a running scene.
     drew_to_target: bool,
+    /// Whether frames of WebGL2 get `SMOOTH_SAMPLES`, unless an effect reads their depth.
+    pub(crate) smooth_edges: bool,
+    /// Whether a frame had more to draw than splats and particles, which have no hard edges.
+    saw_edges: bool,
     /// Pictures that are read back are drawn like those for a window.
     #[cfg(all(test, not(target_arch = "wasm32")))]
     views_are_windows: bool,
@@ -404,6 +409,14 @@ pub(crate) enum Target<'a> {
     /// the given format.
     #[cfg(target_arch = "wasm32")]
     Late(&'a mut dyn FnMut(TextureFormat) -> Result<wgpu::TextureView, GpuError>),
+}
+
+fn effect_key(frame: &Frame, data: &Prepared) -> EffectKey {
+    EffectKey {
+        lens: frame.post_process.dof_enabled,
+        motion: frame.post_process.motion_blur_enabled,
+        outline: !data.selected_batches.is_empty(),
+    }
 }
 
 /// The picture of the scene needs nothing but to be encoded, which the target can do itself.
@@ -534,6 +547,19 @@ impl Renderer {
             TextureFormat::Rgba8Unorm
         };
 
+        // GLSL ES 3.00 cannot read a depth texture with more than one sample, and effects do. So
+        // WebGL2 has one sample there and more in all other frames. A processor that draws the
+        // picture itself pays for each sample, so it keeps to one.
+        let depth_features = adapter.get_texture_format_features(DEPTH_FORMAT);
+        let smooth_edges = tier == RenderTier::WebGl2Downlevel
+            && options.sample_count == SMOOTH_SAMPLES
+            && adapter_info.device_type != wgpu::DeviceType::Cpu
+            && [
+                adapter.get_texture_format_features(hdr_format),
+                depth_features,
+            ]
+            .iter()
+            .all(|f| f.flags.sample_count_supported(SMOOTH_SAMPLES));
         let effective_samples = if tier == RenderTier::WebGl2Downlevel {
             1
         } else {
@@ -664,6 +690,8 @@ impl Renderer {
             tier,
             hdr_format,
             effective_samples,
+            smooth_edges,
+            saw_edges: false,
             supports_first_instance,
             _adapter: adapter,
             _instance: instance,
@@ -813,7 +841,18 @@ impl Renderer {
     /// Effective MSAA sample count negotiated for the active adapter and tier.
     #[must_use]
     pub fn sample_count(&self) -> u32 {
-        self.effective_samples
+        if self.smooth_edges {
+            SMOOTH_SAMPLES
+        } else {
+            self.effective_samples
+        }
+    }
+
+    /// WebGL2 draws with one sample from now on. For a page whose card refuses more in the formats
+    /// of the picture, which wgpu does not ask.
+    #[doc(hidden)]
+    pub fn keep_one_sample(&mut self) {
+        self.smooth_edges = false;
     }
 
     /// Human-readable backend and tier label for HUD telemetry and diagnostics.
@@ -828,11 +867,17 @@ impl Renderer {
                 }
             }
             (wgpu::Backend::Gl, _) => {
-                if self.hdr_format == HDR_FORMAT {
-                    "WebGL2 · GLES HDR".to_owned()
+                let hdr = if self.hdr_format == HDR_FORMAT {
+                    " HDR"
                 } else {
-                    "WebGL2 · GLES".to_owned()
-                }
+                    ""
+                };
+                let smooth = if self.smooth_edges {
+                    format!(" · {SMOOTH_SAMPLES}× MSAA")
+                } else {
+                    String::new()
+                };
+                format!("WebGL2 · GLES{hdr}{smooth}")
             }
             (backend, RenderTier::WebGl2Downlevel) => format!("{backend:?} · Tier1"),
             (backend, RenderTier::WebGpuFull) => {
@@ -1716,14 +1761,31 @@ impl Renderer {
             self.static_opaque_bundle = static_opaque_bundle::State::default();
         }
 
+        self.saw_edges |= data.has_edges();
+        let smooth = self.smooth_edges
+            && self.saw_edges
+            && !strict_depth_only
+            && !frame.post_process.ssao_enabled
+            && !effect_key(frame, &data).read_depth();
+        let samples = if smooth {
+            SMOOTH_SAMPLES
+        } else {
+            self.effective_samples
+        };
+
         // Upload meshes, PBR mipmapped textures, storage buffers, and custom shader pipelines
         #[cfg(test)]
         {
             self.cache.full_points = self.force_full_lit;
         }
-        let uploaded =
-            self.cache
-                .update(&self.device, &self.queue, &self.pipelines, frame, &mut data);
+        let uploaded = self.cache.update(
+            &self.device,
+            &self.queue,
+            &self.pipelines,
+            frame,
+            &mut data,
+            samples,
+        );
         // A failed update can already have replaced some frame-data buffers or
         // views before a later upload reports a typed error. Discard old groups
         // on error, and on successful reallocation *before* a later fallible
@@ -1867,18 +1929,18 @@ impl Renderer {
             } else {
                 Sorting::Here
             };
-            self.splat_cloud
-                .get_or_insert_with(|| {
-                    CloudRenderer::new(&self.device, self.hdr_format, self.effective_samples)
-                })
-                .prepare(
-                    &self.device,
-                    &self.queue,
-                    frame,
-                    cloud,
-                    [width, height],
-                    sorting,
-                )?;
+            let clouds = self
+                .splat_cloud
+                .get_or_insert_with(|| CloudRenderer::new(&self.device, self.hdr_format, samples));
+            clouds.set_samples(&self.device, samples);
+            clouds.prepare(
+                &self.device,
+                &self.queue,
+                frame,
+                cloud,
+                [width, height],
+                sorting,
+            )?;
         }
         if force_optional_uniforms || plain_particles {
             self.queue.write_buffer(
@@ -1919,11 +1981,7 @@ impl Renderer {
         let volumetric_fog_enabled = allow_advanced && frame.post_process.volumetric_fog_enabled;
         let taa_enabled = allow_advanced && frame.post_process.taa_enabled;
 
-        let effects = EffectKey {
-            lens: frame.post_process.dof_enabled,
-            motion: frame.post_process.motion_blur_enabled,
-            outline: !data.selected_batches.is_empty(),
-        };
+        let effects = effect_key(frame, &data);
         if effects != EffectKey::default() {
             let pipelines = &self.pipelines;
             self.effects
@@ -1940,6 +1998,7 @@ impl Renderer {
         }
 
         let shown = target.shows(self, frame)
+            && !smooth
             && screen.is_none()
             && background.is_none()
             && resident_cloud.is_none()
@@ -1963,7 +2022,7 @@ impl Renderer {
         let graph_key = GraphKey {
             width,
             height,
-            sample_count: self.effective_samples,
+            sample_count: samples,
             hdr_format: if shown {
                 self.format.add_srgb_suffix()
             } else {
@@ -2106,7 +2165,11 @@ impl Renderer {
             false
         };
         let pipe = &self.pipelines;
-        let set = if shown { &pipe.shown } else { &pipe.scene };
+        let set = match &pipe.smooth {
+            _ if shown => &pipe.shown,
+            Some(set) if smooth => set,
+            _ => &pipe.scene,
+        };
         let pool = self.pool.as_ref().unwrap();
         let plan = &pool.plan;
         let csm_global_group = self.csm_global_group.as_ref().unwrap();
@@ -2846,7 +2909,7 @@ impl Renderer {
                             CustomPipelineState {
                                 transparent: false,
                                 double_sided: item.double_sided,
-                                sample_count: pipe.samples,
+                                sample_count: samples,
                                 format: pipe.hdr_format,
                             },
                         );
@@ -2985,7 +3048,7 @@ impl Renderer {
                             CustomPipelineState {
                                 transparent: true,
                                 double_sided: item.double_sided,
-                                sample_count: pipe.samples,
+                                sample_count: samples,
                                 format: pipe.hdr_format,
                             },
                         );
@@ -3012,7 +3075,7 @@ impl Renderer {
 
                 // 5. GPU 3D Gaussian Splatting (depth-tested against opaque geometry)
                 if !data.splat_instances.is_empty() {
-                    pass.set_pipeline(&pipe.splats);
+                    pass.set_pipeline(&set.splats);
                     pass.set_bind_group(0, &pipe.splat_vp_group, &[]);
                     pass.set_vertex_buffer(0, self.cache.quad_vertices.slice(..));
                     pass.set_vertex_buffer(1, self.cache.splat_instances.slice(..));
@@ -3038,9 +3101,9 @@ impl Renderer {
                     );
                     for pb in &data.particle_batches {
                         pass.set_pipeline(if pb.additive {
-                            &pipe.particles_additive
+                            &set.particles_additive
                         } else {
-                            &pipe.particles_alpha
+                            &set.particles_alpha
                         });
                         pass.set_bind_group(
                             0,
@@ -3711,7 +3774,7 @@ impl Renderer {
             self.cache.commit_material_upload();
             self.static_opaque_bundle = next_bundle;
             self.cache
-                .retain_submitted_custom_pipelines(&self.pipelines, &data);
+                .retain_submitted_custom_pipelines(&self.pipelines, &data, samples);
         } else if strict_display || strict_viewport {
             return Err(GpuError::Backend(
                 if strict_viewport {
@@ -6119,3 +6182,7 @@ mod r71_shared_texture_view_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r79_material_upload_tests.rs"]
 mod r79_material_upload_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "smooth_edges_tests.rs"]
+mod smooth_edges_tests;

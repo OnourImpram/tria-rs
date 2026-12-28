@@ -1139,7 +1139,10 @@ export type GpuRendererState = "ready" | "lost" | "restoring" | "freed";
 export interface GpuRendererOptions {
   /** `"auto"` tries WebGPU first and then WebGL2. The others force one. Default `"auto"`. */
   backend?: "auto" | GpuBackend;
-  /** Samples per pixel on WebGPU. WebGL2 always draws with 1. Default 4. */
+  /**
+   * Samples per pixel. Default 4. WebGL2 draws with 1 where a processor takes the place of a
+   * graphics card, and in frames with ambient occlusion, depth of field, motion blur or an outline.
+   */
   samples?: 1 | 4;
   /**
    * Side of a shadow map over the whole scene that only the GPU draws, for scenes without

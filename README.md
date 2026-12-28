@@ -160,7 +160,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 |---|---|
 | Materials | Metallic-roughness with five maps, clearcoat, sheen, iridescence, specular, anisotropy, toon, matcap, unlit, shader graphs that compile to WGSL |
 | Light | Sun with up to four shadow cascades, any number of point, spot and directional lights, shadows for 4 spots and 2 points, rectangular area lights, HDR environments, fog, explicit bounded [CPU](docs/CPU_BAKED_LIGHTMAPS.md) and [full-tier native GPU](docs/GPU_BAKED_LIGHTMAPS.md) baked diffuse lightmaps |
-| Image effects | Ambient occlusion, bloom, depth of field, camera motion blur, outlines, film grain, six tone maps with exposure, FXAA. On WebGPU and native GPUs also temporal smoothing, screen-space reflections, light shafts in fog and 4x MSAA |
+| Image effects | Ambient occlusion, bloom, depth of field, camera motion blur, outlines, film grain, six tone maps with exposure, FXAA. On WebGPU and native GPUs also temporal smoothing, screen-space reflections and light shafts in fog. 4x MSAA, on WebGL2 in frames without effects that read the depth |
 | Geometry | Built-in shapes, shapes with holes, bevels, extrusion along curves, convex hulls, text from fonts, terrain, simplification, wide and dashed lines, sprites, particles, Gaussian splats; bounded native [world-metric closest-surface queries](docs/LOCAL_CLOSEST_SURFACE_POINT.md) on static indexed meshes |
 | Files | Bounded glTF/GLB and OBJ import; STL, PLY, HDR, EXR, PNG, JPEG, WebP and TGA; optional native KTX2. GLB, OBJ, STL, PLY, PNG and native JSON export. [Supported extensions, limits and round-trip boundaries](docs/ASSETS.md) |
 | Motion | Clips, blending, skins and morph targets on the CPU or GPU, inverse kinematics, springs |

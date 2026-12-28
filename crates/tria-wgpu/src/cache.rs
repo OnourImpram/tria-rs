@@ -946,6 +946,7 @@ impl Cache {
         pipe: &Pipelines,
         frame: &Frame,
         prepared: &mut Prepared,
+        samples: u32,
     ) -> Result<bool, GpuError> {
         // An earlier admitted attempt may have queued writes but returned
         // before its trustworthy submission check. Do not reuse those bytes.
@@ -1325,6 +1326,7 @@ impl Cache {
                     &item.shader,
                     item.transparent,
                     item.double_sided,
+                    samples,
                 )?;
             }
         }
@@ -1696,11 +1698,12 @@ impl Cache {
         source: &CustomShaderSource,
         transparent: bool,
         double_sided: bool,
+        samples: u32,
     ) -> Result<(), GpuError> {
         let state = CustomPipelineState {
             transparent,
             double_sided,
-            sample_count: pipe.samples,
+            sample_count: samples,
             format: pipe.hdr_format,
         };
         // Borrow the source text for hits, including additional pipeline
@@ -1712,12 +1715,13 @@ impl Cache {
                     source,
                     transparent,
                     double_sided,
+                    samples,
                 )?));
                 self.custom_pipeline_pending = true;
             }
         } else {
             let pipeline =
-                pipe.compile_custom_pipeline(device, source, transparent, double_sided)?;
+                pipe.compile_custom_pipeline(device, source, transparent, double_sided, samples)?;
             self.custom_pipelines.insert(
                 source.wgsl.clone(),
                 HashMap::from([(state, CustomPipelineEntry::new(pipeline))]),
@@ -1729,7 +1733,12 @@ impl Cache {
 
     /// Commit recency only after the renderer's successful submission check.
     /// The exact prepared shader text/state pairs are the only active keys.
-    pub fn retain_submitted_custom_pipelines(&mut self, pipe: &Pipelines, prepared: &Prepared) {
+    pub fn retain_submitted_custom_pipelines(
+        &mut self,
+        pipe: &Pipelines,
+        prepared: &Prepared,
+        samples: u32,
+    ) {
         if self.custom_pipelines.is_empty() {
             self.custom_pipeline_pending = false;
             return;
@@ -1741,7 +1750,7 @@ impl Cache {
             let state = CustomPipelineState {
                 transparent: item.transparent,
                 double_sided: item.double_sided,
-                sample_count: pipe.samples,
+                sample_count: samples,
                 format: pipe.hdr_format,
             };
             let entry = self
@@ -2624,6 +2633,7 @@ struct CustomParams { params: array<vec4<f32>, 4>, };
                         &source,
                         state.transparent,
                         state.double_sided,
+                        pipe.samples,
                     )
                     .unwrap();
             }
@@ -2642,6 +2652,7 @@ struct CustomParams { params: array<vec4<f32>, 4>, };
                         &changed_metadata,
                         state.transparent,
                         state.double_sided,
+                        pipe.samples,
                     )
                     .unwrap();
                 assert_eq!(cache.custom_pipeline(WGSL, state), pipeline);
