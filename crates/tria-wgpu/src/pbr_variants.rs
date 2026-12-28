@@ -18,7 +18,7 @@ use tria_render::Draw;
 use crate::{
     gpu_types_v5::PhysicalMaterialUniformV5,
     scene::{BatchKey, OpaqueFaceCull, Prepared},
-    shader_compose::{only_for, switched},
+    shader_compose::{only_for, switched, without_unread},
     vertex_streams::Streams,
 };
 
@@ -168,9 +168,17 @@ impl LitModules {
         }
     }
 
-    pub fn module(&self, parts: Parts, streams: Streams, entry: &str) -> wgpu::ShaderModule {
-        let source = switched(&self.source, &parts.switches());
-        let source = streams.wgsl(&only_for(&source, &[entry]));
+    /// The vertex and the fragment shader of one pipeline.
+    pub fn modules(
+        &self,
+        parts: Parts,
+        streams: Streams,
+        entries: [&str; 2],
+    ) -> [wgpu::ShaderModule; 2] {
+        lit_text(&self.source, parts, streams, entries).map(|text| self.module(text))
+    }
+
+    fn module(&self, source: String) -> wgpu::ShaderModule {
         let mut made = self.made.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some((_, module)) = made.iter().find(|(known, _)| *known == source) {
             return module.clone();
@@ -184,6 +192,17 @@ impl LitModules {
         made.push((source, module.clone()));
         module
     }
+}
+
+/// The vertex and the fragment half of `source` for a pipeline with these parts and streams.
+fn lit_text(source: &str, parts: Parts, streams: Streams, entries: [&str; 2]) -> [String; 2] {
+    let source = switched(source, &parts.switches());
+    let [vertex, mut fragment] = entries.map(|entry| streams.wgsl(&only_for(&source, &[entry])));
+    if streams.and(Streams::COLOR) == Streams::NONE && !parts.has(Parts::TINT) {
+        // Every vertex is white, and what lies between them, too.
+        fragment = fragment.replace("p.vertex_color", "vec4<f32>(1.0)");
+    }
+    without_unread([vertex, fragment])
 }
 
 /// The lit shader with all its parts, or one that is made from it, as far as `entries` use it.
@@ -515,6 +534,87 @@ mod tests {
             let unlit = text(Parts::UNLIT.with(Parts::BASE_MAP), "fs_main");
             println!("{} of {}, {}", plain.len(), source.len(), unlit.len());
             assert!(plain.len() * 3 < source.len() && unlit.len() * 5 < source.len());
+        }
+    }
+
+    /// The locations an entry point takes or gives.
+    fn handed(module: &wgpu::naga::Module, output: bool) -> Vec<u32> {
+        use wgpu::naga::{Binding, TypeInner};
+        let function = &module.entry_points[0].function;
+        let types: Vec<_> = if output {
+            function.result.iter().map(|result| result.ty).collect()
+        } else {
+            function.arguments.iter().map(|given| given.ty).collect()
+        };
+        let mut at = Vec::new();
+        if !output {
+            let given = function.arguments.iter();
+            at.extend(given.filter_map(|given| match given.binding {
+                Some(Binding::Location { location, .. }) => Some(location),
+                _ => None,
+            }));
+        }
+        for ty in types {
+            if let TypeInner::Struct { members, .. } = &module.types[ty].inner {
+                for member in members {
+                    if let Some(Binding::Location { location, .. }) = member.binding {
+                        at.push(location);
+                    }
+                }
+            }
+        }
+        at
+    }
+
+    #[test]
+    fn a_vertex_shader_hands_over_what_the_fragments_read() {
+        use wgpu::naga;
+        let parse = |text: &str| {
+            let module = naga::front::wgsl::parse_str(text)
+                .unwrap_or_else(|e| panic!("{}", e.emit_to_string(text)));
+            let caps = naga::valid::Capabilities::all();
+            naga::valid::Validator::new(naga::valid::ValidationFlags::all(), caps)
+                .validate(&module)
+                .unwrap_or_else(|e| panic!("{e:?}\n{text}"));
+            module
+        };
+        let pairs = [
+            ["vs_main", "fs_main"],
+            ["vs_main", "fs_primitive"],
+            ["vs_main", "fs_unlit_opaque_untextured"],
+            ["vs_primitive_static", "fs_primitive_static"],
+            [
+                "vs_unlit_opaque_untextured_static",
+                "fs_unlit_opaque_untextured_static",
+            ],
+        ];
+        for tier in [
+            crate::RenderTier::WebGpuFull,
+            crate::RenderTier::WebGl2Downlevel,
+        ] {
+            let source = crate::compose_pbr_wgsl(tier);
+            let locations = |parts: Parts, streams, entries| {
+                let [vertex, fragment] =
+                    lit_text(&source, parts, streams, entries).map(|t| parse(&t));
+                let given = handed(&vertex, true);
+                assert_eq!(given, handed(&fragment, false), "{parts:?} {entries:?}");
+                given
+            };
+            for entries in pairs {
+                for streams in [Streams::NONE, Streams::ALL] {
+                    locations(Parts::ALL, streams, entries);
+                }
+            }
+            for bits in (0..80_u32).map(|i| i.wrapping_mul(0x9e37_79b9) >> 13) {
+                let streams = [Streams::NONE, Streams::COLOR, Streams::ALL][bits as usize % 3];
+                locations(Parts(bits), Parts(bits).reads(streams), pairs[0]);
+            }
+            // Place, normal and material of a plain lit mesh, and coordinates for a picture alone.
+            let plain = Parts::LIT.with(Parts::SUN);
+            assert_eq!(locations(plain, Streams::NONE, pairs[0]), [0, 1, 6]);
+            assert_eq!(locations(plain, Streams::COLOR, pairs[0]), [0, 1, 4, 6]);
+            let picture = Parts::UNLIT.with(Parts::BASE_MAP);
+            assert_eq!(locations(picture, Streams::NONE, pairs[0]), [3, 6]);
         }
     }
 

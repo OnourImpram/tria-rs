@@ -795,8 +795,7 @@ impl Pipelines {
                     streams
                 };
                 let buffers = streams.layouts();
-                let modules =
-                    [vs_entry, fs_entry].map(|entry| modules.module(parts, streams, entry));
+                let modules = modules.modules(parts, streams, [vs_entry, fs_entry]);
                 device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                     label: Some(label),
                     layout: Some(layout),

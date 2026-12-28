@@ -152,6 +152,47 @@ pub(crate) fn switched(source: &str, known: &[(&str, bool)]) -> String {
     out + rest
 }
 
+/// The vertex and the fragment half of a pipeline without what the first hands over and the second
+/// does not read. A dense mesh spends more on that than on its place.
+pub(crate) fn without_unread([vertex, fragment]: [String; 2]) -> [String; 2] {
+    const HANDED: &str = "struct VertexOut {";
+    let Some(at) = vertex.find(HANDED) else {
+        return [vertex, fragment];
+    };
+    let whole = fragment.contains(HANDED);
+    let body = at + HANDED.len() - 1;
+    let fields = &vertex[body..body + block_end(&vertex[body..], b"{}")];
+    let unread: Vec<(String, String)> = (fields.lines())
+        .filter(|line| line.contains("@location("))
+        .filter_map(|line| {
+            let name = line.rsplit_once(':')?.0.rsplit([' ', ')']).next()?;
+            let read = format!("p.{name}");
+            let mut found = fragment
+                .match_indices(&read)
+                .map(|(at, _)| &fragment[at + read.len()..]);
+            let part = |c: char| c.is_ascii_alphanumeric() || c == '_';
+            let read = if whole {
+                found.any(|after| !after.starts_with(part))
+            } else {
+                // It names what it takes one by one.
+                fragment.contains(line.trim().trim_end_matches(','))
+            };
+            (!read).then(|| (line.to_owned(), format!("out.{name} = ")))
+        })
+        .collect();
+    [vertex, fragment].map(|text| {
+        let line = |line: &&str| {
+            !unread.iter().any(|(declared, given)| {
+                line == declared || line.trim_start().starts_with(given.as_str())
+            })
+        };
+        text.lines()
+            .filter(line)
+            .flat_map(|line| [line, "\n"])
+            .collect()
+    })
+}
+
 fn without_comments(source: &str) -> String {
     let mut plain = String::with_capacity(source.len());
     for line in source.lines() {

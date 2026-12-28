@@ -978,8 +978,12 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     }
 
     // Evaluate derivatives & texture samples BEFORE any non-uniform discard
-    let dp1 = dpdx(p.world_pos);
-    let dp2 = dpdy(p.world_pos);
+    var dp1 = vec3<f32>(0.0);
+    var dp2 = vec3<f32>(0.0);
+    if (tria_lit) {
+        dp1 = dpdx(p.world_pos);
+        dp2 = dpdy(p.world_pos);
+    }
     let fallback_n = cross(dp2, dp1);
 
     // A missing map is white, and the normal map is then never read.
