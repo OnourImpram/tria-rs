@@ -1,0 +1,40 @@
+{
+  "schema": "tria-r89-retained-r88-admitted-origin-v1",
+  "run": 52377253073,
+  "job": 162008342420,
+  "artifact": 18082679782,
+  "helper": "44e23bd721e1e9dd9578a0c2d0895a7533cb1622",
+  "helperTree": "031474fa085d806eedce17b42dcce85c9126361a",
+  "normalized": "e2c06144ba5352bed430f815bce0973006345aa9",
+  "normalizedTree": "36abc6cbb59cd410586a1f6a809098649fa220cb",
+  "original": {
+    "bytes": 264132,
+    "sha256": "3ea1c8ca26b6c817ac433c997141e6963dbb04351e09d6e0d15983f813985e75",
+    "members": 465,
+    "manifestMembers": 464
+  },
+  "providerLog": {
+    "bytes": 302460,
+    "sha256": "175ad2752cb47e6416ea17c5d1fe013b5b2b1b6404369ba52d2868553652ddee"
+  },
+  "independent": {
+    "bytes": 85728,
+    "sha256": "c32bb001fa1e7116f1b761cb33a3210a37818f5dbc90dc69ad2c735d86b13779"
+  },
+  "hostedReceipt": {
+    "bytes": 27738,
+    "sha256": "39a803c0f8b4e08a8bb610a96ab705816477fa583dd2c53b1333d7f4ff762857"
+  },
+  "runtimeLog": {
+    "bytes": 10480,
+    "sha256": "8c2003d7003e3b9acbeb681a232a869a4b7352117f21ee90a5bc8dfe5eafba78"
+  },
+  "actualRuntimeMarkers": {
+    "markersSha": "8597b5ed30c7f5a8e7356ff1ba01c22a1de48c52fca0de46a85a152f3f9ca003",
+    "markersBytes": 5751,
+    "markersCount": 52
+  },
+  "actualPrimaryRaw": 155,
+  "actualPrimaryBytes": 35903732,
+  "provenance": "Read independently from the exact root-recovered immutable original ZIP, CRC and all155 actual primary SHA/byte lengths reproduced. V2 later test API doc-only correction preserved product. No provider retrieval or current runtime."
+}

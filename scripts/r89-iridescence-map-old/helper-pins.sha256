@@ -1,0 +1,12 @@
+a3cd078a9e19b63e68514016e9d058b4a8124f425954b9bbbe19fcf1f7546f9e  scripts/r89-iridescence-map-old/accepted-r88-source.sha256
+02953cce31e274c07314711666a35f2d9db81fe9c19bbdedd820d54b90897d43  scripts/r89-iridescence-map-old/admitted-r88-origin.json
+f38b1203514e5a2cc04a89593bd194ffb9ea9403b642c8c84c2d009682480118  scripts/r89-iridescence-map-old/admitted-r88-primary.b64
+24c9b5d52da3423fb2e81881f9d90ebbd9ed94c3b8d714c150d52d575d8977bb  scripts/r89-iridescence-map-old/official-source-replay.b64
+03c4d93a78cac17873c229e0657e7c6f9201a2bc3518070908b55c97d70dc5b2  scripts/r89-iridescence-map-old/official-source.json
+b2ef81eb9c648e5b1e47f526de06b6288c9e7ac8f65735dace3d30f000f4e0c1  scripts/r89-iridescence-map-old/oracle-expected.json
+79fe938ffbff54299f9cc111bed334cc24697a81f8ec3dd3c4b279ebb2070757  scripts/r89-iridescence-map-old/oracle.py
+efe5b13928bf340db118ebcc45eecd95e27e10ad2b0f3f51e4b1791b0bf8fdf6  scripts/r89-iridescence-map-old/run.sh
+0310cd5a353e82728ee88ee78149f6853833372ef8000dfeed34ad71b609446e  scripts/r89-iridescence-map-old/source.sha256
+40b8bf0aef27adc76f2da22b8d937d0b99ad00fb30fc9ac0663f06a2e869a7d7  scripts/r89-iridescence-map-old/verify-official.py
+59b3c6fdf1231315a39bf99a0bb88e024f12a352e7cc119b39b678506d284224  scripts/r89-iridescence-map-old/verify-source.py
+b1fc5ed0c44dd6505450b24eeb1431522a954893461d663218c18d64cbb9d82d  scripts/r89-iridescence-map-old/verify.py

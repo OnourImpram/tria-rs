@@ -1,0 +1,6 @@
+9913c5f97656b377f03b67e7d11c6f7c2b37ca32b855954c6d7397276fcae252  scripts/r89-pcd-export-old/common.py
+ecd0be60fd76362ca368daf58fe850d48f4b6c966cdf1186c4f92d392273f5a7  scripts/r89-pcd-export-old/run_native.py
+35214870fa1cc1ef2fed8ca71e6619a5ca3ca1876e130e4ce635d36676a9142a  scripts/r89-pcd-export-old/run_node.py
+300c410be457e0e4b44e916af1afd6b08729fdb704ebe6138d965ea605d35d37  scripts/r89-pcd-export-old/run_official.py
+84d482c135c5dbda7a50b9de7f4fc168c4e5759170d0c99fe16f228dac9ded1e  scripts/r89-pcd-export-old/source-pins.json
+567f202149413639c5931348d8ac4710fc4bbb9efea9ee08592c7bdd4a4a28b0  scripts/r89-pcd-export-old/verify-result.py
