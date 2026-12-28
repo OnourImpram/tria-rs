@@ -614,14 +614,18 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_3902(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3902(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_2987(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2987(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_2403(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_3906(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3906(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_2407(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_2403(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_2407(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -634,12 +638,8 @@ function __wasm_bindgen_func_elem_2403(arg0, arg1, arg2) {
     }
 }
 
-function __wasm_bindgen_func_elem_2983(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2983(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_9545(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_9545(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_9549(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_9549(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -6427,7 +6427,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_9545(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_9549(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -7497,12 +7497,12 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_56ffcb8830d81676 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 594, function: Function { arguments: [Externref], shim_idx: 595, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3893, __wasm_bindgen_func_elem_3902);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3897, __wasm_bindgen_func_elem_3906);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_738122abb73a7b33 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 60, function: Function { arguments: [Externref], shim_idx: 72, ret: Result(Externref), inner_ret: Some(Result(Externref)) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2237, __wasm_bindgen_func_elem_2403);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2242, __wasm_bindgen_func_elem_2407);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {
@@ -7537,7 +7537,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_e20b1f6e9b53539c = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 196, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 307, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2893, __wasm_bindgen_func_elem_2983);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2897, __wasm_bindgen_func_elem_2987);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_e47ceb6027f5c92c = function(arg0, arg1) {

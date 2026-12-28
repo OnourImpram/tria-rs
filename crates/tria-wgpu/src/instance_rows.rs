@@ -5,8 +5,8 @@
 //! first one vector for each 64 of these numbers, which says where the rest of them is, then for
 //! each set [three](InstanceBatch::places) vectors for every copy and, if it has colors,
 //! [one](InstanceBatch::tints) more. Each of these parts is sent only when it differs from what is
-//! already there.
-use std::collections::BTreeMap;
+//! already there, and in one call with its neighbors: a call costs more than the gap between them.
+use std::{borrow::Cow, collections::BTreeMap};
 
 use bytemuck::Zeroable;
 use tria_math::Mat4;
@@ -27,6 +27,8 @@ const ROW: usize = 2048;
 /// Vectors of a draw record, and of a copy without its color.
 pub(crate) const DRAW: usize = 10;
 pub(crate) const COPY: usize = 3;
+/// Parts that follow each other go to the card together, up to so many vectors.
+const TOGETHER: usize = 1 << 16;
 /// Number of the first copy where there is none, the largest that a shader reads back from `f32`.
 const NONE: u32 = 0xFFFF_FF00;
 
@@ -60,7 +62,7 @@ enum Content {
 }
 
 /// One part of the table on the GPU.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 struct Part {
     len: usize,
     content: Content,
@@ -159,6 +161,8 @@ impl InstanceRows {
 pub(crate) struct ResidentRows {
     /// By the vector with which they begin. No two overlap.
     parts: BTreeMap<usize, Part>,
+    /// Memory for parts that are sent together.
+    together: Vec<[f32; 4]>,
     /// Sets whose placements were sent, for tests.
     #[cfg(test)]
     pub sent: u32,
@@ -179,27 +183,27 @@ impl ResidentRows {
         }
     }
 
-    /// Calls `write` with a vector of the table and all that comes there, for each part that is
-    /// not there yet.
+    /// Calls `write` with a vector of the table and all that comes there, for the parts that are
+    /// not there yet. Between two parts of one call are zeros.
     pub fn update(
         &mut self,
         all: &[InstanceRows],
         places: Places,
-        mut write: impl FnMut(usize, &[[f32; 4]]),
+        write: impl FnMut(usize, &[[f32; 4]]),
     ) {
         if all.is_empty() {
             return;
         }
+        let mut new = New::default();
         let heads = InstanceRows::heads(all, places);
         let at = DRAW * places.copies as usize;
         let part = Part {
             len: heads.len(),
             content: Content::Heads(heads),
         };
-        if let Some(part) = self.takes(at, part)
-            && let Content::Heads(heads) = &part.content
-        {
-            write(at, heads);
+        let taken = self.takes(at, &part);
+        if let Content::Heads(heads) = part.content {
+            new.next(at, taken.then_some(Cow::Owned(heads)));
         }
         for rows in all {
             let set = &rows.batch.instances;
@@ -211,30 +215,27 @@ impl ResidentRows {
                     node: rows.batch.draw.model,
                 },
             };
-            if self.takes(rows.at, part).is_some() {
-                write(rows.at, &rows.batch.places());
-                #[cfg(test)]
-                {
-                    self.sent += 1;
-                }
+            let taken = self.takes(rows.at, &part);
+            new.next(rows.at, taken.then(|| rows.batch.places()));
+            #[cfg(test)]
+            {
+                self.sent += u32::from(taken);
             }
             let Some(at) = rows.tints else { continue };
             let part = Part {
                 len: set.len(),
                 content: Content::Tints { revision: tinted },
             };
-            if self.takes(at, part).is_some()
-                && let Some(tints) = rows.batch.tints()
-            {
-                write(at, &tints);
-            }
+            let tints = self.takes(at, &part).then(|| rows.batch.tints());
+            new.next(at, tints.flatten().map(Cow::Owned));
         }
+        new.send(&mut self.together, write);
     }
 
-    /// The part if it has to be sent. Then it counts as sent, and all that it covers as gone.
-    fn takes(&mut self, at: usize, part: Part) -> Option<&Part> {
-        if self.parts.get(&at) == Some(&part) {
-            return None;
+    /// Whether the part has to be sent. Then it counts as sent, and all that it covers as gone.
+    fn takes(&mut self, at: usize, part: &Part) -> bool {
+        if self.parts.get(&at) == Some(part) {
+            return false;
         }
         let end = at + part.len;
         while let Some((&from, last)) = self.parts.range(..end).next_back()
@@ -242,8 +243,52 @@ impl ResidentRows {
         {
             self.parts.remove(&from);
         }
-        self.parts.remove(&at);
-        Some(self.parts.entry(at).or_insert(part))
+        self.parts.insert(at, part.clone());
+        true
+    }
+}
+
+/// Vectors of the table and where they begin.
+type Piece<'a> = (usize, Cow<'a, [[f32; 4]]>);
+
+/// The parts of a frame that are not on the GPU yet, in the order of the table.
+#[derive(Default)]
+struct New<'a> {
+    /// Runs of parts with nothing between them that has to stay.
+    runs: Vec<Vec<Piece<'a>>>,
+    /// Whether the last part was new.
+    open: bool,
+}
+
+impl<'a> New<'a> {
+    /// Takes the next part of the table, with what it holds if that is new.
+    fn next(&mut self, at: usize, vectors: Option<Cow<'a, [[f32; 4]]>>) {
+        let open = std::mem::replace(&mut self.open, vectors.is_some());
+        let Some(vectors) = vectors else { return };
+        if open
+            && let Some(run) = self.runs.last_mut()
+            && at + vectors.len() - run[0].0 <= TOGETHER
+        {
+            run.push((at, vectors));
+        } else {
+            self.runs.push(vec![(at, vectors)]);
+        }
+    }
+
+    fn send(self, together: &mut Vec<[f32; 4]>, mut write: impl FnMut(usize, &[[f32; 4]])) {
+        for run in self.runs {
+            let first = run[0].0;
+            if let [(_, vectors)] = &run[..] {
+                write(first, vectors);
+                continue;
+            }
+            together.clear();
+            for (at, vectors) in &run {
+                together.resize(at - first, [0.0; 4]);
+                together.extend_from_slice(vectors);
+            }
+            write(first, together);
+        }
     }
 }
 
@@ -331,6 +376,59 @@ mod tests {
     }
 
     #[test]
+    fn parts_that_follow_each_other_are_sent_in_one_call_and_nothing_else_is_touched() {
+        let mut all = [rows(1000), rows(700), rows(1025), rows(300), rows(21_000)];
+        let colors = vec![[0.5; 3]; 700];
+        let set = Arc::make_mut(&mut all[1].batch.instances);
+        set.set_colors(Some(&colors)).unwrap();
+        let mut there = ResidentRows::default();
+        let mut table = vec![[9.0; 4]; 1 << 18];
+        let mut steps = Vec::new();
+        for step in 0..4 {
+            for (i, rows) in all.iter_mut().enumerate() {
+                // At first all, then all without the third, then only the second, then none.
+                if [i < 9, i != 2, i == 1, false][step] {
+                    let place = [
+                        step as f32,
+                        i as f32,
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0,
+                    ];
+                    let set = Arc::make_mut(&mut rows.batch.instances);
+                    set.set_transforms(&place.repeat(set.len())).unwrap();
+                }
+            }
+            let places = InstanceRows::place(&mut all, 3).unwrap();
+            let mut calls = 0;
+            there.update(&all, places, |at, vectors| {
+                table[at..at + vectors.len()].copy_from_slice(vectors);
+                calls += 1;
+            });
+            steps.push(calls);
+            let heads = InstanceRows::heads(&all, places);
+            assert_eq!(table[DRAW * 1024..][..heads.len()], heads);
+            for rows in &all {
+                assert_eq!(
+                    table[rows.at..][..3 * rows.len() as usize],
+                    *rows.batch.places()
+                );
+            }
+            let tints = all[1].tints.unwrap();
+            assert_eq!(table[tints..][..700], all[1].batch.tints().unwrap());
+            assert!(table[..DRAW * 1024].iter().all(|v| *v == [9.0; 4]));
+            assert!(table[places.vectors..].iter().all(|v| *v == [9.0; 4]));
+        }
+        // All five are too much for one call. The third, which stays, parts the others.
+        assert_eq!(steps, [2, 2, 1, 0]);
+    }
+
+    #[test]
     fn only_the_parts_that_changed_are_sent() {
         let mut all = [rows(1000), rows(1025)];
         let mut there = ResidentRows::default();
@@ -342,7 +440,7 @@ mod tests {
             sent
         };
         const HEADS: (usize, usize) = (5 * ROW, 33);
-        assert_eq!(sent(&mut all, 3), [HEADS, (6 * ROW, 3000), (8 * ROW, 3075)]);
+        assert_eq!(sent(&mut all, 3), [(5 * ROW, 3 * ROW + 3075)]);
         assert_eq!(sent(&mut all, 900), []);
         // Colors come behind the placements and move nothing before them.
         let colors = vec![[0.5; 3]; 1025];
@@ -359,7 +457,7 @@ mod tests {
         all[1].batch.draw.model = Mat4::from_translation(tria_math::Vec3::new(1.0, 0.0, 0.0));
         assert_eq!(sent(&mut all, 3), [(8 * ROW, 3075)]);
         // More draws move everything, and cover what was there.
-        assert_eq!(sent(&mut all, 1025).len(), 4);
+        assert_eq!(sent(&mut all, 1025).len(), 1);
         // The placements that nothing covered in the meantime are still good.
         assert_eq!(sent(&mut all, 3), [HEADS, (19_520, 1025)]);
     }
