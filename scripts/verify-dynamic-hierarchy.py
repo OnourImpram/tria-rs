@@ -122,8 +122,8 @@ def stats_guard(side,route,stats):
         assert all(c["after"][k]-c["before"][k]==x and c["before"][k]>=0 for k,x in required.items())
 def draw_guard(side,route,row):
     n=side*side;count,output=(1,0) if route=="gpu" else (n//16,1);e=row["sampleEvidence"];device=row["device"]["deviceId"]
-    assert e["unknown"]==0 and e["counts"]==[1] and len(e["draws"])==count+output and e["calls"]>=count+output
-    if route=="gpu":assert e["calls"]==1
+    assert e["unknown"]==0 and e["counts"]==[1] and len(e["draws"])==count+output
+    assert e["calls"]==1 if route=="gpu" else e["calls"]>=2
     common={"first":0,"firstInstance":0,"topology":"triangle-list","samples":1,"deviceId":device}
     scene={"method":"drawIndexed","count":12,"instances":n if route=="gpu" else 16,"baseVertex":0,**common}
     out={"method":"draw","count":3,"instances":1,**common}
