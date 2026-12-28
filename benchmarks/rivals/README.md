@@ -27,6 +27,8 @@ of Tria.rs arrive slowly and nothing else, so it compares builds of Tria.rs, not
 Tria.rs is measured with `jpeg: 'browser'` where the build has it. Its JPEG images then have the pixels of the
 browser's decoder, as with the other engines, and not those of its own.
 
+`picture-format.mjs` has no engine in it: what half floats, bytes and samples cost a WebGL2 frame.
+
 `frame-latency.mjs` and `points-latency.mjs` have no engine in them. They take the same browser flags and
 time one step of a WebGPU frame done in different ways, to find out where the time of an engine goes.
 They are for looking, not a comparison of engines: several rows differ from the first in more than one way, and
