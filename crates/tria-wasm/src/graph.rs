@@ -1158,3 +1158,8 @@ mod r82_normal_world_tests;
 mod r83_part_layer_controls;
 #[cfg(test)]
 mod r83_part_layer_tests;
+
+#[cfg(test)]
+mod r85_draw_surface_controls;
+#[cfg(test)]
+mod r85_draw_surface_tests;

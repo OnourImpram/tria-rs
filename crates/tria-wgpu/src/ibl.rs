@@ -55,6 +55,10 @@ pub(crate) struct IblGpu {
     pub sampler: wgpu::Sampler,
     hdr_filterable: bool,
     last_env_hash: u64,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) r85_uploads: Vec<(u32, u32, usize)>,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) r85_abort_after_upload: bool,
 }
 
 impl IblGpu {
@@ -135,6 +139,10 @@ impl IblGpu {
             sampler,
             hdr_filterable,
             last_env_hash: 0,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r85_uploads: Vec::new(),
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r85_abort_after_upload: false,
         };
         let default_ibl = IblData::procedural_studio(1.0);
         ibl.update(queue, Some(&default_ibl));
@@ -155,6 +163,7 @@ impl IblGpu {
         for mip in 0..ENV_MIP_COUNT {
             let size = EnvironmentCube::size(mip as usize) as u32;
             let texels = cube.level(mip as usize).iter().copied();
+            let encoded = encode(texels, self.hdr_filterable);
             queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
                     texture: &self._env_tex,
@@ -162,7 +171,7 @@ impl IblGpu {
                     origin: wgpu::Origin3d::ZERO,
                     aspect: wgpu::TextureAspect::All,
                 },
-                &encode(texels, self.hdr_filterable),
+                &encoded,
                 wgpu::TexelCopyBufferLayout {
                     offset: 0,
                     bytes_per_row: Some(size * if self.hdr_filterable { 8 } else { 4 }),
@@ -174,6 +183,8 @@ impl IblGpu {
                     depth_or_array_layers: 6,
                 },
             );
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            self.r85_uploads.push((mip, size, encoded.len()));
         }
     }
 }

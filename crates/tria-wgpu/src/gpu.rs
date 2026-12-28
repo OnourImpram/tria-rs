@@ -1731,6 +1731,10 @@ impl Renderer {
 
         // Update prefiltered IBL environment map when changed
         self.ibl.update(&self.queue, frame.environment.as_ref());
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        if std::mem::take(&mut self.ibl.r85_abort_after_upload) {
+            return Err(GpuError::InvalidFrame(r85_ibl_yaw_support::ABORT));
+        }
 
         // Retired geometry must not stay alive solely via an old bundle while
         // the cache allocates replacement mesh buffers. The original prune
@@ -5946,3 +5950,15 @@ mod r79_material_upload_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r83_background_yaw_tests.rs"]
 mod r83_background_yaw_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r85_ibl_yaw_support.rs"]
+mod r85_ibl_yaw_support;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r85_ibl_yaw_legacy.rs"]
+mod r85_ibl_yaw_legacy;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r85_ibl_yaw_desired.rs"]
+mod r85_ibl_yaw_desired;
