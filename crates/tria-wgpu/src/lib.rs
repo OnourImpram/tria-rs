@@ -35,6 +35,8 @@ pub mod demo;
 #[cfg(all(target_arch = "wasm32", feature = "demo"))]
 mod web;
 
+#[cfg(not(target_arch = "wasm32"))]
+pub use background::GpuEnvironmentBackgroundYawError;
 pub use background::{
     GpuEnvironmentBackgroundFallback, GpuEnvironmentBackgroundStatus, GpuNativeRenderProfileStatus,
 };

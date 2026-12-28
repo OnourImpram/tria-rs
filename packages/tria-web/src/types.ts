@@ -914,6 +914,62 @@ export interface AssetTransportOptions {
   concurrency?: number;
 }
 
+/** Authored glTF perspective metadata, not the active engine camera. */
+export interface AuthoredPerspectiveCamera {
+  /** Projection discriminator. */
+  readonly kind: "perspective";
+  /** Authored vertical field of view in radians. */
+  readonly yfov: number;
+  /** Authored positive near clipping distance. */
+  readonly znear: number;
+  /** Authored fixed aspect ratio, or null when absent. */
+  readonly aspectRatio: number | null;
+  /** Authored far clipping distance, or null for an infinite projection. */
+  readonly zfar: number | null;
+}
+
+/** Authored glTF orthographic metadata, including signed half-extents. */
+export interface AuthoredOrthographicCamera {
+  /** Projection discriminator. */
+  readonly kind: "orthographic";
+  /** Authored signed horizontal half-extent. */
+  readonly xmag: number;
+  /** Authored signed vertical half-extent. */
+  readonly ymag: number;
+  /** Authored nonnegative near clipping distance (signed zero is retained). */
+  readonly znear: number;
+  /** Authored far clipping distance. */
+  readonly zfar: number;
+}
+
+/** One camera definition in the original glTF camera array. */
+export interface AuthoredCameraDefinition {
+  /** Zero-based source camera ordinal. */
+  readonly index: number;
+  /** Authored name or null when absent; empty and duplicate names are retained. */
+  readonly name: string | null;
+  /** Projection metadata, without synthesized defaults. */
+  readonly projection: AuthoredPerspectiveCamera | AuthoredOrthographicCamera;
+}
+
+/** One camera reference in the original glTF source node array. */
+export interface AuthoredCameraBinding {
+  /** Zero-based source node ordinal (not an engine ID). */
+  readonly sourceNode: number;
+  /** Zero-based authored camera definition ordinal. */
+  readonly cameraIndex: number;
+  /** Live associated engine node ID, or null if excluded or retired. */
+  readonly nodeId: NodeId | null;
+}
+
+/** Owned ordered camera definitions and surviving source associations. */
+export interface AuthoredCameraSnapshot {
+  /** All retained definitions, including unused and shared cameras. */
+  readonly definitions: readonly AuthoredCameraDefinition[];
+  /** Original source references in source-node order. */
+  readonly bindings: readonly AuthoredCameraBinding[];
+}
+
 /** An animation of a model. */
 export interface ClipInfo {
   /** Name in the file, possibly empty. */

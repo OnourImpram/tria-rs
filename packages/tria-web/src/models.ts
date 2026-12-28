@@ -4,9 +4,12 @@ import { NODE_KEYS, assertEngineLive, placement } from "./engine.ts";
 import { AssetTransfer, fileBytes, sourceFileBytes } from "./asset-transport.ts";
 import { canDecodeImages, decodeImages } from "./decode-images.ts";
 import { checkId, checkNumber, checkOptions, type Keys } from "./options.ts";
-import { localTypedView } from "./views.ts";
+import { arrayBufferBytes, localTypedView } from "./views.ts";
 import type {
   AssetTransportOptions,
+  AuthoredCameraBinding,
+  AuthoredCameraDefinition,
+  AuthoredCameraSnapshot,
   ClipInfo,
   FileData,
   FileResolver,
@@ -20,6 +23,72 @@ import type {
 
 const MODEL_KEYS: Keys<ModelOptions> = { ...NODE_KEYS, name: true, lights: true, materialVariant: true, copies: true, jpeg: true };
 const CLONE_KEYS: Keys<ModelCloneOptions> = { ...NODE_KEYS, name: true, lights: true };
+
+const AUTHORED_CAMERA_QUERY_BYTES = 2 << 20;
+const AUTHORED_CAMERA_RECORDS = 16_384;
+const AUTHORED_CAMERA_NAME_BYTES = 1 << 20;
+
+// Decode exactly the bounded version-1 native packet from its intrinsic
+// nonshared byte view. No raw or caller-supplied object properties are read.
+function authoredCameras(value: unknown, maxBytes: number): AuthoredCameraSnapshot {
+  const bytes = localTypedView(value, "Uint8Array");
+  const invalid = (): never => { throw new Error("invalid authored camera snapshot packet"); };
+  if (!bytes || !arrayBufferBytes(bytes.buffer) || bytes.length < 16 || bytes.length > maxBytes) return invalid();
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const u = (at: number): number => view.getUint32(at, true);
+  const f = (at: number): number => view.getFloat32(at, true);
+  const definitionCount = u(4), bindingCount = u(8), nameBytes = u(12);
+  if (u(0) !== 1 || definitionCount + bindingCount > AUTHORED_CAMERA_RECORDS ||
+      nameBytes > AUTHORED_CAMERA_NAME_BYTES) return invalid();
+  const bindingOffset = 16 + definitionCount * 32;
+  const namesOffset = bindingOffset + bindingCount * 16;
+  if (namesOffset + nameBytes !== bytes.length) return invalid();
+
+  const definitions: AuthoredCameraDefinition[] = [];
+  const bindings: AuthoredCameraBinding[] = [];
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+  let consumedNames = 0;
+  for (let index = 0; index < definitionCount; index++) {
+    const at = 16 + index * 32;
+    const kind = u(at), flags = u(at + 4), offset = u(at + 8), length = u(at + 12);
+    if ((kind !== 0 && kind !== 1) || (flags & ~7) !== 0 ||
+        (kind === 1 && (flags & 6) !== 0) || offset !== consumedNames ||
+        length > nameBytes - offset || ((flags & 1) === 0 && length !== 0)) return invalid();
+    const name = (flags & 1) !== 0
+      ? decoder.decode(bytes.subarray(namesOffset + offset, namesOffset + offset + length))
+      : null;
+    consumedNames += length;
+    const a = f(at + 16), b = f(at + 20), c = f(at + 24), d = f(at + 28);
+    if (![a, b, c, d].every(Number.isFinite)) return invalid();
+    let projection: AuthoredCameraDefinition["projection"];
+    if (kind === 0) {
+      const hasAspect = (flags & 2) !== 0, hasFar = (flags & 4) !== 0;
+      if (a <= 0 || b <= 0 || (hasAspect ? c <= 0 : u(at + 24) !== 0) ||
+          (hasFar ? d <= b : u(at + 28) !== 0)) return invalid();
+      projection = { kind: "perspective", yfov: a, znear: b,
+        aspectRatio: hasAspect ? c : null, zfar: hasFar ? d : null };
+    } else {
+      if (a === 0 || b === 0 || c < 0 || d <= c) return invalid();
+      projection = { kind: "orthographic", xmag: a, ymag: b, znear: c, zfar: d };
+    }
+    definitions.push({ index, name, projection });
+  }
+  if (consumedNames !== nameBytes) return invalid();
+  let previousSource = -1;
+  const live = new Set<number>();
+  for (let index = 0; index < bindingCount; index++) {
+    const at = bindingOffset + index * 16;
+    const sourceNode = u(at), cameraIndex = u(at + 4), present = u(at + 8), number = u(at + 12);
+    if (sourceNode <= previousSource || cameraIndex >= definitionCount ||
+        (present !== 0 && present !== 1) || (present === 0 && number !== 0) ||
+        (present === 1 && live.has(number))) return invalid();
+    previousSource = sourceNode;
+    if (present === 1) live.add(number);
+    bindings.push({ sourceNode, cameraIndex, nodeId: present === 1 ? number : null });
+  }
+  return { definitions, bindings };
+}
+
 const OBJ_KEYS: Keys<ObjModelOptions> = { ...NODE_KEYS, name: true };
 const OBJ_SOURCE_BYTES = 16 * 1024 * 1024;
 const OBJ_SIDECAR_BYTES = 32 * 1024 * 1024;
@@ -202,6 +271,24 @@ export class Model {
     const index = this.#raw.model_material_names(this.#id).indexOf(name);
     assertEngineLive(this.#raw);
     return index < 0 ? undefined : this.#raw.model_materials(this.#id)[index];
+  }
+
+  /**
+   * Owned authored glTF camera metadata and live source-node associations.
+   * Does not activate a camera, resolve resources, render, or change export.
+   * Byte cap is a primitive integer in [0, 2 MiB], default 2 MiB. A model whose
+   * camera records exceed the independent retention budget reports an error;
+   * ordinary models without authored cameras return two empty arrays.
+   */
+  getAuthoredCameras(maxBytes = AUTHORED_CAMERA_QUERY_BYTES): AuthoredCameraSnapshot {
+    assertEngineLive(this.#raw);
+    if (typeof maxBytes !== "number" || !Number.isInteger(maxBytes) ||
+        maxBytes < 0 || maxBytes > AUTHORED_CAMERA_QUERY_BYTES) {
+      throw new TypeError("authored camera snapshot byte cap must be an integer from 0 to 2097152");
+    }
+    const packet = this.#raw.model_authored_camera_snapshot(this.#id, maxBytes);
+    assertEngineLive(this.#raw);
+    return authoredCameras(packet, maxBytes);
   }
 
   /**

@@ -10,13 +10,13 @@ use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     Blending, CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
     CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane, CpuDrawClipVolume,
-    CpuDrawDepthOffset, CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuEnvironmentYaw,
-    CpuEnvironmentYawError, CpuObjectNormalMapError, CpuOpacityMaskError, CpuWorldClipError,
-    CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus,
-    EnvironmentLighting, FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material,
-    NativeRenderProfile, NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig,
-    RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
-    additive_blend,
+    CpuDrawDepthOffset, CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawToonGradient,
+    CpuEnvironmentYaw, CpuEnvironmentYawError, CpuObjectNormalMapError, CpuOpacityMaskError,
+    CpuToonGradientError, CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings,
+    DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame,
+    FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
+    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
+    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     bump_map::{self, BumpStencil, PreparedBumpMap},
@@ -34,6 +34,7 @@ use crate::{
     post::{self, Layer, Selection, ambient_occlusion, bloom},
     refraction::{OpaqueSnapshot, ScreenRefractionSettings, ScreenRefractionStatus},
     surface::{Anisotropy, dielectric_f0, grazing_reflectance, toon_band, view_shading},
+    toon_gradient::{self, PreparedToonGradient},
     world_clip,
 };
 
@@ -1214,6 +1215,7 @@ fn shade<
     const SCREEN_REFRACTION: bool,
     const BUMP_MAP: bool,
     const OBJECT_NORMAL_MAP: bool,
+    const TOON_GRADIENT: bool,
 >(
     light: &Lighting<'_>,
     draw: &Draw,
@@ -1230,6 +1232,7 @@ fn shade<
     opacity: Option<PreparedOpacityMask<'_>>,
     bump: Option<BumpStencil>,
     object_normal_map: Option<&PreparedObjectNormalMap<'_>>,
+    toon_gradient: Option<PreparedToonGradient<'_>>,
     authored_backface: bool,
 ) -> Option<[f32; 4]> {
     let Lighting {
@@ -1296,6 +1299,24 @@ fn shade<
     let view_side = view.dot(slope.winding);
     let behind = normal_side * view_side < 0.0;
     let mut n = if behind { -normal } else { normal };
+
+    // A validated standalone Toon ramp uses the same face-oriented normal,
+    // base color and direct light ordering, but not the old cosine-band/GGX
+    // path. Every other specialization compiles out this branch.
+    if TOON_GRADIENT && let Some(ramp) = toon_gradient {
+        return Some(
+            ramp.shade(
+                base,
+                n,
+                frame
+                    .lights
+                    .sun
+                    .is_some()
+                    .then_some((sun_dir, frame.sun.color)),
+                directionals,
+            ),
+        );
+    }
 
     // Tangent-space normal map perturbation
     if let Some(ntex) = &m.normal_texture
@@ -1878,6 +1899,7 @@ struct DrawBindings<'a> {
     additive_blend: &'a [usize],
     bump_maps: &'a [PreparedBumpMap<'a>],
     object_normal_maps: &'a [PreparedObjectNormalMap<'a>],
+    toon_gradients: &'a [PreparedToonGradient<'a>],
     background_yaw: Option<YawLookup>,
     lighting_yaw: Option<YawLookup>,
 }
@@ -2299,6 +2321,52 @@ impl SoftwareFramebuffer {
         Ok(())
     }
 
+    /// Render explicit authored Toon ramps on original CPU triangle draw ordinals.
+    ///
+    /// At most 256 distinct static positive-affine single-sided opaque Toon
+    /// surfaces without material texture maps, emission or extra lobes.
+    /// Each direct light samples the decoded linear nearest single row
+    /// (1..=256 texels, clamp-to-edge both axes) at
+    /// `u = 0.5 * dot(normal, light) + 0.5`, clamped to the row. The red
+    /// channel multiplies base/vertex diffuse color and light radiance.
+    /// The signed dot, including negative incidence, replaces the
+    /// ordinary clamped cosine and quantized Toon bands only on bound draws.
+    ///
+    /// Nonempty requests require a supported separate unjittered camera,
+    /// neutral Linear post-processing, zero ambient and no indirect, local
+    /// or shadow lighting, fog, selection effects or overlays. Up to four
+    /// directional lights and the active sun are admitted, each represented
+    /// radiance channel in 0..=64. All request validation precedes writes,
+    /// including hidden ordinals. Later ordinary renderer failures retain
+    /// ordinary behavior. Coverage, culling, depth, order, geometry and
+    /// picking are unchanged. Empty requests use ordinary rendering.
+    /// Workers clamp to 1..=16; standalone, not combined with other profiles.
+    pub fn render_with_toon_gradients(
+        &mut self,
+        frame: &Frame,
+        requests: &[CpuDrawToonGradient<'_>],
+        workers: usize,
+    ) -> Result<(), CpuToonGradientError> {
+        let workers = workers.clamp(1, 16);
+        if requests.is_empty() {
+            self.render_with_workers(frame, workers)?;
+            return Ok(());
+        }
+        frame.validate()?;
+        let prepared = toon_gradient::prepare(frame, requests)?;
+        self.render_frame::<true, true, false>(
+            frame,
+            workers,
+            None,
+            None,
+            DrawBindings {
+                toon_gradients: &prepared,
+                ..Default::default()
+            },
+        )?;
+        Ok(())
+    }
+
     /// Render independent explicit CPU HDR panorama and authored IBL yaw.
     ///
     /// Finite signed angles in `[-PI, PI]` rotate lookup directions about world
@@ -2475,6 +2543,7 @@ impl SoftwareFramebuffer {
             additive_blend,
             bump_maps,
             object_normal_maps,
+            toon_gradients,
             background_yaw,
             lighting_yaw,
         } = bindings;
@@ -2587,6 +2656,7 @@ impl SoftwareFramebuffer {
                 let additive_blend = additive_blend.binary_search(&draw_index).is_ok();
                 let bump = bump_map::for_draw(bump_maps, draw_index);
                 let object_normal = object_normal_map::for_draw(object_normal_maps, draw_index);
+                let toon_gradient = toon_gradient::for_draw(toon_gradients, draw_index);
                 batch.push((
                     draw,
                     binding,
@@ -2598,12 +2668,13 @@ impl SoftwareFramebuffer {
                     additive_blend,
                     bump,
                     object_normal,
+                    toon_gradient,
                     Ok(ScreenMesh::default()),
                 ));
             }
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
-                for (draw, binding, _, _, opacity, _, _, _, bump, object_normal, mesh) in chunk {
+                for (draw, binding, _, _, opacity, _, _, _, bump, object_normal, _, mesh) in chunk {
                     *mesh = ScreenMesh::new_with_complementary(
                         frame,
                         draw,
@@ -2631,6 +2702,7 @@ impl SoftwareFramebuffer {
                         additive_blend,
                         bump,
                         object_normal,
+                        toon_gradient,
                         mesh,
                     )| {
                         mesh.map(|mesh| {
@@ -2645,6 +2717,7 @@ impl SoftwareFramebuffer {
                                 additive_blend,
                                 bump,
                                 object_normal,
+                                toon_gradient,
                                 mesh,
                             )
                         })
@@ -2652,7 +2725,7 @@ impl SoftwareFramebuffer {
                 )
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
-            for (draw, _, _, _, _, _, _, _, _, _, mesh) in &mut batch {
+            for (draw, _, _, _, _, _, _, _, _, _, _, mesh) in &mut batch {
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
@@ -2668,6 +2741,7 @@ impl SoftwareFramebuffer {
                     additive_blend,
                     bump,
                     object_normal,
+                    toon_gradient,
                     mesh,
                 ) in &batch
                 {
@@ -2686,6 +2760,7 @@ impl SoftwareFramebuffer {
                                 additive_blend: *additive_blend,
                                 bump_map: *bump,
                                 object_normal_map: *object_normal,
+                                toon_gradient: *toon_gradient,
                                 ..Default::default()
                             },
                         );
@@ -4049,6 +4124,7 @@ struct TriangleContext<'a> {
     additive_blend: bool,
     bump_map: Option<PreparedBumpMap<'a>>,
     object_normal_map: Option<&'a PreparedObjectNormalMap<'a>>,
+    toon_gradient: Option<PreparedToonGradient<'a>>,
 }
 
 // The initial authored rear-normal-map correction is conservative. Admit
@@ -4157,7 +4233,7 @@ impl Band<'_> {
                 if context.depth_only {
                     // Only the new validated standalone binding can reach
                     // this sample loop; no ordinary per-pixel color mask.
-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false, false, false, false>(
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false, false, false, false, false>(
                         light,
                         draw,
                         t,
@@ -4168,13 +4244,13 @@ impl Band<'_> {
                 } else if context.depth_offset != 0.0 {
                     // Only a separately validated nonzero offset can enter this
                     // plain-unlit loop. Ordinary triangles keep their old test.
-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, true, false>(
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, true, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.additive_blend {
                     // Standalone validated ordinary unlit blend, without
                     // changing any old specialized sample loop.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true, false, false, false, false>(
                         light,
                         draw,
                         t,
@@ -4185,18 +4261,24 @@ impl Band<'_> {
                 } else if context.bump_map.is_some() {
                     // Only a separately admitted ordinary static surface can
                     // enter the new scalar stencil specialization.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, true, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, true, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.object_normal_map.is_some() {
                     // Admitted object-space maps only; keep every ordinary
                     // interpolation and depth test in the generic sample loop.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, true>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, true, false>(
+                        light, draw, t, false, context, false,
+                    );
+                } else if context.toon_gradient.is_some() {
+                    // A bound static Toon chart alone enters this shading
+                    // specialization; ordinary raster coverage and depth stay.
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, true>(
                         light, draw, t, false, context, false,
                     );
                 } else if volume {
                     if specialize {
-                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false, false, false, false>(
+                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false, false, false, false, false>(
                             light,
                             draw,
                             t,
@@ -4205,26 +4287,26 @@ impl Band<'_> {
                             false,
                         );
                     } else {
-                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false, false, false, false>(
+                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false, false, false, false, false>(
                                 light, draw, t, mip_sampling, context, orient_authored_backface,
                             );
                     }
                 } else {
                     match (specialize, clipped) {
                             (true, false) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (true, true) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false, false, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false, false, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (false, false) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                             (false, true) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false, false, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false, false, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                         }
@@ -4344,6 +4426,7 @@ impl Band<'_> {
         const BUMP_MAP: bool,
         const DEPTH_OFFSET: bool,
         const OBJECT_NORMAL_MAP: bool,
+        const TOON_GRADIENT: bool,
     >(
         &mut self,
         light: &Lighting<'_>,
@@ -4364,6 +4447,7 @@ impl Band<'_> {
             additive_blend: _,
             bump_map,
             object_normal_map,
+            toon_gradient,
         } = context;
         let (width, height) = (self.width, self.height);
         let flat = draw.mesh.topology() != Topology::TriangleList;
@@ -4574,7 +4658,14 @@ impl Band<'_> {
                     flat_color(&draw.material, uv, vcol)
                 } else {
                     let authored_normal = n.try_normalize();
-                    shade::<OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, BUMP_MAP, OBJECT_NORMAL_MAP>(
+                    shade::<
+                        OPT_LOCAL,
+                        TRACK_LOCAL,
+                        SCREEN_REFRACTION,
+                        BUMP_MAP,
+                        OBJECT_NORMAL_MAP,
+                        TOON_GRADIENT,
+                    >(
                         light,
                         draw,
                         pos,
@@ -4596,6 +4687,7 @@ impl Band<'_> {
                             plane.at(std::array::from_fn(|i| here[i] + excluded[i]))
                         }),
                         object_normal_map,
+                        toon_gradient,
                         authored_backface && authored_normal.is_some(),
                     )
                 };

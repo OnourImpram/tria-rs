@@ -326,6 +326,14 @@ export class TriaEngine {
    */
   duplicate_unskinned_subtree(source: number, parent?: number | null): Uint32Array;
   /**
+   * Sets the layer mask of one zero-based draw attachment on a live mesh
+   * node. Preserves the order and all other fields of every attachment,
+   * including skin and morph bindings, as well as authored visibility.
+   * Invalid indices or stale mesh/material handles anywhere on this node
+   * fail atomically, including when the selected mask is unchanged.
+   */
+  set_node_draw_layer_mask_at(id: number, part_index: number, mask: number): void;
+  /**
    * Atomically moves disjoint selected subtrees beneath one existing parent
    * (or to roots), preserving their current world transforms within the
    * native represented-matrix tolerance. Empty selections are no-ops.
@@ -1085,6 +1093,7 @@ export interface InitOutput {
   readonly triaengine_set_light_shadow: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_material: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
   readonly triaengine_set_node_draw_layer_mask: (a: number, b: number, c: number) => [number, number];
+  readonly triaengine_set_node_draw_layer_mask_at: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_node_geometry_at: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_node_instance_colors: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_node_instances: (a: number, b: number, c: number, d: number, e: number) => [number, number];

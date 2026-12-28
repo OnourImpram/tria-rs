@@ -410,6 +410,14 @@ export class TriaEngine {
    */
   duplicate_unskinned_subtree(source: number, parent?: number | null): Uint32Array;
   /**
+   * Sets the layer mask of one zero-based draw attachment on a live mesh
+   * node. Preserves the order and all other fields of every attachment,
+   * including skin and morph bindings, as well as authored visibility.
+   * Invalid indices or stale mesh/material handles anywhere on this node
+   * fail atomically, including when the selected mask is unchanged.
+   */
+  set_node_draw_layer_mask_at(id: number, part_index: number, mask: number): void;
+  /**
    * Atomically moves disjoint selected subtrees beneath one existing parent
    * (or to roots), preserving their current world transforms within the
    * native represented-matrix tolerance. Empty selections are no-ops.
@@ -937,6 +945,12 @@ export class TriaEngine {
    */
   gltf_variant_dependency_names(json: string, ordinal: number): string[];
   /**
+   * Bounded owned version-1 little-endian authored glTF camera metadata
+   * and current live source bindings. No active camera or scene changes.
+   * Empty ordinary models return a header; unavailable retention is an error.
+   */
+  model_authored_camera_snapshot(id: number, max_bytes: number): Uint8Array;
+  /**
    * Loads a binary glTF file and returns the id of the model.
    */
   load_glb(bytes: Uint8Array, name: string, lights: boolean): number;
@@ -1276,6 +1290,7 @@ export interface InitOutput {
   readonly triaengine_load_splats_spz_v3: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_material_values: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_merge_compatible_geometries: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+  readonly triaengine_model_authored_camera_snapshot: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_model_clips: (a: number, b: number, c: number) => void;
   readonly triaengine_model_durations: (a: number, b: number, c: number) => void;
   readonly triaengine_model_material_names: (a: number, b: number, c: number) => void;
@@ -1345,6 +1360,7 @@ export interface InitOutput {
   readonly triaengine_set_material: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_set_model_morph_weights: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_set_node_draw_layer_mask: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_set_node_draw_layer_mask_at: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_node_geometry_at: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_node_instance_colors: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_node_instances: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
@@ -1394,13 +1410,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_3022: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2932: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3941: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3932: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2425: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2254: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9586: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_3950: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3941: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3031: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2941: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2433: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2262: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9595: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

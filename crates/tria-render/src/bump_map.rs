@@ -181,7 +181,7 @@ pub(crate) fn supported_frame(frame: &Frame) -> bool {
         && frame.instance_batches.is_empty()
 }
 
-fn positive_static_model(draw: &Draw) -> bool {
+pub(crate) fn positive_static_model(draw: &Draw) -> bool {
     if !draw.model.is_affine() || draw.model.inverse_transpose_affine() != Some(draw.normal) {
         return false;
     }

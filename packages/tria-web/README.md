@@ -163,7 +163,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
-| `engine.models` | `load`, `loadGlb`, `loadGlbAsync`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.clone`, `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
+| `engine.models` | `load`, `loadGlb`, `loadGlbAsync`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.clone`, `model.play`, `model.stop`, `model.find`, `model.material`, `model.getAuthoredCameras`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `toScreen`, `fromScreen`, `get`, `getUp`, `ray`, `rayAt` |
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickRawRay`, `pickRawPointPixel`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
@@ -418,6 +418,21 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   decoded texture option reads or pixel readback. Bitmap decoding itself cannot
   be aborted; late bitmaps are closed once and never uploaded. These source-byte
   limits are not decoded image dimensions or total process-memory limits.
+- `model.getAuthoredCameras(maxBytes?)` returns owned authored glTF camera definitions
+  and their original source-node bindings, without changing the active view.
+  It retains source ordinals, duplicate/empty versus absent names, signed
+  orthographic extents, and optional perspective aspect/far values (null
+  when absent); it does not invent defaults or activate a camera. Bindings
+  resolve to the original still-live scene node ID or null for an excluded
+  or retired node, even if that node is reparented. Copies, same-name
+  replacements and other models do not acquire the original association.
+  The query byte cap is an integer from 0 to 2 MiB (default 2 MiB); the
+  compact snapshot retains at most 16,384 combined definitions/bindings and
+  1 MiB of UTF-8 names per model. Above those separate retention limits a
+  valid ordinary import still succeeds, but the metadata query reports an
+  error, never a misleading truncated snapshot. OBJ/no-camera models return
+  empty arrays. No implicit fetch, active-camera selection, pose query,
+  scene mutation, or authored-camera Web GLB export is added.
 - The asset-capable entry can choose an authored `KHR_materials_variants` colorway
   when loading JSON glTF or GLB. Inspect ordered names from bounded source bytes
   without fetching sidecars or changing the scene; select by zero-based ordinal,
@@ -901,11 +916,27 @@ mask and its authored node/ancestors are visible. A zero mask excludes the
 draw attachments at that scope. Masks are unsigned integers from 0 through
 4294967295; use `0x80000000` for the high bit, not the signed result of
 `1 << 31`. Invalid inputs, removed IDs and writes to groups without draw
-attachments throw; groups return an empty mask array. The setter affects all
-current parts of only that mesh node, never descendants or future attachments.
-The getter is an owned snapshot in the same order as getMaterials/getGeometries.
-Material reassignment preserves the masks; setMesh replaces the draw with an
-all-layer attachment by its existing contract.
+attachments throw; groups return an empty mask array. `setDrawLayerMask`
+affects all current parts of only that mesh node, never descendants or future
+attachments. Use `setDrawLayerMaskAt(nodeId, partIndex, mask)` to address just
+one zero-based attachment using the same order as the owned
+`getDrawLayerMasks`, `getMaterials` and `getGeometries` snapshots. For an
+imported multipart node, for example:
+
+```ts
+const panelNode = engine.scene.find("Panel");
+if (panelNode !== undefined && engine.scene.getDrawLayerMasks(panelNode).length >= 2) {
+  engine.scene.setDrawLayerMaskAt(panelNode, 0, 0x00000001);
+  engine.scene.setDrawLayerMaskAt(panelNode, 1, 0x80000000);
+}
+```
+
+This changes only the selected mask, not the authored node, geometry, material,
+other attachments, skin palettes or morph weights. No draw occurs during the
+edit. An equal mask is a no-op; invalid indices, stale nodes or stale attachment
+resources on that node fail atomically. Material reassignment preserves the
+masks; setMesh replaces the draw with an all-layer attachment by its existing
+contract.
 
 This is one stage-wide filter, not per-camera layers, authored scene-query
 metadata or a separate raycaster layer setting. It leaves authored visibility

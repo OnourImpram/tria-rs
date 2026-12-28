@@ -364,3 +364,34 @@ fn skins_are_computed_only_after_a_node_changed() {
     assert!(!e.stage.skin_palettes[1].matrices.is_empty());
     assert_ne!(e.stage.skin_palettes[0], e.stage.skin_palettes[1]);
 }
+
+#[test]
+fn a_copy_names_its_own_nodes_for_the_cameras_of_the_file() {
+    use super::r83_authored_cameras_controls::{LIMIT, SOURCE, glb};
+    let live = |e: &TriaEngine, model: u32| -> Vec<(u32, u32)> {
+        let packet = e.model_authored_camera_snapshot(model, LIMIT).unwrap();
+        let word = |at: usize| u32::from_le_bytes(packet[at..at + 4].try_into().unwrap());
+        let at = 16 + 32 * word(4) as usize;
+        (0..word(8) as usize)
+            .map(|i| (word(at + 16 * i + 8), word(at + 16 * i + 12)))
+            .collect()
+    };
+    let mut e = engine();
+    let first = e.load_glb(&glb(SOURCE), "first", false).unwrap();
+    let before = live(&e, first);
+    let copy = e.clone_model(first, "copy", None, &LEFT, true, false);
+    let copy = copy.unwrap();
+    let copied = live(&e, copy);
+    assert_eq!(copied.len(), before.len());
+    for (old, new) in before.iter().zip(&copied) {
+        assert_eq!(old.0, new.0);
+        if old.0 == 1 {
+            assert_ne!(old.1, new.1);
+            let name = e.node_name(old.1).unwrap();
+            assert_eq!(e.node_name(new.1).unwrap(), name);
+        }
+    }
+    // The copy keeps its cameras when the first model goes.
+    e.remove_node(e.model_root(first).unwrap()).unwrap();
+    assert_eq!(live(&e, copy), copied);
+}

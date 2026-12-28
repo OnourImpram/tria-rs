@@ -248,7 +248,7 @@ impl TriaEngine {
             parsed, decoded, ..
         } = file;
         let imported = Imported::from_parsed_gltf_with_images(&parsed, decoded)?;
-        self.add_imported_asset(parsed.asset(), &imported, name, lights)
+        self.add_imported_asset(parsed.asset(), &imported, Some(&parsed), name, lights)
     }
 }
 

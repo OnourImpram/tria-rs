@@ -70,6 +70,8 @@ mod object_normal_map;
 pub use object_normal_map::{
     CpuDrawObjectNormalMap, CpuObjectNormalMapError, CpuObjectNormalMapUv,
 };
+mod toon_gradient;
+pub use toon_gradient::{CpuDrawToonGradient, CpuToonGradientError};
 mod background;
 #[doc(hidden)]
 pub use background::{BackgroundAdmission, BackgroundSourceInfo, background_admission};

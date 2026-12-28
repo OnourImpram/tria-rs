@@ -11,9 +11,10 @@ use std::{
 use tria::Imported;
 use tria::animation::{Clip, Interpolation, Layer, Mixer, Playback, Sample, Skin};
 use tria::assets::{
-    Animation, Asset, AssetError, Limits, ParsedGltf, inspect_gltf_dependencies,
-    inspect_gltf_dependencies_with_material_variant, inspect_gltf_material_variants,
-    load_gltf_with_material_variant, load_gltf_with_sampler_filters, load_obj_with,
+    Animation, Asset, AssetError, GltfCameraProjection, Limits, ParsedGltf,
+    inspect_gltf_dependencies, inspect_gltf_dependencies_with_material_variant,
+    inspect_gltf_material_variants, load_gltf_with_material_variant,
+    load_gltf_with_sampler_filters, load_obj_with,
 };
 use tria::math::Mat4;
 use tria::render::{Handle, Material, NodeBinding, SkinPalette, Texture};
@@ -88,6 +89,117 @@ fn obj_sidecars<'a>(
     Ok(files)
 }
 
+// Retain only a bounded compact copy of authored camera records. Above
+// these independent snapshot limits the ordinary model still loads, but
+// opting in to metadata readback explicitly reports unavailability.
+const AUTHORED_CAMERA_RECORDS: usize = 16_384;
+const AUTHORED_CAMERA_NAME_BYTES: usize = 1 << 20;
+const AUTHORED_CAMERA_QUERY_BYTES: u32 = 2 << 20;
+
+struct AuthoredCameras {
+    /// Shared with the copies of the model.
+    packet: Arc<Vec<u8>>,
+    binding_offset: usize,
+    live_nodes: Vec<Option<NodeId>>,
+}
+
+impl AuthoredCameras {
+    fn retain(parsed: Option<&ParsedGltf>, nodes: &[Option<NodeId>]) -> Option<Self> {
+        let definitions = parsed.map_or(&[][..], ParsedGltf::cameras);
+        let bindings = parsed.map_or(&[][..], ParsedGltf::camera_bindings);
+        if definitions.len().checked_add(bindings.len())? > AUTHORED_CAMERA_RECORDS {
+            return None;
+        }
+        let name_bytes = definitions.iter().try_fold(0_usize, |n, camera| {
+            n.checked_add(camera.name.as_ref().map_or(0, String::len))
+        })?;
+        if name_bytes > AUTHORED_CAMERA_NAME_BYTES {
+            return None;
+        }
+        let binding_offset = 16_usize.checked_add(definitions.len().checked_mul(32)?)?;
+        let packet_len = binding_offset
+            .checked_add(bindings.len().checked_mul(16)?)?
+            .checked_add(name_bytes)?;
+        if packet_len > AUTHORED_CAMERA_QUERY_BYTES as usize {
+            return None;
+        }
+        // Fallible reserves precede copying names or records; a failed optional
+        // retention is not a failure of the already valid model import.
+        let mut packet = Vec::new();
+        let mut live_nodes = Vec::new();
+        packet.try_reserve_exact(packet_len).ok()?;
+        live_nodes.try_reserve_exact(bindings.len()).ok()?;
+        let mut words = |words: &[u32]| {
+            for word in words {
+                packet.extend_from_slice(&word.to_le_bytes());
+            }
+        };
+        words(&[
+            1,
+            definitions.len() as u32,
+            bindings.len() as u32,
+            name_bytes as u32,
+        ]);
+        let mut name_offset = 0_u32;
+        for camera in definitions {
+            let name_len = camera.name.as_ref().map_or(0, String::len) as u32;
+            let present = u32::from(camera.name.is_some());
+            let (kind, flags, projection) = match camera.projection {
+                GltfCameraProjection::Perspective {
+                    aspect_ratio,
+                    yfov,
+                    znear,
+                    zfar,
+                } => (
+                    0,
+                    present
+                        | (u32::from(aspect_ratio.is_some()) << 1)
+                        | (u32::from(zfar.is_some()) << 2),
+                    [
+                        yfov,
+                        znear,
+                        aspect_ratio.unwrap_or(0.0),
+                        zfar.unwrap_or(0.0),
+                    ],
+                ),
+                GltfCameraProjection::Orthographic {
+                    xmag,
+                    ymag,
+                    znear,
+                    zfar,
+                } => (1, present, [xmag, ymag, znear, zfar]),
+                _ => return None,
+            };
+            words(&[kind, flags, name_offset, name_len]);
+            words(&projection.map(f32::to_bits));
+            name_offset += name_len;
+        }
+        for binding in bindings {
+            // The import's original source ordinal map includes nodes outside
+            // the selected scene (None), never generated copies or name lookup.
+            let live = *nodes.get(binding.source_node)?;
+            live_nodes.push(live);
+            words(&[
+                u32::try_from(binding.source_node).ok()?,
+                u32::try_from(binding.camera_index).ok()?,
+                0,
+                0,
+            ]);
+        }
+        for camera in definitions {
+            if let Some(name) = &camera.name {
+                packet.extend_from_slice(name.as_bytes());
+            }
+        }
+        debug_assert_eq!(packet.len(), packet_len);
+        Some(Self {
+            packet: Arc::new(packet),
+            binding_offset,
+            live_nodes,
+        })
+    }
+}
+
 /// What a file brought. The model and its copies share it, and it goes with the last of them.
 struct Source {
     geometries: Vec<u32>,
@@ -111,6 +223,7 @@ pub(crate) struct Model {
     // Original source ordinals (including absent nodes). Preserve generation-
     // checked IDs for opt-in authored clip export, not for name-based rebinding.
     animation_nodes: Vec<Option<NodeId>>,
+    authored_cameras: Option<AuthoredCameras>,
     skins: Vec<Bound>,
     morphs: Vec<Morph>,
     actions: Vec<Action>,
@@ -194,6 +307,11 @@ mod r73_manual_morph_tests;
 mod r74_obj_sidecars_controls;
 #[cfg(test)]
 mod r74_obj_sidecars_tests;
+
+#[cfg(test)]
+mod r83_authored_cameras_controls;
+#[cfg(test)]
+mod r83_authored_cameras_tests;
 
 #[cfg(test)]
 mod r54_animation_budget_tests {
@@ -452,19 +570,20 @@ impl TriaEngine {
     /// Moves an asset into the scene below a new node and returns the id of the model.
     fn add_asset(&mut self, parsed: &ParsedGltf, name: &str, lights: bool) -> Result<u32> {
         let imported = Imported::from_parsed_gltf(parsed)?;
-        self.add_imported_asset(parsed.asset(), &imported, name, lights)
+        self.add_imported_asset(parsed.asset(), &imported, Some(parsed), name, lights)
     }
 
     fn add_imported_asset(
         &mut self,
         asset: &Asset,
         imported: &Imported,
+        parsed: Option<&ParsedGltf>,
         name: &str,
         lights: bool,
     ) -> Result<u32> {
         let root = self.insert_node(Node::new(name), None, None)?;
         let mut added = Added::default();
-        match self.adopt(asset, imported, root, lights, &mut added) {
+        match self.adopt(asset, imported, parsed, root, lights, &mut added) {
             Ok(model) => Ok(self.models.insert(model)),
             Err(error) => {
                 self.remove_node(root)?;
@@ -478,6 +597,7 @@ impl TriaEngine {
         &mut self,
         asset: &Asset,
         imported: &Imported,
+        parsed: Option<&ParsedGltf>,
         root: u32,
         lights: bool,
         added: &mut Added,
@@ -638,6 +758,7 @@ impl TriaEngine {
             self.adopt_lights(asset, imported, &nodes)?;
         }
         let animated = mixer.rest_pose().channels();
+        let authored_cameras = AuthoredCameras::retain(parsed, &nodes);
         Ok(Model {
             root,
             targets: animated.map(|(node, ..)| (node, node)).collect(),
@@ -652,6 +773,7 @@ impl TriaEngine {
                 instanced_morph_animation,
                 mixer,
             }),
+            authored_cameras,
             skins,
             morphs,
             actions: Vec::new(),
@@ -714,6 +836,7 @@ impl TriaEngine {
         }
         let targets = from.targets.iter();
         let nodes = from.animation_nodes.iter();
+        let cameras = from.authored_cameras.as_ref();
         let morphs = from.morphs.iter();
         let model = Model {
             root: copy(&from.root).ok_or("missing node")?,
@@ -722,6 +845,13 @@ impl TriaEngine {
                 .filter_map(|(track, node)| Some((*track, copy(node)?)))
                 .collect(),
             animation_nodes: nodes.map(|node| copy(node.as_ref()?)).collect(),
+            authored_cameras: cameras.map(|from| AuthoredCameras {
+                packet: Arc::clone(&from.packet),
+                binding_offset: from.binding_offset,
+                live_nodes: (from.live_nodes.iter())
+                    .map(|node| copy(node.as_ref()?))
+                    .collect(),
+            }),
             skins,
             morphs: morphs
                 .filter_map(|morph| {
@@ -865,6 +995,13 @@ impl TriaEngine {
             for node in &mut model.animation_nodes {
                 if node.is_some_and(|id| gone.contains(&id)) {
                     *node = None;
+                }
+            }
+            if let Some(cameras) = &mut model.authored_cameras {
+                for node in &mut cameras.live_nodes {
+                    if node.is_some_and(|id| gone.contains(&id)) {
+                        *node = None;
+                    }
                 }
             }
             let broken: Vec<Bound> = model
@@ -1231,7 +1368,7 @@ impl TriaEngine {
         let imported = Imported::from_asset_with_texture_budget(&asset, OBJ_TEXTURE_VIEW_BYTES)?;
         // All transport, parse and decoded-view admission precedes adoption.
         // OBJ has no authored lights, cameras, skins or animations.
-        self.add_imported_asset(&asset, &imported, name, false)
+        self.add_imported_asset(&asset, &imported, None, name, false)
     }
 
     /// Validates glTF metadata using the native import limits and returns unique
@@ -1459,6 +1596,44 @@ impl TriaEngine {
     /// What the file asked for and the engine left out.
     pub fn model_warnings(&self, id: u32) -> Result<Vec<String>> {
         Ok(self.models.get(id)?.source.warnings.clone())
+    }
+
+    /// Bounded owned version-1 little-endian authored glTF camera metadata
+    /// and current live source bindings. No active camera or scene changes.
+    /// Empty ordinary models return a header; unavailable retention is an error.
+    pub fn model_authored_camera_snapshot(&self, id: u32, max_bytes: u32) -> Result<Vec<u8>> {
+        if max_bytes > AUTHORED_CAMERA_QUERY_BYTES {
+            return Err(AssetError::Limit("authored camera snapshot byte cap").into());
+        }
+        let retained = self
+            .models
+            .get(id)?
+            .authored_cameras
+            .as_ref()
+            .ok_or(AssetError::Limit("authored camera metadata unavailable"))?;
+        if retained.packet.len() > max_bytes as usize {
+            return Err(AssetError::Limit("authored camera snapshot bytes").into());
+        }
+        let mut packet = Vec::new();
+        packet
+            .try_reserve_exact(retained.packet.len())
+            .map_err(|_| AssetError::Limit("authored camera snapshot bytes"))?;
+        packet.extend_from_slice(&retained.packet);
+        for (index, node) in retained.live_nodes.iter().enumerate() {
+            // An internal generation-checked ID must still exist and agree
+            // with both public number tables. A live public number 0 is valid.
+            let Some(node) = node else { continue };
+            let Some(&number) = self.node_numbers.get(node) else {
+                continue;
+            };
+            if self.stage.scene.node(*node).is_none() || self.nodes.get(number).ok() != Some(node) {
+                continue;
+            }
+            let at = retained.binding_offset + 16 * index + 8;
+            packet[at..at + 4].copy_from_slice(&1_u32.to_le_bytes());
+            packet[at + 4..at + 8].copy_from_slice(&number.to_le_bytes());
+        }
+        Ok(packet)
     }
 
     /// Owned current weights in authored target order of a live model morph

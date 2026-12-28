@@ -2353,6 +2353,25 @@ export class Scene {
   }
 
   /**
+   * Sets one draw attachment at its zero-based getDrawLayerMasks() index.
+   * Keeps other parts, geometry, material, skin/morph bindings, descendants
+   * and authored visibility unchanged. Zero excludes this attachment only.
+   * A same-mask write is a no-op. Invalid inputs, stale IDs or stale attachment
+   * resources throw without changing the node.
+   */
+  setDrawLayerMaskAt(nodeId: NodeId, partIndex: number, mask: number): this {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(nodeId) || nodeId < 0 || nodeId > 0xffffffff) {
+      throw new TypeError("`nodeId` must be an unsigned 32-bit integer");
+    }
+    if (!Number.isInteger(partIndex) || partIndex < 0 || partIndex > 0xffffffff) {
+      throw new TypeError("`partIndex` must be an integer from 0 to 4294967295");
+    }
+    this.raw.set_node_draw_layer_mask_at(nodeId, partIndex, checkDrawLayerMask(mask));
+    return this;
+  }
+
+  /**
    * Owned draw-layer masks in the same attachment order as getMaterials() and
    * getGeometries(). A live group has no masks. Material replacement preserves
    * them; setMesh() creates a single attachment on all layers.
