@@ -1,0 +1,53 @@
+{
+  "acceptedMain": "92d12cbbfe4c77533b3a1467ae7dcac908418f69",
+  "acceptedTree": "713be7e1139f384a3cbd9c2cfbd5a901301d721b",
+  "admittedR86OriginSha256": "4d4ac3aa161cc2dbb6118be5bde633d5f28f46956b93cec8dcc210e1b395efe4",
+  "admittedR86VerifierSha256": "c1e33fd612aabc05a5b5300b0806846391401ab525ea3efd52d3fc0671df5159",
+  "candidate": "dbd7a29f7722ca16372fae38300ad6821f827c73",
+  "candidateTree": "713be7e1139f384a3cbd9c2cfbd5a901301d721b",
+  "canonical": "29de6b10a490806515af308d08c1f45a199c6707",
+  "canonicalTree": "b8ec40f58e573b6f1b6355322b6727271290923e",
+  "changedExistingClosurePaths": [],
+  "expectedCorrectedRaw": 2888,
+  "expectedCorrectedTypedDenials": 304,
+  "expectedOldOwnRaw": 440,
+  "expectedOldRaw": 2032,
+  "expectedRetainedR86Raw": 1592,
+  "frozenFixtureFiles": {
+    "crates/tria-render/tests/r87_anisotropy_map_api.rs": {
+      "blob": "1d30b5c9f3977d7b6e12d1e4f07cada4300e3fc4",
+      "bytes": 276,
+      "sha256": "538f06b6a8066dd2ed878857cd678790640009629a39c49be1f2f8ffdd6e2465"
+    },
+    "crates/tria-render/tests/r87_anisotropy_map_desired.rs": {
+      "blob": "a91ba4dd33a4ee0af7ff38bf464a42794f7154df",
+      "bytes": 16920,
+      "sha256": "e8816526ea4a8467d5d4140f81f39857a2f26b6d22a21da6f7dbc33ee3107d93"
+    },
+    "crates/tria-render/tests/r87_anisotropy_map_legacy.rs": {
+      "blob": "eb3aeaafc6dfe9c877e8f04965d2bed82a42abbd",
+      "bytes": 3117,
+      "sha256": "8a0e1ea88a57102b3069ce07ebe45630d1684814c06615513bab213780202147"
+    },
+    "crates/tria-render/tests/r87_anisotropy_map_support/mod.rs": {
+      "blob": "a224d1f9cb918dcb01d941452363503e2ce1df1b",
+      "bytes": 17866,
+      "sha256": "2164eefa1822ae77f3509e838c310607dabb2cf4b6c509eca4ff2dab294b0722"
+    }
+  },
+  "nativeRuntime": false,
+  "newClosurePaths": [
+    "crates/tria-geometry/tests/r87_area_normal_residual.rs",
+    "crates/tria-render/tests/r87_anisotropy_map_api.rs",
+    "crates/tria-render/tests/r87_anisotropy_map_desired.rs",
+    "crates/tria-render/tests/r87_anisotropy_map_legacy.rs",
+    "crates/tria-render/tests/r87_anisotropy_map_support/mod.rs"
+  ],
+  "officialTarSha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9",
+  "priorNativeSourceCount": 322,
+  "priorNativeSourceSha256": "693449dccfb3734b46a20d855e87bce359c1317053c064de16a67565b23d6cfc",
+  "schema": "tria-r87-native-anisotropy-old-source-binding-v1",
+  "sourceCount": 327,
+  "sourcePathsSha256": "9b07567a6e00beb943038a767a06468f38677c955b4fe1669ee20846992d8c92",
+  "sourceSha256": "0ff51c4121ac6169f059ca380cf874170a4fd85945249f723c844e05bd177baf"
+}

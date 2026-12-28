@@ -1,0 +1,7 @@
+a64491378033947d1943eae8c8578030ccaf29e26fb1c60dcd78358768311d83  scripts/r87-gpu-corrected/direct-join.py
+b1c9016320a762f54adc10f2d8f3ad69ad37ee493b3cccdfce42ffe7a5177549  scripts/r87-gpu-corrected/run.sh
+5978356abcf5f5536a9fd1aa8acf0937e725bb81b53b50b3dd374cee3a8b2823  scripts/r87-gpu-corrected/select-icd.py
+7a5138205339ea0402731d1fdef5c7b23d66d5038fb8027919c39e29d7573f61  scripts/r87-gpu-corrected/source.sha256
+cc927871d5f903768898b30bcdf89061856892266985e4ae6c6205581dc11161  scripts/r87-gpu-corrected/verify-prior.py
+dce9879c6b8c66958f6ed3ad2c7e3f9c7869a7bdc63bb2cc9fb9fbda0ae9f030  scripts/r87-gpu-corrected/verify-r65.py
+128d54cda396013b6e3209e01822c74b023fb9ee36130a25adb434b663cde248  scripts/r87-gpu-corrected/verify-source.py

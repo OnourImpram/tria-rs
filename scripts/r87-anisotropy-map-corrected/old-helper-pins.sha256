@@ -1,0 +1,16 @@
+4d4ac3aa161cc2dbb6118be5bde633d5f28f46956b93cec8dcc210e1b395efe4  scripts/r87-anisotropy-map-old/admitted-r86-origin.json
+c1e33fd612aabc05a5b5300b0806846391401ab525ea3efd52d3fc0671df5159  scripts/r87-anisotropy-map-old/admitted-r86-raw.json
+ac02c754c2f30d788d14ebb1f0726b64ca972ed886e330c2462e866a148ebe21  scripts/r87-anisotropy-map-old/analytic.py
+b47a1053c44e0614cf887150200ab84f22af1afb483cf9332c08b8e4cd72dc66  scripts/r87-anisotropy-map-old/binding.json
+9afaba900f32b04273cbc439c3d559a53ba5f157d20f65ed8e553c48a1dfc083  scripts/r87-anisotropy-map-old/denials.json
+637b62922316861f6a148a889ef5745cc836d5de338160ff4754df6f46314260  scripts/r87-anisotropy-map-old/official-r188-source-replay.b64
+7e693a90f9fd24366c49c3e7353ec52b5a9ee4cd3d8aa1c35d97db044fd5eaa0  scripts/r87-anisotropy-map-old/official-r188-source.json
+e25544c23f418b59d19d0a4643b3545d73dd1bc4546e0d85c97458f000b23216  scripts/r87-anisotropy-map-old/pure-analytic.json
+55e02f4fe7ac97da7b9f3be36b3fee2d85a62b75e9140849622c0ef4ca7365f5  scripts/r87-anisotropy-map-old/pure-guard.json
+4b1ff1842474374b86ac246d43e0ee6d900d7f1c6a04926dc72252df5f32a260  scripts/r87-anisotropy-map-old/run-old.sh
+8026e21eb088a94faaddff10b501857fe0abbbb4426f9598ff4897fadebf4cb2  scripts/r87-anisotropy-map-old/run.sh
+9b07567a6e00beb943038a767a06468f38677c955b4fe1669ee20846992d8c92  scripts/r87-anisotropy-map-old/source-paths.txt
+0ff51c4121ac6169f059ca380cf874170a4fd85945249f723c844e05bd177baf  scripts/r87-anisotropy-map-old/source.sha256
+15507d39e451036191bf02e44558f004d67bcfc8d242018eb9c8d924581ae7ce  scripts/r87-anisotropy-map-old/verify-official.py
+1194498e762e4b8bf5f14cc667935d9738a6fa6697702c2119a4a19582709c7a  scripts/r87-anisotropy-map-old/verify-source.py
+99e51d6ffb74b4acf48ce0030c90e4d8e9eb94de83524e102c45df5db3f30b7d  scripts/r87-anisotropy-map-old/verify.py

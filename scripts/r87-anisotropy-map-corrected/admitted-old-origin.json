@@ -1,0 +1,45 @@
+{
+  "acceptedMain": "92d12cbbfe4c77533b3a1467ae7dcac908418f69",
+  "acceptedTree": "713be7e1139f384a3cbd9c2cfbd5a901301d721b",
+  "actualRaw": {
+    "bytes": 33292288,
+    "own": 440,
+    "retainedR86": 1592,
+    "total": 2032
+  },
+  "artifact": 18063333263,
+  "canonical": "29de6b10a490806515af308d08c1f45a199c6707",
+  "canonicalTree": "b8ec40f58e573b6f1b6355322b6727271290923e",
+  "independentActualReceipt": {
+    "bytes": 549669,
+    "sha256": "9e0fc487a2c9c93e056ce5359f7b30aef8e5118e0007b419fc12868d3b1e59e7"
+  },
+  "job": 161846334216,
+  "observedManifest": {
+    "bytes": 231468,
+    "sha256": "71ff125d132e0f120d5bcf319a73cd9dee8e703cbaf4524bc437ad79d788b49b"
+  },
+  "oldOwnMapSha256": "df96524cf2d740a0254e41706e526c91b7fcc241ad51eee86eba0b9a0c95293f",
+  "outer": {
+    "bytes": 644680,
+    "sha256": "1baee8292edd294c3d698fac5b61ac14ac20959932b7eb1f9acb4cca52a93195"
+  },
+  "outerManifest": {
+    "bytes": 251884,
+    "sha256": "880725be7cff72eec051d04b40415e926a12035ce94fd1d0f7d53dc713a04810"
+  },
+  "proof": "758ad1982d4414b66e5e156eab6db813b94ee16b",
+  "proofTree": "0368508b17db6e0537765396910b6ae8c8bab54b",
+  "providerLog": {
+    "bytes": 584884,
+    "sha256": "056f5adce6328dd50105abd797bbbf4be9eba31141cc5cee412e9cd97f9e6153"
+  },
+  "retainedMapSha256": "428e81e615a2b41ae113ea842375a7dd4614b2c49d9ead7ba45508a3e6010e49",
+  "run": 52329903512,
+  "schema": "tria-r87-admitted-old-actual-v1",
+  "soleMissingApiBoth": true,
+  "verifier": {
+    "bytes": 245722,
+    "sha256": "947ac635ec0357cd34cdfb154cd4f04df09a1e0c9ead96dc688710501ab422bb"
+  }
+}

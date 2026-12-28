@@ -1,0 +1,251 @@
+{
+  "actualSharedTar": {
+    "archive": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "members": {
+      "package/build/three.core.js": {
+        "bytes": 1500994,
+        "sha256": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"
+      },
+      "package/package.json": {
+        "bytes": 3818,
+        "sha256": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196"
+      },
+      "package/src/animation/AnimationAction.js": {
+        "bytes": 20534,
+        "sha256": "7e6c7649db80addfb7f51eed9da272b072a0599621c9af703e46ea83fa36783e"
+      },
+      "package/src/animation/AnimationClip.js": {
+        "bytes": 11691,
+        "sha256": "c1e46b7f41826deb6878cd3ac2a3007fc9870a4ac76e159c55d0991673b34f27"
+      },
+      "package/src/animation/AnimationMixer.js": {
+        "bytes": 19752,
+        "sha256": "60351ee79f4340c4b1a96f5fa27513465af49763503b38cac4fef317331bac35"
+      },
+      "package/src/animation/tracks/VectorKeyframeTrack.js": {
+        "bytes": 890,
+        "sha256": "1d0e2e426248c5d45cbb13726d4051c452ed1d2aa7c42be3d04c24ef9f76322a"
+      }
+    },
+    "version": "0.188.0"
+  },
+  "all14Exact": true,
+  "exit": 0,
+  "independentReceipt": {
+    "bytes": 67809,
+    "sha256": "533b2168f763bc9eb53d85e9ed6dd80e11b41dde33f891980b424edf38bcd382"
+  },
+  "members": {
+    "manifest.json": {
+      "bytes": 1854,
+      "sha256": "b58d69e03d30fb2e70122634e494ac9234142bf1560ba86380f3a475fdafcb6c"
+    },
+    "node-version.command.json": {
+      "bytes": 107,
+      "sha256": "843f326f6a108b48ae136fdc0475f533baa08a04f883bb00c9d63bdded969234"
+    },
+    "node-version.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "node-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "node-version.stdout": {
+      "bytes": 9,
+      "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+    },
+    "official-join.json": {
+      "bytes": 3158,
+      "sha256": "c4e5808ec08caf73fe74781fd4e14444e59b9ded627403bd6733a2e90757f1e6"
+    },
+    "official-tar.json": {
+      "bytes": 1115,
+      "sha256": "ab97394fcac15940ec5849519b89f8a2bf1a57916355e40c6aea35795ef03035"
+    },
+    "oracle.command.json": {
+      "bytes": 261,
+      "sha256": "0156604bdd9636cf249014fe310cf0fc85aff35a93b2434f3c5941e77d382f24"
+    },
+    "oracle.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "oracle.receipt.json": {
+      "bytes": 1598,
+      "sha256": "4839fae690dddcf7a5a5bd09dbfbcf31472c2c0e7ea712c90a0507dc9ae1fa5e"
+    },
+    "oracle.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "oracle.stdout": {
+      "bytes": 587,
+      "sha256": "ed2e861b11c1f41311b2a882916dfca03030afecb4dae8d10dcf22a14d13f042"
+    },
+    "source-pin.json": {
+      "bytes": 3777,
+      "sha256": "27a96bce6d871d1142c0c492d8406a92b43e5601fd6ab86cf2eeb1608bf19415"
+    },
+    "summary.json": {
+      "bytes": 98,
+      "sha256": "d83f342b0074bc4646c48ca224019bad7a9b46f5c6d5643525304c71e128cbab"
+    }
+  },
+  "origin": {
+    "canonical": "29de6b10a490806515af308d08c1f45a199c6707",
+    "helper": "758ad1982d4414b66e5e156eab6db813b94ee16b",
+    "helperTree": "0368508b17db6e0537765396910b6ae8c8bab54b",
+    "provider": {
+      "native": {
+        "archive": {
+          "bytes": 40866,
+          "sha256": "f4fb45d5709ab8c6f845fc70f8d6f654aa21187f55014414347cf4e98bc57d0f"
+        },
+        "artifact": 18063723563,
+        "conclusion": "success",
+        "job": 161845984831
+      },
+      "node": {
+        "archive": {
+          "bytes": 34957,
+          "sha256": "c4b88df300d6941942c4006823bfa01c049fe8190ad652369d16fd5e03fedb02"
+        },
+        "artifact": 18062889358,
+        "conclusion": "success",
+        "job": 161845985539
+      },
+      "official": {
+        "archive": {
+          "bytes": 6438,
+          "sha256": "c3c906576c016a444075f0b1a12903fda792d7312a444e0504fdc716561594d5"
+        },
+        "artifact": 18064656484,
+        "conclusion": "success",
+        "job": 161845984233
+      },
+      "officialTar": {
+        "archive": {
+          "bytes": 4489862,
+          "sha256": "c676a869d6825d228c1fbf9d296112e8e4272200d43c4540cf329340382d56f3"
+        },
+        "artifact": 18064731257,
+        "conclusion": "success",
+        "job": 161845984233
+      },
+      "setup": {
+        "archive": {
+          "bytes": 11460,
+          "sha256": "e3d3db17b4fcaffd9091f307ff0dc02e09cee11cf4975ddd247fb81589b59bdf"
+        },
+        "artifact": 18065136061,
+        "conclusion": "success",
+        "job": 161845985539
+      }
+    },
+    "run": 52329903512,
+    "wholeConclusion": "success"
+  },
+  "rawStderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "rawStdoutBase64": "eyJzY29wZSI6InIxODggQW5pbWF0aW9uQWN0aW9uIG9yZGluYXJ5IG5vcm1hbGl6ZWQgZHlhZGljIGNyb3NzZmFkZTsgcHVibGljIHRpbWVzL2VmZmVjdGl2ZSB3ZWlnaHRzL3RpbWUgc2NhbGVzIGFuZCBwb3NlOyBubyBUcmlhIGludGVycnVwdGVkIHN0b3AvcGhhc2UvY2FjaGUgcGFyaXR5IiwicmV2aXNpb24iOiIxODgiLCJyb3dzIjpbeyJuYW1lIjoiY3Jvc3MiLCJ3ZWlnaHRzIjpbMSwwXSwicG9zZSI6WzEsMCwwXSwidGltZXMiOlswLjI1LDAuNV0sInRpbWVTY2FsZXMiOlswLDBdfSx7Im5hbWUiOiJxdWFydGVyIiwid2VpZ2h0cyI6WzAuNzUsMC4yNV0sInBvc2UiOlswLjc1LDAuMjUsMF0sInRpbWVzIjpbMC4yNSwwLjVdLCJ0aW1lU2NhbGVzIjpbMCwwXX0seyJuYW1lIjoiaGFsZiIsIndlaWdodHMiOlswLjUsMC41XSwicG9zZSI6WzAuNSwwLjUsMF0sInRpbWVzIjpbMC4yNSwwLjVdLCJ0aW1lU2NhbGVzIjpbMCwwXX0seyJuYW1lIjoiZW5kIiwid2VpZ2h0cyI6WzAsMV0sInBvc2UiOlswLDEsMF0sInRpbWVzIjpbMC4yNSwwLjVdLCJ0aW1lU2NhbGVzIjpbMCwwXX1dLCJleGlzdGluZ0FjdGlvbklkZW50aXR5Ijp0cnVlfQo=",
+  "receipt": {
+    "classification": "official_positive_reference",
+    "rawBytes": 587,
+    "rawSha256": "ed2e861b11c1f41311b2a882916dfca03030afecb4dae8d10dcf22a14d13f042",
+    "rc": 0,
+    "reference": {
+      "existingActionIdentity": true,
+      "revision": "188",
+      "rows": [
+        {
+          "name": "cross",
+          "pose": [
+            1,
+            0,
+            0
+          ],
+          "timeScales": [
+            0,
+            0
+          ],
+          "times": [
+            0.25,
+            0.5
+          ],
+          "weights": [
+            1,
+            0
+          ]
+        },
+        {
+          "name": "quarter",
+          "pose": [
+            0.75,
+            0.25,
+            0
+          ],
+          "timeScales": [
+            0,
+            0
+          ],
+          "times": [
+            0.25,
+            0.5
+          ],
+          "weights": [
+            0.75,
+            0.25
+          ]
+        },
+        {
+          "name": "half",
+          "pose": [
+            0.5,
+            0.5,
+            0
+          ],
+          "timeScales": [
+            0,
+            0
+          ],
+          "times": [
+            0.25,
+            0.5
+          ],
+          "weights": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "name": "end",
+          "pose": [
+            0,
+            1,
+            0
+          ],
+          "timeScales": [
+            0,
+            0
+          ],
+          "times": [
+            0.25,
+            0.5
+          ],
+          "weights": [
+            0,
+            1
+          ]
+        }
+      ],
+      "scope": "r188 AnimationAction ordinary normalized dyadic crossfade; public times/effective weights/time scales and pose; no Tria interrupted stop/phase/cache parity"
+    }
+  }
+}
