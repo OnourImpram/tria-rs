@@ -1,0 +1,53 @@
+{
+  "actualProviderSuccess": true,
+  "artifact": 18096365916,
+  "canonical": {
+    "commit": "d29ea6c8cb4e7d0fa2fc081531acb4771236a4a8",
+    "tree": "a138bd11f7e29c1367d6334f38cf85deaedae2f7"
+  },
+  "canonicalSource": {
+    "bytes": 38144,
+    "sha256": "0310cd5a353e82728ee88ee78149f6853833372ef8000dfeed34ad71b609446e"
+  },
+  "compactDecoded": {
+    "bytes": 227853,
+    "sha256": "ae07515ee6fba5ab37abf2bcf35fd0ce9bcaebb8727536c616c50228c3a3f39d"
+  },
+  "compactEncoded": {
+    "bytes": 17473,
+    "sha256": "4aaf78ec01baa04f518d4d57715a111af984ca4fc6d221a7fb9e80d18339a013"
+  },
+  "genuineSoleE0599Both": true,
+  "independentReceipt": {
+    "bytes": 345963,
+    "sha256": "317b63051faa13570df28997b71eed6b1c47b51a013678e00a1a70b45f5b4295"
+  },
+  "job": 162101523605,
+  "manifest": {
+    "bytes": 231348,
+    "sha256": "ea66ef5313f6ffe5dd847835923807a48731bf54cda89ca8bdb6addbab3b3240"
+  },
+  "manifestRows": 1971,
+  "members": 1972,
+  "oldDesiredNotRun": true,
+  "original": {
+    "bytes": 563866,
+    "sha256": "a2394c7441876190335b4444adc4e5939b779e6ae7d9e370dfee31b2d41c5a18"
+  },
+  "providerLog": {
+    "bytes": 536536,
+    "sha256": "5bd0e87746f35def5daa775011c2527b5fcb49525ceefaedddf3afea698822ea"
+  },
+  "rawOwn": 552,
+  "rawRetainedR88": 1376,
+  "run": 52404577821,
+  "schema": "tria-r89-admitted-old-primary-origin-v1",
+  "sourceHelper": {
+    "commit": "a861301a0fb3d143109fa5d3ec4f92cbc939e6a4",
+    "tree": "05f0d329b3b661a0cd688f1262d217ed5490f5a7"
+  },
+  "verified": {
+    "bytes": 231906,
+    "sha256": "fce06a71d20845b167bafd81d70f64f6f6347ab3a4cd6d824808dbd0b9100426"
+  }
+}

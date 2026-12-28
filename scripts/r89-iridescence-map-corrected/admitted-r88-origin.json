@@ -1,0 +1,48 @@
+{
+  "acceptedMain": {
+    "commit": "6ed7ff8397fcfb49ac061867947e83d28545a8fa",
+    "tree": "44542958b40ee8b7e568b28ce1d5b079bb2ef201"
+  },
+  "artifact": 18085020961,
+  "compactDecoded": {
+    "bytes": 200241,
+    "sha256": "bc8deb89918a9f1175524a9cf28b8433109c4cff381687ed7ea9a58053f51ed9"
+  },
+  "compactEncoded": {
+    "bytes": 15741,
+    "sha256": "f38b1203514e5a2cc04a89593bd194ffb9ea9403b642c8c84c2d009682480118"
+  },
+  "hostedVerified": {
+    "bytes": 327973,
+    "sha256": "30f77ce9ae04f30dd6f4057b1d92df209be6ecb974680d2e02637e938e99bc83"
+  },
+  "independentReceipt": {
+    "bytes": 763090,
+    "sha256": "098f26033dad26edc60c5ba6337534d93f59d14024691835626b0710429e5206"
+  },
+  "job": 162008613586,
+  "manifest": {
+    "bytes": 304725,
+    "sha256": "614b97028051df598f62be7e8b79b0a8f19ce1aacaa8b1a4602c2fc23197ba01"
+  },
+  "manifestRows": 2722,
+  "members": 2723,
+  "original": {
+    "bytes": 736525,
+    "sha256": "e99c57a44400baa7e87b1f5d548244a83b01f5f4806276fe7aeb9e0577ad551e"
+  },
+  "priorOldActualProviderFailurePreserved": true,
+  "priorOldParserSupplementalPureReplayOnly": true,
+  "priorSource": {
+    "bytes": 37303,
+    "sha256": "a3cd078a9e19b63e68514016e9d058b4a8124f425954b9bbbe19fcf1f7546f9e"
+  },
+  "priorSourceRows": 333,
+  "rawDesiredOnly": 952,
+  "rawLiteralOld": 424,
+  "rawOwn": 1376,
+  "run": 52377253073,
+  "schema": "tria-r89-r88-primary-origin-v1",
+  "sourceHelper": "44e23bd721e1e9dd9578a0c2d0895a7533cb1622",
+  "sourceHelperTree": "031474fa085d806eedce17b42dcce85c9126361a"
+}

@@ -1,0 +1,4194 @@
+{
+  "archiveMembers": {
+    "SHA256SUMS": {
+      "bytes": 9443,
+      "sha256": "f62d3777b2982d941d8c57259dcb5436dfe6937fbd45dbefcf61ebb1881fb71f"
+    },
+    "debug-compile.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-compile.log": {
+      "bytes": 3817,
+      "sha256": "91d81fa024666af92da2c7d3752457ce3d0a32442aa3295f3bc5ca311a052488"
+    },
+    "debug-compile.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-numerics.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-numerics.log": {
+      "bytes": 1693,
+      "sha256": "62cf0b09c37a4dcc22c9392828349f3e812c66bb73db566d1aad658d0821fc02"
+    },
+    "debug-numerics.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-quat.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-quat.log": {
+      "bytes": 992,
+      "sha256": "78dd1f013f75c1668cce94b792a1cc8cad7c7f589c2b9f88980ebb3f0c4cf7e7"
+    },
+    "debug-quat.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r88-homogeneous.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r88-homogeneous.log": {
+      "bytes": 7168,
+      "sha256": "eb44be8eb2458c75a8ef389cf877f71d5a2f1372f6cc75fa4ef1347275d072a0"
+    },
+    "debug-r88-homogeneous.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r89_cycle.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "debug-r89_cycle.log": {
+      "bytes": 1506,
+      "sha256": "979b4b0222d93bf34691d6d0def3a1629e04bb3e3e8d5cece43b386b2190b55b"
+    },
+    "debug-r89_cycle.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r89_negative_scaled_cycle.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "debug-r89_negative_scaled_cycle.log": {
+      "bytes": 1602,
+      "sha256": "12060890940ade1865a7e3c0f695c49df9da4bd8aa4a70a7f7985b81dcae3e8d"
+    },
+    "debug-r89_negative_scaled_cycle.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r89_negative_subnormal_y_half.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "debug-r89_negative_subnormal_y_half.log": {
+      "bytes": 1563,
+      "sha256": "05fe1df6c01bf786b1b2508a5def58b623b91efbfa3b8113d30d1ceaae105ffb"
+    },
+    "debug-r89_negative_subnormal_y_half.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r89_quarterish_x.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "debug-r89_quarterish_x.log": {
+      "bytes": 1503,
+      "sha256": "b30e75ed44ae48f1901a3a6cd9909fb179bc1bbf9ad51ed512ce0b76089e66b4"
+    },
+    "debug-r89_quarterish_x.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r89_quarterish_z.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "debug-r89_quarterish_z.log": {
+      "bytes": 1503,
+      "sha256": "65d9eeaef2bee2296c6fdb7f74c9609b4555b62dc89ca03657f0438b2a9730c9"
+    },
+    "debug-r89_quarterish_z.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r89_retained_finite_rotation_words.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r89_retained_finite_rotation_words.log": {
+      "bytes": 3104,
+      "sha256": "d8b02c2155c509a06967314c311dac3dfe3dfe8a14bfc7e201005107a5f382de"
+    },
+    "debug-r89_retained_finite_rotation_words.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r89_retained_overflow_unresolved_and_invalid_denials.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r89_retained_overflow_unresolved_and_invalid_denials.log": {
+      "bytes": 3413,
+      "sha256": "024edf25a9de58c9f633332d9601b007d951fc9daf147280927a0a97699cc934"
+    },
+    "debug-r89_retained_overflow_unresolved_and_invalid_denials.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r89_x_half.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "debug-r89_x_half.log": {
+      "bytes": 1449,
+      "sha256": "b9f3e942a79bb55b90fb0208765e1e716c3e7a1377c2cd9ef6b2e84692b52b33"
+    },
+    "debug-r89_x_half.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r89_z_half.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "debug-r89_z_half.log": {
+      "bytes": 1449,
+      "sha256": "d112c6b05f89f4400217091a9bf89a54784b547befece2f5cbbabc7f0373579c"
+    },
+    "debug-r89_z_half.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "fetch.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "fetch.log": {
+      "bytes": 2360,
+      "sha256": "722d17f736f8659c37348267ec11e1c14c8f91bd74eded185c228826b32b877e"
+    },
+    "fetch.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "official-source.json": {
+      "bytes": 776,
+      "sha256": "17e87eb16db5c6b4f36d741c2a0ed1722c61ee068a1317c9ade0ea6c708b39e7"
+    },
+    "official.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "official.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "official.stdout": {
+      "bytes": 934,
+      "sha256": "9a84084a42e0a5c021fc92d14311b2c7c149d9c5f1da72677cbb05348853e126"
+    },
+    "oracle.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "oracle.log": {
+      "bytes": 57190,
+      "sha256": "ca469ee0e51872d4b2e09667c9234024f31b410a14abd7df368cf1d6073c322d"
+    },
+    "oracle.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-compile.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-compile.log": {
+      "bytes": 3808,
+      "sha256": "d865ce87bff74cf6dd3569e2344ef1c15672f93784b3dca8c5fa4350a2caec5a"
+    },
+    "release-compile.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-numerics.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-numerics.log": {
+      "bytes": 1684,
+      "sha256": "5b6edfa3c1950432ba52180ff262a5e6a3425da9721caf4cd2a80e99e9daa870"
+    },
+    "release-numerics.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-quat.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-quat.log": {
+      "bytes": 983,
+      "sha256": "28b958713f24e005d2b80357eff842ef5cf50a54e50ee41c311f4d8bac153354"
+    },
+    "release-quat.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r88-homogeneous.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r88-homogeneous.log": {
+      "bytes": 7159,
+      "sha256": "bd03359e4226ab138f34342d56b504d094b85dd5953e9a0fa29588217c60b2ca"
+    },
+    "release-r88-homogeneous.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r89_cycle.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "release-r89_cycle.log": {
+      "bytes": 1497,
+      "sha256": "1a4c884e4feb6284f90b9c818a16657ba9ad50079627aa6e093ef1c143d3ae7e"
+    },
+    "release-r89_cycle.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r89_negative_scaled_cycle.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "release-r89_negative_scaled_cycle.log": {
+      "bytes": 1593,
+      "sha256": "73fb5ce64054a992909b8faf302d9492d6858d285d7096126b72c487f80c6211"
+    },
+    "release-r89_negative_scaled_cycle.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r89_negative_subnormal_y_half.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "release-r89_negative_subnormal_y_half.log": {
+      "bytes": 1554,
+      "sha256": "2477724052836752bf75bb135781a9db0914d35a15a2fc72dc69fc58dca48782"
+    },
+    "release-r89_negative_subnormal_y_half.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r89_quarterish_x.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "release-r89_quarterish_x.log": {
+      "bytes": 1494,
+      "sha256": "adc63518540036293757309763d1b2d1e621f1c64d6d597660eec81e6091e7ad"
+    },
+    "release-r89_quarterish_x.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r89_quarterish_z.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "release-r89_quarterish_z.log": {
+      "bytes": 1494,
+      "sha256": "9967becf3f6841afb919527f1dc7f1701bc59ca2c121bc8a5a4b092c66134b92"
+    },
+    "release-r89_quarterish_z.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r89_retained_finite_rotation_words.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r89_retained_finite_rotation_words.log": {
+      "bytes": 3095,
+      "sha256": "ca4abcca5bf4427f13004cee88efd2798dac3ee7f3262d432d2a8ebc4015e322"
+    },
+    "release-r89_retained_finite_rotation_words.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r89_retained_overflow_unresolved_and_invalid_denials.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r89_retained_overflow_unresolved_and_invalid_denials.log": {
+      "bytes": 3404,
+      "sha256": "8a617eb82038091bcb669ad478c8cb0a0246942ba38913bb527a0c568821519a"
+    },
+    "release-r89_retained_overflow_unresolved_and_invalid_denials.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r89_x_half.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "release-r89_x_half.log": {
+      "bytes": 1440,
+      "sha256": "6bce009549a413bf70b853d51d778a19733fc4c67ae848686fdcc7688c8c7d19"
+    },
+    "release-r89_x_half.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r89_z_half.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "release-r89_z_half.log": {
+      "bytes": 1440,
+      "sha256": "338bcd4102bd4f3ef4f700a9381ddd638d89bbe57bfd560095e27b10c36ee213"
+    },
+    "release-r89_z_half.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "runner.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "source.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "source.log": {
+      "bytes": 10362,
+      "sha256": "35c047d45c7d268da28d9fa5ae20115c8e37edb48c50c2990559f7703b4087f4"
+    },
+    "source.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "verify.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "verify.log": {
+      "bytes": 104516,
+      "sha256": "c629fa91306602b18bac760fd49f42ec34574571673c243a39ebf903dbadfbba"
+    },
+    "verify.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "versions.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "versions.log": {
+      "bytes": 343,
+      "sha256": "c0d6a64aeaae26c6b8afb3373f3c0d486918341e42e52d9f3699345d328a0798"
+    },
+    "versions.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  },
+  "official": [
+    {
+      "name": "ordinary_cycle",
+      "quaternionScalarFirst": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "result": [
+        3,
+        1,
+        2
+      ],
+      "resultF32": [
+        "40400000",
+        "3f800000",
+        "40000000"
+      ],
+      "resultF64": [
+        "4008000000000000",
+        "3ff0000000000000",
+        "4000000000000000"
+      ],
+      "revision": "188",
+      "scope": "ordinary public Quaternion/Vector3 apply",
+      "sharedNative": true,
+      "vector": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "ordinary_z_half",
+      "quaternionScalarFirst": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "result": [
+        -1,
+        -2,
+        3
+      ],
+      "resultF32": [
+        "bf800000",
+        "c0000000",
+        "40400000"
+      ],
+      "resultF64": [
+        "bff0000000000000",
+        "c000000000000000",
+        "4008000000000000"
+      ],
+      "revision": "188",
+      "scope": "ordinary public Quaternion/Vector3 apply",
+      "sharedNative": false,
+      "vector": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "ordinary_negative_cycle",
+      "quaternionScalarFirst": [
+        -0.5,
+        -0.5,
+        -0.5,
+        -0.5
+      ],
+      "result": [
+        5,
+        2,
+        3
+      ],
+      "resultF32": [
+        "40a00000",
+        "40000000",
+        "40400000"
+      ],
+      "resultF64": [
+        "4014000000000000",
+        "4000000000000000",
+        "4008000000000000"
+      ],
+      "revision": "188",
+      "scope": "ordinary public Quaternion/Vector3 apply",
+      "sharedNative": false,
+      "vector": [
+        2,
+        3,
+        5
+      ]
+    }
+  ],
+  "officialSource": {
+    "modules": {
+      "package/build/three.core.js": {
+        "bytes": 1500994,
+        "sha256": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"
+      },
+      "package/build/three.module.js": {
+        "bytes": 675006,
+        "sha256": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d"
+      },
+      "package/package.json": {
+        "bytes": 3818,
+        "sha256": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196"
+      },
+      "package/src/math/Quaternion.js": {
+        "bytes": 20496,
+        "sha256": "6c18e09a14f2d2fa7813e23bb257b3a9df542c5f7ad605f79ab8a99fa3bd8497"
+      },
+      "package/src/math/Vector3.js": {
+        "bytes": 28286,
+        "sha256": "93b692a2f82c7d8cb32afa8c9ecee8ab37b3436718708fad100797bdfcba1ca7"
+      }
+    },
+    "tar": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "version": "0.188.0"
+  },
+  "origin": {
+    "archive": {
+      "bytes": 59499,
+      "sha256": "39a0beb4fdf7178e53179206fd2edf92cc4b13dac6862c1e803063c3d832cf56"
+    },
+    "artifact": "18096371132",
+    "helper": "a861301a0fb3d143109fa5d3ec4f92cbc939e6a4",
+    "independentReceipt": {
+      "bytes": 212538,
+      "sha256": "6577f3db07e09b058425194141ad5bc4fae6f92d0db05a42cd6ee3acd83d6372"
+    },
+    "job": "162101523641",
+    "providerLog": {
+      "bytes": 574043,
+      "sha256": "6e1a123b978f8ea2ba68c5ddcc1943fcaa56c1629c8c9cecbbd26bf2eb611c33"
+    },
+    "run": "52404577821",
+    "tree": "05f0d329b3b661a0cd688f1262d217ed5490f5a7"
+  },
+  "ownerReceipt": {
+    "bytes": 104516,
+    "sha256": "c629fa91306602b18bac760fd49f42ec34574571673c243a39ebf903dbadfbba"
+  },
+  "profiles": {
+    "debug": {
+      "actualRows": [
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ff800000",
+            "ffc00000",
+            "ffc00000"
+          ],
+          "legacyTwiceCross": [
+            "c0000000",
+            "7f800000",
+            "00000000"
+          ],
+          "name": "z_half",
+          "normalized": [
+            "00000000",
+            "00000000",
+            "00000000",
+            "3f800000"
+          ],
+          "old": null,
+          "qInput": [
+            "00000000",
+            "00000000",
+            "00000000",
+            "3f800000"
+          ],
+          "vInput": [
+            "7f000000",
+            "3f800000",
+            "40000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ffc00000",
+            "7f800000",
+            "ffc00000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "c0800000",
+            "ff800000"
+          ],
+          "name": "x_half",
+          "normalized": [
+            "00000000",
+            "3f800000",
+            "00000000",
+            "00000000"
+          ],
+          "old": null,
+          "qInput": [
+            "00000000",
+            "3f800000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "ff000000",
+            "40000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ffc00000",
+            "ffc00000",
+            "ffc00000"
+          ],
+          "legacyTwiceCross": [
+            "7f800000",
+            "00000000",
+            "7f800000"
+          ],
+          "name": "negative_subnormal_y_half",
+          "normalized": [
+            "00000000",
+            "00000000",
+            "bf800000",
+            "00000000"
+          ],
+          "old": null,
+          "qInput": [
+            "00000000",
+            "00000000",
+            "80000001",
+            "00000000"
+          ],
+          "vInput": [
+            "7f000000",
+            "3f800000",
+            "ff000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ff800000",
+            "7f800000",
+            "ff800000"
+          ],
+          "legacyTwiceCross": [
+            "7f400000",
+            "7e800000",
+            "ff800000"
+          ],
+          "name": "cycle",
+          "normalized": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "old": null,
+          "qInput": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "vInput": [
+            "7f000000",
+            "ff000000",
+            "7e800000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ff800000",
+            "7f800000",
+            "7f800000"
+          ],
+          "legacyTwiceCross": [
+            "7e800000",
+            "ff800000",
+            "7f400000"
+          ],
+          "name": "negative_scaled_cycle",
+          "normalized": [
+            "bf000000",
+            "bf000000",
+            "bf000000",
+            "bf000000"
+          ],
+          "old": null,
+          "qInput": [
+            "ff000000",
+            "ff000000",
+            "ff000000",
+            "ff000000"
+          ],
+          "vInput": [
+            "7f000000",
+            "fe800000",
+            "ff000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "3f800000",
+            "ff200000",
+            "7f800000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "ff624630",
+            "7f624630"
+          ],
+          "name": "quarterish_x",
+          "normalized": [
+            "3f3504f3",
+            "3f3504f3",
+            "00000000",
+            "00000000"
+          ],
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "3f800000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "7f200000",
+            "7f200000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ff800000",
+            "ff200000",
+            "3f800000"
+          ],
+          "legacyTwiceCross": [
+            "ff624630",
+            "ff624630",
+            "00000000"
+          ],
+          "name": "quarterish_z",
+          "normalized": [
+            "3f3504f3",
+            "00000000",
+            "00000000",
+            "3f3504f3"
+          ],
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "3f800000"
+          ],
+          "vInput": [
+            "ff200000",
+            "7f200000",
+            "3f800000"
+          ]
+        },
+        {
+          "actual": [
+            "7f000000",
+            "00000000",
+            "3f800000"
+          ],
+          "legacyRaw": [
+            "7f000000",
+            "00000000",
+            "3f800000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "00000000",
+            "80000000"
+          ],
+          "name": "identity_huge_signed_zero",
+          "normalized": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "old": [
+            "7f000000",
+            "00000000",
+            "3f800000"
+          ],
+          "qInput": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "7f000000",
+            "80000000",
+            "3f800000"
+          ]
+        },
+        {
+          "actual": [
+            "40400000",
+            "3f800000",
+            "40000000"
+          ],
+          "legacyRaw": [
+            "40400000",
+            "3f800000",
+            "40000000"
+          ],
+          "legacyTwiceCross": [
+            "3f800000",
+            "c0000000",
+            "3f800000"
+          ],
+          "name": "ordinary_cycle",
+          "normalized": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "old": [
+            "40400000",
+            "3f800000",
+            "40000000"
+          ],
+          "qInput": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "40000000",
+            "40400000"
+          ]
+        },
+        {
+          "actual": [
+            "00000000",
+            "4e800000",
+            "00000000"
+          ],
+          "legacyRaw": [
+            "00000000",
+            "4e800000",
+            "00000000"
+          ],
+          "legacyTwiceCross": [
+            "3f800000",
+            "4e800000",
+            "ce800000"
+          ],
+          "name": "retained_finite_loss",
+          "normalized": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "old": [
+            "00000000",
+            "4e800000",
+            "00000000"
+          ],
+          "qInput": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "vInput": [
+            "4e800000",
+            "3f800000",
+            "40000000"
+          ]
+        },
+        {
+          "actual": [
+            "bf800000",
+            "00000000",
+            "40000000"
+          ],
+          "legacyRaw": [
+            "bf800000",
+            "00000000",
+            "40000000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "40000000",
+            "80000000"
+          ],
+          "name": "ordinary_half_signed_zero",
+          "normalized": [
+            "00000000",
+            "00000000",
+            "00000000",
+            "3f800000"
+          ],
+          "old": [
+            "bf800000",
+            "00000000",
+            "40000000"
+          ],
+          "qInput": [
+            "00000000",
+            "00000000",
+            "00000000",
+            "3f800000"
+          ],
+          "vInput": [
+            "3f800000",
+            "80000000",
+            "40000000"
+          ]
+        },
+        {
+          "actual": [
+            "80000001",
+            "80000001",
+            "00000000"
+          ],
+          "legacyRaw": [
+            "80000001",
+            "80000001",
+            "00000000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "00000000",
+            "00000002"
+          ],
+          "name": "subnormal_vector_half",
+          "normalized": [
+            "00000000",
+            "00000000",
+            "bf800000",
+            "00000000"
+          ],
+          "old": [
+            "80000001",
+            "80000001",
+            "00000000"
+          ],
+          "qInput": [
+            "00000000",
+            "00000000",
+            "80000001",
+            "00000000"
+          ],
+          "vInput": [
+            "00000001",
+            "80000001",
+            "00000000"
+          ]
+        },
+        {
+          "actual": [
+            "00000001",
+            "80000001",
+            "00000000"
+          ],
+          "legacyRaw": [
+            "00000001",
+            "80000001",
+            "00000000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "00000000",
+            "80000000"
+          ],
+          "name": "identity_subnormal_vector",
+          "normalized": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "old": [
+            "00000001",
+            "80000001",
+            "00000000"
+          ],
+          "qInput": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "00000001",
+            "80000001",
+            "80000000"
+          ]
+        },
+        {
+          "actual": [
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "legacyRaw": [
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "name": "zero_vector",
+          "normalized": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "old": [
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "qInput": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "vInput": [
+            "00000000",
+            "00000000",
+            "00000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "fe199996",
+            "7f800000",
+            "00000000"
+          ],
+          "legacyTwiceCross": [
+            "ff2bbae2",
+            "7f2bbae2",
+            "00000000"
+          ],
+          "name": "true_narrow_overflow",
+          "normalized": [
+            "3f64f92e",
+            "00000000",
+            "00000000",
+            "3ee4f92e"
+          ],
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "3f000000"
+          ],
+          "vInput": [
+            "7f400000",
+            "7f400000",
+            "00000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ffc00000",
+            "ff800000",
+            "7f800000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "8db504f3",
+            "7f800000"
+          ],
+          "name": "unresolved_far_low_row",
+          "normalized": [
+            "3f3504f3",
+            "3f3504f3",
+            "00000000",
+            "00000000"
+          ],
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "3f800000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "7f600000",
+            "0d800000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ff800000",
+            "7f800000",
+            "ffc00000"
+          ],
+          "legacyTwiceCross": [
+            "c0000000",
+            "7f800000",
+            "00000000"
+          ],
+          "name": "nearzero_quaternion_low_row",
+          "normalized": [
+            "00000001",
+            "00000000",
+            "00000000",
+            "3f800000"
+          ],
+          "old": null,
+          "qInput": [
+            "00000001",
+            "00000000",
+            "00000000",
+            "3f800000"
+          ],
+          "vInput": [
+            "7f000000",
+            "3f800000",
+            "40000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "3f800000",
+            "ff200002",
+            "7f800000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "ff624633",
+            "7f624631"
+          ],
+          "name": "unresolved_dense_product",
+          "normalized": [
+            "3f3504f3",
+            "3f3504f3",
+            "00000000",
+            "00000000"
+          ],
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "3f800000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "7f200001",
+            "7f200002"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ff800000",
+            "ffc00000",
+            "7f800000"
+          ],
+          "legacyTwiceCross": [
+            "c0000000",
+            "7f800000",
+            "00000002"
+          ],
+          "name": "unresolved_coefficient",
+          "normalized": [
+            "00000000",
+            "00000001",
+            "00000000",
+            "3f800000"
+          ],
+          "old": null,
+          "qInput": [
+            "00000000",
+            "00000001",
+            "00000000",
+            "3f800000"
+          ],
+          "vInput": [
+            "7f000000",
+            "3f800000",
+            "40000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": null,
+          "legacyTwiceCross": null,
+          "name": "zero_quaternion",
+          "normalized": null,
+          "old": null,
+          "qInput": [
+            "00000000",
+            "80000000",
+            "00000000",
+            "80000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "40000000",
+            "40400000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": null,
+          "legacyTwiceCross": null,
+          "name": "nan_quaternion",
+          "normalized": null,
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "7fc00000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "40000000",
+            "40400000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": null,
+          "legacyTwiceCross": null,
+          "name": "infinite_quaternion",
+          "normalized": null,
+          "old": null,
+          "qInput": [
+            "7f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "40000000",
+            "40400000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "7fc00000",
+            "7fc00000",
+            "7fc00000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "7fc00000",
+            "7fc00000"
+          ],
+          "name": "nan_vector",
+          "normalized": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "7fc00000",
+            "3f800000",
+            "40000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ffc00000",
+            "ffc00000",
+            "ffc00000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "ffc00000",
+            "ffc00000"
+          ],
+          "name": "infinite_vector",
+          "normalized": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "7f800000",
+            "3f800000",
+            "40000000"
+          ]
+        }
+      ],
+      "compile": {
+        "bytes": 3817,
+        "sha256": "91d81fa024666af92da2c7d3752457ce3d0a32442aa3295f3bc5ca311a052488"
+      },
+      "namedTests": {
+        "r89_cycle": {
+          "exit": 101,
+          "log": {
+            "bytes": 1506,
+            "sha256": "979b4b0222d93bf34691d6d0def3a1629e04bb3e3e8d5cece43b386b2190b55b"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_cycle",
+                "FAILED"
+              ]
+            ],
+            "failed": 1,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        "r89_negative_scaled_cycle": {
+          "exit": 101,
+          "log": {
+            "bytes": 1602,
+            "sha256": "12060890940ade1865a7e3c0f695c49df9da4bd8aa4a70a7f7985b81dcae3e8d"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_negative_scaled_cycle",
+                "FAILED"
+              ]
+            ],
+            "failed": 1,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        "r89_negative_subnormal_y_half": {
+          "exit": 101,
+          "log": {
+            "bytes": 1563,
+            "sha256": "05fe1df6c01bf786b1b2508a5def58b623b91efbfa3b8113d30d1ceaae105ffb"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_negative_subnormal_y_half",
+                "FAILED"
+              ]
+            ],
+            "failed": 1,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        "r89_quarterish_x": {
+          "exit": 101,
+          "log": {
+            "bytes": 1503,
+            "sha256": "b30e75ed44ae48f1901a3a6cd9909fb179bc1bbf9ad51ed512ce0b76089e66b4"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_quarterish_x",
+                "FAILED"
+              ]
+            ],
+            "failed": 1,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        "r89_quarterish_z": {
+          "exit": 101,
+          "log": {
+            "bytes": 1503,
+            "sha256": "65d9eeaef2bee2296c6fdb7f74c9609b4555b62dc89ca03657f0438b2a9730c9"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_quarterish_z",
+                "FAILED"
+              ]
+            ],
+            "failed": 1,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        "r89_retained_finite_rotation_words": {
+          "exit": 0,
+          "log": {
+            "bytes": 3104,
+            "sha256": "d8b02c2155c509a06967314c311dac3dfe3dfe8a14bfc7e201005107a5f382de"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_retained_finite_rotation_words",
+                "ok"
+              ]
+            ],
+            "failed": 0,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        "r89_retained_overflow_unresolved_and_invalid_denials": {
+          "exit": 0,
+          "log": {
+            "bytes": 3413,
+            "sha256": "024edf25a9de58c9f633332d9601b007d951fc9daf147280927a0a97699cc934"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_retained_overflow_unresolved_and_invalid_denials",
+                "ok"
+              ]
+            ],
+            "failed": 0,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        "r89_x_half": {
+          "exit": 101,
+          "log": {
+            "bytes": 1449,
+            "sha256": "b9f3e942a79bb55b90fb0208765e1e716c3e7a1377c2cd9ef6b2e84692b52b33"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_x_half",
+                "FAILED"
+              ]
+            ],
+            "failed": 1,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        "r89_z_half": {
+          "exit": 101,
+          "log": {
+            "bytes": 1449,
+            "sha256": "d112c6b05f89f4400217091a9bf89a54784b547befece2f5cbbabc7f0373579c"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_z_half",
+                "FAILED"
+              ]
+            ],
+            "failed": 1,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        }
+      },
+      "retained": {
+        "numerics": {
+          "exit": 0,
+          "log": {
+            "bytes": 1693,
+            "sha256": "62cf0b09c37a4dcc22c9392828349f3e812c66bb73db566d1aad658d0821fc02"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "inverse_rejects_dependent_axes_without_rejecting_disparate_scales",
+                "ok"
+              ],
+              [
+                "inverse_roundtrips_affine_and_projective_matrices",
+                "ok"
+              ],
+              [
+                "inverse_transpose_preserves_orthogonality_after_nonuniform_scale",
+                "ok"
+              ],
+              [
+                "normalizes_large_tiny_and_subnormal_inputs",
+                "ok"
+              ],
+              [
+                "projection_rejects_degenerate_or_unrepresentable_values",
+                "ok"
+              ],
+              [
+                "quaternion_basis_recovers_arbitrary_half_turns_and_rejects_reflections",
+                "ok"
+              ],
+              [
+                "slerp_obeys_shortest_arc_and_antipodal_equivalence",
+                "ok"
+              ]
+            ],
+            "failed": 0,
+            "filtered": 0,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 7,
+            "status": "ok"
+          }
+        },
+        "quat": {
+          "exit": 0,
+          "log": {
+            "bytes": 992,
+            "sha256": "78dd1f013f75c1668cce94b792a1cc8cad7c7f589c2b9f88980ebb3f0c4cf7e7"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "quat::tests::quarter_turn_about_z_maps_x_to_y",
+                "ok"
+              ],
+              [
+                "quat::tests::rejects_non_finite_axis_angle",
+                "ok"
+              ]
+            ],
+            "failed": 0,
+            "filtered": 12,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 2,
+            "status": "ok"
+          }
+        },
+        "r88-homogeneous": {
+          "actualRows": [
+            {
+              "actualBound": [
+                [
+                  "40400000",
+                  "5d800000",
+                  "40000000"
+                ],
+                [
+                  "40400000",
+                  "5d800000",
+                  "40000000"
+                ]
+              ],
+              "actualHit": [
+                "40400000",
+                "5d800000",
+                "40000000"
+              ],
+              "actualRawWords": [
+                "ffc00000",
+                "5d800000",
+                "40000000",
+                "3f800000"
+              ],
+              "affine": true,
+              "matrix": [
+                "71800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "f1800000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "affine_cancel_overflow",
+              "point": [
+                "5d800000",
+                "5d800000",
+                "40000000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": [
+                "3f800000",
+                "3f800000",
+                "5d800000"
+              ],
+              "actualRawWords": [
+                "3f800000",
+                "3f800000",
+                "5d800000",
+                "00000000"
+              ],
+              "affine": false,
+              "matrix": [
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "bf800000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000"
+              ],
+              "name": "projective_w_lost_one",
+              "point": [
+                "5d800000",
+                "3f800000",
+                "5d800000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": [
+                "21800000",
+                "40000000",
+                "bf000000"
+              ],
+              "actualRawWords": [
+                "71800000",
+                "7f800000",
+                "ff800000",
+                "7f800000"
+              ],
+              "affine": false,
+              "matrix": [
+                "00000000",
+                "00000000",
+                "00000000",
+                "71800000",
+                "00000000",
+                "71800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "71800000",
+                "00000000",
+                "71800000",
+                "00000000",
+                "00000000",
+                "00000000"
+              ],
+              "name": "projective_w_overflow",
+              "point": [
+                "5d800000",
+                "5e000000",
+                "dd000000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": [
+                "5d800000",
+                "40000000",
+                "bf000000"
+              ],
+              "actualRawWords": [
+                "0d800000",
+                "00000000",
+                "00000000",
+                "00000000"
+              ],
+              "affine": false,
+              "matrix": [
+                "00000000",
+                "00000000",
+                "00000000",
+                "0d800000",
+                "00000000",
+                "0d800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "0d800000",
+                "00000000",
+                "0d800000",
+                "00000000",
+                "00000000",
+                "00000000"
+              ],
+              "name": "projective_w_underflow",
+              "point": [
+                "21800000",
+                "22000000",
+                "a1000000"
+              ]
+            },
+            {
+              "actualBound": [
+                [
+                  "00000000",
+                  "3f800000",
+                  "5d800000"
+                ],
+                [
+                  "00000000",
+                  "3f800000",
+                  "5d800000"
+                ]
+              ],
+              "actualHit": [
+                "00000000",
+                "3f800000",
+                "5d800000"
+              ],
+              "actualRawWords": [
+                "00000000",
+                "3f800000",
+                "5d800000",
+                "3f800000"
+              ],
+              "affine": true,
+              "matrix": [
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "bf800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "retained_ordinary_f32_loss",
+              "point": [
+                "5d800000",
+                "3f800000",
+                "5d800000"
+              ]
+            },
+            {
+              "actualBound": [
+                [
+                  "3e800000",
+                  "bf000000",
+                  "3fc00000"
+                ],
+                [
+                  "3e800000",
+                  "bf000000",
+                  "3fc00000"
+                ]
+              ],
+              "actualHit": [
+                "3e800000",
+                "bf000000",
+                "3fc00000"
+              ],
+              "actualRawWords": [
+                "3e800000",
+                "bf000000",
+                "3fc00000",
+                "3f800000"
+              ],
+              "affine": true,
+              "matrix": [
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "retained_ordinary_identity",
+              "point": [
+                "3e800000",
+                "bf000000",
+                "3fc00000"
+              ]
+            },
+            {
+              "actualBound": [
+                [
+                  "40c00000",
+                  "c0a00000",
+                  "bf800000"
+                ],
+                [
+                  "40c00000",
+                  "c0a00000",
+                  "bf800000"
+                ]
+              ],
+              "actualHit": [
+                "40c00000",
+                "c0a00000",
+                "bf800000"
+              ],
+              "actualRawWords": [
+                "40c00000",
+                "c0a00000",
+                "bf800000",
+                "3f800000"
+              ],
+              "affine": true,
+              "matrix": [
+                "40000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "c0000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f000000",
+                "00000000",
+                "40800000",
+                "bf800000",
+                "3f800000",
+                "3f800000"
+              ],
+              "name": "retained_ordinary_affine",
+              "point": [
+                "3f800000",
+                "40000000",
+                "c0800000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": [
+                "80000000",
+                "be800000",
+                "3f000000"
+              ],
+              "actualRawWords": [
+                "00000000",
+                "3e800000",
+                "bf000000",
+                "bf800000"
+              ],
+              "affine": false,
+              "matrix": [
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "bf800000"
+              ],
+              "name": "retained_negative_w_signed_zero",
+              "point": [
+                "00000000",
+                "3e800000",
+                "bf000000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "3f800000",
+                "3f800000",
+                "5d800000",
+                "00000000"
+              ],
+              "affine": false,
+              "matrix": [
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "bf800000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000"
+              ],
+              "name": "true_w_zero",
+              "point": [
+                "5d800000",
+                "3f800000",
+                "5d800000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "3f800000",
+                "5d800000",
+                "3f800000",
+                "00000000"
+              ],
+              "affine": false,
+              "matrix": [
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "3f800000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "fb800000"
+              ],
+              "name": "unresolved_row",
+              "point": [
+                "7b800000",
+                "5d800000",
+                "3f800000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000"
+              ],
+              "affine": false,
+              "matrix": [
+                "00000000",
+                "00000000",
+                "00000000",
+                "0d800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000"
+              ],
+              "name": "unrepresentable_quotient",
+              "point": [
+                "21800000",
+                "00000000",
+                "00000000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "7f800000",
+                "40000000",
+                "c0400000",
+                "3f800000"
+              ],
+              "affine": true,
+              "matrix": [
+                "71800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "unrepresentable_affine",
+              "point": [
+                "5d800000",
+                "40000000",
+                "c0400000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "7f800000",
+                "40000000",
+                "40400000",
+                "3f800000"
+              ],
+              "affine": false,
+              "matrix": [
+                "7f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "nonfinite_matrix_inf",
+              "point": [
+                "3f800000",
+                "40000000",
+                "40400000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "7fc00000",
+                "40000000",
+                "40400000",
+                "3f800000"
+              ],
+              "affine": false,
+              "matrix": [
+                "7fc00000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "nonfinite_matrix_nan",
+              "point": [
+                "3f800000",
+                "40000000",
+                "40400000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "7f800000",
+                "ffc00000",
+                "ffc00000",
+                "ffc00000"
+              ],
+              "affine": true,
+              "matrix": [
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "nonfinite_point_inf",
+              "point": [
+                "7f800000",
+                "40000000",
+                "40400000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "7fc00000",
+                "7fc00000",
+                "7fc00000",
+                "7fc00000"
+              ],
+              "affine": true,
+              "matrix": [
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "nonfinite_point_nan",
+              "point": [
+                "7fc00000",
+                "40000000",
+                "40400000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": [
+                "5d800000",
+                "d8800000",
+                "35800000"
+              ],
+              "actualRawWords": [
+                "ff800000",
+                "7f800000",
+                "e7800000",
+                "f1800000"
+              ],
+              "affine": false,
+              "matrix": [
+                "f1800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "f1800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "f1800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "f1800000"
+              ],
+              "name": "scale_identity_negative_w",
+              "point": [
+                "5d800000",
+                "d8800000",
+                "35800000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": [
+                "5d800000",
+                "d8800000",
+                "35800000"
+              ],
+              "actualRawWords": [
+                "7f800000",
+                "ff800000",
+                "67800000",
+                "71800000"
+              ],
+              "affine": false,
+              "matrix": [
+                "71800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "71800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "71800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "71800000"
+              ],
+              "name": "scale_identity_overflow",
+              "point": [
+                "5d800000",
+                "d8800000",
+                "35800000"
+              ]
+            }
+          ],
+          "exit": 0,
+          "log": {
+            "bytes": 7168,
+            "sha256": "eb44be8eb2458c75a8ef389cf877f71d5a2f1372f6cc75fa4ef1347275d072a0"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r88_affine_cancel_overflow",
+                "ok"
+              ],
+              [
+                "r88_projective_w_lost_one",
+                "ok"
+              ],
+              [
+                "r88_projective_w_overflow",
+                "ok"
+              ],
+              [
+                "r88_projective_w_underflow",
+                "ok"
+              ],
+              [
+                "r88_retained_ordinary_and_signed_zero_values",
+                "ok"
+              ],
+              [
+                "r88_retained_true_zero_unresolved_and_invalid_denials",
+                "ok"
+              ],
+              [
+                "r88_scale_identity_negative_w",
+                "ok"
+              ],
+              [
+                "r88_scale_identity_overflow",
+                "ok"
+              ]
+            ],
+            "failed": 0,
+            "filtered": 0,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 8,
+            "status": "ok"
+          }
+        }
+      }
+    },
+    "release": {
+      "actualRows": [
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ff800000",
+            "ffc00000",
+            "ffc00000"
+          ],
+          "legacyTwiceCross": [
+            "c0000000",
+            "7f800000",
+            "00000000"
+          ],
+          "name": "z_half",
+          "normalized": [
+            "00000000",
+            "00000000",
+            "00000000",
+            "3f800000"
+          ],
+          "old": null,
+          "qInput": [
+            "00000000",
+            "00000000",
+            "00000000",
+            "3f800000"
+          ],
+          "vInput": [
+            "7f000000",
+            "3f800000",
+            "40000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ffc00000",
+            "7f800000",
+            "ffc00000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "c0800000",
+            "ff800000"
+          ],
+          "name": "x_half",
+          "normalized": [
+            "00000000",
+            "3f800000",
+            "00000000",
+            "00000000"
+          ],
+          "old": null,
+          "qInput": [
+            "00000000",
+            "3f800000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "ff000000",
+            "40000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ffc00000",
+            "ffc00000",
+            "ffc00000"
+          ],
+          "legacyTwiceCross": [
+            "7f800000",
+            "00000000",
+            "7f800000"
+          ],
+          "name": "negative_subnormal_y_half",
+          "normalized": [
+            "00000000",
+            "00000000",
+            "bf800000",
+            "00000000"
+          ],
+          "old": null,
+          "qInput": [
+            "00000000",
+            "00000000",
+            "80000001",
+            "00000000"
+          ],
+          "vInput": [
+            "7f000000",
+            "3f800000",
+            "ff000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ff800000",
+            "7f800000",
+            "ff800000"
+          ],
+          "legacyTwiceCross": [
+            "7f400000",
+            "7e800000",
+            "ff800000"
+          ],
+          "name": "cycle",
+          "normalized": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "old": null,
+          "qInput": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "vInput": [
+            "7f000000",
+            "ff000000",
+            "7e800000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ff800000",
+            "7f800000",
+            "7f800000"
+          ],
+          "legacyTwiceCross": [
+            "7e800000",
+            "ff800000",
+            "7f400000"
+          ],
+          "name": "negative_scaled_cycle",
+          "normalized": [
+            "bf000000",
+            "bf000000",
+            "bf000000",
+            "bf000000"
+          ],
+          "old": null,
+          "qInput": [
+            "ff000000",
+            "ff000000",
+            "ff000000",
+            "ff000000"
+          ],
+          "vInput": [
+            "7f000000",
+            "fe800000",
+            "ff000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "3f800000",
+            "ff200000",
+            "7f800000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "ff624630",
+            "7f624630"
+          ],
+          "name": "quarterish_x",
+          "normalized": [
+            "3f3504f3",
+            "3f3504f3",
+            "00000000",
+            "00000000"
+          ],
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "3f800000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "7f200000",
+            "7f200000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ff800000",
+            "ff200000",
+            "3f800000"
+          ],
+          "legacyTwiceCross": [
+            "ff624630",
+            "ff624630",
+            "00000000"
+          ],
+          "name": "quarterish_z",
+          "normalized": [
+            "3f3504f3",
+            "00000000",
+            "00000000",
+            "3f3504f3"
+          ],
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "3f800000"
+          ],
+          "vInput": [
+            "ff200000",
+            "7f200000",
+            "3f800000"
+          ]
+        },
+        {
+          "actual": [
+            "7f000000",
+            "00000000",
+            "3f800000"
+          ],
+          "legacyRaw": [
+            "7f000000",
+            "00000000",
+            "3f800000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "00000000",
+            "80000000"
+          ],
+          "name": "identity_huge_signed_zero",
+          "normalized": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "old": [
+            "7f000000",
+            "00000000",
+            "3f800000"
+          ],
+          "qInput": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "7f000000",
+            "80000000",
+            "3f800000"
+          ]
+        },
+        {
+          "actual": [
+            "40400000",
+            "3f800000",
+            "40000000"
+          ],
+          "legacyRaw": [
+            "40400000",
+            "3f800000",
+            "40000000"
+          ],
+          "legacyTwiceCross": [
+            "3f800000",
+            "c0000000",
+            "3f800000"
+          ],
+          "name": "ordinary_cycle",
+          "normalized": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "old": [
+            "40400000",
+            "3f800000",
+            "40000000"
+          ],
+          "qInput": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "40000000",
+            "40400000"
+          ]
+        },
+        {
+          "actual": [
+            "00000000",
+            "4e800000",
+            "00000000"
+          ],
+          "legacyRaw": [
+            "00000000",
+            "4e800000",
+            "00000000"
+          ],
+          "legacyTwiceCross": [
+            "3f800000",
+            "4e800000",
+            "ce800000"
+          ],
+          "name": "retained_finite_loss",
+          "normalized": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "old": [
+            "00000000",
+            "4e800000",
+            "00000000"
+          ],
+          "qInput": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "vInput": [
+            "4e800000",
+            "3f800000",
+            "40000000"
+          ]
+        },
+        {
+          "actual": [
+            "bf800000",
+            "00000000",
+            "40000000"
+          ],
+          "legacyRaw": [
+            "bf800000",
+            "00000000",
+            "40000000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "40000000",
+            "80000000"
+          ],
+          "name": "ordinary_half_signed_zero",
+          "normalized": [
+            "00000000",
+            "00000000",
+            "00000000",
+            "3f800000"
+          ],
+          "old": [
+            "bf800000",
+            "00000000",
+            "40000000"
+          ],
+          "qInput": [
+            "00000000",
+            "00000000",
+            "00000000",
+            "3f800000"
+          ],
+          "vInput": [
+            "3f800000",
+            "80000000",
+            "40000000"
+          ]
+        },
+        {
+          "actual": [
+            "80000001",
+            "80000001",
+            "00000000"
+          ],
+          "legacyRaw": [
+            "80000001",
+            "80000001",
+            "00000000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "00000000",
+            "00000002"
+          ],
+          "name": "subnormal_vector_half",
+          "normalized": [
+            "00000000",
+            "00000000",
+            "bf800000",
+            "00000000"
+          ],
+          "old": [
+            "80000001",
+            "80000001",
+            "00000000"
+          ],
+          "qInput": [
+            "00000000",
+            "00000000",
+            "80000001",
+            "00000000"
+          ],
+          "vInput": [
+            "00000001",
+            "80000001",
+            "00000000"
+          ]
+        },
+        {
+          "actual": [
+            "00000001",
+            "80000001",
+            "00000000"
+          ],
+          "legacyRaw": [
+            "00000001",
+            "80000001",
+            "00000000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "00000000",
+            "80000000"
+          ],
+          "name": "identity_subnormal_vector",
+          "normalized": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "old": [
+            "00000001",
+            "80000001",
+            "00000000"
+          ],
+          "qInput": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "00000001",
+            "80000001",
+            "80000000"
+          ]
+        },
+        {
+          "actual": [
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "legacyRaw": [
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "name": "zero_vector",
+          "normalized": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "old": [
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "qInput": [
+            "3f000000",
+            "3f000000",
+            "3f000000",
+            "3f000000"
+          ],
+          "vInput": [
+            "00000000",
+            "00000000",
+            "00000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "fe199996",
+            "7f800000",
+            "00000000"
+          ],
+          "legacyTwiceCross": [
+            "ff2bbae2",
+            "7f2bbae2",
+            "00000000"
+          ],
+          "name": "true_narrow_overflow",
+          "normalized": [
+            "3f64f92e",
+            "00000000",
+            "00000000",
+            "3ee4f92e"
+          ],
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "3f000000"
+          ],
+          "vInput": [
+            "7f400000",
+            "7f400000",
+            "00000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ffc00000",
+            "ff800000",
+            "7f800000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "8db504f3",
+            "7f800000"
+          ],
+          "name": "unresolved_far_low_row",
+          "normalized": [
+            "3f3504f3",
+            "3f3504f3",
+            "00000000",
+            "00000000"
+          ],
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "3f800000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "7f600000",
+            "0d800000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ff800000",
+            "7f800000",
+            "ffc00000"
+          ],
+          "legacyTwiceCross": [
+            "c0000000",
+            "7f800000",
+            "00000000"
+          ],
+          "name": "nearzero_quaternion_low_row",
+          "normalized": [
+            "00000001",
+            "00000000",
+            "00000000",
+            "3f800000"
+          ],
+          "old": null,
+          "qInput": [
+            "00000001",
+            "00000000",
+            "00000000",
+            "3f800000"
+          ],
+          "vInput": [
+            "7f000000",
+            "3f800000",
+            "40000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "3f800000",
+            "ff200002",
+            "7f800000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "ff624633",
+            "7f624631"
+          ],
+          "name": "unresolved_dense_product",
+          "normalized": [
+            "3f3504f3",
+            "3f3504f3",
+            "00000000",
+            "00000000"
+          ],
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "3f800000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "7f200001",
+            "7f200002"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ff800000",
+            "ffc00000",
+            "7f800000"
+          ],
+          "legacyTwiceCross": [
+            "c0000000",
+            "7f800000",
+            "00000002"
+          ],
+          "name": "unresolved_coefficient",
+          "normalized": [
+            "00000000",
+            "00000001",
+            "00000000",
+            "3f800000"
+          ],
+          "old": null,
+          "qInput": [
+            "00000000",
+            "00000001",
+            "00000000",
+            "3f800000"
+          ],
+          "vInput": [
+            "7f000000",
+            "3f800000",
+            "40000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": null,
+          "legacyTwiceCross": null,
+          "name": "zero_quaternion",
+          "normalized": null,
+          "old": null,
+          "qInput": [
+            "00000000",
+            "80000000",
+            "00000000",
+            "80000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "40000000",
+            "40400000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": null,
+          "legacyTwiceCross": null,
+          "name": "nan_quaternion",
+          "normalized": null,
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "7fc00000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "40000000",
+            "40400000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": null,
+          "legacyTwiceCross": null,
+          "name": "infinite_quaternion",
+          "normalized": null,
+          "old": null,
+          "qInput": [
+            "7f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "3f800000",
+            "40000000",
+            "40400000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "7fc00000",
+            "7fc00000",
+            "7fc00000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "7fc00000",
+            "7fc00000"
+          ],
+          "name": "nan_vector",
+          "normalized": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "7fc00000",
+            "3f800000",
+            "40000000"
+          ]
+        },
+        {
+          "actual": null,
+          "legacyRaw": [
+            "ffc00000",
+            "ffc00000",
+            "ffc00000"
+          ],
+          "legacyTwiceCross": [
+            "00000000",
+            "ffc00000",
+            "ffc00000"
+          ],
+          "name": "infinite_vector",
+          "normalized": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "old": null,
+          "qInput": [
+            "3f800000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ],
+          "vInput": [
+            "7f800000",
+            "3f800000",
+            "40000000"
+          ]
+        }
+      ],
+      "compile": {
+        "bytes": 3808,
+        "sha256": "d865ce87bff74cf6dd3569e2344ef1c15672f93784b3dca8c5fa4350a2caec5a"
+      },
+      "namedTests": {
+        "r89_cycle": {
+          "exit": 101,
+          "log": {
+            "bytes": 1497,
+            "sha256": "1a4c884e4feb6284f90b9c818a16657ba9ad50079627aa6e093ef1c143d3ae7e"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_cycle",
+                "FAILED"
+              ]
+            ],
+            "failed": 1,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        "r89_negative_scaled_cycle": {
+          "exit": 101,
+          "log": {
+            "bytes": 1593,
+            "sha256": "73fb5ce64054a992909b8faf302d9492d6858d285d7096126b72c487f80c6211"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_negative_scaled_cycle",
+                "FAILED"
+              ]
+            ],
+            "failed": 1,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        "r89_negative_subnormal_y_half": {
+          "exit": 101,
+          "log": {
+            "bytes": 1554,
+            "sha256": "2477724052836752bf75bb135781a9db0914d35a15a2fc72dc69fc58dca48782"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_negative_subnormal_y_half",
+                "FAILED"
+              ]
+            ],
+            "failed": 1,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        "r89_quarterish_x": {
+          "exit": 101,
+          "log": {
+            "bytes": 1494,
+            "sha256": "adc63518540036293757309763d1b2d1e621f1c64d6d597660eec81e6091e7ad"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_quarterish_x",
+                "FAILED"
+              ]
+            ],
+            "failed": 1,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        "r89_quarterish_z": {
+          "exit": 101,
+          "log": {
+            "bytes": 1494,
+            "sha256": "9967becf3f6841afb919527f1dc7f1701bc59ca2c121bc8a5a4b092c66134b92"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_quarterish_z",
+                "FAILED"
+              ]
+            ],
+            "failed": 1,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        "r89_retained_finite_rotation_words": {
+          "exit": 0,
+          "log": {
+            "bytes": 3095,
+            "sha256": "ca4abcca5bf4427f13004cee88efd2798dac3ee7f3262d432d2a8ebc4015e322"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_retained_finite_rotation_words",
+                "ok"
+              ]
+            ],
+            "failed": 0,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        "r89_retained_overflow_unresolved_and_invalid_denials": {
+          "exit": 0,
+          "log": {
+            "bytes": 3404,
+            "sha256": "8a617eb82038091bcb669ad478c8cb0a0246942ba38913bb527a0c568821519a"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_retained_overflow_unresolved_and_invalid_denials",
+                "ok"
+              ]
+            ],
+            "failed": 0,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        "r89_x_half": {
+          "exit": 101,
+          "log": {
+            "bytes": 1440,
+            "sha256": "6bce009549a413bf70b853d51d778a19733fc4c67ae848686fdcc7688c8c7d19"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_x_half",
+                "FAILED"
+              ]
+            ],
+            "failed": 1,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        "r89_z_half": {
+          "exit": 101,
+          "log": {
+            "bytes": 1440,
+            "sha256": "338bcd4102bd4f3ef4f700a9381ddd638d89bbe57bfd560095e27b10c36ee213"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r89_z_half",
+                "FAILED"
+              ]
+            ],
+            "failed": 1,
+            "filtered": 8,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        }
+      },
+      "retained": {
+        "numerics": {
+          "exit": 0,
+          "log": {
+            "bytes": 1684,
+            "sha256": "5b6edfa3c1950432ba52180ff262a5e6a3425da9721caf4cd2a80e99e9daa870"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "inverse_rejects_dependent_axes_without_rejecting_disparate_scales",
+                "ok"
+              ],
+              [
+                "inverse_roundtrips_affine_and_projective_matrices",
+                "ok"
+              ],
+              [
+                "inverse_transpose_preserves_orthogonality_after_nonuniform_scale",
+                "ok"
+              ],
+              [
+                "normalizes_large_tiny_and_subnormal_inputs",
+                "ok"
+              ],
+              [
+                "projection_rejects_degenerate_or_unrepresentable_values",
+                "ok"
+              ],
+              [
+                "quaternion_basis_recovers_arbitrary_half_turns_and_rejects_reflections",
+                "ok"
+              ],
+              [
+                "slerp_obeys_shortest_arc_and_antipodal_equivalence",
+                "ok"
+              ]
+            ],
+            "failed": 0,
+            "filtered": 0,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 7,
+            "status": "ok"
+          }
+        },
+        "quat": {
+          "exit": 0,
+          "log": {
+            "bytes": 983,
+            "sha256": "28b958713f24e005d2b80357eff842ef5cf50a54e50ee41c311f4d8bac153354"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "quat::tests::quarter_turn_about_z_maps_x_to_y",
+                "ok"
+              ],
+              [
+                "quat::tests::rejects_non_finite_axis_angle",
+                "ok"
+              ]
+            ],
+            "failed": 0,
+            "filtered": 12,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 2,
+            "status": "ok"
+          }
+        },
+        "r88-homogeneous": {
+          "actualRows": [
+            {
+              "actualBound": [
+                [
+                  "40400000",
+                  "5d800000",
+                  "40000000"
+                ],
+                [
+                  "40400000",
+                  "5d800000",
+                  "40000000"
+                ]
+              ],
+              "actualHit": [
+                "40400000",
+                "5d800000",
+                "40000000"
+              ],
+              "actualRawWords": [
+                "ffc00000",
+                "5d800000",
+                "40000000",
+                "3f800000"
+              ],
+              "affine": true,
+              "matrix": [
+                "71800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "f1800000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "affine_cancel_overflow",
+              "point": [
+                "5d800000",
+                "5d800000",
+                "40000000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": [
+                "3f800000",
+                "3f800000",
+                "5d800000"
+              ],
+              "actualRawWords": [
+                "3f800000",
+                "3f800000",
+                "5d800000",
+                "00000000"
+              ],
+              "affine": false,
+              "matrix": [
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "bf800000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000"
+              ],
+              "name": "projective_w_lost_one",
+              "point": [
+                "5d800000",
+                "3f800000",
+                "5d800000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": [
+                "21800000",
+                "40000000",
+                "bf000000"
+              ],
+              "actualRawWords": [
+                "71800000",
+                "7f800000",
+                "ff800000",
+                "7f800000"
+              ],
+              "affine": false,
+              "matrix": [
+                "00000000",
+                "00000000",
+                "00000000",
+                "71800000",
+                "00000000",
+                "71800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "71800000",
+                "00000000",
+                "71800000",
+                "00000000",
+                "00000000",
+                "00000000"
+              ],
+              "name": "projective_w_overflow",
+              "point": [
+                "5d800000",
+                "5e000000",
+                "dd000000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": [
+                "5d800000",
+                "40000000",
+                "bf000000"
+              ],
+              "actualRawWords": [
+                "0d800000",
+                "00000000",
+                "00000000",
+                "00000000"
+              ],
+              "affine": false,
+              "matrix": [
+                "00000000",
+                "00000000",
+                "00000000",
+                "0d800000",
+                "00000000",
+                "0d800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "0d800000",
+                "00000000",
+                "0d800000",
+                "00000000",
+                "00000000",
+                "00000000"
+              ],
+              "name": "projective_w_underflow",
+              "point": [
+                "21800000",
+                "22000000",
+                "a1000000"
+              ]
+            },
+            {
+              "actualBound": [
+                [
+                  "00000000",
+                  "3f800000",
+                  "5d800000"
+                ],
+                [
+                  "00000000",
+                  "3f800000",
+                  "5d800000"
+                ]
+              ],
+              "actualHit": [
+                "00000000",
+                "3f800000",
+                "5d800000"
+              ],
+              "actualRawWords": [
+                "00000000",
+                "3f800000",
+                "5d800000",
+                "3f800000"
+              ],
+              "affine": true,
+              "matrix": [
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "bf800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "retained_ordinary_f32_loss",
+              "point": [
+                "5d800000",
+                "3f800000",
+                "5d800000"
+              ]
+            },
+            {
+              "actualBound": [
+                [
+                  "3e800000",
+                  "bf000000",
+                  "3fc00000"
+                ],
+                [
+                  "3e800000",
+                  "bf000000",
+                  "3fc00000"
+                ]
+              ],
+              "actualHit": [
+                "3e800000",
+                "bf000000",
+                "3fc00000"
+              ],
+              "actualRawWords": [
+                "3e800000",
+                "bf000000",
+                "3fc00000",
+                "3f800000"
+              ],
+              "affine": true,
+              "matrix": [
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "retained_ordinary_identity",
+              "point": [
+                "3e800000",
+                "bf000000",
+                "3fc00000"
+              ]
+            },
+            {
+              "actualBound": [
+                [
+                  "40c00000",
+                  "c0a00000",
+                  "bf800000"
+                ],
+                [
+                  "40c00000",
+                  "c0a00000",
+                  "bf800000"
+                ]
+              ],
+              "actualHit": [
+                "40c00000",
+                "c0a00000",
+                "bf800000"
+              ],
+              "actualRawWords": [
+                "40c00000",
+                "c0a00000",
+                "bf800000",
+                "3f800000"
+              ],
+              "affine": true,
+              "matrix": [
+                "40000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "c0000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f000000",
+                "00000000",
+                "40800000",
+                "bf800000",
+                "3f800000",
+                "3f800000"
+              ],
+              "name": "retained_ordinary_affine",
+              "point": [
+                "3f800000",
+                "40000000",
+                "c0800000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": [
+                "80000000",
+                "be800000",
+                "3f000000"
+              ],
+              "actualRawWords": [
+                "00000000",
+                "3e800000",
+                "bf000000",
+                "bf800000"
+              ],
+              "affine": false,
+              "matrix": [
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "bf800000"
+              ],
+              "name": "retained_negative_w_signed_zero",
+              "point": [
+                "00000000",
+                "3e800000",
+                "bf000000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "3f800000",
+                "3f800000",
+                "5d800000",
+                "00000000"
+              ],
+              "affine": false,
+              "matrix": [
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "bf800000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000"
+              ],
+              "name": "true_w_zero",
+              "point": [
+                "5d800000",
+                "3f800000",
+                "5d800000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "3f800000",
+                "5d800000",
+                "3f800000",
+                "00000000"
+              ],
+              "affine": false,
+              "matrix": [
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "3f800000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "fb800000"
+              ],
+              "name": "unresolved_row",
+              "point": [
+                "7b800000",
+                "5d800000",
+                "3f800000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000"
+              ],
+              "affine": false,
+              "matrix": [
+                "00000000",
+                "00000000",
+                "00000000",
+                "0d800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000"
+              ],
+              "name": "unrepresentable_quotient",
+              "point": [
+                "21800000",
+                "00000000",
+                "00000000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "7f800000",
+                "40000000",
+                "c0400000",
+                "3f800000"
+              ],
+              "affine": true,
+              "matrix": [
+                "71800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "unrepresentable_affine",
+              "point": [
+                "5d800000",
+                "40000000",
+                "c0400000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "7f800000",
+                "40000000",
+                "40400000",
+                "3f800000"
+              ],
+              "affine": false,
+              "matrix": [
+                "7f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "nonfinite_matrix_inf",
+              "point": [
+                "3f800000",
+                "40000000",
+                "40400000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "7fc00000",
+                "40000000",
+                "40400000",
+                "3f800000"
+              ],
+              "affine": false,
+              "matrix": [
+                "7fc00000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "nonfinite_matrix_nan",
+              "point": [
+                "3f800000",
+                "40000000",
+                "40400000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "7f800000",
+                "ffc00000",
+                "ffc00000",
+                "ffc00000"
+              ],
+              "affine": true,
+              "matrix": [
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "nonfinite_point_inf",
+              "point": [
+                "7f800000",
+                "40000000",
+                "40400000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": null,
+              "actualRawWords": [
+                "7fc00000",
+                "7fc00000",
+                "7fc00000",
+                "7fc00000"
+              ],
+              "affine": true,
+              "matrix": [
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "3f800000"
+              ],
+              "name": "nonfinite_point_nan",
+              "point": [
+                "7fc00000",
+                "40000000",
+                "40400000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": [
+                "5d800000",
+                "d8800000",
+                "35800000"
+              ],
+              "actualRawWords": [
+                "ff800000",
+                "7f800000",
+                "e7800000",
+                "f1800000"
+              ],
+              "affine": false,
+              "matrix": [
+                "f1800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "f1800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "f1800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "f1800000"
+              ],
+              "name": "scale_identity_negative_w",
+              "point": [
+                "5d800000",
+                "d8800000",
+                "35800000"
+              ]
+            },
+            {
+              "actualBound": null,
+              "actualHit": [
+                "5d800000",
+                "d8800000",
+                "35800000"
+              ],
+              "actualRawWords": [
+                "7f800000",
+                "ff800000",
+                "67800000",
+                "71800000"
+              ],
+              "affine": false,
+              "matrix": [
+                "71800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "71800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "71800000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "00000000",
+                "71800000"
+              ],
+              "name": "scale_identity_overflow",
+              "point": [
+                "5d800000",
+                "d8800000",
+                "35800000"
+              ]
+            }
+          ],
+          "exit": 0,
+          "log": {
+            "bytes": 7159,
+            "sha256": "bd03359e4226ab138f34342d56b504d094b85dd5953e9a0fa29588217c60b2ca"
+          },
+          "summary": {
+            "actualNamed": [
+              [
+                "r88_affine_cancel_overflow",
+                "ok"
+              ],
+              [
+                "r88_projective_w_lost_one",
+                "ok"
+              ],
+              [
+                "r88_projective_w_overflow",
+                "ok"
+              ],
+              [
+                "r88_projective_w_underflow",
+                "ok"
+              ],
+              [
+                "r88_retained_ordinary_and_signed_zero_values",
+                "ok"
+              ],
+              [
+                "r88_retained_true_zero_unresolved_and_invalid_denials",
+                "ok"
+              ],
+              [
+                "r88_scale_identity_negative_w",
+                "ok"
+              ],
+              [
+                "r88_scale_identity_overflow",
+                "ok"
+              ]
+            ],
+            "failed": 0,
+            "filtered": 0,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 8,
+            "status": "ok"
+          }
+        }
+      }
+    }
+  }
+}

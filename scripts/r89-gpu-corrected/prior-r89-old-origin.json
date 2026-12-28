@@ -1,0 +1,43 @@
+{
+  "schema": "tria-r89-gpu-prior-old-actual-origin-v1",
+  "run": 52404577821,
+  "job": 162101523549,
+  "artifact": 18094703122,
+  "helper": "a861301a0fb3d143109fa5d3ec4f92cbc939e6a4",
+  "helperTree": "05f0d329b3b661a0cd688f1262d217ed5490f5a7",
+  "canonical": "d29ea6c8cb4e7d0fa2fc081531acb4771236a4a8",
+  "canonicalTree": "a138bd11f7e29c1367d6334f38cf85deaedae2f7",
+  "original": {
+    "bytes": 420184,
+    "sha256": "8ddfb7bb7731515d59667f046351eabc8cbd35988ae58534ca51e144e24be83a",
+    "members": 675,
+    "manifestMembers": 674
+  },
+  "decodedLog": {
+    "bytes": 605084,
+    "sha256": "42d9c1bbe13465f88132aa4a7429cbbff5b4add26ab8a3b11dc3eb6be65804d2"
+  },
+  "independent": {
+    "bytes": 220074,
+    "sha256": "43df6cd66a68398007bca0a90b13be39aaf9d3f28f9b9921b6a36012fe85358a"
+  },
+  "primaryReceipt": {
+    "bytes": 38498,
+    "sha256": "3af6e7ec221c0a6a4efa09e34827c0f6234f3c73a49f3e803a7155f5be8bc52f"
+  },
+  "retainedReceipt": {
+    "bytes": 67423,
+    "sha256": "d764c2f2f73f2be98529944bc00004753d089826d191fd435ce643c37e38ca44"
+  },
+  "raw": {
+    "primary": 204,
+    "r88": 155,
+    "r77": 234,
+    "bytes": 43079924
+  },
+  "actualCompileExit": 101,
+  "actualRuntimeExit": 0,
+  "oldTypedMappedDenials": 0,
+  "oldNoCallPairs": 57,
+  "scope": "Genuine admitted old proof; no native mapped call or typed mapped denial on old code, direct raw historical R88; current R77 literal geometry at old host. Exact old originals retained root."
+}

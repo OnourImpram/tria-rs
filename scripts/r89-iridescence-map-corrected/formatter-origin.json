@@ -1,0 +1,55 @@
+{
+  "actualFormatter": {
+    "actualSuccess": true,
+    "artifact": 18095828889,
+    "changed": 23,
+    "commands": 15,
+    "files": 32,
+    "helper": "377f01513de9e180934436f9d7228d012ba9d564",
+    "helperTree": "439c7132a94ee9d2fcbc5cde701ab83f555a6622",
+    "independentReceipt": {
+      "bytes": 78850,
+      "sha256": "39086906a869029b3af8bf0b8836fb84f405cddafc1fa7be9c4fd08575eec79f"
+    },
+    "job": 162114505582,
+    "log": {
+      "bytes": 74560,
+      "sha256": "a5b108b5314a1a8781ffdbe1d250de5bfe37fcbf28536b0b03dd114f415c711a"
+    },
+    "outer": {
+      "bytes": 551927,
+      "sha256": "9a5ce94a58303ad4b2e736f61c4429ca00d861d564619d76bb981bf8f4f5f0e4"
+    },
+    "receipt": {
+      "bytes": 13590,
+      "sha256": "87c3bab7998b65c0578de07bd76f4233a02dafbeb68a3c272b66542dbb553e37"
+    },
+    "run": 52408530717,
+    "scopeRows": {
+      "bytes": 13702,
+      "sha256": "cb3a40b674b08ee5a2b0e1947aca726cfcfdd602b887fed39239b0a8ac8c263e"
+    }
+  },
+  "base": {
+    "commit": "6ed7ff8397fcfb49ac061867947e83d28545a8fa",
+    "tree": "44542958b40ee8b7e568b28ce1d5b079bb2ef201"
+  },
+  "canonical": {
+    "commit": "d29ea6c8cb4e7d0fa2fc081531acb4771236a4a8",
+    "tree": "a138bd11f7e29c1367d6334f38cf85deaedae2f7"
+  },
+  "normalized": {
+    "commit": "9daa6348d09721a5ddeb38f68c4fcae11f565c62",
+    "tree": "5c453b746fa07a1f0628af83652980dfc6c01550"
+  },
+  "normalizedOwnerRows": 341,
+  "normalizedOwnerSource": {
+    "bytes": 38252,
+    "sha256": "d901350e13825ea052941e4c43d78fe3ef8130f7ae1c29f248df5e14cea5bf42"
+  },
+  "preformat": {
+    "commit": "6b340d4ee74f9d0097dcd62edd864ec7e601d2c7",
+    "tree": "3300cbbf66c3a91f10fef434c15ce70a05235cc8"
+  },
+  "schema": "tria-r89-iridescence-corrected-formatter-origin-v1"
+}
