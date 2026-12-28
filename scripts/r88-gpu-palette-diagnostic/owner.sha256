@@ -1,0 +1,6 @@
+9655b043ca2964d005c419de43decb90dc5b784fc17344c4a16f52bb212e90c7  scripts/r88-gpu-palette-diagnostic/fixture-pins.json
+8ed6ca70c17cf02a8ad951a66f04cfe862e70f70956b4a2457b75aabbf7cd3f0  scripts/r88-gpu-palette-diagnostic/run.sh
+e5c8581860d50a79811c947b54409c0f9d05aad5056e8008c794c73f505248d9  scripts/r88-gpu-palette-diagnostic/select-icd.py
+4918b6d07075531b0f71c975bbd14f2bca09914f5d6d52978fadbe1577df9c1c  scripts/r88-gpu-palette-diagnostic/source-pins.json
+48a592de59691459b8f6b843e7b7cc496e416fe7d24e3ac88fe9124e35457e97  scripts/r88-gpu-palette-diagnostic/verify-observation.py
+389e30ec31d9c09de2847015a39b92a86b22a4e90de7801649ca9780a2d91a32  scripts/r88-gpu-palette-diagnostic/verify-source.py

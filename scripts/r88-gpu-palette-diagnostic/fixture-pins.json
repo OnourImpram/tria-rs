@@ -1,0 +1,30 @@
+{
+  "crates/tria-wgpu/tests/r88_gpu_depth_resolve_legacy.rs": {
+    "after": {
+      "blob": "7abe9a7e937db31f50b0532402de05a03f8f9fb1",
+      "bytes": 670,
+      "mode": "100644",
+      "sha256": "9f3d1843f508e9be48515eabe20b570c3021b2a3c6a4aff78b6de3c263353582"
+    },
+    "before": {
+      "blob": "18a543ba99c51318ba9e52a6b99fd61d99cf160e",
+      "bytes": 336,
+      "mode": "100644",
+      "sha256": "f5821a80dc868acf4e81e5678c2e2a9b8cae4a8325c51eb54e29ec31182b28dd"
+    }
+  },
+  "crates/tria-wgpu/tests/r88_gpu_depth_resolve_support/mod.rs": {
+    "after": {
+      "blob": "bdc32b6055c91c17ff52c582125c61ab991e4db8",
+      "bytes": 26608,
+      "mode": "100644",
+      "sha256": "99a1ef0039ae1e5add9d19050d8384db079ab8d6e48da91c3ac7456e9d0ca1bf"
+    },
+    "before": {
+      "blob": "998e67e483aaf88deddf1f7a14af1e4ba48e8303",
+      "bytes": 24798,
+      "mode": "100644",
+      "sha256": "f74c341da31eeeb34ede6402025fcd8bcac832f2c85e9965c2dc62df17690e81"
+    }
+  }
+}
