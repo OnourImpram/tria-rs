@@ -82,7 +82,8 @@ fn r86_closest_surface_native_atomic_denials() {
     projective[3] = 1.;
     let mut nonfinite = Mat4::IDENTITY.elements;
     nonfinite[0] = f32::INFINITY;
-    let invalid: [(u32, &[f32], f32, u32, &[f32]); 15] = [
+    type InvalidCase<'a> = (u32, &'a [f32], f32, u32, &'a [f32]);
+    let invalid: [InvalidCase<'_>; 15] = [
         (f.candidate, &q[..2], 1., 2, &[]),
         (f.candidate, &[f32::NAN, 0., 0.], 1., 2, &[]),
         (f.candidate, &[0., f32::INFINITY, 0.], 1., 2, &[]),
