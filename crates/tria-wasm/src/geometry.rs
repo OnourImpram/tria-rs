@@ -1340,3 +1340,9 @@ mod r88_tangent_regeneration_controls;
 
 #[cfg(test)]
 mod r88_tangent_regeneration_tests;
+
+#[cfg(test)]
+mod r89_pcd_export_controls;
+
+#[cfg(test)]
+mod r89_pcd_export_tests;

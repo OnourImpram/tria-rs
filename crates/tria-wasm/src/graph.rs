@@ -1238,3 +1238,8 @@ mod r83_part_layer_tests;
 mod r85_draw_surface_controls;
 #[cfg(test)]
 mod r85_draw_surface_tests;
+
+#[cfg(test)]
+mod r89_visibility_snapshot_controls;
+#[cfg(test)]
+mod r89_visibility_snapshot_tests;

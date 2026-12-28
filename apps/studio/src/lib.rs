@@ -2477,3 +2477,6 @@ mod r87_local_visibility_tests;
 
 #[cfg(test)]
 mod r88_clip_preview_tests;
+
+#[cfg(test)]
+mod r89_local_scale_tests;
