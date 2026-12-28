@@ -1,0 +1,118 @@
+{
+  "actualSuccess": false,
+  "firstFailure": {
+    "compiler": {
+      "line": 1821,
+      "sha256": "58ae29829c156289c15b25c0c7c8fcda66ef9d59823696a45172cb0b32cd47d7",
+      "text": "error: could not compile `tria-wgpu` (test \"r88_gpu_depth_resolve_api\") due to 1 previous error"
+    },
+    "error": {
+      "line": 1808,
+      "sha256": "41de5cd9eff704993c1ed4d56aab3ba1c8f39531d402bd0b8716ffa3cffc4aae",
+      "text": "error: missing documentation for a function"
+    },
+    "exit": {
+      "line": 1833,
+      "sha256": "e9cef3ba049f9b91faca797431aa58444e4abbdba2d299ca0913e0a382e62ae1",
+      "text": "##[error]Process completed with exit code 101."
+    },
+    "kind": "actual strict GPU all-target Clippy missing documentation in test fixture",
+    "location": {
+      "line": 1809,
+      "sha256": "42db81679cd1d2f246ad0a8ac63dbc1ea7d4c5f86caafe35bf63d20a77e78789",
+      "text": "  --> tests/r88_gpu_depth_resolve_api.rs:6:1"
+    }
+  },
+  "noNewRuntimeClaim": true,
+  "provider": {
+    "artifact": 18085171215,
+    "job": 162008342200,
+    "log": {
+      "bytes": 174772,
+      "sha256": "63d1d89a6a67c8123e155bc5551b80f064dbbebdbb7068768e53c4b1237ee340"
+    },
+    "original": {
+      "bytes": 2907605,
+      "sha256": "9f9352f7b713696a9e1c752d4a7d202eee91b4fb154cbfe9541fe31508f080f9"
+    },
+    "run": 52377253073,
+    "wholeConclusion": "failure"
+  },
+  "schema": "tria-r88-v1-fresh-web-studio-failure-independent-v1",
+  "source": {
+    "helper": "44e23bd721e1e9dd9578a0c2d0895a7533cb1622",
+    "normalized": "e2c06144ba5352bed430f815bce0973006345aa9",
+    "tree": "031474fa085d806eedce17b42dcce85c9126361a"
+  },
+  "studio": {
+    "actualHardJoin": "failure_skipped_observer",
+    "actualObserver": "skipped",
+    "actualUpload": "failure_no_files",
+    "missingPathLine": {
+      "line": 1854,
+      "sha256": "ecb8e06242257cffc786943b556bff76d479e002fed50c03a37508244a63797a",
+      "text": "##[error]No files were found with the provided path: /home/runner/work/_temp/r88-studio-clip-preview-corrected/. No artifacts will be uploaded."
+    },
+    "noActualStudioObservation": true,
+    "noStudioOriginal": true,
+    "skipLine": {
+      "line": 1950,
+      "sha256": "5fec44b2fa428afe9bee64529d1d2141672b82480017dfa8e20554414e25edc5",
+      "text": "  OBSERVE: skipped"
+    }
+  },
+  "web": {
+    "actualNewWebBuild": false,
+    "allSevenScopedStepsSkipped": true,
+    "allTenGitDiskPriorLiteral": true,
+    "archiveOnlyInheritedTenFiles": true,
+    "crc": 10,
+    "members": {
+      "packages/tria-web/wasm/BUILD_BINDING.json": {
+        "bytes": 44090,
+        "sha256": "5200dba31a67b15f3ebb005ef19dd40083d123d22219256c3f4c11c489edfa24"
+      },
+      "packages/tria-web/wasm/SOURCES.sha256": {
+        "bytes": 38421,
+        "sha256": "8e5b3506369fe3ce2fbd6a54182ac65fcd18f1c0d84f7dd308545edfc8d198d4"
+      },
+      "packages/tria-web/wasm/tria_wasm.d.ts": {
+        "bytes": 64287,
+        "sha256": "5692bea3d85d3750e02d3ccb3e91b6ceb8a9035666d0afeedeb953eab2df3c05"
+      },
+      "packages/tria-web/wasm/tria_wasm.js": {
+        "bytes": 115200,
+        "sha256": "ff980c42373f89d4a6be2d6b139656d6a5e609a12ef220501a3101b40fc7f742"
+      },
+      "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+        "bytes": 2376064,
+        "sha256": "029913ab173ef6d26c535e69cdc142010a9f83970685f1f35bf88dd358b251a9"
+      },
+      "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+        "bytes": 19615,
+        "sha256": "2ffa26052d45f2370a731c029ac87275fc5c47f4aabc6577f64eafe02777960a"
+      },
+      "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+        "bytes": 73618,
+        "sha256": "7f91b5b383b5a08f369ee1cddcd3a2bb89398a2072d7aa34a099122ba1ad4d41"
+      },
+      "packages/tria-web/wasm/tria_wasm_gpu.js": {
+        "bytes": 326208,
+        "sha256": "fa1f08d64376574eaa47c3385a769d6dbff31b797cf2e45caaaf6ad691765821"
+      },
+      "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+        "bytes": 5543437,
+        "sha256": "53f2a767db57db325e1914d2ef808cda78fc61e2323d17163e745b4638e13cee"
+      },
+      "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+        "bytes": 22389,
+        "sha256": "1197efa024145855650060b499121c916facbffc7ac1b662892d08fa35e0d4a9"
+      }
+    },
+    "upload": {
+      "line": 1911,
+      "sha256": "d9038559ddc2b4b28e96ecf4f25713b9f1cb26fa6c1b776aea8b3c90c78f6d55",
+      "text": "Artifact r88-combined-fresh-web.zip successfully finalized. Artifact ID 18085171215"
+    }
+  }
+}

@@ -1,0 +1,4397 @@
+{
+  "actualCurrentAllFourProfiles": {
+    "assets-debug": {
+      "classification": "no_gap_observed",
+      "controls": [
+        {
+          "name": "ordinary",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mirror",
+          "words": [
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "swap",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "atlas",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "quad",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mixed",
+          "words": [
+            1058642330,
+            1061997773,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "degenerate",
+          "words": [
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "unused",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        }
+      ],
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R88_TANGENT_NATIVE bridge=true payload344=true growth_checked=true same_handle=true literal_other_streams=true shared_clone=true arc_noop=true independent_glb=true full_rgba=true no_render=true",
+        "R88_TANGENT_NATIVE denials=15 full_payload_growth=true hard_vertex_index_caps=true nontriangle_empty=true no_deformation=true stale=true arcs_atomic=true next_id_exact=true full_rgba=true",
+        "R88_TANGENT_NATIVE math8=true existing_direction_hand=true overwrite=true exact_repeat=true smooth_policy=true primitive_denial_retains=true primitive_exact_noop_retains=true changed_evicts=true",
+        "R88_TANGENT_NATIVE old_math8=true manual_stream=true exact_hidden_uv0=true shared_users=true independent_clone=true full_rgba=true glb_changed=true no_render=true"
+      ],
+      "namedTests": [
+        "r88_tangent_native_existing_controls",
+        "r88_tangent_native_same_id_owned_and_budget",
+        "r88_tangent_native_existing_math_and_cache",
+        "r88_tangent_native_atomic_denials"
+      ],
+      "packets": [
+        {
+          "name": "ordinary",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mirror",
+          "words": [
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "swap",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "atlas",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "quad",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mixed",
+          "words": [
+            1058642330,
+            1061997773,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "degenerate",
+          "words": [
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "unused",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        }
+      ],
+      "passed": 4,
+      "rc": 0,
+      "stderrBytes": 313,
+      "stderrSha256": "3d61bea78e26b26d0553fe33a52b0b51d072c543b76de96bc06b1b2bf7135b8c",
+      "stdoutBytes": 4349,
+      "stdoutSha256": "a80f13f3e4ade5d4c828f4001797fccc77d9afbe3c5c59c84014d12b752e3be2"
+    },
+    "assets-release": {
+      "classification": "no_gap_observed",
+      "controls": [
+        {
+          "name": "ordinary",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mirror",
+          "words": [
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "swap",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "atlas",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "quad",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mixed",
+          "words": [
+            1058642330,
+            1061997773,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "degenerate",
+          "words": [
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "unused",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        }
+      ],
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R88_TANGENT_NATIVE bridge=true payload344=true growth_checked=true same_handle=true literal_other_streams=true shared_clone=true arc_noop=true independent_glb=true full_rgba=true no_render=true",
+        "R88_TANGENT_NATIVE denials=15 full_payload_growth=true hard_vertex_index_caps=true nontriangle_empty=true no_deformation=true stale=true arcs_atomic=true next_id_exact=true full_rgba=true",
+        "R88_TANGENT_NATIVE math8=true existing_direction_hand=true overwrite=true exact_repeat=true smooth_policy=true primitive_denial_retains=true primitive_exact_noop_retains=true changed_evicts=true",
+        "R88_TANGENT_NATIVE old_math8=true manual_stream=true exact_hidden_uv0=true shared_users=true independent_clone=true full_rgba=true glb_changed=true no_render=true"
+      ],
+      "namedTests": [
+        "r88_tangent_native_existing_controls",
+        "r88_tangent_native_same_id_owned_and_budget",
+        "r88_tangent_native_existing_math_and_cache",
+        "r88_tangent_native_atomic_denials"
+      ],
+      "packets": [
+        {
+          "name": "ordinary",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mirror",
+          "words": [
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "swap",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "atlas",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "quad",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mixed",
+          "words": [
+            1058642330,
+            1061997773,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "degenerate",
+          "words": [
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "unused",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        }
+      ],
+      "passed": 4,
+      "rc": 0,
+      "stderrBytes": 317,
+      "stderrSha256": "43f7c7aabe1e2c11f307c93eb98f61d5d318b9a1c5550c8bb08804fcf5689e66",
+      "stdoutBytes": 4349,
+      "stdoutSha256": "fce3a9be9de3b6aac0c111a4dfa14a17d621bd52228202bf9a3267ccc98ae998"
+    },
+    "base-debug": {
+      "classification": "no_gap_observed",
+      "controls": [
+        {
+          "name": "ordinary",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mirror",
+          "words": [
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "swap",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "atlas",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "quad",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mixed",
+          "words": [
+            1058642330,
+            1061997773,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "degenerate",
+          "words": [
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "unused",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        }
+      ],
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R88_TANGENT_NATIVE bridge=true payload344=true growth_checked=true same_handle=true literal_other_streams=true shared_clone=true arc_noop=true independent_glb=true full_rgba=true no_render=true",
+        "R88_TANGENT_NATIVE denials=15 full_payload_growth=true hard_vertex_index_caps=true nontriangle_empty=true no_deformation=true stale=true arcs_atomic=true next_id_exact=true full_rgba=true",
+        "R88_TANGENT_NATIVE math8=true existing_direction_hand=true overwrite=true exact_repeat=true smooth_policy=true primitive_denial_retains=true primitive_exact_noop_retains=true changed_evicts=true",
+        "R88_TANGENT_NATIVE old_math8=true manual_stream=true exact_hidden_uv0=true shared_users=true independent_clone=true full_rgba=true glb_changed=true no_render=true"
+      ],
+      "namedTests": [
+        "r88_tangent_native_existing_controls",
+        "r88_tangent_native_same_id_owned_and_budget",
+        "r88_tangent_native_existing_math_and_cache",
+        "r88_tangent_native_atomic_denials"
+      ],
+      "packets": [
+        {
+          "name": "ordinary",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mirror",
+          "words": [
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "swap",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "atlas",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "quad",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mixed",
+          "words": [
+            1058642330,
+            1061997773,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "degenerate",
+          "words": [
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "unused",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        }
+      ],
+      "passed": 4,
+      "rc": 0,
+      "stderrBytes": 7079,
+      "stderrSha256": "f40c6bd53c0e402c576648193f01c22a81dce75dd8ebcc6bc5323ac9aa49b6b9",
+      "stdoutBytes": 4349,
+      "stdoutSha256": "57fa6fb677bf05891141f5a7207fda21d9be8a27cafa5e8ddae392ff727489e9"
+    },
+    "base-release": {
+      "classification": "no_gap_observed",
+      "controls": [
+        {
+          "name": "ordinary",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mirror",
+          "words": [
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "swap",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "atlas",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "quad",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mixed",
+          "words": [
+            1058642330,
+            1061997773,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "degenerate",
+          "words": [
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "unused",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        }
+      ],
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R88_TANGENT_NATIVE bridge=true payload344=true growth_checked=true same_handle=true literal_other_streams=true shared_clone=true arc_noop=true independent_glb=true full_rgba=true no_render=true",
+        "R88_TANGENT_NATIVE denials=15 full_payload_growth=true hard_vertex_index_caps=true nontriangle_empty=true no_deformation=true stale=true arcs_atomic=true next_id_exact=true full_rgba=true",
+        "R88_TANGENT_NATIVE math8=true existing_direction_hand=true overwrite=true exact_repeat=true smooth_policy=true primitive_denial_retains=true primitive_exact_noop_retains=true changed_evicts=true",
+        "R88_TANGENT_NATIVE old_math8=true manual_stream=true exact_hidden_uv0=true shared_users=true independent_clone=true full_rgba=true glb_changed=true no_render=true"
+      ],
+      "namedTests": [
+        "r88_tangent_native_existing_controls",
+        "r88_tangent_native_same_id_owned_and_budget",
+        "r88_tangent_native_existing_math_and_cache",
+        "r88_tangent_native_atomic_denials"
+      ],
+      "packets": [
+        {
+          "name": "ordinary",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mirror",
+          "words": [
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "swap",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "atlas",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "quad",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mixed",
+          "words": [
+            1058642330,
+            1061997773,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "degenerate",
+          "words": [
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "unused",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        }
+      ],
+      "passed": 4,
+      "rc": 0,
+      "stderrBytes": 4392,
+      "stderrSha256": "27fca47fb1ec243a71725d1672317f87ae2510fc108ce69cac1e347ffb50c1ec",
+      "stdoutBytes": 4349,
+      "stdoutSha256": "2f752d04dc8dc137dd75516453135b5b94db5eaeb4eea2509d0516b05fc92ca7"
+    }
+  },
+  "actualNativeCommands": {
+    "assets-debug": {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        "crates/tria-wasm/Cargo.toml",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "assets",
+        "r88_tangent_native_",
+        "--",
+        "--show-output",
+        "--test-threads=1"
+      ],
+      "cwd": "/home/runner/work/tria-rs/tria-rs",
+      "exit": 0
+    },
+    "assets-release": {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        "crates/tria-wasm/Cargo.toml",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "assets",
+        "--release",
+        "r88_tangent_native_",
+        "--",
+        "--show-output",
+        "--test-threads=1"
+      ],
+      "cwd": "/home/runner/work/tria-rs/tria-rs",
+      "exit": 0
+    },
+    "base-debug": {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        "crates/tria-wasm/Cargo.toml",
+        "--lib",
+        "--no-default-features",
+        "r88_tangent_native_",
+        "--",
+        "--show-output",
+        "--test-threads=1"
+      ],
+      "cwd": "/home/runner/work/tria-rs/tria-rs",
+      "exit": 0
+    },
+    "base-release": {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        "crates/tria-wasm/Cargo.toml",
+        "--lib",
+        "--no-default-features",
+        "--release",
+        "r88_tangent_native_",
+        "--",
+        "--show-output",
+        "--test-threads=1"
+      ],
+      "cwd": "/home/runner/work/tria-rs/tria-rs",
+      "exit": 0
+    }
+  },
+  "actualPassed": 16,
+  "allCRC": 33,
+  "allEightAnalyticChartRowsExact": true,
+  "allExact": true,
+  "allFourOldHealthyActual": true,
+  "allFourOldMissingCompileActual": true,
+  "allOldRetainedRowsExact": true,
+  "artifact": 18083218565,
+  "completeNativeJoin": {
+    "actualFourProfiles": {
+      "assets-debug": {
+        "classification": "no_gap_observed",
+        "controls": [
+          {
+            "name": "ordinary",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mirror",
+            "words": [
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "swap",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "atlas",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "quad",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mixed",
+            "words": [
+              1058642330,
+              1061997773,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "degenerate",
+            "words": [
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "unused",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          }
+        ],
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R88_TANGENT_NATIVE bridge=true payload344=true growth_checked=true same_handle=true literal_other_streams=true shared_clone=true arc_noop=true independent_glb=true full_rgba=true no_render=true",
+          "R88_TANGENT_NATIVE denials=15 full_payload_growth=true hard_vertex_index_caps=true nontriangle_empty=true no_deformation=true stale=true arcs_atomic=true next_id_exact=true full_rgba=true",
+          "R88_TANGENT_NATIVE math8=true existing_direction_hand=true overwrite=true exact_repeat=true smooth_policy=true primitive_denial_retains=true primitive_exact_noop_retains=true changed_evicts=true",
+          "R88_TANGENT_NATIVE old_math8=true manual_stream=true exact_hidden_uv0=true shared_users=true independent_clone=true full_rgba=true glb_changed=true no_render=true"
+        ],
+        "namedTests": [
+          "r88_tangent_native_existing_controls",
+          "r88_tangent_native_same_id_owned_and_budget",
+          "r88_tangent_native_existing_math_and_cache",
+          "r88_tangent_native_atomic_denials"
+        ],
+        "packets": [
+          {
+            "name": "ordinary",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mirror",
+            "words": [
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "swap",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "atlas",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "quad",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mixed",
+            "words": [
+              1058642330,
+              1061997773,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "degenerate",
+            "words": [
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "unused",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          }
+        ],
+        "passed": 4,
+        "rc": 0,
+        "stderrBytes": 313,
+        "stderrSha256": "3d61bea78e26b26d0553fe33a52b0b51d072c543b76de96bc06b1b2bf7135b8c",
+        "stdoutBytes": 4349,
+        "stdoutSha256": "a80f13f3e4ade5d4c828f4001797fccc77d9afbe3c5c59c84014d12b752e3be2"
+      },
+      "assets-release": {
+        "classification": "no_gap_observed",
+        "controls": [
+          {
+            "name": "ordinary",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mirror",
+            "words": [
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "swap",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "atlas",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "quad",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mixed",
+            "words": [
+              1058642330,
+              1061997773,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "degenerate",
+            "words": [
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "unused",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          }
+        ],
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R88_TANGENT_NATIVE bridge=true payload344=true growth_checked=true same_handle=true literal_other_streams=true shared_clone=true arc_noop=true independent_glb=true full_rgba=true no_render=true",
+          "R88_TANGENT_NATIVE denials=15 full_payload_growth=true hard_vertex_index_caps=true nontriangle_empty=true no_deformation=true stale=true arcs_atomic=true next_id_exact=true full_rgba=true",
+          "R88_TANGENT_NATIVE math8=true existing_direction_hand=true overwrite=true exact_repeat=true smooth_policy=true primitive_denial_retains=true primitive_exact_noop_retains=true changed_evicts=true",
+          "R88_TANGENT_NATIVE old_math8=true manual_stream=true exact_hidden_uv0=true shared_users=true independent_clone=true full_rgba=true glb_changed=true no_render=true"
+        ],
+        "namedTests": [
+          "r88_tangent_native_existing_controls",
+          "r88_tangent_native_same_id_owned_and_budget",
+          "r88_tangent_native_existing_math_and_cache",
+          "r88_tangent_native_atomic_denials"
+        ],
+        "packets": [
+          {
+            "name": "ordinary",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mirror",
+            "words": [
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "swap",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "atlas",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "quad",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mixed",
+            "words": [
+              1058642330,
+              1061997773,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "degenerate",
+            "words": [
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "unused",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          }
+        ],
+        "passed": 4,
+        "rc": 0,
+        "stderrBytes": 317,
+        "stderrSha256": "43f7c7aabe1e2c11f307c93eb98f61d5d318b9a1c5550c8bb08804fcf5689e66",
+        "stdoutBytes": 4349,
+        "stdoutSha256": "fce3a9be9de3b6aac0c111a4dfa14a17d621bd52228202bf9a3267ccc98ae998"
+      },
+      "base-debug": {
+        "classification": "no_gap_observed",
+        "controls": [
+          {
+            "name": "ordinary",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mirror",
+            "words": [
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "swap",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "atlas",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "quad",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mixed",
+            "words": [
+              1058642330,
+              1061997773,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "degenerate",
+            "words": [
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "unused",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          }
+        ],
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R88_TANGENT_NATIVE bridge=true payload344=true growth_checked=true same_handle=true literal_other_streams=true shared_clone=true arc_noop=true independent_glb=true full_rgba=true no_render=true",
+          "R88_TANGENT_NATIVE denials=15 full_payload_growth=true hard_vertex_index_caps=true nontriangle_empty=true no_deformation=true stale=true arcs_atomic=true next_id_exact=true full_rgba=true",
+          "R88_TANGENT_NATIVE math8=true existing_direction_hand=true overwrite=true exact_repeat=true smooth_policy=true primitive_denial_retains=true primitive_exact_noop_retains=true changed_evicts=true",
+          "R88_TANGENT_NATIVE old_math8=true manual_stream=true exact_hidden_uv0=true shared_users=true independent_clone=true full_rgba=true glb_changed=true no_render=true"
+        ],
+        "namedTests": [
+          "r88_tangent_native_existing_controls",
+          "r88_tangent_native_same_id_owned_and_budget",
+          "r88_tangent_native_existing_math_and_cache",
+          "r88_tangent_native_atomic_denials"
+        ],
+        "packets": [
+          {
+            "name": "ordinary",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mirror",
+            "words": [
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "swap",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "atlas",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "quad",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mixed",
+            "words": [
+              1058642330,
+              1061997773,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "degenerate",
+            "words": [
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "unused",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          }
+        ],
+        "passed": 4,
+        "rc": 0,
+        "stderrBytes": 7079,
+        "stderrSha256": "f40c6bd53c0e402c576648193f01c22a81dce75dd8ebcc6bc5323ac9aa49b6b9",
+        "stdoutBytes": 4349,
+        "stdoutSha256": "57fa6fb677bf05891141f5a7207fda21d9be8a27cafa5e8ddae392ff727489e9"
+      },
+      "base-release": {
+        "classification": "no_gap_observed",
+        "controls": [
+          {
+            "name": "ordinary",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mirror",
+            "words": [
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "swap",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "atlas",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "quad",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mixed",
+            "words": [
+              1058642330,
+              1061997773,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "degenerate",
+            "words": [
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "unused",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          }
+        ],
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R88_TANGENT_NATIVE bridge=true payload344=true growth_checked=true same_handle=true literal_other_streams=true shared_clone=true arc_noop=true independent_glb=true full_rgba=true no_render=true",
+          "R88_TANGENT_NATIVE denials=15 full_payload_growth=true hard_vertex_index_caps=true nontriangle_empty=true no_deformation=true stale=true arcs_atomic=true next_id_exact=true full_rgba=true",
+          "R88_TANGENT_NATIVE math8=true existing_direction_hand=true overwrite=true exact_repeat=true smooth_policy=true primitive_denial_retains=true primitive_exact_noop_retains=true changed_evicts=true",
+          "R88_TANGENT_NATIVE old_math8=true manual_stream=true exact_hidden_uv0=true shared_users=true independent_clone=true full_rgba=true glb_changed=true no_render=true"
+        ],
+        "namedTests": [
+          "r88_tangent_native_existing_controls",
+          "r88_tangent_native_same_id_owned_and_budget",
+          "r88_tangent_native_existing_math_and_cache",
+          "r88_tangent_native_atomic_denials"
+        ],
+        "packets": [
+          {
+            "name": "ordinary",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mirror",
+            "words": [
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864,
+              1065353216,
+              0,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "swap",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "atlas",
+            "words": [
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864,
+              0,
+              1065353216,
+              0,
+              3212836864
+            ]
+          },
+          {
+            "name": "quad",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "mixed",
+            "words": [
+              1058642330,
+              1061997773,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "degenerate",
+            "words": [
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          },
+          {
+            "name": "unused",
+            "words": [
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              1065353216,
+              0,
+              0,
+              1065353216,
+              3212836864,
+              0,
+              0,
+              1065353216
+            ]
+          }
+        ],
+        "passed": 4,
+        "rc": 0,
+        "stderrBytes": 4392,
+        "stderrSha256": "27fca47fb1ec243a71725d1672317f87ae2510fc108ce69cac1e347ffb50c1ec",
+        "stdoutBytes": 4349,
+        "stdoutSha256": "2f752d04dc8dc137dd75516453135b5b94db5eaeb4eea2509d0516b05fc92ca7"
+      }
+    },
+    "actualPassed": 16,
+    "allEightOldChartRowsLiteral": true,
+    "allExact": true,
+    "allOldNativeRawExact": true,
+    "baseAndAssetsBoth": true,
+    "oldControlExact": true,
+    "oldOrigin": {
+      "all56OldExact": true,
+      "allFourCompileMissing": true,
+      "allFourHealthy": true,
+      "oldIndependentReceipt": {
+        "bytes": 106393,
+        "sha256": "d1a14e4ee4e1cf7b2125742d26566c8bfa867f85fe2789d8f682bf027b235291"
+      },
+      "oldNativeScopedSuccess": true,
+      "oldProjectionRestored": true,
+      "origin": {
+        "artifact": 18078684199,
+        "conclusion": "success",
+        "job": 161972336270,
+        "log": {
+          "bytes": 80131,
+          "sha256": "f031da1bc9439c82d4a0f923e86f922b8c0aa5b3975eca76ab0582aed1a7c16b"
+        },
+        "logPath": "tria-r88-old-actual/161972336270.log",
+        "original": {
+          "bytes": 62393,
+          "sha256": "7190d22c41ea17f1abaf0dce4e1cf04945f5aae257f9be0874d9c719392d7947"
+        },
+        "path": "tria-r88-old-actual/r88-old-18078684199.zip",
+        "run": 52366770775
+      },
+      "priorWholeProviderConclusion": "failure"
+    },
+    "priorWholeProviderFailureRetained": true,
+    "source": {
+      "chain": [
+        [
+          "e2c06144ba5352bed430f815bce0973006345aa9",
+          "36abc6cbb59cd410586a1f6a809098649fa220cb"
+        ],
+        [
+          "443f782bd8916db18040f0a954d09109964c7ca3",
+          "bb9eb109124b4a6fb9ab6a4dd3a0c11419b1b5bb"
+        ],
+        [
+          "8973931060e66f2ab0b95d0a00552d02863a542f",
+          "8dc3055c1b3f0f7d8c9f4d961db5d4ddbedff396"
+        ],
+        [
+          "aa6745582393a57601a5a215efc0b27f58df373a",
+          "81a3644cbd13ceb0e0b00961fcdef7059f8646f3"
+        ],
+        [
+          "e5ab42d05b891e39f356ba754d6b190f7b034cad",
+          "692c4c20b5714f2a889e74ec76c55338cfce6603"
+        ]
+      ],
+      "files": {
+        "crates/tria-geometry/src/lib.rs": {
+          "bytes": 1551,
+          "sha256": "68eb0f7a2260fbf778b9f224f1c09670d40c02d4333f6c94b2bf8570f59e87d1"
+        },
+        "crates/tria-geometry/src/mesh.rs": {
+          "bytes": 32898,
+          "sha256": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453"
+        },
+        "crates/tria-geometry/src/tangent.rs": {
+          "bytes": 11233,
+          "sha256": "f05735631684a6129ec8c9f5b034213e30314fdf260eec9b91558443b55bfbf6"
+        },
+        "crates/tria-geometry/tests/r78_uv_chart_tangents.rs": {
+          "bytes": 9519,
+          "sha256": "f176c4a67b9bcce704ade36dd0faaa57720d90650172772a99e62962170119ac"
+        },
+        "crates/tria-wasm/Cargo.lock": {
+          "bytes": 41589,
+          "sha256": "36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6"
+        },
+        "crates/tria-wasm/Cargo.toml": {
+          "bytes": 1430,
+          "sha256": "1af7f9f9aa08ad5ab9ad5d42cc67d35067aa4d00bd3f3d9a0e89249521ac9d95"
+        },
+        "crates/tria-wasm/src/controls.rs": {
+          "bytes": 16914,
+          "sha256": "53700ae6694977ba0209844dbc5d1d5700e0166437423e6bfdb3ef0aa1fe881c"
+        },
+        "crates/tria-wasm/src/geometry.rs": {
+          "bytes": 53980,
+          "sha256": "081bf47e3ad27048b26a1bf5ddf44c146fc0f3264e6f6e8200e83ac00c96ec26"
+        },
+        "crates/tria-wasm/src/geometry/r88_tangent_regeneration_controls.rs": {
+          "bytes": 8901,
+          "sha256": "cdb02928f20e12b3a4d5c1f23f5387011819672011ddaa56bba00ff537deffaf"
+        },
+        "crates/tria-wasm/src/geometry/r88_tangent_regeneration_tests.rs": {
+          "bytes": 9389,
+          "sha256": "b61849915b5cf7780302bdc09f2750974ec2191b8d51a3b332d20f7d538fa3e3"
+        },
+        "crates/tria-wasm/src/graph.rs": {
+          "bytes": 49965,
+          "sha256": "127eb430e622e675630288d5fce55e56aa313d1cef1b39019ab4d553e90a5abe"
+        },
+        "crates/tria-wasm/src/lib.rs": {
+          "bytes": 46971,
+          "sha256": "196ac7ec8f30d4734665d13e27fcf74c1d04b368963318369e315eb30ec5b6ae"
+        },
+        "docs/THREEJS_REFERENCE.md": {
+          "bytes": 56511,
+          "sha256": "d39ebd9ea2ae493623723c4d040f457b0127b1b0d7e9cea70113fc61cf59743a"
+        },
+        "packages/tria-web/README.md": {
+          "bytes": 106944,
+          "sha256": "330d07f95f363a729295aa16d3555b0a20f51a0d9053159f224cb2e16c1fe585"
+        },
+        "packages/tria-web/package-lock.json": {
+          "bytes": 745,
+          "sha256": "c881cbc10c80e29ab03fa79b421676351de87f8891149668a4290dd7d2ac7037"
+        },
+        "packages/tria-web/package.json": {
+          "bytes": 1455,
+          "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+        },
+        "packages/tria-web/src/engine.ts": {
+          "bytes": 147441,
+          "sha256": "75cda5c0f43cef38043df2f958a80fd7fb40cba667f4ad401539dce1e542b500"
+        },
+        "packages/tria-web/src/gpu.ts": {
+          "bytes": 17426,
+          "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+        },
+        "packages/tria-web/src/index.ts": {
+          "bytes": 6652,
+          "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+        },
+        "packages/tria-web/src/types.ts": {
+          "bytes": 46647,
+          "sha256": "bb2d4d9bd0174066fd0425f763251d1c1ca03ce330a5df943eaf5e39dcf30d91"
+        },
+        "packages/tria-web/test/r88-tangent-regeneration.test.mjs": {
+          "bytes": 15234,
+          "sha256": "599b28a279e36d3584f62eaf0cb3be81ac8e180c1ccce7bbb4a8d5d0fa3883c7"
+        },
+        "packages/tria-web/test/r88-tangent-regeneration.types.ts": {
+          "bytes": 582,
+          "sha256": "c03aae276b6ae113881986b79ae41dd549c9ab5b3a7dca9f94b89209f7d5e58f"
+        },
+        "scripts/npm_consumer.py": {
+          "bytes": 173639,
+          "sha256": "9a2a33c5c0207c75681b1d08c86b0d8c7e72820fa59aa6b6f531a3325e0c0708"
+        },
+        "scripts/r88-tangent-regeneration-official.mjs": {
+          "bytes": 1755,
+          "sha256": "97cfcc403876aa1c656f49c2e8d005b5424bcab7e0c4d0aa667ca232c38c4e29"
+        },
+        "scripts/verify-r88-tangent-regeneration.py": {
+          "bytes": 12592,
+          "sha256": "09a2bfdeb5ac529668fd32dda6306d6373137640f26ac21a672fe462d376ae76"
+        }
+      },
+      "head": "44e23bd721e1e9dd9578a0c2d0895a7533cb1622",
+      "oldProof": {
+        "actualProofSource": {
+          "acceptedMain": "e5ab42d05b891e39f356ba754d6b190f7b034cad",
+          "acceptedMainQuality": {
+            "conclusion": "success",
+            "independentSdkReceipt": {
+              "bytes": 35109,
+              "sha256": "fd1b493b61d2bebce569d12b7d41beea1e32dcc8a4e0a06f9bc9496a8b737326"
+            },
+            "initialMacAttemptFailureRetained": true,
+            "linuxAttempt": 1,
+            "run": "52353874944"
+          },
+          "acceptedMainTree": "692c4c20b5714f2a889e74ec76c55338cfce6603",
+          "canonical": "aa6745582393a57601a5a215efc0b27f58df373a",
+          "canonicalTree": "81a3644cbd13ceb0e0b00961fcdef7059f8646f3",
+          "fixtures": {
+            "crates/tria-wasm/src/geometry.rs": {
+              "bytes": 50099,
+              "sha256": "fabe095e322a51140d1cd2d886fd0467cb404a088693493c480999cf6ece7511"
+            },
+            "crates/tria-wasm/src/geometry/r88_tangent_regeneration_controls.rs": {
+              "bytes": 7598,
+              "sha256": "2b8edc971b4a46a4b1075e02a2ad12ff1abc2d19ecb331dd83d4e5d5ca0f6eef"
+            },
+            "crates/tria-wasm/src/geometry/r88_tangent_regeneration_tests.rs": {
+              "bytes": 8259,
+              "sha256": "f66acffd82deeb66e4dac731741660ede60fb32578a57f2f8e418f2d0fc820a7"
+            },
+            "packages/tria-web/test/r88-tangent-regeneration.test.mjs": {
+              "bytes": 15234,
+              "sha256": "599b28a279e36d3584f62eaf0cb3be81ac8e180c1ccce7bbb4a8d5d0fa3883c7"
+            },
+            "packages/tria-web/test/r88-tangent-regeneration.types.ts": {
+              "bytes": 582,
+              "sha256": "c03aae276b6ae113881986b79ae41dd549c9ab5b3a7dca9f94b89209f7d5e58f"
+            },
+            "scripts/r88-tangent-regeneration-official.mjs": {
+              "bytes": 1755,
+              "sha256": "97cfcc403876aa1c656f49c2e8d005b5424bcab7e0c4d0aa667ca232c38c4e29"
+            },
+            "scripts/verify-r88-tangent-regeneration.py": {
+              "bytes": 12592,
+              "sha256": "09a2bfdeb5ac529668fd32dda6306d6373137640f26ac21a672fe462d376ae76"
+            }
+          },
+          "head": "246c56639c9040018415219f203e41f2070e6739",
+          "priorGeometry": {
+            "bytes": 49996,
+            "sha256": "83637b6dce0bdba55f977b090e36c3f28596194b767eced1f067b47f1ab8f899"
+          },
+          "retainedInputs": {
+            "crates/tria-geometry/src/lib.rs": {
+              "bytes": 1551,
+              "sha256": "68eb0f7a2260fbf778b9f224f1c09670d40c02d4333f6c94b2bf8570f59e87d1"
+            },
+            "crates/tria-geometry/src/mesh.rs": {
+              "bytes": 32898,
+              "sha256": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453"
+            },
+            "crates/tria-geometry/src/tangent.rs": {
+              "bytes": 11233,
+              "sha256": "f05735631684a6129ec8c9f5b034213e30314fdf260eec9b91558443b55bfbf6"
+            },
+            "crates/tria-geometry/tests/r78_uv_chart_tangents.rs": {
+              "bytes": 9519,
+              "sha256": "f176c4a67b9bcce704ade36dd0faaa57720d90650172772a99e62962170119ac"
+            },
+            "crates/tria-wasm/Cargo.lock": {
+              "bytes": 41589,
+              "sha256": "36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6"
+            },
+            "crates/tria-wasm/Cargo.toml": {
+              "bytes": 1430,
+              "sha256": "1af7f9f9aa08ad5ab9ad5d42cc67d35067aa4d00bd3f3d9a0e89249521ac9d95"
+            },
+            "crates/tria-wasm/src/controls.rs": {
+              "bytes": 16914,
+              "sha256": "53700ae6694977ba0209844dbc5d1d5700e0166437423e6bfdb3ef0aa1fe881c"
+            },
+            "crates/tria-wasm/src/graph.rs": {
+              "bytes": 49965,
+              "sha256": "127eb430e622e675630288d5fce55e56aa313d1cef1b39019ab4d553e90a5abe"
+            },
+            "crates/tria-wasm/src/lib.rs": {
+              "bytes": 46971,
+              "sha256": "196ac7ec8f30d4734665d13e27fcf74c1d04b368963318369e315eb30ec5b6ae"
+            },
+            "docs/THREEJS_REFERENCE.md": {
+              "bytes": 54529,
+              "sha256": "05462ebc0a61a3a84cdd5f46c599a27295d7b97b140e178823ba23214df58943"
+            },
+            "packages/tria-web/package-lock.json": {
+              "bytes": 745,
+              "sha256": "c881cbc10c80e29ab03fa79b421676351de87f8891149668a4290dd7d2ac7037"
+            },
+            "packages/tria-web/package.json": {
+              "bytes": 1455,
+              "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+            },
+            "packages/tria-web/src/engine.ts": {
+              "bytes": 145848,
+              "sha256": "e7439f5fbde45ca1816e31832f71dfc2cd2fdfbb8c9ed088a182b9e7e7699572"
+            },
+            "packages/tria-web/src/gpu.ts": {
+              "bytes": 17426,
+              "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+            },
+            "packages/tria-web/src/index.ts": {
+              "bytes": 6652,
+              "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+            },
+            "packages/tria-web/src/types.ts": {
+              "bytes": 46647,
+              "sha256": "bb2d4d9bd0174066fd0425f763251d1c1ca03ce330a5df943eaf5e39dcf30d91"
+            },
+            "scripts/npm_consumer.py": {
+              "bytes": 171132,
+              "sha256": "977940b82e1626657ca1704215a3004002bdf7a49c270c58453ce9590a1b4183"
+            }
+          },
+          "tree": "ce868c86fcd32ed695943a3c137b6db44cd3f564"
+        },
+        "independentReceipt": {
+          "bytes": 106393,
+          "sha256": "d1a14e4ee4e1cf7b2125742d26566c8bfa867f85fe2789d8f682bf027b235291"
+        },
+        "scopedConclusions": {
+          "native": "success",
+          "node": "success",
+          "official": "success",
+          "setup": "success",
+          "tar": "success"
+        },
+        "wholeProviderConclusion": "failure",
+        "wholeProviderFailureScopes": [
+          "CPU initial parser guard",
+          "GPU incomplete palette/retained joinder"
+        ]
+      },
+      "tree": "031474fa085d806eedce17b42dcce85c9126361a"
+    },
+    "sourceRestored": true
+  },
+  "currentWholeJobs": {
+    "failure": 1,
+    "success": 7,
+    "total": 8
+  },
+  "currentWholeProviderConclusion": "failure",
+  "decodedLog": {
+    "bytes": 95388,
+    "sha256": "6c4ff27006f04b4476b6dd405462a3e9445c81c46dfb70ff6759cadb05437985"
+  },
+  "head": "44e23bd721e1e9dd9578a0c2d0895a7533cb1622",
+  "job": 162008342135,
+  "manifest32": {
+    "bytes": 4507,
+    "sha256": "4de6a45423dc2ae8a660b044e4b19bafeffd9ee743f38de59284f396b972fadf"
+  },
+  "members": {
+    "assets-debug.command.json": {
+      "bytes": 333,
+      "sha256": "2fd764c5f8c5df372a4fab2239d4a992c57798fe69e1d54db636d7fcc08731de"
+    },
+    "assets-debug.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "assets-debug.receipt.json": {
+      "bytes": 5869,
+      "sha256": "9d4c8b066a4f88072050ad6a32bcfc3a17813640601c6c3f42e86144261b5f76"
+    },
+    "assets-debug.stderr": {
+      "bytes": 313,
+      "sha256": "3d61bea78e26b26d0553fe33a52b0b51d072c543b76de96bc06b1b2bf7135b8c"
+    },
+    "assets-debug.stdout": {
+      "bytes": 4349,
+      "sha256": "a80f13f3e4ade5d4c828f4001797fccc77d9afbe3c5c59c84014d12b752e3be2"
+    },
+    "assets-release.command.json": {
+      "bytes": 350,
+      "sha256": "c0e690ebcab2bfed044095a4d88a5ae3183df8885da6b9ae8e6aacf1940bfeaf"
+    },
+    "assets-release.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "assets-release.receipt.json": {
+      "bytes": 5869,
+      "sha256": "88e4b2c0c3d3efc692b99ab2447d65485039c262d4a769eee7d590b952433ae5"
+    },
+    "assets-release.stderr": {
+      "bytes": 317,
+      "sha256": "43f7c7aabe1e2c11f307c93eb98f61d5d318b9a1c5550c8bb08804fcf5689e66"
+    },
+    "assets-release.stdout": {
+      "bytes": 4349,
+      "sha256": "fce3a9be9de3b6aac0c111a4dfa14a17d621bd52228202bf9a3267ccc98ae998"
+    },
+    "base-debug.command.json": {
+      "bytes": 301,
+      "sha256": "1da104f69b4bc35db1aed0414bb06754c5b978291b5390a5ebc3680d407fe080"
+    },
+    "base-debug.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "base-debug.receipt.json": {
+      "bytes": 5870,
+      "sha256": "e478fea6123ad8a29d2f137905e8a4c295a206239c09b48e9b39b87626792795"
+    },
+    "base-debug.stderr": {
+      "bytes": 7079,
+      "sha256": "f40c6bd53c0e402c576648193f01c22a81dce75dd8ebcc6bc5323ac9aa49b6b9"
+    },
+    "base-debug.stdout": {
+      "bytes": 4349,
+      "sha256": "57fa6fb677bf05891141f5a7207fda21d9be8a27cafa5e8ddae392ff727489e9"
+    },
+    "base-release.command.json": {
+      "bytes": 318,
+      "sha256": "410309e32b021f9daf6159e7d5f2ff361bd69d04334469d40a240f15c0dcd048"
+    },
+    "base-release.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "base-release.receipt.json": {
+      "bytes": 5870,
+      "sha256": "3afe43d90a17dd84eaef7a7e7943ca705c60a3eb6ba98b4ea007c69595570272"
+    },
+    "base-release.stderr": {
+      "bytes": 4392,
+      "sha256": "27fca47fb1ec243a71725d1672317f87ae2510fc108ce69cac1e347ffb50c1ec"
+    },
+    "base-release.stdout": {
+      "bytes": 4349,
+      "sha256": "2f752d04dc8dc137dd75516453135b5b94db5eaeb4eea2509d0516b05fc92ca7"
+    },
+    "cargo.command.json": {
+      "bytes": 108,
+      "sha256": "702e23a6b2f7243ebe4f4885bf733f1daea0631a98b87429cf02725afd99dfe0"
+    },
+    "cargo.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "cargo.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cargo.stdout": {
+      "bytes": 37,
+      "sha256": "bd2b130b42ec14ace9f1fc99d33bd1602a77d7148d1929a519959bc702b42aa3"
+    },
+    "manifest.json": {
+      "bytes": 4507,
+      "sha256": "4de6a45423dc2ae8a660b044e4b19bafeffd9ee743f38de59284f396b972fadf"
+    },
+    "native-join.json": {
+      "bytes": 40836,
+      "sha256": "f7fe3510e899906d2db38a8482160377cdf1a508699eb3489f4d74c5c9b452cf"
+    },
+    "old-native-origin.json": {
+      "bytes": 829,
+      "sha256": "aca5e21625d7d58d795457d9fc02e6626707cddd2be554bdf8ae62d78c7071b8"
+    },
+    "rustc.command.json": {
+      "bytes": 102,
+      "sha256": "7734d1db41160ce371545ad66f805dfa61fadae6ad44c3a2512699dc1ed16498"
+    },
+    "rustc.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "rustc.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rustc.stdout": {
+      "bytes": 198,
+      "sha256": "e582bc0c85af96820a08c387aa34d86f27326eb54e3679012f364798ec954770"
+    },
+    "source-pin.json": {
+      "bytes": 10291,
+      "sha256": "7401b2fae60948e72e1f314a7dc46edd0d3936203e9b15045404614162b221a8"
+    },
+    "summary.json": {
+      "bytes": 84,
+      "sha256": "74f1377a10808fca3f841ae8f09aa5bcb71b9bec14e7c48d76a69a0deb4dc4c2"
+    }
+  },
+  "normalized": "e2c06144ba5352bed430f815bce0973006345aa9",
+  "oldActualMembers": {
+    "assets-debug-compile.command.json": {
+      "bytes": 298,
+      "sha256": "83bb5d575f04aa0a09c517440fb449bdd4949f51f2fba2344db32d8ec4509445"
+    },
+    "assets-debug-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "assets-debug-compile.receipt.json": {
+      "bytes": 743,
+      "sha256": "59606b12f0cfdf4f6bf29eec6643f4dbb53aca0fb65f8f0d2e2f1821111d3edd"
+    },
+    "assets-debug-compile.stderr": {
+      "bytes": 155,
+      "sha256": "74086d0b1a1cc1e912a3221d61efa9c7fb90982bd894cb64a82d54fb110e5071"
+    },
+    "assets-debug-compile.stdout": {
+      "bytes": 109783,
+      "sha256": "a57c8f6fcfc2d240119a20965ac7710b61c50b41a1e0388b2f0b2742be944383"
+    },
+    "assets-debug-healthy.command.json": {
+      "bytes": 410,
+      "sha256": "430fbc6c227d27f3901cb1f783e0be7915bda955ba233cc787989773185066ee"
+    },
+    "assets-debug-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "assets-debug-healthy.receipt.json": {
+      "bytes": 2898,
+      "sha256": "c1360187e925cfd09a90f552e97b6d1a2a331b31d452468d3881734d50f8b0a0"
+    },
+    "assets-debug-healthy.stderr": {
+      "bytes": 791,
+      "sha256": "09b87ae3b71da3a9beb07b65b497582d1742fe020c3236f1cb8864ddb44789dc"
+    },
+    "assets-debug-healthy.stdout": {
+      "bytes": 1759,
+      "sha256": "c78cda7d66c6799b140c7aa5c91dd6bc9f17034cfec6cf9dc0bd08c25ca9286c"
+    },
+    "assets-release-compile.command.json": {
+      "bytes": 315,
+      "sha256": "0ae63b4780c6c84c83a7223c2d50cadd270a4e731e1b3c9dd5e5bb9e2604c281"
+    },
+    "assets-release-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "assets-release-compile.receipt.json": {
+      "bytes": 743,
+      "sha256": "24d05a053e999ee337d0565a15a3ae9a7900cdd5104a2edd0855eb3d74a1fece"
+    },
+    "assets-release-compile.stderr": {
+      "bytes": 155,
+      "sha256": "74086d0b1a1cc1e912a3221d61efa9c7fb90982bd894cb64a82d54fb110e5071"
+    },
+    "assets-release-compile.stdout": {
+      "bytes": 113979,
+      "sha256": "668263334d813a6fa9887a50f7b967cf88f7cd72b32737b562b223c0d13d60df"
+    },
+    "assets-release-healthy.command.json": {
+      "bytes": 427,
+      "sha256": "c996ad35f4829ddbad13f19eb1b1b24a65a3ddb66c39193d88a769fd5a062b5c"
+    },
+    "assets-release-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "assets-release-healthy.receipt.json": {
+      "bytes": 2898,
+      "sha256": "a350637a10643724ed26695df03b1f54c9539a0058138c11c6f0e0e03e95e5d5"
+    },
+    "assets-release-healthy.stderr": {
+      "bytes": 795,
+      "sha256": "ba9a6f86e395d0b5e58735066054df4cce05ba5bd2de1f3217c655bb97ea155b"
+    },
+    "assets-release-healthy.stdout": {
+      "bytes": 1759,
+      "sha256": "c78cda7d66c6799b140c7aa5c91dd6bc9f17034cfec6cf9dc0bd08c25ca9286c"
+    },
+    "base-debug-compile.command.json": {
+      "bytes": 266,
+      "sha256": "498f52158ba70f7f7e65a90a27f20d95cd784d459efa6dd6ea51443a796f2a0e"
+    },
+    "base-debug-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "base-debug-compile.receipt.json": {
+      "bytes": 744,
+      "sha256": "7a2e82f6893e56dfba24b087c32a80bcac224d161cb0a9215128ff09a899461e"
+    },
+    "base-debug-compile.stderr": {
+      "bytes": 6920,
+      "sha256": "7c0544c7ef550c0562c42054bac6ced244e8c7919a634d599f2b7cf423234145"
+    },
+    "base-debug-compile.stdout": {
+      "bytes": 109899,
+      "sha256": "9ad42944821427b30b6384603d7c87e0361d39e57b61484333a58859cf4e1968"
+    },
+    "base-debug-healthy.command.json": {
+      "bytes": 378,
+      "sha256": "cd262dadb8cf62e25ecb60a89cd0822991e83554ba6b67e95c956d434036064b"
+    },
+    "base-debug-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "base-debug-healthy.receipt.json": {
+      "bytes": 2898,
+      "sha256": "db736df8a0708cd66dcd32701fd4e6d111a6b6bc2e44ac7b1a433ba3b138927d"
+    },
+    "base-debug-healthy.stderr": {
+      "bytes": 791,
+      "sha256": "dff5ec1d3669c8f2d3fcc6d594e25e1f84153817beaad1da6cfbfcc1f5345f9d"
+    },
+    "base-debug-healthy.stdout": {
+      "bytes": 1759,
+      "sha256": "753da6231ab8ef0a02db7d71e542fd5e2f7e1b164c29067a75f644bbd25ccffb"
+    },
+    "base-release-compile.command.json": {
+      "bytes": 283,
+      "sha256": "e0fbdad370d2a9da502abf3000a1fbaf0cfd8c6acd6f6e34b313538b975af6ea"
+    },
+    "base-release-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "base-release-compile.receipt.json": {
+      "bytes": 744,
+      "sha256": "efb97381b595574a6813ef3c325931faf237949c0cfb737e4267fa87956c7b15"
+    },
+    "base-release-compile.stderr": {
+      "bytes": 4230,
+      "sha256": "6d651dd1b921d7b4aaa5fb26fdd6e096725b692e0210923e8ef9eee132cc4e5c"
+    },
+    "base-release-compile.stdout": {
+      "bytes": 114098,
+      "sha256": "51ffb3c8efdc456f1a52f00c93fe9bdacac95e8f62bddb96fa48650b2ca8ae11"
+    },
+    "base-release-healthy.command.json": {
+      "bytes": 395,
+      "sha256": "199c884f1564ff8e46668c6a9aa41e856e3ef28858dceef8b9d0b87d390e75a2"
+    },
+    "base-release-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "base-release-healthy.receipt.json": {
+      "bytes": 2898,
+      "sha256": "d27505dc3b8c55c942bc7c933fe76a9a47c6a714576f70110a805457030d842a"
+    },
+    "base-release-healthy.stderr": {
+      "bytes": 795,
+      "sha256": "02ef692ed4cd6b2e0ec2b25143cdc265bbaecfb49a2d7e540402d8dee0607a94"
+    },
+    "base-release-healthy.stdout": {
+      "bytes": 1759,
+      "sha256": "753da6231ab8ef0a02db7d71e542fd5e2f7e1b164c29067a75f644bbd25ccffb"
+    },
+    "cargo.command.json": {
+      "bytes": 108,
+      "sha256": "702e23a6b2f7243ebe4f4885bf733f1daea0631a98b87429cf02725afd99dfe0"
+    },
+    "cargo.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "cargo.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cargo.stdout": {
+      "bytes": 37,
+      "sha256": "bd2b130b42ec14ace9f1fc99d33bd1602a77d7148d1929a519959bc702b42aa3"
+    },
+    "final-status.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "manifest.json": {
+      "bytes": 8072,
+      "sha256": "39ddc29517f81b8b27909fccb8fb9e7f70840ad8d5b6125c80e5d1674df4f769"
+    },
+    "native-join.json": {
+      "bytes": 18126,
+      "sha256": "94244939b46ed044d3d86a70206ff89011de096b3b1110d9a638b424dd127ec9"
+    },
+    "native-projection-restored.json": {
+      "bytes": 281,
+      "sha256": "34a9b4fad9817bcd3d2d6aba3e8e2772bb46b537a159a4f3052afbcc24718ac6"
+    },
+    "native-projection.json": {
+      "bytes": 453,
+      "sha256": "3129d37d50be0bad2d0d63499e0be8b78ae53ba5df685753d34908558d0d278a"
+    },
+    "restored-status.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rustc.command.json": {
+      "bytes": 102,
+      "sha256": "7734d1db41160ce371545ad66f805dfa61fadae6ad44c3a2512699dc1ed16498"
+    },
+    "rustc.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "rustc.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rustc.stdout": {
+      "bytes": 198,
+      "sha256": "e582bc0c85af96820a08c387aa34d86f27326eb54e3679012f364798ec954770"
+    },
+    "source-pin.json": {
+      "bytes": 4633,
+      "sha256": "0835b2985c04f6b637e864e3bebe970565632cd45b50a609c7b7c050b69a622e"
+    },
+    "summary.json": {
+      "bytes": 90,
+      "sha256": "699cbff7ab012243f42ea579cc0f9d3d2c9416761f52a93e4c4d4cff445a19ac"
+    }
+  },
+  "oldActualRaw": {
+    "assets-debug": {
+      "compile": {
+        "bytes": 109783,
+        "sha256": "a57c8f6fcfc2d240119a20965ac7710b61c50b41a1e0388b2f0b2742be944383"
+      },
+      "healthy": {
+        "bytes": 1759,
+        "sha256": "c78cda7d66c6799b140c7aa5c91dd6bc9f17034cfec6cf9dc0bd08c25ca9286c"
+      },
+      "oldCompileToken": [
+        6,
+        7,
+        34
+      ],
+      "rawRows": [
+        {
+          "name": "ordinary",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mirror",
+          "words": [
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "swap",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "atlas",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "quad",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mixed",
+          "words": [
+            1058642330,
+            1061997773,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "degenerate",
+          "words": [
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "unused",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        }
+      ]
+    },
+    "assets-release": {
+      "compile": {
+        "bytes": 113979,
+        "sha256": "668263334d813a6fa9887a50f7b967cf88f7cd72b32737b562b223c0d13d60df"
+      },
+      "healthy": {
+        "bytes": 1759,
+        "sha256": "c78cda7d66c6799b140c7aa5c91dd6bc9f17034cfec6cf9dc0bd08c25ca9286c"
+      },
+      "oldCompileToken": [
+        6,
+        7,
+        34
+      ],
+      "rawRows": [
+        {
+          "name": "ordinary",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mirror",
+          "words": [
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "swap",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "atlas",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "quad",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mixed",
+          "words": [
+            1058642330,
+            1061997773,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "degenerate",
+          "words": [
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "unused",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        }
+      ]
+    },
+    "base-debug": {
+      "compile": {
+        "bytes": 109899,
+        "sha256": "9ad42944821427b30b6384603d7c87e0361d39e57b61484333a58859cf4e1968"
+      },
+      "healthy": {
+        "bytes": 1759,
+        "sha256": "753da6231ab8ef0a02db7d71e542fd5e2f7e1b164c29067a75f644bbd25ccffb"
+      },
+      "oldCompileToken": [
+        6,
+        7,
+        34
+      ],
+      "rawRows": [
+        {
+          "name": "ordinary",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mirror",
+          "words": [
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "swap",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "atlas",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "quad",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mixed",
+          "words": [
+            1058642330,
+            1061997773,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "degenerate",
+          "words": [
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "unused",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        }
+      ]
+    },
+    "base-release": {
+      "compile": {
+        "bytes": 114098,
+        "sha256": "51ffb3c8efdc456f1a52f00c93fe9bdacac95e8f62bddb96fa48650b2ca8ae11"
+      },
+      "healthy": {
+        "bytes": 1759,
+        "sha256": "753da6231ab8ef0a02db7d71e542fd5e2f7e1b164c29067a75f644bbd25ccffb"
+      },
+      "oldCompileToken": [
+        6,
+        7,
+        34
+      ],
+      "rawRows": [
+        {
+          "name": "ordinary",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mirror",
+          "words": [
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "swap",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "atlas",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "quad",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mixed",
+          "words": [
+            1058642330,
+            1061997773,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "degenerate",
+          "words": [
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "unused",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        }
+      ]
+    }
+  },
+  "oldOrigin": {
+    "all56OldExact": true,
+    "allFourCompileMissing": true,
+    "allFourHealthy": true,
+    "oldIndependentReceipt": {
+      "bytes": 106393,
+      "sha256": "d1a14e4ee4e1cf7b2125742d26566c8bfa867f85fe2789d8f682bf027b235291"
+    },
+    "oldNativeScopedSuccess": true,
+    "oldProjectionRestored": true,
+    "origin": {
+      "artifact": 18078684199,
+      "conclusion": "success",
+      "job": 161972336270,
+      "log": {
+        "bytes": 80131,
+        "sha256": "f031da1bc9439c82d4a0f923e86f922b8c0aa5b3975eca76ab0582aed1a7c16b"
+      },
+      "logPath": "tria-r88-old-actual/161972336270.log",
+      "original": {
+        "bytes": 62393,
+        "sha256": "7190d22c41ea17f1abaf0dce4e1cf04945f5aae257f9be0874d9c719392d7947"
+      },
+      "path": "tria-r88-old-actual/r88-old-18078684199.zip",
+      "run": 52366770775
+    },
+    "priorWholeProviderConclusion": "failure"
+  },
+  "original": {
+    "bytes": 24681,
+    "sha256": "35401ab2a486c69c26916f1b3d279e45a18d54d105b2b1f2997d6f7438d79eea"
+  },
+  "providerConclusion": "success",
+  "run": 52377253073,
+  "schema": "tria-r88-sdk-corrected-native-independent-actual",
+  "scopeHardJoinActualSuccess": true,
+  "source": {
+    "chain": [
+      [
+        "e2c06144ba5352bed430f815bce0973006345aa9",
+        "36abc6cbb59cd410586a1f6a809098649fa220cb"
+      ],
+      [
+        "443f782bd8916db18040f0a954d09109964c7ca3",
+        "bb9eb109124b4a6fb9ab6a4dd3a0c11419b1b5bb"
+      ],
+      [
+        "8973931060e66f2ab0b95d0a00552d02863a542f",
+        "8dc3055c1b3f0f7d8c9f4d961db5d4ddbedff396"
+      ],
+      [
+        "aa6745582393a57601a5a215efc0b27f58df373a",
+        "81a3644cbd13ceb0e0b00961fcdef7059f8646f3"
+      ],
+      [
+        "e5ab42d05b891e39f356ba754d6b190f7b034cad",
+        "692c4c20b5714f2a889e74ec76c55338cfce6603"
+      ]
+    ],
+    "files": {
+      "crates/tria-geometry/src/lib.rs": {
+        "bytes": 1551,
+        "sha256": "68eb0f7a2260fbf778b9f224f1c09670d40c02d4333f6c94b2bf8570f59e87d1"
+      },
+      "crates/tria-geometry/src/mesh.rs": {
+        "bytes": 32898,
+        "sha256": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453"
+      },
+      "crates/tria-geometry/src/tangent.rs": {
+        "bytes": 11233,
+        "sha256": "f05735631684a6129ec8c9f5b034213e30314fdf260eec9b91558443b55bfbf6"
+      },
+      "crates/tria-geometry/tests/r78_uv_chart_tangents.rs": {
+        "bytes": 9519,
+        "sha256": "f176c4a67b9bcce704ade36dd0faaa57720d90650172772a99e62962170119ac"
+      },
+      "crates/tria-wasm/Cargo.lock": {
+        "bytes": 41589,
+        "sha256": "36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6"
+      },
+      "crates/tria-wasm/Cargo.toml": {
+        "bytes": 1430,
+        "sha256": "1af7f9f9aa08ad5ab9ad5d42cc67d35067aa4d00bd3f3d9a0e89249521ac9d95"
+      },
+      "crates/tria-wasm/src/controls.rs": {
+        "bytes": 16914,
+        "sha256": "53700ae6694977ba0209844dbc5d1d5700e0166437423e6bfdb3ef0aa1fe881c"
+      },
+      "crates/tria-wasm/src/geometry.rs": {
+        "bytes": 53980,
+        "sha256": "081bf47e3ad27048b26a1bf5ddf44c146fc0f3264e6f6e8200e83ac00c96ec26"
+      },
+      "crates/tria-wasm/src/geometry/r88_tangent_regeneration_controls.rs": {
+        "bytes": 8901,
+        "sha256": "cdb02928f20e12b3a4d5c1f23f5387011819672011ddaa56bba00ff537deffaf"
+      },
+      "crates/tria-wasm/src/geometry/r88_tangent_regeneration_tests.rs": {
+        "bytes": 9389,
+        "sha256": "b61849915b5cf7780302bdc09f2750974ec2191b8d51a3b332d20f7d538fa3e3"
+      },
+      "crates/tria-wasm/src/graph.rs": {
+        "bytes": 49965,
+        "sha256": "127eb430e622e675630288d5fce55e56aa313d1cef1b39019ab4d553e90a5abe"
+      },
+      "crates/tria-wasm/src/lib.rs": {
+        "bytes": 46971,
+        "sha256": "196ac7ec8f30d4734665d13e27fcf74c1d04b368963318369e315eb30ec5b6ae"
+      },
+      "docs/THREEJS_REFERENCE.md": {
+        "bytes": 56511,
+        "sha256": "d39ebd9ea2ae493623723c4d040f457b0127b1b0d7e9cea70113fc61cf59743a"
+      },
+      "packages/tria-web/README.md": {
+        "bytes": 106944,
+        "sha256": "330d07f95f363a729295aa16d3555b0a20f51a0d9053159f224cb2e16c1fe585"
+      },
+      "packages/tria-web/package-lock.json": {
+        "bytes": 745,
+        "sha256": "c881cbc10c80e29ab03fa79b421676351de87f8891149668a4290dd7d2ac7037"
+      },
+      "packages/tria-web/package.json": {
+        "bytes": 1455,
+        "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+      },
+      "packages/tria-web/src/engine.ts": {
+        "bytes": 147441,
+        "sha256": "75cda5c0f43cef38043df2f958a80fd7fb40cba667f4ad401539dce1e542b500"
+      },
+      "packages/tria-web/src/gpu.ts": {
+        "bytes": 17426,
+        "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+      },
+      "packages/tria-web/src/index.ts": {
+        "bytes": 6652,
+        "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+      },
+      "packages/tria-web/src/types.ts": {
+        "bytes": 46647,
+        "sha256": "bb2d4d9bd0174066fd0425f763251d1c1ca03ce330a5df943eaf5e39dcf30d91"
+      },
+      "packages/tria-web/test/r88-tangent-regeneration.test.mjs": {
+        "bytes": 15234,
+        "sha256": "599b28a279e36d3584f62eaf0cb3be81ac8e180c1ccce7bbb4a8d5d0fa3883c7"
+      },
+      "packages/tria-web/test/r88-tangent-regeneration.types.ts": {
+        "bytes": 582,
+        "sha256": "c03aae276b6ae113881986b79ae41dd549c9ab5b3a7dca9f94b89209f7d5e58f"
+      },
+      "scripts/npm_consumer.py": {
+        "bytes": 173639,
+        "sha256": "9a2a33c5c0207c75681b1d08c86b0d8c7e72820fa59aa6b6f531a3325e0c0708"
+      },
+      "scripts/r88-tangent-regeneration-official.mjs": {
+        "bytes": 1755,
+        "sha256": "97cfcc403876aa1c656f49c2e8d005b5424bcab7e0c4d0aa667ca232c38c4e29"
+      },
+      "scripts/verify-r88-tangent-regeneration.py": {
+        "bytes": 12592,
+        "sha256": "09a2bfdeb5ac529668fd32dda6306d6373137640f26ac21a672fe462d376ae76"
+      }
+    },
+    "head": "44e23bd721e1e9dd9578a0c2d0895a7533cb1622",
+    "oldProof": {
+      "actualProofSource": {
+        "acceptedMain": "e5ab42d05b891e39f356ba754d6b190f7b034cad",
+        "acceptedMainQuality": {
+          "conclusion": "success",
+          "independentSdkReceipt": {
+            "bytes": 35109,
+            "sha256": "fd1b493b61d2bebce569d12b7d41beea1e32dcc8a4e0a06f9bc9496a8b737326"
+          },
+          "initialMacAttemptFailureRetained": true,
+          "linuxAttempt": 1,
+          "run": "52353874944"
+        },
+        "acceptedMainTree": "692c4c20b5714f2a889e74ec76c55338cfce6603",
+        "canonical": "aa6745582393a57601a5a215efc0b27f58df373a",
+        "canonicalTree": "81a3644cbd13ceb0e0b00961fcdef7059f8646f3",
+        "fixtures": {
+          "crates/tria-wasm/src/geometry.rs": {
+            "bytes": 50099,
+            "sha256": "fabe095e322a51140d1cd2d886fd0467cb404a088693493c480999cf6ece7511"
+          },
+          "crates/tria-wasm/src/geometry/r88_tangent_regeneration_controls.rs": {
+            "bytes": 7598,
+            "sha256": "2b8edc971b4a46a4b1075e02a2ad12ff1abc2d19ecb331dd83d4e5d5ca0f6eef"
+          },
+          "crates/tria-wasm/src/geometry/r88_tangent_regeneration_tests.rs": {
+            "bytes": 8259,
+            "sha256": "f66acffd82deeb66e4dac731741660ede60fb32578a57f2f8e418f2d0fc820a7"
+          },
+          "packages/tria-web/test/r88-tangent-regeneration.test.mjs": {
+            "bytes": 15234,
+            "sha256": "599b28a279e36d3584f62eaf0cb3be81ac8e180c1ccce7bbb4a8d5d0fa3883c7"
+          },
+          "packages/tria-web/test/r88-tangent-regeneration.types.ts": {
+            "bytes": 582,
+            "sha256": "c03aae276b6ae113881986b79ae41dd549c9ab5b3a7dca9f94b89209f7d5e58f"
+          },
+          "scripts/r88-tangent-regeneration-official.mjs": {
+            "bytes": 1755,
+            "sha256": "97cfcc403876aa1c656f49c2e8d005b5424bcab7e0c4d0aa667ca232c38c4e29"
+          },
+          "scripts/verify-r88-tangent-regeneration.py": {
+            "bytes": 12592,
+            "sha256": "09a2bfdeb5ac529668fd32dda6306d6373137640f26ac21a672fe462d376ae76"
+          }
+        },
+        "head": "246c56639c9040018415219f203e41f2070e6739",
+        "priorGeometry": {
+          "bytes": 49996,
+          "sha256": "83637b6dce0bdba55f977b090e36c3f28596194b767eced1f067b47f1ab8f899"
+        },
+        "retainedInputs": {
+          "crates/tria-geometry/src/lib.rs": {
+            "bytes": 1551,
+            "sha256": "68eb0f7a2260fbf778b9f224f1c09670d40c02d4333f6c94b2bf8570f59e87d1"
+          },
+          "crates/tria-geometry/src/mesh.rs": {
+            "bytes": 32898,
+            "sha256": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453"
+          },
+          "crates/tria-geometry/src/tangent.rs": {
+            "bytes": 11233,
+            "sha256": "f05735631684a6129ec8c9f5b034213e30314fdf260eec9b91558443b55bfbf6"
+          },
+          "crates/tria-geometry/tests/r78_uv_chart_tangents.rs": {
+            "bytes": 9519,
+            "sha256": "f176c4a67b9bcce704ade36dd0faaa57720d90650172772a99e62962170119ac"
+          },
+          "crates/tria-wasm/Cargo.lock": {
+            "bytes": 41589,
+            "sha256": "36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6"
+          },
+          "crates/tria-wasm/Cargo.toml": {
+            "bytes": 1430,
+            "sha256": "1af7f9f9aa08ad5ab9ad5d42cc67d35067aa4d00bd3f3d9a0e89249521ac9d95"
+          },
+          "crates/tria-wasm/src/controls.rs": {
+            "bytes": 16914,
+            "sha256": "53700ae6694977ba0209844dbc5d1d5700e0166437423e6bfdb3ef0aa1fe881c"
+          },
+          "crates/tria-wasm/src/graph.rs": {
+            "bytes": 49965,
+            "sha256": "127eb430e622e675630288d5fce55e56aa313d1cef1b39019ab4d553e90a5abe"
+          },
+          "crates/tria-wasm/src/lib.rs": {
+            "bytes": 46971,
+            "sha256": "196ac7ec8f30d4734665d13e27fcf74c1d04b368963318369e315eb30ec5b6ae"
+          },
+          "docs/THREEJS_REFERENCE.md": {
+            "bytes": 54529,
+            "sha256": "05462ebc0a61a3a84cdd5f46c599a27295d7b97b140e178823ba23214df58943"
+          },
+          "packages/tria-web/package-lock.json": {
+            "bytes": 745,
+            "sha256": "c881cbc10c80e29ab03fa79b421676351de87f8891149668a4290dd7d2ac7037"
+          },
+          "packages/tria-web/package.json": {
+            "bytes": 1455,
+            "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+          },
+          "packages/tria-web/src/engine.ts": {
+            "bytes": 145848,
+            "sha256": "e7439f5fbde45ca1816e31832f71dfc2cd2fdfbb8c9ed088a182b9e7e7699572"
+          },
+          "packages/tria-web/src/gpu.ts": {
+            "bytes": 17426,
+            "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+          },
+          "packages/tria-web/src/index.ts": {
+            "bytes": 6652,
+            "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+          },
+          "packages/tria-web/src/types.ts": {
+            "bytes": 46647,
+            "sha256": "bb2d4d9bd0174066fd0425f763251d1c1ca03ce330a5df943eaf5e39dcf30d91"
+          },
+          "scripts/npm_consumer.py": {
+            "bytes": 171132,
+            "sha256": "977940b82e1626657ca1704215a3004002bdf7a49c270c58453ce9590a1b4183"
+          }
+        },
+        "tree": "ce868c86fcd32ed695943a3c137b6db44cd3f564"
+      },
+      "independentReceipt": {
+        "bytes": 106393,
+        "sha256": "d1a14e4ee4e1cf7b2125742d26566c8bfa867f85fe2789d8f682bf027b235291"
+      },
+      "scopedConclusions": {
+        "native": "success",
+        "node": "success",
+        "official": "success",
+        "setup": "success",
+        "tar": "success"
+      },
+      "wholeProviderConclusion": "failure",
+      "wholeProviderFailureScopes": [
+        "CPU initial parser guard",
+        "GPU incomplete palette/retained joinder"
+      ]
+    },
+    "tree": "031474fa085d806eedce17b42dcce85c9126361a"
+  },
+  "tree": "031474fa085d806eedce17b42dcce85c9126361a",
+  "wholeProviderFailureRetained": true
+}

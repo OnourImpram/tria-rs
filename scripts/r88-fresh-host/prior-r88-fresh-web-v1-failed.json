@@ -1,0 +1,115 @@
+{
+  "actualClippyExit": 101,
+  "actualSkipped": [
+    "STANDALONE",
+    "STUDIO_CHECKS",
+    "DEPENDENCY",
+    "BUILD",
+    "SDK",
+    "NPM",
+    "TANGENTS",
+    "OBSERVE"
+  ],
+  "all10InheritedOnlyExact": true,
+  "allExact": true,
+  "allThreeMandatoryHardJoinsFailed": true,
+  "allZipCRC": 10,
+  "artifact": 18085171215,
+  "currentWholeJobs": {
+    "failure": 1,
+    "success": 7,
+    "total": 8
+  },
+  "currentWholeProviderConclusion": "failure",
+  "decodedLog": {
+    "bytes": 174772,
+    "sha256": "63d1d89a6a67c8123e155bc5551b80f064dbbebdbb7068768e53c4b1237ee340"
+  },
+  "head": "44e23bd721e1e9dd9578a0c2d0895a7533cb1622",
+  "job": 162008342200,
+  "members": {
+    "packages/tria-web/wasm/BUILD_BINDING.json": {
+      "bytes": 44090,
+      "sha256": "5200dba31a67b15f3ebb005ef19dd40083d123d22219256c3f4c11c489edfa24"
+    },
+    "packages/tria-web/wasm/SOURCES.sha256": {
+      "bytes": 38421,
+      "sha256": "8e5b3506369fe3ce2fbd6a54182ac65fcd18f1c0d84f7dd308545edfc8d198d4"
+    },
+    "packages/tria-web/wasm/tria_wasm.d.ts": {
+      "bytes": 64287,
+      "sha256": "5692bea3d85d3750e02d3ccb3e91b6ceb8a9035666d0afeedeb953eab2df3c05"
+    },
+    "packages/tria-web/wasm/tria_wasm.js": {
+      "bytes": 115200,
+      "sha256": "ff980c42373f89d4a6be2d6b139656d6a5e609a12ef220501a3101b40fc7f742"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+      "bytes": 2376064,
+      "sha256": "029913ab173ef6d26c535e69cdc142010a9f83970685f1f35bf88dd358b251a9"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+      "bytes": 19615,
+      "sha256": "2ffa26052d45f2370a731c029ac87275fc5c47f4aabc6577f64eafe02777960a"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+      "bytes": 73618,
+      "sha256": "7f91b5b383b5a08f369ee1cddcd3a2bb89398a2072d7aa34a099122ba1ad4d41"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.js": {
+      "bytes": 326208,
+      "sha256": "fa1f08d64376574eaa47c3385a769d6dbff31b797cf2e45caaaf6ad691765821"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 5543437,
+      "sha256": "53f2a767db57db325e1914d2ef808cda78fc61e2323d17163e745b4638e13cee"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+      "bytes": 22389,
+      "sha256": "1197efa024145855650060b499121c916facbffc7ac1b662892d08fa35e0d4a9"
+    }
+  },
+  "newCanonicalPackExecuted": false,
+  "newSdkRuntimeExecuted": false,
+  "newStudioCompileExecuted": false,
+  "newStudioObservationExecuted": false,
+  "newTypeScriptEmissionExecuted": false,
+  "newWebCompileExecuted": false,
+  "normalized": "e2c06144ba5352bed430f815bce0973006345aa9",
+  "original": {
+    "bytes": 2907605,
+    "sha256": "9f9352f7b713696a9e1c752d4a7d202eee91b4fb154cbfe9541fe31508f080f9"
+  },
+  "partialInheritedUploadSuccess": true,
+  "priorWholeProviderFailureRetained": true,
+  "providerConclusion": "failure",
+  "run": 52377253073,
+  "schema": "tria-r88-fresh-web-v1-failed-independent-actual",
+  "soleMissingDocsDiagnostic": {
+    "actualSource": {
+      "bytes": 437,
+      "sha256": "7e76933d336b732b78458e6e137c8e5e4e0edc4acb2ff8e99d4a47576d657272"
+    },
+    "column": 1,
+    "line": 6,
+    "path": "crates/tria-wgpu/tests/r88_gpu_depth_resolve_api.rs",
+    "rawLines": [
+      "error: missing documentation for a function",
+      "  --> tests/r88_gpu_depth_resolve_api.rs:6:1",
+      "   |",
+      " 6 | / pub fn r88_min_sample_depth_api(",
+      " 7 | |     r: &mut Renderer,",
+      " 8 | |     f: &Frame,",
+      " 9 | |     t: &wgpu::Texture,",
+      "10 | | ) -> Result<(Stats, GpuDepthCapture), GpuDepthCaptureError> {",
+      "   | |___________________________________________________________^",
+      "   |",
+      "   = note: `-D missing-docs` implied by `-D warnings`",
+      "   = help: to override `-D warnings` add `#[allow(missing_docs)]`",
+      "",
+      "error: could not compile `tria-wgpu` (test \"r88_gpu_depth_resolve_api\") due to 1 previous error"
+    ]
+  },
+  "sourceGateActualSuccess": true,
+  "tree": "031474fa085d806eedce17b42dcce85c9126361a"
+}
