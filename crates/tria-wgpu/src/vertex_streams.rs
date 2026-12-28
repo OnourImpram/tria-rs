@@ -6,6 +6,12 @@
 //! for the streams it gets, from a text that has the neutral value in the place of the others.
 use std::sync::{Arc, OnceLock};
 
+/// Counts who shares pipelines, which stay on one thread in a browser.
+#[cfg(target_arch = "wasm32")]
+use std::rc::Rc as Shared;
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::Arc as Shared;
+
 use bytemuck::{Pod, Zeroable};
 use tria_geometry::MeshData;
 
@@ -312,7 +318,7 @@ pub(crate) struct ShapedModule {
     device: wgpu::Device,
     label: String,
     source: Arc<str>,
-    made: Arc<[OnceLock<wgpu::ShaderModule>; 1 << COUNT]>,
+    made: Shared<[OnceLock<wgpu::ShaderModule>; 1 << COUNT]>,
 }
 
 impl ShapedModule {
@@ -321,7 +327,7 @@ impl ShapedModule {
             device: device.clone(),
             label: label.to_owned(),
             source: source.into(),
-            made: Arc::new(std::array::from_fn(|_| OnceLock::new())),
+            made: Shared::new(std::array::from_fn(|_| OnceLock::new())),
         }
     }
 
@@ -350,7 +356,7 @@ struct Unbuilt {
 #[derive(Clone)]
 pub(crate) struct Shaped {
     reads: Streams,
-    pipelines: Arc<Unbuilt>,
+    pipelines: Shared<Unbuilt>,
 }
 
 impl Shaped {
@@ -372,7 +378,7 @@ impl Shaped {
         let ready = std::array::from_fn(|_| OnceLock::new());
         Self {
             reads,
-            pipelines: Arc::new(Unbuilt { ready, build }),
+            pipelines: Shared::new(Unbuilt { ready, build }),
         }
     }
 
@@ -406,7 +412,7 @@ impl std::fmt::Debug for Shaped {
 /// The same pipelines, compiled or not.
 impl PartialEq for Shaped {
     fn eq(&self, other: &Self) -> bool {
-        self.reads == other.reads && Arc::ptr_eq(&self.pipelines, &other.pipelines)
+        self.reads == other.reads && Shared::ptr_eq(&self.pipelines, &other.pipelines)
     }
 }
 
