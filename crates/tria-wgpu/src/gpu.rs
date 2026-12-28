@@ -333,11 +333,13 @@ pub struct Renderer {
     pub(crate) one_shot: bool,
     /// The last pass draws the first row at the bottom of the target.
     pub(crate) target_upside_down: bool,
-    /// A scene without effects may be drawn to the target itself. It has a view that encodes the
-    /// colors it is given.
-    pub(crate) target_shows_directly: bool,
-    /// How many more frames are not, after one that could not be.
+    /// How many more frames are not drawn to the target itself, after one that could not be.
     frames_by_picture: u32,
+    /// The pipelines for that are there. They are not made in the middle of a running scene.
+    drew_to_target: bool,
+    /// Pictures that are read back are drawn like those for a window.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    views_are_windows: bool,
     #[cfg(all(test, not(target_arch = "wasm32")))]
     r44_force_general_unlit: bool,
     #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -393,6 +395,9 @@ const STAY_BY_PICTURE: u32 = 180;
 /// Where the last pass of a frame draws.
 pub(crate) enum Target<'a> {
     View(&'a wgpu::TextureView),
+    /// Of a native window.
+    #[cfg(not(target_arch = "wasm32"))]
+    Window(&'a wgpu::TextureView),
     /// Asked for once the scene is submitted, or before a scene that is drawn to it, as a view of
     /// the given format.
     #[cfg(target_arch = "wasm32")]
@@ -400,12 +405,10 @@ pub(crate) enum Target<'a> {
 }
 
 /// The picture of the scene needs nothing but to be encoded, which the target can do itself.
-/// What is blended may only be as bright as the target can hold: it forgets how much brighter the
-/// ground was, and many thin layers would add up its rounding.
+/// Nothing may be blended: the target forgets how much brighter than white the ground was, and each
+/// layer would add its rounding.
 fn is_finished(data: &Prepared, post: &tria_render::PostProcessConfig) -> bool {
     let u = &data.post_uniform;
-    let in_range = crate::scene::is_neutral_post(post);
-    let blended = data.batches.iter().any(|b| b.transparent) || !data.debug_line_batches.is_empty();
     u.tone_map_mode == 3
         && u.exposure == 1.0
         && u.chromatic_aberration == 0.0
@@ -423,15 +426,39 @@ fn is_finished(data: &Prepared, post: &tria_render::PostProcessConfig) -> bool {
         && data.custom_draws.is_empty()
         && data.splat_instances.is_empty()
         && data.particle_batches.is_empty()
-        && (in_range || !blended)
+        && data.debug_line_batches.is_empty()
+        && !data.batches.iter().any(|b| b.transparent)
 }
 
 impl Target<'_> {
     fn view<'a>(&'a self, _acquired: Option<&'a wgpu::TextureView>) -> &'a wgpu::TextureView {
         match self {
             Self::View(view) => view,
+            #[cfg(not(target_arch = "wasm32"))]
+            Self::Window(view) => view,
             #[cfg(target_arch = "wasm32")]
             Self::Late(_) => _acquired.expect("the scene was submitted"),
+        }
+    }
+
+    /// A scene may be drawn to it without a pass after that: it encodes the colors it is given, and
+    /// ends up as opaque as on the other way.
+    fn shows(&self, renderer: &Renderer, frame: &Frame) -> bool {
+        let encodes = || {
+            renderer.format.is_srgb()
+                && renderer.adapter.backend != wgpu::Backend::Gl
+                && !renderer.target_upside_down
+                && frame.clear[3] == 1.0
+        };
+        match self {
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            Self::View(_) => renderer.views_are_windows && encodes(),
+            #[cfg(not(all(test, not(target_arch = "wasm32"))))]
+            Self::View(_) => false,
+            #[cfg(not(target_arch = "wasm32"))]
+            Self::Window(_) => encodes(),
+            #[cfg(target_arch = "wasm32")]
+            Self::Late(_) => true,
         }
     }
 
@@ -439,9 +466,9 @@ impl Target<'_> {
     /// leaves the opacity alone, which the pass cleared to one.
     fn last_pass(&self, upside_down: bool) -> usize {
         match self {
-            Self::View(_) => usize::from(upside_down),
             #[cfg(target_arch = "wasm32")]
             Self::Late(_) => 2,
+            _ => usize::from(upside_down),
         }
     }
 }
@@ -515,7 +542,7 @@ impl Renderer {
             height: 64,
             sample_count: effective_samples,
             hdr_format,
-            shown: false,
+            shown: None,
             screen_refraction: false,
             shadow_res: options.shadow_size.max(16),
             shadows_enabled: options.shadow_size > 0,
@@ -678,8 +705,10 @@ impl Renderer {
             live_readback: false,
             one_shot: false,
             target_upside_down: false,
-            target_shows_directly: false,
             frames_by_picture: 0,
+            drew_to_target: false,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            views_are_windows: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r44_unlit_draws: 0,
             #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -1414,6 +1443,7 @@ impl Renderer {
         )
     }
 
+    #[cfg(all(test, not(target_arch = "wasm32")))]
     pub(crate) fn draw_view(
         &mut self,
         frame: &Frame,
@@ -1911,9 +1941,7 @@ impl Renderer {
                 );
         }
 
-        let shown = self.target_shows_directly
-            && !self.target_upside_down
-            && self.adapter.backend != wgpu::Backend::Gl
+        let shown = target.shows(self, frame)
             && screen.is_none()
             && background.is_none()
             && resident_cloud.is_none()
@@ -1926,8 +1954,10 @@ impl Renderer {
         // The two ways have textures and pipelines of their own. A piece of glass that comes into
         // view and leaves it again should not make them anew each time.
         let shown = if shown {
+            let waited = self.frames_by_picture > 0;
             self.frames_by_picture = self.frames_by_picture.saturating_sub(1);
-            self.frames_by_picture == 0
+            self.drew_to_target |= !waited && self.pool.is_none();
+            self.frames_by_picture == 0 && self.drew_to_target
         } else {
             self.frames_by_picture = STAY_BY_PICTURE;
             false
@@ -1941,7 +1971,7 @@ impl Renderer {
             } else {
                 self.hdr_format
             },
-            shown,
+            shown: shown.then_some(self.format),
             screen_refraction: screen.is_some(),
             shadow_res: data.shadow_res.max(16),
             shadows_enabled: data.shadow_layers() > 0,
@@ -4119,7 +4149,7 @@ mod tests {
             height: 128,
             sample_count: 1,
             hdr_format: HDR_FORMAT,
-            shown: false,
+            shown: None,
             screen_refraction: false,
             shadow_res: 256,
             shadows_enabled: false,
@@ -4143,7 +4173,7 @@ mod tests {
             height: 256,
             sample_count: 4,
             hdr_format: HDR_FORMAT,
-            shown: false,
+            shown: None,
             screen_refraction: false,
             shadow_res: 512,
             shadows_enabled: true,

@@ -178,7 +178,7 @@ pub(crate) struct Pipelines {
     pub csm_plain: Lazy<wgpu::RenderPipeline>,
     /// What draws to the picture that the last passes read.
     pub scene: ScenePipelines,
-    /// The same for a frame that the target shows as it is, see `Renderer::shows_directly()`.
+    /// The same for a frame that the target shows as it is, see `Target::shows()`.
     pub shown: ScenePipelines,
     pub splats: Lazy<wgpu::RenderPipeline>,
     pub particles_alpha: Lazy<wgpu::RenderPipeline>,

@@ -1393,8 +1393,10 @@ fn a_finished_scene_is_drawn_to_the_target_itself() {
         unlit: true,
         ..Material::default()
     };
+    let (glass, solid) = materials().into_iter().partition(|(_, m)| m.transparent());
     let scenes = [
-        ("lit", ball.clone(), materials()),
+        ("lit", ball.clone(), solid),
+        ("glass", ball.clone(), glass),
         (
             "unlit",
             ball.clone(),
@@ -1430,7 +1432,7 @@ fn a_finished_scene_is_drawn_to_the_target_itself() {
                     change(&mut frame);
                     // Nothing brighter than the target can hold, which only the edges would show.
                     frame.sun.color = [0.5; 3];
-                    frame.clear = [0.1, 0.02, 0.3, 0.25];
+                    frame.clear = [0.1, 0.02, 0.3, 1.0];
                     frame.post_process.tone_map = tone_map;
                     for (i, (_, material)) in materials.iter().enumerate() {
                         let place =
@@ -1443,19 +1445,16 @@ fn a_finished_scene_is_drawn_to_the_target_itself() {
                             .push(Draw::new(node(), mesh.clone(), material, model).unwrap());
                     }
                     let mut draw = |directly| {
-                        gpu.target_shows_directly = directly;
+                        gpu.views_are_windows = directly;
                         gpu.frames_by_picture = 0;
+                        gpu.drew_to_target = true;
                         let picture = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
-                        (picture, gpu.pool.as_ref().unwrap().plan.key.shown)
+                        (picture, gpu.pool.as_ref().unwrap().plan.key.shown.is_some())
                     };
                     let what = format!("{lights}, {kind}, {tone_map:?}, {sample_count}x");
                     let ((other, no), (own, yes)) = (draw(false), draw(true));
                     let glass = materials.iter().any(|(_, m)| m.transparent());
-                    let wanted = match tone_map {
-                        ToneMapMode::Reinhard => true,
-                        ToneMapMode::Linear => !glass,
-                        _ => false,
-                    };
+                    let wanted = !glass && tone_map != ToneMapMode::Aces;
                     assert_eq!((no, yes), (false, wanted), "{what}");
                     let colors = |p: &[u8]| -> Vec<u8> {
                         p.as_chunks::<4>()
@@ -1468,7 +1467,7 @@ fn a_finished_scene_is_drawn_to_the_target_itself() {
                     let largest = a.iter().zip(&b).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
                     let differ = a.iter().zip(&b).filter(|(a, b)| a != b).count();
                     println!("NEAR {what}: {differ} of {} by up to {largest}", a.len());
-                    assert!(largest <= 2, "{what}: {largest}");
+                    assert!(largest <= 1, "{what}: {largest}");
                     if yes {
                         direct += 1;
                         assert!(own.iter().skip(3).step_by(4).all(|a| *a == 255), "{what}");
@@ -1479,7 +1478,7 @@ fn a_finished_scene_is_drawn_to_the_target_itself() {
             }
         }
     }
-    assert_eq!(direct, 54);
+    assert_eq!(direct, 60);
 }
 
 /// The two ways to the target have textures of their own, so a scene does not go to and fro.
@@ -1487,9 +1486,9 @@ fn a_finished_scene_is_drawn_to_the_target_itself() {
 #[ignore = "requires WebGPU adapter"]
 fn glass_that_comes_and_goes_does_not_change_the_way_to_the_target_each_time() {
     let mut gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
-    gpu.target_shows_directly = true;
+    gpu.views_are_windows = true;
     let ball = Arc::new(MeshData::uv_sphere(0.9, 12, 8).unwrap());
-    let mut shown = |alpha: f32| {
+    let shown = |gpu: &mut Renderer, alpha: f32| {
         let mut frame = frame();
         frame.post_process.tone_map = tria_render::ToneMapMode::Linear;
         let material = Material {
@@ -1499,11 +1498,41 @@ fn glass_that_comes_and_goes_does_not_change_the_way_to_the_target_each_time() {
         let draw = Draw::new(node(), ball.clone(), Arc::new(material), Mat4::IDENTITY);
         frame.draws.push(draw.unwrap());
         gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap();
-        gpu.pool.as_ref().unwrap().plan.key.shown
+        gpu.pool.as_ref().unwrap().plan.key.shown.is_some()
     };
-    assert!(shown(1.0));
-    assert!(!shown(0.5));
-    let later = (1..).find(|_| shown(1.0)).unwrap();
+    assert!(shown(&mut gpu, 1.0));
+    assert!(!shown(&mut gpu, 0.5));
+    let later = (1..).find(|_| shown(&mut gpu, 1.0)).unwrap();
     assert_eq!(later, STAY_BY_PICTURE as usize);
-    assert!(shown(1.0) && !shown(0.5) && !shown(1.0));
+    assert!(shown(&mut gpu, 1.0) && !shown(&mut gpu, 0.5) && !shown(&mut gpu, 1.0));
+
+    // Nor are the pipelines for the other way made in the middle of a scene that began without.
+    gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+    gpu.views_are_windows = true;
+    for alpha in std::iter::once(0.5).chain(std::iter::repeat_n(1.0, 200)) {
+        assert!(!shown(&mut gpu, alpha));
+    }
+}
+
+/// What is read back keeps the opacity of the ground, and so does a window that asks for less.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn only_a_solid_ground_is_drawn_to_the_target_itself() {
+    let mut gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+    let mut corner = |windows, alpha| {
+        gpu.views_are_windows = windows;
+        gpu.frames_by_picture = 0;
+        gpu.drew_to_target = true;
+        let mut frame = frame();
+        frame.clear = [0.2, 0.4, 0.1, alpha];
+        let picture = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
+        let shown = gpu.pool.as_ref().unwrap().plan.key.shown.is_some();
+        // The picture in between rounds to half floats.
+        let near = [124_u8, 170, 89].iter().zip(&picture);
+        assert!(near.into_iter().all(|(a, b)| a.abs_diff(*b) <= 1));
+        (shown, picture[3])
+    };
+    assert_eq!(corner(true, 1.0), (true, 255));
+    assert_eq!(corner(false, 1.0), (false, 255));
+    assert_eq!(corner(true, 0.0), (false, 0));
 }

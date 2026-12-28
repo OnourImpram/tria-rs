@@ -2,11 +2,9 @@
 use tria_render::Frame;
 use wgpu::{SurfaceError, TextureFormat};
 
-#[cfg(target_arch = "wasm32")]
-use crate::gpu::Target;
 use crate::{
     GpuError, Options, Renderer, Stats,
-    gpu::{check_extent, request_adapter},
+    gpu::{Target, check_extent, request_adapter},
 };
 
 /// A GPU renderer attached to a native window or browser canvas.
@@ -90,9 +88,7 @@ impl<'window> Presenter<'window> {
         ) {
             return Err(GpuError::UnsupportedSurface);
         }
-        let mut renderer =
-            Renderer::from_adapter(instance, adapter, config.format, options).await?;
-        renderer.target_shows_directly = config.format.is_srgb();
+        let renderer = Renderer::from_adapter(instance, adapter, config.format, options).await?;
         let mut presenter = Self {
             surface,
             config,
@@ -117,7 +113,7 @@ impl<'window> Presenter<'window> {
         let adapter = request_adapter(&instance, None, options).await?;
         // A canvas takes both formats on every device. A wrong guess costs a copy, not an error.
         let format = preferred_canvas_format().unwrap_or(TextureFormat::Bgra8Unorm);
-        let mut renderer =
+        let renderer =
             Renderer::from_adapter(instance.clone(), adapter.clone(), format, options).await?;
         check_extent(renderer.device(), width.max(1), height.max(1))?;
         let pending_context = match &target {
@@ -140,7 +136,6 @@ impl<'window> Presenter<'window> {
         // of each frame on an NVIDIA card.
         config.alpha_mode = wgpu::CompositeAlphaMode::PreMultiplied;
         config.view_formats = vec![format.add_srgb_suffix()];
-        renderer.target_shows_directly = true;
         let mut presenter = Self {
             surface,
             config,
@@ -261,9 +256,13 @@ impl<'window> Presenter<'window> {
             Err(other) => return Err(GpuError::Acquire(other)),
         };
         let view = target_view(&image.texture, self.renderer.format());
-        let stats = self.renderer.draw_view(
+        #[cfg(not(target_arch = "wasm32"))]
+        let target = Target::Window(&view);
+        #[cfg(target_arch = "wasm32")]
+        let target = Target::View(&view);
+        let stats = self.renderer.draw_target(
             frame,
-            &view,
+            target,
             self.config.width,
             self.config.height,
             reuse_previous_history,
