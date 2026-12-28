@@ -614,6 +614,14 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
+function __wasm_bindgen_func_elem_3953(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3953(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_3034(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3034(arg0, arg1, addHeapObject(arg2));
+}
+
 function __wasm_bindgen_func_elem_2436(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
@@ -628,14 +636,6 @@ function __wasm_bindgen_func_elem_2436(arg0, arg1, arg2) {
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
     }
-}
-
-function __wasm_bindgen_func_elem_3034(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3034(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_3953(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3953(arg0, arg1, addHeapObject(arg2));
 }
 
 function __wasm_bindgen_func_elem_9598(arg0, arg1, arg2, arg3) {
@@ -697,7 +697,9 @@ const __wbindgen_enum_GpuVertexStepMode = ["vertex", "instance"];
 const GpuRendererFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_gpurenderer_free(ptr >>> 0, 1));
-
+/**
+ * A canvas with the WebGPU or WebGL2 renderer that draws on it.
+ */
 export class GpuRenderer {
 
     static __wrap(ptr) {

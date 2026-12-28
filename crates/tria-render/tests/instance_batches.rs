@@ -98,3 +98,44 @@ fn what_names_draws_by_number_wants_an_expanded_frame() {
     assert!(frame.pick_pixel([44, 32], [64, 64]).unwrap().is_some());
     assert!(FramePicker::new(&frame).unwrap().pick(ray).is_some());
 }
+
+/// Copies whose normals a shader could not work out are draws of their own, and all others are not.
+#[test]
+fn copies_with_axes_close_to_one_plane_are_draws() {
+    let count = |place: [[f32; 3]; 3]| {
+        let mut stage = Stage::default();
+        let mesh = MeshData::cuboid(1.0, 1.0, 1.0).unwrap();
+        let mesh = stage.meshes.insert(mesh);
+        let material = stage.materials.insert(Material::default());
+        let node = stage.scene.add_root(Node::new("copies")).unwrap();
+        stage.attach(node, mesh, material).unwrap();
+        let [x, y, z] = place.map(|[a, b, c]| [a, b, c, 0.0]);
+        let place = [x, y, z, [0.0, 0.0, 0.0, 1.0]];
+        let set = InstanceSet::from_matrices(&place.as_flattened().repeat(300)).unwrap();
+        stage.set_node_instances(node, Some(set)).unwrap();
+        let eye = Vec3::new(0.0, 0.0, 6.0);
+        let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+        let projection = Mat4::perspective_rh_zo(0.9, 1.0, 0.1, 50.0).unwrap();
+        let frame = stage.extract_instanced(view, projection, eye, true);
+        let frame = frame.unwrap();
+        (frame.instance_batches.len(), frame.draws.len())
+    };
+    let line = |d: f32| [[1.0, 1.0, 1.0], [1.0 + d, 1.0, 1.0], [1.0, 1.0 + d, 1.0]];
+    assert_eq!(count(line(2.0_f32.powi(-21))), (0, 300));
+    assert_eq!(count(line(0.01)), (0, 300));
+    assert_eq!(count(line(0.05)), (1, 0));
+    // The size of an axis says nothing about where it points.
+    let turned = |x: f32, y: f32, z: f32| {
+        [
+            [0.6 * x, 0.8 * x, 0.0],
+            [-0.8 * y, 0.6 * y, 0.0],
+            [0.0, 0.0, z],
+        ]
+    };
+    assert_eq!(count(turned(1.0, 1e-5, 1e5)), (1, 0));
+    assert_eq!(count(turned(1e-9, 1e-9, 1e-9)), (1, 0));
+    assert_eq!(count(turned(1.0, 1.0, 1e-6)), (1, 0));
+    assert_eq!(count(turned(1.0, 1.0, -1.0)), (0, 300));
+    // Scaled to a sheet, which has no other side to hide.
+    assert_eq!(count(turned(1.0, 1.0, 0.0)).0, 1);
+}

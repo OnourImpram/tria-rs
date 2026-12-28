@@ -157,6 +157,19 @@ fn determinant([a, b, c]: &Place) -> f32 {
     column(0).cross(column(1)).dot(column(2))
 }
 
+/// Whether a copy has to be a draw of its own. A mirrored one shows its other side. And where the
+/// axes are close to one plane, 32 bits do not hold the volume between them, so that a shader could
+/// tell neither which side that is nor where the normals point.
+#[inline]
+fn stands_alone(place: &Place) -> bool {
+    let [a, b, c] = place;
+    let larger = |a: f32, b: f32| if a > b { a } else { b };
+    let widest = |i: usize| larger(larger(a[i].abs(), b[i].abs()), c[i].abs());
+    let (volume, room) = (determinant(place), widest(0) * widest(1) * widest(2));
+    // An axis scaled to nothing leaves no room, and nothing to see.
+    (volume < 0.0) | ((volume < room / 1024.0) & (room < f32::INFINITY))
+}
+
 impl InstancePose {
     fn is_hidden(&self) -> bool {
         self.model.elements[..12].iter().all(|v| *v == 0.0)
@@ -178,8 +191,8 @@ impl InstancePose {
         e[..12].iter().zip(&back).all(close).then_some(transform)
     }
 
-    pub(crate) fn mirrored(&self) -> bool {
-        determinant(&place(&self.model)) < 0.0
+    pub(crate) fn stands_alone(&self) -> bool {
+        stands_alone(&place(&self.model))
     }
 }
 
@@ -196,7 +209,8 @@ fn next_revision() -> u64 {
 pub struct InstanceSet {
     places: Vec<Place>,
     colors: Option<Vec<[f32; 3]>>,
-    mirrored: bool,
+    /// Whether one of them stands alone.
+    apart: bool,
     /// Of the placements, and of the colors.
     placed: u64,
     tinted: u64,
@@ -233,7 +247,7 @@ impl InstanceSet {
     pub(crate) fn from_models<'a>(models: impl Iterator<Item = &'a Mat4>) -> Self {
         let places: Vec<Place> = models.map(place).collect();
         Self {
-            mirrored: places.iter().any(|p| determinant(p) < 0.0),
+            apart: places.iter().any(stands_alone),
             places,
             placed: next_revision(),
             ..Self::default()
@@ -253,7 +267,7 @@ impl InstanceSet {
 
     fn edit(&mut self, instance: usize, place: Place) {
         self.places[instance] = place;
-        self.mirrored |= determinant(&place) < 0.0;
+        self.apart |= stands_alone(&place);
         self.bounds = OnceLock::new();
         self.placed = next_revision();
     }
@@ -300,10 +314,10 @@ impl InstanceSet {
         self.places.clear();
         self.places.reserve_exact(all.len());
         self.places.extend(all.iter().map(place));
-        self.mirrored = self
+        self.apart = self
             .places
             .iter()
-            .fold(false, |some, p| some | (determinant(p) < 0.0));
+            .fold(false, |some, p| some | stands_alone(p));
         self.bounds = OnceLock::new();
         self.placed = next_revision();
         Ok(())
@@ -517,9 +531,9 @@ impl InstanceBatch {
             && draw.skin_index.is_none()
             && draw.morph_weights.is_empty()
             && !draw.selected
-            // A mirrored copy shows its other side.
-            && !instances.mirrored
+            && !instances.apart
             && determinant(&place(&draw.model)) > 0.0
+            && !stands_alone(&place(&draw.model))
     }
 
     /// Box around all copies in the world.

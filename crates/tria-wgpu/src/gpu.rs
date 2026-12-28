@@ -435,7 +435,8 @@ fn effect_key(frame: &Frame, data: &Prepared) -> EffectKey {
 
 /// The picture of the scene needs nothing but to be encoded, which the target can do itself.
 /// Nothing may be blended: the target forgets how much brighter than white the ground was, and each
-/// layer would add its rounding.
+/// layer would add its rounding. For the same reason a sample brighter than white is white before
+/// the four of a pixel become one, so the edges of a lamp are as smooth as those of a white ball.
 fn is_finished(data: &Prepared, post: &tria_render::PostProcessConfig) -> bool {
     let u = &data.post_uniform;
     u.tone_map_mode == 3
@@ -3125,7 +3126,8 @@ impl Renderer {
                         pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
                     }
                     let mut cur_t_pipeline: Option<(Topology, bool, Parts, bool, Streams)> = None;
-                    let mut globals = pbr_global_group;
+                    // Glass reads the picture behind it where others read a table.
+                    let mut bound_glass = None;
                     for (index, batch) in data.batches.iter().enumerate() {
                         if !batch.transparent {
                             continue;
@@ -3166,8 +3168,8 @@ impl Renderer {
                                 timestamp_writes: None,
                                 occlusion_query_set: None,
                             });
-                            globals = self.glass_group.as_ref().unwrap();
                             cur_t_pipeline = None;
+                            bound_glass = None;
                             if self.supports_first_instance {
                                 pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
                             }
@@ -3179,10 +3181,8 @@ impl Renderer {
                             pass.set_vertex_buffer(0, self.cache.flat_vertices.slice(..));
                             pass.draw(batch.range.clone(), 0..1);
                             cur_t_pipeline = None;
+                            bound_glass = None;
                             continue;
-                        }
-                        if cur_t_pipeline.is_none() {
-                            pass.set_bind_group(0, globals, &[]);
                         }
                         let mesh = self.cache.mesh(batch.key.mesh);
                         let topology = batch.key.topology;
@@ -3192,6 +3192,14 @@ impl Renderer {
                         } else {
                             parts.without(Parts::GLASS)
                         };
+                        let of_glass =
+                            topology == Topology::TriangleList && parts.has(Parts::GLASS);
+                        if bound_glass != Some(of_glass) {
+                            let globals = if of_glass { &self.glass_group } else { &None };
+                            let globals = globals.as_ref().unwrap_or(pbr_global_group);
+                            pass.set_bind_group(0, globals, &[]);
+                            bound_glass = Some(of_glass);
+                        }
                         let still = batch.static_unlit_opaque && !full;
                         let still_points = topology == Topology::PointList && still;
                         let streams = if still_points {

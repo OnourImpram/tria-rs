@@ -44,7 +44,6 @@ fn gpu_err(error: GpuError) -> JsValue {
     coded(code, &error.to_string())
 }
 
-/// A canvas with the WebGPU or WebGL2 renderer that draws on it.
 /// Whether the card draws the picture of `renderer` and its depth with that many samples. WebGL2
 /// promises it for neither of the two formats.
 fn takes_samples(gl: &WebGl2RenderingContext, renderer: &Renderer) -> bool {
@@ -66,6 +65,7 @@ fn takes_samples(gl: &WebGl2RenderingContext, renderer: &Renderer) -> bool {
     })
 }
 
+/// A canvas with the WebGPU or WebGL2 renderer that draws on it.
 #[wasm_bindgen]
 pub struct GpuRenderer {
     presenter: Presenter<'static>,

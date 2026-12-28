@@ -447,3 +447,68 @@ fn webgl2_has_a_place_for_every_texture_of_the_lit_shader() {
     let source = crate::compose_pbr_wgsl(crate::RenderTier::WebGl2Downlevel);
     assert_eq!(source.matches(": texture_").count(), 16);
 }
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn what_is_drawn_after_glass_keeps_its_reflections() {
+    let blended = Material {
+        base_color: [0.6, 0.5, 0.4, 0.7],
+        metallic: 0.8,
+        roughness: 0.4,
+        blend: true,
+        ..Default::default()
+    };
+    for (way, mut gpu) in ways() {
+        let mut both = walls();
+        both.environment = Some(IblData::procedural_studio(1.0));
+        let mut alone = both.clone();
+        add(&mut both, [-0.7, 0.0, 0.0], [0.8, 0.8, 0.1], 1.0, glass());
+        for frame in [&mut both, &mut alone] {
+            add(
+                frame,
+                [0.7, 0.0, 0.3],
+                [0.8, 0.8, 0.1],
+                1.0,
+                blended.clone(),
+            );
+        }
+        // And glass after that again.
+        add(&mut both, [-0.7, 0.9, 0.4], [0.5, 0.3, 0.1], 1.0, glass());
+        let (both, alone) = (draw(&mut gpu, &both), draw(&mut gpu, &alone));
+        for y in 0..SIZE {
+            for x in SIZE / 2 + 4..SIZE {
+                assert_eq!(at(&both, x, y), at(&alone, x, y), "{way}: {x}, {y}");
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn glass_that_covers_nothing_hides_nothing() {
+    for (way, mut gpu) in ways() {
+        let gone = Material {
+            // Only the picture on it says so. A color without opacity is not drawn at all.
+            texture: Some(Arc::new(
+                tria_render::Texture::new(1, 1, vec![255, 255, 255, 0]).unwrap(),
+            )),
+            blend: true,
+            ..glass()
+        };
+        let mut with = walls();
+        let mut without = walls();
+        // Its middle is further away than that of the pane behind its front, which is drawn later.
+        add(&mut with, [0.0, 0.0, -0.4], [1.2, 1.2, 1.0], 1.0, gone);
+        for frame in [&mut with, &mut without] {
+            let mut later = paint([0.9, 0.1, 0.1]);
+            later.base_color[3] = 0.5;
+            later.blend = true;
+            add(frame, [0.0, 0.0, -0.2], [0.8, 0.8, 0.1], 1.0, later);
+        }
+        assert_eq!(
+            draw(&mut gpu, &with).rgba,
+            draw(&mut gpu, &without).rgba,
+            "{way}"
+        );
+    }
+}

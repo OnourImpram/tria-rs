@@ -323,7 +323,7 @@ fn fits(placed: &Placed) -> bool {
         && !InstancePose {
             model: placed.world,
         }
-        .mirrored()
+        .stands_alone()
 }
 
 fn around(all: impl Iterator<Item = WorldBounds>) -> [Vec3; 2] {

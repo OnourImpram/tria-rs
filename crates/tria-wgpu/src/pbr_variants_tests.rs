@@ -842,6 +842,66 @@ fn copies_with_axes_of_very_different_sizes_keep_their_normals() {
     assert!(shaded >= 5, "{shaded} pictures show the ball");
 }
 
+/// Axes as close to one line as copies in one draw may have them. What is left of the volume is
+/// enough for the normals that the program works out for a draw.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn copies_with_axes_close_to_one_line_keep_their_normals() {
+    let d = 1.0_f32 / 31.0;
+    // A ball that is round after the matrix, with the normals that belong to it.
+    let round = MeshData::uv_sphere(0.8, 24, 16).unwrap();
+    let mut vertices = round.vertices().to_vec();
+    for vertex in &mut vertices {
+        let (at, n) = (vertex.position, vertex.normal);
+        let (y, z) = ((at.x - at.z) / d, (at.y - at.z) / d);
+        vertex.position = Vec3::new(at.z - y - z, y, z);
+        let all = n.x + n.y + n.z;
+        let normal = Vec3::new(all, all + d * n.x, all + d * n.y);
+        vertex.normal = normal.try_normalize().unwrap();
+    }
+    let mesh = Arc::new(MeshData::from_vertices(vertices, round.indices().to_vec()).unwrap());
+    let place = [
+        [1.0, 1.0, 1.0, 0.0],
+        [1.0 + d, 1.0, 1.0, 0.0],
+        [1.0, 1.0 + d, 1.0, 0.0],
+        [0.0, 0.0, 0.0, 1.0],
+    ];
+    let set = InstanceSet::from_matrices(&place.as_flattened().repeat(300)).unwrap();
+    let material = Arc::new(Material {
+        roughness: 0.6,
+        ..Material::default()
+    });
+    let draw = Draw::new(node(), mesh, material, Mat4::IDENTITY).unwrap();
+    for force_tier1 in [false, true] {
+        let picture = |separate: bool| {
+            let mut frame = frame();
+            let batch = InstanceBatch::new(draw.clone(), Arc::new(set.clone()));
+            frame.instance_batches.push(batch);
+            if separate {
+                frame.expand_instances().unwrap();
+            }
+            let options = Options {
+                sample_count: 1,
+                force_tier1,
+                ..Default::default()
+            };
+            let mut gpu = pollster::block_on(Renderer::headless(options)).unwrap();
+            let picture = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
+            assert_eq!(gpu.cache.resident_rows.sent, u32::from(!separate));
+            picture
+        };
+        let (copies, draws) = (picture(false), picture(true));
+        let pixels = draws.as_chunks::<4>().0;
+        let ball = pixels.iter().filter(|p| p[..3] != pixels[0][..3]).count();
+        let differ = copies.iter().zip(&draws);
+        let differ = differ.filter(|(a, b)| a.abs_diff(**b) > 2).count();
+        assert!(
+            ball > 500 && differ * 200 <= ball,
+            "{differ} differ, {ball} of the ball"
+        );
+    }
+}
+
 /// Hundreds of nodes that stand still turn into copies after a few frames. A renderer that sees
 /// this happen draws the same picture as one that gets a draw for each, with every light and
 /// shadow, while the camera turns and after an edit, and sends the rows of the copies once.
@@ -1479,6 +1539,57 @@ fn a_finished_scene_is_drawn_to_the_target_itself() {
         }
     }
     assert_eq!(direct, 60);
+}
+
+/// What is brighter than white ends as white in each sample of the target itself, and the picture in
+/// between keeps how much brighter it was until the samples are one. So the edges of such a thing
+/// are smooth on the direct way, like those of any canvas, and wider on the other. Nothing else
+/// may differ, and with one sample nothing at all.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn only_the_edges_of_what_is_brighter_than_white_tell_the_two_ways_apart() {
+    for sample_count in [1, 4] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count,
+            ..Options::default()
+        }))
+        .unwrap();
+        let mut frame = frame();
+        frame.clear = [0.0, 0.0, 0.0, 1.0];
+        frame.ambient = [0.0; 3];
+        frame.sun.color = [0.0; 3];
+        frame.post_process.tone_map = tria_render::ToneMapMode::Linear;
+        let bright = Arc::new(Material {
+            emissive: [4.0; 3],
+            ..Material::default()
+        });
+        let ball = Arc::new(MeshData::uv_sphere(0.9, 24, 16).unwrap());
+        frame
+            .draws
+            .push(Draw::new(node(), ball, bright, Mat4::IDENTITY).unwrap());
+        let mut draw = |directly| {
+            gpu.views_are_windows = directly;
+            gpu.frames_by_picture = 0;
+            gpu.drew_to_target = true;
+            let picture = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
+            assert_eq!(
+                gpu.pool.as_ref().unwrap().plan.key.shown.is_some(),
+                directly
+            );
+            picture
+        };
+        let (other, own) = (draw(false), draw(true));
+        let mut edges = 0;
+        for (a, b) in other.as_chunks::<4>().0.iter().zip(own.as_chunks::<4>().0) {
+            if a != b {
+                // One of four samples: a quarter of white here, all of it there.
+                let share = [137_u8, 188, 225].iter().any(|v| v.abs_diff(b[0]) <= 2);
+                assert!(a[0] == 255 && share, "{a:?} {b:?}");
+                edges += 1;
+            }
+        }
+        assert_eq!(edges > 50, sample_count == 4, "{edges}");
+    }
 }
 
 /// The two ways to the target have textures of their own, so a scene does not go to and fro.

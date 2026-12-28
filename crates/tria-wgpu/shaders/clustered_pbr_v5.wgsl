@@ -260,6 +260,8 @@ fn copy_record(copies: u32, idx: u32) -> DrawRecord {
         let y = model[1].xyz / size.y;
         let z = model[2].xyz / size.z;
         let yz = cross(y, z);
+        // Copies whose axes are close to one plane, where little of the volume is left in these
+        // numbers, never come here.
         let volume = dot(x, yz);
         if (volume != 0.0) {
             normal = mat3x3<f32>(yz / volume / size.x, cross(z, x) / volume / size.y, cross(x, y) / volume / size.z);
@@ -1274,6 +1276,10 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     }
     var base = tex_base * mat.base_color * p.vertex_color;
     let cutoff = mat.emissive_cutoff.w;
+    // Glass keeps its depth, and what is not there at all must hide nothing.
+    if (tria_glass && base.a <= 0.0) {
+        discard;
+    }
     if (tria_mask && cutoff >= 0.0) {
         var mask_alpha = base.a;
         // Both perspective interpolation and normalized hardware texture
