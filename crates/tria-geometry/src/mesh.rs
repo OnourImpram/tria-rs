@@ -135,6 +135,43 @@ impl std::fmt::Display for MeshError {
 
 impl std::error::Error for MeshError {}
 
+// Error-free TwoSum for finite represented f64 area terms. Their magnitudes
+// and any feasible indexed incident sum fit well within the f64 exponent range.
+fn area_two_sum(a: f64, b: f64) -> (f64, f64) {
+    let sum = a + b;
+    let b_virtual = sum - a;
+    let error = (a - (sum - b_virtual)) + (b - b_virtual);
+    (sum, error)
+}
+
+#[derive(Default)]
+struct AreaNormalResidual {
+    high: [f64; 3],
+    low: [f64; 3],
+    uncertain: bool,
+}
+
+impl AreaNormalResidual {
+    fn add(&mut self, cross: [f64; 3]) {
+        if self.uncertain {
+            return;
+        }
+        for ((high, low), addition) in self.high.iter_mut().zip(&mut self.low).zip(cross) {
+            let (sum, error) = area_two_sum(*high, addition);
+            let (residual, secondary) = area_two_sum(*low, error);
+            // Recover only if every addition to the low word was exact.
+            // Otherwise an omitted secondary residual can invent a normal
+            // even when the incident area is truly zero.
+            if !sum.is_finite() || !residual.is_finite() || secondary != 0.0 {
+                self.uncertain = true;
+                return;
+            }
+            *high = sum;
+            *low = residual;
+        }
+    }
+}
+
 // Shared with the positions-only constructor: one double-precision cross
 // accumulation per represented index occurrence, in original triangle order.
 fn accumulated_area_normals(
@@ -142,21 +179,57 @@ fn accumulated_area_normals(
     indices: &[u32],
     position: impl Fn(usize) -> Vec3,
 ) -> Vec<[f64; 3]> {
-    let mut normals = vec![[0.0_f64; 3]; vertex_count];
-    for tri in indices.as_chunks::<3>().0 {
+    let face_cross = |tri: &[u32; 3]| {
         let p = |i: usize| position(tri[i] as usize).to_array().map(f64::from);
         let [a, b, c] = [p(0), p(1), p(2)];
         let ab: [f64; 3] = core::array::from_fn(|i| b[i] - a[i]);
         let ac: [f64; 3] = core::array::from_fn(|i| c[i] - a[i]);
-        let cross = [
+        [
             ab[1] * ac[2] - ab[2] * ac[1],
             ab[2] * ac[0] - ab[0] * ac[2],
             ab[0] * ac[1] - ab[1] * ac[0],
-        ];
+        ]
+    };
+    let mut normals = vec![[0.0_f64; 3]; vertex_count];
+    for tri in indices.as_chunks::<3>().0 {
+        let cross = face_cross(tri);
         for &index in tri {
             for (component, addition) in normals[index as usize].iter_mut().zip(cross) {
                 *component += addition;
             }
+        }
+    }
+
+    // Keep every nonzero ordinary result and its operation order. Only
+    // zero-sum vertices with a nonzero incident face need sparse recovery
+    // storage; unused vertices and zero-area-only fans never allocate it.
+    if !normals.contains(&[0.0; 3]) {
+        return normals;
+    }
+    let mut recovery = std::collections::BTreeMap::<usize, AreaNormalResidual>::new();
+    for tri in indices.as_chunks::<3>().0 {
+        if tri.iter().all(|&index| normals[index as usize] != [0.0; 3]) {
+            continue;
+        }
+        let cross = face_cross(tri);
+        if cross == [0.0; 3] {
+            continue;
+        }
+        for &index in tri {
+            let index = index as usize;
+            if normals[index] == [0.0; 3] {
+                recovery.entry(index).or_default().add(cross);
+            }
+        }
+    }
+    for (index, residual) in recovery {
+        // A zero high word and an exact low-word sum certify a nonzero
+        // represented incident area, not arbitrary exact-real face crosses.
+        if !residual.uncertain
+            && residual.high == [0.0; 3]
+            && normalized_area_normal(residual.low).is_some_and(Vec3::is_finite)
+        {
+            normals[index] = residual.low;
         }
     }
     normals
@@ -323,6 +396,7 @@ impl MeshData {
     }
 
     /// Generates area-weighted normals in double precision, preserving small triangles.
+    /// Recovers certified nonzero represented incident residuals from otherwise zero sums.
     /// Vertices without a usable normal receive zero, as do the initial UVs.
     pub fn from_positions(positions: Vec<Vec3>, indices: Vec<u32>) -> Result<Self, MeshError> {
         validate_indices(positions.len(), &indices, Topology::TriangleList)?;
@@ -344,6 +418,8 @@ impl MeshData {
 
     /// Returns an owned mesh with area-weighted base normals recomputed from
     /// its represented indexed triangle geometry in double precision.
+    /// An otherwise zero sum may recover a certified nonzero residual of the
+    /// represented face crosses; ordinary nonzero results are unchanged.
     ///
     /// Existing vertex/index order, positions, sampling and authored UVs,
     /// colors, skin data, bounds, and position-only or empty morph targets

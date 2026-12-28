@@ -98,6 +98,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r86-studio-local-ibl/ibl-browser.cjs",
                          "scripts/r86-studio-local-ibl/verify-ibl.py",
                          "apps/studio/src/r86_local_ibl_tests.rs",
+                         "scripts/r87-studio-local-visibility/visibility-browser.cjs",
+                         "scripts/r87-studio-local-visibility/verify-visibility.py",
+                         "apps/studio/src/r87_local_visibility_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -1753,6 +1756,102 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "ibl-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-ibl.py"), "--self-test"], text=True)
         self.assertIn("malformed buffers, GLBs, identity and omission transitions denied; exact inventory", proof)
+
+
+
+    def test_permanent_studio_local_visibility_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio reversible local environment lighting and native reference\n'
+        start = '      - name: Actual Studio non-destructive reversible local visibility and native reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Local visibility evidence must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R87_VISIBILITY_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r87_local_visibility_tests::r87_native_existing_visibility_and_history_reference '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r87-studio-local-visibility/visibility-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r87-studio-local-visibility/verify-visibility.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        for exact in (
+            'E="$RUNNER_TEMP/pages-browser-evidence/studio-local-visibility"',
+            'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
+            "assert commit==os.environ['GITHUB_SHA']",
+            "verify_binding(root,names,'studio',record,{STUDIO:studio})",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "'schema':'tria-r87-studio-build-origin-v1'",
+            "'schema':'tria-r87-native-visibility-origin-v1'",
+            "if 'R87_VISIBILITY_NATIVE ' in x]==list(rows)",
+            "if 'R87_VISIBILITY_CONTROL ' in x]==[(n/'oracle.json').read_bytes()]",
+            "files['r87-local-visibility.glb']=={'bytes':1592",
+            "files['r87-local-visibility-animated.glb']=={'bytes':2036",
+            "len(expected)==92",
+            "if k!='all-hidden' or x!='glb'",
+            "files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}",
+            "'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}",
+            'test "$(cat "$E/native.exit")" = 0',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "r['classification']=='observed_non_destructive_reversible_local_visibility' and r['allExact']",
+            "r['actualTargetLanes']==2",
+            "r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and r['noJs']==2",
+            "n=={'files':92,'completeCpuRgba':18,'completeGlb':17,'nativeReferenceOnly':True,'exactBindingsAndResourceCounts':True,'oneCommandPerToggle':True,'laterRenameRetained':True,'allHiddenRestored':True,'inheritedOwnVisibilityIndependent':True,'legacyDeleteControls':True}",
+            "v['actualTarget'] is True and v['retainedLegacyTombstoneRenameUndo'] and v['nativeIdsStable'] and v['allHiddenRestore'] and v['inheritedOwnVisibility'] and v['actualTypedDenials']==13 and v['trustedPointerGuard'] and v['laterNamePreserved'] and v['downloads']==4",
+            "assert [v['rawFiles'] for v in r['views']]==[155,155] and r['browserEvidenceFiles']==310",
+            "assert {k:r['source'][k] for k in host}==host and r['studio']==origin['studio']",
+            "assert len(native)==92 and len(rawfiles)==310",
+            "assert all(p.is_file() and not p.is_symlink() for p in native+rawfiles)",
+            "sum(p.suffix=='.rgba' for p in native)==18",
+            "sum(p.suffix=='.json' for p in native)==55",
+            "sum(p.suffix=='.glb' for p in native)==19",
+            "sum(p.suffix=='.rgba' for p in rawfiles)==106",
+            "sum(p.suffix=='.json' for p in rawfiles)==110",
+            "sum(p.suffix=='.glb' for p in rawfiles)==94",
+            "sum(p.is_file() for p in e.rglob('*'))==419",
+            'trap finish EXIT',
+            'sha256sum > SHA256SUMS',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host actual evidence")
+        self.assertIn("- 'scripts/r87-studio-local-visibility/**'", workflow)
+        folder = ROOT / "scripts/r87-studio-local-visibility"
+        pins = {
+            "visibility-browser.cjs": "56ca6c7018c9c85af3164a21fcceaceb431569658b90ab50edf3c3980c9cd4c2",
+            "verify-visibility.py": "4d7b5e313720e43a709da888b6539f81ae03e5e8cced7df2064970281b0aff74",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native_fixture = ROOT / "apps/studio/src/r87_local_visibility_tests.rs"
+        self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
+                         "a2aefaaaf406968a36d08318a875cfb432b58b5d0edce482a503d5aaec909821")
+        subprocess.run(["node", "--check", str(folder / "visibility-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-visibility.py"), "--self-test"], text=True)
+        self.assertIn("malformed buffers, GLBs, duplicate IDs and inheritance denied; exact inventory", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

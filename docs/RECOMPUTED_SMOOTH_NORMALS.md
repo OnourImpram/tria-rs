@@ -14,7 +14,12 @@ fn rebuild(mesh: &MeshData) -> Result<MeshData, MeshError> {
 
 `MeshData::recomputed_smooth_normals()` accumulates area-weighted face cross
 products in double precision in original triangle order, and then normalizes
-once per vertex. It changes only base vertex normals. The original mesh is
+once per vertex. An otherwise zero sum can recover a nonzero represented
+incident-area residual when a bounded second pass certifies it with error-free
+addition. Ordinary nonzero results retain their previous arithmetic and bits.
+Recovery uses sparse state only for zero-sum vertices with a nonzero incident
+face cross; exact zero or unresolved secondary cancellation keeps the existing
+fallback. It changes only base vertex normals. The original mesh is
 unchanged; index and vertex order, positions, both sampling and inactive
 authored UV streams, colors, skin attributes, cached metadata, bounds, and
 position-only or empty morph targets are retained. A vertex with no usable
@@ -46,8 +51,9 @@ does not replace the mesh, consume an ID or retire its cache entry. The Web
 bridge has the same base-only and dependent-stream restrictions above.
 
 Neither API changes the renderer's normal evaluation. Finite represented input
-and the original index order determine the result; double precision reduces
-scale-related rounding, not a guarantee of mathematically exact cancellation
-for arbitrary geometry. The bounded verification compares the ordinary used indexed and
-expanded face normals against Three.js r188's public normal computation;
+and the original index order determine the result. The residual certificate
+applies only to the sum of the already-represented double-precision face
+crosses, not arbitrary exact-real cross products or arbitrary cancellation.
+The bounded verification compares the ordinary used indexed and expanded face
+normals against Three.js r188's public normal computation;
 unused-vertex and dependent-stream policies deliberately differ.

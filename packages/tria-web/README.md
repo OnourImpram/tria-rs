@@ -142,7 +142,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
-| `engine.models` | `load`, `loadGlb`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.getAuthoredCameras`, `model.remove` |
+| `engine.models` | `load`, `loadGlb`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.getAuthoredCameras`, `model.getAnimationActions`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `toScreen`, `fromScreen`, `getViewMatrices`, `get`, `getUp`, `ray`, `rayAt` |
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickDrawSurfaceHits`, `pickRawRay`, `pickRawPointPixel`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
@@ -1388,6 +1388,30 @@ pose, the call throws and leaves the previous model pose and animation
 state intact. If any animation sample in a tick fails, **all** active
 models remain at their prior state. You can stop or seek a valid time rather than
 recovering a partially applied pose.
+
+### Retained model animation actions
+
+On the asset-capable `@tria-rs/web/gpu` entry, call
+`model.getAnimationActions(maxActions)` to inspect an owned array of the
+currently retained actions in native list order. Pass an explicit primitive
+integer cap from 0 through 4096: a smaller cap than the current list is an
+error rather than a truncated result, and zero admits only an idle model.
+
+For example, use `model.getAnimationActions(4096)` to populate an animation
+timeline with each action's current clip index, phase, and fade progress.
+
+Each `ModelAnimationAction` includes the original clip index, mapped clock,
+folded sample time, native duration, speed, loop mode, stored fade weight,
+target weight and movement/primary flags. In a crossfade, the outgoing and
+incoming actions remain individually visible; after `stop(fade)`, fading
+outgoing actions may remain even when `model.playing` is null. Zero-weight
+incoming or not-yet-pruned actions can also be retained. The weight is the
+raw stored fade weight, not a normalized effective layer influence.
+Changing a returned object or the cached clip name/duration cannot edit
+native action state. This bounded readback does not update time, sample a new
+pose, render, export mixer state or add arbitrary animation-action handles.
+The existing primary playback getters remain unchanged; removed models and
+disposed engines reject the query.
 
 ### Manual model morph weights
 

@@ -885,6 +885,30 @@ export interface ClipInfo {
   duration: number;
 }
 
+/** A read-only owned snapshot of one retained model animation action. */
+export interface ModelAnimationAction {
+  /** Original clip ordinal in the loaded file. */
+  readonly clipIndex: number;
+  /** Mapped playback clock in seconds; pingpong keeps a two-duration phase. */
+  readonly time: number;
+  /** Current folded/clamped clip sample time in seconds (represented Float32). */
+  readonly sampleTime: number;
+  /** Original native clip duration in seconds, independent of the cached clips array. */
+  readonly duration: number;
+  /** Stored playback speed; negative values run backward and zero pauses. */
+  readonly speed: number;
+  /** Loop policy of this retained action. */
+  readonly loop: "once" | "repeat" | "pingpong";
+  /** Stored fade weight in [0, 1], not a normalized effective layer influence. */
+  readonly weight: number;
+  /** Target fade weight: 1 for the incoming action, 0 for an outgoing action. */
+  readonly targetWeight: 0 | 1;
+  /** Whether this action's clock or weight still moves according to the mixer. */
+  readonly moving: boolean;
+  /** Whether this is the primary action exposed by the existing playback getters. */
+  readonly primary: boolean;
+}
+
 /** How a clip plays. */
 export interface PlayOptions {
   /** After the end: start over, stay there, or go back and forth. Default `"repeat"`. */

@@ -445,6 +445,30 @@ impl Studio {
             .map_err(js)
     }
 
+    /// Studio-only authored local and inherited selected-node visibility,
+    /// or null for an unsupported scene or absent/tombstoned selection.
+    pub fn selected_local_visibility_json(&self) -> String {
+        self.exhibit.selected_local_visibility_json()
+    }
+
+    /// Apply one undoable local visibility edit to the exact selected node.
+    /// The prior local flag must still match; no descendant is rewritten.
+    pub fn apply_selected_local_visibility(
+        &mut self,
+        raw_id: f64,
+        expected: bool,
+        visible: bool,
+    ) -> std::result::Result<bool, JsValue> {
+        if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
+            return Err(js(
+                "Local visibility node ID must be a non-negative safe integer",
+            ));
+        }
+        self.exhibit
+            .apply_selected_local_visibility(raw_id as u64, expected, visible)
+            .map_err(js)
+    }
+
     /// Studio-only selected authored Standard roughness draft source, or null.
     pub fn selected_authored_roughness_json(&self) -> String {
         self.exhibit.selected_authored_roughness_json()

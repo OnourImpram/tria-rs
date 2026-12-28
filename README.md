@@ -111,6 +111,8 @@ The [GPU guide](crates/tria-wgpu/README.md) shows how the same `frame` goes to a
 
 [Native CPU sheen roughness and color maps](docs/CPU_SHEEN_MAPS.md), [native sampled opaque depth capture](docs/GPU_OPAQUE_DEPTH_CAPTURE.md), and [exact represented closest-surface zero membership](docs/LOCAL_CLOSEST_SURFACE_POINT.md) provide bounded explicit contracts. Native image import supports the admitted grayscale TGA profile with an independent alpha channel. Both [Web entries](packages/tria-web/README.md) expose owned geometric closest-surface results; [Studio](docs/STUDIO_LOCAL_IBL_RESTORE.md) can restore the original lighting after local HDR replacement without changing scene edit history.
 
+[Borrowed native CPU anisotropy maps](docs/CPU_ANISOTROPY_MAPS.md), [bounded native BMP24 import](docs/ASSETS.md), and [certified represented smooth-normal residuals](docs/RECOMPUTED_SMOOTH_NORMALS.md) extend independent material, asset and geometry scopes. Native Full GPU rendering can skip an unchanged complete cluster-index upload using a bounded host mirror, without a physical GPU performance claim. The asset-capable [Web model API](packages/tria-web/README.md#retained-model-animation-actions) exposes retained animation actions, including outgoing fades. [Studio local visibility](docs/STUDIO_LOCAL_VISIBILITY.md) hides or shows an eligible authored node without detaching it, editing its descendants or losing the selected identity.
+
 `LoopRunner` calls a game in fixed steps, whatever the frame rate is:
 
 ```rust

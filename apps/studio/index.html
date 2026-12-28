@@ -141,6 +141,11 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 .scene-edit-buttons button{min-height:44px;min-width:0;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;font-size:12px;font-weight:650;scroll-margin-block:12px}
 .scene-edit-buttons button[aria-disabled=true]{color:var(--muted);background:var(--surface);cursor:not-allowed}
 .scene-edit-buttons button:focus-visible{outline-offset:-3px}
+/* Local visibility preserves authored nodes and never tombstones a subtree. */
+#local-visibility-controls{display:flex;flex-direction:column;gap:7px;min-width:0}
+#local-visibility-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#toggle-local-visibility{min-height:44px;min-width:44px;scroll-margin-block:12px;white-space:normal;overflow-wrap:anywhere}
+#toggle-local-visibility[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 /* Find moves the existing tree focus; it never filters or edits the hierarchy. */
 #hierarchy-find-controls{display:grid;gap:7px;min-width:0}
 #hierarchy-find-controls label{font-size:13px;color:var(--text)}
@@ -649,6 +654,11 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <input id="node-name" type="text" aria-describedby="node-name-status" autocomplete="off" disabled>
         <button id="apply-node-name" type="button" tabindex="-1" aria-disabled="true" aria-describedby="node-name-status">Apply name</button>
       </section>
+      <section class="card" id="local-visibility-controls" role="group" aria-label="Local visibility" hidden>
+        <div class="card-title"><span>Local visibility</span></div>
+        <p id="local-visibility-status" role="status" aria-live="polite" aria-atomic="true">Select a node in a supported local static GLB to hide or show it in place.</p>
+        <button id="toggle-local-visibility" type="button" tabindex="-1" aria-disabled="true" aria-describedby="local-visibility-status">Hide in place</button>
+      </section>
     </div>
 
     <details class="lic">
@@ -1091,7 +1101,12 @@ function syncGizmoControls() {
   if (state.mode === 'Scale') {
     explanation += ` Scale always uses Local axes. Requested ${state.requestedSpace} applies to Translate and Rotate.`;
   }
-  if (!state.hasTarget) explanation += ' Select a node in Hierarchy or the viewport to show the gizmo.';
+  if (!state.hasTarget) {
+    const local = readLocalVisibility();
+    explanation += local && !local.effectiveVisible ?
+      ' Show the selected node and any hidden ancestors to use the gizmo.' :
+      ' Select a node in Hierarchy or the viewport to show the gizmo.';
+  }
   const status = $('gizmo-effective');
   if (status.textContent !== explanation) status.textContent = explanation;
   $('gizmo-controls').hidden = false;
@@ -1315,6 +1330,63 @@ $('apply-node-name').onclick = () => {
   }
 };
 
+// This is a separate non-destructive local flag, not the existing
+// tombstone action. The native ID and local/effective flags stay authoritative.
+let localVisibilitySource = null;
+
+function readLocalVisibility() {
+  return JSON.parse(studio.selected_local_visibility_json());
+}
+
+function sameLocalVisibility(a, b) {
+  return a === null || b === null ? a === b :
+    a.nodeId === b.nodeId && a.localVisible === b.localVisible && a.effectiveVisible === b.effectiveVisible;
+}
+
+function syncLocalVisibilityControls() {
+  if (!studio) return;
+  const state = readLocalVisibility(), button = $('toggle-local-visibility');
+  localVisibilitySource = state;
+  const available = !!state && !busy && !gizmoDragging();
+  button.tabIndex = available ? 0 : -1;
+  const disabled = String(!available);
+  if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
+  const label = state && !state.localVisible ? 'Show in place' : 'Hide in place';
+  if (button.textContent !== label) button.textContent = label;
+  const message = busy ? 'Wait for the local asset to finish loading.' :
+    gizmoDragging() ? 'Finish the pointer gizmo edit before changing local visibility.' :
+    !state ? 'Select a node in a supported local static GLB to hide or show it in place.' :
+    !state.localVisible ? 'Locally hidden. Show in place restores its local flag, subject to ancestor visibility.' :
+    !state.effectiveVisible ? 'Locally visible but hidden by an ancestor. Edit its own flag independently.' :
+    'Locally and effectively visible. Hide in place keeps the node, descendants and bindings. Undo restores its local flag.';
+  const status = $('local-visibility-status');
+  if (status.textContent !== message) status.textContent = message;
+  $('local-visibility-controls').hidden = false;
+}
+
+$('toggle-local-visibility').onclick = () => {
+  const button = $('toggle-local-visibility');
+  if (!studio || busy || gizmoDragging() || button.getAttribute('aria-disabled') === 'true') return;
+  const current = readLocalVisibility();
+  if (!current || !sameLocalVisibility(current, localVisibilitySource)) {
+    syncLocalVisibilityControls();
+    return;
+  }
+  const id = Number(current.nodeId);
+  if (!Number.isSafeInteger(id) || id < 0 || String(id) !== current.nodeId) return;
+  try {
+    if (!studio.apply_selected_local_visibility(id, current.localVisible, !current.localVisible)) {
+      syncLocalVisibilityControls();
+      return;
+    }
+    dirty = true;
+    refreshTree();
+  } catch (e) {
+    syncLocalVisibilityControls();
+    signal(fmtErr(e));
+  }
+};
+
 // Drafts belong to the exact native selected material and represented prior
 // value. Unlike the preview sliders, only explicit Apply edits scene history.
 let authoredRoughnessDraftSource = null;
@@ -1391,6 +1463,7 @@ function refreshTree() {
   syncLocalTranslationControls();
   syncFrameSelectionControls();
   syncLocalNameControls();
+  syncLocalVisibilityControls();
   syncAuthoredRoughnessControls();
   const container = $('tree');
   let nodes = [];
@@ -1885,6 +1958,7 @@ function syncGizmoGestureControls() {
   syncLocalTranslationControls();
   syncFrameSelectionControls();
   syncLocalNameControls();
+  syncLocalVisibilityControls();
   syncAuthoredRoughnessControls();
 }
 
@@ -1920,6 +1994,7 @@ vp.onpointerdown = e => {
         syncLocalTranslationControls();
         syncFrameSelectionControls();
         syncLocalNameControls();
+        syncLocalVisibilityControls();
         syncAuthoredRoughnessControls();
         moved = true;
         dirty = true;
@@ -2386,6 +2461,7 @@ async function loadAssetFiles(files) {
   syncLocalTranslationControls();
   syncFrameSelectionControls();
   syncLocalNameControls();
+  syncLocalVisibilityControls();
   syncAuthoredRoughnessControls();
   syncLocalIblControls();
   try {
@@ -2427,6 +2503,7 @@ async function loadAssetFiles(files) {
     syncLocalTranslationControls();
     syncFrameSelectionControls();
     syncLocalNameControls();
+    syncLocalVisibilityControls();
     syncAuthoredRoughnessControls();
     syncLocalIblControls();
   }
