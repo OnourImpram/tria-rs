@@ -113,6 +113,8 @@ The [GPU guide](crates/tria-wgpu/README.md) shows how the same `frame` goes to a
 
 [Borrowed native CPU anisotropy maps](docs/CPU_ANISOTROPY_MAPS.md), [bounded native BMP24 import](docs/ASSETS.md), and [certified represented smooth-normal residuals](docs/RECOMPUTED_SMOOTH_NORMALS.md) extend independent material, asset and geometry scopes. Native Full GPU rendering can skip an unchanged complete cluster-index upload using a bounded host mirror, without a physical GPU performance claim. The asset-capable [Web model API](packages/tria-web/README.md#retained-model-animation-actions) exposes retained animation actions, including outgoing fades. [Studio local visibility](docs/STUDIO_LOCAL_VISIBILITY.md) hides or shows an eligible authored node without detaching it, editing its descendants or losing the selected identity.
 
+[Native CPU clearcoat-layer normal maps](docs/CPU_CLEARCOAT_NORMAL_MAPS.md), [bounded native BC1 decoding](docs/ASSETS.md), and certified recovery of previously unresolved finite homogeneous point conversions extend independent material, asset and math scopes. [Native GPU Full4 minimum-sample depth capture](docs/GPU_OPAQUE_DEPTH_CAPTURE.md) is explicitly separate from ordinary color resolve; the existing Full1 route remains unchanged. Both [Web SDK entries](packages/tria-web/README.md) can regenerate stored base tangents within a caller-supplied payload cap. Studio supports scene-local imported clip preview policies without seeking or editing history.
+
 `LoopRunner` calls a game in fixed steps, whatever the frame rate is:
 
 ```rust

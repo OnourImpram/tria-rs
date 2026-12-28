@@ -101,6 +101,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r87-studio-local-visibility/visibility-browser.cjs",
                          "scripts/r87-studio-local-visibility/verify-visibility.py",
                          "apps/studio/src/r87_local_visibility_tests.rs",
+                         "scripts/r88-studio-clip-preview/clip-preview-browser.cjs",
+                         "scripts/r88-studio-clip-preview/verify-clip-preview.py",
+                         "apps/studio/src/r88_clip_preview_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -1852,6 +1855,106 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "visibility-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-visibility.py"), "--self-test"], text=True)
         self.assertIn("malformed buffers, GLBs, duplicate IDs and inheritance denied; exact inventory", proof)
+
+
+    def test_permanent_studio_clip_preview_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio non-destructive reversible local visibility and native reference\n'
+        start = '      - name: Actual Studio scene-local imported clip preview policies and native reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Clip preview evidence must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R88_CLIP_PREVIEW_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r88_clip_preview_tests::r88_native_default_ping_pong_and_independent_existing_preview_references '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r88-studio-clip-preview/clip-preview-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r88-studio-clip-preview/verify-clip-preview.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        for exact in (
+            "E=\"$RUNNER_TEMP/pages-browser-evidence/studio-clip-preview\"",
+            "P=\"$ROOT/pages\"; B=\"$RUNNER_TEMP/studio-pages.build.json\"",
+            "assert commit==os.environ['GITHUB_SHA']",
+            "verify_binding(root,names,'studio',record,{STUDIO:studio})",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "'schema':'tria-r88-studio-build-origin-v1'",
+            "'schema':'tria-r88-native-clip-preview-origin-v1'",
+            "native_rows=[json.loads(x.split('R88_CLIP_PREVIEW_NATIVE ',1)[1]) for x in ls if 'R88_CLIP_PREVIEW_NATIVE ' in x]",
+            "assert [x['name'] for x in native_rows]==list(rows)",
+            "if 'R88_CLIP_PREVIEW_CONTROL ' in x]==[oracle]",
+            "assert o['rows']==native_rows",
+            "o['nativeReferenceOnly'] is True and o['defaultPingPongUnchanged'] is True and o['manualMotionSameClockAndCamera'] is True and o['samePosePixelReference'] is True and o['exactUnrelatedDocumentAndBindings'] is True and o['animatedStaticExportDenied'] is True and o['zeroClipStaticExport'] is True and o['singleClipRetained'] is True",
+            "files['r88-no-clips.glb']=={'bytes':1788",
+            "files['r88-one-clip.glb']=={'bytes':1952",
+            "files['r88-two-clips.glb']=={'bytes':2100",
+            "len(expected)==37",
+            "files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}",
+            "'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}",
+            "test \"$(cat \"$E/native.exit\")\" = 0",
+            "[[ \"$(cat \"$E/actual.exit\")\" = 0 && \"$(cat \"$E/guard.exit\")\" = 0 && ! -s \"$E/actual.stderr\" && ! -s \"$E/guard.stderr\" ]]",
+            "r['classification']=='observed_local_clip_preview_policies' and r['allExact'] is True",
+            "r['actualTargetLanes']==2",
+            "r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and a['playwright']=='1.62.1' and r['noJs']==2",
+            "n=={'files':37,'completeCpuRgba':16,'completeNativeSceneJson':16,'nativeReferenceOnly':True,'manualMotionSameClockAndCamera':True,'samePosePixelReferences':True,'defaultPingPongUnchanged':True,'exactUnrelatedDocumentAndBindings':True,'animatedStaticExportDenied':True,'zeroClipStaticExport':True}",
+            "v=={'view':view,'actualTarget':True,'completeRows':34,'rawFiles':70,'actualTypedDenials':15,'actualTrustedPolicyChanges':7,'defaultPingPongRetained':True,'sameClockAllThreeModes':True,'clipSwitchAndFreshReset':True,'staticAndSingleRetained':True,'animatedStaticExportDenied':True,'inactivePreviewHidden':True,'noClipInspectorTabToSpeedActual':True,'noClipNavigationNoRender':True}",
+            "assert r['browserEvidenceFiles']==140",
+            "assert {k:r['source'][k] for k in host}==host and r['studio']==origin['studio']",
+            "assert len(native)==37 and len(rawfiles)==140",
+            "assert all(p.is_file() and not p.is_symlink() for p in native+rawfiles)",
+            "sum(p.suffix=='.rgba' for p in native)==16",
+            "sum(p.suffix=='.json' for p in native)==17",
+            "sum(p.suffix=='.glb' for p in native)==4",
+            "sum(p.suffix=='.rgba' for p in rawfiles)==68",
+            "sum(p.suffix=='.json' for p in rawfiles)==68",
+            "sum(p.suffix=='.glb' for p in rawfiles)==4",
+            "assert len(meta)==17 and {p.name for p in e.iterdir() if p.is_file()}==meta",
+            "sum(p.is_file() for p in e.rglob('*'))==194",
+            "trap finish EXIT",
+            "sha256sum > SHA256SUMS",
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host actual evidence")
+        self.assertNotIn('fresh-v1-failure.json', step, "Ordinary Pages must observe current source, not reuse a failed rehearsal")
+        self.assertIn("- 'scripts/r88-studio-clip-preview/**'", workflow)
+        folder = ROOT / "scripts/r88-studio-clip-preview"
+        pins = {
+            "clip-preview-browser.cjs": "0019b10c89eb0d4fba58a30acdc99ed187dcdcdeb186cc5f1d29a07c627d47ae",
+            "verify-clip-preview.py": "5f1424a4633c2a8aabd527cab4139796a7b45760842f0a300cab035003bdbcb3",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native_fixture = ROOT / "apps/studio/src/r88_clip_preview_tests.rs"
+        self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
+                         "7257611432c1896b511f3c34cfd241cbfe04ab8aa43c915666b71cddc9c8529f")
+        subprocess.run(["node", "--check", str(folder / "clip-preview-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-clip-preview.py"), "--self-test"], text=True)
+        self.assertIn("malformed GLBs and uniform CPU buffer rejected; exact native/browser/policy/typed denial inventories", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

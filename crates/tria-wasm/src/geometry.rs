@@ -676,6 +676,92 @@ impl TriaEngine {
         Ok(())
     }
 
+    /// Recomputes the stored indexed static triangle mesh's tangent stream
+    /// using its base normals and primary sampling UVs. Retains the same
+    /// geometry ID, mesh handle, other stored streams and normal update
+    /// policy. The complete destination payload, including hidden UV0 and
+    /// the new tangent stream, must fit max_bytes (at most 64 MiB). Temporary
+    /// calculation and rebuild memory are additional. Skin/morph streams,
+    /// empty/nontriangle meshes and more than 250,000 vertices or 750,000
+    /// index occurrences are rejected. A bitwise no-op retains the original
+    /// allocation and primitive cache; a changed stream retires that cache
+    /// entry. No pose, rendering or node mutation is performed.
+    pub fn recompute_geometry_tangents(&mut self, id: u32, max_bytes: u32) -> Result<()> {
+        const MAX_BYTES: u32 = 64 * 1024 * 1024;
+        const MAX_VERTICES: usize = 250_000;
+        const MAX_INDICES: usize = 750_000;
+        if max_bytes > MAX_BYTES {
+            return Err(Failure("geometry tangent maxBytes exceeds 64 MiB".into()));
+        }
+        let handle = self.geometries.get(id)?.handle;
+        let source = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        if source.topology() != Topology::TriangleList
+            || source.vertices().is_empty()
+            || source.indices().is_empty()
+        {
+            return Err(Failure(
+                "geometry tangents require nonempty indexed triangles".into(),
+            ));
+        }
+        if source.joints().is_some()
+            || source.weights().is_some()
+            || !source.morph_targets().is_empty()
+        {
+            return Err(Failure(
+                "cannot recompute tangents of geometry with skin or morph streams".into(),
+            ));
+        }
+        if source.vertices().len() > MAX_VERTICES || source.indices().len() > MAX_INDICES {
+            return Err(Failure(
+                "geometry tangent vertex or index limit exceeded".into(),
+            ));
+        }
+
+        // Admission precedes calculation or copying any mesh stream. An absent
+        // tangent stream would grow the represented destination by 16 bytes per
+        // stored vertex; an existing stream is replaced with the same length.
+        let extra_bytes = if source.tangents().is_none() {
+            source
+                .vertices()
+                .len()
+                .checked_mul(std::mem::size_of::<[f32; 4]>())
+                .ok_or("geometry tangent payload overflow")?
+        } else {
+            0
+        };
+        static_mesh_payload(source)
+            .and_then(|bytes| bytes.checked_add(extra_bytes))
+            .filter(|&bytes| bytes <= max_bytes as usize)
+            .ok_or("geometry tangent payload exceeds maxBytes")?;
+
+        let tangents: Vec<_> = tria::geometry::compute_tangents(source)
+            .into_iter()
+            .map(tria::math::Vec4::to_array)
+            .collect();
+        if source.tangents().is_some_and(|previous| {
+            previous.len() == tangents.len()
+                && previous
+                    .iter()
+                    .zip(&tangents)
+                    .all(|(old, new)| old.map(f32::to_bits) == new.map(f32::to_bits))
+        }) {
+            return Ok(());
+        }
+
+        // Clone the validated stored representation rather than rebuilding its
+        // positions, normals, UVs, indices or cached authored stream metadata.
+        // Only this handle changes; earlier allocations and geometry clones
+        // stay independent, and the existing smooth-normal policy is untouched.
+        let mut mesh = source.as_ref().clone();
+        mesh.set_tangents(Some(tangents))?;
+        self.stage
+            .meshes
+            .replace(handle, mesh)
+            .ok_or("missing mesh")?;
+        self.shapes.retain(|_, shape| *shape != id);
+        Ok(())
+    }
+
     /// Derives independent local-space border and crease lines from a triangle mesh.
     /// Uses its stored base positions, not a posed instance. The angle is in radians.
     pub fn geometry_edges(&mut self, id: u32, angle_radians: f64) -> Result<u32> {
@@ -1248,3 +1334,9 @@ mod r86_closest_surface_controls;
 
 #[cfg(test)]
 mod r86_closest_surface_tests;
+
+#[cfg(test)]
+mod r88_tangent_regeneration_controls;
+
+#[cfg(test)]
+mod r88_tangent_regeneration_tests;

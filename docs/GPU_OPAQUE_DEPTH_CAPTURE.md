@@ -25,3 +25,31 @@ resource bounds, not measured VRAM or performance promises.
 
 The official Three.js r188 DepthTexture reference establishes a bounded
 conceptual comparable surface, not general pixel, renderer or hardware parity.
+
+## Explicit minimum Full4 depth capture
+
+`Renderer::render_with_min_sample_depth_capture(&Frame, &wgpu::Texture)`
+admits native Full tier with exactly four effective scene samples and the same
+bounded opaque frame and ordinary caller target as the original one-sample
+route. Full1 or other sample counts return `UnsupportedResolveSamples`; Tier1
+returns `UnsupportedTier`. The original one-sample method and its typed
+multisample denial remain unchanged.
+
+The explicit graph stores the four-sample scene depth only for the additional
+minimum-depth route. A private single-sample Depth32Float depth-only fullscreen
+pass reads all four actual normalized hardware depths at each pixel, taking
+their minimum. Each uncovered sample contains 1, so an empty pixel resolves to
+1 and any covered nearer sample wins independently of sample index. This is
+normalized hardware depth, not linear eye distance or an average. Ordinary color
+resolve and post-processing are unchanged. The private render attachment is
+copied into the same independently owned sampled-only `GpuDepthCapture`; neither
+its view nor a cloned view exposes a writable attachment or host pixels.
+
+The additional route is bounded to 4,194,304 pixels (32 MiB logical extra depth
+payload for two single-sample depth surfaces, excluding ordinary frame attachments).
+The caller manages aggregate retained captures. The original Full1 remains bounded
+to 16,777,216 pixels. Portable denials precede caller-target writes; device/driver
+errors after submission do not imply rollback, and outputs have no guarantee
+across device loss or foreign-device use. This is a native capability and a
+source-level resource bound, not physical GPU speed, memory usage, or general
+Three.js parity.
