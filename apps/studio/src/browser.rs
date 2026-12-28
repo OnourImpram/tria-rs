@@ -284,6 +284,11 @@ impl Studio {
         self.exhibit.gizmo_pointer_up()
     }
 
+    /// Cancel an active static local GLB gizmo drag without changing edit history.
+    pub fn gizmo_pointer_cancel(&mut self) -> bool {
+        self.exhibit.gizmo_pointer_cancel()
+    }
+
     /// Soft-delete the currently selected node (recoverable via `undo()`).
     pub fn delete_selected(&mut self) -> std::result::Result<bool, JsValue> {
         self.exhibit.delete_selected().map_err(js)

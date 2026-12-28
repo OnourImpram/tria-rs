@@ -24,6 +24,8 @@ use crate::display_capture::{GpuDisplayCapture, GpuDisplayMap};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::display_viewport::{self, GpuDisplayViewportError};
 #[cfg(not(target_arch = "wasm32"))]
+use crate::lighting_yaw::{self, GpuEnvironmentLightingYawError};
+#[cfg(not(target_arch = "wasm32"))]
 use crate::opacity_map::{GpuDrawOpacityMask, GpuOpacityMaskError};
 
 use crate::{
@@ -36,7 +38,7 @@ use crate::{
     effects::{EffectInputs, EffectKey, Effects},
     gpu_types_v4::PostUniformV4,
     gpu_types_v6::{FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
-    ibl::IblGpu,
+    ibl::{IblGpu, LightingYawPlan},
     opacity_map,
     pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines},
     post_groups::PostBindGroups,
@@ -833,6 +835,8 @@ impl Renderer {
         if !trustworthy {
             #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_material_upload();
+            #[cfg(not(target_arch = "wasm32"))]
+            self.ibl.invalidate_yaw_trust();
             self.invalidate_temporal_history();
             self.static_opaque_bundle = static_opaque_bundle::State::default();
             // A fault can also invalidate a newly created lazy optical pipeline
@@ -949,6 +953,7 @@ impl Renderer {
                 None,
                 Some(turns),
                 None,
+                None,
             )
             .map_err(E::Gpu)?;
         match status.environment_background {
@@ -960,6 +965,69 @@ impl Renderer {
                 "missing explicit HDR background status",
             ))),
         }
+    }
+
+    /// Render into a caller-owned same-device sRGBA8 target with independent
+    /// authored linear HDR IBL world-Y yaw in radians in [-PI, PI], on native
+    /// Full1/Full4 of the admitted static
+    /// opaque profile. The visible clear, camera, direct lights and authored
+    /// source are not changed. Both signed zeros retain literal old lookup.
+    ///
+    /// Portable denials precede caller-target writes. Observed backend errors,
+    /// including a consumed diagnostic, never certify strict completion.
+    /// An error observed after submission is not a rollback.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_environment_lighting_yaw(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        yaw: f32,
+    ) -> Result<Stats, GpuEnvironmentLightingYawError> {
+        use GpuEnvironmentLightingYawError as E;
+        let params = lighting_yaw::yaw_parameters(yaw)?;
+        if self.tier != RenderTier::WebGpuFull {
+            return Err(E::UnsupportedTier);
+        }
+        if target.format() != self.format
+            || target.sample_count() != 1
+            || target.dimension() != wgpu::TextureDimension::D2
+            || target.depth_or_array_layers() != 1
+            || target.mip_level_count() != 1
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+        {
+            return Err(E::Gpu(GpuError::InvalidTarget));
+        }
+        if self.format != TextureFormat::Rgba8UnormSrgb
+            || self.hdr_format != HDR_FORMAT
+            || !lighting_yaw::supported_gpu(&self._adapter, &self.device, self.effective_samples)
+        {
+            return Err(E::UnsupportedFrame);
+        }
+        let source = frame.environment.as_ref().ok_or(E::InvalidSource)?;
+        let key = self.ibl.check_yaw_source(source)?;
+        frame.validate().map_err(GpuError::Frame)?;
+        if !lighting_yaw::supported_frame(frame) {
+            return Err(E::UnsupportedFrame);
+        }
+        check_extent(&self.device, target.width(), target.height())?;
+        let plan = self.ibl.prepare_yaw(source, key, params)?;
+        self.render_inner_options(
+            frame,
+            target,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some(plan),
+        )
+        .map(|(stats, _, _)| stats)
+        .map_err(E::Gpu)
     }
 
     /// Submit explicitly bound native baked diffuse irradiance on the Full HDR
@@ -978,6 +1046,7 @@ impl Renderer {
             target,
             NativeRenderProfile::default(),
             requests,
+            None,
             None,
             None,
             None,
@@ -1005,6 +1074,7 @@ impl Renderer {
             NativeRenderProfile::default(),
             &[],
             view_z,
+            None,
             None,
             None,
             None,
@@ -1056,6 +1126,7 @@ impl Renderer {
             None,
             None,
             false,
+            None,
             None,
             None,
         )?;
@@ -1119,6 +1190,7 @@ impl Renderer {
             true,
             None,
             None,
+            None,
         )?;
         let mut encoder = self
             .device
@@ -1171,6 +1243,7 @@ impl Renderer {
             &[],
             None,
             Some(plan),
+            None,
             None,
             None,
             None,
@@ -1231,6 +1304,7 @@ impl Renderer {
             None,
             None,
             None,
+            None,
         )
         .map(|(stats, _, _)| stats)
         .map_err(E::Gpu)
@@ -1286,6 +1360,7 @@ impl Renderer {
             None,
             None,
             Some(&mut plan),
+            None,
             None,
             None,
         );
@@ -1351,6 +1426,7 @@ impl Renderer {
             None,
             None,
             Some(&mut plan),
+            None,
         )
         .map(|(stats, _, _)| stats)
         .map_err(E::Gpu)
@@ -1394,6 +1470,7 @@ impl Renderer {
             None,
             None,
             None,
+            None,
         )
         .map(|(stats, status, _)| (stats, status))
     }
@@ -1411,6 +1488,7 @@ impl Renderer {
         depth_only_plan: Option<&mut depth_only::RecordMap>,
         background_yaw: Option<f32>,
         additive_plan: Option<&mut additive_blend::RecordMap>,
+        lighting_yaw: Option<LightingYawPlan>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         if target.format() != self.format
             || target.sample_count() != 1
@@ -1441,6 +1519,7 @@ impl Renderer {
             false,
             background_yaw,
             additive_plan,
+            lighting_yaw,
         )
     }
 
@@ -1467,6 +1546,7 @@ impl Renderer {
             false,
             None,
             None,
+            None,
         )
         .map(|(stats, _, _)| stats)
     }
@@ -1488,13 +1568,22 @@ impl Renderer {
         strict_viewport: bool,
         background_yaw: Option<f32>,
         mut additive_plan: Option<&mut additive_blend::RecordMap>,
+        lighting_yaw: Option<LightingYawPlan>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         let strict_display = display_plan.is_some();
         let strict_opacity = opacity_plan.is_some();
         let strict_depth_only = depth_only_plan.is_some();
         let strict_background = background_yaw.is_some();
         let strict_additive = additive_plan.is_some();
+        let strict_lighting_yaw = lighting_yaw.is_some();
+        #[cfg(not(target_arch = "wasm32"))]
+        self.ibl.begin_yaw_frame();
         let trustworthy = self.check_frame_errors()?;
+        if strict_lighting_yaw && !trustworthy {
+            return Err(GpuError::Backend(
+                "unreliable HDR IBL yaw frame boundary".to_owned(),
+            ));
+        }
         if strict_additive && !trustworthy {
             return Err(GpuError::Backend(
                 "unreliable additive blend frame boundary".to_owned(),
@@ -1730,7 +1819,25 @@ impl Renderer {
         }
 
         // Update prefiltered IBL environment map when changed
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(plan) = &lighting_yaw {
+            let source = frame
+                .environment
+                .as_ref()
+                .ok_or(GpuError::InvalidFrame("missing IBL yaw source"))?;
+            self.ibl.update_yaw(&self.queue, source, plan)?;
+        } else {
+            self.ibl.update(&self.queue, frame.environment.as_ref());
+        }
+        #[cfg(target_arch = "wasm32")]
         self.ibl.update(&self.queue, frame.environment.as_ref());
+        if let Some(plan) = &lighting_yaw {
+            plan.write_uniform(&mut data.ibl);
+        }
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        if std::mem::take(&mut self.ibl.r85_abort_after_upload) {
+            return Err(GpuError::InvalidFrame(r85_ibl_yaw_support::ABORT));
+        }
 
         // Retired geometry must not stay alive solely via an old bundle while
         // the cache allocates replacement mesh buffers. The original prune
@@ -3517,11 +3624,20 @@ impl Renderer {
             }
         }
 
-        if strict_additive {
+        #[cfg(not(target_arch = "wasm32"))]
+        let ibl_recovery_pending = self.ibl.pending_ordinary_recovery();
+        #[cfg(target_arch = "wasm32")]
+        let ibl_recovery_pending = false;
+        if strict_additive || strict_lighting_yaw || ibl_recovery_pending {
             let command = encoder.finish();
             if !self.check_frame_errors()? {
                 return Err(GpuError::Backend(
-                    "unreliable additive blend pre-submission boundary".to_owned(),
+                    if strict_additive {
+                        "unreliable additive blend pre-submission boundary"
+                    } else {
+                        "unreliable HDR IBL pre-submission boundary"
+                    }
+                    .to_owned(),
                 ));
             }
             self.queue.submit([command]);
@@ -3538,6 +3654,8 @@ impl Renderer {
             || strict_depth_only
             || strict_background
             || strict_additive
+            || strict_lighting_yaw
+            || ibl_recovery_pending
         {
             let _ = self.device.poll(wgpu::Maintain::Wait);
         }
@@ -3547,10 +3665,17 @@ impl Renderer {
         // their invalidation marker for the next frame boundary.
         if self.check_frame_errors()? {
             #[cfg(not(target_arch = "wasm32"))]
-            self.cache.commit_material_upload();
+            {
+                self.cache.commit_material_upload();
+                self.ibl.commit_yaw_upload();
+            }
             self.static_opaque_bundle = next_bundle;
             self.cache
                 .retain_submitted_custom_pipelines(&self.pipelines, &data);
+        } else if strict_lighting_yaw || ibl_recovery_pending {
+            return Err(GpuError::Backend(
+                "unreliable HDR IBL submission".to_owned(),
+            ));
         } else if strict_display || strict_viewport {
             return Err(GpuError::Backend(
                 if strict_viewport {
@@ -5946,3 +6071,15 @@ mod r79_material_upload_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r83_background_yaw_tests.rs"]
 mod r83_background_yaw_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r85_ibl_yaw_support.rs"]
+mod r85_ibl_yaw_support;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r85_ibl_yaw_legacy.rs"]
+mod r85_ibl_yaw_legacy;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r85_ibl_yaw_desired.rs"]
+mod r85_ibl_yaw_desired;

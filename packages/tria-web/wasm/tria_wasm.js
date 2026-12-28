@@ -947,6 +947,33 @@ export class TriaEngine {
         return ret >>> 0;
     }
     /**
+     * Supplements the nearest geometric triangle per retained draw with
+     * original stored vertex indices and weights on the current posed triangle.
+     * Uses the same unculled frame and explicit 1..=4096 retained-draw budget
+     * as [`Self::pick_draw_hits`]. Does not render or advance frame history.
+     *
+     * Each hit contains 15 numbers: the original nine draw-hit fields,
+     * three index-buffer vertex indices and three corresponding barycentric
+     * weights. An empty packet is a miss, not coverage of every triangle.
+     * @param {Float32Array} origin
+     * @param {Float32Array} direction
+     * @param {number} max_draws
+     * @returns {Float64Array}
+     */
+    pick_draw_surface_hits(origin, direction, max_draws) {
+        const ptr0 = passArrayF32ToWasm0(origin, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(direction, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_pick_draw_surface_hits(this.__wbg_ptr, ptr0, len0, ptr1, len1, max_draws);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v3 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v3;
+    }
+    /**
      * Sets the draw-layer mask of every current attachment on one live mesh
      * node. Does not change authored visibility, descendants or resources.
      * A group with no attachments is an error.

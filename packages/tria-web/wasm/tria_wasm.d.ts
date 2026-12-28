@@ -293,6 +293,17 @@ export class TriaEngine {
    */
   active_draw_layer_mask(): number;
   /**
+   * Supplements the nearest geometric triangle per retained draw with
+   * original stored vertex indices and weights on the current posed triangle.
+   * Uses the same unculled frame and explicit 1..=4096 retained-draw budget
+   * as [`Self::pick_draw_hits`]. Does not render or advance frame history.
+   *
+   * Each hit contains 15 numbers: the original nine draw-hit fields,
+   * three index-buffer vertex indices and three corresponding barycentric
+   * weights. An empty packet is a miss, not coverage of every triangle.
+   */
+  pick_draw_surface_hits(origin: Float32Array, direction: Float32Array, max_draws: number): Float64Array;
+  /**
    * Sets the draw-layer mask of every current attachment on one live mesh
    * node. Does not change authored visibility, descendants or resources.
    * A group with no attachments is an error.
@@ -1035,6 +1046,7 @@ export interface InitOutput {
   readonly triaengine_orthographic_camera_values: (a: number) => [number, number];
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_pick_draw_hits: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+  readonly triaengine_pick_draw_surface_hits: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
   readonly triaengine_pick_ndc: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_pick_pixel: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_pick_raw_point_pixel: (a: number, b: number, c: number) => [number, number, number, number];

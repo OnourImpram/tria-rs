@@ -147,13 +147,13 @@ pub struct GlobalsV5 {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct IblUniformV5 {
-    /// Nine RGB Spherical Harmonics coefficients (padded to `vec4`).
+    /// Nine RGB Spherical Harmonics coefficients (padded to `vec4`); native IBL yaw uses two pads.
     pub sh: [[f32; 4]; 9],
     /// `rgb` = hemisphere sky color, `w` = hemisphere intensity (`0.0` when inactive).
     pub hemi_sky: [f32; 4],
     /// `rgb` = hemisphere ground color, `w` = IBL intensity multiplier.
     pub hemi_ground: [f32; 4],
-    /// `[use_ibl, use_hemi, use_extra_sh, 0]`.
+    /// `[use_ibl, use_hemi, use_extra_sh, native_ibl_yaw_mode]`; mode zero is ordinary.
     pub flags: [u32; 4],
 }
 
