@@ -1,0 +1,32 @@
+{
+  "fixtures": {
+    "r74-obj-sidecars.test.mjs": {
+      "installed": {
+        "bytes": 14022,
+        "sha256": "3a53e652fa012c12c297b8fc6b596660df89bec13350b5d7a18260a30bb28980"
+      },
+      "source": {
+        "bytes": 13985,
+        "sha256": "6664fcd6fbf2ae386be4c3da40ede0b69aeb7d023ee38952b6e0832d28e5dba4"
+      }
+    },
+    "r85-obj-crossing.test.mjs": {
+      "installed": {
+        "bytes": 8887,
+        "sha256": "45f61b82e2aa67b0b560faa453d7847e2624ca0749d1f71d2d5c8b6eebc29a8d"
+      },
+      "source": {
+        "bytes": 8850,
+        "sha256": "f2cd35fff83af6039b2a5e7e02052b662eabd242ed7933f4d31230b9d59d7bc3"
+      }
+    }
+  },
+  "replacements": {
+    "\"../src/gpu.ts\"": "\"@tria-rs/web/gpu\"",
+    "\"../src/index.ts\"": "\"@tria-rs/web\"",
+    "\"../wasm/tria_wasm.js\"": "\"@tria-rs/web/wasm\"",
+    "\"../wasm/tria_wasm_gpu.js\"": "\"@tria-rs/web/wasm/tria_wasm_gpu.js\"",
+    "new URL(\"../wasm/tria_wasm_bg.wasm\",import.meta.url)": "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_bg.wasm\"))",
+    "new URL(\"../wasm/tria_wasm_gpu_bg.wasm\",import.meta.url)": "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm\"))"
+  }
+}

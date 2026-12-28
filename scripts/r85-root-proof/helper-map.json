@@ -1,0 +1,251 @@
+{
+  "canonical": "d4a97a71d3aaa5f911c4e623ef005029332725a1",
+  "files": [
+    {
+      "blob": "71d210c2701a8fb2f07a9c0946101a65a5ebd30d",
+      "bytes": 2469,
+      "mode": "100644",
+      "path": "scripts/r85-convex-grid-old/official-r188.mjs",
+      "sha256": "1d549747fe00859c4bc0bdb2731c95826513dc36e6aaf2ab60bdaf7afc414e33"
+    },
+    {
+      "blob": "c3f4a3d8543af3b9ac1b266bfaadf606963bdd63",
+      "bytes": 40060,
+      "mode": "100644",
+      "path": "scripts/r85-convex-grid-old/oracle.json",
+      "sha256": "e00c5aa7d4177163cba9c7233fb3f919b2cb85f9b914df178af4a8ab1c4bab3b"
+    },
+    {
+      "blob": "dabe7ea3a5031fb657a65b09fb0391c9a1aaffb8",
+      "bytes": 7611,
+      "mode": "100644",
+      "path": "scripts/r85-convex-grid-old/oracle.py",
+      "sha256": "f8cda3a3fd95d3c1645fc05aeffdc16add86e9b5cef1ec0377372ba658824839"
+    },
+    {
+      "blob": "6dbdbb07f90aaa616d5141bc3dcaeb8da7a3cf8e",
+      "bytes": 3499,
+      "mode": "100644",
+      "path": "scripts/r85-convex-grid-old/run.sh",
+      "sha256": "5bec98286cde8dc28126076e63fbd58b2e6444a5d36b19aa2ed8bf77fde22f1b"
+    },
+    {
+      "blob": "37009b268b5b279f61ac003bf23bec258b1c522f",
+      "bytes": 10527,
+      "mode": "100644",
+      "path": "scripts/r85-convex-grid-old/source-and-helper.sha256",
+      "sha256": "97135d5e6624e3c8d17981bc80042d3a6593d12e90f01864d046c87958cfe734"
+    },
+    {
+      "blob": "aea42e4ee1258bc22d46d7b7dca00ffaa5ba30aa",
+      "bytes": 9186,
+      "mode": "100644",
+      "path": "scripts/r85-convex-grid-old/verify-raw.py",
+      "sha256": "66657a2cc1ad88c2b25c4efe34c93277cb3504b499f114a57becf9c4b4c39590"
+    },
+    {
+      "blob": "6050d469bbe418ba31d31ae5fef355629e31d60a",
+      "bytes": 3371,
+      "mode": "100644",
+      "path": "scripts/r85-convex-grid-old/verify-source.py",
+      "sha256": "295d8f5abb995f47a0a1e5a0bf0fba25d1211d3118835885e6e33898fa03ef98"
+    },
+    {
+      "blob": "b11373b0ef260996af7cff5c1f614f131169b0aa",
+      "bytes": 90297,
+      "mode": "100644",
+      "path": "scripts/r85-gpu-ibl-yaw-old/closure.sha256",
+      "sha256": "6156981971632d298dc4bca7d0cd3aad4eb6893324ee244983bbe47194869da9"
+    },
+    {
+      "blob": "64925e00720b939d6f4f620617ceaea55512e084",
+      "bytes": 4204,
+      "mode": "100644",
+      "path": "scripts/r85-gpu-ibl-yaw-old/run.sh",
+      "sha256": "e8a69fc331f377fa565a386e809455afc3efd450a97acf8267ff8a3fd84ab8c5"
+    },
+    {
+      "blob": "78a14bf24fd1e4ed7826b3ed21c334af46a43684",
+      "bytes": 3614,
+      "mode": "100644",
+      "path": "scripts/r85-gpu-ibl-yaw-old/source.sha256",
+      "sha256": "3d4fc2dc2f01c79f0f2e42be45e2a49d6ccc9db00302ed2ac7db91fe958bfdca"
+    },
+    {
+      "blob": "d1db98baeafdc86ca3453502b76328fd57f049f1",
+      "bytes": 5207,
+      "mode": "100644",
+      "path": "scripts/r85-gpu-ibl-yaw-old/verify-closure.py",
+      "sha256": "6ff641d142c905e8719fac41f1ec24012307daa713a7d20ee6a763a3b05eeeac"
+    },
+    {
+      "blob": "57e1aac9b67756f59dd5c8dad203b142cfebef31",
+      "bytes": 13033,
+      "mode": "100644",
+      "path": "scripts/r85-gpu-ibl-yaw-old/verify.py",
+      "sha256": "43a1f76592f24e8bc8b670df35bd61ac09498f273c83c6bbb6afb7f990ea4b38"
+    },
+    {
+      "blob": "7c0436abaea5b4f6845851c28287d9d507626083",
+      "bytes": 12085,
+      "mode": "100644",
+      "path": "scripts/r85-obj-crossing-old/fixture-pins.json",
+      "sha256": "4d2fb2782b954dc669dd9f5af9bdda6021a28394ffe6f5a6df298cf80d0c8dbf"
+    },
+    {
+      "blob": "7646c1ef13ff57f2278f13d5e5195a69a317652a",
+      "bytes": 247,
+      "mode": "100644",
+      "path": "scripts/r85-obj-crossing-old/helper-pins.sha256",
+      "sha256": "def149ef5e6c5badd1bbbfc063cc9a68ea15f3b9db9ba1452870a46d1d07dcea"
+    },
+    {
+      "blob": "cb7c7a0f765e9654e2caa0b3ad737e5c8113f150",
+      "bytes": 1186,
+      "mode": "100644",
+      "path": "scripts/r85-obj-crossing-old/installed-pins.json",
+      "sha256": "efba58c3661cf7415d417ec77ec94546d488ed676ffab45fb94573fa63a17918"
+    },
+    {
+      "blob": "29f9af161e75314e1c071ff44765fab72e48f3e5",
+      "bytes": 24160,
+      "mode": "100644",
+      "path": "scripts/r85-obj-crossing-old/run-old.py",
+      "sha256": "a451c9855c24c259fb005a3dc5ac3aca71e51a2110e01287123e5e2713dbf472"
+    },
+    {
+      "blob": "91272749768a4531757db7ef4a804f964f439d87",
+      "bytes": 107515,
+      "mode": "100644",
+      "path": "scripts/r85-sdk-draw-surface-old/prior-fresh-actual.json",
+      "sha256": "c0dccc1fa7ba3e7aec3c07df7d7d055b0777c830a3fb6cd8f0ba41c0cc64c685"
+    },
+    {
+      "blob": "2c4278a8b5e6dfb901796bb045783803106a80f5",
+      "bytes": 31277,
+      "mode": "100644",
+      "path": "scripts/r85-sdk-draw-surface-old/prior-main-actual.json",
+      "sha256": "7f87fb7761c8d3cd6dcc38fa1e338425c5874dc682cdd1b0e8449dc525d0949e"
+    },
+    {
+      "blob": "6b2fe20d00ab2f0d8773031c6779b1159e2340cf",
+      "bytes": 29605,
+      "mode": "100644",
+      "path": "scripts/r85-sdk-draw-surface-old/prior-practual.json",
+      "sha256": "e096d5ce5ec967bb6259dbfbe4a8e1167eaa1acf8148ce7d56688ed2ebe69456"
+    },
+    {
+      "blob": "d0fba644df5b952a32350403d2913303de20e559",
+      "bytes": 21473,
+      "mode": "100644",
+      "path": "scripts/r85-sdk-draw-surface-old/run-r85-draw-surface-old.py",
+      "sha256": "b51f4a06c25e565bb664f582776d2f1176071ccb366341c48c8417947d3fc4b4"
+    },
+    {
+      "blob": "8925c6327f35c24c08009dedd63696e0748ce0b4",
+      "bytes": 7430,
+      "mode": "100644",
+      "path": "scripts/r85-sdk-draw-surface-old/verify-prior-fresh.py",
+      "sha256": "85cef575832f25e8bd0446b4528e0dcc22678708e16a920ec717c3b6d225d6a8"
+    },
+    {
+      "blob": "4da4c6deda868c4185f5344eb500b2cd04cfacd4",
+      "bytes": 968,
+      "mode": "100644",
+      "path": "scripts/r85-specular-map-old/binding.json",
+      "sha256": "b339c561590b31c7a150903c2f9ed7e3c802157ac7bd2bae27cfa947e5f11715"
+    },
+    {
+      "blob": "c6a390fdcbf337270c88706932c17ed72fcd9d2b",
+      "bytes": 1275,
+      "mode": "100644",
+      "path": "scripts/r85-specular-map-old/helper-pins.sha256",
+      "sha256": "7abb818160db1e86e9cca5f931b88dae83cb8060a8027a343a7279382564580c"
+    },
+    {
+      "blob": "880ca99e3f94a572ea300d0c87597c96ff5f4e06",
+      "bytes": 3590,
+      "mode": "100644",
+      "path": "scripts/r85-specular-map-old/official-r188-source-replay.txt",
+      "sha256": "531d24087acf29a393b0c4a3e49a10084e3f9e862c56accedb8a5d91ebcd1011"
+    },
+    {
+      "blob": "3f017aac88a04cae0b07be13b5d28f82ca9c5341",
+      "bytes": 1181,
+      "mode": "100644",
+      "path": "scripts/r85-specular-map-old/official-r188-source.json",
+      "sha256": "c442e5069925f2ea0906e02c5ef9d02a8816b0e46ab045a6b4bab81668887cab"
+    },
+    {
+      "blob": "e07896719d6c76479f7fc80400df5eb38991616e",
+      "bytes": 1058,
+      "mode": "100644",
+      "path": "scripts/r85-specular-map-old/pure-math.json",
+      "sha256": "d0156e26df521d4611b50b4703a0c99b624da8d7ecbe4cbae9ce15a0481edffc"
+    },
+    {
+      "blob": "4dfc188ecf7bbe8b6637163759b703bb42b6f240",
+      "bytes": 249157,
+      "mode": "100644",
+      "path": "scripts/r85-specular-map-old/retained-r84-r83-pins.json",
+      "sha256": "11088e4b9f27ab16c5624e7468f91b673049d7d9b044d29a08a2aaa985ded085"
+    },
+    {
+      "blob": "e63dfbba7c3b613d7a686acff9879ae04c1576d9",
+      "bytes": 2929,
+      "mode": "100644",
+      "path": "scripts/r85-specular-map-old/run-old.sh",
+      "sha256": "36617f91c15c731b038311092d791c10de67ced916bd587409b6a0120fed9e83"
+    },
+    {
+      "blob": "54497ebd7efc5354e5b60140d57c2a033de41089",
+      "bytes": 3082,
+      "mode": "100644",
+      "path": "scripts/r85-specular-map-old/run-r85-specular-map.sh",
+      "sha256": "447040778da2cbc66cff26e6eda55f935dabc3c834f31df4d61f1250aa882e88"
+    },
+    {
+      "blob": "41549b22d888dcd57eb7c8332c143e6351cee723",
+      "bytes": 14401,
+      "mode": "100644",
+      "path": "scripts/r85-specular-map-old/source-paths.txt",
+      "sha256": "e8c7cbc1d000ad8e2a466792945020d505955ee3e30bc58cc15b99f6a6927c2a"
+    },
+    {
+      "blob": "dc2bae5d5a59e8601a00c7d597fa1137e58023be",
+      "bytes": 35191,
+      "mode": "100644",
+      "path": "scripts/r85-specular-map-old/source.sha256",
+      "sha256": "13e4c299230214d58b85aafa668f2bca56b5f2cfcedfcf916f98fa350c55d23d"
+    },
+    {
+      "blob": "3d2979ef232b82f74286651ab186474e6e85613d",
+      "bytes": 1038,
+      "mode": "100644",
+      "path": "scripts/r85-specular-map-old/verify-official-r188.py",
+      "sha256": "585343144dd3593d2211a2cc6dedb37eb0793893153a54e9811c9fe49d2700df"
+    },
+    {
+      "blob": "3bfa11fe39350ab6faf25357782bfd2d4d6b9bce",
+      "bytes": 18684,
+      "mode": "100644",
+      "path": "scripts/r85-specular-map-old/verify-r85-specular-map.py",
+      "sha256": "c1a7de07678ee38c6435b67ae29c854141b41f3855f219a9991c5b881dca0d19"
+    },
+    {
+      "blob": "b9abba40127a7674215b358d8703426b706563bd",
+      "bytes": 109632,
+      "mode": "100644",
+      "path": "scripts/r85-studio-gizmo-cancel-host/origin.json",
+      "sha256": "7a60e658018880c6cb79c7d3ecb14656ea46615bdb12dba8d7222879029d7a60"
+    },
+    {
+      "blob": "a4efbb16f0a8eaa9a29a98d7e292c34511441518",
+      "bytes": 6355,
+      "mode": "100644",
+      "path": "scripts/r85-studio-gizmo-cancel-host/verify-old-inputs.py",
+      "sha256": "760dff8706d022a67f8d4113871f447ae1658abd1a15b53df3bd76ffc195e7fe"
+    }
+  ],
+  "schema": "tria-r85-root-helper-files-v1"
+}

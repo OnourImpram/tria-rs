@@ -1,0 +1,11 @@
+b339c561590b31c7a150903c2f9ed7e3c802157ac7bd2bae27cfa947e5f11715  scripts/r85-specular-map-old/binding.json
+531d24087acf29a393b0c4a3e49a10084e3f9e862c56accedb8a5d91ebcd1011  scripts/r85-specular-map-old/official-r188-source-replay.txt
+c442e5069925f2ea0906e02c5ef9d02a8816b0e46ab045a6b4bab81668887cab  scripts/r85-specular-map-old/official-r188-source.json
+d0156e26df521d4611b50b4703a0c99b624da8d7ecbe4cbae9ce15a0481edffc  scripts/r85-specular-map-old/pure-math.json
+11088e4b9f27ab16c5624e7468f91b673049d7d9b044d29a08a2aaa985ded085  scripts/r85-specular-map-old/retained-r84-r83-pins.json
+36617f91c15c731b038311092d791c10de67ced916bd587409b6a0120fed9e83  scripts/r85-specular-map-old/run-old.sh
+447040778da2cbc66cff26e6eda55f935dabc3c834f31df4d61f1250aa882e88  scripts/r85-specular-map-old/run-r85-specular-map.sh
+e8c7cbc1d000ad8e2a466792945020d505955ee3e30bc58cc15b99f6a6927c2a  scripts/r85-specular-map-old/source-paths.txt
+13e4c299230214d58b85aafa668f2bca56b5f2cfcedfcf916f98fa350c55d23d  scripts/r85-specular-map-old/source.sha256
+585343144dd3593d2211a2cc6dedb37eb0793893153a54e9811c9fe49d2700df  scripts/r85-specular-map-old/verify-official-r188.py
+c1a7de07678ee38c6435b67ae29c854141b41f3855f219a9991c5b881dca0d19  scripts/r85-specular-map-old/verify-r85-specular-map.py

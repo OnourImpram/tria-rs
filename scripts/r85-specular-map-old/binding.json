@@ -1,0 +1,30 @@
+{
+  "schema": "tria-r85-specular-map-old-binding-v1",
+  "acceptedMain": "457442ffcc8a72b912d4af3f8e7e06dae65bce15",
+  "acceptedMainTree": "1655d5948d62fb8326de259f311009637efb0588",
+  "canonical": "d4a97a71d3aaa5f911c4e623ef005029332725a1",
+  "canonicalTree": "3bc3f66da7b0ac0abd646fcc685ae059e9917091",
+  "fixturePatchSha256": "79e2eaba2070d3dcbbd4a99fe2eaf6e44c8f5d3b53a76689bc6040a974e48db9",
+  "sourceCount": 315,
+  "sourcePathsSha256": "e8c7cbc1d000ad8e2a466792945020d505955ee3e30bc58cc15b99f6a6927c2a",
+  "sourceManifestSha256": "13e4c299230214d58b85aafa668f2bca56b5f2cfcedfcf916f98fa350c55d23d",
+  "officialTar": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+  },
+  "expectedOld": {
+    "ownRaw": 504,
+    "retainedRaw": 2184,
+    "allRaw": 2688,
+    "profiles": [
+      "debug",
+      "release"
+    ],
+    "workers": [
+      1,
+      4
+    ],
+    "apiStatus": 101,
+    "soleDiagnostic": "E0599"
+  }
+}

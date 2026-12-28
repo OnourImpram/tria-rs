@@ -1,0 +1,86 @@
+package/src/materials/MeshPhysicalMaterial.js 18323 bcc28371f30daac8529f37c2e7208cde6ce8014782f55e11da69d89cbc98c885
+0324: 		 * The alpha channel of this texture is multiplied against `specularIntensity`,
+0325: 		 * for per-pixel control over specular intensity.
+0326: 		 *
+0327: 		 * `specularIntensityMap` represents non-color data. Any texture assigned must have
+0328: 		 * `texture.colorSpace = NoColorSpace` (default).
+0329: 		 *
+0336: 		 * Tints the specular reflection at normal incidence for non-metals only.
+0337: 		 *
+0338: 		 * @type {Color}
+0339: 		 * @default (1,1,1)
+0340: 		 */
+0341: 		this.specularColor = new Color( 1, 1, 1 );
+0342: 
+0343: 		/**
+0344: 		 * The RGB channels of this texture are multiplied against `specularColor`,
+0345: 		 * for per-pixel control over specular color.
+0346: 		 *
+0347: 		 * `specularColorMap` represents color data, and the texture must be assigned a
+0348: 		 * {@link Texture#colorSpace}. Most `specularColorMap` textures set
+0349: 		 * `texture.colorSpace = SRGBColorSpace`.
+package/src/nodes/accessors/MaterialNode.js 22865 a10027abe67bf163a2a7e12552dc7c7d859f5f90b2ea0bdd81e946bedbb3bd8e
+0167: 		} else if ( scope === MaterialNode.SPECULAR_INTENSITY ) {
+0168: 
+0169: 			const specularIntensityNode = this.getFloat( scope );
+0170: 
+0171: 			if ( material.specularIntensityMap && material.specularIntensityMap.isTexture === true ) {
+0172: 
+0173: 				node = specularIntensityNode.mul( this.getTexture( scope ).a );
+0174: 
+0175: 			} else {
+0176: 
+0177: 				node = specularIntensityNode;
+0178: 
+0179: 			}
+0180: 
+0181: 		} else if ( scope === MaterialNode.SPECULAR_COLOR ) {
+0182: 
+0183: 			const specularColorNode = this.getColor( scope );
+0184: 
+0185: 			if ( material.specularColorMap && material.specularColorMap.isTexture === true ) {
+0186: 
+0187: 				node = specularColorNode.mul( this.getTexture( scope ).rgb );
+0545:  * The value is composed via `specularIntensity` * `specularIntensityMap.a`.
+0546:  *
+0547:  * @tsl
+0548:  * @type {Node<float>}
+0549:  */
+0550: export const materialSpecularIntensity = /*@__PURE__*/ nodeImmutable( MaterialNode, MaterialNode.SPECULAR_INTENSITY );
+0551: 
+0552: /**
+0553:  * TSL object that represents the specular color of the current material.
+0554:  * The value is composed via `specularColor` * `specularColorMap.rgb`.
+0555:  *
+0556:  * @tsl
+0557:  * @type {Node<vec3>}
+0558:  */
+0559: export const materialSpecularColor = /*@__PURE__*/ nodeImmutable( MaterialNode, MaterialNode.SPECULAR_COLOR );
+package/src/renderers/shaders/ShaderChunk/lights_physical_fragment.glsl.js 4875 31229a1837d68e03900cd93b3934e5da9b7332e8c5cfe8f8f6cb85449856ff9d
+0036: 		float specularIntensityFactor = specularIntensity;
+0037: 		vec3 specularColorFactor = specularColor;
+0038: 
+0039: 		#ifdef USE_SPECULAR_COLORMAP
+0040: 
+0041: 			specularColorFactor *= texture2D( specularColorMap, vSpecularColorMapUv ).rgb;
+0042: 
+0043: 		#endif
+0044: 
+0045: 		#ifdef USE_SPECULAR_INTENSITYMAP
+0046: 
+0047: 			specularIntensityFactor *= texture2D( specularIntensityMap, vSpecularIntensityMapUv ).a;
+0048: 
+0049: 		#endif
+0050: 
+0051: 		material.specularF90 = mix( specularIntensityFactor, 1.0, metalnessFactor );
+0052: 
+0053: 	#else
+0054: 
+0055: 		float specularIntensityFactor = 1.0;
+0056: 		vec3 specularColorFactor = vec3( 1.0 );
+0057: 		material.specularF90 = 1.0;
+0058: 
+0059: 	#endif
+0060: 
+0061: 	material.specularColor = min( pow2( ( material.ior - 1.0 ) / ( material.ior + 1.0 ) ) * specularColorFactor, vec3( 1.0 ) ) * specularIntensityFactor;
+R85_OFFICIAL_R188_SOURCE_ONLY_EXACT; no comparison timing or full BRDF claim

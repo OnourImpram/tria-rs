@@ -1,351 +1,744 @@
-name: Tria quality and distribution
-on:
+name: R85 immutable old-behavior proof
+'on':
   push:
-  pull_request:
-  workflow_dispatch:
+    branches:
+    - dot/r85-old-proof
 permissions:
   contents: read
 jobs:
-  native:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: rustup target add wasm32-unknown-unknown
-      - run: python scripts/test_release_quality.py
-      - run: python scripts/test_package_inventory.py
-      - run: python scripts/test_web_sources.py
-      - run: python scripts/test_dependency_inventory.py
-      - run: python scripts/test_native_readback_evidence.py
-      - if: runner.os == 'Linux'
-        run: python scripts/test_offline_gate.py
-      - run: python scripts/verify_bundle.py --checkout
-      - run: python scripts/check.py --group core
-      - run: python scripts/check.py --group wasm
-      - run: python scripts/check.py --group game
-      - run: python scripts/consumer.py
-      - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --all-targets --all-features --locked
-      - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown --locked
-      - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --test wave0_webgl2_spike --locked -- --nocapture
-
-  msrv-linux-wasm:
+  r188-shared-source:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    env:
+      R85_BASE: 457442ffcc8a72b912d4af3f8e7e06dae65bce15
+      R85_BASE_TREE: 1655d5948d62fb8326de259f311009637efb0588
+      R85_TEST: d4a97a71d3aaa5f911c4e623ef005029332725a1
+      R85_TEST_TREE: 3bc3f66da7b0ac0abd646fcc685ae059e9917091
     steps:
-      - uses: actions/checkout@v4
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup toolchain install 1.88.0 --profile minimal --target wasm32-unknown-unknown
-          rustc +1.88.0 -Vv
-          cargo +1.88.0 -V
-      - run: cargo +1.88.0 check --locked -p tria --no-default-features
-      - run: cargo +1.88.0 check --locked --workspace --all-features --all-targets
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path apps/studio/Cargo.toml --all-features --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path apps/showcase-game/Cargo.toml --all-features --all-targets
-
-  offline-vendor:
-    # Full vendoring fetches every cross-platform locked source. Keep this explicitly
-    # requested job distinct from the ordinary faster cached build lanes.
-    if: github.event_name == 'workflow_dispatch'
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: R85 immutable global source gate
+      run: |
+        set -euo pipefail
+        echo 'd258a6190cb77e6f99e85cf134ff582541ee36f73623b495fbc81967a3a2b54f  scripts/r85-root-old/verify.sh' | sha256sum -c -
+        bash scripts/r85-root-old/verify.sh
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - name: Reuse exact admitted official r188 artifact (no new model or build)
+      uses: actions/download-artifact@v4
+      with:
+        name: r84-official-three-188
+        run-id: '52250456216'
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r85-official-origin
+    - name: Verify literal official source archive
+      id: r85_official_source
+      run: |
+        set -euo pipefail
+        P="$RUNNER_TEMP/r85-official-origin"
+        test "$(find "$P" -type f | wc -l)" = 1
+        test "$(wc -c < "$P/three-0.188.0.tgz")" = 4490394
+        printf '%s  %s\n' '6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9' "$P/three-0.188.0.tgz" | sha256sum -c -
+        cp "$P/three-0.188.0.tgz" "$RUNNER_TEMP/three-0.188.0.tgz"
+        node --version
+        test "$(node --version)" = v24.22.3
+    - name: Preserve exact official r188 source for isolated consumers
+      id: r85_official_source_upload
+      uses: actions/upload-artifact@v4
+      with:
+        name: r85-official-three-188
+        path: ${{ runner.temp }}/three-0.188.0.tgz
+        if-no-files-found: error
+    - name: Actual official r188 nearest draw surface original indexed triplet/weights
+      id: r85_sdk_draw_surface_official
+      continue-on-error: true
+      run: |
+        set -euo pipefail
+        E="$RUNNER_TEMP/r85-sdk-draw-surface-official"
+        A="$RUNNER_TEMP/three-0.188.0.tgz"
+        W="$RUNNER_TEMP/r85-sdk-draw-surface-official-work"
+        mkdir "$E" "$W"
+        printf '%s  %s\n' 081312766024986dee65249c945ec396f32d4fa577d06c4041afebc65066f758 scripts/verify-r85-draw-surface.py | sha256sum -c -
+        printf '%s  %s\n' 937864b86e78285833c4cf29ccda1a331b701647b0db5bc8b01a573ffac824f4 scripts/r85-draw-surface-official.mjs | sha256sum -c -
+        python3 -B - "$A" "$E" "$W" <<'PYREF'
+        import hashlib,json,sys,tarfile
+        from pathlib import Path
+        a,e,w=map(Path,sys.argv[1:]);M=lambda b:dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+        raw=a.read_bytes();assert M(raw)==dict(bytes=4490394,sha256="6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9")
+        expected={"package.json":"6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196","build/three.core.js":"d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"}
+        rows={}
+        with tarfile.open(a,"r:gz") as t:
+            for n,pin in expected.items():
+                m=t.getmember("package/"+n);assert m.isfile();b=t.extractfile(m).read();assert len(b)==m.size;rows[n]=M(b);assert rows[n]["sha256"]==pin,n
+                if n=="package.json":assert json.loads(b)["version"]=="0.188.0"
+                if n=="build/three.core.js":assert len(b)==1500994;(w/"three.core.mjs").write_bytes(b)
+        (e/"reference-source.json").write_text(json.dumps({"tar":M(raw),"version":"0.188.0","members":rows,"sameSharedTar":True,"scope":"actual official Mesh.raycast original ordered face and barycentric; no rendering/skin parity"},indent=2,sort_keys=True)+"\n")
+        PYREF
+        cp scripts/r85-draw-surface-official.mjs "$E/oracle-source.mjs"
+        node --version > "$E/node-version.txt"
+        test "$(cat "$E/node-version.txt")" = v24.22.3
+        rc=0
+        node "$E/oracle-source.mjs" "$W/three.core.mjs" > "$E/oracle.stdout" 2> "$E/oracle.stderr" || rc=$?
+        printf '%s\n' "$rc" > "$E/oracle.exit"
+        python3 -B scripts/verify-r85-draw-surface.py --kind official --mode red --stdout "$E/oracle.stdout" --stderr "$E/oracle.stderr" --exit "$E/oracle.exit" > "$E/receipt.json"
+        (cd "$E" && sha256sum node-version.txt oracle.exit oracle.stderr oracle-source.mjs oracle.stdout receipt.json reference-source.json > SHA256SUMS)
+    - name: Preserve exact R85 official draw-surface reference
+      id: r85_sdk_draw_surface_official_upload
+      uses: actions/upload-artifact@v4
+      if: always()
+      continue-on-error: true
+      with:
+        name: r85-sdk-draw-surface-official-reference
+        path: ${{ runner.temp }}/r85-sdk-draw-surface-official/
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: Actual pinned Three.js r188 positive triangle and convex OBJ loader reference
+      id: r85_obj_crossing_official
+      continue-on-error: true
+      run: |
+        set -euo pipefail
+        printf '%s  %s\n' 'def149ef5e6c5badd1bbbfc063cc9a68ea15f3b9db9ba1452870a46d1d07dcea' scripts/r85-obj-crossing-old/helper-pins.sha256 | sha256sum -c -
+        (cd scripts/r85-obj-crossing-old && sha256sum -c helper-pins.sha256)
+        python3 -B scripts/r85-obj-crossing-old/run-old.py --repo "$PWD" --base "$R85_BASE" --base-tree "$R85_BASE_TREE" --test "$R85_TEST" --test-tree "$R85_TEST_TREE" --lane official --tar "$RUNNER_TEMP/three-0.188.0.tgz" --work "$RUNNER_TEMP/r85-obj-crossing-r188-package" --out "$RUNNER_TEMP/r85-obj-crossing-r188-reference"
+    - name: Preserve R85 actual positive official r188 OBJ reference
+      id: r85_obj_crossing_official_upload
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: r85-obj-crossing-official-reference
+        path: ${{ runner.temp }}/r85-obj-crossing-r188-reference/
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: Require exact R85 official draw surface mathematical reference
+      if: always()
+      run: |
+        set -euo pipefail
+        test "${{ steps.r85_sdk_draw_surface_official.outcome }}" = success
+        test "${{ steps.r85_sdk_draw_surface_official_upload.outcome }}" = success
+        E="$RUNNER_TEMP/r85-sdk-draw-surface-official"
+        (cd "$E" && sha256sum --check SHA256SUMS)
+        test "$(cat "$E/oracle.exit")" = 0
+        python3 -B - "$E" <<'PYJOIN'
+        import hashlib,json,sys
+        from pathlib import Path
+        e=Path(sys.argv[1]);assert set(p.name for p in e.iterdir())=={"node-version.txt","oracle.exit","oracle.stderr","oracle-source.mjs","oracle.stdout","receipt.json","reference-source.json","SHA256SUMS"}
+        assert not (e/"oracle.stderr").read_bytes()
+        p=json.loads((e/"receipt.json").read_bytes());assert p["classification"]=="official_draw_surface_reference" and p["rc"]==0 and len(p["witness"]["rows"])==9
+        PYJOIN
+    - name: Require exact actual official positive r188 OBJ reference
+      if: always()
+      run: |
+        set -euo pipefail
+        test "${{ steps.r85_obj_crossing_official.outcome }}" = success
+        test "${{ steps.r85_obj_crossing_official_upload.outcome }}" = success
+        python3 -B - "$RUNNER_TEMP/r85-obj-crossing-r188-reference" <<'PYJOIN'
+        import hashlib,json,sys
+        from pathlib import Path
+        e=Path(sys.argv[1]);s=json.loads((e/"summary.json").read_bytes());j=json.loads((e/"official-join.json").read_bytes())
+        assert s=={"classification":"official_r188_actual_obj_positive_subset","lane":"official","failedGuards":[]}
+        assert j=={"allExact":True,"noMalformedRejectionClaim":True,"pinnedOfficial5":True,"positiveOnly":True,"referenceRows":2}
+        assert not (e/"checkout-status-after.txt").read_bytes()
+        m=json.loads((e/"manifest.json").read_bytes())["files"]
+        assert m=={p.relative_to(e).as_posix():{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(e.rglob("*")) if p.is_file() and p.name!="manifest.json"}
+        PYJOIN
+  specular-map-old:
+    needs: r188-shared-source
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup target add wasm32-unknown-unknown
-          mkdir -p .cargo
-          cargo vendor --locked --versioned-dirs --sync crates/tria-wgpu/Cargo.toml --sync crates/tria-wasm/Cargo.toml --sync apps/studio/Cargo.toml --sync apps/showcase-game/Cargo.toml vendor > .cargo/config.toml
-          python3 scripts/verify_offline.py --report dist/offline.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-offline-report
-          path: dist/offline.json
-
-  graphics-linux:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - name: Verify exact combined R85 old helper lineage and full source pins
+      run: |
+        set -euo pipefail
+        echo 'd258a6190cb77e6f99e85cf134ff582541ee36f73623b495fbc81967a3a2b54f  scripts/r85-root-old/verify.sh' | sha256sum -c -
+        bash scripts/r85-root-old/verify.sh
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/download-artifact@v4
+      with:
+        name: r85-official-three-188
+        path: ${{ runner.temp }}/r85-specular-official
+    - name: Exact native compiler
+      run: |
+        rustup toolchain install 1.101.0 --profile minimal
+        rustc +1.101.0 -Vv
+        cargo +1.101.0 -Vv
+    - name: Actual retained scalar charts and sole missing mapped specular API
+      env:
+        R85_OFFICIAL_TAR: ${{ runner.temp }}/r85-specular-official/three-0.188.0.tgz
+      run: |
+        set -euo pipefail
+        echo '7abb818160db1e86e9cca5f931b88dae83cb8060a8027a343a7279382564580c  scripts/r85-specular-map-old/helper-pins.sha256' | sha256sum -c -
+        bash scripts/r85-specular-map-old/run-old.sh
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r85-old-specular-map-proof
+        path: dist/r85-specular-map-old
+        if-no-files-found: error
+    permissions:
+      contents: read
+      actions: read
+  convex-grid-old:
+    name: R85 convex-grid hull genuine old runtime
+    needs: r188-shared-source
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
-      WGPU_BACKEND: vulkan
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      RUSTUP_TOOLCHAIN: 1.101.0
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Preflight all tracked shared crate inputs before builds
-        run: python3 scripts/crate_bundle.py --preflight
-      - run: |
-          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-xdg" >> "$GITHUB_ENV"
-          mkdir -p -m 700 "$RUNNER_TEMP/tria-xdg"
-          sudo apt-get update
-          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup target add wasm32-unknown-unknown
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1 typescript@6.0.2
-          npx playwright install --with-deps chromium firefox
-      - run: xvfb-run -a python3 scripts/check.py --group gpu --adapter --require-vulkan-parity --window --report dist/gpu-linux.json
-      - run: python3 scripts/check.py --group studio --report dist/studio.json
-      - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
-      - run: python3 scripts/studio.py
-      - name: Studio fresh-frame synchronization and launch profile controls
-        run: |
-          node --test scripts/test_browser_launch.cjs
-          node scripts/test_studio_capture.cjs
-      - name: Chromium WebGPU 4x MSAA smoke (10 scenes, headful Xvfb software Vulkan)
-        env:
-          TRIA_EXPECT_BACKEND: WebGPU
-          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
-        run: |
-          # The hosted headless shell produced persistent black screenshots
-          # despite completed GPU fences. Use Playwright's full Chromium, X11
-          # under Xvfb and normal Vulkan surface presentation explicitly.
-          # All 10 composited scene and backend gates remain unchanged.
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Headful software Vulkan ICD: $icd"
-          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          # Hosted images can export CHROME_BIN; this lane requires bundled full Chromium.
-          unset CHROME_BIN
-          # Run the independent raw canvas diagnostic and the real Studio gate
-          # under the same headed profile, even if the first one fails.
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
-            raw=0; node scripts/verify-webgpu-compositor.cjs dist/raw-webgpu-compositor || raw=$?
-            smoke=0; node scripts/browser-smoke.cjs dist/test-linux-chromium || smoke=$?
-            printf "{\"raw_exit\":%d,\"studio_exit\":%d}\n" "$raw" "$smoke" > dist/headful-webgpu-status.json
-            echo "Raw WebGPU diagnostic exit=$raw; strict Studio gate exit=$smoke"
-            if ((raw != 0 || smoke != 0)); then exit 1; fi
-          '
-      - name: Chromium Tier1 WebGL2 smoke (10 scenes)
-        env:
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-linux-chromium-webgl2
-      - name: Firefox Tier1 WebGL2 auto-cascade smoke (10 scenes)
-        env:
-          TRIA_BROWSER: firefox
-          TRIA_EXPECT_BACKEND: WebGL2
-          LIBGL_ALWAYS_SOFTWARE: '1'
-        run: xvfb-run -a node scripts/browser-smoke.cjs dist/test-linux-firefox
-      - name: Web package is current, typechecks and passes its tests
-        run: |
-          python3 scripts/web_sources.py
-          cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml
-          python3 scripts/notices.py --web --check
-          npx tsc -p packages/tria-web
-          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs
-          python3 scripts/npm_consumer.py
-          node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
-      - name: Clean-room first local GLB preview from the canonical Web package
-        run: |
-          set -euo pipefail
-          # Reuse the package and report from npm_consumer.py; no new build or pack.
-          archive=dist/npm/tria-rs-web-1.0.0.tgz
-          report=dist/npm/web-package-report.json
-          test -z "$(git status --porcelain --untracked-files=no)"
-          source_commit="$(git rev-parse HEAD)"
-          source_tree="$(git rev-parse HEAD^{tree})"
-          archive_sha="$(sha256sum "$archive" | cut -d ' ' -f 1)"
-          report_sha="$(sha256sum "$report" | cut -d ' ' -f 1)"
-          python3 -B scripts/r72-first-local-glb/cleanroom.py --expect desired \
-            --repo "$PWD" --source-commit "$source_commit" --source-tree "$source_tree" \
-            --archive "$archive" --report "$report" \
-            --archive-sha "$archive_sha" --report-sha "$report_sha" \
-            --out dist/r72-first-local-glb 2>&1 | tee dist/r72-first-local-glb.log
-          test "$archive_sha" = "$(sha256sum "$archive" | cut -d ' ' -f 1)"
-          test "$report_sha" = "$(sha256sum "$report" | cut -d ' ' -f 1)"
-          test -z "$(git status --porcelain --untracked-files=no)"
-      - name: Browser SDK runtime contracts and picking on software WebGPU and WebGL2
-        run: |
-          set -o pipefail
-          # Discover the actual Mesa software Vulkan driver installed on this runner.
-          # Scope driver overrides to this step; the ordinary browser jobs stay unchanged.
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -n "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Software Vulkan ICD: $icd"
-          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          node scripts/verify-web-sdk-contracts.cjs 2>&1 | tee dist/web-sdk-contracts.log
-          # The existing lifecycle/contract probes passed headless. The WebGPU
-          # feature probe tests exact composited pixels and must use the same
-          # full headed profile as the now-proven Studio presentation gate.
-          gpu=0
-          (
-            export TRIA_SDK_FEATURE_BACKEND=webgpu TRIA_SDK_FEATURE_WEBGPU_PROFILE=software-vulkan-headful
-            export TRIA_EXPECT_BACKEND=WebGPU TRIA_VULKAN_ICD="$icd"
-            export TRIA_SDK_FEATURE_EVIDENCE_DIR=dist/web-sdk-feature-pixels
-            unset CHROME_BIN
-            xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/verify-web-sdk-features.cjs
-          ) 2>&1 | tee dist/web-sdk-features-webgpu.log || gpu=$?
-          # Preserve the previously successful WebGL2 path (outer shell's
-          # existing Chromium binary/flags). Both feature invocations are required.
-          gl=0
-          TRIA_SDK_FEATURE_BACKEND=webgl2 TRIA_SDK_FEATURE_EVIDENCE_DIR=dist/web-sdk-feature-pixels node scripts/verify-web-sdk-features.cjs 2>&1 | tee dist/web-sdk-features-webgl2.log || gl=$?
-          cat dist/web-sdk-features-webgpu.log dist/web-sdk-features-webgl2.log > dist/web-sdk-features.log
-          printf '{"webgpu_exit":%d,"webgl2_exit":%d}\n' "$gpu" "$gl" > dist/web-sdk-feature-status.json
-          if ((gpu != 0 || gl != 0)); then exit 1; fi
-      - name: Web package draws on a canvas with WebGPU (headful Xvfb software Vulkan)
-        env:
-          TRIA_WEB_BACKEND: webgpu
-          TRIA_PAGE: web
-          TRIA_EXPECT_BACKEND: WebGPU
-          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
-        run: |
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Headful software Vulkan ICD: $icd"
-          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          # Hosted images can export CHROME_BIN; this lane requires bundled full Chromium.
-          unset CHROME_BIN
-          xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/browser-smoke.cjs dist/test-web-package-webgpu
-      - name: Web package draws on a canvas with WebGL2
-        env:
-          TRIA_PAGE: web
-          TRIA_WEB_BACKEND: webgl2
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-web-package-webgl2
-      - name: Confirm the WebGL2 pixel gate rejects an invisible canvas even with the true HUD
-        env:
-          TRIA_PAGE: web
-          TRIA_WEB_BACKEND: webgl2
-          TRIA_EXPECT_BACKEND: WebGL2
-          TRIA_FLAT_CONTROL: '1'
-        run: |
-          if node scripts/browser-smoke.cjs dist/flat-control > dist/flat-control.log 2>&1; then
-            echo 'Invisible canvas unexpectedly passed'; exit 1
-          fi
-          grep -F 'Empty or localized canvas:' dist/flat-control.log
-      - run: python3 scripts/crate_bundle.py
-      - run: python3 scripts/package.py dist/tria-rs-source.zip
-      - id: verify_source_zip
-        run: python3 scripts/verify_bundle.py dist/tria-rs-source.zip
-      - uses: actions/upload-artifact@v4
-        if: ${{ success() && steps.verify_source_zip.outcome == 'success' }}
-        with:
-          name: tria-distribution-linux
-          path: dist/tria-rs-source.zip
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-linux-diagnostics
-          path: |
-            dist/
-            !dist/tria-rs-source.zip
-
-  graphics-windows:
-    runs-on: windows-latest
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - name: Verify exact root old tree and helper closure
+      shell: bash
+      run: |
+        echo "d258a6190cb77e6f99e85cf134ff582541ee36f73623b495fbc81967a3a2b54f  scripts/r85-root-old/verify.sh" | sha256sum --check -
+        bash scripts/r85-root-old/verify.sh
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - name: Install exact Rust toolchain
+      shell: bash
+      run: rustup toolchain install 1.101.0 --profile minimal
+    - name: Download same-run exact official source
+      uses: actions/download-artifact@v4
+      with:
+        name: r85-official-three-188
+        path: ${{ runner.temp }}/r85-convex-official
+    - name: Verify exact scoped fixture, run old and independent reference
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "97135d5e6624e3c8d17981bc80042d3a6593d12e90f01864d046c87958cfe734  scripts/r85-convex-grid-old/source-and-helper.sha256" | sha256sum --check -
+        sha256sum --check scripts/r85-convex-grid-old/source-and-helper.sha256
+        bash scripts/r85-convex-grid-old/run.sh "$RUNNER_TEMP/r85-convex-official/three-0.188.0.tgz" "$RUNNER_TEMP/r85-convex-grid-old-proof"
+    - name: Upload exact old raw proof
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: r85-convex-grid-old-proof
+        path: ${{ runner.temp }}/r85-convex-grid-old-proof
+        if-no-files-found: error
+        include-hidden-files: true
+  sdk-draw-surface-old-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
     env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      R85_BASE: 457442ffcc8a72b912d4af3f8e7e06dae65bce15
+      R85_BASE_TREE: 1655d5948d62fb8326de259f311009637efb0588
+      R85_TEST: d4a97a71d3aaa5f911c4e623ef005029332725a1
+      R85_TEST_TREE: 3bc3f66da7b0ac0abd646fcc685ae059e9917091
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: |
-          rustup target add wasm32-unknown-unknown
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install chromium
-      - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --tests
-      - shell: pwsh
-        env:
-          WGPU_BACKEND: dx12
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | Tee-Object -FilePath dist/win-dx12-readback.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python scripts/native_readback_evidence.py --backend Dx12 --report dist/win-dx12-status.json dist/win-dx12-readback.log
-          exit $LASTEXITCODE
-      - run: python scripts/studio.py
-      - name: Windows Chromium auto-cascade smoke (10 scenes)
-        run: node scripts/browser-smoke.cjs dist/test-win-chromium
-      - name: Windows Chromium Tier1 WebGL2 smoke (10 scenes)
-        env:
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-win-chromium-webgl2
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-windows-graphics
-          path: dist/
-
-  graphics-macos-ios:
-    runs-on: macos-latest
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: R85 immutable global source gate
+      run: |
+        echo "d258a6190cb77e6f99e85cf134ff582541ee36f73623b495fbc81967a3a2b54f  scripts/r85-root-old/verify.sh" | sha256sum -c -
+        bash scripts/r85-root-old/verify.sh
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact pinned native compiler
+      run: |
+        set -euo pipefail
+        rustup toolchain install 1.101.0 --profile minimal
+        rustc +1.101.0 -vV
+        cargo +1.101.0 --version
+    - name: R85 actual old missing raw authored draw-surface and healthy controls
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r85-sdk-draw-surface-native-target
+        RUSTUP_TOOLCHAIN: 1.101.0
+      run: |
+        set -euo pipefail
+        python3 -B scripts/r85-sdk-draw-surface-old/run-r85-draw-surface-old.py --repo "$PWD" --base "$R85_BASE" --base-tree "$R85_BASE_TREE" --test "$R85_TEST" --test-tree "$R85_TEST_TREE" --lane native --work "$RUNNER_TEMP/r85-sdk-draw-surface-native-work" --out "$RUNNER_TEMP/r85-sdk-draw-surface-native-old"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r85-sdk-draw-surface-old-native
+        path: ${{ runner.temp }}/r85-sdk-draw-surface-native-old/
+        include-hidden-files: true
+        if-no-files-found: error
+  obj-crossing-old-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
     env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      R85_BASE: 457442ffcc8a72b912d4af3f8e7e06dae65bce15
+      R85_BASE_TREE: 1655d5948d62fb8326de259f311009637efb0588
+      R85_TEST: d4a97a71d3aaa5f911c4e623ef005029332725a1
+      R85_TEST_TREE: 3bc3f66da7b0ac0abd646fcc685ae059e9917091
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: |
-          rustup target add wasm32-unknown-unknown aarch64-apple-ios aarch64-apple-ios-sim
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install webkit
-      - name: Cross-compile libraries for iOS device and simulator
-        run: |
-          cargo check --locked --workspace --lib --target aarch64-apple-ios
-          cargo check --manifest-path crates/tria-wgpu/Cargo.toml --locked --lib --target aarch64-apple-ios
-          cargo check --locked --workspace --lib --target aarch64-apple-ios-sim
-      - name: macOS Metal unit/spike and adapter probe
-        env:
-          WGPU_BACKEND: metal
-        run: |
-          mkdir -p dist
-          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --test wave0_webgl2_spike -- --nocapture
-          probe="$(cargo run --quiet --locked --manifest-path crates/tria-wgpu/Cargo.toml --example adapter_probe)"
-          case "$probe" in
-            TRIA_ADAPTER_UNAVAILABLE)
-              echo "METAL_ADAPTER=NOT_RUN (preflight: no compatible adapter)" | tee dist/macos-metal-status.txt ;;
-            TRIA_ADAPTER_AVAILABLE)
-              set -o pipefail
-              cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | tee dist/macos-metal-readback.log
-              if grep -Fq 'NOT RUN:' dist/macos-metal-readback.log; then exit 1; fi
-              echo "METAL_ADAPTER=PASS" | tee dist/macos-metal-status.txt ;;
-            *) echo "Unexpected adapter probe output: $probe"; exit 1 ;;
-          esac
-      - run: python3 scripts/studio.py
-      - name: Desktop Apple WebKit smoke
-        env:
-          TRIA_BROWSER: webkit
-        run: node scripts/browser-smoke.cjs dist/test-macos-webkit
-      - name: Desktop Apple WebKit Tier1 WebGL2 smoke
-        env:
-          TRIA_BROWSER: webkit
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-macos-webkit-webgl2
-      - name: Desktop WebKit mobile-viewport CPU emulation (not physical iOS)
-        env:
-          TRIA_BROWSER: webkit
-          TRIA_MOBILE: '1'
-          TRIA_EXPECT_BACKEND: CPU
-        run: node scripts/browser-smoke.cjs dist/test-ios-webkit
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-macos-ios-graphics
-          path: dist/
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: R85 immutable complete global source gate
+      run: |
+        printf '%s  %s\n' 'd258a6190cb77e6f99e85cf134ff582541ee36f73623b495fbc81967a3a2b54f' scripts/r85-root-old/verify.sh | sha256sum -c -
+        bash scripts/r85-root-old/verify.sh
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact pinned native Rust
+      run: |
+        set -euo pipefail
+        rustup toolchain install 1.101.0 --profile minimal
+        rustc +1.101.0 -vV
+        cargo +1.101.0 --version
+    - name: R85 actual native malformed OBJ runtime and healthy retained controls
+      id: r85_obj_crossing_native
+      continue-on-error: true
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r85-obj-crossing-native-target
+        RUSTUP_TOOLCHAIN: 1.101.0
+      run: |
+        set -euo pipefail
+        printf '%s  %s\n' 'def149ef5e6c5badd1bbbfc063cc9a68ea15f3b9db9ba1452870a46d1d07dcea' scripts/r85-obj-crossing-old/helper-pins.sha256 | sha256sum -c -
+        (cd scripts/r85-obj-crossing-old && sha256sum -c helper-pins.sha256)
+        python3 -B scripts/r85-obj-crossing-old/run-old.py --repo "$PWD" --base "$R85_BASE" --base-tree "$R85_BASE_TREE" --test "$R85_TEST" --test-tree "$R85_TEST_TREE" --lane native --work "$RUNNER_TEMP/r85-obj-crossing-native-work" --out "$RUNNER_TEMP/r85-obj-crossing-native-old"
+    - name: Preserve immutable R85 actual old native OBJ raw proof
+      id: r85_obj_crossing_native_upload
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: r85-obj-crossing-old-native
+        path: ${{ runner.temp }}/r85-obj-crossing-native-old/
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: Require exact scoped guarded runtime old native result
+      if: always()
+      run: |
+        set -euo pipefail
+        test "${{ steps.r85_obj_crossing_native.outcome }}" = success
+        test "${{ steps.r85_obj_crossing_native_upload.outcome }}" = success
+        python3 -B - "$RUNNER_TEMP/r85-obj-crossing-native-old" <<'PYJOIN'
+        import hashlib,json,sys
+        from pathlib import Path
+        e=Path(sys.argv[1]);s=json.loads((e/"summary.json").read_bytes());j=json.loads((e/"native-join.json").read_bytes())
+        assert s=={"classification":"confirmed_guarded_runtime_red","lane":"native","failedGuards":[]}
+        assert j["allExact"] and j["nativeProfiles"]==2 and j["rootHealthyEach"]==3 and j["rootGuardedRuntimeRedEach"]==3 and j["rawHealthyEach"]==1 and j["rawGuardedRuntimeRedEach"]==1 and j["priorNativeEach"]==44
+        assert set(j["profiles"])=={"debug","release"}
+        for p in j["profiles"].values():
+            assert p["native"]["passed"]==3 and p["native"]["failed"]==3 and len(p["native"]["markers"])==17
+            assert p["raw"]["passed"]==1 and p["raw"]["failed"]==1 and len(p["raw"]["markers"])==3 and sum(v["passed"] for v in p["retained"].values())==44
+        assert (e/"native-projection-restored.json").is_file() and not (e/"native-final-status.txt").read_bytes() and not (e/"checkout-status-after.txt").read_bytes()
+        m=json.loads((e/"manifest.json").read_bytes())["files"]
+        assert m=={p.relative_to(e).as_posix():{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(e.rglob("*")) if p.is_file() and p.name!="manifest.json"}
+        PYJOIN
+  sdk-shared-old-node:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    env:
+      R85_BASE: 457442ffcc8a72b912d4af3f8e7e06dae65bce15
+      R85_BASE_TREE: 1655d5948d62fb8326de259f311009637efb0588
+      R85_TEST: d4a97a71d3aaa5f911c4e623ef005029332725a1
+      R85_TEST_TREE: 3bc3f66da7b0ac0abd646fcc685ae059e9917091
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: R85 immutable global source gate
+      run: |
+        echo "d258a6190cb77e6f99e85cf134ff582541ee36f73623b495fbc81967a3a2b54f  scripts/r85-root-old/verify.sh" | sha256sum -c -
+        bash scripts/r85-root-old/verify.sh
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - name: One exact admitted prior R84 fresh canonical actual artifact; no new pack
+      uses: actions/download-artifact@v4
+      with:
+        name: r84-combined-fresh-web
+        run-id: '52250456216'
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r85-prior-web-original
+    - name: Exact accepted source, one locked compiler and admitted prior package
+      id: r85_shared_old_setup
+      run: |
+        set -euo pipefail
+        E="$RUNNER_TEMP/r85-old-shared-setup"
+        C="$RUNNER_TEMP/r85-old-ts"
+        P="$RUNNER_TEMP/r85-prior-web-original/dist/r84-combined-fresh-web"
+        mkdir "$E" "$C"
+        test "$(git rev-parse HEAD^)" = "$R85_TEST"
+        test "$(git rev-parse HEAD^^{tree})" = "$R85_TEST_TREE"
+        test "$(git rev-parse HEAD~2)" = "$R85_BASE"
+        test "$(git rev-parse HEAD~2^{tree})" = "$R85_BASE_TREE"
+        test -z "$(git status --porcelain --untracked-files=all)"
+        printf 'helper=%s\nhelper_tree=%s\ntest=%s\ntest_tree=%s\nbase=%s\nbase_tree=%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$R85_TEST" "$R85_TEST_TREE" "$R85_BASE" "$R85_BASE_TREE" > "$E/source-pin.txt"
+        printf 'prior_name=%s\nprior_run=%s\nprior_job=%s\nprior_artifact=%s\nprior_original_bytes=%s\nprior_original_sha=%s\naccepted_main_quality_run=%s\naccepted_main_independent_receipt_sha=%s\naccepted_pr_quality_run=%s\naccepted_pr_independent_receipt_sha=%s\nstrict_hosted_receipt_sha=%s\nprior_whole_conclusion=success\nprior_scoped_producer_conclusion=success\nactual_prior_wasm_compile=true\n' 'r84-combined-fresh-web' '52250456216' '161580292585' '18030239516' '6232606' '2cfe0b681d1ea136f647bd16e559c75b621c26b9fdcdaa4ce9c8d6c849f26905' '52258403371' '7f87fb7761c8d3cd6dcc38fa1e338425c5874dc682cdd1b0e8449dc525d0949e' '52252500194' 'e096d5ce5ec967bb6259dbfbe4a8e1167eaa1acf8148ce7d56688ed2ebe69456' '855232858cb4634d259dc17d58eec20edfc3b59fd44935052e47f16a434f7eaf' > "$E/prior-origin.txt"
+        for f in package.json package-lock.json; do
+          git show "$R85_BASE:packages/tria-web/$f" > "$C/$f"
+          cmp "packages/tria-web/$f" "$C/$f"
+        done
+        (cd "$C"; sha256sum -c <<'PIN'
+        ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840  package.json
+        c881cbc10c80e29ab03fa79b421676351de87f8891149668a4290dd7d2ac7037  package-lock.json
+        PIN
+        ) | tee "$E/compiler-inputs.log"
+        (cd "$P"; sha256sum -c <<'PIN'
+        abdc471be120ae8a519fa5040b8896e8e68d6b35c394d59fc2b75c5c61747bf9  npm/tria-rs-web-1.0.0.tgz
+        ba90c80b203f24371e5ecf6b70b4a41dc6b4ef8bfe008905daa13afd87d2a1d0  npm/web-package-report.json
+        05f64f88fdd9815f8b302db271a272b4393ef2b4b6afe37e0d43605d65646b93  sdk-emission.json
+        855232858cb4634d259dc17d58eec20edfc3b59fd44935052e47f16a434f7eaf  strict-receipt.json
+        PIN
+        ) | tee "$E/prior-package-inputs.log"
+        test "$(wc -c < "$P/npm/tria-rs-web-1.0.0.tgz")" = '3126387'
+        test "$(wc -c < "$P/npm/web-package-report.json")" = '480178'
+        test "$(wc -c < "$P/sdk-emission.json")" = '3846'
+        test "$(wc -c < "$P/strict-receipt.json")" = '6426'
+        python3 -B scripts/r85-sdk-draw-surface-old/verify-prior-fresh.py "$PWD" "$RUNNER_TEMP/r85-prior-web-original" > "$E/prior-full-inventory.json"
+        set +e
+        npm ci --prefix "$C" --ignore-scripts --no-audit --no-fund 2>&1 | tee "$E/npm-ci.log"
+        exits=("${PIPESTATUS[@]}")
+        set -e
+        printf '%s\n' "${exits[0]}" > "$E/npm-ci.exit"
+        printf '%s\n' "${exits[1]}" > "$E/npm-ci-tee.exit"
+        test "${exits[0]}" = 0
+        test "${exits[1]}" = 0
+        node --version | tee "$E/node-version.txt"
+        npm --version | tee "$E/npm-version.txt"
+        node "$C/node_modules/typescript/bin/tsc" --version | tee "$E/typescript-version.txt"
+        test "$(cat "$E/node-version.txt")" = v24.22.3
+        test "$(cat "$E/npm-version.txt")" = 11.19.1
+        test "$(cat "$E/typescript-version.txt")" = 'Version 6.0.2'
+        test -z "$(git status --porcelain --untracked-files=all)"
+    - name: Preserve one exact shared setup
+      id: r85_shared_old_setup_upload
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: r85-sdk-old-shared-setup
+        path: ${{ runner.temp }}/r85-old-shared-setup/
+        if-no-files-found: error
+        include-hidden-files: true
+    - name: R85 actual old source/installed supplemental draw-surface API and strict types
+      id: r85_draw_surface_old
+      continue-on-error: true
+      run: |
+        set -euo pipefail
+        python3 -B scripts/r85-sdk-draw-surface-old/run-r85-draw-surface-old.py --repo "$PWD" --base "$R85_BASE" --base-tree "$R85_BASE_TREE" --test "$R85_TEST" --test-tree "$R85_TEST_TREE" --lane node --prior-dir "$RUNNER_TEMP/r85-prior-web-original" --compiler-dir "$RUNNER_TEMP/r85-old-ts" --work "$RUNNER_TEMP/r85-sdk-draw-surface-installed" --out "$RUNNER_TEMP/r85-sdk-draw-surface-node-old"
+    - name: Preserve exact actual R85 old SDK Web proof
+      id: r85_draw_surface_old_upload
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: r85-sdk-draw-surface-old-node
+        path: ${{ runner.temp }}/r85-sdk-draw-surface-node-old/
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: R85 actual old OBJ proper crossing and retained sidecar Web runtime
+      id: r85_obj_crossing_old
+      continue-on-error: true
+      run: |
+        set -euo pipefail
+        printf '%s  %s\n' 'def149ef5e6c5badd1bbbfc063cc9a68ea15f3b9db9ba1452870a46d1d07dcea' scripts/r85-obj-crossing-old/helper-pins.sha256 | sha256sum -c -
+        (cd scripts/r85-obj-crossing-old && sha256sum -c helper-pins.sha256)
+        python3 -B scripts/r85-obj-crossing-old/run-old.py --repo "$PWD" --base "$R85_BASE" --base-tree "$R85_BASE_TREE" --test "$R85_TEST" --test-tree "$R85_TEST_TREE" --lane node --prior-dir "$RUNNER_TEMP/r85-prior-web-original" --compiler-dir "$RUNNER_TEMP/r85-old-ts" --work "$RUNNER_TEMP/r85-obj-crossing-installed" --out "$RUNNER_TEMP/r85-obj-crossing-node-old"
+    - name: Preserve R85 actual guarded old OBJ runtime Web proof
+      id: r85_obj_crossing_old_upload
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: r85-obj-crossing-old-node
+        path: ${{ runner.temp }}/r85-obj-crossing-node-old/
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: Require R85 draw-surface ordinary exact guarded red
+      if: always()
+      run: |
+        set -euo pipefail
+        test "${{ steps.r85_shared_old_setup.outcome }}" = success
+        test "${{ steps.r85_shared_old_setup_upload.outcome }}" = success
+        test "${{ steps.r85_draw_surface_old.outcome }}" = success
+        test "${{ steps.r85_draw_surface_old_upload.outcome }}" = success
+        python3 -B -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["allExact"] and d["priorRawMembers"]==121 and d["acceptedMainCanonicalIdentityExact"] and d["priorHistoricalWholeProviderFailureRetained"] and d["newWasmCompile"] is False and d["newPackageBuild"] is False' "$RUNNER_TEMP/r85-old-shared-setup/prior-full-inventory.json"
+        python3 -B -c 'import json,sys; assert json.load(open(sys.argv[1]))=={"classification":"confirmed_guarded_red","lane":"node","failedGuards":[]}' "$RUNNER_TEMP/r85-sdk-draw-surface-node-old/summary.json"
+        python3 -B - "$RUNNER_TEMP/r85-sdk-draw-surface-node-old" <<'PYJOIN'
+        import hashlib,json,sys
+        from pathlib import Path
+        e=Path(sys.argv[1]);m=json.loads((e/"manifest.json").read_bytes())["files"]
+        assert m=={p.relative_to(e).as_posix():{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(e.rglob("*")) if p.is_file() and p.name!="manifest.json"}
+        PYJOIN
+    - name: Require exact R85 OBJ source and installed runtime red and healthy
+      if: always()
+      run: |
+        set -euo pipefail
+        test "${{ steps.r85_shared_old_setup.outcome }}" = success
+        test "${{ steps.r85_shared_old_setup_upload.outcome }}" = success
+        test "${{ steps.r85_obj_crossing_old.outcome }}" = success
+        test "${{ steps.r85_obj_crossing_old_upload.outcome }}" = success
+        python3 -B - "$RUNNER_TEMP/r85-obj-crossing-node-old" <<'PYJOIN'
+        import hashlib,json,sys
+        from pathlib import Path
+        e=Path(sys.argv[1]);s=json.loads((e/"summary.json").read_bytes());j=json.loads((e/"node-join.json").read_bytes())
+        assert s=={"classification":"confirmed_guarded_runtime_red","lane":"node","failedGuards":[]}
+        assert j["allExact"] and j["allActualPriorCanonical70"] and j["actualSourceInstalledFourEach"] and j["healthyEach"]==2 and j["guardedRuntimeRedEach"]==2 and j["retainedR74Each"]==5 and j["retainedR74CanonicalExact"] and j["noNewAbiOrTypeFixture"] and len(j["markers"])==6 and len(j["retainedMarkers"])==5
+        o=json.loads((e/"prior-full-origin.json").read_bytes());assert o["allExact"] and o["acceptedMainCanonicalIdentityExact"] and o["priorRawMembers"]==121
+        assert json.loads((e/"installed-before.json").read_bytes())==json.loads((e/"installed-after.json").read_bytes()) and not (e/"checkout-status-after.txt").read_bytes()
+        m=json.loads((e/"manifest.json").read_bytes())["files"]
+        assert m=={p.relative_to(e).as_posix():{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(e.rglob("*")) if p.is_file() and p.name!="manifest.json"}
+        PYJOIN
+  r85-gpu-ibl-yaw-old:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      R85_ACCEPTED_SHA: 457442ffcc8a72b912d4af3f8e7e06dae65bce15
+      R85_ACCEPTED_TREE: 1655d5948d62fb8326de259f311009637efb0588
+      R85_CANONICAL_SHA: d4a97a71d3aaa5f911c4e623ef005029332725a1
+      R85_CANONICAL_TREE: 3bc3f66da7b0ac0abd646fcc685ae059e9917091
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: R85 immutable combined source and helper identity gate
+      run: |
+        set -euo pipefail
+        printf '%s  %s\n' '65587a8e150e9f44d2884ef49b35b1db89fd0101ecd2594745c2464df07303b5' scripts/r85-root-proof/root-gate.py | sha256sum -c -
+        python3 -B scripts/r85-root-proof/root-gate.py --repo "$PWD" --mode hosted --source-map scripts/r85-root-proof/source-map.json --canonical "$R85_CANONICAL_SHA" --helper "$GITHUB_SHA" --helper-map scripts/r85-root-proof/helper-map.json --helper-map-sha 'fa80d042c9a72e19653ab3cc0288e2e12e3c8ff21bf9de8c7cc3637e36bc75ac'
+    - name: Exact native software Vulkan prerequisites
+      run: |
+        set -euo pipefail
+        rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+        rustc -Vv
+        cargo -V
+        sudo apt-get update
+        sudo apt-get install -y mesa-vulkan-drivers vulkan-tools
+    - name: R85 actual scoped old native compilation and complete raw controls
+      id: r85_gpu_ibl_yaw_runtime
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r85-gpu-ibl-yaw-native-target
+      run: |
+        set -euo pipefail
+        bash scripts/r85-gpu-ibl-yaw-old/run.sh
+    - name: Preserve immutable native old IBL proof and failure evidence
+      id: r85_gpu_ibl_yaw_upload
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: r85-old-gpu-ibl-yaw-proof
+        path: dist/r85-old-gpu-ibl-yaw-proof/
+        if-no-files-found: error
+        include-hidden-files: true
+    - name: Require guarded old native result and complete exact proof
+      if: always()
+      run: |
+        set -euo pipefail
+        test "${{ steps.r85_gpu_ibl_yaw_runtime.outcome }}" = success
+        test "${{ steps.r85_gpu_ibl_yaw_upload.outcome }}" = success
+        python3 -B - "$GITHUB_WORKSPACE/dist/r85-old-gpu-ibl-yaw-proof" <<'PYJOIN'
+        import hashlib,json,pathlib,re,sys
+        e=pathlib.Path(sys.argv[1]).resolve()
+        def sha(b): return hashlib.sha256(b).hexdigest()
+        for name,want in (("compile",101),("runtime",101),("guard",0),("runner",0)):
+            assert (e/(name+".status")).read_text()==f"{want}\n"
+        q=json.loads((e/"verified.json").read_bytes())
+        assert q["lane"]=="old-red" and q["raw_count"]==424 and q["raw_bytes"]==6946816
+        assert q["compile_red"]["exact_missing_code_counts"]=={"E0432":1,"E0599":4}
+        assert q["compile_red"]["sha256"]==sha((e/"compile.log").read_bytes())
+        assert q["log"]=={"bytes":(e/"runtime.log").stat().st_size,"sha256":sha((e/"runtime.log").read_bytes())}
+        t=q["trace"]
+        assert t["trace_rows"]==343 and t["cube_writes"]==285 and t["cube_payload_bytes"]==14927616
+        assert "llvmpipe" in t["adapter"].lower() and "backend: Vulkan" in t["adapter"] and "device_type: Cpu" in t["adapter"]
+        raw={p.relative_to(e/"raw").as_posix():{"bytes":p.stat().st_size,"sha256":sha(p.read_bytes())} for p in sorted((e/"raw").rglob("*")) if p.is_file()}
+        assert raw==q["raw"] and all(v["bytes"]==16384 for v in raw.values())
+        assert (e/"source-check.log").read_bytes()==(e/"restored-source-check.log").read_bytes()
+        assert len((e/"source-check.log").read_text().splitlines())==36
+        c=json.loads((e/"closure-check.json").read_bytes())
+        assert c==json.loads((e/"restored-closure-check.json").read_bytes())
+        assert c["paths"]==808 and c["bytes"]==11315884 and len(c["delta"])==11
+        assert c["tracked_clean"] is True and c["all_worktree_sha_and_git_blob_exact"] is True
+        assert c["manifest_sha256"]=="6156981971632d298dc4bca7d0cd3aad4eb6893324ee244983bbe47194869da9"
+        assert (e/"overlay.sha256").read_text()=="73e1e7de5771f6bb434773a980f3a9f858dc7131d729d4580268f5fb068f0a43  crates/tria-wgpu/src/gpu.rs\n"
+        manifest={}
+        for line in (e/"SHA256SUMS").read_text().splitlines():
+            m=re.fullmatch(r"([0-9a-f]{64})  \./(.+)",line)
+            assert m,line
+            name=m[2];p=pathlib.PurePosixPath(name)
+            assert not p.is_absolute() and p.as_posix()==name and all(x not in ("",".","..") for x in p.parts) and "\\" not in name
+            assert name not in manifest
+            manifest[name]=m[1]
+        files={}
+        for p in sorted(e.rglob("*")):
+            assert not p.is_symlink()
+            if p.is_file() and p!=e/"SHA256SUMS":
+                files[p.relative_to(e).as_posix()]=sha(p.read_bytes())
+        assert manifest==files
+        print("R85 GPU old hard join PASS: compile101 runtime101 guard0 runner0 complete424")
+        PYJOIN
+  studio-old:
+    name: R85 actual old Studio trusted gizmo interruption
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Verify exact R85 combined helper source
+      run: |
+        set -euo pipefail
+        echo 'd258a6190cb77e6f99e85cf134ff582541ee36f73623b495fbc81967a3a2b54f  scripts/r85-root-old/verify.sh' | sha256sum -c -
+        bash scripts/r85-root-old/verify.sh
+    - uses: actions/checkout@v4
+      with:
+        ref: 457442ffcc8a72b912d4af3f8e7e06dae65bce15
+        path: prior-r85-studio-main
+        fetch-depth: 2
+        persist-credentials: false
+    - name: Install exact Rust toolchain
+      run: |
+        set -euo pipefail
+        rustup toolchain install 1.101.0 --profile minimal --no-self-update
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Install pinned browser only
+      run: |
+        set -euo pipefail
+        npm install --no-save --no-package-lock playwright@1.62.1
+        npx playwright install --with-deps chromium
+    - uses: actions/download-artifact@v4
+      with:
+        name: github-pages
+        run-id: 52258403462
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/r85-prior-pages-archive
+    - name: Actual old native reference and old browser gap
+      id: observe
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r85-studio-target
+      run: |
+        set -euo pipefail
+        R="$GITHUB_WORKSPACE"; B="$R/prior-r85-studio-main"
+        E="$RUNNER_TEMP/r85-old-studio-gizmo-cancel"; P="$RUNNER_TEMP/r85-prior-pages"
+        mkdir -p "$E"
+        finish() {
+          local rc=$?
+          trap - EXIT
+          if ! (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi
+          exit "$rc"
+        }
+        trap finish EXIT
+        python3 -B scripts/r85-studio-gizmo-cancel-host/verify-old-inputs.py --test-source "$R" --build-source "$B" --prior-tar "$RUNNER_TEMP/r85-prior-pages-archive/artifact.tar" --pin scripts/r85-studio-gizmo-cancel-host/origin.json --pages "$P" --out "$E"
+        rustc -Vv > "$E/rustc.txt"; cargo -V > "$E/cargo.txt"; node --version > "$E/node.txt"; npm --version > "$E/npm.txt"
+        capture() {
+          local stdout="$1" stderr="$2" exitfile="$3" rc=0; shift 3
+          "$@" > "$stdout" 2> "$stderr" || rc=$?
+          printf '%s\n' "$rc" > "$exitfile"
+        }
+        test ! -e "$E/native"
+        capture "$E/native.stdout" "$E/native.stderr" "$E/native.exit" env TRIA_R85_GIZMO_CANCEL_NATIVE_OUT="$E/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r85_gizmo_cancel_tests::r85_native_existing_gizmo_cancel_and_history_reference -- --exact --nocapture --test-threads=1
+        cat "$E/native.stdout" "$E/native.stderr"
+        test "$(cat "$E/native.exit")" = 0
+        python3 -B - "$R" "$E" <<'PY'
+        import hashlib,json,subprocess,sys,os
+        from pathlib import Path
+        root,e=map(Path,sys.argv[1:]);host=json.loads((e/'expected-host.json').read_bytes())
+        g=lambda *a:subprocess.check_output(['git','-C',str(root),*a]);c,t=g('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+        assert (c,t)==(host['commit'],host['tree']) and c==os.environ['GITHUB_SHA'] and not g('status','--porcelain','--untracked-files=no')
+        pair=lambda b:{'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+        n=e/'native';rows=('before','history-edited','prior','in-progress','canceled','normal-in-progress','normal-committed','normal-undo','normal-redo')
+        wanted={f'{k}.{x}' for k in rows for x in ('rgba','json','glb','tree.json')}|{'oracle.json','r85-gizmo-cancel.glb'}
+        assert len(wanted)==38 and {p.name for p in n.iterdir()}==wanted and all(p.is_file() and not p.is_symlink() for p in n.iterdir())
+        ls=(e/'native.stdout').read_text().splitlines()
+        assert [x.split('R85_CANCEL_NATIVE ',1)[1] for x in ls if 'R85_CANCEL_NATIVE ' in x]==list(rows)
+        assert [x.split('R85_CANCEL_CONTROL ',1)[1].encode() for x in ls if 'R85_CANCEL_CONTROL ' in x]==[(n/'oracle.json').read_bytes()]
+        assert any('test result: ok. 1 passed; 0 failed; 0 ignored;' in x for x in ls)
+        files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}
+        assert files['r85-gizmo-cancel.glb']=={'bytes':1392,'sha256':'826526bea081fbae7cd169a3482e39a9cc4a96c1d93cb72c60d0aede24c42f0b'}
+        ori={'schema':'tria-r85-native-gizmo-cancel-origin-v1','mode':'fresh_for_observation','source':{'commit':c,'tree':t},'nativeExit':0,'oracle':files['oracle.json'],'files':files,'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}}
+        (e/'native-origin.json').write_text(json.dumps(ori,sort_keys=True,indent=2)+'\n')
+        PY
+        node --check scripts/r85-studio-gizmo-cancel/cancel-browser.cjs
+        python3 -B scripts/r85-studio-gizmo-cancel/verify-cancel.py --self-test | tee "$E/pure.log"
+        capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r85-studio-gizmo-cancel/cancel-browser.cjs "$R" "$B" "$P" "$E/studio-pages.build.json" "$E/origin.json" "$E/native" "$E/raw"
+        capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r85-studio-gizmo-cancel/verify-cancel.py --expect old --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$R" --build-source "$B" --pages "$P" --binding "$E/studio-pages.build.json" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d ' ' -f 1)" --expected-host "$E/expected-host.json" --oracle "$E/native" --native-origin "$E/native-origin.json" --expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d ' ' -f 1)" --expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d ' ' -f 1)" --evidence "$E/raw"
+        cat "$E/actual.stderr" "$E/guard.stderr" "$E/receipt.json"
+        [[ "$(cat "$E/actual.exit")" = 1 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]
+        python3 -B - "$E" <<'PY'
+        import json,sys
+        from pathlib import Path
+        e=Path(sys.argv[1]);a=json.loads((e/'actual.json').read_bytes());r=json.loads((e/'receipt.json').read_bytes())
+        assert r['classification']=='observed_static_local_interrupt_commits_partial_drag' and r['allExact'] and r['actualTargetLanes']==2 and r['noJs']==2
+        assert a['targetPassed'] is False and a['signals']=={'errors':[],'external':[],'http':[]}
+        assert r['native']['files']==38 and r['native']['completeCpuRgba']==9 and r['browserEvidenceFiles']==209
+        assert [v['view'] for v in r['views']]==['desktop','mobile'] and [v['rawFiles'] for v in r['views']]==[103,106]
+        assert all(v['actualTarget'] is False and v['retainedNormalSingleHistory'] is True and v['actualTrustedInterrupts']==2 and v['actualOwnerIsolation'] is False and v['redoBranchPreservedOnCancel'] is False for v in r['views'])
+        assert len(list((e/'native').iterdir()))==38 and len(list((e/'raw').iterdir()))==209
+        PY
+    - name: Preserve actual old Studio evidence
+      id: upload
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: r85-old-studio-gizmo-cancel
+        path: ${{ runner.temp }}/r85-old-studio-gizmo-cancel
+        if-no-files-found: error
+    - name: Required old Studio evidence join
+      if: always()
+      env:
+        OBSERVE: ${{ steps.observe.outcome }}
+        UPLOAD: ${{ steps.upload.outcome }}
+      run: |
+        set -euo pipefail
+        test "$OBSERVE" = success
+        test "$UPLOAD" = success
+        cd "$RUNNER_TEMP/r85-old-studio-gizmo-cancel"
+        sha256sum -c SHA256SUMS
