@@ -240,7 +240,7 @@ impl Parts {
     pub const CASCADES: Self = Self(1 << 18);
     /// Shadows of the sun that get softer away from what casts them.
     pub const SOFT: Self = Self(1 << 22);
-    pub const ALL: Self = Self((1 << 19) - 1 | Self::SOFT.0);
+    pub const ALL: Self = Self(((1 << 19) - 1) | Self::SOFT.0);
     /// Glass that shows the picture behind it. Not one of all, because it wants that picture, and
     /// without it a material that lets light through is shaded in another way.
     pub const GLASS: Self = Self(1 << 19);
