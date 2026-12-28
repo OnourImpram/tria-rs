@@ -92,6 +92,7 @@ export const triaengine_orthographic_camera_bounds_values: (a: number) => [numbe
 export const triaengine_orthographic_camera_values: (a: number) => [number, number];
 export const triaengine_pan_controls: (a: number, b: number, c: number, d: number) => [number, number];
 export const triaengine_pick_draw_hits: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+export const triaengine_pick_draw_surface_hits: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const triaengine_pick_ndc: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_pick_pixel: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_pick_raw_point_pixel: (a: number, b: number, c: number) => [number, number, number, number];

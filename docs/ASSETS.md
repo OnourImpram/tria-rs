@@ -86,7 +86,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | Ordinary PCD v0.7 | Native `tria_geometry::parse_pcd(bytes)` reads bounded ASCII, uncompressed little-endian binary or LZF field-major `binary_compressed` ordered points with complete F32 xyz, optional complete F32 normals, and explicit opaque packed U32/F32 `rgb` | Entire file up to 8 MiB, ASCII header up to 16 KiB, 250,000 points, compressed decoded bytes up to 7,000,000 with exact size-prefix and token validation, scalar size 4/count 1, arbitrary admitted field order, WIDTH = POINTS and HEIGHT = 1, omitted or identity VIEWPOINT. No organized grid, nonidentity pose, unknown fields, extra RGB high byte, automatic scene/URL/Web/splat loading or PCD export. |
 | Ordinary ASCII and binary PLY | Native `parse_ply`, opt-in `parse_ply_with_limits`, and Web `engine.geometries.fromPly(bytes)` retain supported geometry/topology, authored normals, UVs, linear vertex RGBA and face seams | Fixed Web 8 MiB exact source view plus separate logical header/record/scalar/index/vertex budgets; static geometry only. No automatic materials, texture lookup or Gaussian-splat inference. |
 | Bounded ordinary local binary PLY export | Native `to_ply_bounded(mesh, max_bytes)` and both CPU-capable Web entries' `engine.geometries.exportPly(id, maxBytes)` return owned little-endian file bytes with stored positions, normals, file-oriented primary UV, optional float sRGB RGB/linear alpha, ordered nonempty triangle faces or exact identity-indexed nonempty points | Entire file up to 8 MiB, 250,000 stored vertices and 750,000 index items; checked/fallible file allocation. Reject lines, empty triangles, nonidentity point indices, tangent/extra UV/skin/morph streams and out-of-[0,1] linear RGBA rather than silently dropping/clamping. Historical native `to_ply` behavior stays unchanged. Local geometry only, no scene/material/pose, URL/download or arbitrary PLY round-trip parity. |
-| OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Author planar, non-self-intersecting faces with at most 256 corners. Degenerate triangles can have a zero normal. |
+| OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Proper crossings between nonadjacent boundary edges in the dominant-plane projection are rejected before ear clipping. At most 256 corners, separate cumulative pair and triangulation work budgets. Degenerate triangles can have a zero normal. Author planar, non-self-intersecting faces. |
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm`, and `map_Kd` / `map_Ke` / `norm` with unadorned names or complete three-component `-s` / `-o` prefixes | Whitespace separates library names. Other map options, shorter option forms, scalar height bump maps, spectral colors and alternate lighting models are ignored. Accepted map-name remainders are resolved verbatim. |
 | glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
 | Nodes | TRS, decomposable column-major matrices, scene selection, shared mesh resources, instance TRS expansion | Sheared and projective matrices, and singular matrices without a valid surviving orthonormal basis, fail. Affine matrices with exact zero-scale columns are accepted when the remaining columns form a representable TRS; the missing directions have a deterministic rotation completion, since their original rotation/signs cannot be recovered. This preserves the local matrix within float tolerance, not new rendering of singular draws or singular camera/skin activation. Instanced nodes generate child nodes sharing one mesh; an explicit authored node-wide initial morph-weight override is retained on those children, and a shared authored morph animation is sampled without duplicating key data. Instanced skinning, independent per-instance weights and independent per-instance animation are not added. Renderer-aware glTF import retains the bounded FLOAT VEC3 linear RGB `_COLOR_0` convention for triangle groups; other custom instance attributes are ignored. This is import/playback support, not automatic EXT animation re-export. No draw-call batching guarantee. |
@@ -136,6 +136,27 @@ r188 cover ordered position, authored normal and linear RGB data only; Three
 returns nonindexed Points and
 Tria returns explicit identity indices. They do not imply renderer, transform,
 metadata, malformed-file, loader-completeness or physical-GPU parity.
+
+### OBJ polygon boundary validation
+
+Before ear clipping faces with four or more corners, the native OBJ reader
+checks nonadjacent boundary segments in the same dominant-plane projection.
+A strict interior crossing is rejected with `Wavefront line N: self-intersecting polygon`,
+using the first physical line of a continued face. The orientation predicate
+uses the exact represented finite position coordinates in that projection.
+Existing simple convex/concave face ordering, vertex-only contacts, collinear
+edges, triangle degeneracy and zero-area/overflow diagnostics retain their
+previous policy. This is not general three-dimensional self-intersection or
+planarity validation.
+
+The existing 256-corner cap limits the check to 32,384 nonadjacent pairs per
+face. A separate cumulative 32,000,000-pair budget complements the unchanged
+ear-clipping work budget, without changing source, output or metadata limits.
+The parser stops before returning an asset, so the facade and asset-capable
+Web `loadObj` route cannot adopt a partial malformed model. A caller-supplied
+native resolver may already have received material or image requests; this
+does not roll back external resolver effects. Lines, points, MTL, other
+formats and existing local OBJ export are unaffected.
 
 ### OBJ explicit polyline elements
 

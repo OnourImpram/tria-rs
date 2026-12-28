@@ -329,6 +329,17 @@ export class TriaEngine {
    */
   active_draw_layer_mask(): number;
   /**
+   * Supplements the nearest geometric triangle per retained draw with
+   * original stored vertex indices and weights on the current posed triangle.
+   * Uses the same unculled frame and explicit 1..=4096 retained-draw budget
+   * as [`Self::pick_draw_hits`]. Does not render or advance frame history.
+   *
+   * Each hit contains 15 numbers: the original nine draw-hit fields,
+   * three index-buffer vertex indices and three corresponding barycentric
+   * weights. An empty packet is a miss, not coverage of every triangle.
+   */
+  pick_draw_surface_hits(origin: Float32Array, direction: Float32Array, max_draws: number): Float64Array;
+  /**
    * Sets the draw-layer mask of every current attachment on one live mesh
    * node. Does not change authored visibility, descendants or resources.
    * A group with no attachments is an error.
@@ -1214,6 +1225,7 @@ export interface InitOutput {
   readonly triaengine_orthographic_camera_values: (a: number, b: number) => void;
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_pick_draw_hits: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly triaengine_pick_draw_surface_hits: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_pick_ndc: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_pick_pixel: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_pick_raw_point_pixel: (a: number, b: number, c: number, d: number) => void;
@@ -1300,13 +1312,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_3296: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3287: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1992: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1868: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2385: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2297: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8841: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_3299: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3290: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1995: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1871: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2388: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2300: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8844: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

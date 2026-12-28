@@ -33,7 +33,7 @@ struct IblUniform {
     sh: array<vec4<f32>, 9>,
     hemi_sky: vec4<f32>,      // rgb, w = hemi intensity
     hemi_ground: vec4<f32>,   // rgb, w = ibl intensity
-    flags: vec4<u32>,         // use_ibl, use_hemi, use_extra_sh, 0
+    flags: vec4<u32>,         // use_ibl, use_hemi, use_extra_sh, native IBL yaw mode
 };
 
 struct GpuLight {
@@ -428,6 +428,30 @@ fn csm_visibility(world_pos: vec3<f32>, n: vec3<f32>, view_depth: f32, n_dot_l: 
         }
     }
     return v0;
+}
+
+// Private native authored-environment orientation. The ordinary flag and
+// both signed zeros retain the original lookup direction literally.
+fn ibl_lookup_direction(d: vec3<f32>) -> vec3<f32> {
+    let mode = u_ibl.flags.w;
+    if (mode == 0u || (d.x == 0.0 && d.z == 0.0)) {
+        return d;
+    }
+    if (mode == 1u) {
+        return vec3<f32>(-d.z, d.y, d.x);
+    }
+    if (mode == 2u) {
+        return vec3<f32>(d.z, d.y, -d.x);
+    }
+    if (mode == 3u) {
+        return vec3<f32>(-d.x, d.y, -d.z);
+    }
+    if (mode == 4u) {
+        let c = u_ibl.sh[0].w;
+        let s = u_ibl.sh[1].w;
+        return vec3<f32>(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+    }
+    return d;
 }
 
 fn evaluate_sh9(n: vec3<f32>) -> vec3<f32> {
@@ -967,10 +991,10 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     // Ambient / Split-Sum IBL (SH9 diffuse irradiance + 6-face GGX specular cubemap)
     if (u_ibl.flags.x != 0u) {
         let ibl_intensity = u_ibl.hemi_ground.w;
-        let irr = evaluate_sh9(n) * ibl_intensity;
+        let irr = evaluate_sh9(ibl_lookup_direction(n)) * ibl_intensity;
         let refl = reflect(-v, n);
         let mip = roughness * u_globals.fog_params.w;
-        let prefiltered = textureSampleLevel(t_env, s_ibl, reflect(-v, mirror_n), mip).rgb * ibl_intensity;
+        let prefiltered = textureSampleLevel(t_env, s_ibl, ibl_lookup_direction(reflect(-v, mirror_n)), mip).rgb * ibl_intensity;
         let brdf = textureSampleLevel(t_brdf_lut, s_ibl, vec2<f32>(nv, roughness), 0.0).rg;
         let f_rough = f0 + (max(vec3<f32>(f90 * (1.0 - roughness)), f0) - f0) * pow(1.0 - nv, 5.0);
         let kd = (vec3<f32>(1.0) - f_rough) * (1.0 - metallic) * (1.0 - transmission);

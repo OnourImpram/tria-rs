@@ -92,6 +92,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r84-studio-hierarchy-find/find-browser.cjs",
                          "scripts/r84-studio-hierarchy-find/verify-find.py",
                          "apps/studio/src/r84_hierarchy_find_tests.rs",
+                         "scripts/r85-studio-gizmo-cancel/cancel-browser.cjs",
+                         "scripts/r85-studio-gizmo-cancel/verify-cancel.py",
+                         "apps/studio/src/r85_gizmo_cancel_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -1560,6 +1563,97 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "find-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-find.py"), "--self-test"], text=True)
         self.assertIn("malformed buffers, IDs, GLBs, order/selection and incorrect inventories rejected", proof)
+
+
+    def test_permanent_studio_gizmo_cancel_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio accessible hierarchy find and native reference\n'
+        start = '      - name: Actual Studio owner-isolated gizmo cancellation and native reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Gizmo cancellation evidence must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R85_GIZMO_CANCEL_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r85_gizmo_cancel_tests::r85_native_existing_gizmo_cancel_and_history_reference '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r85-studio-gizmo-cancel/cancel-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r85-studio-gizmo-cancel/verify-cancel.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        for exact in (
+            'E="$RUNNER_TEMP/pages-browser-evidence/studio-gizmo-cancel"',
+            'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
+            "assert commit==os.environ['GITHUB_SHA']",
+            "verify_binding(root,names,'studio',record,{STUDIO:studio})",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "'schema':'tria-r85-studio-build-origin-v1'",
+            "'schema':'tria-r85-native-gizmo-cancel-origin-v1'",
+            "if 'R85_CANCEL_NATIVE ' in x]==list(rows)",
+            "if 'R85_CANCEL_CONTROL ' in x]==[(n/'oracle.json').read_bytes()]",
+            "files['r85-gizmo-cancel.glb']=={'bytes':1392",
+            "len(expected)==38",
+            "files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}",
+            "'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}",
+            'test "$(cat "$E/native.exit")" = 0',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "r['classification']=='observed_static_local_transactional_gizmo_cancel' and r['allExact']",
+            "r['actualTargetLanes']==2",
+            "r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and r['noJs']==2",
+            "n['files']==38 and n['completeCpuRgba']==9 and n['completeNativeTreeJson']==9 and n['nativeReferenceOnly'] and n['exactCancelPreservesRedo'] and n['normalCommitOneHistory'] and n['underlyingCpuFramesExcludeOverlay']",
+            "v['actualTarget'] and v['retainedNormalSingleHistory'] and v['actualTrustedInterrupts']==2 and v['redoBranchPreservedOnCancel'] and v['actualOwnerIsolation']==(v['view']=='mobile')",
+            "assert [v['rawFiles'] for v in r['views']]==[103,106] and r['browserEvidenceFiles']==209",
+            "assert len(native)==38 and len(rawfiles)==209",
+            "sum(p.suffix=='.rgba' for p in native)==9",
+            "sum(p.suffix=='.json' for p in native)==19",
+            "sum(p.suffix=='.glb' for p in native)==10",
+            "sum(p.suffix=='.rgba' for p in rawfiles)==67",
+            "sum(p.suffix=='.json' for p in rawfiles)==71",
+            "sum(p.suffix=='.glb' for p in rawfiles)==71",
+            "sum(p.is_file() for p in e.rglob('*'))==264",
+            'trap finish EXIT',
+            'sha256sum > SHA256SUMS',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host actual evidence")
+        self.assertIn("- 'scripts/r85-studio-gizmo-cancel/**'", workflow)
+        folder = ROOT / "scripts/r85-studio-gizmo-cancel"
+        pins = {
+            "cancel-browser.cjs": "62d4d45789adf67e21fa7dd08138b1ab59ea48942414d7b71ce2a495e3d2c9b9",
+            "verify-cancel.py": "415e2e3f067ceef4796850f062bd1efb4bfbfac1fb3306f570a1bba6b88cd4c2",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native_fixture = ROOT / "apps/studio/src/r85_gizmo_cancel_tests.rs"
+        self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
+                         "48b66293f2083eea0984d621efa748e71b4030161c5cc4559a6e5369f4940f0a")
+        subprocess.run(["node", "--check", str(folder / "cancel-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-cancel.py"), "--self-test"], text=True)
+        self.assertIn("malformed raw, GLB and identity denied; exact route inventory", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

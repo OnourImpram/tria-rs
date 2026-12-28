@@ -251,7 +251,7 @@ impl Batch {
         src: &Tables,
         line: usize,
         limits: &mut Limits,
-        work: &mut usize,
+        work: &mut polygon::Work,
         smooth: &mut SmoothSums,
     ) -> Result<()> {
         if face.len() < 3 {
@@ -431,6 +431,8 @@ fn finish_mesh(
 /// A backslash immediately before LF or CRLF, outside comments, joins the
 /// next physical line without adding whitespace. Diagnostics identify the
 /// first physical line of a continued statement.
+/// Polygon boundaries with proper crossings in their dominant-plane projection
+/// are rejected before triangulation; vertex-only contacts retain the existing policy.
 /// Vertex colors are taken as sRGB from 0 to 1, as other tools write them, and
 /// become linear. Uses default limits.
 pub fn load_obj(text: &str) -> Result<Asset> {
@@ -450,7 +452,7 @@ pub fn load_obj_with<'a>(
 ) -> Result<Asset> {
     charge(&mut limits.max_file_bytes, text.len(), "OBJ bytes")?;
     let max_source = limits.max_vertices;
-    let mut work = 32_000_000;
+    let mut work = polygon::Work::default();
     let mut asset = Asset::default();
     let mut src = Tables::default();
     let mut library = mtl::Library::default();

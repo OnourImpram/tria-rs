@@ -899,6 +899,81 @@ impl TriaEngine {
         Ok(packet)
     }
 
+    /// Supplements the nearest geometric triangle per retained draw with
+    /// original stored vertex indices and weights on the current posed triangle.
+    /// Uses the same unculled frame and explicit 1..=4096 retained-draw budget
+    /// as [`Self::pick_draw_hits`]. Does not render or advance frame history.
+    ///
+    /// Each hit contains 15 numbers: the original nine draw-hit fields,
+    /// three index-buffer vertex indices and three corresponding barycentric
+    /// weights. An empty packet is a miss, not coverage of every triangle.
+    pub fn pick_draw_surface_hits(
+        &mut self,
+        origin: &[f32],
+        direction: &[f32],
+        max_draws: u32,
+    ) -> Result<Vec<f64>> {
+        let origin = <[f32; 3]>::try_from(origin)
+            .map_err(|_| "draw surface ray origin must contain three numbers")?;
+        let direction = <[f32; 3]>::try_from(direction)
+            .map_err(|_| "draw surface ray direction must contain three numbers")?;
+        finite("draw surface ray origin", &origin)?;
+        finite("draw surface ray direction", &direction)?;
+        let ray = Ray::new(Vec3::from_array(origin), Vec3::from_array(direction))
+            .ok_or("draw surface ray requires a finite nonzero direction")?;
+        if !(1..=4096).contains(&max_draws) {
+            return Err("draw surface limit must be from 1 to 4096 retained draws".into());
+        }
+
+        self.pose_skins()?;
+        let (view, projection, eye) = self.active_camera_matrices()?;
+        let frame = self
+            .stage
+            .extract_with_camera(view, projection, eye, false)?;
+        if frame.draws.len() > max_draws as usize {
+            return Err("retained draw count exceeds draw surface limit".into());
+        }
+        let hits = frame.picker()?.pick_draw_surface_hits(ray);
+        let mut packet = Vec::with_capacity(hits.len() * 15);
+        for surface in hits {
+            let hit = surface.hit;
+            let node = self.node_numbers.get(&hit.node).ok_or("missing node")?;
+            let draw = u32::try_from(hit.draw).map_err(|_| "draw surface ordinal overflow")?;
+            let triangle =
+                u32::try_from(hit.triangle).map_err(|_| "draw surface triangle overflow")?;
+            let weights = surface.barycentric.map(f64::from);
+            if !hit.position.is_finite()
+                || hit.uv.iter().any(|x| !x.is_finite())
+                || weights.iter().any(|w| !(0.0..=1.0).contains(w))
+                || (weights.iter().sum::<f64>() - 1.0).abs() > f64::from(f32::EPSILON) * 2.0
+            {
+                return Err("nonrepresentable draw surface hit".into());
+            }
+            let [x, y, z] = hit.position.to_array().map(f64::from);
+            let [u, v] = hit.uv.map(f64::from);
+            let [a, b, c] = surface.vertices.map(f64::from);
+            let [wa, wb, wc] = weights;
+            packet.extend_from_slice(&[
+                f64::from(*node),
+                f64::from(draw),
+                f64::from(hit.distance),
+                x,
+                y,
+                z,
+                u,
+                v,
+                f64::from(triangle),
+                a,
+                b,
+                c,
+                wa,
+                wb,
+                wc,
+            ]);
+        }
+        Ok(packet)
+    }
+
     /// Bounded world-radius geometric query of retained unstyled indexed line
     /// segments and point occurrences. Does not draw or advance frame history.
     ///
@@ -1158,3 +1233,8 @@ mod r82_normal_world_tests;
 mod r83_part_layer_controls;
 #[cfg(test)]
 mod r83_part_layer_tests;
+
+#[cfg(test)]
+mod r85_draw_surface_controls;
+#[cfg(test)]
+mod r85_draw_surface_tests;

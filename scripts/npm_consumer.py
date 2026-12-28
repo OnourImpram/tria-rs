@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -2177,6 +2177,77 @@ def check_packed_obj_export(stage, consumer):
             "invalidJsAndDisposedRawCalls": 0, "retainedOldReferenceExact": True}
 
 
+def check_packed_draw_surface(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r85-draw-surface.test.mjs", 8, PACKED_RAW_IMPORTS)
+    assert witness["sourceFixtureSha256"] == "b938de9899e1036a73eb653f41e127f4f0a87d965a2d789d730474883fecb29d"
+    assert witness["installedFixtureSha256"] == "2ea3373550f9c841e5a063255211f45fc6d2c0020e13e0f321a77e933914781d"
+    rows = [json.loads(line.removeprefix("# R85_DRAW_SURFACE ")) for line in lines
+            if line.startswith("# R85_DRAW_SURFACE ")]
+    # Literal independent retained full-frame, original index buffer and
+    # analytic posed-triangle controls from the admitted old proof.
+    gold = dict(
+        rgba=dict(bytes=27648,sha256="f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"),
+        oldHitCounts=[3,3,3,3,1,0,2],
+        frontIndices=[5,3,4,2,0,1],backIndices=[1,2,0],interiorABC=[.625,.25,.125],
+    )
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = dict(entry=entry,gold=gold)
+        expected.extend([
+            {**common,"case":"control","oldRaw9":True,"nearestPerDraw":True,"tieDrawOrder":True,
+             "edgeVertex":True,"offCamera":True,"closedRay":True,"activeLayers":True,
+             "reflectedNonuniform":True,"legacyPicks":True,"completeRgba":True,"noRenderQuery":True},
+            {**common,"case":"surface","rawPacket15":True,"oldRaw9FirstWordsExact":True,
+             "originalTriplet":True,"analyticWeights":True,"nearestPerDraw":True,
+             "tieDrawOrder":True,"edgeVertex":True,"offCamera":True,"closedRay":True,
+             "owned":True,"completeRgba":True,"noRenderQuery":True},
+            {**common,"case":"transforms","reflectedNonuniform":True,"parentTransform":True,
+             "bothProjections":True,"activeLayers":True,"hiddenAncestor":True,"sourceTriplet":True,
+             "analyticWeights":True,"oldRaw9FirstWordsExact":True,"completeRgba":True,"noRenderQuery":True},
+            {**common,"case":"denials","invalidJs":24,"invalidJsRawCalls":0,"coercions":0,
+             "readOnce":True,"nativeOrWebDenials":3,"rawDenials":4,"maxInclusive":True,
+             "reentrantLaterReads":0,"disposedRawCalls":0,"malformedPackets":25,"foreignOffsetOwned":True,
+             "signedZero":True,"metadataReads":0,"atomic":True,"completeRgba":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"nearestAuthoredTrianglePerRetainedDraw":True,"rawPacketWords":15,
+            "oldRaw9FirstWordsExact":True,"originalIndexedVertices":True,"posedBarycentricWeights":True,
+            "ownedTuples":True,"maxRetainedDraws":4096,"invalidJsRawCalls":0,
+            "retainedOldReferenceExact":True,"noRenderQuery":True}
+
+
+def check_packed_obj_crossing(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r85-obj-crossing.test.mjs", 4, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "f2cd35fff83af6039b2a5e7e02052b662eabd242ed7933f4d31230b9d59d7bc3"
+    assert witness["installedFixtureSha256"] == "45f61b82e2aa67b0b560faa453d7847e2624ca0749d1f71d2d5c8b6eebc29a8d"
+    # Replay the immutable independent test-only classifier on canonical
+    # installed TAP and complete raw markers; no guessed new output.
+    source = (ROOT / "scripts/verify-r85-obj-crossing.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "98cb0a27f8ff5ccd445b438f0d62d78312c396ddb63bd9d1761d8555d1d8804c"
+    guard = {"__name__": "r85_obj_crossing_packed_guard"}
+    exec(compile(source, "verify-r85-obj-crossing.py", "exec"), guard)
+    observed = guard["web"]("\n".join(lines) + "\n", "", 0, "corrected")
+    rows = observed["markers"]
+    assert len(rows) == 6 and len(observed["healthy"]) == 2
+    # Literal digest of complete healthy rows and per-denial retained state,
+    # independently admitted from actual R85 V1 source AND installed package.
+    def digest(v):
+        return hashlib.sha256(json.dumps(v, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    assert digest(rows[:2]) == "a0eca7f7f8c9df275fc3a5f544ed5e8bfb43c7ee5f22fdd7063d6aa34e6c9a77"
+    assert [(row["case"], digest({k: row[k] for k in ("case", "wire", "before", "rgba")}))
+            for row in rows[2:]] == [
+        ("wrapper-plain", "6e423f31d9fbcbbf56df6ad6796273b0804d2e58c6b0b284b7d6cc069f01461b"),
+        ("wrapper-late", "a382c159d540f19ace326cfe76891c0d2af9f831114fd1d5d9a62723f89650e9"),
+        ("raw-plain", "ec47c3293e00bfb4dcae01edd4245c76df649889c49836afd15552c98d08485c"),
+        ("raw-late", "672614475590cb9282ec4e45b99b42614b33435e8069e037945b97ed42eca53a"),
+    ]
+    return {**witness, "cases": rows, "nativeProperCrossingRejection": True,
+            "physicalDiagnosticLines": [6, 20], "priorHealthyAndRetainedStateExact": True,
+            "atomicRawAndWrapper": True, "assetOnly": True, "noNewAbiOrTypeFixture": True}
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -2321,6 +2392,9 @@ def main():
         package_report["cameraViewMatricesWitness"]["types"]=packed_types["r84-camera-view-matrices.types.ts"]
         package_report["objExportWitness"]=check_packed_obj_export(stage,consumer)
         package_report["objExportWitness"]["types"]=packed_types["r84-obj-export.types.ts"]
+        package_report["drawSurfaceWitness"]=check_packed_draw_surface(stage,consumer)
+        package_report["drawSurfaceWitness"]["types"]=packed_types["r85-draw-surface.types.ts"]
+        package_report["objCrossingWitness"]=check_packed_obj_crossing(stage,consumer)
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

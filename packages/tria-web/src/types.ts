@@ -1004,6 +1004,14 @@ export interface DrawPickResult {
   triangle: number;
 }
 
+/** A draw hit with original indexed vertices and current posed-triangle weights. */
+export interface DrawSurfacePickResult extends DrawPickResult {
+  /** Owned triplet of original stored vertex indices in triangle index-buffer order. */
+  vertices: readonly [number, number, number];
+  /** Owned barycentric weights on the current posed triangle in the same index order. */
+  barycentric: readonly [number, number, number];
+}
+
 /** A triangle of the source mesh. */
 export interface TrianglePixelPrimitive {
   /** Source mesh triangle. */
@@ -1055,7 +1063,7 @@ export interface RawPointPixelPickResult {
   uv: readonly [number, number];
 }
 
-/** Arbitrary finite world-space ray for `pickRawRay()` and `pickDrawHits()`. */
+/** Arbitrary finite world-space ray for `pickRawRay()`, `pickDrawHits()` and `pickDrawSurfaceHits()`. */
 export interface WorldRay {
   /** World origin; a camera ray starts on its near plane instead of the eye. */
   origin: Vec3Tuple;

@@ -300,6 +300,9 @@ mod r83_authored_cameras_controls;
 mod r83_authored_cameras_tests;
 
 #[cfg(test)]
+mod r85_obj_crossing_tests;
+
+#[cfg(test)]
 mod r54_animation_budget_tests {
     use super::*;
 

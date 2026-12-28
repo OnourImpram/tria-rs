@@ -66,6 +66,7 @@ import type {
   ParticlePreset,
   PickResult,
   DrawPickResult,
+  DrawSurfacePickResult,
   PixelPickResult,
   RawRayPickOptions,
   RawRayPickResult,
@@ -3034,6 +3035,80 @@ export abstract class EngineBase {
             (prev.distance === distance && prev.draw >= draw)))) throw invalid();
       seen.add(draw);
       result.push({ nodeId, draw, distance, position: [x, y, z], uv: [u, v], triangle });
+    }
+    return result;
+  }
+
+  /**
+   * Like {@link pickDrawHits}, with original indexed vertex order and
+   * barycentric weights on the current posed triangle. The explicit
+   * 1..4096 limit counts all retained draws, not hits. Results and every
+   * tuple are owned; no framebuffer, material alpha, custom displacement
+   * or every-triangle coverage is computed.
+   */
+  pickDrawSurfaceHits(ray: Readonly<WorldRay>, maxDraws: number): DrawSurfacePickResult[] {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(maxDraws) || maxDraws < 1 || maxDraws > 4096) {
+      throw new TypeError("draw surface limit must be an integer from 1 to 4096");
+    }
+    if (typeof ray !== "object" || ray === null) throw new TypeError("world ray must be an object");
+    checkOptions("world ray", ray, WORLD_RAY_KEYS);
+    assertEngineLive(this.raw);
+    const vector = (name: string, value: Vec3Tuple): Float32Array => {
+      if (typeof value !== "object" || value === null) {
+        throw new TypeError(`${name} must contain three finite numbers`);
+      }
+      const length = value.length;
+      assertEngineLive(this.raw);
+      if (length !== 3) throw new TypeError(`${name} must contain three finite numbers`);
+      const packed = new Float32Array(3);
+      for (let i = 0; i < 3; i += 1) {
+        const component = value[i];
+        assertEngineLive(this.raw);
+        if (typeof component !== "number" || !Number.isFinite(component) ||
+            !Number.isFinite(Math.fround(component))) {
+          throw new TypeError(`${name}[${i}] must be a finite Float32 number`);
+        }
+        packed[i] = component;
+      }
+      return packed;
+    };
+    // Snapshot each field once, without caller iteration. Reentrant
+    // disposal stops the query before any subsequent caller field access.
+    const originValue = ray.origin;
+    assertEngineLive(this.raw);
+    const origin = vector("origin", originValue);
+    const directionValue = ray.direction;
+    assertEngineLive(this.raw);
+    const direction = vector("direction", directionValue);
+    const rawPacket = this.raw.pick_draw_surface_hits(origin, direction, maxDraws);
+    assertEngineLive(this.raw);
+    const packet = localTypedView(rawPacket, "Float64Array");
+    const invalid = () => new Error("invalid ordered draw surface hit packet");
+    if (!packet || !arrayBufferBytes(packet.buffer) || packet.length % 15 !== 0 ||
+        packet.length / 15 > maxDraws) throw invalid();
+    const result: DrawSurfacePickResult[] = [];
+    const seen = new Set<number>();
+    const index = (n: number) => Number.isSafeInteger(n) && n >= 0 && n <= 0xffffffff;
+    for (let i = 0; i < packet.length; i += 15) {
+      const fields: number[] = [];
+      for (let j = 0; j < 15; j += 1) {
+        const value = packet[i + j];
+        if (!Number.isFinite(value)) throw invalid();
+        fields.push(value);
+      }
+      const [nodeId, draw, distance, x, y, z, u, v, triangle, a, b, c, wa, wb, wc] = fields;
+      const prev = result[result.length - 1];
+      if (!index(nodeId) || !index(draw) || !index(triangle) ||
+          !index(a) || !index(b) || !index(c) ||
+          draw >= maxDraws || seen.has(draw) || distance < 0 ||
+          [wa, wb, wc].some(w => w < 0 || w > 1) ||
+          Math.abs(wa + wb + wc - 1) > 2 ** -22 ||
+          (prev && (prev.distance > distance ||
+            (prev.distance === distance && prev.draw >= draw)))) throw invalid();
+      seen.add(draw);
+      result.push({ nodeId, draw, distance, position: [x, y, z], uv: [u, v], triangle,
+        vertices: [a, b, c], barycentric: [wa, wb, wc] });
     }
     return result;
   }

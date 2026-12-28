@@ -145,7 +145,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.getAuthoredCameras`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `toScreen`, `fromScreen`, `getViewMatrices`, `get`, `getUp`, `ray`, `rayAt` |
-| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickRawRay`, `pickRawPointPixel`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
+| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickDrawSurfaceHits`, `pickRawRay`, `pickRawPointPixel`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
 - Built-in shapes accept the same `NodeOptions` as `addMesh`, in addition to the
@@ -1152,6 +1152,27 @@ draws, does not render or advance frame history, and returns an empty list
 on a miss. It is not every intersected triangle or framebuffer visibility:
 alpha, custom shader displacement, sidedness culling, lines, points, styled
 primitives, particles and splats do not participate in coverage.
+
+### Source triangle vertices and posed barycentric weights
+
+Use the supplemental `engine.pickDrawSurfaceHits(ray, maxDraws)` query in
+either Web entry to recover the original indexed vertices and barycentric
+weights of each nearest retained draw hit. It preserves the existing
+`pickDrawHits` result fields, order, draw budget and current pose semantics.
+The additional owned triplets use original index-buffer order, including
+after skin/morph deformation and reflected transforms. They are not a
+normal, rest-space intersection or persistent triangle handle.
+
+```ts
+const surfaceHits = engine.pickDrawSurfaceHits(engine.camera.ray(0, 0), 256);
+for (const hit of surfaceHits) {
+  console.log(hit.vertices, hit.barycentric, hit.position);
+}
+```
+
+Like the earlier geometric query, this does not render, test framebuffer
+visibility or custom shader displacement, or return every intersected triangle.
+A miss returns an empty owned list.
 
 ### Bounded world-radius picking of unstyled lines and points
 

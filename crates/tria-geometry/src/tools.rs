@@ -342,8 +342,11 @@ impl MeshData {
 /// Smallest convex solid around a set of points, with flat normals.
 ///
 /// Points within about a millionth of the size of the cloud above a face, or within the
-/// rounding of `f32` far from the origin, count as part of that face. Fails when the points
-/// are fewer than four or lie on one plane.
+/// rounding of `f32` far from the origin, count as part of that face on the ordinary path.
+/// If the absolute rounding tolerance rejects the initial simplex, retry with the relative
+/// tolerance only when it admits that simplex and every represented coordinate maps exactly
+/// to the relative grid. The ordinary successful path and the relative degeneracy tolerance
+/// are unchanged. Fails for fewer than four points, coplanar points and other rejected inputs.
 ///
 /// ```
 /// use tria_geometry::{MeshData, convex_hull};
@@ -410,6 +413,29 @@ struct Face {
     alive: bool,
 }
 
+// A translated cloud rejected by the absolute rounding tolerance may still have
+// no actual loss when mapped to the existing relative grid. Check original
+// represented coordinates, not just the rounded grid steps.
+fn exact_hull_grid(points: &[Vec3], low: [f64; 3], scale: f64, grid: &[Step]) -> bool {
+    points.len() == grid.len()
+        && points.iter().zip(grid).all(|(point, steps)| {
+            let point = point.to_array().map(f64::from);
+            (0..3).all(|k| {
+                let a = point[k];
+                let b = -low[k];
+                let delta = a + b;
+                // Error-free TwoSum: these finite promoted f32 terms are well
+                // within f64's exponent range, and the residual detects a
+                // represented low part lost before the power-of-two scaling.
+                let b_virtual = delta - a;
+                let residual = (a - (delta - b_virtual)) + (b - b_virtual);
+                residual == 0.0
+                    && (0..=(1_i64 << GRID_BITS)).contains(&steps[k])
+                    && delta * scale == steps[k] as f64
+            })
+        })
+}
+
 /// Quickhull (Barber, Dobkin and Huhdanpaa, 1996). `steps` counts the points held against
 /// a face.
 ///
@@ -448,11 +474,23 @@ fn hull_faces(points: &[Vec3], steps: &mut u64) -> Option<Vec<Face>> {
         .into_iter()
         .fold(0.0, |m: f64, v| m.max(v.abs()));
     let rounding = largest * scale * 4.0 * f64::from(f32::EPSILON);
-    let eps = (length(line) * 1e-6).max(rounding);
+    let relative_eps = length(line) * 1e-6;
+    let eps = relative_eps.max(rounding);
     let above = dot(plane, sub(p[d], p[a]));
-    if length(plane) <= length(line) * eps || above.unsigned_abs() as f64 <= length(plane) * eps {
-        return None;
-    }
+    let rejects = |eps| {
+        length(plane) <= length(line) * eps || above.unsigned_abs() as f64 <= length(plane) * eps
+    };
+    let eps = if rejects(eps) {
+        // The existing relative admission still has to accept the same
+        // simplex. Only an exactly represented grid can drop the absolute
+        // rounding allowance, and only after the ordinary path rejects.
+        if rejects(relative_eps) || !exact_hull_grid(points, low, scale, &p) {
+            return None;
+        }
+        relative_eps
+    } else {
+        eps
+    };
     let make = |corners: [usize; 3]| {
         let [i, j, k] = corners;
         let exact = cross(sub(p[j], p[i]), sub(p[k], p[i]));
