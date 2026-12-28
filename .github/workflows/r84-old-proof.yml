@@ -1,0 +1,732 @@
+name: R84 isolated old contracts and retained controls
+on:
+  push:
+    branches: [dot/r84-old-proof]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  r188-shared-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact complete canonical and helper source guard
+        run: |
+          echo '0c11a9e356602058b2ddc5b506d383c91cc6d52c70b4b727de109326f99af666  scripts/r84-root-old/verify.sh' | sha256sum -c -
+          bash scripts/r84-root-old/verify.sh
+      - name: Retrieve exact pinned official Three.js r188 source once
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/r84-r188"
+          mkdir -p "$OUT"
+          curl -fSL --retry 1 https://registry.npmjs.org/three/-/three-0.188.0.tgz -o "$OUT/three-0.188.0.tgz"
+          test "$(wc -c < "$OUT/three-0.188.0.tgz")" = 4490394
+          printf '%s  %s\n' '6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9' "$OUT/three-0.188.0.tgz" | sha256sum -c -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r84-official-three-188
+          path: ${{ runner.temp }}/r84-r188/three-0.188.0.tgz
+          if-no-files-found: error
+  clearcoat-map-old:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - name: Verify exact complete canonical and helper source guard
+      run: 'echo ''0c11a9e356602058b2ddc5b506d383c91cc6d52c70b4b727de109326f99af666  scripts/r84-root-old/verify.sh'' | sha256sum -c -
+
+        bash scripts/r84-root-old/verify.sh
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact native compiler
+      run: rustup toolchain install 1.101.0 --profile minimal
+    - name: Actual old scalar clearcoat and sole missing additive map API
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r84-clearcoat-native-target
+      run: 'echo ''af9c3c3e35ea1ad1275079bcb30a74cca64a3fb566128e14a01b107d65b1019e  scripts/r84-clearcoat-map-old/helper-pins.sha256'' | sha256sum -c -
+
+        bash scripts/r84-clearcoat-map-old/run-old.sh
+
+        '
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r84-clearcoat-map-old-proof
+        path: dist/r84-clearcoat-map-old
+        if-no-files-found: error
+        include-hidden-files: true
+  gpu-additive-blend-old:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      R84_BASE: d47f6d9bacf63c297c522d0e72d538dd67d7a82f
+      R84_BASE_TREE: 3275c691c041c48e3860846cf98175831ffd4ded
+      R84_CANONICAL: 57328d9d104373bf53cea3f48830eca9db2cde8d
+      R84_CANONICAL_TREE: ae159b9e72c07061b1be49dc5975a87134db42ee
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - name: Verify exact complete canonical and helper source guard
+      run: 'echo ''0c11a9e356602058b2ddc5b506d383c91cc6d52c70b4b727de109326f99af666  scripts/r84-root-old/verify.sh'' | sha256sum -c -
+
+        bash scripts/r84-root-old/verify.sh
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers libvulkan1 vulkan-tools
+    - run: rustup toolchain install 1.101.0 --profile minimal
+    - name: Strict native additive blend old gap and complete raw proof
+      run: bash scripts/r84-gpu-additive-blend/run-old.sh
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r84-gpu-additive-blend-old-proof
+        path: dist/r84-gpu-additive-blend-old
+        if-no-files-found: error
+        include-hidden-files: true
+  spherical-ray-origin-old:
+    needs: r188-shared-source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - name: R84 exact canonical and complete old-helper global guard
+      run: 'printf ''%s  %s\n'' ''0c11a9e356602058b2ddc5b506d383c91cc6d52c70b4b727de109326f99af666'' scripts/r84-root-old/verify.sh | sha256sum -c -
+
+        bash scripts/r84-root-old/verify.sh
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+    - name: Exact official shared r188 tar
+      uses: actions/download-artifact@v4
+      with:
+        name: r84-official-three-188
+        path: ${{ runner.temp }}/r84-r188
+    - run: rustup toolchain install 1.101.0 --profile minimal
+    - name: Actual native old false-zero exclusion, positive-distance and retained controls
+      run: 'printf ''%s  %s\n'' ''a18fe07469e78070d1abab0e68307264d0cbd919255e1089c50c06c5031a5f00'' scripts/r84-spherical-ray-old/helper-pins.sha256 | sha256sum -c
+        -
+
+        bash scripts/r84-spherical-ray-old/run-old.sh "$RUNNER_TEMP/r84-spherical-ray-old" "$GITHUB_WORKSPACE/scripts/r84-spherical-ray-old" "$RUNNER_TEMP/r84-r188/three-0.188.0.tgz"
+
+        '
+    - name: Preserve immutable old native proof
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: r84-spherical-ray-origin-old-proof
+        path: ${{ runner.temp }}/r84-spherical-ray-old/
+        if-no-files-found: error
+        include-hidden-files: true
+  sdk-view-matrices-old-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      R84_BASE: d47f6d9bacf63c297c522d0e72d538dd67d7a82f
+      R84_BASE_TREE: 3275c691c041c48e3860846cf98175831ffd4ded
+      R84_TEST: 57328d9d104373bf53cea3f48830eca9db2cde8d
+      R84_TEST_TREE: ae159b9e72c07061b1be49dc5975a87134db42ee
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: R84 immutable global source gate
+      run: 'echo "0c11a9e356602058b2ddc5b506d383c91cc6d52c70b4b727de109326f99af666  scripts/r84-root-old/verify.sh" | sha256sum -c -
+
+        bash scripts/r84-root-old/verify.sh
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact pinned native compiler
+      run: 'set -euo pipefail
+
+        rustup toolchain install 1.101.0 --profile minimal
+
+        rustc +1.101.0 -vV
+
+        cargo +1.101.0 --version
+
+        '
+    - name: R84 actual old missing raw camera view-matrices and healthy controls
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r84-sdk-camera-view-matrices-native-target
+        RUSTUP_TOOLCHAIN: 1.101.0
+      run: 'set -euo pipefail
+
+        python3 -B scripts/r84-sdk-camera-view-matrices-old/run-r84-view-matrices-old.py --repo "$PWD" --base "$R84_BASE" --base-tree "$R84_BASE_TREE" --test "$R84_TEST"
+        --test-tree "$R84_TEST_TREE" --lane native --work "$RUNNER_TEMP/r84-sdk-camera-view-matrices-native-work" --out "$RUNNER_TEMP/r84-sdk-camera-view-matrices-native-old"
+
+        '
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r84-sdk-camera-view-matrices-old-native
+        path: ${{ runner.temp }}/r84-sdk-camera-view-matrices-native-old/
+        include-hidden-files: true
+        if-no-files-found: error
+  obj-export-old-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    permissions:
+      contents: read
+    env:
+      R84_BASE: d47f6d9bacf63c297c522d0e72d538dd67d7a82f
+      R84_BASE_TREE: 3275c691c041c48e3860846cf98175831ffd4ded
+      R84_TEST: 57328d9d104373bf53cea3f48830eca9db2cde8d
+      R84_TEST_TREE: ae159b9e72c07061b1be49dc5975a87134db42ee
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: R84 immutable complete global source gate
+      run: 'printf ''%s  %s\n'' ''0c11a9e356602058b2ddc5b506d383c91cc6d52c70b4b727de109326f99af666'' scripts/r84-root-old/verify.sh | sha256sum -c -
+
+        bash scripts/r84-root-old/verify.sh
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact pinned native Rust
+      run: 'set -euo pipefail
+
+        rustup toolchain install 1.101.0 --profile minimal
+
+        rustc +1.101.0 -vV
+
+        cargo +1.101.0 --version
+
+        '
+    - name: R84 exact old native OBJ missing APIs and retained wire/geometry controls
+      id: r84_obj_native_old
+      continue-on-error: true
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r84-obj-export-native-target
+        RUSTUP_TOOLCHAIN: 1.101.0
+      run: 'set -euo pipefail
+
+        printf ''%s  %s\n'' ''d5c3aae8236549f2b29115584f020be07991c2a5d0d662cec3782ca130c8d10a'' scripts/r84-obj-export-old/helper-pins.sha256 | sha256sum -c -
+
+        (cd scripts/r84-obj-export-old && sha256sum -c helper-pins.sha256)
+
+        python3 -B scripts/r84-obj-export-old/run-old.py --repo "$PWD" --base "$R84_BASE" --base-tree "$R84_BASE_TREE" --test "$R84_TEST" --test-tree "$R84_TEST_TREE"
+        --lane native --work "$RUNNER_TEMP/r84-obj-export-native-work" --out "$RUNNER_TEMP/r84-obj-export-native-old"
+
+        '
+    - name: Preserve immutable R84 old native OBJ raw proof
+      id: r84_obj_native_old_upload
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: r84-obj-export-old-native
+        path: ${{ runner.temp }}/r84-obj-export-native-old/
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: Require complete exact native guarded old result
+      if: always()
+      run: 'set -euo pipefail
+
+        test "${{ steps.r84_obj_native_old.outcome }}" = success
+
+        test "${{ steps.r84_obj_native_old_upload.outcome }}" = success
+
+        python3 -B - "$RUNNER_TEMP/r84-obj-export-native-old" <<''PYJOIN''
+
+        import hashlib,json,sys
+
+        from pathlib import Path
+
+        e=Path(sys.argv[1]);s=json.loads((e/"summary.json").read_bytes());j=json.loads((e/"native-join.json").read_bytes())
+
+        assert s=={"classification":"confirmed_guarded_red","lane":"native","failedGuards":[]}
+
+        assert j["allExact"] and j["assetProfiles"]==2 and j["oldMissingTwoEach"] and j["healthyEach"]==2 and j["priorNativeEach"]==17 and j["semantics"]["healthy"]["passed"]==2
+        and set(j["semantics"])=={"healthy","r76_position_range_native_","r77_ply_export_native_","r81_stl_export_native_","r62"}
+
+        assert (e/"native-projection-restored.json").is_file() and not (e/"native-final-status.txt").read_bytes()
+
+        m=json.loads((e/"manifest.json").read_bytes())["files"]
+
+        assert m=={p.relative_to(e).as_posix():{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(e.rglob("*")) if p.is_file()
+        and p.name!="manifest.json"}
+
+        PYJOIN
+
+        '
+  studio-old:
+    name: R84 actual old Studio accessible hierarchy find
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Verify exact R84 combined helper source
+      run: 'set -euo pipefail
+
+        echo ''0c11a9e356602058b2ddc5b506d383c91cc6d52c70b4b727de109326f99af666  scripts/r84-root-old/verify.sh'' | sha256sum -c -
+
+        bash scripts/r84-root-old/verify.sh
+
+        '
+    - uses: actions/checkout@v4
+      with:
+        ref: d47f6d9bacf63c297c522d0e72d538dd67d7a82f
+        path: prior-r84-studio-main
+        fetch-depth: 2
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        toolchain: 1.101.0
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Install pinned browser only
+      run: 'set -euo pipefail
+
+        npm install --no-save --no-package-lock playwright@1.62.1
+
+        npx playwright install --with-deps chromium
+
+        '
+    - uses: actions/download-artifact@v4
+      with:
+        name: github-pages
+        run-id: 52228767760
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/r84-prior-pages-archive
+    - name: Actual old native reference and old browser gap
+      id: observe
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r84-studio-target
+      run: "set -euo pipefail\nR=\"$GITHUB_WORKSPACE\"; B=\"$R/prior-r84-studio-main\"\nE=\"$RUNNER_TEMP/r84-old-studio-hierarchy-find\"; P=\"$RUNNER_TEMP/r84-prior-pages\"\
+        \nmkdir -p \"$E\"\nfinish() {\n  local rc=$?\n  trap - EXIT\n  if ! (cd \"$E\" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum\
+        \ > SHA256SUMS); then rc=1; fi\n  exit \"$rc\"\n}\ntrap finish EXIT\npython3 -B scripts/r84-studio-hierarchy-find-host/verify-old-inputs.py --test-source \"\
+        $R\" --build-source \"$B\" --prior-tar \"$RUNNER_TEMP/r84-prior-pages-archive/artifact.tar\" --pin scripts/r84-studio-hierarchy-find-host/origin.json --pages\
+        \ \"$P\" --out \"$E\"\nrustc -Vv > \"$E/rustc.txt\"; cargo -V > \"$E/cargo.txt\"; node --version > \"$E/node.txt\"; npm --version > \"$E/npm.txt\"\ncapture()\
+        \ {\n  local stdout=\"$1\" stderr=\"$2\" exitfile=\"$3\" rc=0; shift 3\n  \"$@\" > \"$stdout\" 2> \"$stderr\" || rc=$?\n  printf '%s\\n' \"$rc\" > \"$exitfile\"\
+        \n}\ntest ! -e \"$E/native\"\ncapture \"$E/native.stdout\" \"$E/native.stderr\" \"$E/native.exit\" env TRIA_R84_HIERARCHY_NATIVE_OUT=\"$E/native\" cargo test\
+        \ --locked --manifest-path apps/studio/Cargo.toml --lib r84_hierarchy_find_tests::r84_native_original_hierarchy_selection_history_reference -- --exact --nocapture\
+        \ --test-threads=1\ncat \"$E/native.stdout\" \"$E/native.stderr\"\ntest \"$(cat \"$E/native.exit\")\" = 0\npython3 -B - \"$R\" \"$E\" <<'PY'\nimport hashlib,json,subprocess,sys,os\n\
+        from pathlib import Path\nroot,e=map(Path,sys.argv[1:]);host=json.loads((e/'expected-host.json').read_bytes())\ng=lambda *a:subprocess.check_output(['git','-C',str(root),*a]);c,t=g('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()\n\
+        assert (c,t)==(host['commit'],host['tree']) and c==os.environ['GITHUB_SHA'] and not g('status','--porcelain','--untracked-files=no')\npair=lambda b:{'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\n\
+        n=e/'native';rows=('local','left','right','clear','hidden','restored','fresh')\nwanted={f'{k}.{x}' for k in rows for x in ('rgba','json','glb','tree.json')}|{'oracle.json','r84-hierarchy.glb'}\n\
+        assert len(wanted)==30 and {p.name for p in n.iterdir()}==wanted and all(p.is_file() and not p.is_symlink() for p in n.iterdir())\nls=(e/'native.stdout').read_text().splitlines()\n\
+        assert [x.split('R84_HIERARCHY_NATIVE ',1)[1] for x in ls if 'R84_HIERARCHY_NATIVE ' in x]==list(rows)\nassert [x.split('R84_HIERARCHY_CONTROL ',1)[1].encode()\
+        \ for x in ls if 'R84_HIERARCHY_CONTROL ' in x]==[(n/'oracle.json').read_bytes()]\nassert any('test result: ok. 1 passed; 0 failed; 0 ignored;' in x for x in\
+        \ ls)\nfiles={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}\nassert files['r84-hierarchy.glb']=={'bytes':1532,'sha256':'eda616649c37b3ce94b9a84f8caee8938dbc13e2dfa125f536d88719a00dd1ff'}\n\
+        ori={'schema':'tria-r84-native-hierarchy-origin-v1','mode':'fresh_for_observation','source':{'commit':c,'tree':t},'nativeExit':0,'oracle':files['oracle.json'],'files':files,'host':{'checkout':c,'tree':t,**{k:host[k]\
+        \ for k in ('runId','attempt','job')}}}\n(e/'native-origin.json').write_text(json.dumps(ori,sort_keys=True,indent=2)+'\\n')\nPY\nnode --check scripts/r84-studio-hierarchy-find/find-browser.cjs\n\
+        python3 -B scripts/r84-studio-hierarchy-find/verify-find.py --self-test | tee \"$E/pure.log\"\ncapture \"$E/actual.json\" \"$E/actual.stderr\" \"$E/actual.exit\"\
+        \ node scripts/r84-studio-hierarchy-find/find-browser.cjs \"$R\" \"$B\" \"$P\" \"$E/studio-pages.build.json\" \"$E/origin.json\" \"$E/native\" \"$E/raw\"\n\
+        capture \"$E/receipt.json\" \"$E/guard.stderr\" \"$E/guard.exit\" python3 -B scripts/r84-studio-hierarchy-find/verify-find.py --expect old --raw \"$E/actual.json\"\
+        \ --runner-exit \"$E/actual.exit\" --test-source \"$R\" --build-source \"$B\" --pages \"$P\" --binding \"$E/studio-pages.build.json\" --origin \"$E/origin.json\"\
+        \ --expected-origin-sha \"$(sha256sum \"$E/origin.json\" | cut -d ' ' -f 1)\" --expected-host \"$E/expected-host.json\" --oracle \"$E/native\" --native-origin\
+        \ \"$E/native-origin.json\" --expected-oracle-sha \"$(sha256sum \"$E/native/oracle.json\" | cut -d ' ' -f 1)\" --expected-native-origin-sha \"$(sha256sum \"\
+        $E/native-origin.json\" | cut -d ' ' -f 1)\" --evidence \"$E/raw\"\ncat \"$E/actual.stderr\" \"$E/guard.stderr\" \"$E/receipt.json\"\n[[ \"$(cat \"$E/actual.exit\"\
+        )\" = 1 && \"$(cat \"$E/guard.exit\")\" = 0 && ! -s \"$E/actual.stderr\" && ! -s \"$E/guard.stderr\" ]]\npython3 -B - \"$E\" <<'PY'\nimport json,sys\nfrom pathlib\
+        \ import Path\ne=Path(sys.argv[1]);a=json.loads((e/'actual.json').read_bytes());r=json.loads((e/'receipt.json').read_bytes())\nassert r['classification']=='observed_missing_hierarchy_find'\
+        \ and r['allExact'] and r['actualTargetLanes']==2 and r['noJs']==2\nassert a['targetPassed'] is False and a['signals']=={'errors':[],'external':[],'http':[]}\n\
+        assert r['native']['files']==30 and r['native']['completeCpuRgba']==7 and r['browserEvidenceFiles']==66\nassert all(v['actualTarget'] is False and v['retainedHealthy']\
+        \ is True and v['rawFiles']==33 for v in r['views'])\nassert len(list((e/'native').iterdir()))==30 and len(list((e/'raw').iterdir()))==66\nPY\n"
+    - name: Preserve actual old Studio evidence
+      id: upload
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: r84-old-studio-hierarchy-find
+        path: ${{ runner.temp }}/r84-old-studio-hierarchy-find
+        if-no-files-found: error
+    - name: Required old Studio evidence join
+      if: always()
+      env:
+        OBSERVE: ${{ steps.observe.outcome }}
+        UPLOAD: ${{ steps.upload.outcome }}
+      run: 'set -euo pipefail
+
+        test "$OBSERVE" = success
+
+        test "$UPLOAD" = success
+
+        cd "$RUNNER_TEMP/r84-old-studio-hierarchy-find"
+
+        sha256sum -c SHA256SUMS
+
+        '
+  sdk-shared-old-node:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    env:
+      R84_BASE: d47f6d9bacf63c297c522d0e72d538dd67d7a82f
+      R84_BASE_TREE: 3275c691c041c48e3860846cf98175831ffd4ded
+      R84_TEST: 57328d9d104373bf53cea3f48830eca9db2cde8d
+      R84_TEST_TREE: ae159b9e72c07061b1be49dc5975a87134db42ee
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: R84 immutable global source gate
+      run: 'echo "0c11a9e356602058b2ddc5b506d383c91cc6d52c70b4b727de109326f99af666  scripts/r84-root-old/verify.sh" | sha256sum -c -
+
+        bash scripts/r84-root-old/verify.sh
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - name: One exact admitted prior R83 V2 canonical actual artifact; no new pack
+      uses: actions/download-artifact@v4
+      with:
+        name: r83-combined-fresh-web-v2-recovery
+        run-id: '52179638493'
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r84-prior-web-original
+    - name: Exact accepted source, one locked compiler and admitted prior package
+      id: r84_shared_old_setup
+      run: "set -euo pipefail\nE=\"$RUNNER_TEMP/r84-old-shared-setup\"\nC=\"$RUNNER_TEMP/r84-old-ts\"\nP=\"$RUNNER_TEMP/r84-prior-web-original/dist/r83-combined-fresh-web\"\
+        \nmkdir \"$E\" \"$C\"\ntest \"$(git rev-parse HEAD^)\" = \"$R84_TEST\"\ntest \"$(git rev-parse HEAD^^{tree})\" = \"$R84_TEST_TREE\"\ntest \"$(git rev-parse\
+        \ HEAD~2)\" = \"$R84_BASE\"\ntest \"$(git rev-parse HEAD~2^{tree})\" = \"$R84_BASE_TREE\"\ntest -z \"$(git status --porcelain --untracked-files=all)\"\nprintf\
+        \ 'helper=%s\\nhelper_tree=%s\\ntest=%s\\ntest_tree=%s\\nbase=%s\\nbase_tree=%s\\n' \"$(git rev-parse HEAD)\" \"$(git rev-parse HEAD^{tree})\" \"$R84_TEST\"\
+        \ \"$R84_TEST_TREE\" \"$R84_BASE\" \"$R84_BASE_TREE\" > \"$E/source-pin.txt\"\nprintf 'prior_name=%s\\nprior_run=%s\\nprior_artifact=%s\\nprior_original_bytes=%s\\\
+        nprior_original_sha=%s\\naccepted_main_quality_run=%s\\naccepted_main_independent_receipt_sha=%s\\naccepted_pr_quality_run=%s\\naccepted_pr_independent_receipt_sha=%s\\\
+        nstrict_hosted_receipt_sha=%s\\nprior_v2_recovery_conclusion=success\\noriginal_v1_whole_conclusion=failure\\nnew_wasm_compile_in_v2=false\\n' 'r83-combined-fresh-web-v2-recovery'\
+        \ '52179638493' '18004735103' '6174165' '478eb10169b800826d47a4e7554b047c23495283b69f7b6dc63feffe6b984c5b' '52228767930' 'f94d50e7bf6176c1fabd52bf49170c88fae232c853ce29482ff8f283447e1b24'\
+        \ '52180584959' 'ab4e850860e41270ba30fd72ed30b6b7f0debb4aa52a5158ac31f685880ff347' '0b9683e71e36fddc2631016ac15a823bb784bcfbe579b78d74ae3c4a08f9e643' > \"$E/prior-origin.txt\"\
+        \nfor f in package.json package-lock.json; do\n  git show \"$R84_BASE:packages/tria-web/$f\" > \"$C/$f\"\n  cmp \"packages/tria-web/$f\" \"$C/$f\"\ndone\n(cd\
+        \ \"$C\"; sha256sum -c <<'PIN'\nee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840  package.json\nc881cbc10c80e29ab03fa79b421676351de87f8891149668a4290dd7d2ac7037\
+        \  package-lock.json\nPIN\n) | tee \"$E/compiler-inputs.log\"\n(cd \"$P\"; sha256sum -c <<'PIN'\ncffba2564993cad65daedecf7c6b5837525f084fc0f5d3dff679cba72544a206\
+        \  npm/tria-rs-web-1.0.0.tgz\n2a942ec7dfb585fbc034c7092d46a7e5fff5a17aef5e99c702a206e6e4ce2293  npm/web-package-report.json\n7cd678b9c3b9fc7ad484ec65b825e92b34da25cedc49972a8338cc946cf4a791\
+        \  sdk-emission.json\n0b9683e71e36fddc2631016ac15a823bb784bcfbe579b78d74ae3c4a08f9e643  strict-receipt.json\nPIN\n) | tee \"$E/prior-package-inputs.log\"\n\
+        test \"$(wc -c < \"$P/npm/tria-rs-web-1.0.0.tgz\")\" = '3099299'\ntest \"$(wc -c < \"$P/npm/web-package-report.json\")\" = '457948'\ntest \"$(wc -c < \"$P/sdk-emission.json\"\
+        )\" = '3846'\ntest \"$(wc -c < \"$P/strict-receipt.json\")\" = '7044'\npython3 -B scripts/r84-sdk-camera-view-matrices-old/verify-prior-recovery.py \"$PWD\"\
+        \ \"$RUNNER_TEMP/r84-prior-web-original\" > \"$E/prior-full-inventory.json\"\nset +e\nnpm ci --prefix \"$C\" --ignore-scripts --no-audit --no-fund 2>&1 | tee\
+        \ \"$E/npm-ci.log\"\nexits=(\"${PIPESTATUS[@]}\")\nset -e\nprintf '%s\\n' \"${exits[0]}\" > \"$E/npm-ci.exit\"\nprintf '%s\\n' \"${exits[1]}\" > \"$E/npm-ci-tee.exit\"\
+        \ntest \"${exits[0]}\" = 0\ntest \"${exits[1]}\" = 0\nnode --version | tee \"$E/node-version.txt\"\nnpm --version | tee \"$E/npm-version.txt\"\nnode \"$C/node_modules/typescript/bin/tsc\"\
+        \ --version | tee \"$E/typescript-version.txt\"\ntest \"$(cat \"$E/node-version.txt\")\" = v24.22.3\ntest \"$(cat \"$E/npm-version.txt\")\" = 11.19.1\ntest\
+        \ \"$(cat \"$E/typescript-version.txt\")\" = 'Version 6.0.2'\ntest -z \"$(git status --porcelain --untracked-files=all)\"\n"
+    - name: Preserve one exact shared setup
+      id: r84_shared_old_setup_upload
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: r84-sdk-old-shared-setup
+        path: ${{ runner.temp }}/r84-old-shared-setup/
+        if-no-files-found: error
+        include-hidden-files: true
+    - name: R84 actual old source/installed camera view-matrices API and strict types
+      id: r84_view_matrix_old
+      continue-on-error: true
+      run: 'set -euo pipefail
+
+        python3 -B scripts/r84-sdk-camera-view-matrices-old/run-r84-view-matrices-old.py --repo "$PWD" --base "$R84_BASE" --base-tree "$R84_BASE_TREE" --test "$R84_TEST"
+        --test-tree "$R84_TEST_TREE" --lane node --prior-dir "$RUNNER_TEMP/r84-prior-web-original" --compiler-dir "$RUNNER_TEMP/r84-old-ts" --work "$RUNNER_TEMP/r84-sdk-camera-view-matrices-installed"
+        --out "$RUNNER_TEMP/r84-sdk-camera-view-matrices-node-old"
+
+        '
+    - name: Preserve exact actual R84 old SDK Web proof
+      id: r84_view_matrix_old_upload
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: r84-sdk-camera-view-matrices-old-node
+        path: ${{ runner.temp }}/r84-sdk-camera-view-matrices-node-old/
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: R84 actual old OBJ public/raw API and strict declaration absence
+      id: r84_obj_export_old
+      continue-on-error: true
+      run: 'set -euo pipefail
+
+        printf ''%s  %s\n'' ''d5c3aae8236549f2b29115584f020be07991c2a5d0d662cec3782ca130c8d10a'' scripts/r84-obj-export-old/helper-pins.sha256 | sha256sum -c -
+
+        (cd scripts/r84-obj-export-old && sha256sum -c helper-pins.sha256)
+
+        python3 -B scripts/r84-obj-export-old/run-old.py --repo "$PWD" --base "$R84_BASE" --base-tree "$R84_BASE_TREE" --test "$R84_TEST" --test-tree "$R84_TEST_TREE"
+        --lane node --prior-dir "$RUNNER_TEMP/r84-prior-web-original" --compiler-dir "$RUNNER_TEMP/r84-old-ts" --work "$RUNNER_TEMP/r84-obj-export-installed" --out
+        "$RUNNER_TEMP/r84-obj-export-node-old"
+
+        '
+    - name: Preserve R84 actual old OBJ Web proof
+      id: r84_obj_export_old_upload
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: r84-obj-export-old-node
+        path: ${{ runner.temp }}/r84-obj-export-node-old/
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: Require R84 view-matrices ordinary exact guarded red
+      if: always()
+      run: 'set -euo pipefail
+
+        test "${{ steps.r84_shared_old_setup.outcome }}" = success
+
+        test "${{ steps.r84_shared_old_setup_upload.outcome }}" = success
+
+        test "${{ steps.r84_view_matrix_old.outcome }}" = success
+
+        test "${{ steps.r84_view_matrix_old_upload.outcome }}" = success
+
+        python3 -B -c ''import json,sys; d=json.load(open(sys.argv[1])); assert d["allExact"] and d["priorRawMembers"]==110 and d["acceptedMainCanonicalIdentityExact"]
+        and d["priorV1FailureRetained"] and d["newWasmCompile"] is False'' "$RUNNER_TEMP/r84-old-shared-setup/prior-full-inventory.json"
+
+        python3 -B -c ''import json,sys; assert json.load(open(sys.argv[1]))=={"classification":"confirmed_guarded_red","lane":"node","failedGuards":[]}'' "$RUNNER_TEMP/r84-sdk-camera-view-matrices-node-old/summary.json"
+
+        python3 -B - "$RUNNER_TEMP/r84-sdk-camera-view-matrices-node-old" <<''PYJOIN''
+
+        import hashlib,json,sys
+
+        from pathlib import Path
+
+        e=Path(sys.argv[1]);m=json.loads((e/"manifest.json").read_bytes())["files"]
+
+        assert m=={p.relative_to(e).as_posix():{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(e.rglob("*")) if p.is_file()
+        and p.name!="manifest.json"}
+
+        PYJOIN
+
+        '
+    - name: Require exact R84 ordinary OBJ Web old guarded result
+      if: always()
+      run: 'set -euo pipefail
+
+        test "${{ steps.r84_shared_old_setup.outcome }}" = success
+
+        test "${{ steps.r84_shared_old_setup_upload.outcome }}" = success
+
+        test "${{ steps.r84_obj_export_old.outcome }}" = success
+
+        test "${{ steps.r84_obj_export_old_upload.outcome }}" = success
+
+        python3 -B - "$RUNNER_TEMP/r84-obj-export-node-old" <<''PYJOIN''
+
+        import hashlib,json,sys
+
+        from pathlib import Path
+
+        e=Path(sys.argv[1]);s=json.loads((e/"summary.json").read_bytes());j=json.loads((e/"node-join.json").read_bytes())
+
+        assert s=={"classification":"confirmed_guarded_red","lane":"node","failedGuards":[]}
+
+        assert j["allExact"] and j["actualSourceInstalledEightEach"] and j["healthyEach"]==2 and j["intendedAbsenceEach"]==6 and j["strictOldFourModes"] and j["allActualPriorCanonical70"]
+        and j["bothCpuCapableEntries"] and len(j["markers"])==8
+
+        o=json.loads((e/"prior-full-origin.json").read_bytes());assert o["allExact"] and o["acceptedMainCanonicalIdentityExact"] and o["priorRawMembers"]==110
+
+        m=json.loads((e/"manifest.json").read_bytes())["files"]
+
+        assert m=={p.relative_to(e).as_posix():{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(e.rglob("*")) if p.is_file()
+        and p.name!="manifest.json"}
+
+        PYJOIN
+
+        '
+  r188-sdk-obj-reference:
+    name: R84 official r188 mathematical and asset references
+    needs: r188-shared-source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    env:
+      R84_BASE: d47f6d9bacf63c297c522d0e72d538dd67d7a82f
+      R84_BASE_TREE: 3275c691c041c48e3860846cf98175831ffd4ded
+      R84_TEST: 57328d9d104373bf53cea3f48830eca9db2cde8d
+      R84_TEST_TREE: ae159b9e72c07061b1be49dc5975a87134db42ee
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - name: Verify exact R84 combined helper source
+      run: 'echo ''0c11a9e356602058b2ddc5b506d383c91cc6d52c70b4b727de109326f99af666  scripts/r84-root-old/verify.sh'' | sha256sum -c -
+
+        bash scripts/r84-root-old/verify.sh
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - uses: actions/download-artifact@v4
+      with:
+        name: r84-official-three-188
+        path: ${{ runner.temp }}
+    - name: Actual official r188 camera full/cropped matrices and WebGPU depth, no renderer
+      id: r84_sdk_view_matrix_official
+      continue-on-error: true
+      run: "set -euo pipefail\nE=\"$RUNNER_TEMP/r84-sdk-camera-view-matrices-official\"\nA=\"$RUNNER_TEMP/three-0.188.0.tgz\"\nW=\"$RUNNER_TEMP/r84-sdk-camera-view-matrices-official-work\"\
+        \nmkdir \"$E\" \"$W\"\nprintf '%s  %s\\n' 77e09576f645051749488dabcd74beb978dde22c119ebd16add52d3fcd7b4b39 scripts/verify-r84-camera-view-matrices.py | sha256sum\
+        \ -c -\npython3 -B - \"$A\" \"$E\" \"$W\" <<'PYREF'\nimport hashlib,json,sys,tarfile\nfrom pathlib import Path\na,e,w=map(Path,sys.argv[1:]);M=lambda b:dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\n\
+        raw=a.read_bytes();assert M(raw)==dict(bytes=4490394,sha256=\"6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9\")\nexpected={\"package.json\"\
+        :\"6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196\",\"build/three.core.js\":\"d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7\"\
+        ,\"src/cameras/Camera.js\":\"394b0ee80b8d4d49a04a6762750f588cc424a3da7bb78e241b94a880d3390049\",\"src/cameras/PerspectiveCamera.js\":\"dfe2ba2707bacf4ef4d24a3805473be26a44ab2fb6ca18d94ebb55012d872e10\"\
+        ,\"src/cameras/OrthographicCamera.js\":\"985d0db943a772e313466e7338a95a979cb60e985c0a18c0c7e623e349200080\",\"src/math/Matrix4.js\":\"895326cfefdfc4e5a48ed3b56b30da3bec8f080be44cbd2a1fa97f13fcbf8380\"\
+        ,\"src/math/Vector3.js\":\"93b692a2f82c7d8cb32afa8c9ecee8ab37b3436718708fad100797bdfcba1ca7\"}\nrows={}\nwith tarfile.open(a,\"r:gz\") as t:\n    for n,pin\
+        \ in expected.items():\n        m=t.getmember(\"package/\"+n);assert m.isfile();b=t.extractfile(m).read();assert len(b)==m.size;rows[n]=M(b)\n        if pin\
+        \ is not None:assert rows[n][\"sha256\"]==pin,n\n        if n==\"package.json\":assert json.loads(b)[\"version\"]==\"0.188.0\"\n        if n==\"build/three.core.js\"\
+        :assert len(b)==1500994;(w/\"three.core.mjs\").write_bytes(b)\n(e/\"reference-source.json\").write_text(json.dumps({\"tar\":M(raw),\"version\":\"0.188.0\",\"\
+        members\":rows,\"sameSharedTar\":True,\"scope\":\"exact package, camera and matrix/vector source members and actual clone/setViewOffset; no renderer\"},indent=2,sort_keys=True)+\"\
+        \\n\")\nPYREF\npython3 -B scripts/verify-r84-camera-view-matrices.py --write-official \"$E/oracle-source.mjs\"\nprintf '%s  %s\\n' e9be3e45fd1da2b548bd5eb13634b90595764926ef32fa8e39a427961b911d8c\
+        \ \"$E/oracle-source.mjs\" | sha256sum -c -\nnode --version > \"$E/node-version.txt\"\ntest \"$(cat \"$E/node-version.txt\")\" = v24.22.3\nrc=0\nnode \"$E/oracle-source.mjs\"\
+        \ \"$W/three.core.mjs\" > \"$E/oracle.stdout\" 2> \"$E/oracle.stderr\" || rc=$?\nprintf '%s\\n' \"$rc\" > \"$E/oracle.exit\"\npython3 -B scripts/verify-r84-camera-view-matrices.py\
+        \ --kind official --mode red --stdout \"$E/oracle.stdout\" --stderr \"$E/oracle.stderr\" --exit \"$E/oracle.exit\" > \"$E/receipt.json\"\n(cd \"$E\" && sha256sum\
+        \ node-version.txt oracle.exit oracle.stderr oracle-source.mjs oracle.stdout receipt.json reference-source.json > SHA256SUMS)\n"
+    - name: Preserve exact R84 official full/cropped matrix reference
+      id: r84_sdk_view_matrix_official_upload
+      uses: actions/upload-artifact@v4
+      if: always()
+      continue-on-error: true
+      with:
+        name: r84-sdk-camera-view-matrices-official-reference
+        path: ${{ runner.temp }}/r84-sdk-camera-view-matrices-official/
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: Actual pinned official r188 OBJ identity subset and indexed line positions
+      id: r84_obj_export_official
+      continue-on-error: true
+      run: 'set -euo pipefail
+
+        printf ''%s  %s\n'' ''d5c3aae8236549f2b29115584f020be07991c2a5d0d662cec3782ca130c8d10a'' scripts/r84-obj-export-old/helper-pins.sha256 | sha256sum -c -
+
+        (cd scripts/r84-obj-export-old && sha256sum -c helper-pins.sha256)
+
+        python3 -B scripts/r84-obj-export-old/run-old.py --repo "$PWD" --base "$R84_BASE" --base-tree "$R84_BASE_TREE" --test "$R84_TEST" --test-tree "$R84_TEST_TREE"
+        --lane official --tar "$RUNNER_TEMP/three-0.188.0.tgz" --work "$RUNNER_TEMP/r84-obj-export-r188-package" --out "$RUNNER_TEMP/r84-obj-export-r188-reference"
+
+        '
+    - name: Preserve actual scoped official r188 OBJ reference
+      id: r84_obj_export_official_upload
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: r84-obj-export-official-reference
+        path: ${{ runner.temp }}/r84-obj-export-r188-reference/
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: Require exact R84 official camera matrix mathematical reference
+      if: always()
+      run: 'set -euo pipefail
+
+        test "${{ steps.r84_sdk_view_matrix_official.outcome }}" = success
+
+        test "${{ steps.r84_sdk_view_matrix_official_upload.outcome }}" = success
+
+        E="$RUNNER_TEMP/r84-sdk-camera-view-matrices-official"
+
+        (cd "$E" && sha256sum --check SHA256SUMS)
+
+        test "$(cat "$E/oracle.exit")" = 0
+
+        python3 -B - "$E" <<''PYJOIN''
+
+        import hashlib,json,sys
+
+        from pathlib import Path
+
+        e=Path(sys.argv[1]);assert set(p.name for p in e.iterdir())=={"node-version.txt","oracle.exit","oracle.stderr","oracle-source.mjs","oracle.stdout","receipt.json","reference-source.json","SHA256SUMS"}
+
+        assert not (e/"oracle.stderr").read_bytes()
+
+        p=json.loads((e/"receipt.json").read_bytes());assert p["classification"]=="official_camera_view_matrix_reference" and p["rc"]==0 and len(p["witness"]["rows"])==5
+
+        PYJOIN
+
+        '
+    - name: Require exact actual official r188 local identity OBJ controls
+      if: always()
+      run: 'set -euo pipefail
+
+        test "${{ steps.r84_obj_export_official.outcome }}" = success
+
+        test "${{ steps.r84_obj_export_official_upload.outcome }}" = success
+
+        python3 -B - "$RUNNER_TEMP/r84-obj-export-r188-reference" <<''PYJOIN''
+
+        import hashlib,json,sys
+
+        from pathlib import Path
+
+        e=Path(sys.argv[1]);s=json.loads((e/"summary.json").read_bytes());j=json.loads((e/"official-join.json").read_bytes())
+
+        assert s=={"classification":"official_r188_actual_obj_identity_subset","lane":"official","failedGuards":[]}
+
+        assert j=={"allExact":True,"identitySubsetOnly":True,"pinnedOfficial5":True,"referenceRows":3}
+
+        m=json.loads((e/"manifest.json").read_bytes())["files"]
+
+        assert m=={p.relative_to(e).as_posix():{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(e.rglob("*")) if p.is_file()
+        and p.name!="manifest.json"}
+
+        PYJOIN
+
+        '

@@ -1,0 +1,135 @@
+{
+  "acceptedMainQualityRun": "52228767930",
+  "acceptedMainSdkReceiptSha256": "f94d50e7bf6176c1fabd52bf49170c88fae232c853ce29482ff8f283447e1b24",
+  "actualOfficialSource": {
+    "exporter": {
+      "bytes": 6896,
+      "sha256": "07ff71681b4aaba69561a6a272f20fd3e16c49ded3329fa361d1c93aa9fcc769"
+    },
+    "scope": "identity stored triangle/line position refs and identity points only",
+    "tar": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    }
+  },
+  "base": "d47f6d9bacf63c297c522d0e72d538dd67d7a82f",
+  "baseTree": "3275c691c041c48e3860846cf98175831ffd4ded",
+  "files": {
+    "crates/tria-wasm/src/geometry.rs": {
+      "bytes": 44856,
+      "gitBlob": "36c1ce59f3c38b3b5179e918a5390e158bc3e975",
+      "priorSha256": "9a62037ee586426bcde2a43a14a612f30b2e458ac01d089e82d5104e23296822",
+      "sha256": "4d4a1d51141bf3b23fdda913d9d5c61a388755e888d2bc267ea4123994ba603b"
+    },
+    "crates/tria-wasm/src/geometry/r84_obj_export_controls.rs": {
+      "bytes": 6652,
+      "gitBlob": "fd5b8158d002376281d293238ead60f0eca841d2",
+      "priorSha256": null,
+      "sha256": "cd5e763fae48744b9ef98aebe3228810a7f37a6a1fe7db85bee085406ef910d0"
+    },
+    "crates/tria-wasm/src/geometry/r84_obj_export_tests.rs": {
+      "bytes": 7783,
+      "gitBlob": "eb72c340a4660cf2fd61da56c84154d1185529c7",
+      "priorSha256": null,
+      "sha256": "7f56b94d693b72edd2ae34f74e2e2c8a213c62f4dc7865ccabe8f845e5794cde"
+    },
+    "packages/tria-web/test/r84-obj-export.test.mjs": {
+      "bytes": 12090,
+      "gitBlob": "dd60f31ff5077607616afe5228e0c7c8aec31467",
+      "priorSha256": null,
+      "sha256": "11e3be091dea2d97b7dc1ed03e3c63ea82f2bee9fb807c4950b76f8fb19e6ac7"
+    },
+    "packages/tria-web/test/r84-obj-export.types.ts": {
+      "bytes": 568,
+      "gitBlob": "f78a0f0a162db174d06ca388fc8dc32f15b4bc0e",
+      "priorSha256": null,
+      "sha256": "b5bb87bbc88840038e675a8539678d45aef22a1092724e5a82f8d2b843362c66"
+    },
+    "scripts/r84-obj-export-official.mjs": {
+      "bytes": 3451,
+      "gitBlob": "549ae06c6baf876a522dccf729c3cc5a11817ffb",
+      "priorSha256": null,
+      "sha256": "68dd48c1b6f8ed1e7ded14e6d28c09463a4f179e67abafb9c9a1e8883a35fcd3"
+    },
+    "scripts/verify-r84-obj-export.py": {
+      "bytes": 11532,
+      "gitBlob": "5e10a9d4227dc5f74d002c93bc89e793f4b2a645",
+      "priorSha256": null,
+      "sha256": "d9920d2910c14e47ee7e3a43f4e927af724f43f7fac37a670f82de7833806693"
+    }
+  },
+  "nativeOldExpected": {
+    "desiredCompileDiagnostics": [
+      "E0432",
+      "E0599"
+    ],
+    "healthy": 2,
+    "profiles": [
+      "debug",
+      "release"
+    ],
+    "spans": [
+      [
+        5,
+        43
+      ],
+      [
+        7,
+        7
+      ]
+    ]
+  },
+  "oracle": {
+    "capped": {
+      "bytes": 8388608,
+      "sha256": "1278a40975056daa9a55e63cef91ef6b94a23c64d914ebb25977c08fa72b092e"
+    },
+    "edited": {
+      "bytes": 156,
+      "sha256": "21ac028d6356e28787ef3029d9c1999041e615a453ac89bc3734400bb831daae"
+    },
+    "lines": {
+      "bytes": 120,
+      "sha256": "8023c286536f863d9b5974d695d49c4f8cb0e60560a04c87aa7385b7dcbed8c2"
+    },
+    "over": {
+      "bytes": 8388609,
+      "sha256": "13c8c85984a0226645d9ef465f7bf2012aa85c0753cec67b62293fbb10111f5c"
+    },
+    "points": {
+      "bytes": 54,
+      "sha256": "2817893374ea6a6697ac0ab7a7a002ffdc3b2a204922661cab3b2a3ce0a5ee99"
+    },
+    "triangles": {
+      "bytes": 156,
+      "sha256": "7570c92f3fd98359c83f8d2cca397b655d49de39feb2628daf10239f5f488c35"
+    }
+  },
+  "patch": {
+    "applyCheck": true,
+    "bytes": 44967,
+    "sha256": "950ea08ce072151468b148ee2a826c170d667e5c1ba81dbdbe093b660b649a47"
+  },
+  "provisionalBase": "6df8dc0a5f2034927d093dcd409af57e624dccc9",
+  "test": "57328d9d104373bf53cea3f48830eca9db2cde8d",
+  "testTree": "ae159b9e72c07061b1be49dc5975a87134db42ee",
+  "webOldExpected": {
+    "TSPrimarySpans": [
+      [
+        4,
+        39
+      ],
+      [
+        5,
+        40
+      ]
+    ],
+    "healthyEach": 2,
+    "missingEach": 6,
+    "sourceAndInstalled": true,
+    "strictModes": [
+      "Bundler",
+      "NodeNext"
+    ]
+  }
+}

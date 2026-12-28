@@ -1,0 +1,9 @@
+db765f16cedd12759fbb6d40f8198b77eefdb3c759e0336730c12ed881897b7c  scripts/r84-spherical-ray-old/official-r188.mjs
+988decd2e4e10b66de2876dfed9ad312d9b67bbc79923c4f93e1b70f64c96ad2  scripts/r84-spherical-ray-old/oracle.json
+6390208da663ac455c1acc0039c18f438b0fd7d7c10c335cb8244faffcfd1c57  scripts/r84-spherical-ray-old/oracle.py
+3236de059723a6aaf9496fb3c45f8c6b36fcaf6301f80e4830de7b7b680346c0  scripts/r84-spherical-ray-old/provisional-source.json
+3fa8ee6d19568489c551f3c3e061ecf2e5ba102a17c2e60de401bdd7b98af387  scripts/r84-spherical-ray-old/retained-tests.json
+dd11c874960db4afad9ec8adf2352a6c0902874910eea818c8201168a140aa62  scripts/r84-spherical-ray-old/run-old.sh
+bc17f0df1f3d91c3e1722baf358112f4b59b70bd51012e961feea30104f787b5  scripts/r84-spherical-ray-old/source-pins.json
+cc361db372e1c6ceb1759f66f11d7245b6e86cd6b76252b4c6799ad426b6815b  scripts/r84-spherical-ray-old/verify-raw.py
+2461165a660177f3a5f2ac8e732876fceaecb8909be7660941dfe4a09edb0c65  scripts/r84-spherical-ray-old/verify-source.py

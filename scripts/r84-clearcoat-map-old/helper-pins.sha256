@@ -1,0 +1,9 @@
+680f86628e6590877ccc386df606dd02a9cc15736089323dcf80aa2ff40a96be  scripts/r84-clearcoat-map-old/binding.json
+8cd71a9f1293d422d5d6f1dd5563080f61b8f1ef937fd6c4735157d2922de784  scripts/r84-clearcoat-map-old/official-r188-source.json
+2ef442dcf445763acc34db4cb356444b70d08a3cafe3d70139b3370943b97841  scripts/r84-clearcoat-map-old/pure-math.json
+e8a8e6e6271ea02e00d976669aaae0233223b1958d7a1c13c822aa2b599edb23  scripts/r84-clearcoat-map-old/retained-r83-pins.json
+bd03317c9ea3dae84715f00d9f1f4fc3dba4022d277f5e7bb095c4a2dda8f567  scripts/r84-clearcoat-map-old/run-old.sh
+8522b2683048cf64c010ce04b7367a8df0a86d16a943f09493e3cc365f36fe3e  scripts/r84-clearcoat-map-old/run-r84-clearcoat-map.sh
+64193039cfef3d5166014b36c28179dee661f60fdcd75039b7cafd167ed3781b  scripts/r84-clearcoat-map-old/source-paths.txt
+3eabf327af9f476f9a000adae5139de3ebab4cf78325a5b3affe7792974efe89  scripts/r84-clearcoat-map-old/source.sha256
+228aac19b4bdac11a911971196145a222519907931bdbb0738391dc6a4c81054  scripts/r84-clearcoat-map-old/verify-r84-clearcoat-map.py
