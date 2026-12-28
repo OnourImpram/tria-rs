@@ -3,7 +3,8 @@
 // start, a change of size and a lost context takes another way to the canvas than those after it.
 // This compares every byte of these frames with the picture of the engine's own way there, in a
 // real browser, for sizes with odd sides and for each effect that ends a frame with a shader of its
-// own. It also starts renderers while the engine is still loading, with WebGPU that is not there.
+// own, with one sample and with four. A processor in the place of a card draws both with one. It also
+// starts renderers while the engine is still loading, with WebGPU that is not there.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -103,12 +104,12 @@ const run = async () => {
     }
     out.starts.push({ name, backend, same });
   }
-  for (const look of Object.keys(looks)) {
-    const canvas = newCanvas(301, 203), renderer = await GpuRenderer.create(canvas, { backend: 'webgl2', samples: 1 });
+  for (const samples of [1, 4]) for (const look of Object.keys(looks)) {
+    const canvas = newCanvas(301, 203), renderer = await GpuRenderer.create(canvas, { backend: 'webgl2', samples });
     const engine = scene(look), gl = canvas.getContext('webgl2');
-    const plain = newCanvas(301, 203), other = await Raw.create(plain, 'webgl2', 301, 203, 1, 0);
+    const plain = newCanvas(301, 203), other = await Raw.create(plain, 'webgl2', 301, 203, samples, 0);
     const raw = engines.get(engine);
-    const row = { look };
+    const row = { look, samples, label: other.label() };
     // The time of a frame moves the grain, so both draw the same number of frames.
     const step = (name) => {
       copies = 0;
