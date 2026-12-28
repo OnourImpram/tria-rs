@@ -2193,6 +2193,17 @@ pub struct Pick {
     /// Interpolated texture coordinates.
     pub uv: [f32; 2],
 }
+/// Nearest geometric triangle on a retained draw, including source vertex order
+/// and barycentric weights on the current posed triangle.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DrawSurfacePick {
+    /// Existing geometric draw hit, with its unchanged world and source UV semantics.
+    pub hit: Pick,
+    /// The three original stored vertex indices in triangle index-buffer order.
+    pub vertices: [u32; 3],
+    /// Weights for those vertices on the current posed triangle, in the same order.
+    pub barycentric: [f32; 3],
+}
 /// Geometric primitive selected by [`Frame::pick_pixel`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PickPrimitive {
@@ -3284,6 +3295,29 @@ impl<'a> FramePicker<'a> {
         self.pick_draw_hits_filtered(ray, |_, _| true)
     }
 
+    /// The same nearest geometric triangle per retained draw as
+    /// [`Self::pick_draw_hits`], supplemented with original indexed vertices
+    /// and barycentric weights on the current posed triangle.
+    ///
+    /// Uses the same snapshot, two-level index, triangle tie rule and
+    /// distance/draw ordering. This is not every triangle or framebuffer
+    /// coverage; alpha, sidedness and custom shader displacement are ignored.
+    #[must_use]
+    pub fn pick_draw_surface_hits(&self, ray: Ray) -> Vec<DrawSurfacePick> {
+        self.collect_draw_hits(
+            ray,
+            |_, _| true,
+            |index, draw, hit| DrawSurfacePick {
+                hit: Pick::from_hit(draw.node, index, hit),
+                // The validated triangle tree keeps the original index order,
+                // including when it owns morphed/skinned positions.
+                vertices: draw.mesh.indices().as_chunks::<3>().0[hit.triangle],
+                barycentric: hit.barycentric,
+            },
+            |surface| (surface.hit.distance, surface.hit.draw),
+        )
+    }
+
     /// Ordered per-draw hits restricted by an original draw index and borrowed
     /// draw. As with [`Self::pick_filtered`], the predicate is a pure selection
     /// rule; its call count and order are unspecified. Use it to select layers
@@ -3300,6 +3334,21 @@ impl<'a> FramePicker<'a> {
         ray: Ray,
         include: impl Fn(usize, &Draw) -> bool,
     ) -> Vec<Pick> {
+        self.collect_draw_hits(
+            ray,
+            include,
+            |index, draw, hit| Pick::from_hit(draw.node, index, hit),
+            |hit| (hit.distance, hit.draw),
+        )
+    }
+
+    fn collect_draw_hits<T>(
+        &self,
+        ray: Ray,
+        include: impl Fn(usize, &Draw) -> bool,
+        map: impl Fn(usize, &Draw, MeshHit) -> T,
+        key: impl Fn(&T) -> (f32, usize),
+    ) -> Vec<T> {
         let mut hits = Vec::new();
         self.instances.search(
             |bounds| ray.intersect_aabb(bounds).is_some(),
@@ -3312,7 +3361,7 @@ impl<'a> FramePicker<'a> {
                         && hit.distance.is_finite()
                         && hit.distance >= 0.0
                     {
-                        hits.push(Pick::from_hit(draw.node, index, hit));
+                        hits.push(map(index, draw, hit));
                     }
                 }
                 true
@@ -3322,10 +3371,12 @@ impl<'a> FramePicker<'a> {
         // Original draw indices are unique within this list, independent of
         // the BVH's visitation order.
         hits.sort_unstable_by(|a, b| {
-            a.distance
-                .partial_cmp(&b.distance)
+            let (a_distance, a_draw) = key(a);
+            let (b_distance, b_draw) = key(b);
+            a_distance
+                .partial_cmp(&b_distance)
                 .expect("finite hit distances")
-                .then_with(|| a.draw.cmp(&b.draw))
+                .then_with(|| a_draw.cmp(&b_draw))
         });
         hits
     }

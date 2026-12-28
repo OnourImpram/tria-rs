@@ -1615,6 +1615,16 @@ impl Exhibit {
         true
     }
 
+    /// Restore the complete frozen local transform of a static local GLB drag.
+    /// No history entry or physics rollback is attempted.
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn gizmo_pointer_cancel(&mut self) -> bool {
+        if !self.static_local_glb || self.physics.is_some() {
+            return false;
+        }
+        self.gizmo.cancel_drag(&mut self.stage)
+    }
+
     /// Soft-deletes the currently selected node via tombstone undo/redo.
     pub fn delete_selected(&mut self) -> Result<bool> {
         let Some(node) = self.chosen else {

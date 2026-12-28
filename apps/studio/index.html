@@ -1031,6 +1031,9 @@ function syncSceneEditActions(hasSelection) {
 
 function runSceneEdit(kind) {
   if (!studio) return;
+  // These existing native commands already cancel a live drag before editing.
+  // Retire its browser owner so a later physical release cannot revisit it.
+  const retiredDrag = ['hide', 'undo', 'redo'].includes(kind) && dropGizmoOwner(true);
   try {
     const beforeName = studio.selected_name();
     let message;
@@ -1051,6 +1054,12 @@ function runSceneEdit(kind) {
     refreshTree();
     signal(message);
   } catch (err) { signal(fmtErr(err)); }
+  finally {
+    if (retiredDrag) {
+      syncGizmoGestureControls();
+      dirty = true;
+    }
+  }
 }
 
 // The native gizmo owns effective axes and per-Exhibit state. The browser
@@ -1130,19 +1139,19 @@ function syncLocalTranslationControls(resetDraft = false) {
     localPositionIds.forEach((id, i) => { $(id).value = next ? String(next.translation[i]) : ''; });
   }
   localTranslationDraftSource = next;
-  const available = !!next && !busy && !gizmoDragging;
+  const available = !!next && !busy && !gizmoDragging();
   localPositionIds.forEach(id => { $(id).disabled = !available; });
   const button = $('apply-local-translation'), disabled = String(!available);
   if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
   setLocalTranslationStatus(busy ? 'Wait for the local asset to finish loading.' :
-    gizmoDragging ? 'Finish the pointer gizmo edit before applying local translation.' :
+    gizmoDragging() ? 'Finish the pointer gizmo edit before applying local translation.' :
     next ? 'Edit the selected node in parent-local coordinates, then Apply once. Rotation and scale stay unchanged.' :
     'Select a visible node in a supported local static GLB to edit local translation.');
   $('local-translation-controls').hidden = false;
 }
 
 $('apply-local-translation').onclick = () => {
-  if (!studio || busy || gizmoDragging || $('apply-local-translation').getAttribute('aria-disabled') === 'true') return;
+  if (!studio || busy || gizmoDragging() || $('apply-local-translation').getAttribute('aria-disabled') === 'true') return;
   const current = readLocalTranslation();
   if (!current || !sameLocalTranslation(current, localTranslationDraftSource)) {
     syncLocalTranslationControls(true);
@@ -1182,7 +1191,7 @@ let previousFrameOrbit = null;
 function syncFrameSelectionControls() {
   if (!studio) return null;
   const state = JSON.parse(studio.frame_selection_state_json());
-  const available = !busy && !gizmoDragging;
+  const available = !busy && !gizmoDragging();
   const frame = $('frame-selected'), back = $('return-previous-view');
   const update = (button, enabled) => {
     const disabled = String(!enabled);
@@ -1191,7 +1200,7 @@ function syncFrameSelectionControls() {
   update(frame, available && state.nodeId !== null && !state.active);
   update(back, available && state.active);
   const message = busy ? 'Wait for the local asset to finish loading before framing.' :
-    gizmoDragging ? 'Finish the pointer gizmo edit before changing the framed view.' :
+    gizmoDragging() ? 'Finish the pointer gizmo edit before changing the framed view.' :
     state.active ? 'Selected view framed. Return to the previous camera focus, orbit and zoom, or Reset.' :
     state.nodeId !== null ? 'Frame the selected node’s direct visible mesh draws without editing the scene.' :
     'Select a visible direct mesh in a supported local static GLB to frame it.';
@@ -1202,7 +1211,7 @@ function syncFrameSelectionControls() {
 }
 
 $('frame-selected').onclick = () => {
-  if (!studio || busy || gizmoDragging || $('frame-selected').getAttribute('aria-disabled') === 'true') return;
+  if (!studio || busy || gizmoDragging() || $('frame-selected').getAttribute('aria-disabled') === 'true') return;
   const state = syncFrameSelectionControls(), nodeId = Number(state.nodeId);
   if (state.active || state.nodeId === null || !Number.isSafeInteger(nodeId) || nodeId < 0 || String(nodeId) !== state.nodeId) return;
   const previous = { yaw, pitch, zoom };
@@ -1216,7 +1225,7 @@ $('frame-selected').onclick = () => {
 };
 
 $('return-previous-view').onclick = () => {
-  if (!studio || busy || gizmoDragging || $('return-previous-view').getAttribute('aria-disabled') === 'true') return;
+  if (!studio || busy || gizmoDragging() || $('return-previous-view').getAttribute('aria-disabled') === 'true') return;
   try {
     if (!studio.restore_previous_view()) return;
     if (previousFrameOrbit) ({ yaw, pitch, zoom } = previousFrameOrbit);
@@ -1248,20 +1257,20 @@ function syncLocalNameControls(resetDraft = false) {
   const next = readLocalName(), field = $('node-name'), button = $('apply-node-name');
   if (resetDraft || !sameLocalName(next, nodeNameDraftSource)) field.value = next ? next.name : '';
   nodeNameDraftSource = next;
-  const available = !!next && !busy && !gizmoDragging;
+  const available = !!next && !busy && !gizmoDragging();
   field.disabled = !available;
   button.tabIndex = available ? 0 : -1;
   const disabled = String(!available);
   if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
   setLocalNameStatus(busy ? 'Wait for the local asset to finish loading.' :
-    gizmoDragging ? 'Finish the pointer gizmo edit before renaming the node.' :
+    gizmoDragging() ? 'Finish the pointer gizmo edit before renaming the node.' :
     next ? 'Edit the name, then Apply once. Use a nonblank name of up to 256 UTF-8 bytes, without control characters.' :
     'Select a visible node in a supported local static GLB to rename it.');
   $('node-name-controls').hidden = false;
 }
 
 $('apply-node-name').onclick = () => {
-  if (!studio || busy || gizmoDragging || $('apply-node-name').getAttribute('aria-disabled') === 'true') return;
+  if (!studio || busy || gizmoDragging() || $('apply-node-name').getAttribute('aria-disabled') === 'true') return;
   const current = readLocalName();
   if (!current || !sameLocalName(current, nodeNameDraftSource)) {
     syncLocalNameControls(true);
@@ -1320,13 +1329,13 @@ function syncAuthoredRoughnessControls(resetDraft = false) {
   const next = readAuthoredRoughness(), field = $('authored-roughness'), button = $('apply-authored-roughness');
   if (resetDraft || !sameAuthoredRoughness(next, authoredRoughnessDraftSource)) field.value = next ? String(next.roughness) : '';
   authoredRoughnessDraftSource = next;
-  const available = !!next && !busy && !gizmoDragging;
+  const available = !!next && !busy && !gizmoDragging();
   field.disabled = !available;
   button.tabIndex = available ? 0 : -1;
   const disabled = String(!available);
   if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
   setAuthoredRoughnessStatus(busy ? 'Wait for the local asset to finish loading.' :
-    gizmoDragging ? 'Finish the pointer gizmo edit before applying roughness.' :
+    gizmoDragging() ? 'Finish the pointer gizmo edit before applying roughness.' :
     $('mat-enable').checked ? 'Turn off the temporary Material Inspector override to edit authored roughness.' :
     next ? 'Enter a roughness from 0 to 1, then Apply once. Undo restores it; scene exports include the authored edit.' :
     'Select one visible static local GLB mesh with a unique, opaque, untextured Standard material.');
@@ -1335,7 +1344,7 @@ function syncAuthoredRoughnessControls(resetDraft = false) {
 
 $('apply-authored-roughness').onclick = () => {
   const button = $('apply-authored-roughness'), field = $('authored-roughness');
-  if (!studio || busy || gizmoDragging || button.getAttribute('aria-disabled') === 'true') return;
+  if (!studio || busy || gizmoDragging() || button.getAttribute('aria-disabled') === 'true') return;
   const current = readAuthoredRoughness();
   if (!current || !sameAuthoredRoughness(current, authoredRoughnessDraftSource)) {
     syncAuthoredRoughnessControls(true);
@@ -1421,12 +1430,19 @@ function refreshTree() {
     btn.onclick = () => {
       if (!studio) return;
       setTreeTabStop(btn);
+      const retiredDrag = dropGizmoOwner(true);
       try {
         const pickedName = studio.select_hierarchy_node(n.id);
         $('picked').textContent = pickedName || '—';
         dirty = true;
         refreshTree();
       } catch (e) { signal(fmtErr(e)); }
+      finally {
+        if (retiredDrag) {
+          syncGizmoGestureControls();
+          dirty = true;
+        }
+      }
     };
     frag.appendChild(btn);
     findRows.push({ name: n.name, row: btn });
@@ -1532,6 +1548,7 @@ function resetCamera() {
 }
 
 function syncSceneHeader(i) {
+  dropGizmoOwner(true); // A replacement Exhibit never inherits a pointer gesture.
   clearSceneJsonReport();
   mode = i;
   treeFocusId = null; // Newly authored/imported scene, never reuse an old row cursor.
@@ -1795,7 +1812,8 @@ function tick(now) {
 // Orbit, zoom, gizmo manipulation (priority over orbit), and raycast pick
 const pointers = new Map();
 let moved = false;
-let gizmoDragging = false;
+let gizmoDragOwner = null;
+const gizmoDragging = () => gizmoDragOwner !== null;
 const pointerNdc = e => {
   const b = vp.getBoundingClientRect();
   return [(e.x - b.left) * 2 / b.width - 1, 1 - (e.y - b.top) * 2 / b.height];
@@ -1807,8 +1825,47 @@ const pinchSpan = () => {
 const scaleZoom = factor => { zoom = clamp(zoom * factor, 0.22, 3.6); dirty = true; };
 const orbitBy = (dx, dy) => { yaw -= dx * 0.0085; pitch = clamp(pitch + dy * 0.0085, -1.5, 1.5); dirty = true; };
 
+function dropGizmoOwner(releaseCapture = false) {
+  const owner = gizmoDragOwner;
+  if (owner === null) return false;
+  // Invalidate the gesture before releasePointerCapture can deliver a loss event.
+  gizmoDragOwner = null;
+  pointers.delete(owner);
+  moved = true;
+  if (releaseCapture && vp.hasPointerCapture(owner)) {
+    try { vp.releasePointerCapture(owner); } catch (_) {}
+  }
+  return true;
+}
+
+function syncGizmoGestureControls() {
+  syncSceneEditActions();
+  syncLocalTranslationControls();
+  syncFrameSelectionControls();
+  syncLocalNameControls();
+  syncAuthoredRoughnessControls();
+}
+
+function finishGizmoGesture(cancel) {
+  if (!dropGizmoOwner() || !studio) return;
+  // Static local GLB interruption rolls back; unsupported scenes retain the
+  // legacy owner-interruption completion, not a claimed physics rollback.
+  let ended = cancel && studio.gizmo_pointer_cancel();
+  if (!ended) ended = studio.gizmo_pointer_up();
+  syncGizmoGestureControls();
+  if (ended) dirty = true;
+}
+
+function cancelGizmoOnEscape() {
+  if (!studio || !gizmoDragging() || !studio.gizmo_pointer_cancel()) return false;
+  dropGizmoOwner(true);
+  syncGizmoGestureControls();
+  dirty = true;
+  return true;
+}
+
 vp.onpointerdown = e => {
-  if (e.target.tagName !== 'CANVAS' || e.button !== 0) return;
+  if (e.target.tagName !== 'CANVAS' || e.button !== 0 || gizmoDragging()) return;
   vp.focus({ preventScroll: true });
   vp.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, e);
@@ -1817,7 +1874,7 @@ vp.onpointerdown = e => {
     const [ndcX, ndcY] = pointerNdc(e);
     try {
       if (studio.gizmo_pointer_down(ndcX, ndcY)) {
-        gizmoDragging = true;
+        gizmoDragOwner = e.pointerId;
         syncLocalTranslationControls();
         syncFrameSelectionControls();
         syncLocalNameControls();
@@ -1829,7 +1886,8 @@ vp.onpointerdown = e => {
   }
 };
 vp.onpointermove = e => {
-  if (gizmoDragging && studio) {
+  if (gizmoDragging()) {
+    if (!studio || e.pointerId !== gizmoDragOwner) return;
     const [ndcX, ndcY] = pointerNdc(e);
     try {
       studio.gizmo_pointer_move(ndcX, ndcY);
@@ -1839,7 +1897,8 @@ vp.onpointermove = e => {
   }
   const prev = pointers.get(e.pointerId);
   if (!prev) {
-    if (studio && e.target.tagName === 'CANVAS') {
+    // A down pointer not admitted to the current gesture is not an idle hover.
+    if (studio && e.target.tagName === 'CANVAS' && e.buttons === 0) {
       const [ndcX, ndcY] = pointerNdc(e);
       try { studio.gizmo_pointer_move(ndcX, ndcY); } catch (_) {}
     }
@@ -1853,29 +1912,15 @@ vp.onpointermove = e => {
   else orbitBy(e.x - prev.x, e.y - prev.y);
 };
 vp.onpointercancel = vp.onlostpointercapture = e => {
-  pointers.delete(e.pointerId);
-  if (gizmoDragging && studio) {
-    gizmoDragging = false;
-    studio.gizmo_pointer_up();
-    syncSceneEditActions();
-    syncLocalTranslationControls();
-    syncFrameSelectionControls();
-    syncLocalNameControls();
-    syncAuthoredRoughnessControls();
-    dirty = true;
+  if (e.pointerId === gizmoDragOwner) {
+    finishGizmoGesture(true);
+    return;
   }
+  pointers.delete(e.pointerId);
 };
 vp.onpointerup = e => {
-  if (gizmoDragging && studio) {
-    pointers.delete(e.pointerId);
-    gizmoDragging = false;
-    studio.gizmo_pointer_up();
-    syncSceneEditActions();
-    syncLocalTranslationControls();
-    syncFrameSelectionControls();
-    syncLocalNameControls();
-    syncAuthoredRoughnessControls();
-    dirty = true;
+  if (gizmoDragging()) {
+    if (e.pointerId === gizmoDragOwner) finishGizmoGesture(false);
     return;
   }
   if (!pointers.delete(e.pointerId) || moved || !studio) return;
@@ -1955,6 +2000,7 @@ $('gizmo-visible').onclick = () => {
 };
 $('clear-pick').onclick = () => {
   if (!studio) return;
+  dropGizmoOwner(true);
   studio.clear_selection();
   $('picked').textContent = '—';
   dirty = true;
@@ -2384,6 +2430,10 @@ addEventListener('keydown', e => {
   }
   // Viewport shortcuts never consume keyboard actions on other controls or links.
   if (e.target !== vp) return;
+  if (e.key === 'Escape' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+    if (cancelGizmoOnEscape()) e.preventDefault();
+    return;
+  }
   if (e.key >= '1' && e.key <= '9') { e.preventDefault(); selectScene(Number(e.key) - 1); return; }
   if (e.key === '0') { e.preventDefault(); selectScene(9); return; }
   const actions = {

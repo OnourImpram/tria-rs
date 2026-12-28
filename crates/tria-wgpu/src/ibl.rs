@@ -46,6 +46,93 @@ fn encode(texels: impl Iterator<Item = [f32; 4]>, hdr: bool) -> Vec<u8> {
     }
 }
 
+// Native strict trust is distinct from the legacy FNV source cache. A
+// source tuple identifies immutable decoded texels, not queued GPU writes.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct HdrSourceKey {
+    width: u32,
+    height: u32,
+    revision: u64,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl HdrSourceKey {
+    fn from_map(map: &EnvironmentMap) -> Option<Self> {
+        let EnvironmentMap::EquirectangularHdr { width, height, data } = map else {
+            return None;
+        };
+        Some(Self { width: *width, height: *height, revision: data.revision() })
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum CubeTrust {
+    Legacy,
+    Trusted(HdrSourceKey),
+    PendingStrict { key: HdrSourceKey, hash: u64 },
+    PendingOrdinary { hash: u64 },
+    Uncertain,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl CubeTrust {
+    // A pending write at the beginning of a different frame was never
+    // certified by its originating submission.
+    fn begin_frame(&mut self) {
+        if matches!(self, Self::PendingStrict { .. } | Self::PendingOrdinary { .. }) {
+            *self = Self::Uncertain;
+        }
+    }
+    fn invalidate(&mut self) {
+        if *self != Self::Legacy {
+            *self = Self::Uncertain;
+        }
+    }
+    fn force_ordinary(self, requested: Option<HdrSourceKey>) -> bool {
+        match self {
+            Self::Legacy => false,
+            Self::Trusted(key) => requested != Some(key),
+            Self::PendingStrict { .. } | Self::PendingOrdinary { .. } | Self::Uncertain => true,
+        }
+    }
+    fn commit(&mut self, legacy_hash: &mut u64) {
+        match *self {
+            Self::PendingStrict { key, hash } => {
+                *legacy_hash = hash;
+                *self = Self::Trusted(key);
+            }
+            Self::PendingOrdinary { hash } => {
+                *legacy_hash = hash;
+                *self = Self::Legacy;
+            }
+            _ => {}
+        }
+    }
+}
+
+// Per-invocation private data. No public uniform layout or persistent yaw.
+// The native source fields are not present in the Web build.
+pub(crate) struct LightingYawPlan {
+    params: (u32, f32, f32),
+    #[cfg(not(target_arch = "wasm32"))]
+    key: HdrSourceKey,
+    #[cfg(not(target_arch = "wasm32"))]
+    cube: Option<EnvironmentCube>,
+}
+
+impl LightingYawPlan {
+    pub(crate) fn write_uniform(&self, uniform: &mut crate::gpu_types_v5::IblUniformV5) {
+        let (mode, cos, sin) = self.params;
+        if mode != 0 {
+            uniform.flags[3] = mode;
+            uniform.sh[0][3] = cos;
+            uniform.sh[1][3] = sin;
+        }
+    }
+}
+
 /// GPU split-sum IBL texture assets (BRDF LUT + 6-face GGX prefiltered specular cubemap).
 pub(crate) struct IblGpu {
     pub _brdf_tex: Texture,
@@ -55,6 +142,10 @@ pub(crate) struct IblGpu {
     pub sampler: wgpu::Sampler,
     hdr_filterable: bool,
     last_env_hash: u64,
+    #[cfg(not(target_arch = "wasm32"))]
+    yaw_trust: CubeTrust,
+    #[cfg(not(target_arch = "wasm32"))]
+    yaw_validated_source: Option<HdrSourceKey>,
     #[cfg(all(test, not(target_arch = "wasm32")))]
     pub(crate) r85_uploads: Vec<(u32, u32, usize)>,
     #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -139,6 +230,10 @@ impl IblGpu {
             sampler,
             hdr_filterable,
             last_env_hash: 0,
+            #[cfg(not(target_arch = "wasm32"))]
+            yaw_trust: CubeTrust::Legacy,
+            #[cfg(not(target_arch = "wasm32"))]
+            yaw_validated_source: None,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r85_uploads: Vec::new(),
             #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -149,17 +244,154 @@ impl IblGpu {
         ibl
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn check_yaw_source(
+        &self,
+        ibl: &IblData,
+    ) -> Result<HdrSourceKey, crate::GpuEnvironmentLightingYawError> {
+        use crate::GpuEnvironmentLightingYawError as E;
+        let EnvironmentMap::EquirectangularHdr { width, height, data } = &ibl.map else {
+            return Err(E::InvalidSource);
+        };
+        let pixels = u64::from(*width) * u64::from(*height);
+        if pixels == 0 || pixels > 16 * 1024 * 1024 || pixels * 3 != data.len() as u64
+            || !ibl.intensity.is_finite() || ibl.intensity < 0.0
+            || !ibl.sh9.intensity.is_finite() || ibl.sh9.intensity < 0.0 {
+            return Err(E::InvalidSource);
+        }
+        let mut sums = [0.0_f64; 3];
+        for band in ibl.sh9.sh_coefficients {
+            for (sum, value) in sums.iter_mut().zip(band) {
+                if !value.is_finite() {
+                    return Err(E::InvalidSource);
+                }
+                *sum += f64::from(value).abs();
+            }
+        }
+        let key = HdrSourceKey { width: *width, height: *height, revision: data.revision() };
+        let mut range_exceeded = ibl.intensity > 4.0 || sums.into_iter().any(|v| v > 1024.0);
+        // SharedBuffer::validate_once is the ordinary generic finite check
+        // and cannot certify this stricter range. Cache only our own exact
+        // immutable revision + shape after an admitted scan.
+        if self.yaw_validated_source != Some(key) {
+            for &value in data.iter() {
+                if !value.is_finite() || value < 0.0 {
+                    return Err(E::InvalidSource);
+                }
+                range_exceeded |= value > 256.0;
+            }
+        }
+        if range_exceeded {
+            return Err(E::SourceRange);
+        }
+        Ok(key)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn prepare_yaw(
+        &mut self,
+        ibl: &IblData,
+        key: HdrSourceKey,
+        params: (u32, f32, f32),
+    ) -> Result<LightingYawPlan, crate::GpuEnvironmentLightingYawError> {
+        use crate::GpuEnvironmentLightingYawError as E;
+        // No queue writes or trust publication during preflight. The strict
+        // cap is in addition to the normal source validation.
+        if !self.hdr_filterable || HdrSourceKey::from_map(&ibl.map) != Some(key) {
+            return Err(E::InvalidSource);
+        }
+        let cube = if self.yaw_trust == CubeTrust::Trusted(key) {
+            None
+        } else {
+            let cube = EnvironmentCube::new(&ibl.map);
+            // Inspect every generated texel before enqueuing any of the
+            // five levels, including represented binary16 finiteness.
+            for level in 0..EnvironmentCube::LEVELS {
+                for texel in cube.level(level) {
+                    if texel.iter().any(|&v| !(0.0..=65504.0).contains(&v)
+                        || f32_to_f16(v) & 0x7c00 == 0x7c00) {
+                        return Err(E::SourceRange);
+                    }
+                }
+            }
+            Some(cube)
+        };
+        self.yaw_validated_source = Some(key);
+        Ok(LightingYawPlan { params, key, cube })
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn update_yaw(
+        &mut self,
+        queue: &Queue,
+        ibl: &IblData,
+        plan: &LightingYawPlan,
+    ) -> Result<(), crate::GpuError> {
+        if HdrSourceKey::from_map(&ibl.map) != Some(plan.key) {
+            return Err(crate::GpuError::InvalidFrame("IBL yaw source plan mismatch"));
+        }
+        if let Some(cube) = &plan.cube {
+            self.yaw_trust = CubeTrust::PendingStrict {
+                key: plan.key,
+                hash: hash_env(&ibl.map),
+            };
+            self.upload_cube(queue, cube);
+        } else if self.yaw_trust != CubeTrust::Trusted(plan.key) {
+            return Err(crate::GpuError::InvalidFrame("IBL yaw trusted plan mismatch"));
+        }
+        Ok(())
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn begin_yaw_frame(&mut self) {
+        self.yaw_trust.begin_frame();
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn invalidate_yaw_trust(&mut self) {
+        self.yaw_trust.invalidate();
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn pending_ordinary_recovery(&self) -> bool {
+        matches!(self.yaw_trust, CubeTrust::PendingOrdinary { .. })
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn commit_yaw_upload(&mut self) {
+        self.yaw_trust.commit(&mut self.last_env_hash);
+    }
+
     pub fn update(&mut self, queue: &Queue, env: Option<&IblData>) {
         let Some(ibl) = env else {
             return;
         };
         let hash = hash_env(&ibl.map);
-        if hash == self.last_env_hash {
+        #[cfg(not(target_arch = "wasm32"))]
+        let force_refresh = self.yaw_trust.force_ordinary(HdrSourceKey::from_map(&ibl.map));
+        #[cfg(target_arch = "wasm32")]
+        let force_refresh = false;
+        if hash == self.last_env_hash && !force_refresh {
             return;
         }
-        self.last_env_hash = hash;
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.yaw_trust != CubeTrust::Legacy {
+            // An ordinary real upload replaces the tracked strict source.
+            // If its originating frame aborts, this write is not reusable.
+            self.yaw_trust = CubeTrust::PendingOrdinary { hash };
+        } else {
+            self.last_env_hash = hash;
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.last_env_hash = hash;
+        }
 
         let cube = EnvironmentCube::new(&ibl.map);
+        self.upload_cube(queue, &cube);
+    }
+
+    fn upload_cube(&mut self, queue: &Queue, cube: &EnvironmentCube) {
         for mip in 0..ENV_MIP_COUNT {
             let size = EnvironmentCube::size(mip as usize) as u32;
             let texels = cube.level(mip as usize).iter().copied();
@@ -224,4 +456,39 @@ fn hash_env(map: &EnvironmentMap) -> u64 {
         }
     }
     h
+}
+
+// Pure state transition witness; actual queue uploads and target behavior
+// are independently exercised by the frozen R85 native ignored fixtures.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[test]
+fn r85_strict_ibl_trust_requires_originating_completed_write() {
+    let a = HdrSourceKey { width: 32, height: 16, revision: 1 };
+    let b = HdrSourceKey { width: 16, height: 32, revision: 1 };
+    let mut trust = CubeTrust::Legacy;
+    let mut hash = 7;
+    trust.invalidate();
+    assert_eq!(trust, CubeTrust::Legacy);
+    assert!(!trust.force_ordinary(Some(a)));
+    trust = CubeTrust::PendingStrict { key: a, hash: 11 };
+    trust.begin_frame();
+    assert_eq!(trust, CubeTrust::Uncertain);
+    trust.commit(&mut hash);
+    assert_eq!(hash, 7);
+    assert!(trust.force_ordinary(Some(a)));
+    trust = CubeTrust::PendingStrict { key: a, hash: 11 };
+    trust.commit(&mut hash);
+    assert_eq!((trust, hash), (CubeTrust::Trusted(a), 11));
+    assert!(!trust.force_ordinary(Some(a)));
+    assert!(trust.force_ordinary(Some(b)));
+    assert!(trust.force_ordinary(None));
+    trust.invalidate();
+    assert_eq!(trust, CubeTrust::Uncertain);
+    trust = CubeTrust::PendingOrdinary { hash: 13 };
+    trust.begin_frame();
+    assert_eq!(trust, CubeTrust::Uncertain);
+    assert_eq!(hash, 11);
+    trust = CubeTrust::PendingOrdinary { hash: 13 };
+    trust.commit(&mut hash);
+    assert_eq!((trust, hash), (CubeTrust::Legacy, 13));
 }
