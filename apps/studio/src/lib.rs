@@ -1061,6 +1061,7 @@ impl Exhibit {
         let mut f = self.stage.extract_with_camera(view, proj, eye, false)?;
         let _ = self.stage.record_temporal_history(proj.mul_mat4(view));
         if self.gizmo_visible
+            && self.gizmo_target_available()
             && let Some(batch) = self.gizmo.debug_batch(&self.stage, eye)
         {
             f.debug_lines.push(batch);
@@ -1169,6 +1170,7 @@ impl Exhibit {
         });
         self.chosen = found;
         self.gizmo.target = found;
+        self.discard_hidden_gizmo_hover();
         self.selected_name()
     }
 
@@ -1444,6 +1446,67 @@ impl Exhibit {
         Ok(true)
     }
 
+    /// The selected static local node, including an effectively hidden one.
+    /// Unlike visible-snapshot export, this route must stay available when
+    /// the last mesh or its ancestor is hidden. The authored local flag and
+    /// the inherited world flag are independent; tombstones are not targets.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_static_local_visibility(&self) -> Option<(NodeId, bool, bool)> {
+        let id = self.chosen?;
+        if id.get() > 9_007_199_254_740_991
+            || !self.static_local_glb
+            || self.physics.is_some()
+            || self.history.is_tombstoned(id)
+        {
+            return None;
+        }
+        let (local, effective) = self.local_visibility_flags(id)?;
+        Some((id, local, effective))
+    }
+
+    /// Authoritative selected node's authored and inherited visibility.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_local_visibility_json(&self) -> String {
+        let Some((id, local, effective)) = self.selected_static_local_visibility() else {
+            return "null".to_string();
+        };
+        format!(
+            r#"{{"nodeId":"{}","localVisible":{local},"effectiveVisible":{effective}}}"#,
+            id.get()
+        )
+    }
+
+    /// Toggle only the selected node's authored local bit with one native
+    /// history command. Refuse stale targets, stale input and active drags;
+    /// never detach bindings or rewrite descendant visibility flags.
+    #[cfg(target_arch = "wasm32")]
+    fn apply_selected_local_visibility(
+        &mut self,
+        raw_id: u64,
+        expected: bool,
+        visible: bool,
+    ) -> Result<bool> {
+        if self.gizmo.is_dragging() {
+            return Ok(false);
+        }
+        let Some((id, before, _)) = self.selected_static_local_visibility() else {
+            return Ok(false);
+        };
+        if id.get() != raw_id || before != expected || before == visible {
+            return Ok(false);
+        }
+        self.history.execute(
+            &mut self.stage,
+            EditCommand::SetVisibility {
+                node: id,
+                before,
+                after: visible,
+            },
+        )?;
+        self.discard_hidden_gizmo_hover();
+        Ok(true)
+    }
+
     /// A deliberately narrow authored material edit: a visible selected static
     /// local triangle node with one ordinary opaque, untextured Standard
     /// material binding, uniquely owned at import and still unique now.
@@ -1567,6 +1630,43 @@ impl Exhibit {
         Ok(true)
     }
 
+    // Walk exactly the authored ancestor chain, using the same inherited
+    // visibility rule as Scene::visit_world without an extra world snapshot.
+    fn local_visibility_flags(&self, id: NodeId) -> Option<(bool, bool)> {
+        let local = self.stage.scene.node(id)?.is_visible();
+        let mut effective = true;
+        let mut current = Some(id);
+        while let Some(id) = current {
+            if self.history.is_tombstoned(id) {
+                return None;
+            }
+            let node = self.stage.scene.node(id)?;
+            effective &= node.is_visible();
+            current = node.parent();
+        }
+        Some((local, effective))
+    }
+
+    // Keep a hidden local node selected and its requested gizmo settings
+    // intact, but do not render or hit-test an invisible manipulation target.
+    // Built-in, animated and physics scenes retain their old route.
+    fn gizmo_target_available(&self) -> bool {
+        let Some(id) = self.gizmo.target else {
+            return false;
+        };
+        if !self.static_local_glb || self.physics.is_some() {
+            return true;
+        }
+        self.local_visibility_flags(id)
+            .is_some_and(|(_, effective)| effective)
+    }
+
+    fn discard_hidden_gizmo_hover(&mut self) {
+        if self.static_local_glb && self.gizmo.target.is_some() && !self.gizmo_target_available() {
+            self.gizmo.hovered_axis = None;
+        }
+    }
+
     /// Sets the active [`TransformGizmo`] mode (`Translate`, `Rotate`, or `Scale`).
     pub fn set_gizmo_mode(&mut self, mode: GizmoMode) {
         self.gizmo.mode = mode;
@@ -1599,7 +1699,7 @@ impl Exhibit {
         format!(
             r#"{{"mode":"{mode}","requestedSpace":"{requested}","effectiveSpace":"{effective}","visible":{},"hasTarget":{}}}"#,
             self.gizmo_visible,
-            self.gizmo.target.is_some()
+            self.gizmo_target_available()
         )
     }
 
@@ -1611,7 +1711,7 @@ impl Exhibit {
         ndc_x: f32,
         ndc_y: f32,
     ) -> Result<bool> {
-        if !self.gizmo_visible || self.gizmo.target.is_none() {
+        if !self.gizmo_visible || !self.gizmo_target_available() {
             return Ok(false);
         }
         let ray = cam.ray_from_ndc(ndc_x, ndc_y)?;
@@ -1625,7 +1725,7 @@ impl Exhibit {
         ndc_x: f32,
         ndc_y: f32,
     ) -> Result<bool> {
-        if !self.gizmo_visible || self.gizmo.target.is_none() {
+        if !self.gizmo_visible || !self.gizmo_target_available() {
             return Ok(false);
         }
         let ray = cam.ray_from_ndc(ndc_x, ndc_y)?;
@@ -1683,13 +1783,21 @@ impl Exhibit {
     /// Undoes the most recent authoritative `Stage` edit.
     pub fn undo(&mut self) -> Result<bool> {
         self.gizmo.cancel_drag(&mut self.stage);
-        Ok(self.history.undo(&mut self.stage)?)
+        let changed = self.history.undo(&mut self.stage)?;
+        if changed {
+            self.discard_hidden_gizmo_hover();
+        }
+        Ok(changed)
     }
 
     /// Redoes the most recently undone authoritative `Stage` edit.
     pub fn redo(&mut self) -> Result<bool> {
         self.gizmo.cancel_drag(&mut self.stage);
-        Ok(self.history.redo(&mut self.stage)?)
+        let changed = self.history.redo(&mut self.stage)?;
+        if changed {
+            self.discard_hidden_gizmo_hover();
+        }
+        Ok(changed)
     }
 
     /// Returns `true` if the per-Exhibit undo stack has at least one command.
@@ -2294,3 +2402,6 @@ mod r85_gizmo_cancel_tests;
 
 #[cfg(test)]
 mod r86_local_ibl_tests;
+
+#[cfg(test)]
+mod r87_local_visibility_tests;

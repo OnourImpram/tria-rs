@@ -13,6 +13,7 @@ import type {
   FileData,
   FileResolver,
   MaterialId,
+  ModelAnimationAction,
   ModelOptions,
   NodeId,
   ObjModelOptions,
@@ -82,6 +83,52 @@ function authoredCameras(value: unknown, maxBytes: number): AuthoredCameraSnapsh
     bindings.push({ sourceNode, cameraIndex, nodeId: present === 1 ? number : null });
   }
   return { definitions, bindings };
+}
+
+const MODEL_ACTION_CAP = 4096;
+const MODEL_ACTION_WORDS = 10;
+
+// Decode only the native represented packet, not caller-owned clip metadata.
+// The intrinsic local view strips hostile own metadata and accepts a valid
+// foreign-realm offset; a SharedArrayBuffer is not a native result.
+function modelAnimationActions(value: unknown, maxActions: number): readonly ModelAnimationAction[] {
+  const packet = localTypedView(value, "Float64Array");
+  const invalid = (): never => { throw new Error("invalid model animation action snapshot packet"); };
+  if (!packet || !arrayBufferBytes(packet.buffer) || packet.length % MODEL_ACTION_WORDS !== 0 ||
+      packet.length > maxActions * MODEL_ACTION_WORDS) return invalid();
+
+  const loops = ["once", "repeat", "pingpong"] as const;
+  const seen = new Set<number>(), actions: ModelAnimationAction[] = [];
+  const represented = (v: number): boolean => Number.isFinite(v) && Math.fround(v) === v;
+  for (let i = 0; i < packet.length; i += MODEL_ACTION_WORDS) {
+    const clipIndex = packet[i], time = packet[i + 1], sampleTime = packet[i + 2];
+    const duration = packet[i + 3], speed = packet[i + 4], mode = packet[i + 5];
+    const weight = packet[i + 6], targetWeight = packet[i + 7];
+    const moving = packet[i + 8], primary = packet[i + 9];
+    if (!Number.isInteger(clipIndex) || clipIndex < 0 || clipIndex > 0xffffffff ||
+        seen.has(clipIndex) || !represented(duration) || duration < 0 ||
+        (mode !== 0 && mode !== 1 && mode !== 2) ||
+        !Number.isFinite(time) || time < 0 || time > duration * (mode === 2 ? 2 : 1) ||
+        !represented(sampleTime) || sampleTime < 0 || sampleTime > duration ||
+        !represented(speed) || !represented(weight) || weight < 0 || weight > 1 ||
+        (targetWeight !== 0 && targetWeight !== 1) ||
+        (moving !== 0 && moving !== 1) || (primary !== 0 && primary !== 1) ||
+        (primary === 1) !== (targetWeight === 1) ||
+        (primary === 1 && i + MODEL_ACTION_WORDS !== packet.length)) return invalid();
+
+    // These relations use the same represented clocks as the stored native
+    // action. They add no time wrapping, weight normalization or pose sampling.
+    const folded = mode === 2 ? duration - Math.abs(time - duration) : time;
+    const ended = mode === 0 && (speed < 0 ? time <= 0 : time >= duration);
+    const motion = weight !== targetWeight || (speed !== 0 && duration > 0 && !ended);
+    if (sampleTime !== Math.fround(Math.max(0, Math.min(duration, folded))) ||
+        (moving === 1) !== motion) return invalid();
+
+    seen.add(clipIndex);
+    actions.push({ clipIndex, time, sampleTime, duration, speed, loop: loops[mode],
+      weight, targetWeight, moving: moving === 1, primary: primary === 1 });
+  }
+  return actions;
 }
 
 const MODEL_KEYS: Keys<ModelOptions> = { ...NODE_KEYS, name: true, lights: true, materialVariant: true };
@@ -332,6 +379,24 @@ export class Model {
     assertEngineLive(this.#raw);
     this.#raw.stop_clips(this.#id, duration);
     return this;
+  }
+
+  /**
+   * Owned retained animation actions in native list order, including zero-weight
+   * incoming and still-fading outgoing actions. Pass an explicit primitive
+   * integer cap in [0, 4096]; a shorter cap is rejected, never truncated.
+   * This snapshot is read-only and does not render, advance clocks or normalize
+   * weights. The existing playing, time and speed accessors are unchanged.
+   */
+  getAnimationActions(maxActions: number): readonly ModelAnimationAction[] {
+    assertEngineLive(this.#raw);
+    if (typeof maxActions !== "number" || !Number.isInteger(maxActions) ||
+        maxActions < 0 || maxActions > MODEL_ACTION_CAP) {
+      throw new TypeError("model animation action cap must be an integer from 0 to 4096");
+    }
+    const packet = this.#raw.model_action_snapshot(this.#id, maxActions);
+    assertEngineLive(this.#raw);
+    return modelAnimationActions(packet, maxActions);
   }
 
   /** Clip that plays, or `null`. One that has reached its end still counts. */

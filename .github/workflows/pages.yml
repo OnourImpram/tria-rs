@@ -54,6 +54,7 @@ on:
       - 'scripts/r84-studio-hierarchy-find/**'
       - 'scripts/r85-studio-gizmo-cancel/**'
       - 'scripts/r86-studio-local-ibl/**'
+      - 'scripts/r87-studio-local-visibility/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
       - 'scripts/artifact_inputs.py'
@@ -2019,6 +2020,116 @@ jobs:
           assert sum(p.suffix=='.json' for p in rawfiles)==36
           assert sum(p.suffix=='.glb' for p in rawfiles)==36
           assert sum(p.is_file() for p in e.rglob('*'))==179
+          PY
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Actual Studio non-destructive reversible local visibility and native reference
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-local-visibility"
+          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          mkdir -p "$E"
+          # Use the existing bound Pages/Studio build and preserve partial evidence.
+          finish() {
+            local rc=$?
+            trap - EXIT
+            if ! (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi
+            exit "$rc"
+          }
+          trap finish EXIT
+          python3 -B - "$ROOT" "$P" "$B" "$E" <<'PY'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          root,pages,binding_path,evidence=map(Path,sys.argv[1:])
+          root=root.resolve();pages=pages.resolve();binding_path=binding_path.resolve();evidence=evidence.resolve()
+          h=lambda b:hashlib.sha256(b).hexdigest()
+          git=lambda *a:subprocess.check_output(['git','-C',str(root),*a])
+          commit,tree=git('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+          assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')
+          sys.path.insert(0,str(root/'scripts'))
+          from artifact_inputs import verify_binding
+          from package import project,validate_studio,STUDIO
+          from build_pages import collect_pages_static,validate_landing,verify_output
+          studio=pages/'studio/index.html';bb=binding_path.read_bytes();record=json.loads(bb)
+          names={n for n,_ in project(root)}
+          verify_binding(root,names,'studio',record,{STUDIO:studio})
+          static=collect_pages_static(root,names);verify_output(static,pages,validate_landing(static))
+          embedded=validate_studio(studio);sb=studio.read_bytes()
+          assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded
+          for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name
+          run,attempt,job=int(os.environ['GITHUB_RUN_ID']),int(os.environ['GITHUB_RUN_ATTEMPT']),os.environ['GITHUB_JOB']
+          assert run>0 and attempt>0 and job=='build'
+          host={'commit':commit,'tree':tree,'buildCommit':commit,'buildTree':tree,'runId':run,'attempt':attempt,'job':job}
+          built={'bytes':len(sb),'sha256':h(sb),'bindingSha256':h(bb),'bindingBytes':len(bb),'embeddedWasmSha256':embedded,
+                 'inputCount':len(record['inputs']['files']),'inputSha256':record['inputs']['sha256']}
+          origin={'schema':'tria-r87-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},
+                  'compileOrigin':{'runId':run,'attempt':attempt,'job':job},'studio':built}
+          (evidence/'expected-host.json').write_text(json.dumps(host,sort_keys=True,indent=2)+'\n')
+          (evidence/'origin.json').write_text(json.dumps(origin,sort_keys=True,indent=2)+'\n')
+          PY
+          rustc -Vv > "$E/rustc.txt"; cargo -V > "$E/cargo.txt"
+          node --version > "$E/node.txt"; npm --version > "$E/npm.txt"
+          capture() {
+            local stdout="$1" stderr="$2" exitfile="$3" rc=0; shift 3
+            "$@" > "$stdout" 2> "$stderr" || rc=$?
+            printf '%s\n' "$rc" > "$exitfile"
+          }
+          # Independently execute the native CPU oracle; reuse the existing bound Pages build.
+          test ! -e "$E/native"
+          capture "$E/native.stdout" "$E/native.stderr" "$E/native.exit" env TRIA_R87_VISIBILITY_NATIVE_OUT="$E/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r87_local_visibility_tests::r87_native_existing_visibility_and_history_reference -- --exact --nocapture --test-threads=1
+          cat "$E/native.stdout" "$E/native.stderr"
+          test "$(cat "$E/native.exit")" = 0
+          python3 -B - "$ROOT" "$E" <<'PY'
+          import hashlib,json,subprocess,sys,os
+          from pathlib import Path
+          root,e=map(Path,sys.argv[1:]);host=json.loads((e/'expected-host.json').read_bytes())
+          g=lambda *a:subprocess.check_output(['git','-C',str(root),*a]);c,t=g('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+          assert (c,t)==(host['commit'],host['tree']) and c==os.environ['GITHUB_SHA'] and not g('status','--porcelain','--untracked-files=no')
+          pair=lambda b:{'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          n=e/'native';rows=('before','hidden','hidden-peer','renamed','shown','undo-show','undo-name','undo-hide','redo-hide','redo-name','redo-show','root-before','all-hidden','root-restored','nested-parent-hidden','nested-child-hidden','nested-parent-shown','nested-restored')
+          expected={f'{k}.{x}' for k in rows for x in ('rgba','json','tree.json','meta.json','glb') if k!='all-hidden' or x!='glb'}|{'oracle.json','r87-local-visibility.glb','r87-local-visibility-animated.glb'}
+          assert len(expected)==92 and {p.name for p in n.iterdir()}==expected and all(p.is_file() and not p.is_symlink() for p in n.iterdir())
+          oracle=json.loads((n/'oracle.json').read_bytes());ls=(e/'native.stdout').read_text().splitlines()
+          assert [x.split('R87_VISIBILITY_NATIVE ',1)[1] for x in ls if 'R87_VISIBILITY_NATIVE ' in x]==list(rows)
+          assert [x.split('R87_VISIBILITY_CONTROL ',1)[1].encode() for x in ls if 'R87_VISIBILITY_CONTROL ' in x]==[(n/'oracle.json').read_bytes()]
+          assert oracle['nativeReferenceOnly'] is True and oracle['exactBindingRetention'] is True and oracle['oneCommandPerToggle'] is True and oracle['laterRenameRetained'] is True and oracle['allHiddenCanRestoreReference'] is True and oracle['inheritedOwnVisibilityIndependent'] is True and oracle['legacyDeleteDetachesAndUndoRestores'] is True
+          assert any('test result: ok. 1 passed; 0 failed; 0 ignored;' in x for x in ls)
+          files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}
+          assert files['r87-local-visibility.glb']=={'bytes':1592,'sha256':'95c4f65e9a4fb9696d4af4ca3c2965f22ebc51e2c95db3ee6e687fb31487ba58'}
+          assert files['r87-local-visibility-animated.glb']=={'bytes':2036,'sha256':'a96756cb4edc10c96f207b5f93c6750e8e99b7ec1071b48db34df22ea45b7ae8'}
+          ori={'schema':'tria-r87-native-visibility-origin-v1','mode':'fresh_for_observation','source':{'commit':c,'tree':t},'nativeExit':0,'oracle':files['oracle.json'],'files':files,'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}}
+          (e/'native-origin.json').write_text(json.dumps(ori,sort_keys=True,indent=2)+'\n')
+          PY
+          node --check scripts/r87-studio-local-visibility/visibility-browser.cjs
+          python3 -B scripts/r87-studio-local-visibility/verify-visibility.py --self-test | tee "$E/pure.log"
+          test ! -e "$E/raw"
+          capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r87-studio-local-visibility/visibility-browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"
+          capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r87-studio-local-visibility/verify-visibility.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d ' ' -f 1)" --expected-host "$E/expected-host.json" --oracle "$E/native" --native-origin "$E/native-origin.json" --expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d ' ' -f 1)" --expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d ' ' -f 1)" --evidence "$E/raw"
+          cat "$E/actual.stderr" "$E/guard.stderr" "$E/receipt.json"
+          [[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]
+          python3 -B - "$E" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          e=Path(sys.argv[1]);raw=(e/'actual.json').read_bytes();a=json.loads(raw);r=json.loads((e/'receipt.json').read_bytes())
+          assert r['classification']=='observed_non_destructive_reversible_local_visibility' and r['allExact'] and r['actualTargetLanes']==2
+          assert r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+          assert a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and r['noJs']==2
+          n=r['native'];assert n=={'files':92,'completeCpuRgba':18,'completeGlb':17,'nativeReferenceOnly':True,'exactBindingsAndResourceCounts':True,'oneCommandPerToggle':True,'laterRenameRetained':True,'allHiddenRestored':True,'inheritedOwnVisibilityIndependent':True,'legacyDeleteControls':True}
+          assert len(r['views'])==2 and [v['view'] for v in r['views']]==['desktop','mobile']
+          assert all(v['actualTarget'] is True and v['retainedLegacyTombstoneRenameUndo'] and v['nativeIdsStable'] and v['allHiddenRestore'] and v['inheritedOwnVisibility'] and v['actualTypedDenials']==13 and v['trustedPointerGuard'] and v['laterNamePreserved'] and v['downloads']==4 for v in r['views'])
+          assert [v['rawFiles'] for v in r['views']]==[155,155] and r['browserEvidenceFiles']==310
+          host=json.loads((e/'expected-host.json').read_bytes());origin=json.loads((e/'origin.json').read_bytes())
+          assert {k:r['source'][k] for k in host}==host and r['studio']==origin['studio']
+          native=list((e/'native').iterdir());rawfiles=list((e/'raw').iterdir())
+          assert len(native)==92 and len(rawfiles)==310
+          assert all(p.is_file() and not p.is_symlink() for p in native+rawfiles)
+          assert sum(p.suffix=='.rgba' for p in native)==18
+          assert sum(p.suffix=='.json' for p in native)==55
+          assert sum(p.suffix=='.glb' for p in native)==19
+          assert sum(p.suffix=='.rgba' for p in rawfiles)==106
+          assert sum(p.suffix=='.json' for p in rawfiles)==110
+          assert sum(p.suffix=='.glb' for p in rawfiles)==94
+          assert sum(p.is_file() for p in e.rglob('*'))==419
           PY
           test -z "$(git status --porcelain --untracked-files=no)"
       - uses: actions/upload-artifact@v4

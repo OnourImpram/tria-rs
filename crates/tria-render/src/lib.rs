@@ -71,6 +71,8 @@ pub use clearcoat_map::{
     CpuClearcoatMap, CpuClearcoatMapError, CpuClearcoatMapSlot, CpuClearcoatMapUv,
     CpuDrawClearcoatMaps,
 };
+mod anisotropy_map;
+pub use anisotropy_map::{CpuAnisotropyMapError, CpuAnisotropyMapUv, CpuDrawAnisotropyMap};
 mod sheen_map;
 pub use sheen_map::{
     CpuDrawSheenMaps, CpuSheenMap, CpuSheenMapError, CpuSheenMapSlot, CpuSheenMapUv,

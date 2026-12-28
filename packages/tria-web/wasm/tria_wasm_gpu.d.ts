@@ -903,6 +903,14 @@ export class TriaEngine {
    */
   gltf_dependency_names(json: string): string[];
   /**
+   * Bounded, owned readback of the retained model actions in their stored order.
+   * Each row has ten f64 words: clip, clock, sample time, duration, speed,
+   * loop (once=0, repeat=1, pingpong=2), weight, target weight, moving and
+   * primary. Weights are the stored fade weights, not normalized layer
+   * influences. No evaluation, clock advance or scene mutation occurs.
+   */
+  model_action_snapshot(id: number, max_actions: number): Float64Array;
+  /**
    * Edits the current weights of an owned, unskinned, position-only morph
    * node without changing its authored rest pose or animation channels.
    * Active or fading actions, incompatible attachments and nonfinite bounds
@@ -1209,6 +1217,7 @@ export interface InitOutput {
   readonly triaengine_load_splats_spz_v3: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_material_values: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_merge_compatible_geometries: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+  readonly triaengine_model_action_snapshot: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_model_authored_camera_snapshot: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_model_clips: (a: number, b: number, c: number) => void;
   readonly triaengine_model_durations: (a: number, b: number, c: number) => void;
@@ -1324,13 +1333,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_1998: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1874: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2391: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2303: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3302: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3293: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8847: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_3306: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3297: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2395: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2307: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2002: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1878: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8851: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;
