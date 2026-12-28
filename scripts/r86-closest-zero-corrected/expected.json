@@ -1,0 +1,3054 @@
+{
+  "cases": {
+    "axis_edge": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "edge",
+      "exact_weights": [
+        "72057594037927935/144115188075855872",
+        "72057594037927937/144115188075855872",
+        "0"
+      ],
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_desired_exact_axis_edge",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "0",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "4",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "axis_edge_reverse": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,00000000,3f000000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "edge",
+      "exact_weights": [
+        "72057594037927935/144115188075855872",
+        "0",
+        "72057594037927937/144115188075855872"
+      ],
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_desired_exact_axis_edge",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "0",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "4",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        2,
+        1
+      ]
+    },
+    "diagonal_face": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "face",
+      "exact_weights": [
+        "72057594037927935/144115188075855872",
+        "36028797018963969/144115188075855872",
+        "1/4"
+      ],
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_desired_exact_diagonal_face",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "1"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "diagonal_face_baked": {
+      "corrected_expected": "tri:0;point:c0000000,40000000,41100000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "face",
+      "exact_weights": [
+        "72057594037927935/144115188075855872",
+        "36028797018963969/144115188075855872",
+        "1/4"
+      ],
+      "old_predicted": "none",
+      "query": "c0000000,40000000,41100000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_desired_exact_diagonal_face",
+      "vertices": [
+        [
+          "144115188075855872",
+          "-144115188075855872",
+          "8"
+        ],
+        [
+          "-144115188075855872",
+          "144115188075855872",
+          "8"
+        ],
+        [
+          "-144115188075855872",
+          "144115188075855872",
+          "12"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "diagonal_face_reverse": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "face",
+      "exact_weights": [
+        "72057594037927935/144115188075855872",
+        "1/4",
+        "36028797018963969/144115188075855872"
+      ],
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_desired_exact_diagonal_face",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "1"
+        ]
+      ],
+      "winding": [
+        0,
+        2,
+        1
+      ]
+    },
+    "diagonal_face_world": {
+      "corrected_expected": "tri:0;point:c0000000,40000000,41100000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "face",
+      "exact_weights": [
+        "72057594037927935/144115188075855872",
+        "36028797018963969/144115188075855872",
+        "1/4"
+      ],
+      "old_predicted": "none",
+      "query": "c0000000,40000000,41100000",
+      "routes": [
+        "world_transform"
+      ],
+      "test": "r86_desired_exact_diagonal_face",
+      "vertices": [
+        [
+          "144115188075855872",
+          "-144115188075855872",
+          "8"
+        ],
+        [
+          "-144115188075855872",
+          "144115188075855872",
+          "8"
+        ],
+        [
+          "-144115188075855872",
+          "144115188075855872",
+          "12"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "diagonal_segment": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "edge",
+      "exact_weights": [
+        "72057594037927935/144115188075855872",
+        "72057594037927937/144115188075855872",
+        "0"
+      ],
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_desired_exact_diagonal_degenerate_segment",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "0"
+        ],
+        [
+          "0",
+          "0",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "diagonal_segment_reverse_old_certified": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "edge",
+      "exact_weights": [
+        "0",
+        "72057594037927935/72057594037927936",
+        "1/72057594037927936"
+      ],
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "query": "3f800000,3f800000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ordinary_zero_and_positive_cutoff",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "0"
+        ],
+        [
+          "0",
+          "0",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        2,
+        1
+      ]
+    },
+    "empty": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000"
+      ],
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_invalid_query_topology_and_world_preflight"
+    },
+    "extreme_face": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "face",
+      "exact_weights": [
+        "696898287454081973172991196020261297061887/2787593149816327892691964784081045188247552",
+        "696898287454081973172991196020261297061889/2787593149816327892691964784081045188247552",
+        "1/2"
+      ],
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_desired_exact_extreme_tilted_face",
+      "vertices": [
+        [
+          "-1267650600228229401496703205376",
+          "-1267650600228229401496703205376",
+          "-1267650600228229401496703205376"
+        ],
+        [
+          "1267650600228229401496703205376",
+          "-1267650600228229401496703205376",
+          "1267650600228229401496703205376"
+        ],
+        [
+          "0",
+          "1267650600228229401496703205376",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "extreme_face_reverse": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "face",
+      "exact_weights": [
+        "696898287454081973172991196020261297061887/2787593149816327892691964784081045188247552",
+        "1/2",
+        "696898287454081973172991196020261297061889/2787593149816327892691964784081045188247552"
+      ],
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_desired_exact_extreme_tilted_face",
+      "vertices": [
+        [
+          "-1267650600228229401496703205376",
+          "-1267650600228229401496703205376",
+          "-1267650600228229401496703205376"
+        ],
+        [
+          "1267650600228229401496703205376",
+          "-1267650600228229401496703205376",
+          "1267650600228229401496703205376"
+        ],
+        [
+          "0",
+          "1267650600228229401496703205376",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        2,
+        1
+      ]
+    },
+    "horizontal_face": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "face",
+      "exact_weights": [
+        "36028797018963967/144115188075855872",
+        "36028797018963969/144115188075855872",
+        "1/2"
+      ],
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_desired_exact_horizontal_face",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "0",
+          "72057594037927936",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "horizontal_face_reverse": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "face",
+      "exact_weights": [
+        "36028797018963967/144115188075855872",
+        "1/2",
+        "36028797018963969/144115188075855872"
+      ],
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_desired_exact_horizontal_face",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "0",
+          "72057594037927936",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        2,
+        1
+      ]
+    },
+    "invalid_cutoffs": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "bf800000",
+        "7fc00000",
+        "7f800000"
+      ],
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_invalid_query_topology_and_world_preflight"
+    },
+    "invalid_infinite_point": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000"
+      ],
+      "old_predicted": "none",
+      "query": "7f800000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_invalid_query_topology_and_world_preflight"
+    },
+    "invalid_nan_point": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000"
+      ],
+      "old_predicted": "none",
+      "query": "7fc00000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_invalid_query_topology_and_world_preflight"
+    },
+    "lines": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000"
+      ],
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_invalid_query_topology_and_world_preflight"
+    },
+    "nonfinite_model": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000"
+      ],
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000",
+      "routes": [
+        "world_transform"
+      ],
+      "test": "r86_prior_invalid_query_topology_and_world_preflight"
+    },
+    "ordinary_below": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000",
+        "3e7fffff"
+      ],
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ordinary_zero_and_positive_cutoff"
+    },
+    "ordinary_edge": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "edge",
+      "exact_weights": [
+        "3/4",
+        "1/4",
+        "0"
+      ],
+      "old_predicted": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "query": "3f800000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ordinary_zero_and_positive_cutoff",
+      "vertices": [
+        [
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "4",
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "4",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "ordinary_face": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "face",
+      "exact_weights": [
+        "1/2",
+        "1/4",
+        "1/4"
+      ],
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "query": "3f800000,3f800000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ordinary_zero_and_positive_cutoff",
+      "vertices": [
+        [
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "4",
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "4",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "ordinary_positive": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:3e800000;bary:3f000000,3e800000,3e800000",
+      "cutoffs": [
+        "3e800000"
+      ],
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:3e800000;bary:3f000000,3e800000,3e800000",
+      "query": "3f800000,3f800000,3e800000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ordinary_zero_and_positive_cutoff"
+    },
+    "ordinary_segment": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "edge",
+      "exact_weights": [
+        "1/2",
+        "1/2",
+        "0"
+      ],
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "query": "3f800000,3f800000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ordinary_zero_and_positive_cutoff",
+      "vertices": [
+        [
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "2",
+          "2",
+          "0"
+        ],
+        [
+          "4",
+          "4",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "ordinary_vertex": {
+      "corrected_expected": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "edge",
+      "exact_weights": [
+        "1",
+        "0",
+        "0"
+      ],
+      "old_predicted": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "query": "00000000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ordinary_zero_and_positive_cutoff",
+      "vertices": [
+        [
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "4",
+          "0",
+          "0"
+        ],
+        [
+          "0",
+          "4",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "outside_coplanar": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": false,
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ambiguous_outside_certificates",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "0"
+        ],
+        [
+          "-72057594037927936",
+          "72057594037927936",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "outside_coplanar_reverse": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": false,
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ambiguous_outside_certificates",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "0"
+        ],
+        [
+          "-72057594037927936",
+          "72057594037927936",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        2,
+        1
+      ]
+    },
+    "outside_diagonal_face": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": false,
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ambiguous_outside_certificates",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "1"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "outside_diagonal_face_reverse": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": false,
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ambiguous_outside_certificates",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "1"
+        ]
+      ],
+      "winding": [
+        0,
+        2,
+        1
+      ]
+    },
+    "outside_diagonal_segment": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": false,
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ambiguous_outside_certificates",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "0"
+        ],
+        [
+          "0",
+          "0",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "outside_diagonal_segment_reverse": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": false,
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ambiguous_outside_certificates",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "0"
+        ],
+        [
+          "0",
+          "0",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        2,
+        1
+      ]
+    },
+    "outside_skew_edge": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": false,
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ambiguous_outside_certificates",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "0"
+        ],
+        [
+          "0",
+          "0",
+          "4"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "outside_skew_edge_reverse": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": false,
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ambiguous_outside_certificates",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "0"
+        ],
+        [
+          "72057594037927936",
+          "72057594037927936",
+          "0"
+        ],
+        [
+          "0",
+          "0",
+          "4"
+        ]
+      ],
+      "winding": [
+        0,
+        2,
+        1
+      ]
+    },
+    "outside_tilted_plane": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": false,
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ambiguous_outside_certificates",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "-72057594037927936"
+        ],
+        [
+          "72057594037927936",
+          "-72057594037927936",
+          "72057594037927936"
+        ],
+        [
+          "0",
+          "72057594037927936",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "outside_tilted_plane_reverse": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": false,
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_ambiguous_outside_certificates",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "-72057594037927936"
+        ],
+        [
+          "72057594037927936",
+          "-72057594037927936",
+          "72057594037927936"
+        ],
+        [
+          "0",
+          "72057594037927936",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        2,
+        1
+      ]
+    },
+    "points": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000"
+      ],
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_prior_invalid_query_topology_and_world_preflight"
+    },
+    "projective": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000"
+      ],
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000",
+      "routes": [
+        "world_transform"
+      ],
+      "test": "r86_prior_invalid_query_topology_and_world_preflight"
+    },
+    "referenced_overflow": {
+      "corrected_expected": "none",
+      "cutoffs": [
+        "00000000"
+      ],
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000",
+      "routes": [
+        "world_transform"
+      ],
+      "test": "r86_prior_invalid_query_topology_and_world_preflight"
+    },
+    "tilted_face": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "face",
+      "exact_weights": [
+        "36028797018963967/144115188075855872",
+        "36028797018963969/144115188075855872",
+        "1/2"
+      ],
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_desired_exact_tilted_face_and_bvh_tie",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "-72057594037927936"
+        ],
+        [
+          "72057594037927936",
+          "-72057594037927936",
+          "72057594037927936"
+        ],
+        [
+          "0",
+          "72057594037927936",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "tilted_face_reverse": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_membership": true,
+      "exact_region": "face",
+      "exact_weights": [
+        "36028797018963967/144115188075855872",
+        "1/2",
+        "36028797018963969/144115188075855872"
+      ],
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_desired_exact_tilted_face_and_bvh_tie",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "-72057594037927936"
+        ],
+        [
+          "72057594037927936",
+          "-72057594037927936",
+          "72057594037927936"
+        ],
+        [
+          "0",
+          "72057594037927936",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        2,
+        1
+      ]
+    },
+    "tilted_face_split_tie": {
+      "corrected_expected": "tri:1;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "cutoffs": [
+        "00000000",
+        "80000000"
+      ],
+      "exact_eligible_ordinals": [
+        1,
+        7
+      ],
+      "exact_membership": true,
+      "exact_region": "face",
+      "exact_weights": [
+        "36028797018963967/144115188075855872",
+        "36028797018963969/144115188075855872",
+        "1/2"
+      ],
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000",
+      "routes": [
+        "direct",
+        "borrowed",
+        "owned",
+        "world_identity"
+      ],
+      "test": "r86_desired_exact_tilted_face_and_bvh_tie",
+      "vertices": [
+        [
+          "-72057594037927936",
+          "-72057594037927936",
+          "-72057594037927936"
+        ],
+        [
+          "72057594037927936",
+          "-72057594037927936",
+          "72057594037927936"
+        ],
+        [
+          "0",
+          "72057594037927936",
+          "0"
+        ]
+      ],
+      "winding": [
+        0,
+        1,
+        2
+      ]
+    },
+    "unused_overflow": {
+      "corrected_expected": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "cutoffs": [
+        "00000000"
+      ],
+      "old_predicted": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "query": "00000000,00000000,00000000",
+      "routes": [
+        "world_transform"
+      ],
+      "test": "r86_prior_invalid_query_topology_and_world_preflight"
+    }
+  },
+  "classification": "R86 independent Fraction geometry and binary32 expected payload; old-red rows predicted only; no runtime",
+  "rows": {
+    "axis_edge borrowed 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge borrowed 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge direct 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge direct 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge owned 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge owned 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge world_identity 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge world_identity 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge_reverse borrowed 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,00000000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge_reverse borrowed 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,00000000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge_reverse direct 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,00000000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge_reverse direct 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,00000000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge_reverse owned 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,00000000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge_reverse owned 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,00000000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge_reverse world_identity 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,00000000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "axis_edge_reverse world_identity 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f000000,00000000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "diagonal_face borrowed 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face borrowed 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face direct 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face direct 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face owned 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face owned 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face world_identity 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face world_identity 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face_baked borrowed 00000000": {
+      "corrected_expected": "tri:0;point:c0000000,40000000,41100000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "c0000000,40000000,41100000"
+    },
+    "diagonal_face_baked borrowed 80000000": {
+      "corrected_expected": "tri:0;point:c0000000,40000000,41100000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "c0000000,40000000,41100000"
+    },
+    "diagonal_face_baked direct 00000000": {
+      "corrected_expected": "tri:0;point:c0000000,40000000,41100000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "c0000000,40000000,41100000"
+    },
+    "diagonal_face_baked direct 80000000": {
+      "corrected_expected": "tri:0;point:c0000000,40000000,41100000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "c0000000,40000000,41100000"
+    },
+    "diagonal_face_baked owned 00000000": {
+      "corrected_expected": "tri:0;point:c0000000,40000000,41100000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "c0000000,40000000,41100000"
+    },
+    "diagonal_face_baked owned 80000000": {
+      "corrected_expected": "tri:0;point:c0000000,40000000,41100000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "c0000000,40000000,41100000"
+    },
+    "diagonal_face_baked world_identity 00000000": {
+      "corrected_expected": "tri:0;point:c0000000,40000000,41100000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "c0000000,40000000,41100000"
+    },
+    "diagonal_face_baked world_identity 80000000": {
+      "corrected_expected": "tri:0;point:c0000000,40000000,41100000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "c0000000,40000000,41100000"
+    },
+    "diagonal_face_reverse borrowed 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face_reverse borrowed 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face_reverse direct 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face_reverse direct 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face_reverse owned 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face_reverse owned 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face_reverse world_identity 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face_reverse world_identity 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,3e800000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "diagonal_face_world world_transform 00000000": {
+      "corrected_expected": "tri:0;point:c0000000,40000000,41100000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "c0000000,40000000,41100000"
+    },
+    "diagonal_face_world world_transform 80000000": {
+      "corrected_expected": "tri:0;point:c0000000,40000000,41100000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "none",
+      "query": "c0000000,40000000,41100000"
+    },
+    "diagonal_segment borrowed 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment borrowed 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment direct 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment direct 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment owned 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment owned 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment world_identity 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment world_identity 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment_reverse_old_certified borrowed 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment_reverse_old_certified borrowed 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment_reverse_old_certified direct 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment_reverse_old_certified direct 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment_reverse_old_certified owned 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment_reverse_old_certified owned 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment_reverse_old_certified world_identity 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "diagonal_segment_reverse_old_certified world_identity 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:00000000,3f800000,23800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "empty borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "empty direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "empty owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "empty world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "extreme_face borrowed 00000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face borrowed 80000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face direct 00000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face direct 80000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face owned 00000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face owned 80000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face world_identity 00000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face world_identity 80000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face_reverse borrowed 00000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face_reverse borrowed 80000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face_reverse direct 00000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face_reverse direct 80000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face_reverse owned 00000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face_reverse owned 80000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face_reverse world_identity 00000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "extreme_face_reverse world_identity 80000000": {
+      "corrected_expected": "tri:0;point:2b800000,00000000,2b800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "2b800000,00000000,2b800000"
+    },
+    "horizontal_face borrowed 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face borrowed 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face direct 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face direct 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face owned 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face owned 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face world_identity 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face world_identity 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face_reverse borrowed 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face_reverse borrowed 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face_reverse direct 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face_reverse direct 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face_reverse owned 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face_reverse owned 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face_reverse world_identity 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "horizontal_face_reverse world_identity 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "invalid_cutoffs borrowed 7f800000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "invalid_cutoffs borrowed 7fc00000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "invalid_cutoffs borrowed bf800000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "invalid_cutoffs direct 7f800000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "invalid_cutoffs direct 7fc00000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "invalid_cutoffs direct bf800000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "invalid_cutoffs owned 7f800000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "invalid_cutoffs owned 7fc00000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "invalid_cutoffs owned bf800000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "invalid_cutoffs world_identity 7f800000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "invalid_cutoffs world_identity 7fc00000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "invalid_cutoffs world_identity bf800000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "invalid_infinite_point borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "7f800000,00000000,00000000"
+    },
+    "invalid_infinite_point direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "7f800000,00000000,00000000"
+    },
+    "invalid_infinite_point owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "7f800000,00000000,00000000"
+    },
+    "invalid_infinite_point world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "7f800000,00000000,00000000"
+    },
+    "invalid_nan_point borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "7fc00000,00000000,00000000"
+    },
+    "invalid_nan_point direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "7fc00000,00000000,00000000"
+    },
+    "invalid_nan_point owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "7fc00000,00000000,00000000"
+    },
+    "invalid_nan_point world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "7fc00000,00000000,00000000"
+    },
+    "lines borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "lines direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "lines owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "lines world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "nonfinite_model world_transform 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "ordinary_below borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "ordinary_below borrowed 3e7fffff": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "ordinary_below direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "ordinary_below direct 3e7fffff": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "ordinary_below owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "ordinary_below owned 3e7fffff": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "ordinary_below world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "ordinary_below world_identity 3e7fffff": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "ordinary_edge borrowed 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "old_predicted": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "query": "3f800000,00000000,00000000"
+    },
+    "ordinary_edge borrowed 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "old_predicted": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "query": "3f800000,00000000,00000000"
+    },
+    "ordinary_edge direct 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "old_predicted": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "query": "3f800000,00000000,00000000"
+    },
+    "ordinary_edge direct 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "old_predicted": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "query": "3f800000,00000000,00000000"
+    },
+    "ordinary_edge owned 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "old_predicted": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "query": "3f800000,00000000,00000000"
+    },
+    "ordinary_edge owned 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "old_predicted": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "query": "3f800000,00000000,00000000"
+    },
+    "ordinary_edge world_identity 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "old_predicted": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "query": "3f800000,00000000,00000000"
+    },
+    "ordinary_edge world_identity 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "old_predicted": "tri:0;point:3f800000,00000000,00000000;distance:00000000;bary:3f400000,3e800000,00000000",
+      "query": "3f800000,00000000,00000000"
+    },
+    "ordinary_face borrowed 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_face borrowed 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_face direct 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_face direct 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_face owned 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_face owned 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_face world_identity 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_face world_identity 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3e800000,3e800000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_positive borrowed 3e800000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:3e800000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:3e800000;bary:3f000000,3e800000,3e800000",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "ordinary_positive direct 3e800000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:3e800000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:3e800000;bary:3f000000,3e800000,3e800000",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "ordinary_positive owned 3e800000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:3e800000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:3e800000;bary:3f000000,3e800000,3e800000",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "ordinary_positive world_identity 3e800000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:3e800000;bary:3f000000,3e800000,3e800000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:3e800000;bary:3f000000,3e800000,3e800000",
+      "query": "3f800000,3f800000,3e800000"
+    },
+    "ordinary_segment borrowed 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_segment borrowed 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_segment direct 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_segment direct 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_segment owned 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_segment owned 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_segment world_identity 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_segment world_identity 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "old_predicted": "tri:0;point:3f800000,3f800000,00000000;distance:00000000;bary:3f000000,3f000000,00000000",
+      "query": "3f800000,3f800000,00000000"
+    },
+    "ordinary_vertex borrowed 00000000": {
+      "corrected_expected": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "old_predicted": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "query": "00000000,00000000,00000000"
+    },
+    "ordinary_vertex borrowed 80000000": {
+      "corrected_expected": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "old_predicted": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "query": "00000000,00000000,00000000"
+    },
+    "ordinary_vertex direct 00000000": {
+      "corrected_expected": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "old_predicted": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "query": "00000000,00000000,00000000"
+    },
+    "ordinary_vertex direct 80000000": {
+      "corrected_expected": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "old_predicted": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "query": "00000000,00000000,00000000"
+    },
+    "ordinary_vertex owned 00000000": {
+      "corrected_expected": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "old_predicted": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "query": "00000000,00000000,00000000"
+    },
+    "ordinary_vertex owned 80000000": {
+      "corrected_expected": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "old_predicted": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "query": "00000000,00000000,00000000"
+    },
+    "ordinary_vertex world_identity 00000000": {
+      "corrected_expected": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "old_predicted": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "query": "00000000,00000000,00000000"
+    },
+    "ordinary_vertex world_identity 80000000": {
+      "corrected_expected": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "old_predicted": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3f800000,00000000,00000000",
+      "query": "00000000,00000000,00000000"
+    },
+    "outside_coplanar borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar borrowed 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar direct 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar owned 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar world_identity 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar_reverse borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar_reverse borrowed 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar_reverse direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar_reverse direct 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar_reverse owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar_reverse owned 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar_reverse world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_coplanar_reverse world_identity 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_face borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face borrowed 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face direct 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face owned 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face world_identity 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face_reverse borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face_reverse borrowed 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face_reverse direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face_reverse direct 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face_reverse owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face_reverse owned 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face_reverse world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_face_reverse world_identity 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3e800000"
+    },
+    "outside_diagonal_segment borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment borrowed 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment direct 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment owned 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment world_identity 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment_reverse borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment_reverse borrowed 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment_reverse direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment_reverse direct 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment_reverse owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment_reverse owned 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment_reverse world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_diagonal_segment_reverse world_identity 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,00000000"
+    },
+    "outside_skew_edge borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge borrowed 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge direct 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge owned 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge world_identity 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge_reverse borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge_reverse borrowed 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge_reverse direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge_reverse direct 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge_reverse owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge_reverse owned 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge_reverse world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_skew_edge_reverse world_identity 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,40000000,00000000"
+    },
+    "outside_tilted_plane borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane borrowed 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane direct 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane owned 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane world_identity 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane_reverse borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane_reverse borrowed 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane_reverse direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane_reverse direct 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane_reverse owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane_reverse owned 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane_reverse world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "outside_tilted_plane_reverse world_identity 80000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,40000000"
+    },
+    "points borrowed 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "points direct 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "points owned 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "points world_identity 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "projective world_transform 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "referenced_overflow world_transform 00000000": {
+      "corrected_expected": "none",
+      "old_predicted": "none",
+      "query": "00000000,00000000,00000000"
+    },
+    "tilted_face borrowed 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face borrowed 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face direct 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face direct 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face owned 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face owned 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face world_identity 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face world_identity 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_reverse borrowed 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_reverse borrowed 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_reverse direct 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_reverse direct 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_reverse owned 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_reverse owned 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_reverse world_identity 00000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_reverse world_identity 80000000": {
+      "corrected_expected": "tri:0;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3f000000,3e800000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_split_tie borrowed 00000000": {
+      "corrected_expected": "tri:1;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_split_tie borrowed 80000000": {
+      "corrected_expected": "tri:1;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_split_tie direct 00000000": {
+      "corrected_expected": "tri:1;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_split_tie direct 80000000": {
+      "corrected_expected": "tri:1;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_split_tie owned 00000000": {
+      "corrected_expected": "tri:1;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_split_tie owned 80000000": {
+      "corrected_expected": "tri:1;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_split_tie world_identity 00000000": {
+      "corrected_expected": "tri:1;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "tilted_face_split_tie world_identity 80000000": {
+      "corrected_expected": "tri:1;point:3f800000,00000000,3f800000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "none",
+      "query": "3f800000,00000000,3f800000"
+    },
+    "unused_overflow world_transform 00000000": {
+      "corrected_expected": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "old_predicted": "tri:0;point:00000000,00000000,00000000;distance:00000000;bary:3e800000,3e800000,3f000000",
+      "query": "00000000,00000000,00000000"
+    }
+  },
+  "source_markers": {
+    "axis_edge": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "axis_edge_reverse": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "diagonal_face": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "diagonal_face_baked": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "diagonal_face_reverse": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "diagonal_face_world": {
+      "group": "world",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "diagonal_segment": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "diagonal_segment_reverse_old_certified": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "empty": {
+      "group": "mesh",
+      "nodes": 0,
+      "source_exact": true,
+      "triangles": 0
+    },
+    "extreme_face": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "extreme_face_reverse": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "horizontal_face": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "horizontal_face_reverse": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "invalid_cutoffs": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "invalid_infinite_point": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "invalid_nan_point": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "lines": {
+      "group": "mesh",
+      "nodes": 0,
+      "source_exact": true,
+      "triangles": 0
+    },
+    "nonfinite_model": {
+      "group": "world",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "ordinary_below": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "ordinary_edge": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "ordinary_face": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "ordinary_positive": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "ordinary_segment": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "ordinary_vertex": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "outside_coplanar": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "outside_coplanar_reverse": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "outside_diagonal_face": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "outside_diagonal_face_reverse": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "outside_diagonal_segment": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "outside_diagonal_segment_reverse": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "outside_skew_edge": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "outside_skew_edge_reverse": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "outside_tilted_plane": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "outside_tilted_plane_reverse": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "points": {
+      "group": "mesh",
+      "nodes": 0,
+      "source_exact": true,
+      "triangles": 0
+    },
+    "projective": {
+      "group": "world",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "referenced_overflow": {
+      "group": "world",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 2
+    },
+    "tilted_face": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "tilted_face_reverse": {
+      "group": "mesh",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    },
+    "tilted_face_split_tie": {
+      "group": "mesh",
+      "nodes": 5,
+      "source_exact": true,
+      "triangles": 9
+    },
+    "unused_overflow": {
+      "group": "world",
+      "nodes": 1,
+      "source_exact": true,
+      "triangles": 1
+    }
+  },
+  "strict_scope": "Existing narrowed barycentric weights are representative approximations; exact mathematical membership is independently required, not reconstruction from public barycentric floats.",
+  "test_rows": {
+    "r86_desired_exact_axis_edge": 16,
+    "r86_desired_exact_diagonal_degenerate_segment": 8,
+    "r86_desired_exact_diagonal_face": 26,
+    "r86_desired_exact_extreme_tilted_face": 16,
+    "r86_desired_exact_horizontal_face": 16,
+    "r86_desired_exact_tilted_face_and_bvh_tie": 24,
+    "r86_prior_ambiguous_outside_certificates": 80,
+    "r86_prior_invalid_query_topology_and_world_preflight": 36,
+    "r86_prior_ordinary_zero_and_positive_cutoff": 52
+  }
+}

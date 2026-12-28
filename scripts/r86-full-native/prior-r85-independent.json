@@ -1,0 +1,837 @@
+{
+  "actual_current_receipt_replay": {
+    "bytes": 26515,
+    "sha256": "efae3433d7c0aab809e3a383ebbed3ef9acd5286aee381183d535d90179f4ab3"
+  },
+  "actual_error_lines": [],
+  "actual_runner_strict_exits": {
+    "clippy": "0",
+    "debug": "0",
+    "fmt": "0",
+    "guard": "0",
+    "lineage": "0",
+    "release": "0",
+    "versions": "0"
+  },
+  "actual_versions": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\nrustfmt 1.12.0-stable (4fe83d837d 2026-12-22)\nclippy 0.1.101 (4fe83d837d 2026-12-22)\n",
+  "archive_manifest": {
+    "all_member_pins": {
+      "clippy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "clippy.log": {
+        "bytes": 5790,
+        "sha256": "b4bf6c74a8c2c9197d5e178696721abda09593a5268568a5a973d1615f8b4e99"
+      },
+      "debug.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "debug.log": {
+        "bytes": 217836,
+        "sha256": "9670248d78156ac87aa8208e07f688c66d6574555b6a0b776024859bfc990a99"
+      },
+      "fmt.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "fmt.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "guard.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "guard.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "lineage.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "lineage.json": {
+        "bytes": 6536,
+        "sha256": "c6664836e09826cea835869bf6b105bc0f1477cba564103ca4942abda22d9286"
+      },
+      "lineage.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "manifest.json": {
+        "bytes": 1954,
+        "sha256": "1ea0204839fecc8c419f86d222c3aacc05d3467c01078605ec33cd523237dcf8"
+      },
+      "receipt.json": {
+        "bytes": 26515,
+        "sha256": "efae3433d7c0aab809e3a383ebbed3ef9acd5286aee381183d535d90179f4ab3"
+      },
+      "release.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "release.log": {
+        "bytes": 218957,
+        "sha256": "9d11577fbdbe842be1c6da66dbbfb34c51687bf8c3535d6f99889c355c4fe7c5"
+      },
+      "versions.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "versions.log": {
+        "bytes": 320,
+        "sha256": "3cf869978a8b05409816a8565c005fc259dcc233de33d1a00421c26fd7ec06d9"
+      }
+    },
+    "crc_all_pass": true,
+    "manifest_entries": 16,
+    "members": 17
+  },
+  "classification": "R85_independent_exact_actual_full_native_PASS",
+  "conditional_clippy_diagnostic": null,
+  "no_native_runtime_rerun": true,
+  "no_provider_retrieval": true,
+  "prior_exact_origin": {
+    "actual_helper": "e5bec7c513a3902d3ecabe4c21dc0f1f93d247de",
+    "actual_helper_tree": "b188f2b33fbaaf918b017c0da92a058902c4fb8d",
+    "actual_product": "482d53d408cb14264d4c13002472ff3fbb190a06",
+    "actual_tree": "e81ebc4cdd71357f87b2dcc2f0272f2741d2d6d3",
+    "archive_crc_members_independently_admitted": 17,
+    "artifact": 18032631476,
+    "bytes": 107687,
+    "downloaded_members_exact": true,
+    "independent_actual_receipt_bytes": 26794,
+    "independent_actual_receipt_sha256": "a65727756783b995a46232732f8a0ca338b0c7bb3bd878288b9f36ca5fab0b44",
+    "job": 161580292670,
+    "name": "r84-full-native-corrected-proof",
+    "no_engine_rerun": true,
+    "package_qualified_named_sha256": "33286eb8f3d8a12d4aacb57ff8273f046a6bb7f67740a507a7a3cfe037372070",
+    "prior_exits_all_actual_zero": true,
+    "prior_historical_actual": {
+      "actual_helper": "aaca5088892bc1defc6b06cd85e59d40fc5ae402",
+      "actual_helper_tree": "9bacbd2fcb99f4800330f46db2349fee0ae3290f",
+      "actual_product": "624705c0e96131b8117d25a51feb50e0daea99e0",
+      "actual_tree": "b26290c5dead8919cee55ffe2a260fe6dbe3e156",
+      "archive_crc_members_independently_admitted": 17,
+      "artifact": 18002632744,
+      "bytes": 106516,
+      "downloaded_members_exact": true,
+      "independent_actual_receipt_bytes": 24732,
+      "independent_actual_receipt_sha256": "4acb7e55277be1fe380211e0355e58a9e4d10716ebfe5b40a843f0c96b7958fe",
+      "job": 161343301780,
+      "name": "r83-full-native-corrected-proof",
+      "no_engine_rerun": true,
+      "package_qualified_named_sha256": "85e171e99de5a01e94a5a21b6bb34ed20337b27b03d586432f823341e2d93b53",
+      "prior_exits_all_actual_zero": true,
+      "prior_historical_actual": {
+        "actual_helper": "f6778dce6a4d25df8c2e97c5cf4af5181e184fbe",
+        "actual_helper_tree": "09f61ab1c45afdaa780908aaab31f0d09d64ddab",
+        "actual_product": "d8e98d87e031aa6bda0dd77aeb5b15f3f170039d",
+        "actual_tree": "7f6740e95f4bd45ee7795214e17cfb7eaaf7a7fc",
+        "archive_crc_members_independently_admitted": 17,
+        "artifact": 17994841841,
+        "bytes": 105532,
+        "downloaded_members_exact": true,
+        "independent_actual_receipt_bytes": 16350,
+        "independent_actual_receipt_sha256": "398859013763587fc2112b86e81fe4c27af79e76de81585574d471cd91e865dd",
+        "job": 161278459466,
+        "name": "r82-full-native-corrected-proof",
+        "no_engine_rerun": true,
+        "package_qualified_named_sha256": "a95d2239627666ccd8f705c7dd271153540db023ac31207a85e87115d465bbcd",
+        "prior_exits_all_actual_zero": true,
+        "prior_historical_actual": {
+          "accepted_r80_nested_members": 17,
+          "actual_helper": "1325fe5434097309dd5d214e5c2cf7c6b26ca5f8",
+          "actual_helper_tree": "43fd0bdd0d853b42e1cab9af859c4637e5874649",
+          "actual_product": "1fe374a18ba13f3590b6e0ca8857a9f15de38d47",
+          "actual_tree": "44bf13489d9e15454b459cf1d1894efe545d73d0",
+          "artifact": 17985509720,
+          "bytes": 217597,
+          "clippy_sha256": "4513509022bd84bdf0fc5e6c396401a48491408926dbee496c77bb1d91557c18",
+          "debug_sha256": "42285b6a807a7aa0728d77521cc7938beb7daba51c5b9d1a27f77642c9dfe2ec",
+          "downloaded_members_exact": true,
+          "historical_failed_strict_V1": {
+            "actual_helper": "859e2b2ac799da2b59f128d0f4a7f8fcfe9823d9",
+            "actual_helper_tree": "93e6f0f160de81465b21cdceda01d0f4af5aca1b",
+            "archive_bytes": 103272,
+            "archive_sha256": "6ddd955031f50d629a34b81a23b23b7f49c9d198075f0297d53767936ef3fbf5",
+            "artifact": 17974938278,
+            "canonical": "e278b35d9febc7afaf6d5dfa5d99f6c657a2aa5c3b9efa5240682cfb809580a8",
+            "clippy_sha256": "b9c8a316a8d44d0e70568aebb56720bbde56863b917953a6b8c228ba8b1dad85",
+            "debug_sha256": "87bc9ec3180445fb22a6d6f720a63812d423a5ab93ac955c5f4e977491fb29cd",
+            "decoded_log_sha256": "97d7086952e7d09c5a396c65ef1e31306527fd572b2eb6b8a73d04dd1cb9ce11",
+            "downloaded_members_exact": true,
+            "independent_receipt_sha256": "7a4361b5073dd58af7fd0cfbd12dded823e2912b054058a484f45d265383c128",
+            "job": 161120408111,
+            "lineage_sha256": "9b649c54706ade9c78b42597abdd5de15a0c68937902fd91f453d7b873309792",
+            "manifest_files": 16,
+            "manifest_sha256": "f61bb895836225afd467125b362ec9c6cc008e1709d72def655951d26ae89ada",
+            "prior_runtime_both_pass": true,
+            "provider_guard_exit": 1,
+            "receipt_sha256": "b6a182771ee281180ff63541354f06f02b1238027198080c5a8ad82b591e79a9",
+            "release_sha256": "1531752f5efe30a1137cd9486c503a87d650c1b7ecf17fce5eeac16321753021",
+            "run": 52106817825,
+            "strict_clippy_exit": 101,
+            "strict_pass": false
+          },
+          "historical_failed_strict_V2": {
+            "actual_helper": "eb4500d0f1b84c1bcdad2d1f1c21e7d8bdecbec9",
+            "actual_helper_tree": "cfcce2abf428ca534ac4e462c3298fccbb28a5b1",
+            "archive_bytes": 104153,
+            "archive_sha256": "55b8254d73e8182d423f8d7ea43664514bee16ed16490cea50f21c36a58adf1f",
+            "artifact": 17976552586,
+            "canonical": "e278b35d9febc7afaf6d5dfa5d99f6c657a2aa5c3b9efa5240682cfb809580a8",
+            "clippy_sha256": "70b74f0b6e59001665cae58151ee6ea2cf3ea17b65d10c9d6d9f4ad0464e6cd9",
+            "debug_sha256": "f8bfc79330bccf63d3fe0665ab043fbaba7d8b7ed991543367594d2d43629e7f",
+            "decoded_log_sha256": "2f46a13faf364ebd608e57364b2f93d79b9e41bf4bc65928bdf9effec2a6e884",
+            "downloaded_members_exact": true,
+            "independent_receipt_sha256": "4e4e9bf4a63b253ca290db02e4243573400f0b802141dee8e7552355ded2c117",
+            "job": 161127722949,
+            "lineage_sha256": "83bc634c19247289b50bc3fa5c0ba46437602d30b5fb3114ce360c05198a0c2c",
+            "manifest_files": 16,
+            "manifest_sha256": "faac47afe09ee0fbb188aca94d33fb277bea7f9d7d1c311723e7311bfd85f9d7",
+            "prior_runtime_both_pass": true,
+            "provider_guard_exit": 1,
+            "receipt_sha256": "9f262826356691a65778ef90ce6b159de6ef60c783505dd451e2f62909174cb4",
+            "release_sha256": "3f7968a7a8f16b8282db9238e0cf2478ed71e49aaaabab9954d6b23352705a4a",
+            "run": 52109116109,
+            "strict_clippy_exit": 101,
+            "strict_pass": false
+          },
+          "independent_actual_receipt_sha256": "d460883a00f4ae24a1ec8f9b21ea54e34ec74001de71d9850e0ddde38e36884e",
+          "job": 161211552881,
+          "manifest_sha256": "12029fe149311b1421085dd44a3d46f620d5ee2dd46d817c4f41095313676dbd",
+          "name": "r81-full-native-verifier-recovery-proof",
+          "no_gate_waiver": true,
+          "original_failed_artifact": 17985562227,
+          "original_failed_bytes": 100420,
+          "original_failed_guard_log_sha256": "d3ffc33352b0efe6f0e4e4c616654627f382c5fc0d3ffb578fc947b3bf913b97",
+          "original_failed_job": 161203248183,
+          "original_failed_lineage_sha256": "793cb3668c9939fbfbf2b021db30c44bc43a9ecf745ee240b91dad0817024f93",
+          "original_failed_manifest_sha256": "727fb9dbdf491bc4576181cb8854403e9d6066b57191980a4532f6747955a130",
+          "original_failed_nested_members": 16,
+          "original_failed_run": 52132763265,
+          "original_failed_sha256": "7e6ecbfba1de63037633a79e3cf707be614c43f54f90cc2ab8027193bf016580",
+          "original_provider_failure_preserved": true,
+          "original_provider_guard_exit": 1,
+          "original_runtime_and_fmt_clippy_actual_zero": true,
+          "package_qualified_named_sha256": "4f04e8baa6b3cc3cd7f25fad7decb1ef85813127e3bd6901d0407b9e5e25e216",
+          "recovery_helper": "04f9c809dd58680741fda4e3c32a6788f32273e0",
+          "recovery_helper_tree": "adc1a8eab5cb880a4fb9cedd06f7ecf3f54b980b",
+          "recovery_outer_members": 13,
+          "recovery_receipt_sha256": "5e428cdf484b7a51a5d5f3845d6a3c11f4d9819ef075850c682f8118d3bf62b1",
+          "release_sha256": "1f06e11c4e5ed6f88060d2d4da71db0681ce969df85eac020e2cefc0d13488fa",
+          "repaired_guard_receipt_sha256": "9be5f7fb355573799be75ff5f3c920b62844c920b4b17f795c00fb6941e64c13",
+          "repaired_hosted_guard_exit": 0,
+          "run": 52135356316,
+          "sha256": "61f0fe437d4f71ee5f9d91a77b0690c5ef2dcec1cbea2e5c1468e79cc8cd74a2"
+        },
+        "provider_log": {
+          "bytes": 83621,
+          "sha256": "d706349729a68ad5b49b63394df18a8b2412ad873eb80fbd1a2e31fe275a447b"
+        },
+        "run": 52156228436,
+        "sha256": "d777819eff1707c5867865adfaf64e20ef10b55b6d5ac530d54f61edf7b0be82",
+        "strict_original_provider_conclusion": "success"
+      },
+      "provider_log": {
+        "bytes": 85332,
+        "sha256": "e2529187f830cf10909aba319e6d652c66f011ab528109f9140778be828e8e18"
+      },
+      "run": 52176388837,
+      "sha256": "95f38581656304611fc3b885443aa1272646774299e823e02abfbefbdad5b09f",
+      "strict_original_provider_conclusion": "success"
+    },
+    "provider_log": {
+      "bytes": 86556,
+      "sha256": "348c2ed331a95675b5304040f76459c7a4c935a9ea07df18b072643dbc8d71e3"
+    },
+    "run": 52250456216,
+    "sha256": "11be71d6065f7c7fc436ad356d426ac8c02e1f293594265694cba788782b069e",
+    "strict_original_provider_conclusion": "success"
+  },
+  "profiles": {
+    "debug": {
+      "canonical_full_named_sha256": "ea42cde3ca77018cd423294b263948b3c05da830ccc3e61db1c2a40dbf462bb3",
+      "failed": 0,
+      "filtered": 0,
+      "groups": 378,
+      "ignored": 13,
+      "logBytes": 217836,
+      "new_groups": [
+        {
+          "names": [
+            "r85_obj_crossing_axes_and_reversed_winding",
+            "r85_obj_crossing_facade_import",
+            "r85_obj_crossing_late_continued_negative_references",
+            "r85_obj_healthy_limits_finite_and_legacy_degeneracy",
+            "r85_obj_healthy_sidecar_topology_and_wire",
+            "r85_obj_healthy_simple_collinear_and_endpoint_contact"
+          ],
+          "package": "tria",
+          "source": "tests/r85_obj_proper_crossing.rs"
+        },
+        {
+          "names": [
+            "r85_desired_cube_shift_all_2p22",
+            "r85_desired_cube_shift_negative_x_2p23",
+            "r85_desired_cube_shift_x_2p22",
+            "r85_desired_cube_shift_x_2p23",
+            "r85_desired_exact_shift_with_duplicates_and_interior",
+            "r85_desired_huge_cube_shift_exact",
+            "r85_desired_tetra_shift_x_2p23",
+            "r85_desired_tiny_cube_shift_exact",
+            "r85_prior_lossy_grid_and_subtraction_stay_rejected",
+            "r85_prior_nonexact_grid_still_admitted_on_ordinary_path",
+            "r85_prior_ordinary_and_far_admitted_solids",
+            "r85_prior_relative_degeneracy_and_invalid_geometry"
+          ],
+          "package": "tria-geometry",
+          "source": "tests/r85_convex_hull_grid_translation.rs"
+        },
+        {
+          "names": [],
+          "package": "tria-render",
+          "source": "tests/r85_specular_map_api.rs"
+        },
+        {
+          "names": [
+            "r85_desired_specular_maps_and_atomic_admission"
+          ],
+          "package": "tria-render",
+          "source": "tests/r85_specular_map_desired.rs"
+        },
+        {
+          "names": [
+            "r85_legacy_specular_scalar_and_baked_controls"
+          ],
+          "package": "tria-render",
+          "source": "tests/r85_specular_map_legacy.rs"
+        }
+      ],
+      "packages": {
+        "tria": [
+          376,
+          0,
+          1,
+          70
+        ],
+        "tria-animation": [
+          50,
+          0,
+          0,
+          17
+        ],
+        "tria-assets": [
+          215,
+          0,
+          0,
+          30
+        ],
+        "tria-audio": [
+          4,
+          0,
+          0,
+          2
+        ],
+        "tria-camera": [
+          42,
+          0,
+          0,
+          9
+        ],
+        "tria-extras": [
+          9,
+          0,
+          0,
+          2
+        ],
+        "tria-geometry": [
+          266,
+          0,
+          0,
+          45
+        ],
+        "tria-lod": [
+          4,
+          0,
+          0,
+          2
+        ],
+        "tria-math": [
+          21,
+          0,
+          0,
+          3
+        ],
+        "tria-particles": [
+          5,
+          0,
+          0,
+          2
+        ],
+        "tria-physics": [
+          312,
+          0,
+          5,
+          65
+        ],
+        "tria-render": [
+          355,
+          0,
+          7,
+          113
+        ],
+        "tria-scene": [
+          32,
+          0,
+          0,
+          7
+        ],
+        "tria-shader": [
+          7,
+          0,
+          0,
+          2
+        ],
+        "tria-shadows": [
+          3,
+          0,
+          0,
+          2
+        ],
+        "tria-splats": [
+          23,
+          0,
+          0,
+          5
+        ],
+        "tria-text": [
+          3,
+          0,
+          0,
+          2
+        ]
+      },
+      "passed": 1727,
+      "retained_canonical_sha256": "33286eb8f3d8a12d4aacb57ff8273f046a6bb7f67740a507a7a3cfe037372070",
+      "sha256": "9670248d78156ac87aa8208e07f688c66d6574555b6a0b776024859bfc990a99",
+      "verified_doc_anchor_shifts": [
+        {
+          "current_line": 243,
+          "prior_line": 241,
+          "source": "crates/tria/src/lib.rs"
+        },
+        {
+          "current_line": 304,
+          "prior_line": 302,
+          "source": "crates/tria/src/lib.rs"
+        },
+        {
+          "current_line": 351,
+          "prior_line": 348,
+          "source": "crates/tria-geometry/src/tools.rs"
+        },
+        {
+          "current_line": 3708,
+          "prior_line": 3657,
+          "source": "crates/tria-render/src/frame.rs"
+        },
+        {
+          "current_line": 3815,
+          "prior_line": 3747,
+          "source": "crates/tria-render/src/raster.rs"
+        },
+        {
+          "current_line": 3827,
+          "prior_line": 3759,
+          "source": "crates/tria-render/src/raster.rs"
+        }
+      ]
+    },
+    "release": {
+      "canonical_full_named_sha256": "ea42cde3ca77018cd423294b263948b3c05da830ccc3e61db1c2a40dbf462bb3",
+      "failed": 0,
+      "filtered": 0,
+      "groups": 378,
+      "ignored": 13,
+      "logBytes": 218957,
+      "new_groups": [
+        {
+          "names": [
+            "r85_obj_crossing_axes_and_reversed_winding",
+            "r85_obj_crossing_facade_import",
+            "r85_obj_crossing_late_continued_negative_references",
+            "r85_obj_healthy_limits_finite_and_legacy_degeneracy",
+            "r85_obj_healthy_sidecar_topology_and_wire",
+            "r85_obj_healthy_simple_collinear_and_endpoint_contact"
+          ],
+          "package": "tria",
+          "source": "tests/r85_obj_proper_crossing.rs"
+        },
+        {
+          "names": [
+            "r85_desired_cube_shift_all_2p22",
+            "r85_desired_cube_shift_negative_x_2p23",
+            "r85_desired_cube_shift_x_2p22",
+            "r85_desired_cube_shift_x_2p23",
+            "r85_desired_exact_shift_with_duplicates_and_interior",
+            "r85_desired_huge_cube_shift_exact",
+            "r85_desired_tetra_shift_x_2p23",
+            "r85_desired_tiny_cube_shift_exact",
+            "r85_prior_lossy_grid_and_subtraction_stay_rejected",
+            "r85_prior_nonexact_grid_still_admitted_on_ordinary_path",
+            "r85_prior_ordinary_and_far_admitted_solids",
+            "r85_prior_relative_degeneracy_and_invalid_geometry"
+          ],
+          "package": "tria-geometry",
+          "source": "tests/r85_convex_hull_grid_translation.rs"
+        },
+        {
+          "names": [],
+          "package": "tria-render",
+          "source": "tests/r85_specular_map_api.rs"
+        },
+        {
+          "names": [
+            "r85_desired_specular_maps_and_atomic_admission"
+          ],
+          "package": "tria-render",
+          "source": "tests/r85_specular_map_desired.rs"
+        },
+        {
+          "names": [
+            "r85_legacy_specular_scalar_and_baked_controls"
+          ],
+          "package": "tria-render",
+          "source": "tests/r85_specular_map_legacy.rs"
+        }
+      ],
+      "packages": {
+        "tria": [
+          376,
+          0,
+          1,
+          70
+        ],
+        "tria-animation": [
+          50,
+          0,
+          0,
+          17
+        ],
+        "tria-assets": [
+          215,
+          0,
+          0,
+          30
+        ],
+        "tria-audio": [
+          4,
+          0,
+          0,
+          2
+        ],
+        "tria-camera": [
+          42,
+          0,
+          0,
+          9
+        ],
+        "tria-extras": [
+          9,
+          0,
+          0,
+          2
+        ],
+        "tria-geometry": [
+          266,
+          0,
+          0,
+          45
+        ],
+        "tria-lod": [
+          4,
+          0,
+          0,
+          2
+        ],
+        "tria-math": [
+          21,
+          0,
+          0,
+          3
+        ],
+        "tria-particles": [
+          5,
+          0,
+          0,
+          2
+        ],
+        "tria-physics": [
+          312,
+          0,
+          5,
+          65
+        ],
+        "tria-render": [
+          355,
+          0,
+          7,
+          113
+        ],
+        "tria-scene": [
+          32,
+          0,
+          0,
+          7
+        ],
+        "tria-shader": [
+          7,
+          0,
+          0,
+          2
+        ],
+        "tria-shadows": [
+          3,
+          0,
+          0,
+          2
+        ],
+        "tria-splats": [
+          23,
+          0,
+          0,
+          5
+        ],
+        "tria-text": [
+          3,
+          0,
+          0,
+          2
+        ]
+      },
+      "passed": 1727,
+      "retained_canonical_sha256": "33286eb8f3d8a12d4aacb57ff8273f046a6bb7f67740a507a7a3cfe037372070",
+      "sha256": "9d11577fbdbe842be1c6da66dbbfb34c51687bf8c3535d6f99889c355c4fe7c5",
+      "verified_doc_anchor_shifts": [
+        {
+          "current_line": 243,
+          "prior_line": 241,
+          "source": "crates/tria/src/lib.rs"
+        },
+        {
+          "current_line": 304,
+          "prior_line": 302,
+          "source": "crates/tria/src/lib.rs"
+        },
+        {
+          "current_line": 351,
+          "prior_line": 348,
+          "source": "crates/tria-geometry/src/tools.rs"
+        },
+        {
+          "current_line": 3708,
+          "prior_line": 3657,
+          "source": "crates/tria-render/src/frame.rs"
+        },
+        {
+          "current_line": 3815,
+          "prior_line": 3747,
+          "source": "crates/tria-render/src/raster.rs"
+        },
+        {
+          "current_line": 3827,
+          "prior_line": 3759,
+          "source": "crates/tria-render/src/raster.rs"
+        }
+      ]
+    }
+  },
+  "provider": {
+    "archive": {
+      "bytes": 109618,
+      "sha256": "abaffedfef764e91553b2da2f50ef387cbec47e6e742d22bd4acf5c4f3f13547"
+    },
+    "artifact": 18042715696,
+    "conclusion": "success",
+    "job": 161658476149,
+    "log": {
+      "bytes": 87506,
+      "sha256": "554306c2fd94f829e9740ee823a222ae75b882a83072590d5ef5505060ccc8f9"
+    },
+    "run": 52274251819,
+    "whole_workflow_failure_preserved_scope": "Studio only (root verified provider status; not independent evidence from this scoped job)"
+  },
+  "provider_log_join": {
+    "(ID: 18032631476, Size: 107687, Expected Digest: sha256:11be71d6065f7c7fc436ad356d426ac8c02e1f293594265694cba788782b069e)": [
+      "2026-12-28T10:18:09.9714727Z - r84-full-native-corrected-proof (ID: 18032631476, Size: 107687, Expected Digest: sha256:11be71d6065f7c7fc436ad356d426ac8c02e1f293594265694cba788782b069e)"
+    ],
+    "3bc30ea87f5f2177b998b7f5bac552b65a1714b5679dc1e1cd1484076c78df45": [
+      "2026-12-28T10:18:00.8694108Z printf '%s  %s\\n' '3bc30ea87f5f2177b998b7f5bac552b65a1714b5679dc1e1cd1484076c78df45' scripts/r85-full-native/helper-pins.sha256 | sha256sum -c -"
+    ],
+    "Artifact ID 18042715696": [
+      "2026-12-28T10:30:28.0057008Z Artifact r85-full-native-corrected-proof.zip successfully finalized. Artifact ID 18042715696"
+    ],
+    "Artifact r85-full-native-corrected-proof has been successfully uploaded!": [
+      "2026-12-28T10:30:28.0058636Z Artifact r85-full-native-corrected-proof has been successfully uploaded! Final size is 109618 bytes. Artifact ID is 18042715696"
+    ],
+    "Run bash scripts/r85-full-native/run-workspace.sh": [
+      "2026-12-28T10:18:10.3985953Z ##[group]Run bash scripts/r85-full-native/run-workspace.sh \"$RUNNER_TEMP/r85-full-native\" scripts/r85-full-native \"$RUNNER_TEMP/r85-full-native-prior\""
+    ],
+    "SHA256 digest of downloaded artifact is 11be71d6065f7c7fc436ad356d426ac8c02e1f293594265694cba788782b069e": [
+      "2026-12-28T10:18:10.3842262Z SHA256 digest of downloaded artifact is 11be71d6065f7c7fc436ad356d426ac8c02e1f293594265694cba788782b069e"
+    ],
+    "SHA256 digest of uploaded artifact zip is abaffedfef764e91553b2da2f50ef387cbec47e6e742d22bd4acf5c4f3f13547": [
+      "2026-12-28T10:30:27.6851881Z SHA256 digest of uploaded artifact zip is abaffedfef764e91553b2da2f50ef387cbec47e6e742d22bd4acf5c4f3f13547"
+    ],
+    "Uploaded bytes 109618": [
+      "2026-12-28T10:30:27.6481743Z Uploaded bytes 109618"
+    ],
+    "git checkout --progress --force 9878a8997279cee9593f4663e9783f78e168c03b": [
+      "2026-12-28T10:17:59.1275859Z [command]/usr/bin/git checkout --progress --force 9878a8997279cee9593f4663e9783f78e168c03b"
+    ],
+    "run-id: 52250456216": [
+      "2026-12-28T10:18:09.5781674Z   run-id: 52250456216"
+    ],
+    "scripts/r85-full-native/helper-pins.sha256: OK": [
+      "2026-12-28T10:18:00.6596451Z scripts/r85-full-native/helper-pins.sha256: OK",
+      "2026-12-28T10:18:00.8834231Z scripts/r85-full-native/helper-pins.sha256: OK"
+    ],
+    "scripts/r85-root-corrected/verify.sh: OK": [
+      "2026-12-28T10:17:59.7746829Z scripts/r85-root-corrected/verify.sh: OK"
+    ]
+  },
+  "source": {
+    "accepted_prior": "457442ffcc8a72b912d4af3f8e7e06dae65bce15",
+    "accepted_prior_tree": "1655d5948d62fb8326de259f311009637efb0588",
+    "actual_formatter_original_sha256": "53e67c7247ec5b5edeff57623ddd53ec072bc16518c5b26512ffa289cf53be35",
+    "actual_formatter_rows_sha256": "0ee79283bd2a0d7317805867b913c4a65d202a11a9a216fa2d9e1f6bbd2ad776",
+    "actual_formatter_scope_rows_sha256": "add8aa52dcd7a61a26fa62f53b8cee5cbf17c5a618c51ad7dd97424a5fe64a7e",
+    "actual_helper": "9878a8997279cee9593f4663e9783f78e168c03b",
+    "actual_helper_tree": "948edc62270d535ae8c04b643b1c96f41ef66e51",
+    "current_native_inventory_entries": 636,
+    "current_native_inventory_sha256": "3dbc3373cdca54cf579a80afdfccb2e45d1e878658648a3b974ce29d0f44a802",
+    "helper_only_delta": [
+      "M\t.github/workflows/ci.yml",
+      "A\tscripts/r85-convex-grid-corrected/oracle.json",
+      "A\tscripts/r85-convex-grid-corrected/oracle.py",
+      "A\tscripts/r85-convex-grid-corrected/run.sh",
+      "A\tscripts/r85-convex-grid-corrected/source-and-helper.sha256",
+      "A\tscripts/r85-convex-grid-corrected/verify-prior.py",
+      "A\tscripts/r85-convex-grid-corrected/verify-raw.py",
+      "A\tscripts/r85-convex-grid-corrected/verify-source.py",
+      "A\tscripts/r85-fresh-host/prior-actual.json",
+      "A\tscripts/r85-fresh-host/prior-source-pins.json",
+      "A\tscripts/r85-fresh-host/source-pins.json",
+      "A\tscripts/r85-fresh-host/strict.py",
+      "A\tscripts/r85-full-native/current-pins.json",
+      "A\tscripts/r85-full-native/helper-pins.sha256",
+      "A\tscripts/r85-full-native/prior-r84-independent.json",
+      "A\tscripts/r85-full-native/run-workspace.sh",
+      "A\tscripts/r85-full-native/verify-workspace.py",
+      "A\tscripts/r85-gpu-ibl-yaw-corrected/join.py",
+      "A\tscripts/r85-gpu-ibl-yaw-corrected/prior-pins.json.gz.b64",
+      "A\tscripts/r85-gpu-ibl-yaw-corrected/run.sh",
+      "A\tscripts/r85-gpu-ibl-yaw-corrected/source.sha256",
+      "A\tscripts/r85-gpu-ibl-yaw-corrected/verify-adjacent.py",
+      "A\tscripts/r85-gpu-ibl-yaw-corrected/verify-prior.py",
+      "A\tscripts/r85-gpu-ibl-yaw-corrected/verify-source.py",
+      "A\tscripts/r85-gpu-ibl-yaw-corrected/verify.py",
+      "A\tscripts/r85-gpu-ibl-yaw-corrected/verify_r84.py",
+      "A\tscripts/r85-obj-crossing-corrected/helper-pins.sha256",
+      "A\tscripts/r85-obj-crossing-corrected/prior-actual.json",
+      "A\tscripts/r85-obj-crossing-corrected/run-corrected.py",
+      "A\tscripts/r85-obj-crossing-corrected/source-pins.json",
+      "A\tscripts/r85-root-corrected/canonical-paths.txt",
+      "A\tscripts/r85-root-corrected/helper-paths.txt",
+      "A\tscripts/r85-root-corrected/helper-pins.sha256",
+      "A\tscripts/r85-root-corrected/normalization-paths.txt",
+      "A\tscripts/r85-root-corrected/product-paths.txt",
+      "A\tscripts/r85-root-corrected/rows.json",
+      "A\tscripts/r85-root-corrected/scope-rows.json",
+      "A\tscripts/r85-root-corrected/source-paths.txt",
+      "A\tscripts/r85-root-corrected/source-pins.sha256",
+      "A\tscripts/r85-root-corrected/verify.sh",
+      "A\tscripts/r85-sdk-draw-surface-corrected/old-native-actual.json",
+      "A\tscripts/r85-sdk-draw-surface-corrected/old-web-actual.json",
+      "A\tscripts/r85-sdk-draw-surface-corrected/run-native.py",
+      "A\tscripts/r85-sdk-draw-surface-corrected/run-web.py",
+      "A\tscripts/r85-sdk-draw-surface-corrected/web-source-pins.json",
+      "A\tscripts/r85-specular-map-corrected/admitted-old-raw.json",
+      "A\tscripts/r85-specular-map-corrected/binding.json",
+      "A\tscripts/r85-specular-map-corrected/helper-pins.sha256",
+      "A\tscripts/r85-specular-map-corrected/official-r188-source-replay.b64",
+      "A\tscripts/r85-specular-map-corrected/official-r188-source.json",
+      "A\tscripts/r85-specular-map-corrected/pure-math.json",
+      "A\tscripts/r85-specular-map-corrected/retained-r84-r83-pins.json",
+      "A\tscripts/r85-specular-map-corrected/run-corrected.sh",
+      "A\tscripts/r85-specular-map-corrected/run-r85-specular-map.sh",
+      "A\tscripts/r85-specular-map-corrected/source-paths.txt",
+      "A\tscripts/r85-specular-map-corrected/source.sha256",
+      "A\tscripts/r85-specular-map-corrected/verify-official-r188.py",
+      "A\tscripts/r85-specular-map-corrected/verify-r85-specular-map.py",
+      "A\tscripts/r85-studio-gizmo-cancel-corrected-host/old-controls.json",
+      "A\tscripts/r85-studio-gizmo-cancel-corrected-host/run.sh"
+    ],
+    "preformat_product": "e9b6f91d554ab22b00fb6ad5c50f388f8f7a118c",
+    "preformat_tree": "e707d4afac9db2af8e5086febde669b8e310994c",
+    "prior_native_inventory_entries": 629,
+    "prior_native_inventory_sha256": "488f6e3e0e18729a3a60ad47212142dad95faa5e77b19c011ed7b18ddfad65fd",
+    "prior_test_only": "d4a97a71d3aaa5f911c4e623ef005029332725a1",
+    "prior_test_only_tree": "3bc3f66da7b0ac0abd646fcc685ae059e9917091",
+    "product": "80863cc3e589a73a95315fab0b5e708a4095ed23",
+    "product_tree": "a7bc42b0de77e129a7faee25ae201b96f87d50ab",
+    "source_chain": [
+      {
+        "commit": "457442ffcc8a72b912d4af3f8e7e06dae65bce15",
+        "native_inventory_entries": 629,
+        "native_inventory_sha256": "488f6e3e0e18729a3a60ad47212142dad95faa5e77b19c011ed7b18ddfad65fd",
+        "tree": "1655d5948d62fb8326de259f311009637efb0588"
+      },
+      {
+        "commit": "d4a97a71d3aaa5f911c4e623ef005029332725a1",
+        "native_inventory_entries": 635,
+        "native_inventory_sha256": "990f1f05420da5c916e33e5496a76a52145f8b3e12a17c53b161397834ed0875",
+        "tree": "3bc3f66da7b0ac0abd646fcc685ae059e9917091"
+      },
+      {
+        "commit": "e00dd0023de51a1d83e3312cd6192a28834837be",
+        "native_inventory_entries": 635,
+        "native_inventory_sha256": "d49e44a57cabaf71df0aa43d0109a5190b873d68ef5e9d228e25fa6437deee40",
+        "tree": "417aad37655f39eddec0a234da9860e6936208c7"
+      },
+      {
+        "commit": "e9b6f91d554ab22b00fb6ad5c50f388f8f7a118c",
+        "native_inventory_entries": 636,
+        "native_inventory_sha256": "131f01fa65ba92593380abb3ee33579a7f1b54c21cb8ade247535aef74c9f253",
+        "tree": "e707d4afac9db2af8e5086febde669b8e310994c"
+      },
+      {
+        "commit": "80863cc3e589a73a95315fab0b5e708a4095ed23",
+        "native_inventory_entries": 636,
+        "native_inventory_sha256": "3dbc3373cdca54cf579a80afdfccb2e45d1e878658648a3b974ce29d0f44a802",
+        "tree": "a7bc42b0de77e129a7faee25ae201b96f87d50ab"
+      }
+    ],
+    "test_native_inventory_entries": 635,
+    "test_native_inventory_sha256": "d49e44a57cabaf71df0aa43d0109a5190b873d68ef5e9d228e25fa6437deee40",
+    "test_only": "e00dd0023de51a1d83e3312cd6192a28834837be",
+    "test_only_tree": "417aad37655f39eddec0a234da9860e6936208c7",
+    "v1_v2_two_exact_fixture_repairs": true
+  },
+  "strict": {
+    "clippy": {
+      "bytes": 5790,
+      "exit": 0,
+      "sha256": "b4bf6c74a8c2c9197d5e178696721abda09593a5268568a5a973d1615f8b4e99"
+    },
+    "fmt": {
+      "bytes": 0,
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

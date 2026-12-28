@@ -1,0 +1,366 @@
+{
+  "canonical": "d8573f7b834a13e6554901a1245949b29e8a1321",
+  "format_actual": {
+    "all_format_exits_zero": 15,
+    "applicable_owner_rows": {
+      "crates/tria-wgpu/src/depth_capture.rs": {
+        "changed": true,
+        "newBytes": 7563,
+        "newGitBlob": "7578ff4d7a718c60d6babc6eb38cf65fadf94163",
+        "newSha256": "9ed3ed02ecd8a02918d2ec3a612ffc8bfbcb94e4ad169ae56a4db52a57873314",
+        "oldBytes": 7354,
+        "oldGitBlob": "1b35917859df7bda9b732c6e70510c67073f031f",
+        "oldSha256": "6426c05297a11222c11f14aec433ea28d57cf4fe4f3ce6e2948e32c3774fbef5",
+        "path": "crates/tria-wgpu/src/depth_capture.rs"
+      },
+      "crates/tria-wgpu/src/gpu.rs": {
+        "changed": true,
+        "newBytes": 268036,
+        "newGitBlob": "d7157f2c4c26e4094ec1a6a83b20075c736af65f",
+        "newSha256": "73bbeb0002c75fc2155e68a16a8b2c23e01f6e04fa2da5a71d1c5580cac5acdb",
+        "oldBytes": 268055,
+        "oldGitBlob": "e1d73c8105884a4358f7001ad86a49c6ebb3dd43",
+        "oldSha256": "25fa227754b7a5a8cb88f2e9b4ae21493ee057648fd54e5de14be77e44e25809",
+        "path": "crates/tria-wgpu/src/gpu.rs"
+      },
+      "crates/tria-wgpu/src/lib.rs": {
+        "changed": false,
+        "newBytes": 2237,
+        "newGitBlob": "6615e98de35c92d7a782e1d5db75d1731139eb00",
+        "newSha256": "fce9fb91d455badafd6fe4cf0dc50e35e99d62b5b27729086453bdc4b187183c",
+        "oldBytes": 2237,
+        "oldGitBlob": "6615e98de35c92d7a782e1d5db75d1731139eb00",
+        "oldSha256": "fce9fb91d455badafd6fe4cf0dc50e35e99d62b5b27729086453bdc4b187183c",
+        "path": "crates/tria-wgpu/src/lib.rs"
+      },
+      "crates/tria-wgpu/src/lighting_yaw.rs": {
+        "changed": false,
+        "newBytes": 8389,
+        "newGitBlob": "fa0d6f21a73f1e78c58a95c3675469d88dfef960",
+        "newSha256": "70e4676fbabc8f30f94427fad5ed40d09b3537697593e16a734db4c464e18934",
+        "oldBytes": 8389,
+        "oldGitBlob": "fa0d6f21a73f1e78c58a95c3675469d88dfef960",
+        "oldSha256": "70e4676fbabc8f30f94427fad5ed40d09b3537697593e16a734db4c464e18934",
+        "path": "crates/tria-wgpu/src/lighting_yaw.rs"
+      },
+      "crates/tria-wgpu/src/r86_ordinary_depth_graph_tests.rs": {
+        "changed": true,
+        "newBytes": 3236,
+        "newGitBlob": "9ccc17484a945f175659482860fb2946f15e96eb",
+        "newSha256": "ae5617ec41074ef9da98ba07d8b83045ddaf4ad0a7af6fa8fd7fc0f4665b1fc7",
+        "oldBytes": 2958,
+        "oldGitBlob": "e4279f2f2215407f84f4e193ba32b59ff97fa9f2",
+        "oldSha256": "54df9875b694027573d14a8bc94caf2f2760e0fdc50296b7f32d551937bb3656",
+        "path": "crates/tria-wgpu/src/r86_ordinary_depth_graph_tests.rs"
+      },
+      "crates/tria-wgpu/src/transient.rs": {
+        "changed": true,
+        "newBytes": 38424,
+        "newGitBlob": "3943511a09b3e78b5193f15d079df42d7bf15264",
+        "newSha256": "b02ddf416538437a558f25d8411d8226f83b5560f50de24e0ca32b757bd431ef",
+        "oldBytes": 38373,
+        "oldGitBlob": "1a8e31be7444c8903a3fe9080ff9ba116664144c",
+        "oldSha256": "7df144fd6206a2c89dddbfd3f808f70bad638e1b2510bc6ae6980da76a3d1fa7",
+        "path": "crates/tria-wgpu/src/transient.rs"
+      },
+      "crates/tria-wgpu/tests/r86_gpu_depth_capture_desired.rs": {
+        "changed": true,
+        "newBytes": 1243,
+        "newGitBlob": "4f2c00bd53f4b8902b7235124e1550d3d90707a4",
+        "newSha256": "5404562b1b78d556c8a8997dd030572589c7b01905369bbd705800b3311913e3",
+        "oldBytes": 1228,
+        "oldGitBlob": "6aca5193c3571b7953c5d6e5f33180e5b12dd3ef",
+        "oldSha256": "598face2677338b6d3fdf6baff92726e6919778b0a3795a25b88282499e27476",
+        "path": "crates/tria-wgpu/tests/r86_gpu_depth_capture_desired.rs"
+      },
+      "crates/tria-wgpu/tests/r86_gpu_depth_capture_legacy.rs": {
+        "changed": false,
+        "newBytes": 562,
+        "newGitBlob": "8f6422ad034d59515229c50c47ec8c5d1710ef40",
+        "newSha256": "4d37e513a310535f3835d02025106615ca26fd8076bef9d18c19e0002edaa43a",
+        "oldBytes": 562,
+        "oldGitBlob": "8f6422ad034d59515229c50c47ec8c5d1710ef40",
+        "oldSha256": "4d37e513a310535f3835d02025106615ca26fd8076bef9d18c19e0002edaa43a",
+        "path": "crates/tria-wgpu/tests/r86_gpu_depth_capture_legacy.rs"
+      },
+      "crates/tria-wgpu/tests/r86_gpu_depth_capture_support/mod.rs": {
+        "changed": true,
+        "newBytes": 26939,
+        "newGitBlob": "71ea846456be349c3ace6d22781681afb05efa86",
+        "newSha256": "0dcc04e0b1768fd511da8dfae24f128ed9ea076c5e188012429d08ad00626b5c",
+        "oldBytes": 24554,
+        "oldGitBlob": "613cb34a288a39ae6a2c80a5b71322fd05814022",
+        "oldSha256": "e4615222228bf68f28c4402650dd1bc8517b9e355b05034913b627936ebf5d76",
+        "path": "crates/tria-wgpu/tests/r86_gpu_depth_capture_support/mod.rs"
+      }
+    },
+    "archive_bytes": 540449,
+    "archive_sha256": "b43de9aa78eb5fdd1e061380ec11468cdeea4fbb51c9313a6349129f94aa7252",
+    "artifact": 18051413471,
+    "changed": 20,
+    "independent_receipt_sha256": "57f5e1cdb82d55848f64d6920c26f7eee39d612b0dd59c55fad06de8b56e7440",
+    "job": 161747834222,
+    "rows_sha256": "b5d203a8042f927a6c7d1837dbb14fd421c5981169d58dba39bf105eba511ea5",
+    "run": 52301076841,
+    "scope": 27,
+    "scope_rows_sha256": "fb128f18c73a56163f54f14c160d09776209940c3c16c4931c90255ab7479eff",
+    "semantic": {
+      "crates/tria-wgpu/src/depth_capture.rs": {
+        "class": "literal-equivalent-reflow",
+        "explicitTransforms": [
+          [
+            "Self::UnsupportedSamples=>f.write_str(\"opaque depth capture requires single-sample depth\"),",
+            "Self::UnsupportedSamples=>{f.write_str(\"opaque depth capture requires single-sample depth\")}",
+            1
+          ],
+          [
+            "Self::UnsupportedFormat=>f.write_str(\"unsupported opaque depth capture format or usage\"),",
+            "Self::UnsupportedFormat=>{f.write_str(\"unsupported opaque depth capture format or usage\")}",
+            1
+          ]
+        ],
+        "newTokenCount": 1201,
+        "oldTokenCount": 1199,
+        "path": "crates/tria-wgpu/src/depth_capture.rs"
+      },
+      "crates/tria-wgpu/src/gpu.rs": {
+        "class": "trailing-comma-only",
+        "explicitTransforms": [],
+        "newTokenCount": 42254,
+        "oldTokenCount": 42253,
+        "path": "crates/tria-wgpu/src/gpu.rs"
+      },
+      "crates/tria-wgpu/src/lib.rs": {
+        "class": "all-tokens-exact",
+        "explicitTransforms": [],
+        "newTokenCount": 470,
+        "oldTokenCount": 470,
+        "path": "crates/tria-wgpu/src/lib.rs"
+      },
+      "crates/tria-wgpu/src/lighting_yaw.rs": {
+        "class": "all-tokens-exact",
+        "explicitTransforms": [],
+        "newTokenCount": 1722,
+        "oldTokenCount": 1722,
+        "path": "crates/tria-wgpu/src/lighting_yaw.rs"
+      },
+      "crates/tria-wgpu/src/r86_ordinary_depth_graph_tests.rs": {
+        "class": "trailing-comma-only",
+        "explicitTransforms": [],
+        "newTokenCount": 658,
+        "oldTokenCount": 657,
+        "path": "crates/tria-wgpu/src/r86_ordinary_depth_graph_tests.rs"
+      },
+      "crates/tria-wgpu/src/transient.rs": {
+        "class": "trailing-comma-only",
+        "explicitTransforms": [],
+        "newTokenCount": 6227,
+        "oldTokenCount": 6226,
+        "path": "crates/tria-wgpu/src/transient.rs"
+      },
+      "crates/tria-wgpu/tests/r86_gpu_depth_capture_desired.rs": {
+        "class": "trailing-comma-only",
+        "explicitTransforms": [],
+        "newTokenCount": 258,
+        "oldTokenCount": 257,
+        "path": "crates/tria-wgpu/tests/r86_gpu_depth_capture_desired.rs"
+      },
+      "crates/tria-wgpu/tests/r86_gpu_depth_capture_legacy.rs": {
+        "class": "all-tokens-exact",
+        "explicitTransforms": [],
+        "newTokenCount": 66,
+        "oldTokenCount": 66,
+        "path": "crates/tria-wgpu/tests/r86_gpu_depth_capture_legacy.rs"
+      },
+      "crates/tria-wgpu/tests/r86_gpu_depth_capture_support/mod.rs": {
+        "class": "literal-equivalent-reflow",
+        "explicitTransforms": [
+          [
+            "\"texture\"=>Arc::make_mut(&mut f.draws[0].material).texture=Some(Arc::new(Texture::new(1,1,vec![255;4]).unwrap())),",
+            "\"texture\"=>{Arc::make_mut(&mut f.draws[0].material).texture=Some(Arc::new(Texture::new(1,1,vec![255;4]).unwrap()))}",
+            1
+          ]
+        ],
+        "newTokenCount": 6350,
+        "oldTokenCount": 6314,
+        "path": "crates/tria-wgpu/tests/r86_gpu_depth_capture_support/mod.rs"
+      }
+    }
+  },
+  "normalized": "bc802e78a9ed8dee4db80cac616c31d847eb4355",
+  "normalized_tree": "abecdbf5c032a81491cd16e432d6b3d6de65e1ce",
+  "paths": {
+    "crates/tria-wgpu/src/depth_capture.rs": {
+      "normalized": {
+        "blob": "7578ff4d7a718c60d6babc6eb38cf65fadf94163",
+        "bytes": 7563,
+        "sha256": "9ed3ed02ecd8a02918d2ec3a612ffc8bfbcb94e4ad169ae56a4db52a57873314"
+      },
+      "preformat": {
+        "blob": "1b35917859df7bda9b732c6e70510c67073f031f",
+        "bytes": 7354,
+        "sha256": "6426c05297a11222c11f14aec433ea28d57cf4fe4f3ce6e2948e32c3774fbef5"
+      }
+    },
+    "crates/tria-wgpu/src/gpu.rs": {
+      "normalized": {
+        "blob": "d7157f2c4c26e4094ec1a6a83b20075c736af65f",
+        "bytes": 268036,
+        "sha256": "73bbeb0002c75fc2155e68a16a8b2c23e01f6e04fa2da5a71d1c5580cac5acdb"
+      },
+      "preformat": {
+        "blob": "e1d73c8105884a4358f7001ad86a49c6ebb3dd43",
+        "bytes": 268055,
+        "sha256": "25fa227754b7a5a8cb88f2e9b4ae21493ee057648fd54e5de14be77e44e25809"
+      }
+    },
+    "crates/tria-wgpu/src/lib.rs": {
+      "normalized": {
+        "blob": "6615e98de35c92d7a782e1d5db75d1731139eb00",
+        "bytes": 2237,
+        "sha256": "fce9fb91d455badafd6fe4cf0dc50e35e99d62b5b27729086453bdc4b187183c"
+      },
+      "preformat": {
+        "blob": "6615e98de35c92d7a782e1d5db75d1731139eb00",
+        "bytes": 2237,
+        "sha256": "fce9fb91d455badafd6fe4cf0dc50e35e99d62b5b27729086453bdc4b187183c"
+      }
+    },
+    "crates/tria-wgpu/src/lighting_yaw.rs": {
+      "normalized": {
+        "blob": "fa0d6f21a73f1e78c58a95c3675469d88dfef960",
+        "bytes": 8389,
+        "sha256": "70e4676fbabc8f30f94427fad5ed40d09b3537697593e16a734db4c464e18934"
+      },
+      "preformat": {
+        "blob": "fa0d6f21a73f1e78c58a95c3675469d88dfef960",
+        "bytes": 8389,
+        "sha256": "70e4676fbabc8f30f94427fad5ed40d09b3537697593e16a734db4c464e18934"
+      }
+    },
+    "crates/tria-wgpu/src/r54_static_bundle_tests.rs": {
+      "normalized": {
+        "blob": "35b852ae552299293c5a5dbb34cb92fb3800eff4",
+        "bytes": 60733,
+        "sha256": "7632fcf6d93f206ec39752e4bdc90573117e4bdc398fae5ca5a3ce47e0ba33cd"
+      },
+      "preformat": {
+        "blob": "35b852ae552299293c5a5dbb34cb92fb3800eff4",
+        "bytes": 60733,
+        "sha256": "7632fcf6d93f206ec39752e4bdc90573117e4bdc398fae5ca5a3ce47e0ba33cd"
+      }
+    },
+    "crates/tria-wgpu/src/r86_ordinary_depth_graph_tests.rs": {
+      "normalized": {
+        "blob": "9ccc17484a945f175659482860fb2946f15e96eb",
+        "bytes": 3236,
+        "sha256": "ae5617ec41074ef9da98ba07d8b83045ddaf4ad0a7af6fa8fd7fc0f4665b1fc7"
+      },
+      "preformat": {
+        "blob": "e4279f2f2215407f84f4e193ba32b59ff97fa9f2",
+        "bytes": 2958,
+        "sha256": "54df9875b694027573d14a8bc94caf2f2760e0fdc50296b7f32d551937bb3656"
+      }
+    },
+    "crates/tria-wgpu/src/transient.rs": {
+      "normalized": {
+        "blob": "3943511a09b3e78b5193f15d079df42d7bf15264",
+        "bytes": 38424,
+        "sha256": "b02ddf416538437a558f25d8411d8226f83b5560f50de24e0ca32b757bd431ef"
+      },
+      "preformat": {
+        "blob": "1a8e31be7444c8903a3fe9080ff9ba116664144c",
+        "bytes": 38373,
+        "sha256": "7df144fd6206a2c89dddbfd3f808f70bad638e1b2510bc6ae6980da76a3d1fa7"
+      }
+    },
+    "crates/tria-wgpu/tests/r74_display_capture_desired.rs": {
+      "normalized": {
+        "blob": "a5d859182de729dfa4dd19f51fb8c908f72d683c",
+        "bytes": 7290,
+        "sha256": "5d03388a4529d0fa243c15ea8e5422abaecaf9c7e1210ca5b2855291e12c5e5b"
+      },
+      "preformat": {
+        "blob": "a5d859182de729dfa4dd19f51fb8c908f72d683c",
+        "bytes": 7290,
+        "sha256": "5d03388a4529d0fa243c15ea8e5422abaecaf9c7e1210ca5b2855291e12c5e5b"
+      }
+    },
+    "crates/tria-wgpu/tests/r74_display_capture_support/mod.rs": {
+      "normalized": {
+        "blob": "8706882a0cb5caead8abb35718711ae185a0db6a",
+        "bytes": 11193,
+        "sha256": "c968f8604c206f1ec3f9ec5769f459edc55430e7cf49204d0aee95abf70b3a6b"
+      },
+      "preformat": {
+        "blob": "8706882a0cb5caead8abb35718711ae185a0db6a",
+        "bytes": 11193,
+        "sha256": "c968f8604c206f1ec3f9ec5769f459edc55430e7cf49204d0aee95abf70b3a6b"
+      }
+    },
+    "crates/tria-wgpu/tests/r86_gpu_depth_capture_desired.rs": {
+      "normalized": {
+        "blob": "4f2c00bd53f4b8902b7235124e1550d3d90707a4",
+        "bytes": 1243,
+        "sha256": "5404562b1b78d556c8a8997dd030572589c7b01905369bbd705800b3311913e3"
+      },
+      "preformat": {
+        "blob": "6aca5193c3571b7953c5d6e5f33180e5b12dd3ef",
+        "bytes": 1228,
+        "sha256": "598face2677338b6d3fdf6baff92726e6919778b0a3795a25b88282499e27476"
+      }
+    },
+    "crates/tria-wgpu/tests/r86_gpu_depth_capture_legacy.rs": {
+      "normalized": {
+        "blob": "8f6422ad034d59515229c50c47ec8c5d1710ef40",
+        "bytes": 562,
+        "sha256": "4d37e513a310535f3835d02025106615ca26fd8076bef9d18c19e0002edaa43a"
+      },
+      "preformat": {
+        "blob": "8f6422ad034d59515229c50c47ec8c5d1710ef40",
+        "bytes": 562,
+        "sha256": "4d37e513a310535f3835d02025106615ca26fd8076bef9d18c19e0002edaa43a"
+      }
+    },
+    "crates/tria-wgpu/tests/r86_gpu_depth_capture_support/mod.rs": {
+      "normalized": {
+        "blob": "71ea846456be349c3ace6d22781681afb05efa86",
+        "bytes": 26939,
+        "sha256": "0dcc04e0b1768fd511da8dfae24f128ed9ea076c5e188012429d08ad00626b5c"
+      },
+      "preformat": {
+        "blob": "613cb34a288a39ae6a2c80a5b71322fd05814022",
+        "bytes": 24554,
+        "sha256": "e4615222228bf68f28c4402650dd1bc8517b9e355b05034913b627936ebf5d76"
+      }
+    },
+    "scripts/r86-gpu-depth-capture/verify-depth.py": {
+      "normalized": {
+        "blob": "a039eec090ed03d427fd7ee5aae0268b06e65f89",
+        "bytes": 14330,
+        "sha256": "989e7bfcdd3ffea008b72711ffb1bbf7a7928ace1b7446ec9e3af3adf2009848"
+      },
+      "preformat": {
+        "blob": "a039eec090ed03d427fd7ee5aae0268b06e65f89",
+        "bytes": 14330,
+        "sha256": "989e7bfcdd3ffea008b72711ffb1bbf7a7928ace1b7446ec9e3af3adf2009848"
+      }
+    }
+  },
+  "preformat": "cd582de0d97fb8ed2efcf78179603b5876836671",
+  "product_patches": {
+    "authorized_lifecycle_followup": {
+      "bytes": 1504,
+      "sha256": "d034edc4fc19c1258ab8013e7512a23b49e466afcdbfdb320ed06896eedfa81b"
+    },
+    "product": {
+      "bytes": 24147,
+      "sha256": "88c0477de00b96f61502f3187cde6879e82d026a54ecd81f28bf568200ace549"
+    }
+  },
+  "source_closure": {
+    "bytes": 11552551,
+    "count": 822,
+    "sha256": "feb42af6f25d923dafa4e1657da884541eb57850e80d53ab04d9e690b440b0a9"
+  }
+}

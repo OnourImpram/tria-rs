@@ -1,0 +1,133 @@
+{
+  "acceptedMain": "3f928c115d7b200ce60cceada805025ab216a18b",
+  "acceptedTree": "e3b972e1166dc280f12ffde8afb1cb370a3fd9de",
+  "actualFormatter": {
+    "allRawAndSemanticJoinsExact": true,
+    "artifact": 18051413471,
+    "changed": 20,
+    "changedRowsSha256": "b5d203a8042f927a6c7d1837dbb14fd421c5981169d58dba39bf105eba511ea5",
+    "independentReceipt": {
+      "bytes": 34947,
+      "sha256": "57f5e1cdb82d55848f64d6920c26f7eee39d612b0dd59c55fad06de8b56e7440"
+    },
+    "job": 161747834222,
+    "original": {
+      "bytes": 540449,
+      "sha256": "b43de9aa78eb5fdd1e061380ec11468cdeea4fbb51c9313a6349129f94aa7252"
+    },
+    "run": 52301076841,
+    "scope": 27,
+    "scopeRowsSha256": "fb128f18c73a56163f54f14c160d09776209940c3c16c4931c90255ab7479eff",
+    "strictExits": 15
+  },
+  "canonicalTree": "becb30780ec7e5c486c7fef65b3529b1d1ad405d",
+  "canonicalV2": "d8573f7b834a13e6554901a1245949b29e8a1321",
+  "changedCanonicalClosurePaths": [
+    "crates/tria-geometry/src/bvh/closest_surface.rs",
+    "crates/tria-geometry/tests/r86_closest_surface_exact_zero.rs",
+    "crates/tria-render/src/lib.rs",
+    "crates/tria-render/src/raster.rs",
+    "crates/tria-render/tests/r86_sheen_map_desired.rs",
+    "crates/tria-render/tests/r86_sheen_map_legacy.rs",
+    "crates/tria-render/tests/r86_sheen_map_support/mod.rs"
+  ],
+  "correctedExpected": {
+    "actualCargoCommands": 22,
+    "allRaw": 5224,
+    "allRawBytes": 85590016,
+    "baked": 34,
+    "charts": 36,
+    "newRaw": 1024,
+    "oldJoin": 4200,
+    "ownDesiredLabels": 128,
+    "ownRaw": 1592,
+    "profiles": [
+      "debug",
+      "release"
+    ],
+    "retainedR85R84R83Raw": 3632,
+    "typedDenials": 356,
+    "workers": [
+      1,
+      4
+    ]
+  },
+  "frozenCanonicalV2Fixtures": {
+    "crates/tria-render/tests/r86_sheen_map_api.rs": {
+      "blob": "d6a06bc0e29d3f40a1301c63f3a23e7092a509da",
+      "bytes": 269,
+      "sha256": "7ddbfde7cc3d7c0b4fa14f779afd4b2e5e0fe23f32cd7c029d99b49aa1540f3e"
+    },
+    "crates/tria-render/tests/r86_sheen_map_desired.rs": {
+      "blob": "2327c3c56ea89f204f02b874f44341a3b643d68a",
+      "bytes": 22770,
+      "sha256": "abd40bab8d9032adba761e1c06a0f23b0ec2d4262bd5c436a8be31c1fd5651d6"
+    },
+    "crates/tria-render/tests/r86_sheen_map_legacy.rs": {
+      "blob": "20029dab472bd2f0f45ec564b04e7b495bcb4221",
+      "bytes": 3132,
+      "sha256": "657265a0dc90bd369c2ed525ebc5b0f8e4716423a9798e5d9b08cf6003c3aab7"
+    },
+    "crates/tria-render/tests/r86_sheen_map_support/mod.rs": {
+      "blob": "213b76f6048809a82823951222e0d9ffcaeed6b9",
+      "bytes": 19766,
+      "sha256": "18017b667fc8f918ef70c3ce70856d6e833a69014da081d9995482672d5e7d61"
+    }
+  },
+  "nativeRuntime": false,
+  "newClosurePaths": [
+    "crates/tria-render/src/sheen_map.rs"
+  ],
+  "normalized": "bc802e78a9ed8dee4db80cac616c31d847eb4355",
+  "normalizedCpuFixtures": {
+    "crates/tria-render/tests/r86_sheen_map_api.rs": {
+      "blob": "d6a06bc0e29d3f40a1301c63f3a23e7092a509da",
+      "bytes": 269,
+      "sha256": "7ddbfde7cc3d7c0b4fa14f779afd4b2e5e0fe23f32cd7c029d99b49aa1540f3e"
+    },
+    "crates/tria-render/tests/r86_sheen_map_desired.rs": {
+      "blob": "4ce21eef9dd3d1954f3f7449ddfe7bcdb74c617f",
+      "bytes": 32644,
+      "sha256": "4877f45f7e69ae4ad852fcb47d490e9f0041e7c9e67216f12d0f0cde9dae956d"
+    },
+    "crates/tria-render/tests/r86_sheen_map_legacy.rs": {
+      "blob": "b795b5d48c0e2089c6f1bb495d79e2c10e278794",
+      "bytes": 4016,
+      "sha256": "49fbdedb324a6f693dc8cbf99ae1ddb5325cab0bb5e44360a2c5312307ff9fb1"
+    },
+    "crates/tria-render/tests/r86_sheen_map_support/mod.rs": {
+      "blob": "23cc406973da3c062278b2a6941513fe34b1a1f4",
+      "bytes": 24952,
+      "sha256": "26bfc12f09da24f2fc319333acd0d1b3574695eddc780fda5887cd6e253244f4"
+    }
+  },
+  "normalizedTree": "abecdbf5c032a81491cd16e432d6b3d6de65e1ce",
+  "officialTarSha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9",
+  "oldV2ClosureCount": 321,
+  "oldV2ClosureSha256": "2662017d06858e174064adc2b0f965a375ccffbb30ba919da12dd0a666aa8713",
+  "preformat": "cd582de0d97fb8ed2efcf78179603b5876836671",
+  "preformatTree": "be21b23230b4f159e2d31ef2e67f74517d1a2f8d",
+  "priorOldActual": {
+    "artifact": 18048374422,
+    "conclusion": "success",
+    "decodedLog": {
+      "bytes": 1046199,
+      "sha256": "6edee646ab24a9e2aeae113a12237d9d7ba0083c0c6f79d1b741e5670417ee25"
+    },
+    "job": 161725611294,
+    "original": {
+      "bytes": 1229330,
+      "sha256": "ebec7d0cdbc1e9ca38d38909ef82975582b2752ebd5090c5e4c9b401ff9d06f3"
+    },
+    "run": 52294348168
+  },
+  "priorOldAdmittedRaw": 4200,
+  "priorOldOracle": {
+    "bytes": 484590,
+    "sha256": "152de045c069d4eacd6f9b890470ba89b9225b8890a55c2a0114cccaf836ceef"
+  },
+  "schema": "tria-r86-cpu-sheen-corrected-source-binding-v1",
+  "sourceCount": 322,
+  "sourcePathsSha256": "45a70cd58bf19585001a366aeb9503abbf8cb84459329c65544d3cef39bf0ffc",
+  "sourceSha256": "693449dccfb3734b46a20d855e87bce359c1317053c064de16a67565b23d6cfc"
+}

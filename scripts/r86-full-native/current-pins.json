@@ -1,0 +1,54 @@
+{
+  "accepted_prior": "3f928c115d7b200ce60cceada805025ab216a18b",
+  "accepted_prior_tree": "e3b972e1166dc280f12ffde8afb1cb370a3fd9de",
+  "actual_formatter_original_sha256": "b43de9aa78eb5fdd1e061380ec11468cdeea4fbb51c9313a6349129f94aa7252",
+  "actual_formatter_rows_sha256": "b5d203a8042f927a6c7d1837dbb14fd421c5981169d58dba39bf105eba511ea5",
+  "actual_formatter_scope_rows_sha256": "fb128f18c73a56163f54f14c160d09776209940c3c16c4931c90255ab7479eff",
+  "current_native_inventory_entries": 643,
+  "current_native_inventory_sha256": "921eadf93463d8df3264801fef402b6ec05de5a5f50091102f6b630394702732",
+  "preformat_product": "cd582de0d97fb8ed2efcf78179603b5876836671",
+  "preformat_tree": "be21b23230b4f159e2d31ef2e67f74517d1a2f8d",
+  "prior_native_inventory_entries": 636,
+  "prior_native_inventory_sha256": "3dbc3373cdca54cf579a80afdfccb2e45d1e878658648a3b974ce29d0f44a802",
+  "prior_test_only": "fcd97a0697c7ab134dd668456ab0715a26687915",
+  "prior_test_only_tree": "32c810e002afdd05c056697ace9c76b45eb68275",
+  "product": "bc802e78a9ed8dee4db80cac616c31d847eb4355",
+  "product_tree": "abecdbf5c032a81491cd16e432d6b3d6de65e1ce",
+  "source_chain": [
+    {
+      "commit": "3f928c115d7b200ce60cceada805025ab216a18b",
+      "native_inventory_entries": 636,
+      "native_inventory_sha256": "3dbc3373cdca54cf579a80afdfccb2e45d1e878658648a3b974ce29d0f44a802",
+      "tree": "e3b972e1166dc280f12ffde8afb1cb370a3fd9de"
+    },
+    {
+      "commit": "fcd97a0697c7ab134dd668456ab0715a26687915",
+      "native_inventory_entries": 642,
+      "native_inventory_sha256": "f0e8d4e84bdffc5ce6306821316e55e6583cde1977010acca7c8d0414604769a",
+      "tree": "32c810e002afdd05c056697ace9c76b45eb68275"
+    },
+    {
+      "commit": "d8573f7b834a13e6554901a1245949b29e8a1321",
+      "native_inventory_entries": 642,
+      "native_inventory_sha256": "f0e8d4e84bdffc5ce6306821316e55e6583cde1977010acca7c8d0414604769a",
+      "tree": "becb30780ec7e5c486c7fef65b3529b1d1ad405d"
+    },
+    {
+      "commit": "cd582de0d97fb8ed2efcf78179603b5876836671",
+      "native_inventory_entries": 643,
+      "native_inventory_sha256": "90f3915a08223ff711f23c977678bfcc6f09252fbe7d2b7382474b8c33ecc5e1",
+      "tree": "be21b23230b4f159e2d31ef2e67f74517d1a2f8d"
+    },
+    {
+      "commit": "bc802e78a9ed8dee4db80cac616c31d847eb4355",
+      "native_inventory_entries": 643,
+      "native_inventory_sha256": "921eadf93463d8df3264801fef402b6ec05de5a5f50091102f6b630394702732",
+      "tree": "abecdbf5c032a81491cd16e432d6b3d6de65e1ce"
+    }
+  ],
+  "test_native_inventory_entries": 642,
+  "test_native_inventory_sha256": "f0e8d4e84bdffc5ce6306821316e55e6583cde1977010acca7c8d0414604769a",
+  "test_only": "d8573f7b834a13e6554901a1245949b29e8a1321",
+  "test_only_tree": "becb30780ec7e5c486c7fef65b3529b1d1ad405d",
+  "v1_v2_only_unrelated_studio_fixture_repair": true
+}

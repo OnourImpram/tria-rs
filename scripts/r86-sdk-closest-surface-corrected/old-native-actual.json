@@ -1,0 +1,535 @@
+{
+  "allArchiveMemberMaps": {
+    "native": {
+      "cargo.command.json": {
+        "bytes": 108,
+        "sha256": "702e23a6b2f7243ebe4f4885bf733f1daea0631a98b87429cf02725afd99dfe0"
+      },
+      "cargo.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "cargo.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "cargo.stdout": {
+        "bytes": 37,
+        "sha256": "bd2b130b42ec14ace9f1fc99d33bd1602a77d7148d1929a519959bc702b42aa3"
+      },
+      "checkout-status-after.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "manifest.json": {
+        "bytes": 8402,
+        "sha256": "7dd6ec9134fb52283b854a9a1fb55ae54eb8e356bd94cf3e1b77eee36fab185e"
+      },
+      "native-assets-debug-compile.command.json": {
+        "bytes": 324,
+        "sha256": "be04569739e06c80b4bed84e31e53e6dc3247bd3a431084660c354f3075324d8"
+      },
+      "native-assets-debug-compile.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "native-assets-debug-compile.receipt.json": {
+        "bytes": 732,
+        "sha256": "6e71c407cf8ce25a553906999e30ab4abfe9cbf8b974c07f22af0486a6833480"
+      },
+      "native-assets-debug-compile.stderr": {
+        "bytes": 181,
+        "sha256": "943fc45903075516d10585dba49c89c43f64503034cb69358713d46726dad49f"
+      },
+      "native-assets-debug-compile.stdout": {
+        "bytes": 112156,
+        "sha256": "ebb34dacc9d357d11a9454ce51eaaa8d40f9073bcde2a917233f15f79667e666"
+      },
+      "native-assets-debug-healthy.command.json": {
+        "bytes": 384,
+        "sha256": "221d45975896ba11bf40f538734f773a5e3b2408e2454cbf5a8418f07f267acb"
+      },
+      "native-assets-debug-healthy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "native-assets-debug-healthy.receipt.json": {
+        "bytes": 760,
+        "sha256": "2bd59a1a8e9adac213ef2d7b7a04e5387218555ba667376cf7b929001df53ff3"
+      },
+      "native-assets-debug-healthy.stderr": {
+        "bytes": 638,
+        "sha256": "a30fa63ea86a25b658b92b86c15c79a6f408d44636603e3cf0b86f9da44dff81"
+      },
+      "native-assets-debug-healthy.stdout": {
+        "bytes": 716,
+        "sha256": "19592525e900de72d4af9eabaae246a7d3de121de36da99d835d7eedb43687a6"
+      },
+      "native-assets-release-compile.command.json": {
+        "bytes": 341,
+        "sha256": "e637189b95c27f4e1eface8c247fabf6a0753dc21c8df3ce1210bf735752cd67"
+      },
+      "native-assets-release-compile.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "native-assets-release-compile.receipt.json": {
+        "bytes": 732,
+        "sha256": "a1ba5f5a05826d121b26129a838a30d2d2ec8975c458b43aa23b9d1c77f1673f"
+      },
+      "native-assets-release-compile.stderr": {
+        "bytes": 181,
+        "sha256": "943fc45903075516d10585dba49c89c43f64503034cb69358713d46726dad49f"
+      },
+      "native-assets-release-compile.stdout": {
+        "bytes": 116384,
+        "sha256": "64edc91543e191fc68a47229fd6f93d6e663e2baa56de369986e5f7f7c827b4b"
+      },
+      "native-assets-release-healthy.command.json": {
+        "bytes": 401,
+        "sha256": "02286630aa578d387d85dd75914c33aa505e5a291d4a15f18bd87d5666cc0143"
+      },
+      "native-assets-release-healthy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "native-assets-release-healthy.receipt.json": {
+        "bytes": 760,
+        "sha256": "2d6027b18fda81f3cdfb2ad363edf6fef90a9cddca42c011556b3f3bfbd1405e"
+      },
+      "native-assets-release-healthy.stderr": {
+        "bytes": 642,
+        "sha256": "0babc96322f65f9841562fbc119b8f7a69ac0d0e019acaa8f284d2f5ce63df8d"
+      },
+      "native-assets-release-healthy.stdout": {
+        "bytes": 716,
+        "sha256": "08e3021f061b313babfc6b231f08ed5cd57140811e4ed55849d5d7e2650ccfb1"
+      },
+      "native-base-debug-compile.command.json": {
+        "bytes": 292,
+        "sha256": "5b22b0cfd480bf65530e9efb5472cb77c39a75e6a1afd715048929081e17a0ff"
+      },
+      "native-base-debug-compile.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "native-base-debug-compile.receipt.json": {
+        "bytes": 733,
+        "sha256": "d4dfc6dae8c7ee6fc5e3763366ae058368b5697af03937c5f819c54dfa8d5b87"
+      },
+      "native-base-debug-compile.stderr": {
+        "bytes": 7388,
+        "sha256": "c3261b2d2bb5e506bc08565ce8af7523de0011aae36fcff98da52f0f783a8d54"
+      },
+      "native-base-debug-compile.stdout": {
+        "bytes": 112272,
+        "sha256": "3d347259063ba544f62ee4abf851015b1eaeef191425852604912c7f1abcc30d"
+      },
+      "native-base-debug-healthy.command.json": {
+        "bytes": 352,
+        "sha256": "76d5e0ef03b4ace0642b8f50c2c1cfb6e9ae9dc87c8bb3eef7b230ac7de45f1f"
+      },
+      "native-base-debug-healthy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "native-base-debug-healthy.receipt.json": {
+        "bytes": 760,
+        "sha256": "c1dd63c118a6d6443b1a8d1663a4e6e0515ec0192f5fa8ce53c019457c0392ee"
+      },
+      "native-base-debug-healthy.stderr": {
+        "bytes": 638,
+        "sha256": "d0cf33b8de61f5c80beec102fd52a66045bc437bb7a81f7e31ad326554d3a848"
+      },
+      "native-base-debug-healthy.stdout": {
+        "bytes": 716,
+        "sha256": "cb5d3c0def9ce6e456bf4ea1a6b6103626881403400a81da9eb98d24dfcd3179"
+      },
+      "native-base-release-compile.command.json": {
+        "bytes": 309,
+        "sha256": "baf9170033fca2137b3dfc980abc5382c9ddfa5d8866bd59d80d3f37dbed502b"
+      },
+      "native-base-release-compile.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "native-base-release-compile.receipt.json": {
+        "bytes": 733,
+        "sha256": "8215bff53a6c1a927052eaf3dce16d3563a5dba9edaaf2df18501e669245ec5f"
+      },
+      "native-base-release-compile.stderr": {
+        "bytes": 4698,
+        "sha256": "64ed8228df2e1d6bc2d2046fb27e1569f53cb2ada42e112e80b9229af7a3ad87"
+      },
+      "native-base-release-compile.stdout": {
+        "bytes": 116503,
+        "sha256": "fd10e56067391e7164a126b3c3345d744cb9c78279a4fcba5c6ba3b847de24ed"
+      },
+      "native-base-release-healthy.command.json": {
+        "bytes": 369,
+        "sha256": "341265e9aa9c76695cfc83e86b234ea1220de4caae769ab600fee8376d0d343f"
+      },
+      "native-base-release-healthy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "native-base-release-healthy.receipt.json": {
+        "bytes": 760,
+        "sha256": "06ae83d53a403caf4177f46e6cc4e6ff41f6cc67eeb8b57f72b3cf3e8642fefb"
+      },
+      "native-base-release-healthy.stderr": {
+        "bytes": 642,
+        "sha256": "258a047be6eda672f1f341b004fc1c465ba9770373a338c73d712a3f4299e72e"
+      },
+      "native-base-release-healthy.stdout": {
+        "bytes": 716,
+        "sha256": "61f4e05bb5fae47f56d979c2ae27794eae77e2b15a406c7a9b45c3249efa101b"
+      },
+      "native-projection-final-status.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native-projection-restored-status.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native-projection-restored.json": {
+        "bytes": 534,
+        "sha256": "ae59e1478d4600bcc48f12478c0b4093bebf17b5edaaec914e5c8d70f7f9c862"
+      },
+      "native-projection.json": {
+        "bytes": 896,
+        "sha256": "43dd0e5a55558c803683498f36a7f0acd56a8fad61c0ec73506e1d494f88fb95"
+      },
+      "rustc.command.json": {
+        "bytes": 102,
+        "sha256": "7734d1db41160ce371545ad66f805dfa61fadae6ad44c3a2512699dc1ed16498"
+      },
+      "rustc.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "rustc.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "rustc.stdout": {
+        "bytes": 198,
+        "sha256": "e582bc0c85af96820a08c387aa34d86f27326eb54e3679012f364798ec954770"
+      },
+      "source-pin.json": {
+        "bytes": 1535,
+        "sha256": "56465b94f6490115d328ba2de34fef95f3e6010a56c885614c026e70c5ca7397"
+      },
+      "summary.json": {
+        "bytes": 90,
+        "sha256": "699cbff7ab012243f42ea579cc0f9d3d2c9416761f52a93e4c4d4cff445a19ac"
+      }
+    }
+  },
+  "canonicalV2": "d8573f7b834a13e6554901a1245949b29e8a1321",
+  "fullOldReceipt": {
+    "bytes": 106202,
+    "sha256": "eec1ceb32f37e6055a7f68c8b864acdc2a9f75729e3e36acaba4faaf433d412e"
+  },
+  "origin": {
+    "canonical": "fcd97a0697c7ab134dd668456ab0715a26687915",
+    "helper": "f4a8e895fb8ddf7d55810cbcee267da9c5c220ad",
+    "helperTree": "acfbbe9f9c61327bf6937cab10243ada08dd4f92",
+    "logs": {
+      "native": {
+        "bytes": 78616,
+        "file": "sdk-native.log",
+        "job": 161725387170,
+        "sha256": "201bf23075d518cabf7a1971a9b34870f11fafe9fa50f843a4b7c5515ea661e4"
+      },
+      "node": {
+        "bytes": 95438,
+        "file": "sdk-node.log",
+        "job": 161725387701,
+        "sha256": "88152165db4d138b49472d11acf99d8a66ae502fff1789adf1c316acdc7cfff0"
+      },
+      "official": {
+        "bytes": 95404,
+        "file": "official.log",
+        "job": 161725387770,
+        "sha256": "7403ba6cfc157549bd6eb254424f944f133a0ff534adc12f02d0d66d02fa5bd6"
+      },
+      "tar": {
+        "bytes": 95404,
+        "file": "official.log",
+        "job": 161725387770,
+        "sha256": "7403ba6cfc157549bd6eb254424f944f133a0ff534adc12f02d0d66d02fa5bd6"
+      }
+    },
+    "originals": {
+      "native": {
+        "artifact": 18048968186,
+        "bytes": 59800,
+        "count": 56,
+        "file": "r86-sdk-closest-surface-old-native.zip",
+        "sha256": "2b7a2d92663b17f88fcf95a83a32133a2d6bffe4ebe715da429eacca96257fd0"
+      },
+      "node": {
+        "artifact": 18049991578,
+        "bytes": 40479,
+        "count": 60,
+        "file": "r86-sdk-closest-surface-old-node.zip",
+        "sha256": "d58efca771bc71bf9ce0dd36e72e0e3447291aafbc61f5fbf2f99407ce51e696"
+      },
+      "official": {
+        "artifact": 18050620440,
+        "bytes": 4378,
+        "count": 8,
+        "file": "r86-sdk-closest-surface-official-reference.zip",
+        "sha256": "ff7df6d91c727ef06da40e4bcc29b1897730e3e5e1ffbf34ff47e7e89c3c9069"
+      },
+      "setup": {
+        "artifact": 18050485734,
+        "bytes": 6880,
+        "count": 11,
+        "file": "r86-sdk-old-shared-setup.zip",
+        "sha256": "0c744efdc37990063b514296789216d2c85e1ce3d07f203faefd407e5fc7ac1c"
+      },
+      "tar": {
+        "artifact": 18050205757,
+        "bytes": 4489862,
+        "count": 1,
+        "file": "r86-official-three-188.zip",
+        "sha256": "00a50949f52e92c89f8406263001beca59073c3bc3214031d669ff3b6647f54c"
+      }
+    },
+    "provider": {
+      "native": {
+        "artifact": 18048968186,
+        "conclusion": "success",
+        "job": 161725387170
+      },
+      "node": {
+        "artifact": 18049991578,
+        "conclusion": "success",
+        "job": 161725387701,
+        "setupArtifact": 18050485734
+      },
+      "official": {
+        "artifact": 18050620440,
+        "conclusion": "success",
+        "job": 161725387770
+      },
+      "tar": {
+        "artifact": 18050205757,
+        "conclusion": "success",
+        "job": 161725387770
+      }
+    },
+    "run": 52294348168,
+    "tree": "32c810e002afdd05c056697ace9c76b45eb68275"
+  },
+  "originalV1Canonical": "fcd97a0697c7ab134dd668456ab0715a26687915",
+  "priorOrigin": null,
+  "schema": "tria-r86-sdk-corrected-old-native-pins-v1",
+  "selectedActual": {
+    "assets-debug": {
+      "compile": {
+        "classification": "confirmed_guarded_red",
+        "diagnostics": [
+          {
+            "code": "E0599",
+            "column": 7,
+            "file": "src/geometry/r86_closest_surface_tests.rs",
+            "line": 7,
+            "message": "no method named `geometry_closest_surface_point` found for reference `&TriaEngine` in the current scope",
+            "method": "geometry_closest_surface_point"
+          }
+        ],
+        "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "primaryColumns": [
+          7,
+          37
+        ],
+        "rc": 101,
+        "stderrBytes": 181,
+        "stderrSha256": "943fc45903075516d10585dba49c89c43f64503034cb69358713d46726dad49f",
+        "stdoutBytes": 112156,
+        "stdoutSha256": "ebb34dacc9d357d11a9454ce51eaaa8d40f9073bcde2a917233f15f79667e666"
+      },
+      "healthy": {
+        "classification": "old_healthy_control",
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R86_CLOSEST_SURFACE_NATIVE old_reference=17 local_metric=true world_metric=true original_ties=true affine_reflection_shear=true closed_collapsed_segment_point=true complete_referenced_preflight=true unsupported_topology_miss=true source_exact=true complete_rgba=true no_render_query=true"
+        ],
+        "namedTests": [
+          "r86_closest_surface_native_existing_controls"
+        ],
+        "passed": 1,
+        "rc": 0,
+        "stderrBytes": 638,
+        "stderrSha256": "a30fa63ea86a25b658b92b86c15c79a6f408d44636603e3cf0b86f9da44dff81",
+        "stdoutBytes": 716,
+        "stdoutSha256": "19592525e900de72d4af9eabaae246a7d3de121de36da99d835d7eedb43687a6"
+      }
+    },
+    "assets-release": {
+      "compile": {
+        "classification": "confirmed_guarded_red",
+        "diagnostics": [
+          {
+            "code": "E0599",
+            "column": 7,
+            "file": "src/geometry/r86_closest_surface_tests.rs",
+            "line": 7,
+            "message": "no method named `geometry_closest_surface_point` found for reference `&TriaEngine` in the current scope",
+            "method": "geometry_closest_surface_point"
+          }
+        ],
+        "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "primaryColumns": [
+          7,
+          37
+        ],
+        "rc": 101,
+        "stderrBytes": 181,
+        "stderrSha256": "943fc45903075516d10585dba49c89c43f64503034cb69358713d46726dad49f",
+        "stdoutBytes": 116384,
+        "stdoutSha256": "64edc91543e191fc68a47229fd6f93d6e663e2baa56de369986e5f7f7c827b4b"
+      },
+      "healthy": {
+        "classification": "old_healthy_control",
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R86_CLOSEST_SURFACE_NATIVE old_reference=17 local_metric=true world_metric=true original_ties=true affine_reflection_shear=true closed_collapsed_segment_point=true complete_referenced_preflight=true unsupported_topology_miss=true source_exact=true complete_rgba=true no_render_query=true"
+        ],
+        "namedTests": [
+          "r86_closest_surface_native_existing_controls"
+        ],
+        "passed": 1,
+        "rc": 0,
+        "stderrBytes": 642,
+        "stderrSha256": "0babc96322f65f9841562fbc119b8f7a69ac0d0e019acaa8f284d2f5ce63df8d",
+        "stdoutBytes": 716,
+        "stdoutSha256": "08e3021f061b313babfc6b231f08ed5cd57140811e4ed55849d5d7e2650ccfb1"
+      }
+    },
+    "base-debug": {
+      "compile": {
+        "classification": "confirmed_guarded_red",
+        "diagnostics": [
+          {
+            "code": "E0599",
+            "column": 7,
+            "file": "src/geometry/r86_closest_surface_tests.rs",
+            "line": 7,
+            "message": "no method named `geometry_closest_surface_point` found for reference `&TriaEngine` in the current scope",
+            "method": "geometry_closest_surface_point"
+          }
+        ],
+        "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "primaryColumns": [
+          7,
+          37
+        ],
+        "rc": 101,
+        "stderrBytes": 7388,
+        "stderrSha256": "c3261b2d2bb5e506bc08565ce8af7523de0011aae36fcff98da52f0f783a8d54",
+        "stdoutBytes": 112272,
+        "stdoutSha256": "3d347259063ba544f62ee4abf851015b1eaeef191425852604912c7f1abcc30d"
+      },
+      "healthy": {
+        "classification": "old_healthy_control",
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R86_CLOSEST_SURFACE_NATIVE old_reference=17 local_metric=true world_metric=true original_ties=true affine_reflection_shear=true closed_collapsed_segment_point=true complete_referenced_preflight=true unsupported_topology_miss=true source_exact=true complete_rgba=true no_render_query=true"
+        ],
+        "namedTests": [
+          "r86_closest_surface_native_existing_controls"
+        ],
+        "passed": 1,
+        "rc": 0,
+        "stderrBytes": 638,
+        "stderrSha256": "d0cf33b8de61f5c80beec102fd52a66045bc437bb7a81f7e31ad326554d3a848",
+        "stdoutBytes": 716,
+        "stdoutSha256": "cb5d3c0def9ce6e456bf4ea1a6b6103626881403400a81da9eb98d24dfcd3179"
+      }
+    },
+    "base-release": {
+      "compile": {
+        "classification": "confirmed_guarded_red",
+        "diagnostics": [
+          {
+            "code": "E0599",
+            "column": 7,
+            "file": "src/geometry/r86_closest_surface_tests.rs",
+            "line": 7,
+            "message": "no method named `geometry_closest_surface_point` found for reference `&TriaEngine` in the current scope",
+            "method": "geometry_closest_surface_point"
+          }
+        ],
+        "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "primaryColumns": [
+          7,
+          37
+        ],
+        "rc": 101,
+        "stderrBytes": 4698,
+        "stderrSha256": "64ed8228df2e1d6bc2d2046fb27e1569f53cb2ada42e112e80b9229af7a3ad87",
+        "stdoutBytes": 116503,
+        "stdoutSha256": "fd10e56067391e7164a126b3c3345d744cb9c78279a4fcba5c6ba3b847de24ed"
+      },
+      "healthy": {
+        "classification": "old_healthy_control",
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R86_CLOSEST_SURFACE_NATIVE old_reference=17 local_metric=true world_metric=true original_ties=true affine_reflection_shear=true closed_collapsed_segment_point=true complete_referenced_preflight=true unsupported_topology_miss=true source_exact=true complete_rgba=true no_render_query=true"
+        ],
+        "namedTests": [
+          "r86_closest_surface_native_existing_controls"
+        ],
+        "passed": 1,
+        "rc": 0,
+        "stderrBytes": 642,
+        "stderrSha256": "258a047be6eda672f1f341b004fc1c465ba9770373a338c73d712a3f4299e72e",
+        "stdoutBytes": 716,
+        "stdoutSha256": "61f4e05bb5fae47f56d979c2ae27794eae77e2b15a406c7a9b45c3249efa101b"
+      }
+    }
+  },
+  "sourcePin": {
+    "base": "3f928c115d7b200ce60cceada805025ab216a18b",
+    "baseTree": "e3b972e1166dc280f12ffde8afb1cb370a3fd9de",
+    "fixtures": {
+      "crates/tria-wasm/src/geometry.rs": {
+        "bytes": 45628,
+        "sha256": "98acd0fc24e524c75c368d6de20c2fe2a8ac1e56ae99dcfc8a1ac26e32e75a49"
+      },
+      "crates/tria-wasm/src/geometry/r86_closest_surface_controls.rs": {
+        "bytes": 8449,
+        "sha256": "92c03bdf6f64b7cef15061a48d5568b8a894ad61e1203010804ff15aa96058ed"
+      },
+      "crates/tria-wasm/src/geometry/r86_closest_surface_tests.rs": {
+        "bytes": 4548,
+        "sha256": "345c562f5e443041c1121b8a4e8dc5a14cf2efab7f1adcc7699b589a855dfc4b"
+      },
+      "packages/tria-web/test/r86-closest-surface.test.mjs": {
+        "bytes": 14634,
+        "sha256": "c541dada8507d8f4ead992f5ed110016ef522212a39db2dda2017a349f072866"
+      },
+      "packages/tria-web/test/r86-closest-surface.types.ts": {
+        "bytes": 1096,
+        "sha256": "0a36302a3a450880b209965eaa02e735b0b398c7eb7c8c09f330b3420ff85e43"
+      },
+      "scripts/r86-closest-surface-official.mjs": {
+        "bytes": 2901,
+        "sha256": "a136145aa59fb48e2a48d41e1fda52e4db074fb09fe87090392e05cbdb7a24da"
+      },
+      "scripts/verify-r86-closest-surface.py": {
+        "bytes": 13311,
+        "sha256": "71281dab3b56f92306cc3f6a599cd0c97da20f1084e3a66a1d6eaa15e342b3bf"
+      }
+    },
+    "head": "f4a8e895fb8ddf7d55810cbcee267da9c5c220ad",
+    "test": "fcd97a0697c7ab134dd668456ab0715a26687915",
+    "testTree": "32c810e002afdd05c056697ace9c76b45eb68275",
+    "tree": "acfbbe9f9c61327bf6937cab10243ada08dd4f92"
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "correctedExpected": {
+    "actualCargoCommands": 22,
+    "allRaw": 5224,
+    "allRawBytes": 85590016,
+    "baked": 34,
+    "charts": 36,
+    "newRaw": 1024,
+    "oldJoin": 4200,
+    "ownDesiredLabels": 128,
+    "ownRaw": 1592,
+    "profiles": [
+      "debug",
+      "release"
+    ],
+    "retainedR85R84R83Raw": 3632,
+    "typedDenials": 356,
+    "workers": [
+      1,
+      4
+    ]
+  },
+  "frozenCpuFixtures": {
+    "crates/tria-render/tests/r86_sheen_map_api.rs": {
+      "blob": "d6a06bc0e29d3f40a1301c63f3a23e7092a509da",
+      "bytes": 269,
+      "sha256": "7ddbfde7cc3d7c0b4fa14f779afd4b2e5e0fe23f32cd7c029d99b49aa1540f3e"
+    },
+    "crates/tria-render/tests/r86_sheen_map_desired.rs": {
+      "blob": "2327c3c56ea89f204f02b874f44341a3b643d68a",
+      "bytes": 22770,
+      "sha256": "abd40bab8d9032adba761e1c06a0f23b0ec2d4262bd5c436a8be31c1fd5651d6"
+    },
+    "crates/tria-render/tests/r86_sheen_map_legacy.rs": {
+      "blob": "20029dab472bd2f0f45ec564b04e7b495bcb4221",
+      "bytes": 3132,
+      "sha256": "657265a0dc90bd369c2ed525ebc5b0f8e4716423a9798e5d9b08cf6003c3aab7"
+    },
+    "crates/tria-render/tests/r86_sheen_map_support/mod.rs": {
+      "blob": "213b76f6048809a82823951222e0d9ffcaeed6b9",
+      "bytes": 19766,
+      "sha256": "18017b667fc8f918ef70c3ce70856d6e833a69014da081d9995482672d5e7d61"
+    }
+  },
+  "nativeNewRuntimeExecuted": false,
+  "originalOldActualPreserved": true,
+  "priorActual": {
+    "artifact": 18048374422,
+    "conclusion": "success",
+    "decodedLog": {
+      "bytes": 1046199,
+      "sha256": "6edee646ab24a9e2aeae113a12237d9d7ba0083c0c6f79d1b741e5670417ee25"
+    },
+    "job": 161725611294,
+    "original": {
+      "bytes": 1229330,
+      "sha256": "ebec7d0cdbc1e9ca38d38909ef82975582b2752ebd5090c5e4c9b401ff9d06f3"
+    },
+    "run": 52294348168
+  },
+  "priorIndependentReceipt": {
+    "bytes": 500417,
+    "sha256": "987b30ebeb0624a04c52a7f5f31782c22cf964b860453eec752e4050e2ceb7f9"
+  },
+  "priorLineage": [
+    {
+      "commit": "f4a8e895fb8ddf7d55810cbcee267da9c5c220ad",
+      "tree": "acfbbe9f9c61327bf6937cab10243ada08dd4f92"
+    },
+    {
+      "commit": "fcd97a0697c7ab134dd668456ab0715a26687915",
+      "tree": "32c810e002afdd05c056697ace9c76b45eb68275"
+    },
+    {
+      "commit": "3f928c115d7b200ce60cceada805025ab216a18b",
+      "tree": "e3b972e1166dc280f12ffde8afb1cb370a3fd9de"
+    }
+  ],
+  "priorOracle": {
+    "bytes": 484590,
+    "sha256": "152de045c069d4eacd6f9b890470ba89b9225b8890a55c2a0114cccaf836ceef"
+  },
+  "priorOwnRaw": 568,
+  "priorRawCount": 4200,
+  "priorSourceClosure": {
+    "allDirectBytesEqualV2": true,
+    "count": 321,
+    "sha256": "2662017d06858e174064adc2b0f965a375ccffbb30ba919da12dd0a666aa8713"
+  },
+  "retainedR85R84R83Raw": 3632,
+  "schema": "tria-r86-cpu-sheen-old-admitted-v1",
+  "v2Canonical": {
+    "commit": "d8573f7b834a13e6554901a1245949b29e8a1321",
+    "parent": "3f928c115d7b200ce60cceada805025ab216a18b",
+    "parentTree": "e3b972e1166dc280f12ffde8afb1cb370a3fd9de",
+    "soleSiblingDelta": "apps/studio/src/r86_local_ibl_tests.rs",
+    "tree": "becb30780ec7e5c486c7fef65b3529b1d1ad405d",
+    "v1Sibling": "fcd97a0697c7ab134dd668456ab0715a26687915",
+    "v1Tree": "32c810e002afdd05c056697ace9c76b45eb68275"
+  }
+}

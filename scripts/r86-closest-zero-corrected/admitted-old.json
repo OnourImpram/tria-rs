@@ -1,0 +1,154 @@
+{
+  "actual_summary": {
+    "current_helper": "44284fa5fc516f0b1151edd1bdbc7cc723f676b5",
+    "current_helper_tree": "b2577aff19ac79c74a1b6ca7d70e29dd580bacfc",
+    "evidence": {
+      "actual_runtime_repeated": false,
+      "negative_controls_rejected": [
+        "omitted-reference",
+        "mutated-reference",
+        "duplicated-reference",
+        "changed-runtime-miss"
+      ],
+      "official_crc_members": 1,
+      "official_inner": {
+        "bytes": 4490394,
+        "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+      },
+      "original_crc_members": 54,
+      "original_guard_exit": 1,
+      "original_guard_reproduced": true,
+      "original_manifest": {
+        "bytes": 7964,
+        "sha256": "38522d2cb0cd2e02f0e8faefdf6fffdd85d3d0b8d86f56de74c87238531cf174"
+      },
+      "profiles": {
+        "debug": [
+          6,
+          3,
+          14,
+          274,
+          41,
+          58
+        ],
+        "release": [
+          6,
+          3,
+          14,
+          274,
+          41,
+          58
+        ]
+      },
+      "repaired_receipt": {
+        "bytes": 120987,
+        "sha256": "2840f42cba1259fd404fc3a63183f601bb881b351db46647a9a971ef8632e54c"
+      },
+      "source_log": {
+        "bytes": 3273,
+        "sha256": "4402c455aa73d0311b206085b39561c5b84e2578e991fb8281983801b53cc471"
+      }
+    },
+    "helper_only_delta": [
+      "M\t.github/workflows/ci.yml",
+      "A\tscripts/r86-closest-zero-old-replay/download-origin.py",
+      "A\tscripts/r86-closest-zero-old-replay/owner.sha256",
+      "A\tscripts/r86-closest-zero-old-replay/replay.py",
+      "A\tscripts/r86-closest-zero-old-replay/verify-old.py"
+    ],
+    "origin": {
+      "head": "f4a8e895fb8ddf7d55810cbcee267da9c5c220ad",
+      "job": 161725611452,
+      "official_artifact": 18050205757,
+      "original_artifact": 18049891995,
+      "original_job_conclusion": "failure",
+      "original_run_conclusion": "failure",
+      "run": 52294348168
+    },
+    "scope": "Immutable V1 actual raw replay only; original failed hosted gate remains failed. No native or official runtime repeated."
+  },
+  "archive": {
+    "bytes": 4534316,
+    "sha256": "6570d658a8823efbcd95c7082a7196e707ac454eab765be780e91da5b6a7062e"
+  },
+  "artifact": 18050452154,
+  "classification": "R86 actual hosted V2 pure replay passed; actual V1 old runtime evidence admitted without repeat",
+  "crc_members": 9,
+  "direct_source": {
+    "delta": [
+      "M\t.github/workflows/ci.yml",
+      "A\tscripts/r86-closest-zero-old-replay/download-origin.py",
+      "A\tscripts/r86-closest-zero-old-replay/owner.sha256",
+      "A\tscripts/r86-closest-zero-old-replay/replay.py",
+      "A\tscripts/r86-closest-zero-old-replay/verify-old.py"
+    ],
+    "helper": "44284fa5fc516f0b1151edd1bdbc7cc723f676b5",
+    "owner_pins": {
+      "download-origin.py": "bfadb88be439c5146267623ce53607eb08fd3fdcb858817ee07a4817b039e5d5",
+      "owner.sha256": "e4d0ad40a91f71189f49f4514aa9828b9472789f29e59f0874eb75991c05814d",
+      "replay.py": "8b108111a49abab3dc237d0c19d9bbcadd6abf76ef90fad42fd3f7028789db2d",
+      "verify-old.py": "950771e835bd85cf6250d1e78c54efe5a489cdffb34468e6e33cb0bf392dbb86"
+    },
+    "parent": "f4a8e895fb8ddf7d55810cbcee267da9c5c220ad",
+    "tree": "b2577aff19ac79c74a1b6ca7d70e29dd580bacfc",
+    "workflow_sha": "623b4bec7e2cca5df9e50e6d56f1cacd42742d0617fbb5b9d9788afa02d78fd2"
+  },
+  "job": 161735477185,
+  "manifest_entries": 8,
+  "members": {
+    "job.json": {
+      "bytes": 3269,
+      "sha256": "bc9f7c08dbe73da301545f0d9cc085382ca49d03998bf9a3bffe6ac7af1d27c3"
+    },
+    "manifest.json": {
+      "bytes": 1052,
+      "sha256": "9e2d701079e09de51165b04755baae50bf63998ca6be307f826edbdf5810fd9f"
+    },
+    "official-artifact.json": {
+      "bytes": 702,
+      "sha256": "d0f576d34ffe8deb0f2dcd51c23f2e8fbf354e69d5ff3d746acdc279ea05cf20"
+    },
+    "original-official.zip": {
+      "bytes": 4489862,
+      "sha256": "00a50949f52e92c89f8406263001beca59073c3bc3214031d669ff3b6647f54c"
+    },
+    "original-physics.zip": {
+      "bytes": 36028,
+      "sha256": "78e39b24904006edb9056a2c96c42767ca8092ac4117e51e23548a1b7a2083a4"
+    },
+    "physics-artifact.json": {
+      "bytes": 704,
+      "sha256": "557472aebdcd70ab53a685a5ca06aec2e4ad9289c3e445d67d8fa22e24fd456f"
+    },
+    "replay-summary.json": {
+      "bytes": 1968,
+      "sha256": "68eb4d3e1f577e80552ba8b962d671cb5e59fca5d76c075d341a29f4e576cf28"
+    },
+    "replayed-receipt.json": {
+      "bytes": 120987,
+      "sha256": "2840f42cba1259fd404fc3a63183f601bb881b351db46647a9a971ef8632e54c"
+    },
+    "run.json": {
+      "bytes": 12483,
+      "sha256": "fdc0f37cd7560551038e57d5d7e99955277284f8c1d1c59a7d21c900d39c48d4"
+    }
+  },
+  "prior": {
+    "nested_originals_byte_exact_to_separate_local_copy": true,
+    "official_log": {
+      "bytes": 95404,
+      "sha256": "7403ba6cfc157549bd6eb254424f944f133a0ff534adc12f02d0d66d02fa5bd6"
+    },
+    "physics_log": {
+      "bytes": 90182,
+      "sha256": "a044b10bdc26371926da4bf844c950ba928b283c8d437d82f85304f57242fdb0"
+    }
+  },
+  "provider_log": {
+    "bytes": 77744,
+    "sha256": "d718571a144692486946498a34c4231c1c05e092a1c9abcb32401d8415073a63"
+  },
+  "run": 52297384169,
+  "scope": "V1 actual original failed guard1 remains immutable. V2 actual hosted pure verifier successful. Six intended runtime101, three healthy, 14 historical tests, 274 observations including106 old misses and168 healthy,41 source markers and58 retained markers per profile, six official old references. No runtime rerun, product edit, provider duplicate or waiver.",
+  "terminal_success": true
+}
