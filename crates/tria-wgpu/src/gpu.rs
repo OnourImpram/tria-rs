@@ -398,6 +398,16 @@ impl Target<'_> {
             Self::Late(_) => _acquired.expect("the scene was submitted"),
         }
     }
+
+    /// Which of the pipelines for the last pass draws here. The one for the canvas of a browser
+    /// leaves the opacity alone, which the pass cleared to one.
+    fn last_pass(&self, upside_down: bool) -> usize {
+        match self {
+            Self::View(_) => usize::from(upside_down),
+            #[cfg(target_arch = "wasm32")]
+            Self::Late(_) => 2,
+        }
+    }
 }
 
 impl Renderer {
@@ -3514,12 +3524,12 @@ impl Renderer {
                 } else if plain {
                     (
                         target.view(acquired.as_ref()),
-                        &pipe.plain_post_to_target[usize::from(self.target_upside_down)],
+                        &pipe.plain_post_to_target[target.last_pass(self.target_upside_down)],
                     )
                 } else {
                     (
                         target.view(acquired.as_ref()),
-                        &pipe.post_to_target[usize::from(self.target_upside_down)],
+                        &pipe.post_to_target[target.last_pass(self.target_upside_down)],
                     )
                 };
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -3562,7 +3572,7 @@ impl Renderer {
                     })],
                     ..Default::default()
                 });
-                pass.set_pipeline(&pipe.fxaa_to_target[usize::from(self.target_upside_down)]);
+                pass.set_pipeline(&pipe.fxaa_to_target[target.last_pass(self.target_upside_down)]);
                 pass.set_bind_group(0, &bg, &[fxaa_offset.unwrap()]);
                 pass.draw(0..3, 0..1);
             }

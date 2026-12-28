@@ -174,10 +174,10 @@ pub(crate) struct Pipelines {
     pub bloom_up: Lazy<wgpu::RenderPipeline>,
     /// Each of the three that draw to the target, for a target that is the right way up and for one
     /// that counts its rows from the bottom.
-    pub post_to_target: [Lazy<wgpu::RenderPipeline>; 2],
-    pub plain_post_to_target: [Lazy<wgpu::RenderPipeline>; 2],
+    pub post_to_target: [Lazy<wgpu::RenderPipeline>; 3],
+    pub plain_post_to_target: [Lazy<wgpu::RenderPipeline>; 3],
     pub post_to_hdr: Lazy<wgpu::RenderPipeline>,
-    pub fxaa_to_target: [Lazy<wgpu::RenderPipeline>; 2],
+    pub fxaa_to_target: [Lazy<wgpu::RenderPipeline>; 3],
     pub advanced: Option<AdvancedPipelines>,
 }
 
@@ -1228,6 +1228,7 @@ impl Pipelines {
                                   entry: &'static str,
                                   target_fmt: TextureFormat,
                                   blend: Option<wgpu::BlendState>,
+                                  write_mask: wgpu::ColorWrites,
                                   upside_down: bool| {
             lazy!((device, layout, post_wgsl) {
                 // A module for each pipeline, which OpenGL needs for the two ways up anyway: there
@@ -1261,7 +1262,7 @@ impl Pipelines {
                     targets: &[Some(wgpu::ColorTargetState {
                         format: target_fmt,
                         blend,
-                        write_mask: wgpu::ColorWrites::ALL,
+                        write_mask,
                     })],
                 }),
                 multiview: None,
@@ -1270,11 +1271,29 @@ impl Pipelines {
         };
 
         let make_fullscreen = |label, layout: &wgpu::PipelineLayout, entry, target_fmt, blend| {
-            make_fullscreen_as(label, layout, entry, target_fmt, blend, false)
+            make_fullscreen_as(
+                label,
+                layout,
+                entry,
+                target_fmt,
+                blend,
+                wgpu::ColorWrites::ALL,
+                false,
+            )
         };
         let make_last = |label, entry| {
-            [false, true].map(|upside_down| {
-                make_fullscreen_as(label, &post_layout, entry, output_format, None, upside_down)
+            let (all, color) = (wgpu::ColorWrites::ALL, wgpu::ColorWrites::COLOR);
+            // In the order of `Target::last_pass()`.
+            [(all, false), (all, true), (color, false)].map(|(writes, upside_down)| {
+                make_fullscreen_as(
+                    label,
+                    &post_layout,
+                    entry,
+                    output_format,
+                    None,
+                    writes,
+                    upside_down,
+                )
             })
         };
 

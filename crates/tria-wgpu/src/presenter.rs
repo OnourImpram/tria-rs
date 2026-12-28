@@ -133,6 +133,10 @@ impl<'window> Presenter<'window> {
             .ok_or(GpuError::UnsupportedSurface)?;
         config.present_mode = wgpu::PresentMode::Fifo;
         config.format = format;
+        // No page shows through: `Target::last_pass()` leaves the opacity at one. With `Opaque`
+        // Chromium draws over the canvas once more to make sure of that, about half a millisecond
+        // of each frame on an NVIDIA card.
+        config.alpha_mode = wgpu::CompositeAlphaMode::PreMultiplied;
         let mut presenter = Self {
             surface,
             config,
