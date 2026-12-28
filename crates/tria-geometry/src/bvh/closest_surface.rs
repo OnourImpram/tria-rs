@@ -309,20 +309,25 @@ fn closest_on_triangle(vertices: [Wide; 3], query: Wide) -> Option<Candidate> {
     let [a, b, c] = vertices;
     let mut best: Option<Candidate> = None;
     let mut unresolved = [None; 4];
-    let mut consider = |weights: Wide, squared_distance: f64, certificate: Option<bool>, slot: usize| {
-        if certificate.is_none()
-            && squared_distance == 0.0
-            && weights.into_iter().all(|w| (0.0..=1.0).contains(&w))
-        {
-            unresolved[slot] = Some(weights);
-        }
-        if let Some(candidate) =
-            Candidate::new(vertices, weights, query, squared_distance, certificate == Some(true))
-            && best.is_none_or(|old| candidate.squared_distance < old.squared_distance)
-        {
-            best = Some(candidate);
-        }
-    };
+    let mut consider =
+        |weights: Wide, squared_distance: f64, certificate: Option<bool>, slot: usize| {
+            if certificate.is_none()
+                && squared_distance == 0.0
+                && weights.into_iter().all(|w| (0.0..=1.0).contains(&w))
+            {
+                unresolved[slot] = Some(weights);
+            }
+            if let Some(candidate) = Candidate::new(
+                vertices,
+                weights,
+                query,
+                squared_distance,
+                certificate == Some(true),
+            ) && best.is_none_or(|old| candidate.squared_distance < old.squared_distance)
+            {
+                best = Some(candidate);
+            }
+        };
 
     // Every boundary is a closed segment, including zero-length edges.
     // Stable AB, BC, CA order also defines a representative barycentric

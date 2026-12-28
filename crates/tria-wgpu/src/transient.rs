@@ -234,12 +234,14 @@ impl FrameGraphPlan {
         #[cfg(not(target_arch = "wasm32"))]
         let pass_depth_capture = if key.depth_capture {
             let capture = graph.add_resource("opaque_depth_capture")?;
-            Some(graph.add_pass(
-                RenderPass::new("opaque_depth_capture_copy")
-                    .after(pass_scene)
-                    .reads(res_depth)
-                    .writes(capture),
-            )?)
+            Some(
+                graph.add_pass(
+                    RenderPass::new("opaque_depth_capture_copy")
+                        .after(pass_scene)
+                        .reads(res_depth)
+                        .writes(capture),
+                )?,
+            )
         } else {
             None
         };

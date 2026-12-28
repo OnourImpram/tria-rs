@@ -89,8 +89,12 @@ impl std::fmt::Display for GpuDepthCaptureError {
         match self {
             Self::InvalidTarget => f.write_str("incompatible opaque depth capture color target"),
             Self::UnsupportedTier => f.write_str("opaque depth capture requires native Full tier"),
-            Self::UnsupportedSamples => f.write_str("opaque depth capture requires single-sample depth"),
-            Self::UnsupportedFormat => f.write_str("unsupported opaque depth capture format or usage"),
+            Self::UnsupportedSamples => {
+                f.write_str("opaque depth capture requires single-sample depth")
+            }
+            Self::UnsupportedFormat => {
+                f.write_str("unsupported opaque depth capture format or usage")
+            }
             Self::UnsupportedFrame => f.write_str("unsupported opaque depth capture frame"),
             Self::CaptureBudget => f.write_str("opaque depth capture exceeds its pixel budget"),
             Self::Gpu(e) => std::fmt::Display::fmt(e, f),
@@ -118,9 +122,16 @@ pub(crate) fn within_budget(width: u32, height: u32) -> bool {
 }
 
 pub(crate) fn supported_gpu(adapter: &wgpu::Adapter, device: &wgpu::Device) -> bool {
-    let usages = Usages::RENDER_ATTACHMENT | Usages::COPY_SRC | Usages::COPY_DST | Usages::TEXTURE_BINDING;
-    adapter.get_texture_format_features(DEPTH_FORMAT).allowed_usages.contains(usages)
-        && DEPTH_FORMAT.guaranteed_format_features(device.features()).allowed_usages.contains(usages)
+    let usages =
+        Usages::RENDER_ATTACHMENT | Usages::COPY_SRC | Usages::COPY_DST | Usages::TEXTURE_BINDING;
+    adapter
+        .get_texture_format_features(DEPTH_FORMAT)
+        .allowed_usages
+        .contains(usages)
+        && DEPTH_FORMAT
+            .guaranteed_format_features(device.features())
+            .allowed_usages
+            .contains(usages)
 }
 
 pub(crate) fn supported_frame(frame: &Frame) -> bool {
@@ -164,7 +175,10 @@ fn supported_draw(draw: &Draw) -> bool {
     let m = &draw.material;
     draw.mesh.topology() == Topology::TriangleList
         && draw.model.is_affine()
-        && matches!(m.shading_model, ShadingModel::Standard | ShadingModel::Unlit)
+        && matches!(
+            m.shading_model,
+            ShadingModel::Standard | ShadingModel::Unlit
+        )
         && m.is_unlit()
         && m.base_color[3] == 1.0
         && !m.blend
@@ -191,5 +205,8 @@ fn supported_draw(draw: &Draw) -> bool {
         && draw.mesh.weights().is_none()
         && draw.morph_weights.is_empty()
         && draw.mesh.morph_targets().is_empty()
-        && draw.mesh.colors().is_none_or(|colors| colors.iter().all(|c| c[3] == 1.0))
+        && draw
+            .mesh
+            .colors()
+            .is_none_or(|colors| colors.iter().all(|c| c[3] == 1.0))
 }

@@ -5,7 +5,11 @@ mod r86_gpu_depth_capture_support;
 use tria_render::Frame;
 use tria_wgpu::{GpuDepthCapture, GpuDepthCaptureError as E, GpuError, Renderer, Stats, wgpu};
 
-fn request(r: &mut Renderer, f: &Frame, t: &wgpu::Texture) -> Result<(Stats, GpuDepthCapture), &'static str> {
+fn request(
+    r: &mut Renderer,
+    f: &Frame,
+    t: &wgpu::Texture,
+) -> Result<(Stats, GpuDepthCapture), &'static str> {
     let (stats, capture) = r.render_with_depth_capture(f, t).map_err(|e| match e {
         E::InvalidTarget => "InvalidTarget",
         E::UnsupportedTier => "UnsupportedTier",

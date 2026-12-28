@@ -11,13 +11,14 @@ use crate::{
     CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
     CpuClearcoatMapError, CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap,
     CpuDrawClearcoatMaps, CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawDepthOffset,
-    CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawSheenMaps, CpuDrawSpecularMaps, CpuDrawToonGradient,
-    CpuEnvironmentYaw, CpuEnvironmentYawError, CpuObjectNormalMapError, CpuOpacityMaskError,
-    CpuSheenMapError, CpuSpecularMapError, CpuToonGradientError, CpuWorldClipError, CpuWorldClipVolumeError,
-    CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
-    FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
-    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
-    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
+    CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawSheenMaps, CpuDrawSpecularMaps,
+    CpuDrawToonGradient, CpuEnvironmentYaw, CpuEnvironmentYawError, CpuObjectNormalMapError,
+    CpuOpacityMaskError, CpuSheenMapError, CpuSpecularMapError, CpuToonGradientError,
+    CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw,
+    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
+    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
+    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
+    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     bump_map::{self, BumpStencil, PreparedBumpMap},
@@ -4589,8 +4590,7 @@ impl Band<'_> {
                 && clearcoat_maps.is_some_and(PreparedClearcoatMaps::needs_complementary))
             || (SPECULAR_MAPS
                 && specular_maps.is_some_and(PreparedSpecularMaps::needs_complementary))
-            || (SHEEN_MAPS
-                && sheen_maps.is_some_and(PreparedSheenMaps::needs_complementary));
+            || (SHEEN_MAPS && sheen_maps.is_some_and(PreparedSheenMaps::needs_complementary));
         let face_cull = triangle_face_cull(draw, flat);
         let Some(PixelTriangle {
             points: p,

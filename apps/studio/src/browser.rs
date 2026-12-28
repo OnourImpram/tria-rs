@@ -172,9 +172,9 @@ impl Studio {
     /// Authoritative Studio-only local HDR/EXR source readback.
     pub fn local_ibl_state_json(&self) -> String {
         match self.exhibit.local_ibl_dimensions() {
-            Some((width, height)) => format!(
-                r#"{{"custom":true,"width":{width},"height":{height}}}"#
-            ),
+            Some((width, height)) => {
+                format!(r#"{{"custom":true,"width":{width},"height":{height}}}"#)
+            }
             None => r#"{"custom":false,"width":null,"height":null}"#.to_owned(),
         }
     }

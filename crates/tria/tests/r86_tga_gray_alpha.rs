@@ -19,19 +19,84 @@ const WRAP: &str = "TGA grayscale-alpha RLE repeat exceeds scanline";
 const SIZE: [u32; 2] = [65, 49];
 
 const VALID: [(&str, u32, u32, &str); 13] = [
-    ("raw-ul", 4, 2, "03000300000000000000000004000200102852383611001100407fffff00ff80408040c801"),
-    ("rle-ul", 4, 2, "03000b00000000000000000004000200102852383681110001407fffff0000ff81804000c801"),
-    ("raw-ur", 4, 2, "030003000000000000000000040002001038523836ffff407f11001100c8018040804000ff"),
-    ("rle-ur", 4, 2, "03000b00000000000000000004000200103852383601ffff407f81110000c8018180400000ff"),
-    ("raw-bl", 4, 2, "03000300000000000000000004000200100852383600ff80408040c80111001100407fffff"),
-    ("rle-bl", 4, 2, "03000b0000000000000000000400020010085238360000ff81804000c80181110001407fffff"),
-    ("raw-br", 4, 2, "030003000000000000000000040002001018523836c8018040804000ffffff407f11001100"),
-    ("rle-br", 4, 2, "03000b00000000000000000004000200101852383600c8018180400000ff01ffff407f811100"),
-    ("raw-v2", 4, 2, "03000300000000000000000004000200102852383611001100407fffff00ff80408040c801000000000000000054525545564953494f4e2d5846494c452e00"),
-    ("rle-v2", 4, 2, "03000b00000000000000000004000200103852383601ffff407f81110000c8018180400000ff000000000000000054525545564953494f4e2d5846494c452e00"),
-    ("literal-cross-row", 4, 2, "03000b0000000000000000000400020010285238360711001100407fffff00ff80408040c801"),
-    ("repeat128", 128, 1, "00000b000000000000000000800001001028ff4d00"),
-    ("repeat129", 129, 1, "00000b000000000000000000810001001028ff4d00004d00"),
+    (
+        "raw-ul",
+        4,
+        2,
+        "03000300000000000000000004000200102852383611001100407fffff00ff80408040c801",
+    ),
+    (
+        "rle-ul",
+        4,
+        2,
+        "03000b00000000000000000004000200102852383681110001407fffff0000ff81804000c801",
+    ),
+    (
+        "raw-ur",
+        4,
+        2,
+        "030003000000000000000000040002001038523836ffff407f11001100c8018040804000ff",
+    ),
+    (
+        "rle-ur",
+        4,
+        2,
+        "03000b00000000000000000004000200103852383601ffff407f81110000c8018180400000ff",
+    ),
+    (
+        "raw-bl",
+        4,
+        2,
+        "03000300000000000000000004000200100852383600ff80408040c80111001100407fffff",
+    ),
+    (
+        "rle-bl",
+        4,
+        2,
+        "03000b0000000000000000000400020010085238360000ff81804000c80181110001407fffff",
+    ),
+    (
+        "raw-br",
+        4,
+        2,
+        "030003000000000000000000040002001018523836c8018040804000ffffff407f11001100",
+    ),
+    (
+        "rle-br",
+        4,
+        2,
+        "03000b00000000000000000004000200101852383600c8018180400000ff01ffff407f811100",
+    ),
+    (
+        "raw-v2",
+        4,
+        2,
+        "03000300000000000000000004000200102852383611001100407fffff00ff80408040c801000000000000000054525545564953494f4e2d5846494c452e00",
+    ),
+    (
+        "rle-v2",
+        4,
+        2,
+        "03000b00000000000000000004000200103852383601ffff407f81110000c8018180400000ff000000000000000054525545564953494f4e2d5846494c452e00",
+    ),
+    (
+        "literal-cross-row",
+        4,
+        2,
+        "03000b0000000000000000000400020010285238360711001100407fffff00ff80408040c801",
+    ),
+    (
+        "repeat128",
+        128,
+        1,
+        "00000b000000000000000000800001001028ff4d00",
+    ),
+    (
+        "repeat129",
+        129,
+        1,
+        "00000b000000000000000000810001001028ff4d00004d00",
+    ),
 ];
 
 fn from_hex(text: &str) -> Vec<u8> {
@@ -125,7 +190,11 @@ fn r86_tga_gray_alpha_legacy_controls() {
         let b = assets::decode_image(&wire, cap).unwrap();
         exact(&a, 4, 2, &want);
         exact(&b, 4, 2, &want);
-        println!("R86_TGA_LEGACY case={name} wire={} rgba={} direct_detected_exact=true", hex(&wire), hex(&a.pixels));
+        println!(
+            "R86_TGA_LEGACY case={name} wire={} rgba={} direct_detected_exact=true",
+            hex(&wire),
+            hex(&a.pixels)
+        );
     }
 }
 
@@ -140,18 +209,29 @@ fn r86_tga_gray_alpha_valid_owned_pixels() {
         let detected = assets::decode_image(&bytes, cap);
         assert_eq!(bytes, orig, "{name} read-only source");
         bytes.fill(0xa5);
-        let want = if w == 4 { from_hex(RGBA) } else { [77, 77, 77, 0].repeat(w as usize) };
+        let want = if w == 4 {
+            from_hex(RGBA)
+        } else {
+            [77, 77, 77, 0].repeat(w as usize)
+        };
         match (direct, detected) {
             (Ok(a), Ok(b)) => {
                 exact(&a, w, h, &want);
                 exact(&b, w, h, &want);
-                println!("R86_TGA_VALID case={name} old=false width={w} height={h} wire={source} rgba={} source_owned=true", hex(&a.pixels));
+                println!(
+                    "R86_TGA_VALID case={name} old=false width={w} height={h} wire={source} rgba={} source_owned=true",
+                    hex(&a.pixels)
+                );
             }
             (Err(a), Err(b)) => {
                 assert_eq!(a, unsupported(orig[2], 16), "{name} exact old direct");
                 assert_eq!(b, unknown(), "{name} exact old detected");
                 missing += 1;
-                println!("R86_TGA_VALID case={name} old=true width={w} height={h} wire={source} rgba=none direct={} detected={}", err_hex(&a), err_hex(&b));
+                println!(
+                    "R86_TGA_VALID case={name} old=true width={w} height={h} wire={source} rgba=none direct={} detected={}",
+                    err_hex(&a),
+                    err_hex(&b)
+                );
             }
             _ => panic!("{name} inconsistent direct and detected admission"),
         }
@@ -183,7 +263,12 @@ fn r86_tga_gray_alpha_unselected_domain() {
         let b = assets::decode_image(&bytes, cap).unwrap_err();
         assert_eq!(a, direct, "{name} direct");
         assert_eq!(b, unknown(), "{name} detected");
-        println!("R86_TGA_DOMAIN case={name} wire={} direct={} detected={}", hex(&bytes), err_hex(&a), err_hex(&b));
+        println!(
+            "R86_TGA_DOMAIN case={name} wire={} direct={} detected={}",
+            hex(&bytes),
+            err_hex(&a),
+            err_hex(&b)
+        );
     }
     let short = &raw[..17];
     let cap = bounds(4, 2, short.len());
@@ -191,7 +276,12 @@ fn r86_tga_gray_alpha_unselected_domain() {
     let b = assets::decode_image(short, cap).unwrap_err();
     assert_eq!(a, decode("truncated TGA header"));
     assert_eq!(b, unknown());
-    println!("R86_TGA_DOMAIN case=short-header wire={} direct={} detected={}", hex(short), err_hex(&a), err_hex(&b));
+    println!(
+        "R86_TGA_DOMAIN case=short-header wire={} direct={} detected={}",
+        hex(short),
+        err_hex(&a),
+        err_hex(&b)
+    );
 }
 
 fn replace(bytes: &[u8], i: usize, value: u8) -> Vec<u8> {
@@ -205,7 +295,10 @@ fn joined(a: &[u8], b: &[u8]) -> Vec<u8> {
 }
 
 fn selected_error(
-    name: &str, bytes: &[u8], lim: Limits, corrected: (AssetError, AssetError),
+    name: &str,
+    bytes: &[u8],
+    lim: Limits,
+    corrected: (AssetError, AssetError),
 ) -> bool {
     let a = assets::decode_tga(bytes, lim).unwrap_err();
     let b = assets::decode_image(bytes, lim).unwrap_err();
@@ -214,8 +307,15 @@ fn selected_error(
         assert_eq!(a, corrected.0, "{name} corrected direct");
         assert_eq!(b, corrected.1, "{name} corrected detected");
     }
-    println!("R86_TGA_CONTENT case={name} old={old} bytes_cap={} dimension_cap={} pixels_cap={} wire={} direct={} detected={}",
-        lim.max_buffer_bytes, lim.max_image_dimension, lim.max_image_pixels, hex(bytes), err_hex(&a), err_hex(&b));
+    println!(
+        "R86_TGA_CONTENT case={name} old={old} bytes_cap={} dimension_cap={} pixels_cap={} wire={} direct={} detected={}",
+        lim.max_buffer_bytes,
+        lim.max_image_dimension,
+        lim.max_image_pixels,
+        hex(bytes),
+        err_hex(&a),
+        err_hex(&b)
+    );
     old
 }
 
@@ -230,30 +330,107 @@ fn r86_tga_gray_alpha_selected_content_and_caps() {
     let both = |e: AssetError| (e.clone(), e);
     let mut missing = 0;
     for (name, bytes, expect) in [
-        ("short-id", raw[..20].to_vec(), both(decode("truncated TGA header/metadata: need 21 bytes, got 20"))),
-        ("short-raw", raw[..raw.len()-1].to_vec(), both(decode(PAYLOAD))),
+        (
+            "short-id",
+            raw[..20].to_vec(),
+            both(decode(
+                "truncated TGA header/metadata: need 21 bytes, got 20",
+            )),
+        ),
+        (
+            "short-raw",
+            raw[..raw.len() - 1].to_vec(),
+            both(decode(PAYLOAD)),
+        ),
         ("extra-raw", joined(&raw, &[0xaa]), both(decode(PAYLOAD))),
-        ("short-raw-footer", joined(&raw[..raw.len()-1], &footer), both(decode(PAYLOAD))),
-        ("missing-rle-header", content(&[]), both(decode("truncated TGA RLE packet header"))),
-        ("short-rle-repeat", content(&[0x81, 17]), both(decode("truncated TGA RLE pixel"))),
-        ("short-rle-literal", content(&[7, 17, 0]), both(decode("truncated TGA RLE literal run"))),
-        ("rle-overrun", content(&[0x88, 17, 0]), both(decode("TGA RLE packet exceeds image size"))),
-        ("rle-repeat-wrap", content(&[0x84, 17, 0, 2, 17, 0, 17, 0, 17, 0]), both(decode(WRAP))),
+        (
+            "short-raw-footer",
+            joined(&raw[..raw.len() - 1], &footer),
+            both(decode(PAYLOAD)),
+        ),
+        (
+            "missing-rle-header",
+            content(&[]),
+            both(decode("truncated TGA RLE packet header")),
+        ),
+        (
+            "short-rle-repeat",
+            content(&[0x81, 17]),
+            both(decode("truncated TGA RLE pixel")),
+        ),
+        (
+            "short-rle-literal",
+            content(&[7, 17, 0]),
+            both(decode("truncated TGA RLE literal run")),
+        ),
+        (
+            "rle-overrun",
+            content(&[0x88, 17, 0]),
+            both(decode("TGA RLE packet exceeds image size")),
+        ),
+        (
+            "rle-repeat-wrap",
+            content(&[0x84, 17, 0, 2, 17, 0, 17, 0, 17, 0]),
+            both(decode(WRAP)),
+        ),
         ("extra-rle", joined(&rle, &[0xaa]), both(decode(PAYLOAD))),
-        ("short-rle-footer", joined(&rle[..rle.len()-1], &footer), both(decode("truncated TGA RLE literal run"))),
-        ("extension-footer", joined(&raw, &replace(&footer, 0, 1)), both(AssetError::Unsupported(METADATA.into()))),
-        ("developer-footer", joined(&raw, &replace(&footer, 4, 1)), both(AssetError::Unsupported(METADATA.into()))),
-        ("zero-width", replace(&raw, 12, 0), (decode("zero-sized TGA image"), unknown())),
-        ("zero-height", replace(&raw, 14, 0), (decode("zero-sized TGA image"), unknown())),
+        (
+            "short-rle-footer",
+            joined(&rle[..rle.len() - 1], &footer),
+            both(decode("truncated TGA RLE literal run")),
+        ),
+        (
+            "extension-footer",
+            joined(&raw, &replace(&footer, 0, 1)),
+            both(AssetError::Unsupported(METADATA.into())),
+        ),
+        (
+            "developer-footer",
+            joined(&raw, &replace(&footer, 4, 1)),
+            both(AssetError::Unsupported(METADATA.into())),
+        ),
+        (
+            "zero-width",
+            replace(&raw, 12, 0),
+            (decode("zero-sized TGA image"), unknown()),
+        ),
+        (
+            "zero-height",
+            replace(&raw, 14, 0),
+            (decode("zero-sized TGA image"), unknown()),
+        ),
     ] {
         let cap = bounds(4, 2, bytes.len());
         missing += usize::from(selected_error(name, &bytes, cap, expect));
     }
     for (name, lim, expect) in [
-        ("dimension-cap", Limits { max_image_dimension: 3, ..cap }, both(AssetError::Limit("TGA image dimensions"))),
-        ("pixel-cap", Limits { max_image_pixels: 7, ..cap }, both(AssetError::Limit("TGA image pixels"))),
-        ("encoded-cap", Limits { max_buffer_bytes: raw.len()-1, ..cap },
-         (AssetError::Limit("encoded TGA bytes"), AssetError::Limit("encoded image bytes"))),
+        (
+            "dimension-cap",
+            Limits {
+                max_image_dimension: 3,
+                ..cap
+            },
+            both(AssetError::Limit("TGA image dimensions")),
+        ),
+        (
+            "pixel-cap",
+            Limits {
+                max_image_pixels: 7,
+                ..cap
+            },
+            both(AssetError::Limit("TGA image pixels")),
+        ),
+        (
+            "encoded-cap",
+            Limits {
+                max_buffer_bytes: raw.len() - 1,
+                ..cap
+            },
+            (
+                AssetError::Limit("encoded TGA bytes"),
+                AssetError::Limit("encoded image bytes"),
+            ),
+        ),
     ] {
         missing += usize::from(selected_error(name, &raw, lim, expect));
     }
@@ -273,21 +450,27 @@ fn asset(bytes: &[u8]) -> (Asset, usize) {
             "./gray alpha.tga" => Some(bytes),
             _ => panic!("unexpected R86 resolver URI {uri:?}"),
         }
-    }).unwrap();
+    })
+    .unwrap();
     assert_eq!(requests, ["gray-alpha.mtl", "./gray alpha.tga"]);
     assert_eq!(a.meshes.len(), 1);
     assert_eq!(a.meshes[0].primitives.len(), 1);
     let p = &a.meshes[0].primitives[0];
     assert_eq!(p.material, Some(0));
-    assert_eq!(p.mesh.indices(), [0,1,2,0,2,3]);
+    assert_eq!(p.mesh.indices(), [0, 1, 2, 0, 2, 3]);
     assert_eq!(p.mesh.vertices().len(), 4);
-    for (v, uv) in p.mesh.vertices().iter().zip([[0.,1.],[1.,1.],[1.,0.],[0.,0.]]) {
+    for (v, uv) in p
+        .mesh
+        .vertices()
+        .iter()
+        .zip([[0., 1.], [1., 1.], [1., 0.], [0., 0.]])
+    {
         assert_eq!(v.uv, uv);
         assert_eq!(v.normal, Vec3::Z);
     }
     assert_eq!(a.materials.len(), 1);
     let m = &a.materials[0];
-    assert_eq!(m.base_color, [1.,1.,1.,0.75]);
+    assert_eq!(m.base_color, [1., 1., 1., 0.75]);
     assert_eq!(m.alpha_mode, assets::AlphaMode::Blend);
     assert_eq!(a.images.len(), 1);
     assert_eq!(a.textures.len(), 1);
@@ -312,10 +495,10 @@ fn material(model: &Imported) -> &Material {
 
 fn texture(model: &Imported, want: &[u8]) {
     let m = material(model);
-    assert_eq!(m.base_color, [1.,1.,1.,0.75]);
+    assert_eq!(m.base_color, [1., 1., 1., 0.75]);
     assert!(m.blend && m.alpha_cutoff.is_none());
     let tx = m.texture.as_ref().unwrap();
-    assert_eq!([tx.width(), tx.height()], [4,2]);
+    assert_eq!([tx.width(), tx.height()], [4, 2]);
     assert_eq!(tx.rgba(), want);
     assert_eq!(tx.color_space(), ColorSpace::Srgb);
     assert_eq!(tx.address_modes(), [AddressMode::Repeat; 2]);
@@ -348,25 +531,47 @@ fn render(stage: &Stage, workers: usize) -> SoftwareFramebuffer {
 
 #[derive(Debug, PartialEq, Eq)]
 struct Shot {
-    frame: Vec<u8>, depth: Vec<u8>, glb: Vec<u8>, covered: usize,
+    frame: Vec<u8>,
+    depth: Vec<u8>,
+    glb: Vec<u8>,
+    covered: usize,
 }
 
 fn snapshot(a: &Asset, model: &Imported, want: &[u8]) -> Shot {
     texture(model, want);
-    assert!(matches!(Imported::from_asset_with_texture_budget(a, 31), Err(ImportError::Asset(AssetError::Limit("decoded stage textures")))));
-    texture(&Imported::from_asset_with_texture_budget(a, 32).unwrap(), want);
+    assert!(matches!(
+        Imported::from_asset_with_texture_budget(a, 31),
+        Err(ImportError::Asset(AssetError::Limit(
+            "decoded stage textures"
+        )))
+    ));
+    texture(
+        &Imported::from_asset_with_texture_budget(a, 32).unwrap(),
+        want,
+    );
     let f = render(&model.stage, 1);
     let parallel = render(&model.stage, 4);
     assert_eq!(f.pixels(), parallel.pixels());
     assert_eq!(f.depth(), parallel.depth());
-    let covered = f.pixels().iter().filter(|p| p[..3].iter().any(|&v| v != 0)).count();
+    let covered = f
+        .pixels()
+        .iter()
+        .filter(|p| p[..3].iter().any(|&v| v != 0))
+        .count();
     assert!(covered > 100);
     let glb = GlbExport::new(&model.stage).to_bytes().unwrap();
     let parsed = assets::load_glb(&glb).unwrap();
     let m = &parsed.materials[0];
     assert_eq!(m.alpha_mode, assets::AlphaMode::Blend);
-    assert_eq!(m.base_color, [1.,1.,1.,0.75]);
-    exact(&parsed.decode_texture(m.base_color_texture.unwrap()).unwrap(),4,2,want);
+    assert_eq!(m.base_color, [1., 1., 1., 0.75]);
+    exact(
+        &parsed
+            .decode_texture(m.base_color_texture.unwrap())
+            .unwrap(),
+        4,
+        2,
+        want,
+    );
     let reopened = Imported::glb(&glb).unwrap();
     texture(&reopened, want);
     let back = render(&reopened.stage, 1);
@@ -375,12 +580,23 @@ fn snapshot(a: &Asset, model: &Imported, want: &[u8]) -> Shot {
     Shot {
         frame: f.pixels().iter().flatten().copied().collect(),
         depth: f.depth().iter().flat_map(|d| d.to_le_bytes()).collect(),
-        glb, covered,
+        glb,
+        covered,
     }
 }
 
 fn report(label: &str, wire: &[u8], want: &[u8], shot: &Shot) {
-    println!("R86_TGA_MTL case={label} old=false source={} mtl={} wire={} rgba={} frame={} depth={} glb={} covered={} resource_exact=true stage_budget_exact=true workers_exact=true reopen_exact=true", hex(OBJ.as_bytes()),hex(MTL),hex(wire),hex(want),hex(&shot.frame),hex(&shot.depth),hex(&shot.glb),shot.covered);
+    println!(
+        "R86_TGA_MTL case={label} old=false source={} mtl={} wire={} rgba={} frame={} depth={} glb={} covered={} resource_exact=true stage_budget_exact=true workers_exact=true reopen_exact=true",
+        hex(OBJ.as_bytes()),
+        hex(MTL),
+        hex(wire),
+        hex(want),
+        hex(&shot.frame),
+        hex(&shot.depth),
+        hex(&shot.glb),
+        shot.covered
+    );
 }
 
 #[test]
@@ -388,22 +604,28 @@ fn r86_tga_gray_alpha_mtl_stage_and_glb() {
     let want = from_hex(RGBA);
     let control = legacy_bgra();
     let (a, slot) = asset(&control);
-    exact(&a.decode_texture(slot).unwrap(),4,2,&want);
+    exact(&a.decode_texture(slot).unwrap(), 4, 2, &want);
     let healthy = snapshot(&a, &Imported::from_asset(&a).unwrap(), &want);
     report("healthy-rgba32", &control, &want, &healthy);
     let wire = from_hex(VALID[9].3); // Genuine Pillow-style footer, RLE UR.
     let (b, slot) = asset(&wire);
     match (b.decode_texture(slot), Imported::from_asset(&b)) {
         (Ok(image), Ok(model)) => {
-            exact(&image,4,2,&want);
-            let shot = snapshot(&b,&model,&want);
-            assert_eq!(shot,healthy);
-            report("target-rle-v2",&wire,&want,&shot);
+            exact(&image, 4, 2, &want);
+            let shot = snapshot(&b, &model, &want);
+            assert_eq!(shot, healthy);
+            report("target-rle-v2", &wire, &want, &shot);
         }
         (Err(error), Err(ImportError::Asset(stage_error))) => {
             assert_eq!(error, unknown());
             assert_eq!(stage_error, error);
-            println!("R86_TGA_MTL case=target-rle-v2 old=true source={} mtl={} wire={} error={} resource_exact=true",hex(OBJ.as_bytes()),hex(MTL),hex(&wire),err_hex(&error));
+            println!(
+                "R86_TGA_MTL case=target-rle-v2 old=true source={} mtl={} wire={} error={} resource_exact=true",
+                hex(OBJ.as_bytes()),
+                hex(MTL),
+                hex(&wire),
+                err_hex(&error)
+            );
             panic!("R86_TGA_GRAY_ALPHA_REQUIRED facade");
         }
         _ => panic!("R86 asset decoder and stage admission differ"),

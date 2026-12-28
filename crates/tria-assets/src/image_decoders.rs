@@ -372,9 +372,7 @@ fn gray_alpha_tga_payload(
     pixel_count: usize,
     is_rle: bool,
 ) -> Result<&[u8]> {
-    let payload_error = || {
-        AssetError::Decode("TGA grayscale-alpha payload length mismatch".into())
-    };
+    let payload_error = || AssetError::Decode("TGA grayscale-alpha payload length mismatch".into());
     let raw = if raw.len() >= 26 && raw.ends_with(b"TRUEVISION-XFILE.\0") {
         let footer = raw.len() - 26;
         if raw[footer..footer + 8] != [0; 8] {

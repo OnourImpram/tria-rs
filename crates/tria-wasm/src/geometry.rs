@@ -898,7 +898,9 @@ impl TriaEngine {
             })?;
             let model = Mat4::from_cols(elements);
             if !model.is_affine() {
-                return Err(Failure("closest surface matrix must be finite and affine".into()));
+                return Err(Failure(
+                    "closest surface matrix must be finite and affine".into(),
+                ));
             }
             Some(model)
         };
@@ -911,7 +913,9 @@ impl TriaEngine {
         }
         let triangles = mesh.triangle_count();
         if triangles > max_triangles as usize {
-            return Err(Failure("closest surface triangle count exceeds maxTriangles".into()));
+            return Err(Failure(
+                "closest surface triangle count exceeds maxTriangles".into(),
+            ));
         }
         if triangles == 0 {
             return Ok(Vec::new());
@@ -921,17 +925,20 @@ impl TriaEngine {
         // preserve their original metric, cutoff, degeneracy and tie semantics.
         let point = Vec3::from_array(point);
         let hit = match model {
-            None => mesh.closest_surface_point(point, max_distance).map(|hit| {
-                (hit.triangle, hit.distance, hit.position, hit.barycentric)
-            }),
-            Some(model) => mesh.closest_surface_point_world(point, max_distance, model).map(|hit| {
-                (hit.triangle, hit.distance, hit.position, hit.barycentric)
-            }),
+            None => mesh
+                .closest_surface_point(point, max_distance)
+                .map(|hit| (hit.triangle, hit.distance, hit.position, hit.barycentric)),
+            Some(model) => mesh
+                .closest_surface_point_world(point, max_distance, model)
+                .map(|hit| (hit.triangle, hit.distance, hit.position, hit.barycentric)),
         };
         let Some((triangle, distance, position, weights)) = hit else {
             return Ok(Vec::new());
         };
-        let &[a, b, c] = mesh.indices().as_chunks::<3>().0
+        let &[a, b, c] = mesh
+            .indices()
+            .as_chunks::<3>()
+            .0
             .get(triangle)
             .ok_or("invalid closest surface triangle ordinal")?;
         if !distance.is_finite()
@@ -946,8 +953,17 @@ impl TriaEngine {
         let [x, y, z] = position.to_array().map(f64::from);
         let [u, v, w] = weights.map(f64::from);
         Ok(vec![
-            triangle as f64, f64::from(distance), x, y, z,
-            f64::from(a), f64::from(b), f64::from(c), u, v, w,
+            triangle as f64,
+            f64::from(distance),
+            x,
+            y,
+            z,
+            f64::from(a),
+            f64::from(b),
+            f64::from(c),
+            u,
+            v,
+            w,
         ])
     }
 

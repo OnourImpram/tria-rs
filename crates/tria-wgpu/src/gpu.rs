@@ -855,20 +855,16 @@ impl Renderer {
             {
                 self.additive_blend_pipeline = None;
             }
-            if self
-                .pool
-                .as_ref()
-                .is_some_and(|p| {
-                    #[cfg(not(target_arch = "wasm32"))]
-                    {
-                        p.plan.key.screen_refraction || p.plan.key.depth_capture
-                    }
-                    #[cfg(target_arch = "wasm32")]
-                    {
-                        p.plan.key.screen_refraction
-                    }
-                })
-            {
+            if self.pool.as_ref().is_some_and(|p| {
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    p.plan.key.screen_refraction || p.plan.key.depth_capture
+                }
+                #[cfg(target_arch = "wasm32")]
+                {
+                    p.plan.key.screen_refraction
+                }
+            }) {
                 self.post_groups.clear();
                 self.invalidate_frame_bind_groups();
                 self.pool = None;
@@ -1230,7 +1226,9 @@ impl Renderer {
         )?;
         Ok((
             stats,
-            capture.ok_or(GpuError::InvalidFrame("missing completed opaque depth capture"))?,
+            capture.ok_or(GpuError::InvalidFrame(
+                "missing completed opaque depth capture",
+            ))?,
         ))
     }
 
@@ -2457,8 +2455,8 @@ impl Renderer {
         // Only the explicit admitted route owns a new sampled destination.
         // Do not publish it until the entire frame has completed reliably.
         #[cfg(not(target_arch = "wasm32"))]
-        let pending_depth_capture = strict_depth_capture
-            .then(|| GpuDepthCapture::new(&self.device, width, height));
+        let pending_depth_capture =
+            strict_depth_capture.then(|| GpuDepthCapture::new(&self.device, width, height));
 
         let mut encoder = self
             .device
@@ -3168,9 +3166,11 @@ impl Renderer {
 
             #[cfg(not(target_arch = "wasm32"))]
             if Some(pass_id) == plan.pass_depth_capture {
-                let capture = pending_depth_capture.as_ref().ok_or(GpuError::InvalidFrame(
-                    "missing opaque depth capture destination",
-                ))?;
+                let capture = pending_depth_capture
+                    .as_ref()
+                    .ok_or(GpuError::InvalidFrame(
+                        "missing opaque depth capture destination",
+                    ))?;
                 encoder.copy_texture_to_texture(
                     pool.slot(plan.res_depth)._texture.as_image_copy(),
                     capture.texture().as_image_copy(),
