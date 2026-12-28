@@ -474,6 +474,10 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   Scene-file and wrapping-only asset loading still use the default filter.
   Asset-enabled glTF model imports preserve the explicit NEAREST/NEAREST pair;
   other unsupported filter pairs retain the existing linear fallback and warning.
+- `setSunShadow({ softness: 0.05 })` gives the sun a width. An edge of its shadow is then as wide as
+  `softness` times the distance to what casts it: sharp at the foot of a pole, soft at its top. The
+  widest edge is an eighth of the shadow map, with several cascades of the map of each. It costs up to 224 looks into the map for a pixel at an
+  edge and 32 elsewhere, where a sharp shadow costs 4, and is off by default. For the sun only.
 - Up to 4 spot and 2 point lights can have `castShadow`. A light with `node` follows that node.
 - Inspect a regular light with `engine.lights.get(id)`, which returns a
   copied, discriminated `LightValues` snapshot of the current world-resolved

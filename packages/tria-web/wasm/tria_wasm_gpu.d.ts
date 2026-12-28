@@ -806,9 +806,9 @@ export class TriaEngine {
    */
   set_hdr_environment_pixels(width: number, height: number, data: Float32Array, intensity: number): void;
   /**
-   * Turns cascaded shadows of the sun on.
+   * Turns cascaded shadows of the sun on. No `softness` is 0, sharp edges.
    */
-  set_csm(cascades: number, resolution: number, max_distance: number, lambda: number, depth_bias: number, normal_bias: number): void;
+  set_csm(cascades: number, resolution: number, max_distance: number, lambda: number, depth_bias: number, normal_bias: number, softness?: number | null): void;
   /**
    * Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
    *
@@ -1329,7 +1329,7 @@ export interface InitOutput {
   readonly triaengine_set_camera_with_up: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => void;
   readonly triaengine_set_clear_color: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_set_clip_state: (a: number, b: number, c: number, d: number, e: number) => void;
-  readonly triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+  readonly triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_set_fog_exp2: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_set_hdr_environment: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_hdr_environment_pixels: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
@@ -1388,12 +1388,12 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
+  readonly __wasm_bindgen_func_elem_2419: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2248: (a: number, b: number) => void;
   readonly __wasm_bindgen_func_elem_3934: (a: number, b: number, c: number) => void;
   readonly __wasm_bindgen_func_elem_3925: (a: number, b: number) => void;
   readonly __wasm_bindgen_func_elem_3015: (a: number, b: number, c: number) => void;
   readonly __wasm_bindgen_func_elem_2925: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2419: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2248: (a: number, b: number) => void;
   readonly __wasm_bindgen_func_elem_9579: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;

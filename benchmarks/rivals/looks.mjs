@@ -1,8 +1,9 @@
-// node looks.mjs <out folder> [--chromium path] [--channel name] [--frames n] [--arg=..]
+// node looks.mjs <out folder> [--chromium path] [--channel name] [--frames n] [--scene glass,mix,shade] [--arg=..]
 // The same small scenes in Tria.rs on WebGL2 and WebGPU and in three.js, as pictures side by side,
 // with the median time of a frame where frames are not held back. `glass` has clear, frosted and
 // tinted glass over a striped wall. `mix` has light that is added over a dark panel and foils that
-// filter the wall. three.js mixes the colors it has coded for the screen, Tria.rs mixes light, so
+// filter the wall. `shade` has poles and a roof under a wide sun, whose shadows get softer away from
+// them; three.js has one width for all of a shadow (`VSMShadowMap`). three.js mixes the colors it has coded for the screen, Tria.rs mixes light, so
 // added light has another falloff there.
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -20,8 +21,9 @@ import { initTria, TriaEngine, GpuRenderer } from '/packages/tria-web/dist/gpu.j
 import * as THREE from 'three';
 const W = ${W}, H = ${H}, q = new URLSearchParams(location.search), kind = q.get('kind'), scene = q.get('scene');
 const colors = [[0.9, 0.1, 0.08], [0.95, 0.6, 0.05], [0.1, 0.5, 0.9], [0.9, 0.9, 0.9], [0.08, 0.6, 0.25], [0.5, 0.15, 0.7]];
-const wall = Array.from({ length: 18 }, (_, i) => ({ at: [(i - 8.5) * 0.55, 0, -2], size: [0.4, 8, 0.2], color: colors[i % 6] }));
-for (let i = 0; i < 7; i++) wall.push({ at: [0, (i - 3) * 0.9, -2.3], size: [12, 0.16, 0.1], color: [0.75, 0.75, 0.78] });
+const shade = scene === 'shade';
+const wall = shade ? [] : Array.from({ length: 18 }, (_, i) => ({ at: [(i - 8.5) * 0.55, 0, -2], size: [0.4, 8, 0.2], color: colors[i % 6] }));
+if (!shade) for (let i = 0; i < 7; i++) wall.push({ at: [0, (i - 3) * 0.9, -2.3], size: [12, 0.16, 0.1], color: [0.75, 0.75, 0.78] });
 if (scene === 'mix') wall.push({ at: [-1.7, 0, -1.7], size: [3, 2.9, 0.1], color: [0.02, 0.02, 0.05] });
 const balls = scene !== 'glass' ? [] : [
   { x: -1.75, roughness: 0, tint: [1, 1, 1], distance: 0 }, { x: 0, roughness: 0.35, tint: [1, 1, 1], distance: 0 },
@@ -30,7 +32,11 @@ const N = 64, glow = new Uint8Array(N * N * 4).fill(255);
 for (let i = 0; i < N * N; i++) glow[i * 4 + 3] = 255 * (1 - Math.min(1, Math.hypot(i % N + 0.5 - N / 2, Math.floor(i / N) + 0.5 - N / 2) * 2 / N)) ** 1.5;
 const three = (x, far, size, on, off) => scene !== 'mix' ? [] : [0, 1, 2].map(i => ({ at: [x + far * Math.sin(i * 2.0944), far * Math.cos(i * 2.0944), i * 0.01], size, color: [0, 1, 2].map(c => c === i ? on : off) }));
 const lights = three(-1.7, 0.42, 1.7, 1, 0.08), foils = three(1.7, 0.35, 1.3, 0.05, 0.95);
-const eye = [0, 0, 5], fov = 0.8, sun = [0.4, 0.8, 0.6], thickness = 1.2;
+const eye = shade ? [0.2, 4.6, 5.4] : [0, 0, 5], target = shade ? [0.3, 0.4, 0] : [0, 0, 0], fov = 0.8, thickness = 1.2;
+const sun = shade ? [-0.55, 1, -0.5] : [0.4, 0.8, 0.6], ambient = shade ? 0.25 : 0;
+const stand = !shade ? [] : [{ at: [0.5, -0.05, 0], size: [14, 0.1, 9], color: [0.75, 0.72, 0.66] },
+  ...[-2, -1.2, -0.4].map((x, i) => ({ at: [x, 0.6 + i * 0.5, 0.6 - i * 0.7], size: [0.14, 1.2 + i, 0.14], color: colors[i] })),
+  { at: [1.6, 2, -0.6], size: [1.6, 0.08, 1.6], color: [0.1, 0.5, 0.9] }, ...[0.9, 2.3].map(x => ({ at: [x, 1, -1.3], size: [0.1, 2, 0.1], color: [0.9, 0.9, 0.9] })), { at: [0.6, 0.3, 1.5], size: [0.6, 0.6, 0.6], color: [0.95, 0.6, 0.05] }];
 const canvas = document.body.appendChild(Object.assign(document.createElement('canvas'), { width: W, height: H }));
 let frame, label;
 try {
@@ -38,7 +44,7 @@ try {
     const color = c => new THREE.Color().setRGB(...c, THREE.LinearSRGBColorSpace);
     const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }), s = new THREE.Scene();
     s.background = color([0.05, 0.06, 0.08]);
-    const c = new THREE.PerspectiveCamera(fov * 180 / Math.PI, W / H, 0.1, 100); c.position.set(...eye);
+    const c = new THREE.PerspectiveCamera(fov * 180 / Math.PI, W / H, 0.1, 100); c.position.set(...eye); c.lookAt(...target);
     const add = (geometry, material, at) => { const m = new THREE.Mesh(geometry, material); m.position.set(...at); s.add(m); };
     for (const b of wall) add(new THREE.BoxGeometry(...b.size), new THREE.MeshBasicMaterial({ color: color(b.color) }), b.at);
     for (const b of balls) add(new THREE.SphereGeometry(0.75, 64, 48), new THREE.MeshPhysicalMaterial({ roughness: b.roughness, transmission: 1, thickness, attenuationColor: color(b.tint), attenuationDistance: b.distance || Infinity }), [b.x, 0, 0]);
@@ -46,15 +52,24 @@ try {
     const flat = (b, o) => add(new THREE.PlaneGeometry(b.size, b.size), new THREE.MeshBasicMaterial({ color: color(b.color), transparent: true, depthWrite: false, ...o }), b.at);
     for (const b of lights) flat(b, { map, blending: THREE.AdditiveBlending });
     for (const b of foils) flat(b, { blending: THREE.MultiplyBlending, premultipliedAlpha: true });
-    const l = new THREE.DirectionalLight(0xffffff, 2.5); l.position.set(...sun); s.add(l);
+    const l = new THREE.DirectionalLight(0xffffff, shade ? 3 : 2.5); l.position.set(...sun.map(v => v * 6)); s.add(l);
+    if (shade) {
+      s.add(new THREE.AmbientLight(0xffffff, ambient * Math.PI)); l.intensity *= 1;
+      r.shadowMap.enabled = true; r.shadowMap.type = THREE.VSMShadowMap;
+      Object.assign(l, { castShadow: true }); l.shadow.mapSize.set(1024, 1024); l.shadow.radius = 6; l.shadow.blurSamples = 16; l.shadow.bias = -0.0005;
+      Object.assign(l.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 20 });
+      for (const b of stand) { add(new THREE.BoxGeometry(...b.size), new THREE.MeshStandardMaterial({ color: color(b.color), roughness: 0.9 }), b.at); Object.assign(s.children.at(-1), { castShadow: true, receiveShadow: true }); }
+    }
     frame = () => r.render(s, c); label = 'three.js r' + THREE.REVISION;
   } else {
     await initTria();
     const r = await GpuRenderer.create(canvas, { backend: kind, glass: 'scene' }), e = new TriaEngine(W, H);
     e.setClearColor([0.05, 0.06, 0.08, 1]);
     e.postProcess.setCinematic(false).set({ toneMap: 'linear', exposure: 1 });
-    e.lights.setSun(sun.map(v => v / Math.hypot(...sun)), [2.5, 2.5, 2.5]);
-    e.lights.setAmbient([0, 0, 0]);
+    e.lights.setSun(sun.map(v => v / Math.hypot(...sun)), shade ? [3, 3, 3] : [2.5, 2.5, 2.5]);
+    e.lights.setAmbient([ambient, ambient, ambient]);
+    if (shade) e.lights.setSunShadow({ cascades: 1, resolution: 1024, maxDistance: 11, softness: 0.12 });
+    stand.forEach((b, i) => e.scene.addPrimitive('stand' + i, 'box', e.materials.create({ baseColor: [...b.color, 1], roughness: 0.9 }), { position: b.at, scale: b.size }));
     wall.forEach((b, i) => e.scene.addPrimitive('wall' + i, 'box', e.materials.create({ baseColor: [...b.color, 1], unlit: true }), { position: b.at, scale: b.size }));
     // The sphere has a diameter of one, and the depth of glass is in units of the mesh.
     balls.forEach((b, i) => e.scene.addPrimitive('ball' + i, 'sphere', e.materials.create({ baseColor: [1, 1, 1, 1], roughness: b.roughness, transmission: 1, thickness: thickness / 1.5, attenuationColor: b.tint, attenuationDistance: b.distance }), { position: [b.x, 0, 0], scale: [1.5, 1.5, 1.5] }));
@@ -63,7 +78,7 @@ try {
     const flat = (name, b, o) => e.scene.addMesh(name, quad, e.materials.create({ baseColor: [...b.color, 1], unlit: true, ...o }), { position: b.at, scale: [b.size, b.size, 1] });
     lights.forEach((b, i) => flat('light' + i, b, { blending: 'add', texture }));
     foils.forEach((b, i) => flat('foil' + i, b, { blending: 'multiply' }));
-    e.camera.lookAt({ eye, target: [0, 0, 0], up: [0, 1, 0], fovY: fov });
+    e.camera.lookAt({ eye, target, up: [0, 1, 0], fovY: fov });
     frame = () => r.render(e); label = r.label;
   }
   const next = () => new Promise(requestAnimationFrame), gaps = [];
@@ -92,7 +107,7 @@ const card = value('channel'), browser = await chromium.launch({
 });
 mkdirSync(out, { recursive: true });
 try {
-  for (const scene of ['glass', 'mix']) for (const kind of ['webgl2', 'webgpu', 'three']) {
+  for (const scene of value('scene', 'glass,mix,shade').split(',')) for (const kind of ['webgl2', 'webgpu', 'three']) {
     const tab = await browser.newPage({ viewport: { width: W, height: H } });
     await tab.goto(`http://127.0.0.1:${server.address().port}/?kind=${kind}&scene=${scene}`);
     await tab.waitForFunction(() => window.result, null, { timeout: 90000 });

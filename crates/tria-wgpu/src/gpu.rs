@@ -6324,6 +6324,10 @@ mod glass_tests;
 mod blending_tests;
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "soft_shadow_tests.rs"]
+mod soft_shadow_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "smooth_edges_tests.rs"]
 mod smooth_edges_tests;
 

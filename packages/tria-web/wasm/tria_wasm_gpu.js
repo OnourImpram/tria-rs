@@ -614,14 +614,6 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_3934(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3934(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_3015(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3015(arg0, arg1, addHeapObject(arg2));
-}
-
 function __wasm_bindgen_func_elem_2419(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
@@ -636,6 +628,14 @@ function __wasm_bindgen_func_elem_2419(arg0, arg1, arg2) {
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
     }
+}
+
+function __wasm_bindgen_func_elem_3934(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3934(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_3015(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3015(arg0, arg1, addHeapObject(arg2));
 }
 
 function __wasm_bindgen_func_elem_9579(arg0, arg1, arg2, arg3) {
@@ -3714,18 +3714,19 @@ export class TriaEngine {
         }
     }
     /**
-     * Turns cascaded shadows of the sun on.
+     * Turns cascaded shadows of the sun on. No `softness` is 0, sharp edges.
      * @param {number} cascades
      * @param {number} resolution
      * @param {number} max_distance
      * @param {number} lambda
      * @param {number} depth_bias
      * @param {number} normal_bias
+     * @param {number | null} [softness]
      */
-    set_csm(cascades, resolution, max_distance, lambda, depth_bias, normal_bias) {
+    set_csm(cascades, resolution, max_distance, lambda, depth_bias, normal_bias, softness) {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_set_csm(retptr, this.__wbg_ptr, cascades, resolution, max_distance, lambda, depth_bias, normal_bias);
+            wasm.triaengine_set_csm(retptr, this.__wbg_ptr, cascades, resolution, max_distance, lambda, depth_bias, normal_bias, isLikeNone(softness) ? 0x100000001 : Math.fround(softness));
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             if (r1) {

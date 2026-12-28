@@ -130,7 +130,8 @@
     "resolution": 1024,
     "max_distance": 120,
     "depth_bias": 0.0015,
-    "normal_bias": 0.02
+    "normal_bias": 0.02,
+    "softness": 0
   },
   "materials": [{
     "base_color": [1, 1, 1, 1],

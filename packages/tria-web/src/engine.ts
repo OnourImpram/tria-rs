@@ -1445,6 +1445,7 @@ const SUN_SHADOW_KEYS: Keys<SunShadowOptions> = {
   lambda: true,
   depthBias: true,
   normalBias: true,
+  softness: true,
 };
 const HEMISPHERE_KEYS: Keys<HemisphereLightOptions> = { skyColor: true, groundColor: true, intensity: true };
 
@@ -1580,6 +1581,7 @@ export class Lights {
       chosen.lambda ?? 0.65,
       chosen.depthBias ?? 0.0015,
       chosen.normalBias ?? 0.02,
+      chosen.softness ?? 0,
     );
     return this;
   }

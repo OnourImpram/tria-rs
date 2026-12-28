@@ -2230,16 +2230,17 @@ export class TriaEngine {
         }
     }
     /**
-     * Turns cascaded shadows of the sun on.
+     * Turns cascaded shadows of the sun on. No `softness` is 0, sharp edges.
      * @param {number} cascades
      * @param {number} resolution
      * @param {number} max_distance
      * @param {number} lambda
      * @param {number} depth_bias
      * @param {number} normal_bias
+     * @param {number | null} [softness]
      */
-    set_csm(cascades, resolution, max_distance, lambda, depth_bias, normal_bias) {
-        const ret = wasm.triaengine_set_csm(this.__wbg_ptr, cascades, resolution, max_distance, lambda, depth_bias, normal_bias);
+    set_csm(cascades, resolution, max_distance, lambda, depth_bias, normal_bias, softness) {
+        const ret = wasm.triaengine_set_csm(this.__wbg_ptr, cascades, resolution, max_distance, lambda, depth_bias, normal_bias, isLikeNone(softness) ? 0x100000001 : Math.fround(softness));
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }

@@ -1491,6 +1491,11 @@ pub struct CsmSettings {
     pub depth_bias: f32,
     /// Normal-offset bias along surface normal (`>= 0.0`).
     pub normal_bias: f32,
+    /// How wide the sun is, as its width at a distance of one (`>= 0.0`). The edge of a shadow
+    /// gets as wide as this times the distance to what casts it: sharp at the foot of a pole, soft
+    /// at its top. `0.0` (default) keeps every edge sharp, a hazy day is about `0.05`, and the
+    /// sun of a clear one is `0.009`, which needs fine shadow maps to show.
+    pub softness: f32,
 }
 
 impl Default for CsmSettings {
@@ -1502,6 +1507,7 @@ impl Default for CsmSettings {
             max_distance: 120.0,
             depth_bias: 0.0015,
             normal_bias: 0.02,
+            softness: 0.0,
         }
     }
 }
@@ -1524,6 +1530,7 @@ impl CsmSettings {
             ("csm.max_distance", self.max_distance, Span::Positive),
             ("csm.depth_bias", self.depth_bias, Span::NonNegative),
             ("csm.normal_bias", self.normal_bias, Span::NonNegative),
+            ("csm.softness", self.softness, Span::NonNegative),
         ])
         .map_err(FrameError::Lighting)?;
         Ok(())
@@ -4635,9 +4642,8 @@ impl Stage {
             }
         }
         // The texels of a map over the whole scene have a size only now.
-        let bias = self.csm.map_or(0.0, |csm| csm.normal_bias);
         let slack = casters.and_then(|c| c.slack);
-        let slack = slack.unwrap_or_else(|| fitted_slack(caster_bounds, bias));
+        let slack = slack.unwrap_or_else(|| fitted_slack(caster_bounds, self.csm.as_ref()));
         let mut shadow_casters = Vec::new();
         for (item, gap) in &outside {
             if *gap > slack {

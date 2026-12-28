@@ -238,7 +238,9 @@ impl Parts {
     pub const PARALLEL: Self = Self(1 << 17);
     /// More than one shadow map of the sun.
     pub const CASCADES: Self = Self(1 << 18);
-    pub const ALL: Self = Self((1 << 19) - 1);
+    /// Shadows of the sun that get softer away from what casts them.
+    pub const SOFT: Self = Self(1 << 22);
+    pub const ALL: Self = Self((1 << 19) - 1 | Self::SOFT.0);
     /// Glass that shows the picture behind it. Not one of all, because it wants that picture, and
     /// without it a material that lets light through is shaded in another way.
     pub const GLASS: Self = Self(1 << 19);
@@ -249,7 +251,7 @@ impl Parts {
     /// What a pipeline has or has not, but never has in vain.
     const OWN: Self = Self(Self::GLASS.0 | Self::ADD.0 | Self::MULTIPLY.0);
 
-    const NAMES: [&'static str; 22] = [
+    const NAMES: [&'static str; 23] = [
         "tria_lit",
         "tria_unlit",
         "tria_base_map",
@@ -272,6 +274,7 @@ impl Parts {
         "tria_glass",
         "tria_add",
         "tria_multiply",
+        "tria_soft",
     ];
     /// What only light reads.
     const OF_LIGHT: Self = Self(
@@ -288,6 +291,7 @@ impl Parts {
             | Self::FOG.0
             | Self::PARALLEL.0
             | Self::CASCADES.0
+            | Self::SOFT.0
             | Self::GLASS.0,
     );
 
@@ -396,6 +400,7 @@ impl Parts {
             .with(Self::PARALLEL.when(lights[3] != 0))
             .with(Self::SHADOWS.when(data.csm.bias_params[3] >= 0.5))
             .with(Self::CASCADES.when(data.csm.bias_params[3] >= 1.5))
+            .with(Self::SOFT.when(data.csm.local_params[3] > 0.0))
             .with(Self::LIGHTS.when(lights[0] | lights[1] | lights[2] != 0))
     }
 
@@ -427,7 +432,7 @@ impl Parts {
     }
 
     /// The switches of the shader, and whether each is on.
-    pub fn switches(self) -> [(&'static str, bool); 22] {
+    pub fn switches(self) -> [(&'static str, bool); 23] {
         std::array::from_fn(|bit| (Self::NAMES[bit], self.0 & (1 << bit) != 0))
     }
 }
@@ -568,11 +573,11 @@ mod tests {
             "fs_unlit_opaque_untextured",
             "fs_unlit_opaque_untextured_static",
         ];
-        let single = (0..22).flat_map(|bit| {
+        let single = (0..23).flat_map(|bit| {
             let all = Parts::ALL.with(Parts::OWN);
             [Parts(1 << bit), all.without(Parts(1 << bit))]
         });
-        let mixed = (1..60_u32).map(|i| Parts(i.wrapping_mul(0x9e37_79b9) >> 10));
+        let mixed = (1..60_u32).map(|i| Parts(i.wrapping_mul(0x9e37_79b9) >> 9));
         let sets: Vec<_> = [Parts::ALL, Parts::default()]
             .into_iter()
             .chain(single)

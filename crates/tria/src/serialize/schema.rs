@@ -292,6 +292,12 @@ const FIELDS: &[Row] = &[
         "Offset along the normal in world units",
         0.0,
     ),
+    min(
+        "csm.softness",
+        "Width of the sun at a distance of one. Shadow edges get wider away from what casts them, 0 \
+         for sharp ones",
+        0.0,
+    ),
     row("materials", "Surfaces that nodes refer to by index"),
     unit(
         "materials[].base_color",
@@ -1196,6 +1202,7 @@ mod tests {
         rare.hemisphere.as_mut().unwrap().intensity = 2.0;
         rare.environment.as_mut().unwrap().intensity = 2.0;
         rare.materials[0].physical = true;
+        rare.csm.as_mut().unwrap().softness = 0.05;
         rare.post_process = PostProcessConfig {
             dof_enabled: true,
             dof_focus_distance: 5.0,

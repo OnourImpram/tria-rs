@@ -722,9 +722,9 @@ export class TriaEngine {
    */
   set_hdr_environment_pixels(width: number, height: number, data: Float32Array, intensity: number): void;
   /**
-   * Turns cascaded shadows of the sun on.
+   * Turns cascaded shadows of the sun on. No `softness` is 0, sharp edges.
    */
-  set_csm(cascades: number, resolution: number, max_distance: number, lambda: number, depth_bias: number, normal_bias: number): void;
+  set_csm(cascades: number, resolution: number, max_distance: number, lambda: number, depth_bias: number, normal_bias: number, softness?: number | null): void;
   /**
    * Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
    *
@@ -1070,7 +1070,7 @@ export interface InitOutput {
   readonly triaengine_set_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
   readonly triaengine_set_camera_with_up: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
   readonly triaengine_set_clear_color: (a: number, b: number, c: number, d: number, e: number) => [number, number];
-  readonly triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
+  readonly triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
   readonly triaengine_set_fog_exp2: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_hdr_environment: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_hdr_environment_pixels: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];

@@ -17,8 +17,8 @@ On a Colab GPU runtime, or another NVIDIA server without a screen, `source colab
 under `xvfb-run` with `--channel chromium --headed --arg=--use-gl=angle --arg=--use-angle=vulkan
 --arg=--enable-features=Vulkan --arg=--enable-unsafe-webgpu --arg=--ignore-gpu-blocklist`.
 
-`looks.mjs` draws the same small scenes with glass and with added and filtered light in Tria.rs and
-three.js, as pictures to lay side by side, with the time of a frame.
+`looks.mjs` draws the same small scenes with glass, with added and filtered light and with soft
+shadows in Tria.rs and three.js, as pictures to lay side by side, with the time of a frame.
 
 `start-profile.mjs` says where the start of a page goes, function by function, for any engine and scene here.
 `start-compare.mjs` measures the start of several builds and engines in turns. `--net` lets the WebAssembly module

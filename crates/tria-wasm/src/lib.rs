@@ -1225,7 +1225,9 @@ mod tests {
     fn engine_renders_picks_steps_physics_particles_splats_and_exports_png_json() {
         let mut engine = TriaEngine::new(64, 64).unwrap();
         engine.enable_studio_ibl(0.8).unwrap();
-        engine.set_csm(4, 512, 80.0, 0.65, 0.0015, 0.02).unwrap();
+        engine
+            .set_csm(4, 512, 80.0, 0.65, 0.0015, 0.02, None)
+            .unwrap();
         engine.set_post_process_cinematic(true);
         engine
             .add_light("point", &[2.0, 3.0, 2.0, 1.0, 0.85, 0.6, 8.0, 15.0])

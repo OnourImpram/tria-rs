@@ -119,7 +119,7 @@ export const triaengine_set_ambient: (a: number, b: number, c: number, d: number
 export const triaengine_set_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
 export const triaengine_set_camera_with_up: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
 export const triaengine_set_clear_color: (a: number, b: number, c: number, d: number, e: number) => [number, number];
-export const triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
+export const triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
 export const triaengine_set_fog_exp2: (a: number, b: number, c: number, d: number, e: number) => [number, number];
 export const triaengine_set_hdr_environment: (a: number, b: number, c: number, d: number) => [number, number];
 export const triaengine_set_hdr_environment_pixels: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];

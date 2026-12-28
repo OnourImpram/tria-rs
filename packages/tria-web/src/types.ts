@@ -679,6 +679,12 @@ export interface SunShadowOptions {
   depthBias?: number;
   /** The same along the normal. Default 0.02. */
   normalBias?: number;
+  /**
+   * How wide the sun is, as its width at a distance of one. The edge of a shadow gets as wide as
+   * this times the distance to what casts it: sharp at the foot of a pole, soft at its top. Default
+   * 0, every edge sharp. 0.05 is a hazy day.
+   */
+  softness?: number;
 }
 
 /** Rotation order of Euler angles, as in three.js. */

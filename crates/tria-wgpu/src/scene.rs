@@ -2323,7 +2323,8 @@ fn pack_local_shadows(csm: &mut CsmUniformV5, views: &[LightShadowView], first: 
         csm.local_vp[i] = mat4_cols(view.view_projection);
         csm.local_info[i] = [view.texel, view.bias, 0.0, 0.0];
     }
-    csm.local_params = [1.0 / res as f32, first as f32, 0.0, 0.0];
+    let [_, _, copies, softness] = csm.local_params;
+    csm.local_params = [1.0 / res as f32, first as f32, copies, softness];
 }
 
 /// Stores the first view of each light, plus one, in `spot_angles.z`.
@@ -2403,6 +2404,7 @@ fn build_csm(
                         actual as f32,
                     ],
                     texel_sizes,
+                    local_params: [0.0, 0.0, 0.0, cfg.softness],
                     ..CsmUniformV5::zeroed()
                 },
                 actual as u32,
@@ -2422,6 +2424,7 @@ fn build_csm(
                     split_depths,
                     bias_params: [cfg.depth_bias, cfg.normal_bias, 1.0 / res as f32, 1.0],
                     texel_sizes,
+                    local_params: [0.0, 0.0, 0.0, cfg.softness],
                     ..CsmUniformV5::zeroed()
                 },
                 1,

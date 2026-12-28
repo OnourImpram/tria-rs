@@ -570,6 +570,8 @@ record!(CsmSettings {
     max_distance,
     depth_bias,
     normal_bias,
+} when_set {
+    softness = 0.0,
 });
 record!(SerializedMaterial {
     base_color, metallic, roughness, emissive, unlit, alpha_cutoff, blend, normal_scale,

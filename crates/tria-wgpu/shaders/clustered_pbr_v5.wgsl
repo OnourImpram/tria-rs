@@ -26,6 +26,7 @@ override tria_probe: bool = true;       // spherical harmonics without an enviro
 override tria_fog: bool = true;
 override tria_parallel: bool = true;    // a camera with parallel rays
 override tria_cascades: bool = true;    // more than one shadow map of the sun
+override tria_soft: bool = true;        // shadows of the sun with a soft edge
 // Off in a shader whose switches nobody sets: these want a pipeline of their own.
 override tria_glass: bool = false;      // glass that shows the picture behind it
 override tria_add: bool = false;        // adds its light to the picture
@@ -53,7 +54,7 @@ struct CsmUniform {
     // Point and spot light shadows. Spots use one view, points six.
     local_vp: array<mat4x4<f32>, 16>,
     local_info: array<vec4<f32>, 16>, // texel size at distance 1, bias, 0, 0
-    local_params: vec4<f32>,          // rcp_res, first layer, first copy, 0
+    local_params: vec4<f32>,          // rcp_res, first layer, first copy, width of the sun at distance 1
 };
 
 struct IblUniform {
@@ -520,6 +521,84 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     return out;
 }
 
+// Even places in a circle, each a golden angle further.
+fn disk(i: u32, count: f32) -> vec2<f32> {
+    let angle = f32(i) * 2.399963;
+    return sqrt((f32(i) + 0.5) / count) * vec2<f32>(cos(angle), sin(angle));
+}
+
+// Where to look for what casts the shadow, and the distance from which on it counts there. Closer
+// together in the middle, where thin things nearby are. What stands further out only hides a part of
+// the sun from a distance on, taken a little wider than the sun so that no edge begins with a step.
+fn search(i: u32, reach: f32, half_width: f32) -> vec3<f32> {
+    let out = (f32(i) + 0.5) / 32.0;
+    let near = reach * out * out;
+    return vec3<f32>(disk(i, 32.0) / sqrt(out) * 1.15 * half_width * near, near);
+}
+
+// The share of a sun with a width that is seen past what casts the shadow.
+//
+// The map can only be asked whether something is nearer to the sun than a depth, because WebGL2 has
+// no texture left to read the depth itself. So the distance to the caster is halved in, five times
+// at each place that has one. The places start at different distances, so the steps of one fall
+// between those of the others. The edge is then as wide as the sun looks from there.
+fn soft_shadow(cascade: i32, uv: vec2<f32>, depth: f32, lit_depth: f32, n: vec3<f32>) -> f32 {
+    let vp = u_csm.light_vp[cascade];
+    let step_uv = u_csm.bias_params.z;
+    let along = vec3<f32>(vp[0].z, vp[1].z, vp[2].z);
+    let depth_per_unit = length(along);
+    let half_width = 0.5 * u_csm.local_params.w * step_uv / u_csm.texel_sizes[cascade];
+    // Away from the middle the surface itself is nearer to the sun by its slope, and hides nothing
+    // there. Where it is further away, what lies below this place does not hide the sun from it.
+    let right = vec3<f32>(vp[0].x, vp[1].x, vp[2].x);
+    let up = vec3<f32>(vp[0].y, vp[1].y, vp[2].y);
+    let facing = dot(n, along) / dot(along, along);
+    let slope = vec2<f32>(-2.0 * dot(n, right) / dot(right, right), 2.0 * dot(n, up) / dot(up, up))
+        / min(facing, -0.05 / depth_per_unit);
+    let widest = 0.125; // of the map
+    let reach = min(depth / depth_per_unit, widest / half_width);
+    var hidden: array<f32, 32>;
+    var found = 0.0;
+    for (var i = 0u; i < 32u; i = i + 1u) {
+        let look = search(i, reach, half_width);
+        let here = lit_depth + min(dot(slope, look.xy), 0.0);
+        hidden[i] = 1.0 - textureSampleCompareLevel(t_shadow, s_shadow, uv + look.xy, cascade, here - look.z * depth_per_unit);
+        found = found + hidden[i];
+    }
+    // Most of a picture is all in the light or all in the shadow.
+    if (found == 0.0) {
+        return 1.0;
+    }
+    if (found == 32.0) {
+        return 0.0;
+    }
+    var away = 0.0;
+    for (var i = 0u; i < 32u; i = i + 1u) {
+        if (hidden[i] > 0.0) {
+            let look = search(i, reach, half_width);
+            let here = lit_depth + min(dot(slope, look.xy), 0.0);
+            var near = look.z;
+            var far = reach;
+            for (var k = 0u; k < 5u; k = k + 1u) {
+                let middle = 0.5 * (near + far);
+                if (textureSampleCompareLevel(t_shadow, s_shadow, uv + look.xy, cascade, here - middle * depth_per_unit) < 0.5) {
+                    near = middle;
+                } else {
+                    far = middle;
+                }
+            }
+            away = away + hidden[i] * 0.5 * (near + far);
+        }
+    }
+    let radius = clamp(half_width * away / found, 1.5 * step_uv, widest);
+    var lit = 0.0;
+    for (var i = 0u; i < 32u; i = i + 1u) {
+        let at = disk(i, 32.0) * radius;
+        lit = lit + textureSampleCompareLevel(t_shadow, s_shadow, uv + at, cascade, lit_depth + min(dot(slope, at), 0.0));
+    }
+    return lit / 32.0;
+}
+
 fn sample_csm_cascade(cascade_idx: i32, world_pos: vec3<f32>, n: vec3<f32>, n_dot_l: f32) -> f32 {
     let cascade_count = u_csm.bias_params.w;
     let step_uv = u_csm.bias_params.z;
@@ -546,6 +625,9 @@ fn sample_csm_cascade(cascade_idx: i32, world_pos: vec3<f32>, n: vec3<f32>, n_do
     // depth 1 with LessEqual leaves clear depth 1 lit, without inflating
     // the fitted map or admitting receivers beyond a real camera cascade.
     let cmp_depth = select(clamp(p.z - bias, 0.0, 1.0), 1.0, p.z > 1.0);
+    if (tria_soft && u_csm.local_params.w > 0.0) {
+        return soft_shadow(cascade_idx, uv, min(p.z, 1.0), cmp_depth, n);
+    }
     // The mean of 3 by 3 filtered samples a texel apart. Each axis weighs four texels with
     // 1 - f, 1, 1 and f, which two filtered samples between them give as well.
     let texel = uv / step_uv - 0.5;

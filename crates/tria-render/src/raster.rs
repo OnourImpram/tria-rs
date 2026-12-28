@@ -292,12 +292,97 @@ struct CpuCascade {
     depth: Vec<f32>,
 }
 
+/// The widest edge of a soft shadow, as a share of its map. The same as in `clustered_pbr_v5.wgsl`,
+/// and so is [`SOFT_SEARCH`].
+pub(crate) const WIDEST_SOFT_EDGE: f32 = 0.125;
+/// How much wider than the sun the search for what casts a soft shadow is.
+pub(crate) const SOFT_SEARCH: f32 = 1.15;
+
+/// Even places in a circle, each a golden angle further.
+fn disk(i: usize, count: usize) -> [f32; 2] {
+    let (sin, cos) = (i as f32 * 2.399_963).sin_cos();
+    let away = ((i as f32 + 0.5) / count as f32).sqrt();
+    [away * cos, away * sin]
+}
+
+impl CpuCascade {
+    /// The four texels around a place with their weights, as a graphics card filters them.
+    fn around(&self, uv: [f32; 2]) -> [(f32, f32); 4] {
+        let size = self.resolution as f32;
+        let [x, y] = uv.map(|at| at * size - 0.5);
+        let (fx, fy) = (x - x.floor(), y - y.floor());
+        let texel = |x: f32, y: f32| {
+            let [x, y] = [x, y].map(|at| at.clamp(0.0, size - 1.0) as usize);
+            self.depth[y * self.resolution as usize + x]
+        };
+        let (x, y) = (x.floor(), y.floor());
+        [
+            (texel(x, y), (1.0 - fx) * (1.0 - fy)),
+            (texel(x + 1.0, y), fx * (1.0 - fy)),
+            (texel(x, y + 1.0), (1.0 - fx) * fy),
+            (texel(x + 1.0, y + 1.0), fx * fy),
+        ]
+    }
+
+    /// The share of a sun with a width that is seen past what casts the shadow, `soft_shadow` in
+    /// `clustered_pbr_v5.wgsl`. That one has to search for the depth that is read here.
+    fn soft(&self, uv: [f32; 2], depth: f32, lit_depth: f32, normal: Vec3, softness: f32) -> f32 {
+        let e = self.light_vp.elements;
+        let [right, up, along] = [0, 1, 2].map(|k| Vec3::new(e[k], e[k + 4], e[k + 8]));
+        let depth_per_unit = along.length();
+        let step = 1.0 / self.resolution as f32;
+        let half_width = 0.5 * softness * step / self.texel_size;
+        // Away from the middle the surface itself is nearer to the sun by its slope, and hides
+        // nothing there. Where it is further away, what lies below this place does not hide the
+        // sun from it.
+        let facing = (normal.dot(along) / along.dot(along)).min(-0.05 / depth_per_unit);
+        let slope = [
+            -2.0 * normal.dot(right) / right.dot(right) / facing,
+            2.0 * normal.dot(up) / up.dot(up) / facing,
+        ];
+        let reach = (depth / depth_per_unit).min(WIDEST_SOFT_EDGE / half_width);
+        let look = |i, count, radius: f32| {
+            let [x, y] = disk(i, count).map(|at| at * radius);
+            let here = lit_depth + (slope[0] * x + slope[1] * y).min(0.0);
+            (here, self.around([uv[0] + x, uv[1] + y]))
+        };
+        let (mut found, mut away) = (0.0, 0.0);
+        for i in 0..32 {
+            // Closer together in the middle, where thin things nearby are. What stands further out
+            // only hides a part of the sun from a distance on, taken a little wider than the sun so
+            // that no edge begins with a step.
+            let out = (i as f32 + 0.5) / 32.0;
+            let near = reach * out * out;
+            let (here, texels) = look(i, 32, SOFT_SEARCH * half_width * near / out.sqrt());
+            for (stored, weight) in texels {
+                let distance = (here - stored) / depth_per_unit;
+                if distance > near {
+                    found += weight;
+                    away += weight * distance.min(reach);
+                }
+            }
+        }
+        if found == 0.0 {
+            return 1.0;
+        }
+        let radius = (half_width * away / found).clamp(1.5 * step, WIDEST_SOFT_EDGE);
+        let mut lit = 0.0;
+        for i in 0..32 {
+            let (here, texels) = look(i, 32, radius);
+            let seen = texels.iter().filter(|(stored, _)| here <= *stored);
+            lit += seen.map(|(_, weight)| weight).sum::<f32>();
+        }
+        lit / 32.0
+    }
+}
+
 struct CpuCsm {
     cascades: Vec<CpuCascade>,
     // Single fallback map covers caster bounds, not a bounded camera slice.
     caster_fit: bool,
     depth_bias: f32,
     normal_bias: f32,
+    softness: f32,
 }
 
 impl CpuCsm {
@@ -538,6 +623,7 @@ impl CpuCsm {
             caster_fit,
             depth_bias: cfg.depth_bias,
             normal_bias: cfg.normal_bias,
+            softness: cfg.softness,
         }
     }
 
@@ -570,6 +656,10 @@ impl CpuCsm {
         // depths occlude it while clear depth 1 remains unoccluded. Keep
         // camera-slice cascades strictly bounded and do not stretch the map.
         let cmp_depth = if ndc.z > 1.0 { 1.0 } else { ndc.z - bias };
+        if self.softness > 0.0 {
+            let uv = [ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5];
+            return c.soft(uv, ndc.z.min(1.0), cmp_depth, normal, self.softness);
+        }
         let mut lit = 0.0_f32;
         for oy in -1..=1 {
             for ox in -1..=1 {
@@ -5449,6 +5539,7 @@ mod tests {
             caster_fit: false,
             depth_bias: 0.001,
             normal_bias: 0.0,
+            softness: 0.0,
         };
         let sample = |csm: &CpuCsm, z: f32| csm.sample_cascade(0, Vec3::Z * z, Vec3::Z, 1.0);
         // True perspective/camera-slice bounds remain strict.

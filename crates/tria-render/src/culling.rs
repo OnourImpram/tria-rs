@@ -2,6 +2,7 @@
 use tria_geometry::{Aabb, MeshData};
 use tria_math::{Mat4, Vec3};
 
+use crate::raster::{SOFT_SEARCH, WIDEST_SOFT_EDGE};
 use crate::{CsmSettings, SkinPalette};
 
 /// Half-space `normal . p + offset >= 0`. The normal is not unit length.
@@ -391,11 +392,24 @@ impl CasterVolume {
 
 /// [`CasterVolume::slack`] for one map over `scene`: three texels of a coarse map, which is
 /// wider than any filter in use.
-pub(crate) fn fitted_slack(scene: Option<Aabb>, normal_bias: f32) -> f32 {
+pub(crate) fn fitted_slack(scene: Option<Aabb>, csm: Option<&CsmSettings>) -> f32 {
     /// Side of the coarsest shadow map to expect.
     const TEXELS: f32 = 256.0;
     let radius = scene.map_or(0.0, |b| b.half_extents().length());
-    3.0 * 2.0 * radius / TEXELS + normal_bias
+    let filter = 3.0 * 2.0 * radius / TEXELS;
+    // Such a map is a little wider than the scene.
+    csm.map_or(filter, |csm| {
+        filter + csm.normal_bias + soft_reach(1.04 * radius, csm)
+    })
+}
+
+/// How far from a surface the search for soft shadows looks into a map of half this side.
+fn soft_reach(half_side: f32, csm: &CsmSettings) -> f32 {
+    if csm.softness > 0.0 {
+        SOFT_SEARCH * WIDEST_SOFT_EDGE * 2.0 * half_side
+    } else {
+        0.0
+    }
 }
 
 /// View depth beyond which no cascade is sampled, and the widest PCF footprint
@@ -428,7 +442,7 @@ fn csm_reach(view_projection: Mat4, eye: Vec3, csm: &CsmSettings) -> Option<(f32
     let texels = csm.resolution.clamp(16, 512) as f32;
     let radius = (far * (0.25 + spread).sqrt() + 1.0 / 16.0) * (1.0 + 2.0 / texels);
     let depth_limit = (near + far) * 0.5 + radius;
-    let filter = 3.0 * 2.0 * radius / texels + csm.normal_bias;
+    let filter = 3.0 * 2.0 * radius / texels + csm.normal_bias + soft_reach(radius, csm);
     (depth_limit.is_finite() && filter.is_finite()).then_some((depth_limit, filter))
 }
 

@@ -705,7 +705,8 @@ impl TriaEngine {
         self.stage.environment = None;
     }
 
-    /// Turns cascaded shadows of the sun on.
+    /// Turns cascaded shadows of the sun on. No `softness` is 0, sharp edges.
+    #[allow(clippy::too_many_arguments)]
     pub fn set_csm(
         &mut self,
         cascades: u32,
@@ -714,6 +715,7 @@ impl TriaEngine {
         lambda: f32,
         depth_bias: f32,
         normal_bias: f32,
+        softness: Option<f32>,
     ) -> Result<()> {
         let csm = CsmSettings {
             cascade_count: cascades as usize,
@@ -722,6 +724,7 @@ impl TriaEngine {
             lambda,
             depth_bias,
             normal_bias,
+            softness: softness.unwrap_or(0.0),
         };
         csm.validate()?;
         self.stage.csm = Some(csm);
