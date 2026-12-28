@@ -1,0 +1,57 @@
+{
+  "actual19Crc18ManifestExact": true,
+  "actualBrowserRaw": 0,
+  "actualGuardNotRun": true,
+  "actualNativeRaw": 0,
+  "correctedStudioEvidenceAdmitted": false,
+  "nativeActualExit": 0,
+  "priorPartialReceipt": {
+    "bytes": 37079,
+    "sha256": "996d3c6fa44a6e794f4fd8f8227376a6ea81756b1349095cf1a17d88d530625c"
+  },
+  "provider": {
+    "actual19UploadLine": 2268,
+    "actualArchivePrintedBlocks": {
+      "native.stdout": {
+        "firstNonblankLine": 2209,
+        "nonblankLines": 13
+      },
+      "pages.build.stdout": {
+        "firstNonblankLine": 2198,
+        "nonblankLines": 9
+      },
+      "pure.log": {
+        "firstNonblankLine": 2208,
+        "nonblankLines": 1
+      }
+    },
+    "actualStudioHardJoinExit": 1,
+    "actualStudioHardJoinFailureTestLine": 11050,
+    "actualStudioObserverOutcome": "failure",
+    "actualStudioUploadOutcome": "success",
+    "actualUploadDigestLine": 2275,
+    "actualUploadFinalLine": 2278,
+    "actualWebFinalStrictAndUploadSuccessAfterStudioFailure": true,
+    "allTwoActualExitOneErrorLines": [
+      2248,
+      11071
+    ],
+    "artifact": 18039644912,
+    "decodedCompleteLog": {
+      "bytes": 2168449,
+      "sha256": "bc51ce86a1844ce897417234631429e432f60e44a4a68af9bd73f3a5e17cc25c"
+    },
+    "job": 161658476092,
+    "nativeDirectoryFileNotFoundLine": 2247,
+    "observedRootSourceLine": 715,
+    "original": {
+      "bytes": 2348955,
+      "sha256": "250e0c1ec16ddb88b7d67c37066d217e435042f6dfa93f1c6499378fb86dd444"
+    },
+    "run": 52274251819,
+    "scope": "Studio observer actual failure and required Studio join actual failure; shared Web later strict/upload joined success per actual log, independent Web owner proof separately required",
+    "terminal": "failure"
+  },
+  "schema": "tria-r85-studio-corrected-v1-partial-terminal-independent-v1",
+  "scope": "Independent actual complete provider log binding to earlier exact immutable partial archive/source/native marker receipt, no new browser/compiler/provider. Continue-on-error explains reported success conclusion; actual outcome failure, hard join appropriately fails. No Studio promotion."
+}

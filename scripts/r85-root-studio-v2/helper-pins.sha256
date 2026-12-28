@@ -1,0 +1,12 @@
+96c84ff015735f46400b93e783f8aad6cf73854b6729f2585ca6d2b5fbd2064a  scripts/r85-root-studio-v2/canonical-paths.txt
+1e57669e032d9888e2e5c8cd313dd10a09059c08f49159b9de1e95ebf8ff4290  scripts/r85-root-studio-v2/helper-paths.txt
+23f3d5816264f164531775c3f2ae5b6fda5915904f70b58cb12881cc91f875c7  scripts/r85-root-studio-v2/normalization-paths.txt
+92ff6f8d189eac0b321221f94b683a6c30b4fbe4c59fa37f3ed02de6f6653a42  scripts/r85-root-studio-v2/product-paths.txt
+0ee79283bd2a0d7317805867b913c4a65d202a11a9a216fa2d9e1f6bbd2ad776  scripts/r85-root-studio-v2/rows.json
+add8aa52dcd7a61a26fa62f53b8cee5cbf17c5a618c51ad7dd97424a5fe64a7e  scripts/r85-root-studio-v2/scope-rows.json
+5dfc283ed9dd21c3e2c4baacccadbff102b2a2f23d3c40abbb4628b68fc86564  scripts/r85-root-studio-v2/source-paths.txt
+b1afa379e236a1b3eb58b26a00b9aaef38b5e8ce952a046c6e636bde8192d274  scripts/r85-root-studio-v2/source-pins.sha256
+7c96d588ea7dc6a2d0b9a5a23facb6b761f2e8db3c87205af9cf54547dc1bab8  scripts/r85-root-studio-v2/v1-partial-origin.json
+546c8f5c0f2c650a756879d5e1f96cae3c008d9fb67d2632d8b2fdbbd3822502  scripts/r85-root-studio-v2/v1-partial-terminal.json
+5f574a177002fa8cb10926835cc7b4bb77a48311e614662d4edbce4567846d24  scripts/r85-studio-gizmo-cancel-corrected-host/old-controls.json
+3935c626a74a5941dcd9e319b31c3683a077ba3167b84e50c12121a7d4b3cdc5  scripts/r85-studio-gizmo-cancel-corrected-host/run.sh

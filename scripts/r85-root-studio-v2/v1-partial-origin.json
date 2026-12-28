@@ -1,0 +1,53 @@
+{
+  "firstCorrectedV1": {
+    "actualBrowserRaw": 0,
+    "actualGuardNotRun": true,
+    "actualHardJoinAbsent": true,
+    "actualManifestRows": 18,
+    "actualMembers": 19,
+    "actualNativeRaw": 0,
+    "actualNativeTestExit": 0,
+    "actualPagesBuildExit": 0,
+    "artifact": 18039644912,
+    "helper": {
+      "commit": "9878a8997279cee9593f4663e9783f78e168c03b",
+      "tree": "948edc62270d535ae8c04b643b1c96f41ef66e51"
+    },
+    "independentPartialActualReceipt": {
+      "bytes": 37079,
+      "sha256": "996d3c6fa44a6e794f4fd8f8227376a6ea81756b1349095cf1a17d88d530625c"
+    },
+    "job": 161658476092,
+    "observedEnvironmentMismatch": {
+      "correct": "TRIA_R85_GIZMO_CANCEL_NATIVE_OUT",
+      "wrong": "TRIA_R85_CANCEL_NATIVE_OUT"
+    },
+    "original": {
+      "bytes": 2348955,
+      "sha256": "250e0c1ec16ddb88b7d67c37066d217e435042f6dfa93f1c6499378fb86dd444"
+    },
+    "run": 52274251819,
+    "wholeJobTerminalPendingRootLog": true
+  },
+  "normalized": {
+    "commit": "80863cc3e589a73a95315fab0b5e708a4095ed23",
+    "tree": "a7bc42b0de77e129a7faee25ae201b96f87d50ab"
+  },
+  "onlyOwnerRunChange": {
+    "exactInverse": true,
+    "new": {
+      "bytes": 15493,
+      "sha256": "3935c626a74a5941dcd9e319b31c3683a077ba3167b84e50c12121a7d4b3cdc5"
+    },
+    "old": {
+      "bytes": 15487,
+      "sha256": "e465d5aa0a66e72f50f16739205c24790af029e6aba68934b658d773066d8f2a"
+    }
+  },
+  "recoveryScope": "same normalized immutable source, one new Studio Pages build and actual native/browser proof only; old partial original preserved, no repeated SDK/OBJ Web build or test fixtures; current actual before any admission",
+  "sameStudioInputs": {
+    "count": 265,
+    "sha256": "de0fe46a1085d9e47754c067cd0a19faf84fb6234ceeb0381b0d7520b7ec1462"
+  },
+  "schema": "tria-r85-studio-corrected-v2-immutable-origin-v1"
+}

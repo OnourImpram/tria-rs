@@ -1,0 +1,15 @@
+.github/workflows/ci.yml
+scripts/r85-root-studio-v2/canonical-paths.txt
+scripts/r85-root-studio-v2/helper-paths.txt
+scripts/r85-root-studio-v2/helper-pins.sha256
+scripts/r85-root-studio-v2/normalization-paths.txt
+scripts/r85-root-studio-v2/product-paths.txt
+scripts/r85-root-studio-v2/rows.json
+scripts/r85-root-studio-v2/scope-rows.json
+scripts/r85-root-studio-v2/source-paths.txt
+scripts/r85-root-studio-v2/source-pins.sha256
+scripts/r85-root-studio-v2/v1-partial-origin.json
+scripts/r85-root-studio-v2/v1-partial-terminal.json
+scripts/r85-root-studio-v2/verify.sh
+scripts/r85-studio-gizmo-cancel-corrected-host/old-controls.json
+scripts/r85-studio-gizmo-cancel-corrected-host/run.sh
