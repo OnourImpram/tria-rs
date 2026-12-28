@@ -1,0 +1,53 @@
+{
+  "actualAdapter": "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+  "actualPrimary145": true,
+  "actualReceipt": {
+    "bytes": 33413,
+    "sha256": "6c61f34c862ab5071b836dd99cc77360345dccc8b55ebd5b1c0aedf50a2c912c"
+  },
+  "allExit0": true,
+  "artifact": 18052539009,
+  "graphLog": {
+    "bytes": 873,
+    "sha256": "d7f3f4cf8b3afc9280aaa5ff2924735c7b0459674a0133207a178ed5f1a12348"
+  },
+  "hostedOldWillUseExactDigestMapOnly": true,
+  "job": 161757607625,
+  "manifestRows": 322,
+  "members": 323,
+  "old87Literal": true,
+  "original": {
+    "bytes": 179674,
+    "sha256": "efde5a4e4e6b95e9aea252d6ab70385f2878b3bfeadbf1419f52584b5d323e45"
+  },
+  "originalManifest": {
+    "bytes": 34054,
+    "sha256": "c623f8f7c8e0be6cba0efa3727b75105579c84acda56665cb13c5761a812e71b"
+  },
+  "primaryBytes": 2202844,
+  "priorHelper": {
+    "commit": "29b906427cafdbadddf203823f1cca3564ca1c6e",
+    "parents": [
+      "bc802e78a9ed8dee4db80cac616c31d847eb4355"
+    ],
+    "tree": "c19d65f017b452aadfea589e0bf9e10443c1c8e9"
+  },
+  "priorNormalized": {
+    "commit": "bc802e78a9ed8dee4db80cac616c31d847eb4355",
+    "parents": [
+      "cd582de0d97fb8ed2efcf78179603b5876836671"
+    ],
+    "tree": "abecdbf5c032a81491cd16e432d6b3d6de65e1ce"
+  },
+  "priorOriginalReadDirectLocally": true,
+  "priorSourceBeforeAfter": {
+    "bytes": 17457,
+    "sha256": "7666caecd9b47c43e98a01fe5438b70d6a895fcbc4ff8d807111cd190791a662"
+  },
+  "run": 52303935266,
+  "runtimeLog": {
+    "bytes": 16310,
+    "sha256": "e767a276c918664ce9de758d1f51f2ab8ddef772d7439feb4e3467e46dc33e1e"
+  },
+  "schema": "tria-r88-retained-r86-prior-actual-v1"
+}

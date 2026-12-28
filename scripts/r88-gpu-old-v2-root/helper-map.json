@@ -1,0 +1,189 @@
+{
+  "canonicalPaths": {
+    "apps/studio/src/lib.rs": {
+      "blob": "ae40659cb6af1b47f883ef0a5fc3195862620a6e",
+      "bytes": 91399,
+      "sha256": "7bb1291500a5bb2d6af899889626a2b65b241b49ff1011f1975b5da1f96858e5"
+    },
+    "apps/studio/src/r88_clip_preview_tests.rs": {
+      "blob": "98d696f0b092026877b35d1255b820f84fb31e7a",
+      "bytes": 11133,
+      "sha256": "e6250e872f5fe8b0d52a8c0533933a7d04e239fc97f0c0543b34005d50d9bbdb"
+    },
+    "crates/tria-render/tests/r88_clearcoat_normal_api.rs": {
+      "blob": "119419dd5bfddde570327d0f7288cae5aac27eab",
+      "bytes": 282,
+      "sha256": "5da502293ea72ed4eb73f55d3bedd3310fe742c22701afe370a17eccb9389b87"
+    },
+    "crates/tria-render/tests/r88_clearcoat_normal_desired.rs": {
+      "blob": "511627d67ce0ada23217a27531f98e80dc3f5d03",
+      "bytes": 22238,
+      "sha256": "8287da6cee797b7d360943b8090903914d6d14f4abfdb4bd126855ad4703b785"
+    },
+    "crates/tria-render/tests/r88_clearcoat_normal_legacy.rs": {
+      "blob": "240def04e09cf9ba89d0b380ebae2d42669a731f",
+      "bytes": 3967,
+      "sha256": "05c09bbef919b6b8fae5b9bc37f12d0228a1272b489b9415214569d1a509c738"
+    },
+    "crates/tria-render/tests/r88_clearcoat_normal_support/mod.rs": {
+      "blob": "332172dce145962d917b7341fb19fc2d8cf144d2",
+      "bytes": 20106,
+      "sha256": "a1e5c182b8cd399aeb26e583c2c60be615fdda0ffaeaf71e4664db6cda728c2f"
+    },
+    "crates/tria-wasm/src/geometry.rs": {
+      "blob": "22050b0b0955a75b5f03d1cfc0f820f19ae4551c",
+      "bytes": 50099,
+      "sha256": "fabe095e322a51140d1cd2d886fd0467cb404a088693493c480999cf6ece7511"
+    },
+    "crates/tria-wasm/src/geometry/r88_tangent_regeneration_controls.rs": {
+      "blob": "e7ad0344ea8fd5e06f340dedfd591edd4b8cb6a8",
+      "bytes": 7598,
+      "sha256": "2b8edc971b4a46a4b1075e02a2ad12ff1abc2d19ecb331dd83d4e5d5ca0f6eef"
+    },
+    "crates/tria-wasm/src/geometry/r88_tangent_regeneration_tests.rs": {
+      "blob": "6af18cd8dd117ac9e160fdaf99b71e65bbe5c493",
+      "bytes": 8259,
+      "sha256": "f66acffd82deeb66e4dac731741660ede60fb32578a57f2f8e418f2d0fc820a7"
+    },
+    "crates/tria-wgpu/src/gpu.rs": {
+      "blob": "9a81dc29744dfbf09723e1041962029358aaa406",
+      "bytes": 268472,
+      "sha256": "bc748bc49a128c541d2f44385a990b319ce88c095bf0530508b50fd93e0dc1e5"
+    },
+    "crates/tria-wgpu/src/r88_ordinary_full4_depth_graph_tests.rs": {
+      "blob": "16f28fb64ce938bdf13abf175eaf921b6871e084",
+      "bytes": 2491,
+      "sha256": "b2d0432349636d562fa82900563f71ce8bb11751c7036ec0b7ce0428d0109ea1"
+    },
+    "crates/tria-wgpu/tests/r88_gpu_depth_resolve_api.rs": {
+      "blob": "b6f92172ecfcb09321b1e6c3d079ca7a5fbf2c01",
+      "bytes": 429,
+      "sha256": "d6e2abc98a2355da48e58207341cb1cd8dad44673e68dbf0579ecf4b230061c7"
+    },
+    "crates/tria-wgpu/tests/r88_gpu_depth_resolve_desired.rs": {
+      "blob": "13453a7ff395f71967d5b95c959280c85bcc9e33",
+      "bytes": 1112,
+      "sha256": "d52ec4e18ec49d76f39b5fb0a1888bff14e6a4a323d571c9486deccb0cad6769"
+    },
+    "crates/tria-wgpu/tests/r88_gpu_depth_resolve_legacy.rs": {
+      "blob": "18a543ba99c51318ba9e52a6b99fd61d99cf160e",
+      "bytes": 336,
+      "sha256": "f5821a80dc868acf4e81e5678c2e2a9b8cae4a8325c51eb54e29ec31182b28dd"
+    },
+    "crates/tria-wgpu/tests/r88_gpu_depth_resolve_support/mod.rs": {
+      "blob": "998e67e483aaf88deddf1f7a14af1e4ba48e8303",
+      "bytes": 24798,
+      "sha256": "f74c341da31eeeb34ede6402025fcd8bcac832f2c85e9965c2dc62df17690e81"
+    },
+    "crates/tria/tests/r88_dds_bc1.rs": {
+      "blob": "2e1777ddc95fd46da87175e492f87ab2ff435833",
+      "bytes": 20143,
+      "sha256": "ff61cadb6f07dafaacf182c8213c62f664fd17f25d0a657b6a6dc0757f605293"
+    },
+    "crates/tria/tests/r88_homogeneous_point.rs": {
+      "blob": "55fcc1e5541a028d239b5e4e1982456113b6efa2",
+      "bytes": 12453,
+      "sha256": "36e161a935131fd15b4f3ef050639b375a9573fec72109620a0952b09f3dc550"
+    },
+    "packages/tria-web/test/r88-tangent-regeneration.test.mjs": {
+      "blob": "d950a76937887cb48da7bf4b284aee3c1086b9db",
+      "bytes": 15234,
+      "sha256": "599b28a279e36d3584f62eaf0cb3be81ac8e180c1ccce7bbb4a8d5d0fa3883c7"
+    },
+    "packages/tria-web/test/r88-tangent-regeneration.types.ts": {
+      "blob": "826b97b8d9e968e16a59df7379404235014467a0",
+      "bytes": 582,
+      "sha256": "c03aae276b6ae113881986b79ae41dd549c9ab5b3a7dca9f94b89209f7d5e58f"
+    },
+    "scripts/r88-gpu-depth-resolve/verify.py": {
+      "blob": "e63b0f684a5c15b15e64dd736bf6dc214018ed05",
+      "bytes": 15859,
+      "sha256": "e02a6c9b0c45b344c4574298f373a3c17ee5d3d2096ddc86751a05fccde2d2ea"
+    },
+    "scripts/r88-studio-clip-preview/clip-preview-browser.cjs": {
+      "blob": "968ce638a147917f30f30efcdebefbc81aa6b735",
+      "bytes": 27410,
+      "sha256": "0019b10c89eb0d4fba58a30acdc99ed187dcdcdeb186cc5f1d29a07c627d47ae"
+    },
+    "scripts/r88-studio-clip-preview/verify-clip-preview.py": {
+      "blob": "c2efbfa9f3522d6fc8fbbc04a4909b32a2e222c3",
+      "bytes": 26965,
+      "sha256": "5f1424a4633c2a8aabd527cab4139796a7b45760842f0a300cab035003bdbcb3"
+    },
+    "scripts/r88-tangent-regeneration-official.mjs": {
+      "blob": "9ec85315ac1056d08b81f74e36d38c52ebb29ae4",
+      "bytes": 1755,
+      "sha256": "97cfcc403876aa1c656f49c2e8d005b5424bcab7e0c4d0aa667ca232c38c4e29"
+    },
+    "scripts/verify-r88-dds-bc1.py": {
+      "blob": "b9ea957f353f0fd5280e8f53896042ae126dd7b6",
+      "bytes": 20822,
+      "sha256": "330c5369e39f591c435d40cb65b8f109f6b48568d94bfe978ba6ebff8d7957a0"
+    },
+    "scripts/verify-r88-tangent-regeneration.py": {
+      "blob": "5be2c98b8fe5c52d9188de69ed196ddae54c4326",
+      "bytes": 12592,
+      "sha256": "09a2bfdeb5ac529668fd32dda6306d6373137640f26ac21a672fe462d376ae76"
+    }
+  },
+  "canonicalV1": "aa6745582393a57601a5a215efc0b27f58df373a",
+  "canonicalV1Tree": "81a3644cbd13ceb0e0b00961fcdef7059f8646f3",
+  "canonicalV2": "8973931060e66f2ab0b95d0a00552d02863a542f",
+  "canonicalV2Tree": "8dc3055c1b3f0f7d8c9f4d961db5d4ddbedff396",
+  "helperPaths": {
+    "scripts/r88-gpu-old/owner.sha256": {
+      "blob": "c1561d98d5047adc0b709ae0b5224db834c1576c",
+      "bytes": 721,
+      "sha256": "1a4e99c7e253de501412cc95202274c89492fa67a608ba33dabadbfd05c274c2"
+    },
+    "scripts/r88-gpu-old/prior-r86-origin.json": {
+      "blob": "0eb7c73941a8b771e167237953987d3f3c0e2ec4",
+      "bytes": 1765,
+      "sha256": "88bf5e7d7d17abf8071b28fc4bbb33a22ca56ec13b9ee4fb675a30dd9e075e19"
+    },
+    "scripts/r88-gpu-old/prior-r86-receipt.json": {
+      "blob": "d4891bcb9322e7c9eada15bfc7af4f02777bc9b4",
+      "bytes": 33413,
+      "sha256": "6c61f34c862ab5071b836dd99cc77360345dccc8b55ebd5b1c0aedf50a2c912c"
+    },
+    "scripts/r88-gpu-old/run.sh": {
+      "blob": "536ce353f354a74b390f75e37fb9cde5e7610472",
+      "bytes": 5562,
+      "sha256": "98fec9a84cced053dc567cd74e3821e6d1bae07af633a7118ae2d3c68f732ddb"
+    },
+    "scripts/r88-gpu-old/select-icd.py": {
+      "blob": "59a7015ca5b65572b92a2f6ba79de08a70cd68a7",
+      "bytes": 880,
+      "sha256": "e5c8581860d50a79811c947b54409c0f9d05aad5056e8008c794c73f505248d9"
+    },
+    "scripts/r88-gpu-old/source-pins.json": {
+      "blob": "2bf11f3e745661c58f1e7cca5601ebe2c40092a0",
+      "bytes": 193337,
+      "sha256": "21cfab732f8a6bb4ffc13d74aa833acc0a997865d106ae9eb13520997b4069d9"
+    },
+    "scripts/r88-gpu-old/verify-retained.py": {
+      "blob": "a707893f81ead12fbedcba79a0eac469d7407dbb",
+      "bytes": 6528,
+      "sha256": "b8f0902ec71bf38c7230e4929b03cef00388fede01fb7d8f39aea55a43618c35"
+    },
+    "scripts/r88-gpu-old/verify-source.py": {
+      "blob": "79944ffc106c54686e6dcea0f524eb0c253b5230",
+      "bytes": 3682,
+      "sha256": "7a9643854c022d9f926dfd4887c1668ef892896a8d0755d1e64eba09cedd8a00"
+    }
+  },
+  "main": "e5ab42d05b891e39f356ba754d6b190f7b034cad",
+  "mainTree": "692c4c20b5714f2a889e74ec76c55338cfce6603",
+  "v2Paths": {
+    "crates/tria-wgpu/tests/r88_gpu_depth_resolve_support/mod.rs": {
+      "blob": "4f371a263e3d0c22ce1b2ab28a5a9b0f6b525bb4",
+      "bytes": 26073,
+      "sha256": "c26f94542b949beb01059898f77c58ef34172ded1b13447f764a05d97617f132"
+    },
+    "scripts/r88-gpu-depth-resolve/verify.py": {
+      "blob": "89a33bec5b0bb0acf719048c957acea049f25283",
+      "bytes": 25193,
+      "sha256": "6ae171a5d8ae83e79ad0e0ec11a940ae32eb3e552fb126c6b483d91bd29a7739"
+    }
+  }
+}
