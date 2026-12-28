@@ -170,6 +170,10 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #local-translation-controls input[type=number]{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
 #local-translation-controls input:disabled,#apply-local-translation[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #local-translation-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#local-ibl-controls{display:flex;flex-direction:column;gap:8px;min-width:0}
+#local-ibl-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#restore-local-ibl{min-height:44px;min-width:44px;scroll-margin-block:12px;white-space:normal;overflow-wrap:anywhere}
+#restore-local-ibl[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #frame-selection-controls button{min-height:44px;min-width:44px;scroll-margin-block:12px}
 #frame-selection-controls button[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #frame-selection-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
@@ -518,6 +522,10 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <input type="range" id="elev" min="10" max="85" value="49">
         <div class="row"><label for="ibl">IBL Intensity</label><output id="ibl-val">1.05</output></div>
         <input type="range" id="ibl" min="0" max="3" step="0.05" value="1.05">
+        <div id="local-ibl-controls" role="group" aria-label="Local environment lighting" hidden>
+          <p id="local-ibl-status" role="status" aria-live="polite" aria-atomic="true">Scene original lighting.</p>
+          <button id="restore-local-ibl" type="button" tabindex="-1" aria-disabled="true" aria-describedby="local-ibl-status">Restore original lighting</button>
+        </div>
       </div>
 
       <!-- HDR PostFX -->
@@ -1502,6 +1510,39 @@ function updateAdvancedPostStatus(hw) {
   if (group.hidden) group.hidden = false;
 }
 
+function syncLocalIblControls() {
+  const group = $('local-ibl-controls'), status = $('local-ibl-status'), button = $('restore-local-ibl');
+  if (!studio) {
+    group.hidden = true;
+    button.tabIndex = -1;
+    button.setAttribute('aria-disabled', 'true');
+    return;
+  }
+  const state = JSON.parse(studio.local_ibl_state_json());
+  const available = state.custom && !busy;
+  const copy = state.custom
+    ? `Local HDR/EXR lighting · ${state.width} × ${state.height}. The image is not stored in Scene JSON or GLB.`
+    : 'Scene original lighting.';
+  if (status.textContent !== copy) status.textContent = copy;
+  // An unavailable action is skipped by Tab, but keeps any existing focus.
+  button.tabIndex = available ? 0 : -1;
+  const disabled = String(!available);
+  if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
+  if (group.hidden) group.hidden = false;
+}
+
+$('restore-local-ibl').onclick = () => {
+  if (!studio || busy || $('restore-local-ibl').getAttribute('aria-disabled') === 'true') return;
+  if (!studio.restore_local_ibl()) {
+    syncLocalIblControls();
+    return;
+  }
+  dirty = true;
+  clearSceneJsonReport();
+  syncLocalIblControls();
+  signal('Original scene lighting restored.');
+};
+
 function syncLighting() {
   $('lit').value = $('light').value + '°';
   $('elev-val').value = $('elev').value + '°';
@@ -1510,6 +1551,7 @@ function syncLighting() {
   if (studio) {
     studio.set_lighting(Number($('elev').value) * Math.PI / 180, Number($('ibl').value));
   }
+  syncLocalIblControls();
   dirty = true;
 }
 
@@ -2345,6 +2387,7 @@ async function loadAssetFiles(files) {
   syncFrameSelectionControls();
   syncLocalNameControls();
   syncAuthoredRoughnessControls();
+  syncLocalIblControls();
   try {
     if (files.some(f => f.webkitRelativePath)) throw new Error('Folders are not supported.');
     if (files.length === 1) {
@@ -2385,6 +2428,7 @@ async function loadAssetFiles(files) {
     syncFrameSelectionControls();
     syncLocalNameControls();
     syncAuthoredRoughnessControls();
+    syncLocalIblControls();
   }
 }
 

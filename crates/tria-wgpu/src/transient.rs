@@ -65,6 +65,8 @@ pub(crate) struct GraphKey {
     pub sample_count: u32,
     pub hdr_format: TextureFormat,
     pub screen_refraction: bool,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub depth_capture: bool,
     pub shadow_res: u32,
     pub shadows_enabled: bool,
     /// Maps in use: cascades, then point and spot light views.
@@ -87,6 +89,8 @@ pub(crate) struct FrameGraphPlan {
     // Passes
     pub pass_csm: Option<PassId>,
     pub pass_scene: PassId,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub pass_depth_capture: Option<PassId>,
     pub pass_screen_snapshot: Option<PassId>,
     pub pass_screen_glass: Option<PassId>,
     pub pass_hiz: Option<PassId>,
@@ -177,6 +181,10 @@ impl FrameGraphPlan {
         if key.screen_refraction {
             depth_desc.usage |= TextureUsages::COPY_SRC;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if key.depth_capture {
+            depth_desc.usage |= TextureUsages::COPY_SRC;
+        }
         let res_depth = add_transient(&mut graph, "scene_depth", depth_desc)?;
 
         let res_hdr_msaa = if key.sample_count > 1 {
@@ -221,6 +229,20 @@ impl FrameGraphPlan {
             scene_pass = scene_pass.reads(shadow_res);
         }
         let pass_scene = graph.add_pass(scene_pass)?;
+
+        // Explicit caller-owned output is never a transient/aliased slot.
+        #[cfg(not(target_arch = "wasm32"))]
+        let pass_depth_capture = if key.depth_capture {
+            let capture = graph.add_resource("opaque_depth_capture")?;
+            Some(graph.add_pass(
+                RenderPass::new("opaque_depth_capture_copy")
+                    .after(pass_scene)
+                    .reads(res_depth)
+                    .writes(capture),
+            )?)
+        } else {
+            None
+        };
 
         // Sole admitted optical draw follows an immutable opaque-only capture.
         let (pass_screen_snapshot, pass_screen_glass, res_screen_color, res_screen_depth) =
@@ -269,6 +291,10 @@ impl FrameGraphPlan {
         // Track the active full-res HDR resource flowing into downstream stages
         let mut active_hdr_res = res_hdr_color;
         let mut last_hdr_pass = pass_screen_glass.unwrap_or(pass_scene);
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(capture) = pass_depth_capture {
+            last_hdr_pass = capture;
+        }
 
         // Pass 6.5a: Multi-mip R32Float Hi-Z Depth Pyramid (shared by SSR and Volumetric Fog)
         let max_dim = key.width.max(key.height).max(1);
@@ -539,6 +565,8 @@ impl FrameGraphPlan {
             hiz_mip_count,
             pass_csm,
             pass_scene,
+            #[cfg(not(target_arch = "wasm32"))]
+            pass_depth_capture,
             pass_screen_snapshot,
             pass_screen_glass,
             pass_hiz,
@@ -779,6 +807,8 @@ mod tests {
             sample_count: 1,
             hdr_format: TextureFormat::Rgba16Float,
             screen_refraction: true,
+            #[cfg(not(target_arch = "wasm32"))]
+            depth_capture: false,
             shadow_res: 128,
             shadows_enabled: true,
             shadow_layers: 4,
@@ -862,6 +892,8 @@ mod tests {
         );
         let old = FrameGraphPlan::build(GraphKey {
             screen_refraction: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            depth_capture: false,
             ..key
         })
         .unwrap();
@@ -894,6 +926,8 @@ mod tests {
             sample_count: 4,
             hdr_format: TextureFormat::Rgba16Float,
             screen_refraction: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            depth_capture: false,
             shadow_res: 512,
             shadows_enabled: true,
             shadow_layers: 4,

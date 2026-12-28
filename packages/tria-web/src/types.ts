@@ -187,6 +187,20 @@ export interface GeometryAttributeSnapshot extends GeometryMeshSnapshot {
   readonly tangents: Float32Array | null;
 }
 
+/** Owned closest point on one stored static indexed triangle surface. */
+export interface GeometryClosestSurfacePoint {
+  /** Triangle ordinal in the original stored index buffer. */
+  readonly triangle: number;
+  /** Euclidean distance in the supplied query's local or explicit world units. */
+  readonly distance: number;
+  /** Closest position in those same units; caller-owned independent tuple. */
+  readonly position: Vec3Tuple;
+  /** Three original stored vertex indices in occurrence order, not rewound. */
+  readonly vertices: readonly [number, number, number];
+  /** Barycentric weights in that original vertex order; caller-owned independent tuple. */
+  readonly barycentric: Vec3Tuple;
+}
+
 /** Size of a geometry. */
 export interface GeometryInfo {
   /** Number of vertices. */
