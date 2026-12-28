@@ -1,0 +1,54 @@
+{
+  "accepted_prior": "e5ab42d05b891e39f356ba754d6b190f7b034cad",
+  "accepted_prior_tree": "692c4c20b5714f2a889e74ec76c55338cfce6603",
+  "actual_formatter_original_sha256": "8ffaa962eeb8c821480aa3ff415383ec9c3f72ca79c8743cf6805ca06dfd9983",
+  "actual_formatter_rows_sha256": "8c517f18448ad1e6f39c02637ff15e47ab3f917ea3ad78ef15ac55018be9165d",
+  "actual_formatter_scope_rows_sha256": "baa066c81bda6f9e9700ecd8051173a40045a3a3bb3e5255e64fbd5bfeeedf98",
+  "current_native_inventory_entries": 657,
+  "current_native_inventory_sha256": "95d9d253b75e0719669945b833253ae9fb263299ae75a69988d3311dff8adc3f",
+  "preformat_product": "443f782bd8916db18040f0a954d09109964c7ca3",
+  "preformat_tree": "bb9eb109124b4a6fb9ab6a4dd3a0c11419b1b5bb",
+  "prior_actual_product_and_accepted_main_native_source_exact": true,
+  "prior_native_inventory_entries": 650,
+  "prior_native_inventory_sha256": "74cacfc553f0ee6fa7d6eb7ee974dca2d9a9778ade4418369234b7df2c77befc",
+  "product": "e2c06144ba5352bed430f815bce0973006345aa9",
+  "product_tree": "36abc6cbb59cd410586a1f6a809098649fa220cb",
+  "source_chain": [
+    {
+      "commit": "e5ab42d05b891e39f356ba754d6b190f7b034cad",
+      "native_inventory_entries": 650,
+      "native_inventory_sha256": "74cacfc553f0ee6fa7d6eb7ee974dca2d9a9778ade4418369234b7df2c77befc",
+      "tree": "692c4c20b5714f2a889e74ec76c55338cfce6603"
+    },
+    {
+      "commit": "aa6745582393a57601a5a215efc0b27f58df373a",
+      "native_inventory_entries": 656,
+      "native_inventory_sha256": "91f2c80037c76f7f32a144731ef38c4f70bbd7b205f1398d2caa7f5d8d5641af",
+      "tree": "81a3644cbd13ceb0e0b00961fcdef7059f8646f3"
+    },
+    {
+      "commit": "8973931060e66f2ab0b95d0a00552d02863a542f",
+      "native_inventory_entries": 656,
+      "native_inventory_sha256": "91f2c80037c76f7f32a144731ef38c4f70bbd7b205f1398d2caa7f5d8d5641af",
+      "tree": "8dc3055c1b3f0f7d8c9f4d961db5d4ddbedff396"
+    },
+    {
+      "commit": "443f782bd8916db18040f0a954d09109964c7ca3",
+      "native_inventory_entries": 657,
+      "native_inventory_sha256": "9758be6e5558d9ddb5023268cf81c7e32f5e6618e1a80188b9b3a1713f91243b",
+      "tree": "bb9eb109124b4a6fb9ab6a4dd3a0c11419b1b5bb"
+    },
+    {
+      "commit": "e2c06144ba5352bed430f815bce0973006345aa9",
+      "native_inventory_entries": 657,
+      "native_inventory_sha256": "95d9d253b75e0719669945b833253ae9fb263299ae75a69988d3311dff8adc3f",
+      "tree": "36abc6cbb59cd410586a1f6a809098649fa220cb"
+    }
+  ],
+  "test_native_inventory_entries": 656,
+  "test_native_inventory_sha256": "91f2c80037c76f7f32a144731ef38c4f70bbd7b205f1398d2caa7f5d8d5641af",
+  "test_only": "8973931060e66f2ab0b95d0a00552d02863a542f",
+  "test_only_tree": "8dc3055c1b3f0f7d8c9f4d961db5d4ddbedff396",
+  "test_only_v1": "aa6745582393a57601a5a215efc0b27f58df373a",
+  "test_only_v1_tree": "81a3644cbd13ceb0e0b00961fcdef7059f8646f3"
+}

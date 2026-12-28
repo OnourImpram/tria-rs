@@ -1,0 +1,26 @@
+{
+  "artifact": 18067671436,
+  "desiredRaw": 856,
+  "manifest": {
+    "bytes": 358195,
+    "sha256": "8b54f6b1db12c5e9d4b892c2f10674921d21b01f6af6d5b7b15020d17407001d"
+  },
+  "oldRaw": 440,
+  "outer": {
+    "bytes": 895513,
+    "sha256": "e221dac615e051ddfebafc2e6ab624fc036c2514ce51463ef0a331c6d9f673db"
+  },
+  "priorAdmittedActualOnly": true,
+  "rawManifestAll2954Exact": true,
+  "rawTotal": 1296,
+  "run": 52336749458,
+  "schema": "tria-r88-admitted-r87-origin-v1",
+  "source": {
+    "bytes": 36699,
+    "sha256": "dbcead7878e8ce33061b6cc2e33e085cb3ea1f75f7bbed5a126a3a1d9147fca7"
+  },
+  "verified": {
+    "bytes": 349649,
+    "sha256": "0e22875ad86f9a83a24a4c925dc1f8f1283cbc536c1896b20559df9d57e4e2c1"
+  }
+}

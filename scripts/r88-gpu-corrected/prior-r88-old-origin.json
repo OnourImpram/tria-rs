@@ -1,0 +1,65 @@
+{
+  "actualCompileExit": 101,
+  "actualGraphExit": 0,
+  "actualOldPrimary": {
+    "bytes": 17684,
+    "sha256": "8a4740488310a8dbc86122e3cc5e4bb5ec2e7af6cc8fbc59b65f724b59685cc5"
+  },
+  "actualOldV2Manifest": {
+    "bytes": 45473,
+    "sha256": "ddc24badbd3456c4366c7d57b83bab7d50bb13d1bc313fe7c5097e9d41fb35f6"
+  },
+  "actualOldV2RetainedJoin": {
+    "bytes": 2117,
+    "sha256": "1ed22577a45e477c02ef0b93dbd718ad966acfb71c7e1d86bd36339101f0bbca"
+  },
+  "actualOldV2Source": {
+    "bytes": 734,
+    "sha256": "ac825f6bb61e2b536ccacf22266953e20f65b6e21d3f8b374111f9e841e02d84"
+  },
+  "actualRuntimeExit": 0,
+  "allOtherExit0": true,
+  "artifact": 18080784806,
+  "calibrationRaw": 10,
+  "canonical": "8973931060e66f2ab0b95d0a00552d02863a542f",
+  "canonicalTree": "8dc3055c1b3f0f7d8c9f4d961db5d4ddbedff396",
+  "helper": "a0c260d73a6b7ba00dcf2d35d37899c6e36b1a4a",
+  "helperTree": "ccc73568970a598444e840524c5cf3796a266925",
+  "independentActualReceipt": {
+    "bytes": 67483,
+    "sha256": "cc70cbfbfc0ec6b31e2b55eca736640f91e083d4ed069982a699169b0d8ae679"
+  },
+  "job": 161992837670,
+  "oldPrimaryCompileLog": {
+    "bytes": 5499,
+    "sha256": "98d0ba141b46115b011cb01c3aa6d5f744e23ff664b83fb49009b0a2e0a2ec02"
+  },
+  "oldPrimaryGraphLog": {
+    "bytes": 1038,
+    "sha256": "f78a5b16e4da6ec77daeb5bdf223932748e3cafad79358ceb5b8dff6f97a233f"
+  },
+  "oldPrimaryRuntimeLog": {
+    "bytes": 10239,
+    "sha256": "bf6b01f7cf19ea10950815c523eb7782c4cc8a0411c9e3bf5bc378d83e47de53"
+  },
+  "oldRawBytes": 34990032,
+  "oldRawMembers": 93,
+  "original": {
+    "bytes": 238848,
+    "crcMembers": 401,
+    "manifestRows": 400,
+    "sha256": "0a3297a6f5244e21147e2f9beaf0e3813013d10905a7b486ba963dddc2d1d144"
+  },
+  "originalPrimaryRaw": 83,
+  "priorDiagnosticRawLiteral": 38,
+  "priorFailedV1RecordedLiteral": 13,
+  "priorFull4DepthRaw": 0,
+  "retainedR86Desired145": true,
+  "retainedR86Legacy87": true,
+  "run": 52372726864,
+  "schema": "r88-gpu-corrected-prior-genuine-old-v2-origin-v1",
+  "wholeDecodedLog": {
+    "bytes": 262333,
+    "sha256": "ad66df07df1d1d67602b40d6216636a802a4f02a3d908faa229cdaad263492fd"
+  }
+}

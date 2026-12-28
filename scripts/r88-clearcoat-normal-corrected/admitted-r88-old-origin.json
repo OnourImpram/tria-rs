@@ -1,0 +1,52 @@
+{
+  "actualSourceBefore": {
+    "bytes": 741,
+    "sha256": "11071e3a02349e06e24cea2038039ceab7a63acb0c3e20e1fca4ee58fa90011b"
+  },
+  "artifact": 18080191676,
+  "canonical": "aa6745582393a57601a5a215efc0b27f58df373a",
+  "canonicalTree": "81a3644cbd13ceb0e0b00961fcdef7059f8646f3",
+  "helper": "246c56639c9040018415219f203e41f2070e6739",
+  "helperTree": "ce868c86fcd32ed695943a3c137b6db44cd3f564",
+  "independentSupplementalReceipt": {
+    "bytes": 210705,
+    "sha256": "e12c86310ebd524ed9a21b8d7c1de236db7d706c9432d609d889ed376c8ef8d9"
+  },
+  "job": 161972598966,
+  "manifest": {
+    "bytes": 197588,
+    "sha256": "8f2f04b0964b885a6f34a5ac86da31ec1934f1c98afe9fe0ca6a4b85cbdb5e7b"
+  },
+  "manifestRows": 1761,
+  "members": 1762,
+  "original": {
+    "bytes": 479979,
+    "sha256": "d2286ca2cbd21a5e9e31377fae9d856fa3df12eb50619534cc9501bf7e751619"
+  },
+  "originalFrozenVerifier": {
+    "bytes": 4257,
+    "sha256": "352b2101de94f90f20b46b8d608cc7e469c6aab5b53ac3b8ef2205b3cc76ec2c"
+  },
+  "originalGuardExit": 1,
+  "originalRunnerExit": 1,
+  "originalVerified": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "originalVerifierError": {
+    "bytes": 320,
+    "sha256": "9aad28cc5e009ae45706f3eaee3fa1e372e9af9e7773b8736939da5e4219f6a6"
+  },
+  "providerLog": {
+    "bytes": 78719,
+    "sha256": "6926b9469118c2f873c74f1346442aeccc546ec36c01b7790ca35eed0da5b51b"
+  },
+  "rawOwn": 424,
+  "rawRetainedR87": 1296,
+  "rawTotal": 1720,
+  "run": 52366770775,
+  "schema": "tria-r88-clearcoat-normal-old-failure-supplement-v1",
+  "scope": "Provider failure retained: exact old raw and actual commands independently admitted through parser-only pure replay, not a new successful hosted old job.",
+  "supplementalOwnerParserExit": 0,
+  "supplementalParserSHA": "943479ad914e01d6e9646bb473d3ab6bafb33cfd44dc391af78b024fd5e4cbf9"
+}

@@ -1,0 +1,983 @@
+{
+  "archive_crc_all_pass": true,
+  "archive_members": {
+    "clippy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "clippy.log": {
+      "bytes": 5790,
+      "sha256": "dda0886f74982439069e7fc648e82c8f9398cd16c05647275d543e831a0127f3"
+    },
+    "debug.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug.log": {
+      "bytes": 221868,
+      "sha256": "0df9b701f71c5ad774f696f0091a48876e91ec98c59db23f3049ca950f00292d"
+    },
+    "fmt.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "fmt.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "guard.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "guard.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "lineage.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "lineage.json": {
+      "bytes": 7563,
+      "sha256": "4961e8e85aa0007261674b80c50985ab7121e88bb176cef65c2c53c3e531284b"
+    },
+    "lineage.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "manifest.json": {
+      "bytes": 1954,
+      "sha256": "500eb7ba4f186414ecd437a4daa3ed8f351de15de8b714fe47b939835a1b139a"
+    },
+    "receipt.json": {
+      "bytes": 29345,
+      "sha256": "d87f3d2bb19217703880dc02bbeedde38218cb9b6af3f1ed9c4d2fc205fad624"
+    },
+    "release.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release.log": {
+      "bytes": 223010,
+      "sha256": "2041ba2ff0dd568ac03ede7fb0374be7930c7253c617b4882d0c1877a09d6fbe"
+    },
+    "versions.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "versions.log": {
+      "bytes": 320,
+      "sha256": "3cf869978a8b05409816a8565c005fc259dcc233de33d1a00421c26fd7ec06d9"
+    }
+  },
+  "complete_prior_status_retention": true,
+  "current_strict_receipt": {
+    "bytes": 29345,
+    "sha256": "d87f3d2bb19217703880dc02bbeedde38218cb9b6af3f1ed9c4d2fc205fad624"
+  },
+  "full_independent_auditor": {
+    "bytes": 18302,
+    "sha256": "c93eaf7ed8325308519226d243dfd4e59b0350da89c9cc39132691f500880a49"
+  },
+  "full_independent_raw_named_join": true,
+  "full_independent_receipt": {
+    "bytes": 712553,
+    "sha256": "213e71b3d8f297b6c102fd93e596fd71bf8a164c2ff9befd0c691f80a6204d67"
+  },
+  "historical_actual": {
+    "actual_helper": "29b906427cafdbadddf203823f1cca3564ca1c6e",
+    "actual_helper_tree": "c19d65f017b452aadfea589e0bf9e10443c1c8e9",
+    "actual_product": "bc802e78a9ed8dee4db80cac616c31d847eb4355",
+    "actual_tree": "abecdbf5c032a81491cd16e432d6b3d6de65e1ce",
+    "archive_crc_members_independently_admitted": 17,
+    "artifact": 18053128308,
+    "bytes": 110408,
+    "downloaded_members_exact": true,
+    "independent_actual_receipt_bytes": 33801,
+    "independent_actual_receipt_sha256": "26c5a54cbb506eb51ea74634fb3a4315945703f9c5b808b5faa372996fedd401",
+    "job": 161757419867,
+    "name": "r86-full-native-corrected-proof",
+    "no_engine_rerun": true,
+    "package_qualified_named_sha256": "e4f6dd455bb9cfe183141d12310939b04227da087235ec78c80f315de2cc75f9",
+    "prior_exits_all_actual_zero": true,
+    "prior_historical_actual": {
+      "actual_helper": "9878a8997279cee9593f4663e9783f78e168c03b",
+      "actual_helper_tree": "948edc62270d535ae8c04b643b1c96f41ef66e51",
+      "actual_product": "80863cc3e589a73a95315fab0b5e708a4095ed23",
+      "actual_tree": "a7bc42b0de77e129a7faee25ae201b96f87d50ab",
+      "archive_crc_members_independently_admitted": 17,
+      "artifact": 18042715696,
+      "bytes": 109618,
+      "downloaded_members_exact": true,
+      "independent_actual_receipt_bytes": 32347,
+      "independent_actual_receipt_sha256": "3d5e404e39c0776e7966d1591ac6e7f486ea71a98b408aa41c3ef7fba29b410d",
+      "job": 161658476149,
+      "name": "r85-full-native-corrected-proof",
+      "no_engine_rerun": true,
+      "package_qualified_named_sha256": "ea42cde3ca77018cd423294b263948b3c05da830ccc3e61db1c2a40dbf462bb3",
+      "prior_exits_all_actual_zero": true,
+      "prior_historical_actual": {
+        "actual_helper": "e5bec7c513a3902d3ecabe4c21dc0f1f93d247de",
+        "actual_helper_tree": "b188f2b33fbaaf918b017c0da92a058902c4fb8d",
+        "actual_product": "482d53d408cb14264d4c13002472ff3fbb190a06",
+        "actual_tree": "e81ebc4cdd71357f87b2dcc2f0272f2741d2d6d3",
+        "archive_crc_members_independently_admitted": 17,
+        "artifact": 18032631476,
+        "bytes": 107687,
+        "downloaded_members_exact": true,
+        "independent_actual_receipt_bytes": 26794,
+        "independent_actual_receipt_sha256": "a65727756783b995a46232732f8a0ca338b0c7bb3bd878288b9f36ca5fab0b44",
+        "job": 161580292670,
+        "name": "r84-full-native-corrected-proof",
+        "no_engine_rerun": true,
+        "package_qualified_named_sha256": "33286eb8f3d8a12d4aacb57ff8273f046a6bb7f67740a507a7a3cfe037372070",
+        "prior_exits_all_actual_zero": true,
+        "prior_historical_actual": {
+          "actual_helper": "aaca5088892bc1defc6b06cd85e59d40fc5ae402",
+          "actual_helper_tree": "9bacbd2fcb99f4800330f46db2349fee0ae3290f",
+          "actual_product": "624705c0e96131b8117d25a51feb50e0daea99e0",
+          "actual_tree": "b26290c5dead8919cee55ffe2a260fe6dbe3e156",
+          "archive_crc_members_independently_admitted": 17,
+          "artifact": 18002632744,
+          "bytes": 106516,
+          "downloaded_members_exact": true,
+          "independent_actual_receipt_bytes": 24732,
+          "independent_actual_receipt_sha256": "4acb7e55277be1fe380211e0355e58a9e4d10716ebfe5b40a843f0c96b7958fe",
+          "job": 161343301780,
+          "name": "r83-full-native-corrected-proof",
+          "no_engine_rerun": true,
+          "package_qualified_named_sha256": "85e171e99de5a01e94a5a21b6bb34ed20337b27b03d586432f823341e2d93b53",
+          "prior_exits_all_actual_zero": true,
+          "prior_historical_actual": {
+            "actual_helper": "f6778dce6a4d25df8c2e97c5cf4af5181e184fbe",
+            "actual_helper_tree": "09f61ab1c45afdaa780908aaab31f0d09d64ddab",
+            "actual_product": "d8e98d87e031aa6bda0dd77aeb5b15f3f170039d",
+            "actual_tree": "7f6740e95f4bd45ee7795214e17cfb7eaaf7a7fc",
+            "archive_crc_members_independently_admitted": 17,
+            "artifact": 17994841841,
+            "bytes": 105532,
+            "downloaded_members_exact": true,
+            "independent_actual_receipt_bytes": 16350,
+            "independent_actual_receipt_sha256": "398859013763587fc2112b86e81fe4c27af79e76de81585574d471cd91e865dd",
+            "job": 161278459466,
+            "name": "r82-full-native-corrected-proof",
+            "no_engine_rerun": true,
+            "package_qualified_named_sha256": "a95d2239627666ccd8f705c7dd271153540db023ac31207a85e87115d465bbcd",
+            "prior_exits_all_actual_zero": true,
+            "prior_historical_actual": {
+              "accepted_r80_nested_members": 17,
+              "actual_helper": "1325fe5434097309dd5d214e5c2cf7c6b26ca5f8",
+              "actual_helper_tree": "43fd0bdd0d853b42e1cab9af859c4637e5874649",
+              "actual_product": "1fe374a18ba13f3590b6e0ca8857a9f15de38d47",
+              "actual_tree": "44bf13489d9e15454b459cf1d1894efe545d73d0",
+              "artifact": 17985509720,
+              "bytes": 217597,
+              "clippy_sha256": "4513509022bd84bdf0fc5e6c396401a48491408926dbee496c77bb1d91557c18",
+              "debug_sha256": "42285b6a807a7aa0728d77521cc7938beb7daba51c5b9d1a27f77642c9dfe2ec",
+              "downloaded_members_exact": true,
+              "historical_failed_strict_V1": {
+                "actual_helper": "859e2b2ac799da2b59f128d0f4a7f8fcfe9823d9",
+                "actual_helper_tree": "93e6f0f160de81465b21cdceda01d0f4af5aca1b",
+                "archive_bytes": 103272,
+                "archive_sha256": "6ddd955031f50d629a34b81a23b23b7f49c9d198075f0297d53767936ef3fbf5",
+                "artifact": 17974938278,
+                "canonical": "e278b35d9febc7afaf6d5dfa5d99f6c657a2aa5c3b9efa5240682cfb809580a8",
+                "clippy_sha256": "b9c8a316a8d44d0e70568aebb56720bbde56863b917953a6b8c228ba8b1dad85",
+                "debug_sha256": "87bc9ec3180445fb22a6d6f720a63812d423a5ab93ac955c5f4e977491fb29cd",
+                "decoded_log_sha256": "97d7086952e7d09c5a396c65ef1e31306527fd572b2eb6b8a73d04dd1cb9ce11",
+                "downloaded_members_exact": true,
+                "independent_receipt_sha256": "7a4361b5073dd58af7fd0cfbd12dded823e2912b054058a484f45d265383c128",
+                "job": 161120408111,
+                "lineage_sha256": "9b649c54706ade9c78b42597abdd5de15a0c68937902fd91f453d7b873309792",
+                "manifest_files": 16,
+                "manifest_sha256": "f61bb895836225afd467125b362ec9c6cc008e1709d72def655951d26ae89ada",
+                "prior_runtime_both_pass": true,
+                "provider_guard_exit": 1,
+                "receipt_sha256": "b6a182771ee281180ff63541354f06f02b1238027198080c5a8ad82b591e79a9",
+                "release_sha256": "1531752f5efe30a1137cd9486c503a87d650c1b7ecf17fce5eeac16321753021",
+                "run": 52106817825,
+                "strict_clippy_exit": 101,
+                "strict_pass": false
+              },
+              "historical_failed_strict_V2": {
+                "actual_helper": "eb4500d0f1b84c1bcdad2d1f1c21e7d8bdecbec9",
+                "actual_helper_tree": "cfcce2abf428ca534ac4e462c3298fccbb28a5b1",
+                "archive_bytes": 104153,
+                "archive_sha256": "55b8254d73e8182d423f8d7ea43664514bee16ed16490cea50f21c36a58adf1f",
+                "artifact": 17976552586,
+                "canonical": "e278b35d9febc7afaf6d5dfa5d99f6c657a2aa5c3b9efa5240682cfb809580a8",
+                "clippy_sha256": "70b74f0b6e59001665cae58151ee6ea2cf3ea17b65d10c9d6d9f4ad0464e6cd9",
+                "debug_sha256": "f8bfc79330bccf63d3fe0665ab043fbaba7d8b7ed991543367594d2d43629e7f",
+                "decoded_log_sha256": "2f46a13faf364ebd608e57364b2f93d79b9e41bf4bc65928bdf9effec2a6e884",
+                "downloaded_members_exact": true,
+                "independent_receipt_sha256": "4e4e9bf4a63b253ca290db02e4243573400f0b802141dee8e7552355ded2c117",
+                "job": 161127722949,
+                "lineage_sha256": "83bc634c19247289b50bc3fa5c0ba46437602d30b5fb3114ce360c05198a0c2c",
+                "manifest_files": 16,
+                "manifest_sha256": "faac47afe09ee0fbb188aca94d33fb277bea7f9d7d1c311723e7311bfd85f9d7",
+                "prior_runtime_both_pass": true,
+                "provider_guard_exit": 1,
+                "receipt_sha256": "9f262826356691a65778ef90ce6b159de6ef60c783505dd451e2f62909174cb4",
+                "release_sha256": "3f7968a7a8f16b8282db9238e0cf2478ed71e49aaaabab9954d6b23352705a4a",
+                "run": 52109116109,
+                "strict_clippy_exit": 101,
+                "strict_pass": false
+              },
+              "independent_actual_receipt_sha256": "d460883a00f4ae24a1ec8f9b21ea54e34ec74001de71d9850e0ddde38e36884e",
+              "job": 161211552881,
+              "manifest_sha256": "12029fe149311b1421085dd44a3d46f620d5ee2dd46d817c4f41095313676dbd",
+              "name": "r81-full-native-verifier-recovery-proof",
+              "no_gate_waiver": true,
+              "original_failed_artifact": 17985562227,
+              "original_failed_bytes": 100420,
+              "original_failed_guard_log_sha256": "d3ffc33352b0efe6f0e4e4c616654627f382c5fc0d3ffb578fc947b3bf913b97",
+              "original_failed_job": 161203248183,
+              "original_failed_lineage_sha256": "793cb3668c9939fbfbf2b021db30c44bc43a9ecf745ee240b91dad0817024f93",
+              "original_failed_manifest_sha256": "727fb9dbdf491bc4576181cb8854403e9d6066b57191980a4532f6747955a130",
+              "original_failed_nested_members": 16,
+              "original_failed_run": 52132763265,
+              "original_failed_sha256": "7e6ecbfba1de63037633a79e3cf707be614c43f54f90cc2ab8027193bf016580",
+              "original_provider_failure_preserved": true,
+              "original_provider_guard_exit": 1,
+              "original_runtime_and_fmt_clippy_actual_zero": true,
+              "package_qualified_named_sha256": "4f04e8baa6b3cc3cd7f25fad7decb1ef85813127e3bd6901d0407b9e5e25e216",
+              "recovery_helper": "04f9c809dd58680741fda4e3c32a6788f32273e0",
+              "recovery_helper_tree": "adc1a8eab5cb880a4fb9cedd06f7ecf3f54b980b",
+              "recovery_outer_members": 13,
+              "recovery_receipt_sha256": "5e428cdf484b7a51a5d5f3845d6a3c11f4d9819ef075850c682f8118d3bf62b1",
+              "release_sha256": "1f06e11c4e5ed6f88060d2d4da71db0681ce969df85eac020e2cefc0d13488fa",
+              "repaired_guard_receipt_sha256": "9be5f7fb355573799be75ff5f3c920b62844c920b4b17f795c00fb6941e64c13",
+              "repaired_hosted_guard_exit": 0,
+              "run": 52135356316,
+              "sha256": "61f0fe437d4f71ee5f9d91a77b0690c5ef2dcec1cbea2e5c1468e79cc8cd74a2"
+            },
+            "provider_log": {
+              "bytes": 83621,
+              "sha256": "d706349729a68ad5b49b63394df18a8b2412ad873eb80fbd1a2e31fe275a447b"
+            },
+            "run": 52156228436,
+            "sha256": "d777819eff1707c5867865adfaf64e20ef10b55b6d5ac530d54f61edf7b0be82",
+            "strict_original_provider_conclusion": "success"
+          },
+          "provider_log": {
+            "bytes": 85332,
+            "sha256": "e2529187f830cf10909aba319e6d652c66f011ab528109f9140778be828e8e18"
+          },
+          "run": 52176388837,
+          "sha256": "95f38581656304611fc3b885443aa1272646774299e823e02abfbefbdad5b09f",
+          "strict_original_provider_conclusion": "success"
+        },
+        "provider_log": {
+          "bytes": 86556,
+          "sha256": "348c2ed331a95675b5304040f76459c7a4c935a9ea07df18b072643dbc8d71e3"
+        },
+        "run": 52250456216,
+        "sha256": "11be71d6065f7c7fc436ad356d426ac8c02e1f293594265694cba788782b069e",
+        "strict_original_provider_conclusion": "success"
+      },
+      "provider_log": {
+        "bytes": 87506,
+        "sha256": "554306c2fd94f829e9740ee823a222ae75b882a83072590d5ef5505060ccc8f9"
+      },
+      "run": 52274251819,
+      "sha256": "abaffedfef764e91553b2da2f50ef387cbec47e6e742d22bd4acf5c4f3f13547",
+      "strict_original_provider_conclusion": "success",
+      "whole_workflow_failure_preserved_scope": "Studio only (root verified provider status; not independent evidence from this scoped job)"
+    },
+    "provider_log": {
+      "bytes": 90215,
+      "sha256": "34df0e7507a24434c972fd711ceb1269f0c7f016c6d430403ae562e4e4fb89f8"
+    },
+    "run": 52303935266,
+    "sha256": "98324adeeca25e4f80cb172a8dc3b64b5644921e1b819463c80bc98f4a7cec53",
+    "strict_original_provider_conclusion": "success"
+  },
+  "independent_profile_equality": true,
+  "lineage": {
+    "accepted_prior": "92d12cbbfe4c77533b3a1467ae7dcac908418f69",
+    "accepted_prior_tree": "713be7e1139f384a3cbd9c2cfbd5a901301d721b",
+    "actual_formatter_original_sha256": "6aa5326413231d54345c9bb5a7cf8dbdc4079e61ede4fe79fe190ac13566da62",
+    "actual_formatter_rows_sha256": "972602a88ecf584bdb86ae3bd4505be714dde1014f006fcf7de3c2d3e4f8c39a",
+    "actual_formatter_scope_rows_sha256": "ddc72f566864c122899484099e4512896dd3e9419a1685aaefc5987bd452844d",
+    "actual_helper": "85d7cbb6821404794a3f620432152b51565bde78",
+    "actual_helper_tree": "8246c81a500fe2e724f0a57baf31c35c9db0ffcf",
+    "current_native_inventory_entries": 650,
+    "current_native_inventory_sha256": "74cacfc553f0ee6fa7d6eb7ee974dca2d9a9778ade4418369234b7df2c77befc",
+    "helper_only_delta": [
+      "M\t.github/workflows/ci.yml",
+      "A\tscripts/r87-anisotropy-map-corrected/admitted-old-origin.json",
+      "A\tscripts/r87-anisotropy-map-corrected/admitted-old-raw.json",
+      "A\tscripts/r87-anisotropy-map-corrected/admitted-r86-origin.json",
+      "A\tscripts/r87-anisotropy-map-corrected/admitted-r86-raw.json",
+      "A\tscripts/r87-anisotropy-map-corrected/analytic.py",
+      "A\tscripts/r87-anisotropy-map-corrected/binding.json",
+      "A\tscripts/r87-anisotropy-map-corrected/canonical-binding.json",
+      "A\tscripts/r87-anisotropy-map-corrected/canonical-native-source-paths.txt",
+      "A\tscripts/r87-anisotropy-map-corrected/canonical-native-source.sha256",
+      "A\tscripts/r87-anisotropy-map-corrected/denials.json",
+      "A\tscripts/r87-anisotropy-map-corrected/helper-pins.sha256",
+      "A\tscripts/r87-anisotropy-map-corrected/official-r188-source-replay.b64",
+      "A\tscripts/r87-anisotropy-map-corrected/official-r188-source.json",
+      "A\tscripts/r87-anisotropy-map-corrected/old-helper-pins.sha256",
+      "A\tscripts/r87-anisotropy-map-corrected/pure-analytic.json",
+      "A\tscripts/r87-anisotropy-map-corrected/pure-guard.json",
+      "A\tscripts/r87-anisotropy-map-corrected/run-corrected.sh",
+      "A\tscripts/r87-anisotropy-map-corrected/run.sh",
+      "A\tscripts/r87-anisotropy-map-corrected/source-paths.txt",
+      "A\tscripts/r87-anisotropy-map-corrected/source.sha256",
+      "A\tscripts/r87-anisotropy-map-corrected/verify-official.py",
+      "A\tscripts/r87-anisotropy-map-corrected/verify-source.py",
+      "A\tscripts/r87-anisotropy-map-corrected/verify.py",
+      "A\tscripts/r87-area-normal-corrected/admitted-old.json",
+      "A\tscripts/r87-area-normal-corrected/binding.json",
+      "A\tscripts/r87-area-normal-corrected/expected.json",
+      "A\tscripts/r87-area-normal-corrected/helper-pins.sha256",
+      "A\tscripts/r87-area-normal-corrected/official.mjs",
+      "A\tscripts/r87-area-normal-corrected/oracle.py",
+      "A\tscripts/r87-area-normal-corrected/prepare-and-run.sh",
+      "A\tscripts/r87-area-normal-corrected/read-official.py",
+      "A\tscripts/r87-area-normal-corrected/run-proof.sh",
+      "A\tscripts/r87-area-normal-corrected/verify-join.py",
+      "A\tscripts/r87-area-normal-corrected/verify-old-source.py",
+      "A\tscripts/r87-area-normal-corrected/verify-raw.py",
+      "A\tscripts/r87-area-normal-corrected/verify-source.py",
+      "A\tscripts/r87-bmp24-corrected/helper-pins.sha256",
+      "A\tscripts/r87-bmp24-corrected/join.py",
+      "A\tscripts/r87-bmp24-corrected/prior-native-independent.json",
+      "A\tscripts/r87-bmp24-corrected/prior-official-independent.json",
+      "A\tscripts/r87-bmp24-corrected/prior-old.json",
+      "A\tscripts/r87-bmp24-corrected/prior-retained.json",
+      "A\tscripts/r87-bmp24-corrected/run-corrected.py",
+      "A\tscripts/r87-bmp24-corrected/source-pins.json",
+      "A\tscripts/r87-bmp24-corrected/verify-retained.py",
+      "A\tscripts/r87-corrected-root/canonical-paths.txt",
+      "A\tscripts/r87-corrected-root/formatter-rows.json",
+      "A\tscripts/r87-corrected-root/helper-paths.txt",
+      "A\tscripts/r87-corrected-root/helper-pins.sha256",
+      "A\tscripts/r87-corrected-root/normalization-paths.txt",
+      "A\tscripts/r87-corrected-root/product-paths.txt",
+      "A\tscripts/r87-corrected-root/source-paths.txt",
+      "A\tscripts/r87-corrected-root/source-pins.sha256",
+      "A\tscripts/r87-corrected-root/verify.sh",
+      "A\tscripts/r87-fresh-host/prior-actual.json",
+      "A\tscripts/r87-fresh-host/prior-source-pins.json",
+      "A\tscripts/r87-fresh-host/source-pins.json",
+      "A\tscripts/r87-fresh-host/strict.py",
+      "A\tscripts/r87-full-native/current-pins.json",
+      "A\tscripts/r87-full-native/formatter-receipt.json",
+      "A\tscripts/r87-full-native/helper-pins.sha256",
+      "A\tscripts/r87-full-native/prior-r86-independent.json",
+      "A\tscripts/r87-full-native/run-workspace.sh",
+      "A\tscripts/r87-full-native/verify-workspace.py",
+      "A\tscripts/r87-gpu-corrected/direct-join.py",
+      "A\tscripts/r87-gpu-corrected/owner.sha256",
+      "A\tscripts/r87-gpu-corrected/run.sh",
+      "A\tscripts/r87-gpu-corrected/select-icd.py",
+      "A\tscripts/r87-gpu-corrected/source.sha256",
+      "A\tscripts/r87-gpu-corrected/verify-prior.py",
+      "A\tscripts/r87-gpu-corrected/verify-r65.py",
+      "A\tscripts/r87-gpu-corrected/verify-source.py",
+      "A\tscripts/r87-sdk-model-actions-corrected/common.py",
+      "A\tscripts/r87-sdk-model-actions-corrected/official-old-raw.json",
+      "A\tscripts/r87-sdk-model-actions-corrected/old-native-actual.json",
+      "A\tscripts/r87-sdk-model-actions-corrected/old-web-actual.json",
+      "A\tscripts/r87-sdk-model-actions-corrected/run-native.py",
+      "A\tscripts/r87-sdk-model-actions-corrected/run-web.py",
+      "A\tscripts/r87-sdk-model-actions-corrected/source-pins.json",
+      "A\tscripts/r87-sdk-model-actions-corrected/verify-result.py",
+      "A\tscripts/r87-studio-local-visibility-corrected-host/old-controls.json",
+      "A\tscripts/r87-studio-local-visibility-corrected-host/run.sh"
+    ],
+    "preformat_product": "5cdc3cf1ace39147ec1f59d4e9f1fa9665a170c6",
+    "preformat_tree": "9b163aee1fb1d7e9a5399af7c0ddde6c9c80f68f",
+    "prior_actual_product_and_accepted_main_native_source_exact": true,
+    "prior_native_inventory_entries": 643,
+    "prior_native_inventory_sha256": "921eadf93463d8df3264801fef402b6ec05de5a5f50091102f6b630394702732",
+    "product": "b47e94abbf371909fa4b31fbca0af4d77284ee20",
+    "product_tree": "e139be0191c3f5f675a4f04228cb0d5d604c436a",
+    "source_chain": [
+      {
+        "commit": "92d12cbbfe4c77533b3a1467ae7dcac908418f69",
+        "native_inventory_entries": 643,
+        "native_inventory_sha256": "921eadf93463d8df3264801fef402b6ec05de5a5f50091102f6b630394702732",
+        "tree": "713be7e1139f384a3cbd9c2cfbd5a901301d721b"
+      },
+      {
+        "commit": "29de6b10a490806515af308d08c1f45a199c6707",
+        "native_inventory_entries": 649,
+        "native_inventory_sha256": "de777967726de55442bd93420bf5e756f9495d78e70e349dd1cc981e3dee5614",
+        "tree": "b8ec40f58e573b6f1b6355322b6727271290923e"
+      },
+      {
+        "commit": "5cdc3cf1ace39147ec1f59d4e9f1fa9665a170c6",
+        "native_inventory_entries": 650,
+        "native_inventory_sha256": "33934bae5a6f0e580676d48a6db3ec264699831c289bc2b20de68ab16cf98bb5",
+        "tree": "9b163aee1fb1d7e9a5399af7c0ddde6c9c80f68f"
+      },
+      {
+        "commit": "b47e94abbf371909fa4b31fbca0af4d77284ee20",
+        "native_inventory_entries": 650,
+        "native_inventory_sha256": "74cacfc553f0ee6fa7d6eb7ee974dca2d9a9778ade4418369234b7df2c77befc",
+        "tree": "e139be0191c3f5f675a4f04228cb0d5d604c436a"
+      }
+    ],
+    "test_native_inventory_entries": 649,
+    "test_native_inventory_sha256": "de777967726de55442bd93420bf5e756f9495d78e70e349dd1cc981e3dee5614",
+    "test_only": "29de6b10a490806515af308d08c1f45a199c6707",
+    "test_only_tree": "b8ec40f58e573b6f1b6355322b6727271290923e"
+  },
+  "no_provider_or_runtime": true,
+  "prior_exact_primitive_receipt": {
+    "bytes": 110408,
+    "sha256": "98324adeeca25e4f80cb172a8dc3b64b5644921e1b819463c80bc98f4a7cec53"
+  },
+  "profiles": {
+    "debug": {
+      "canonical_full_named_sha256": "7d2fa20a34870cff159942c4bf813a9ea7ec06a278000797c50a1c98900fcbcd",
+      "failed": 0,
+      "filtered": 0,
+      "groups": 388,
+      "ignored": 13,
+      "logBytes": 221868,
+      "new_groups": [
+        {
+          "names": [
+            "r87_bmp24_legacy_controls",
+            "r87_bmp24_malformed_and_caps",
+            "r87_bmp24_mtl_stage_and_glb",
+            "r87_bmp24_valid_owned_pixels"
+          ],
+          "package": "tria",
+          "source": "tests/r87_bmp24.rs"
+        },
+        {
+          "names": [
+            "r87_desired_lost_axis_negative",
+            "r87_desired_lost_axis_positive",
+            "r87_desired_lost_tilt",
+            "r87_desired_lost_tilt_huge",
+            "r87_desired_lost_tilt_tiny",
+            "r87_prior_dependent_stream_and_nontriangle_denials",
+            "r87_prior_empty_and_constructor_denials",
+            "r87_prior_reordered_and_nonzero_retention",
+            "r87_prior_true_zero_and_uncertain_secondary_retention"
+          ],
+          "package": "tria-geometry",
+          "source": "tests/r87_area_normal_residual.rs"
+        },
+        {
+          "names": [],
+          "package": "tria-render",
+          "source": "tests/r87_anisotropy_map_api.rs"
+        },
+        {
+          "names": [
+            "r87_desired_anisotropy_maps_and_atomic_admission"
+          ],
+          "package": "tria-render",
+          "source": "tests/r87_anisotropy_map_desired.rs"
+        },
+        {
+          "names": [
+            "r87_legacy_anisotropy_scalar_and_baked_controls"
+          ],
+          "package": "tria-render",
+          "source": "tests/r87_anisotropy_map_legacy.rs"
+        }
+      ],
+      "packages": {
+        "tria": [
+          385,
+          0,
+          1,
+          72
+        ],
+        "tria-animation": [
+          50,
+          0,
+          0,
+          17
+        ],
+        "tria-assets": [
+          215,
+          0,
+          0,
+          30
+        ],
+        "tria-audio": [
+          4,
+          0,
+          0,
+          2
+        ],
+        "tria-camera": [
+          42,
+          0,
+          0,
+          9
+        ],
+        "tria-extras": [
+          9,
+          0,
+          0,
+          2
+        ],
+        "tria-geometry": [
+          284,
+          0,
+          0,
+          47
+        ],
+        "tria-lod": [
+          4,
+          0,
+          0,
+          2
+        ],
+        "tria-math": [
+          21,
+          0,
+          0,
+          3
+        ],
+        "tria-particles": [
+          5,
+          0,
+          0,
+          2
+        ],
+        "tria-physics": [
+          312,
+          0,
+          5,
+          65
+        ],
+        "tria-render": [
+          359,
+          0,
+          7,
+          119
+        ],
+        "tria-scene": [
+          32,
+          0,
+          0,
+          7
+        ],
+        "tria-shader": [
+          7,
+          0,
+          0,
+          2
+        ],
+        "tria-shadows": [
+          3,
+          0,
+          0,
+          2
+        ],
+        "tria-splats": [
+          23,
+          0,
+          0,
+          5
+        ],
+        "tria-text": [
+          3,
+          0,
+          0,
+          2
+        ]
+      },
+      "passed": 1758,
+      "retained_canonical_sha256": "e4f6dd455bb9cfe183141d12310939b04227da087235ec78c80f315de2cc75f9",
+      "sha256": "0df9b701f71c5ad774f696f0091a48876e91ec98c59db23f3049ca950f00292d",
+      "verified_doc_anchor_shifts": [
+        {
+          "current_line": 245,
+          "prior_line": 244,
+          "source": "crates/tria/src/lib.rs"
+        },
+        {
+          "current_line": 306,
+          "prior_line": 305,
+          "source": "crates/tria/src/lib.rs"
+        },
+        {
+          "current_line": 3953,
+          "prior_line": 3884,
+          "source": "crates/tria-render/src/raster.rs"
+        },
+        {
+          "current_line": 3965,
+          "prior_line": 3896,
+          "source": "crates/tria-render/src/raster.rs"
+        }
+      ]
+    },
+    "release": {
+      "canonical_full_named_sha256": "7d2fa20a34870cff159942c4bf813a9ea7ec06a278000797c50a1c98900fcbcd",
+      "failed": 0,
+      "filtered": 0,
+      "groups": 388,
+      "ignored": 13,
+      "logBytes": 223010,
+      "new_groups": [
+        {
+          "names": [
+            "r87_bmp24_legacy_controls",
+            "r87_bmp24_malformed_and_caps",
+            "r87_bmp24_mtl_stage_and_glb",
+            "r87_bmp24_valid_owned_pixels"
+          ],
+          "package": "tria",
+          "source": "tests/r87_bmp24.rs"
+        },
+        {
+          "names": [
+            "r87_desired_lost_axis_negative",
+            "r87_desired_lost_axis_positive",
+            "r87_desired_lost_tilt",
+            "r87_desired_lost_tilt_huge",
+            "r87_desired_lost_tilt_tiny",
+            "r87_prior_dependent_stream_and_nontriangle_denials",
+            "r87_prior_empty_and_constructor_denials",
+            "r87_prior_reordered_and_nonzero_retention",
+            "r87_prior_true_zero_and_uncertain_secondary_retention"
+          ],
+          "package": "tria-geometry",
+          "source": "tests/r87_area_normal_residual.rs"
+        },
+        {
+          "names": [],
+          "package": "tria-render",
+          "source": "tests/r87_anisotropy_map_api.rs"
+        },
+        {
+          "names": [
+            "r87_desired_anisotropy_maps_and_atomic_admission"
+          ],
+          "package": "tria-render",
+          "source": "tests/r87_anisotropy_map_desired.rs"
+        },
+        {
+          "names": [
+            "r87_legacy_anisotropy_scalar_and_baked_controls"
+          ],
+          "package": "tria-render",
+          "source": "tests/r87_anisotropy_map_legacy.rs"
+        }
+      ],
+      "packages": {
+        "tria": [
+          385,
+          0,
+          1,
+          72
+        ],
+        "tria-animation": [
+          50,
+          0,
+          0,
+          17
+        ],
+        "tria-assets": [
+          215,
+          0,
+          0,
+          30
+        ],
+        "tria-audio": [
+          4,
+          0,
+          0,
+          2
+        ],
+        "tria-camera": [
+          42,
+          0,
+          0,
+          9
+        ],
+        "tria-extras": [
+          9,
+          0,
+          0,
+          2
+        ],
+        "tria-geometry": [
+          284,
+          0,
+          0,
+          47
+        ],
+        "tria-lod": [
+          4,
+          0,
+          0,
+          2
+        ],
+        "tria-math": [
+          21,
+          0,
+          0,
+          3
+        ],
+        "tria-particles": [
+          5,
+          0,
+          0,
+          2
+        ],
+        "tria-physics": [
+          312,
+          0,
+          5,
+          65
+        ],
+        "tria-render": [
+          359,
+          0,
+          7,
+          119
+        ],
+        "tria-scene": [
+          32,
+          0,
+          0,
+          7
+        ],
+        "tria-shader": [
+          7,
+          0,
+          0,
+          2
+        ],
+        "tria-shadows": [
+          3,
+          0,
+          0,
+          2
+        ],
+        "tria-splats": [
+          23,
+          0,
+          0,
+          5
+        ],
+        "tria-text": [
+          3,
+          0,
+          0,
+          2
+        ]
+      },
+      "passed": 1758,
+      "retained_canonical_sha256": "e4f6dd455bb9cfe183141d12310939b04227da087235ec78c80f315de2cc75f9",
+      "sha256": "2041ba2ff0dd568ac03ede7fb0374be7930c7253c617b4882d0c1877a09d6fbe",
+      "verified_doc_anchor_shifts": [
+        {
+          "current_line": 245,
+          "prior_line": 244,
+          "source": "crates/tria/src/lib.rs"
+        },
+        {
+          "current_line": 306,
+          "prior_line": 305,
+          "source": "crates/tria/src/lib.rs"
+        },
+        {
+          "current_line": 3953,
+          "prior_line": 3884,
+          "source": "crates/tria-render/src/raster.rs"
+        },
+        {
+          "current_line": 3965,
+          "prior_line": 3896,
+          "source": "crates/tria-render/src/raster.rs"
+        }
+      ]
+    }
+  },
+  "provider": {
+    "archive": {
+      "bytes": 111459,
+      "sha256": "39ec19097896edaa7f131600f537105879e2570e783b14dbdb509341d8f50ee4"
+    },
+    "artifact": 18069265593,
+    "decoded_log": {
+      "bytes": 93671,
+      "sha256": "0248e40324f83fd7e5a615f95a4a065ae889c3305a235b9f9e0f4c63cc1dc059"
+    },
+    "job": 161869410940,
+    "run": 52336749458
+  },
+  "provider_log_exact_checkout_and_artifact": true,
+  "schema": "tria-r88-prior-r87-full-native-compact-v1",
+  "scope": {
+    "debug": {
+      "doc_anchor_shifts": [
+        {
+          "current_line": 245,
+          "prior_line": 244,
+          "source": "crates/tria/src/lib.rs"
+        },
+        {
+          "current_line": 306,
+          "prior_line": 305,
+          "source": "crates/tria/src/lib.rs"
+        },
+        {
+          "current_line": 3953,
+          "prior_line": 3884,
+          "source": "crates/tria-render/src/raster.rs"
+        },
+        {
+          "current_line": 3965,
+          "prior_line": 3896,
+          "source": "crates/tria-render/src/raster.rs"
+        }
+      ],
+      "new_groups": [
+        {
+          "names": [
+            "r87_bmp24_legacy_controls",
+            "r87_bmp24_malformed_and_caps",
+            "r87_bmp24_mtl_stage_and_glb",
+            "r87_bmp24_valid_owned_pixels"
+          ],
+          "package": "tria",
+          "source": "tests/r87_bmp24.rs"
+        },
+        {
+          "names": [
+            "r87_desired_lost_axis_negative",
+            "r87_desired_lost_axis_positive",
+            "r87_desired_lost_tilt",
+            "r87_desired_lost_tilt_huge",
+            "r87_desired_lost_tilt_tiny",
+            "r87_prior_dependent_stream_and_nontriangle_denials",
+            "r87_prior_empty_and_constructor_denials",
+            "r87_prior_reordered_and_nonzero_retention",
+            "r87_prior_true_zero_and_uncertain_secondary_retention"
+          ],
+          "package": "tria-geometry",
+          "source": "tests/r87_area_normal_residual.rs"
+        },
+        {
+          "names": [],
+          "package": "tria-render",
+          "source": "tests/r87_anisotropy_map_api.rs"
+        },
+        {
+          "names": [
+            "r87_desired_anisotropy_maps_and_atomic_admission"
+          ],
+          "package": "tria-render",
+          "source": "tests/r87_anisotropy_map_desired.rs"
+        },
+        {
+          "names": [
+            "r87_legacy_anisotropy_scalar_and_baked_controls"
+          ],
+          "package": "tria-render",
+          "source": "tests/r87_anisotropy_map_legacy.rs"
+        }
+      ],
+      "retained_digest": "e4f6dd455bb9cfe183141d12310939b04227da087235ec78c80f315de2cc75f9"
+    },
+    "release": {
+      "doc_anchor_shifts": [
+        {
+          "current_line": 245,
+          "prior_line": 244,
+          "source": "crates/tria/src/lib.rs"
+        },
+        {
+          "current_line": 306,
+          "prior_line": 305,
+          "source": "crates/tria/src/lib.rs"
+        },
+        {
+          "current_line": 3953,
+          "prior_line": 3884,
+          "source": "crates/tria-render/src/raster.rs"
+        },
+        {
+          "current_line": 3965,
+          "prior_line": 3896,
+          "source": "crates/tria-render/src/raster.rs"
+        }
+      ],
+      "new_groups": [
+        {
+          "names": [
+            "r87_bmp24_legacy_controls",
+            "r87_bmp24_malformed_and_caps",
+            "r87_bmp24_mtl_stage_and_glb",
+            "r87_bmp24_valid_owned_pixels"
+          ],
+          "package": "tria",
+          "source": "tests/r87_bmp24.rs"
+        },
+        {
+          "names": [
+            "r87_desired_lost_axis_negative",
+            "r87_desired_lost_axis_positive",
+            "r87_desired_lost_tilt",
+            "r87_desired_lost_tilt_huge",
+            "r87_desired_lost_tilt_tiny",
+            "r87_prior_dependent_stream_and_nontriangle_denials",
+            "r87_prior_empty_and_constructor_denials",
+            "r87_prior_reordered_and_nonzero_retention",
+            "r87_prior_true_zero_and_uncertain_secondary_retention"
+          ],
+          "package": "tria-geometry",
+          "source": "tests/r87_area_normal_residual.rs"
+        },
+        {
+          "names": [],
+          "package": "tria-render",
+          "source": "tests/r87_anisotropy_map_api.rs"
+        },
+        {
+          "names": [
+            "r87_desired_anisotropy_maps_and_atomic_admission"
+          ],
+          "package": "tria-render",
+          "source": "tests/r87_anisotropy_map_desired.rs"
+        },
+        {
+          "names": [
+            "r87_legacy_anisotropy_scalar_and_baked_controls"
+          ],
+          "package": "tria-render",
+          "source": "tests/r87_anisotropy_map_legacy.rs"
+        }
+      ],
+      "retained_digest": "e4f6dd455bb9cfe183141d12310939b04227da087235ec78c80f315de2cc75f9"
+    }
+  },
+  "strict": {
+    "clippy": {
+      "bytes": 5790,
+      "exit": 0,
+      "sha256": "dda0886f74982439069e7fc648e82c8f9398cd16c05647275d543e831a0127f3"
+    },
+    "fmt": {
+      "bytes": 0,
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "strict_log_exits": {
+    "clippy": 0,
+    "debug": 0,
+    "fmt": 0,
+    "guard": 0,
+    "lineage": 0,
+    "release": 0,
+    "versions": 0
+  },
+  "versions": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\nrustfmt 1.12.0-stable (4fe83d837d 2026-12-22)\nclippy 0.1.101 (4fe83d837d 2026-12-22)\n"
+}

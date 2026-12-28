@@ -1,0 +1,3236 @@
+{
+  "actualPins": {
+    "head": "246c56639c9040018415219f203e41f2070e6739",
+    "native": {
+      "artifact": 18078684199,
+      "conclusion": "success",
+      "job": 161972336270,
+      "log": {
+        "bytes": 80131,
+        "sha256": "f031da1bc9439c82d4a0f923e86f922b8c0aa5b3975eca76ab0582aed1a7c16b"
+      },
+      "logPath": "tria-r88-old-actual/161972336270.log",
+      "original": {
+        "bytes": 62393,
+        "sha256": "7190d22c41ea17f1abaf0dce4e1cf04945f5aae257f9be0874d9c719392d7947"
+      },
+      "path": "tria-r88-old-actual/r88-old-18078684199.zip",
+      "run": 52366770775
+    },
+    "node": {
+      "artifact": 18079897923,
+      "conclusion": "success",
+      "job": 161972336526,
+      "log": {
+        "bytes": 87793,
+        "sha256": "a5ecaee954f3c83aedb11eed806fd8a3b6308312c8141532508e972e4ee52a60"
+      },
+      "logPath": "tria-r88-old-actual/161972336526.log",
+      "original": {
+        "bytes": 34524,
+        "sha256": "96631f54bf02b14ab295c057c91223d1ecb71a7cfa9d18f18823e4b1bca2f38f"
+      },
+      "path": "tria-r88-old-actual/r88-old-18079897923.zip",
+      "run": 52366770775
+    },
+    "official": {
+      "artifact": 18079064229,
+      "conclusion": "success",
+      "job": 161972336484,
+      "log": {
+        "bytes": 201024,
+        "sha256": "11c73c3bc50cececf9f7801e1290cfdddfae5030c7cf6f2090b7ebd388c550d6"
+      },
+      "logPath": "tria-r88-old-actual/161972336484.log",
+      "original": {
+        "bytes": 6366,
+        "sha256": "d3e568af6bf59ecaf403fa30c66a42ba3ee88e4d9cdc4cdf0aa4dd8fb16534d9"
+      },
+      "path": "tria-r88-old-actual/r88-old-18079064229.zip",
+      "run": 52366770775
+    },
+    "run": 52366770775,
+    "setup": {
+      "artifact": 18080197142,
+      "conclusion": "success",
+      "job": 161972336526,
+      "log": {
+        "bytes": 87793,
+        "sha256": "a5ecaee954f3c83aedb11eed806fd8a3b6308312c8141532508e972e4ee52a60"
+      },
+      "logPath": "tria-r88-old-actual/161972336526.log",
+      "original": {
+        "bytes": 12620,
+        "sha256": "90c3284ceb6273d0acae5a3f299a4af20b42f800684b7009b5c74527b614552b"
+      },
+      "path": "tria-r88-old-actual/r88-old-18080197142.zip",
+      "run": 52366770775
+    },
+    "tar": {
+      "artifact": 18079064226,
+      "conclusion": "success",
+      "job": 161972336484,
+      "log": {
+        "bytes": 201024,
+        "sha256": "11c73c3bc50cececf9f7801e1290cfdddfae5030c7cf6f2090b7ebd388c550d6"
+      },
+      "logPath": "tria-r88-old-actual/161972336484.log",
+      "original": {
+        "bytes": 4489862,
+        "sha256": "d7c5d2628912bc1bf9842d792885a92c76f9c2c6ca873f557685920c1a1f7688"
+      },
+      "path": "tria-r88-old-actual/r88-old-18079064226.zip",
+      "run": 52366770775
+    },
+    "tree": "ce868c86fcd32ed695943a3c137b6db44cd3f564"
+  },
+  "allCRC": {
+    "native": 56,
+    "node": 58,
+    "official": 14,
+    "setup": 21,
+    "tar": 1
+  },
+  "allExact": true,
+  "base": "e5ab42d05b891e39f356ba754d6b190f7b034cad",
+  "canonical": "aa6745582393a57601a5a215efc0b27f58df373a",
+  "execution": "exact original byte replay, no build, tests or provider repeat",
+  "head": "246c56639c9040018415219f203e41f2070e6739",
+  "members": {
+    "native": {
+      "assets-debug-compile.command.json": {
+        "bytes": 298,
+        "sha256": "83bb5d575f04aa0a09c517440fb449bdd4949f51f2fba2344db32d8ec4509445"
+      },
+      "assets-debug-compile.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "assets-debug-compile.receipt.json": {
+        "bytes": 743,
+        "sha256": "59606b12f0cfdf4f6bf29eec6643f4dbb53aca0fb65f8f0d2e2f1821111d3edd"
+      },
+      "assets-debug-compile.stderr": {
+        "bytes": 155,
+        "sha256": "74086d0b1a1cc1e912a3221d61efa9c7fb90982bd894cb64a82d54fb110e5071"
+      },
+      "assets-debug-compile.stdout": {
+        "bytes": 109783,
+        "sha256": "a57c8f6fcfc2d240119a20965ac7710b61c50b41a1e0388b2f0b2742be944383"
+      },
+      "assets-debug-healthy.command.json": {
+        "bytes": 410,
+        "sha256": "430fbc6c227d27f3901cb1f783e0be7915bda955ba233cc787989773185066ee"
+      },
+      "assets-debug-healthy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "assets-debug-healthy.receipt.json": {
+        "bytes": 2898,
+        "sha256": "c1360187e925cfd09a90f552e97b6d1a2a331b31d452468d3881734d50f8b0a0"
+      },
+      "assets-debug-healthy.stderr": {
+        "bytes": 791,
+        "sha256": "09b87ae3b71da3a9beb07b65b497582d1742fe020c3236f1cb8864ddb44789dc"
+      },
+      "assets-debug-healthy.stdout": {
+        "bytes": 1759,
+        "sha256": "c78cda7d66c6799b140c7aa5c91dd6bc9f17034cfec6cf9dc0bd08c25ca9286c"
+      },
+      "assets-release-compile.command.json": {
+        "bytes": 315,
+        "sha256": "0ae63b4780c6c84c83a7223c2d50cadd270a4e731e1b3c9dd5e5bb9e2604c281"
+      },
+      "assets-release-compile.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "assets-release-compile.receipt.json": {
+        "bytes": 743,
+        "sha256": "24d05a053e999ee337d0565a15a3ae9a7900cdd5104a2edd0855eb3d74a1fece"
+      },
+      "assets-release-compile.stderr": {
+        "bytes": 155,
+        "sha256": "74086d0b1a1cc1e912a3221d61efa9c7fb90982bd894cb64a82d54fb110e5071"
+      },
+      "assets-release-compile.stdout": {
+        "bytes": 113979,
+        "sha256": "668263334d813a6fa9887a50f7b967cf88f7cd72b32737b562b223c0d13d60df"
+      },
+      "assets-release-healthy.command.json": {
+        "bytes": 427,
+        "sha256": "c996ad35f4829ddbad13f19eb1b1b24a65a3ddb66c39193d88a769fd5a062b5c"
+      },
+      "assets-release-healthy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "assets-release-healthy.receipt.json": {
+        "bytes": 2898,
+        "sha256": "a350637a10643724ed26695df03b1f54c9539a0058138c11c6f0e0e03e95e5d5"
+      },
+      "assets-release-healthy.stderr": {
+        "bytes": 795,
+        "sha256": "ba9a6f86e395d0b5e58735066054df4cce05ba5bd2de1f3217c655bb97ea155b"
+      },
+      "assets-release-healthy.stdout": {
+        "bytes": 1759,
+        "sha256": "c78cda7d66c6799b140c7aa5c91dd6bc9f17034cfec6cf9dc0bd08c25ca9286c"
+      },
+      "base-debug-compile.command.json": {
+        "bytes": 266,
+        "sha256": "498f52158ba70f7f7e65a90a27f20d95cd784d459efa6dd6ea51443a796f2a0e"
+      },
+      "base-debug-compile.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "base-debug-compile.receipt.json": {
+        "bytes": 744,
+        "sha256": "7a2e82f6893e56dfba24b087c32a80bcac224d161cb0a9215128ff09a899461e"
+      },
+      "base-debug-compile.stderr": {
+        "bytes": 6920,
+        "sha256": "7c0544c7ef550c0562c42054bac6ced244e8c7919a634d599f2b7cf423234145"
+      },
+      "base-debug-compile.stdout": {
+        "bytes": 109899,
+        "sha256": "9ad42944821427b30b6384603d7c87e0361d39e57b61484333a58859cf4e1968"
+      },
+      "base-debug-healthy.command.json": {
+        "bytes": 378,
+        "sha256": "cd262dadb8cf62e25ecb60a89cd0822991e83554ba6b67e95c956d434036064b"
+      },
+      "base-debug-healthy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "base-debug-healthy.receipt.json": {
+        "bytes": 2898,
+        "sha256": "db736df8a0708cd66dcd32701fd4e6d111a6b6bc2e44ac7b1a433ba3b138927d"
+      },
+      "base-debug-healthy.stderr": {
+        "bytes": 791,
+        "sha256": "dff5ec1d3669c8f2d3fcc6d594e25e1f84153817beaad1da6cfbfcc1f5345f9d"
+      },
+      "base-debug-healthy.stdout": {
+        "bytes": 1759,
+        "sha256": "753da6231ab8ef0a02db7d71e542fd5e2f7e1b164c29067a75f644bbd25ccffb"
+      },
+      "base-release-compile.command.json": {
+        "bytes": 283,
+        "sha256": "e0fbdad370d2a9da502abf3000a1fbaf0cfd8c6acd6f6e34b313538b975af6ea"
+      },
+      "base-release-compile.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "base-release-compile.receipt.json": {
+        "bytes": 744,
+        "sha256": "efb97381b595574a6813ef3c325931faf237949c0cfb737e4267fa87956c7b15"
+      },
+      "base-release-compile.stderr": {
+        "bytes": 4230,
+        "sha256": "6d651dd1b921d7b4aaa5fb26fdd6e096725b692e0210923e8ef9eee132cc4e5c"
+      },
+      "base-release-compile.stdout": {
+        "bytes": 114098,
+        "sha256": "51ffb3c8efdc456f1a52f00c93fe9bdacac95e8f62bddb96fa48650b2ca8ae11"
+      },
+      "base-release-healthy.command.json": {
+        "bytes": 395,
+        "sha256": "199c884f1564ff8e46668c6a9aa41e856e3ef28858dceef8b9d0b87d390e75a2"
+      },
+      "base-release-healthy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "base-release-healthy.receipt.json": {
+        "bytes": 2898,
+        "sha256": "d27505dc3b8c55c942bc7c933fe76a9a47c6a714576f70110a805457030d842a"
+      },
+      "base-release-healthy.stderr": {
+        "bytes": 795,
+        "sha256": "02ef692ed4cd6b2e0ec2b25143cdc265bbaecfb49a2d7e540402d8dee0607a94"
+      },
+      "base-release-healthy.stdout": {
+        "bytes": 1759,
+        "sha256": "753da6231ab8ef0a02db7d71e542fd5e2f7e1b164c29067a75f644bbd25ccffb"
+      },
+      "cargo.command.json": {
+        "bytes": 108,
+        "sha256": "702e23a6b2f7243ebe4f4885bf733f1daea0631a98b87429cf02725afd99dfe0"
+      },
+      "cargo.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "cargo.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "cargo.stdout": {
+        "bytes": 37,
+        "sha256": "bd2b130b42ec14ace9f1fc99d33bd1602a77d7148d1929a519959bc702b42aa3"
+      },
+      "final-status.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "manifest.json": {
+        "bytes": 8072,
+        "sha256": "39ddc29517f81b8b27909fccb8fb9e7f70840ad8d5b6125c80e5d1674df4f769"
+      },
+      "native-join.json": {
+        "bytes": 18126,
+        "sha256": "94244939b46ed044d3d86a70206ff89011de096b3b1110d9a638b424dd127ec9"
+      },
+      "native-projection-restored.json": {
+        "bytes": 281,
+        "sha256": "34a9b4fad9817bcd3d2d6aba3e8e2772bb46b537a159a4f3052afbcc24718ac6"
+      },
+      "native-projection.json": {
+        "bytes": 453,
+        "sha256": "3129d37d50be0bad2d0d63499e0be8b78ae53ba5df685753d34908558d0d278a"
+      },
+      "restored-status.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "rustc.command.json": {
+        "bytes": 102,
+        "sha256": "7734d1db41160ce371545ad66f805dfa61fadae6ad44c3a2512699dc1ed16498"
+      },
+      "rustc.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "rustc.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "rustc.stdout": {
+        "bytes": 198,
+        "sha256": "e582bc0c85af96820a08c387aa34d86f27326eb54e3679012f364798ec954770"
+      },
+      "source-pin.json": {
+        "bytes": 4633,
+        "sha256": "0835b2985c04f6b637e864e3bebe970565632cd45b50a609c7b7c050b69a622e"
+      },
+      "summary.json": {
+        "bytes": 90,
+        "sha256": "699cbff7ab012243f42ea579cc0f9d3d2c9416761f52a93e4c4d4cff445a19ac"
+      }
+    },
+    "node": {
+      "fixture-adaptation.json": {
+        "bytes": 298,
+        "sha256": "1dbc84e3b80eff9b8fb7cfdb3a2909856ccbc1e8675088985e1d70cfbc92e994"
+      },
+      "install.command.json": {
+        "bytes": 345,
+        "sha256": "2ca0e5e22b98860d21035b5df0fc76644700476e3717f72f72b2d4bb60684a25"
+      },
+      "install.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "install.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "install.stdout": {
+        "bytes": 26,
+        "sha256": "8e17eccf6f1edbb9d663409d64a209e90941b17eaafb23e1ecbbd39120201cc8"
+      },
+      "installed-after.json": {
+        "bytes": 9248,
+        "sha256": "c462a82667a63a14ce101dc624f332474c195191bc84f671e9829ec4525db000"
+      },
+      "installed-before.json": {
+        "bytes": 9248,
+        "sha256": "c462a82667a63a14ce101dc624f332474c195191bc84f671e9829ec4525db000"
+      },
+      "installed.command.json": {
+        "bytes": 201,
+        "sha256": "fc7d82c38f207c3c628cb21324005659b2a4b88150188419783ce1a516110e60"
+      },
+      "installed.exit": {
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      "installed.receipt.json": {
+        "bytes": 7028,
+        "sha256": "42a089c1615ab807d4ea5c324a4e5a927077e892a14241cb96e6180c01c3c279"
+      },
+      "installed.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "installed.stdout": {
+        "bytes": 11070,
+        "sha256": "300ef652bada11bf9d2f4571d42d1ebe2f46e59a452496776f24394d819aadcc"
+      },
+      "manifest.json": {
+        "bytes": 8078,
+        "sha256": "6c5cb0bd67f519adbb41cec3aee6998247e30f2a8f83b7c5454954c86f620be4"
+      },
+      "node-join.json": {
+        "bytes": 19213,
+        "sha256": "36f671f9f4243307c095944d20cefcbd38a1fc73479842d7dfe1611b64b2da41"
+      },
+      "node-version.command.json": {
+        "bytes": 107,
+        "sha256": "843f326f6a108b48ae136fdc0475f533baa08a04f883bb00c9d63bdded969234"
+      },
+      "node-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "node-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "node-version.stdout": {
+        "bytes": 9,
+        "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+      },
+      "npm-version.command.json": {
+        "bytes": 106,
+        "sha256": "20d4b02b9f2392283d0425fc38330155aca85915416cb0c4489e017864722227"
+      },
+      "npm-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "npm-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "npm-version.stdout": {
+        "bytes": 8,
+        "sha256": "acb90e420303a6e949fec90f74faf64cc372894b3964e310a261689b898f41b0"
+      },
+      "prior-package.json": {
+        "bytes": 17714,
+        "sha256": "4450b6d84ba7518c7905311222917ef1405acf52c2da7a8eef4520915598d14d"
+      },
+      "source-pin.json": {
+        "bytes": 4633,
+        "sha256": "0835b2985c04f6b637e864e3bebe970565632cd45b50a609c7b7c050b69a622e"
+      },
+      "source-type-Bundler.command.json": {
+        "bytes": 316,
+        "sha256": "443eaf0292cda8dd4c1a218ab3a9dadf5db11de72617d4c1ae0eaf330b703ff8"
+      },
+      "source-type-Bundler.exit": {
+        "bytes": 2,
+        "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+      },
+      "source-type-Bundler.json": {
+        "bytes": 639,
+        "sha256": "ade85fe5933f168d239035a85914e6ec2fb036d1906ea2732894c0640ca3275c"
+      },
+      "source-type-Bundler.receipt.json": {
+        "bytes": 594,
+        "sha256": "100196bf9419c8bd999f3756d01a801d98cdf7843037a2fd65b18e6726bcb138"
+      },
+      "source-type-Bundler.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source-type-Bundler.stdout": {
+        "bytes": 332,
+        "sha256": "57e2c12983a628a4f99f7cf80ba19e1ccda94bd9bafee3e10d81c144740c4bc4"
+      },
+      "source-type-NodeNext.command.json": {
+        "bytes": 317,
+        "sha256": "8ea08e98142bbc7173e6ebc3916064302ab82b222d1e75a380fed2da84d1140d"
+      },
+      "source-type-NodeNext.exit": {
+        "bytes": 2,
+        "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+      },
+      "source-type-NodeNext.json": {
+        "bytes": 642,
+        "sha256": "83f8bd6236ef27d80773d1a7da47223fd0554c635de507b1168c216c3e03a705"
+      },
+      "source-type-NodeNext.receipt.json": {
+        "bytes": 594,
+        "sha256": "100196bf9419c8bd999f3756d01a801d98cdf7843037a2fd65b18e6726bcb138"
+      },
+      "source-type-NodeNext.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source-type-NodeNext.stdout": {
+        "bytes": 332,
+        "sha256": "57e2c12983a628a4f99f7cf80ba19e1ccda94bd9bafee3e10d81c144740c4bc4"
+      },
+      "source.command.json": {
+        "bytes": 229,
+        "sha256": "a1ea3e40b24385cb248ad1733990aec0ff9082047f6273a1b901146c6aec24d6"
+      },
+      "source.exit": {
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      "source.receipt.json": {
+        "bytes": 7028,
+        "sha256": "50cb67f74b9b3d12d61f573d31cebb4eb018fdc48e7b4290fa2653222d4d957a"
+      },
+      "source.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source.stdout": {
+        "bytes": 10961,
+        "sha256": "77f1cfd14c1d81c82d4b4b4085753d481430d04b5d7d0d45c512f8751365cb3b"
+      },
+      "summary.json": {
+        "bytes": 88,
+        "sha256": "7296b0c2d902566640345bb980b8b3a4ac579a66fd6324939132ec9b68370eb6"
+      },
+      "type-Bundler.command.json": {
+        "bytes": 327,
+        "sha256": "19e79d5a11e326c1440ededfe8033499efab1236eb45c19f20697051e35cce71"
+      },
+      "type-Bundler.exit": {
+        "bytes": 2,
+        "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+      },
+      "type-Bundler.json": {
+        "bytes": 406,
+        "sha256": "72b17dcd885f22ef7cd7e19d10b64bac2dcdc7ed5205914d3dfb6369b5bb498c"
+      },
+      "type-Bundler.receipt.json": {
+        "bytes": 594,
+        "sha256": "1230aedcc724e12d720c7feb3446e7a8bdadf898ee3ce1d37b9405d8aa7fb011"
+      },
+      "type-Bundler.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "type-Bundler.stdout": {
+        "bytes": 242,
+        "sha256": "fcf5fca7c51c6e96ecdaacbd13f3f31143c7620d2ae5f889d28a62fa4ab5be7f"
+      },
+      "type-NodeNext.command.json": {
+        "bytes": 328,
+        "sha256": "73b2eee7a8270ced6451e1545ddc23b92a4e4b9d2d8e24e89a397a8e00b37bb6"
+      },
+      "type-NodeNext.exit": {
+        "bytes": 2,
+        "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+      },
+      "type-NodeNext.json": {
+        "bytes": 409,
+        "sha256": "8db983db9672e138e9df14de5c43aed61eba88c955266012431a25e7f83fdbf4"
+      },
+      "type-NodeNext.receipt.json": {
+        "bytes": 594,
+        "sha256": "1230aedcc724e12d720c7feb3446e7a8bdadf898ee3ce1d37b9405d8aa7fb011"
+      },
+      "type-NodeNext.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "type-NodeNext.stdout": {
+        "bytes": 242,
+        "sha256": "fcf5fca7c51c6e96ecdaacbd13f3f31143c7620d2ae5f889d28a62fa4ab5be7f"
+      },
+      "typescript-version.command.json": {
+        "bytes": 181,
+        "sha256": "970b19a17d00e25e03fef914532311aecd78dfd0c3e054a92fc98f6d92f6cc17"
+      },
+      "typescript-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "typescript-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "typescript-version.stdout": {
+        "bytes": 14,
+        "sha256": "4a54019cdfd2351fcceab481e44de8fdaf35c5645b9970ee8e4a781ad84dd301"
+      }
+    },
+    "official": {
+      "manifest.json": {
+        "bytes": 1853,
+        "sha256": "1b84bea1705422cb154cf7e4182876941b69bc58b725b202a14177ae7a498fbe"
+      },
+      "node-version.command.json": {
+        "bytes": 107,
+        "sha256": "843f326f6a108b48ae136fdc0475f533baa08a04f883bb00c9d63bdded969234"
+      },
+      "node-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "node-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "node-version.stdout": {
+        "bytes": 9,
+        "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+      },
+      "official-join.json": {
+        "bytes": 3046,
+        "sha256": "13cd063cb2d31676612f19f20f5bfd178a1eccec7b01a956aa5d3d91bd28f1ba"
+      },
+      "official-tar.json": {
+        "bytes": 617,
+        "sha256": "93642ba2893292c43232655a1248904989c436b0bf98f19bada816a865e0f89a"
+      },
+      "oracle.command.json": {
+        "bytes": 275,
+        "sha256": "e86ff3d93cd5bde2b5e3b886c6774241eb7a1b2bff478e4ca383065cb2ae163f"
+      },
+      "oracle.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "oracle.receipt.json": {
+        "bytes": 1926,
+        "sha256": "f144bb29b42b8ec277a5ab350f2f5fe7b6a6c754799d9659d23d4d5bd691a5ca"
+      },
+      "oracle.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "oracle.stdout": {
+        "bytes": 535,
+        "sha256": "99d2d80f406356990f63a26b0686c0afbbc8e3c2b0246bdff61520ac2728c04b"
+      },
+      "source-pin.json": {
+        "bytes": 4633,
+        "sha256": "0835b2985c04f6b637e864e3bebe970565632cd45b50a609c7b7c050b69a622e"
+      },
+      "summary.json": {
+        "bytes": 98,
+        "sha256": "d83f342b0074bc4646c48ca224019bad7a9b46f5c6d5643525304c71e128cbab"
+      }
+    },
+    "setup": {
+      "compiler-install.command.json": {
+        "bytes": 159,
+        "sha256": "275c6f64a82b952c3fad88889f80c43bf653e9cf6360047e3f0111d52c8165c8"
+      },
+      "compiler-install.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "compiler-install.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "compiler-install.stdout": {
+        "bytes": 26,
+        "sha256": "3c66c1a97cbc81ad6bd7ee047af24d98a8720fac04edb9b0d9704d1c8e632aab"
+      },
+      "manifest.json": {
+        "bytes": 2884,
+        "sha256": "e5bed650481dc4436a7e5feadfb9b23270c4c3ebc9a21604ba6a5daadd1c6b32"
+      },
+      "node-version.command.json": {
+        "bytes": 108,
+        "sha256": "d411a3cbd6cec657d0ab1d5a4b498159f1f051a7e1e25ff0996be947f699363a"
+      },
+      "node-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "node-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "node-version.stdout": {
+        "bytes": 9,
+        "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+      },
+      "npm-version.command.json": {
+        "bytes": 107,
+        "sha256": "f4ffcfdba2e06ffcdd3ad9106181f4f06dea65fe7cee66842cd3cfeb38f3e4a1"
+      },
+      "npm-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "npm-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "npm-version.stdout": {
+        "bytes": 8,
+        "sha256": "acb90e420303a6e949fec90f74faf64cc372894b3964e310a261689b898f41b0"
+      },
+      "prior-fresh-verified.json": {
+        "bytes": 17714,
+        "sha256": "4450b6d84ba7518c7905311222917ef1405acf52c2da7a8eef4520915598d14d"
+      },
+      "setup-join.json": {
+        "bytes": 540,
+        "sha256": "6ec19def89cfbc481aee95b94a565f33c3237b510e12023bdd71848e01ffba8d"
+      },
+      "source-pin.json": {
+        "bytes": 4633,
+        "sha256": "0835b2985c04f6b637e864e3bebe970565632cd45b50a609c7b7c050b69a622e"
+      },
+      "summary.json": {
+        "bytes": 83,
+        "sha256": "bf3b7bb713c60c016db095edea1c2ed8135be473e652f79220eb0f4d607d7c9a"
+      },
+      "typescript-version.command.json": {
+        "bytes": 182,
+        "sha256": "8e5fbfa9fc659c0aec7ef3f4bd99b2dc49efed9b906367b1c56265c4b4dfe119"
+      },
+      "typescript-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "typescript-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "typescript-version.stdout": {
+        "bytes": 14,
+        "sha256": "4a54019cdfd2351fcceab481e44de8fdaf35c5645b9970ee8e4a781ad84dd301"
+      }
+    },
+    "tar": {
+      "three-0.188.0.tgz": {
+        "bytes": 4490394,
+        "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+      }
+    }
+  },
+  "prior": {
+    "acceptedMainCanonicalIdentityExact": true,
+    "allExact": true,
+    "historicalV1FailureRetained": true,
+    "newPack": false,
+    "newWebBuild": false,
+    "priorActualEmission": {
+      "bytes": 3846,
+      "sha256": "038aae792e93f7077ba3a84e4f43b1060b9d337d9016679aecdfc608bfabc16f"
+    },
+    "priorActualOrigin": {
+      "artifact": 18069177142,
+      "conclusion": "success",
+      "job": 161882776951,
+      "newCanonicalPack": false,
+      "newFocusedSourceStrictChecks": 2,
+      "newFreshWebCompile": false,
+      "newSdkRuntime": false,
+      "newStudioCompile": false,
+      "newStudioObservation": false,
+      "original": {
+        "bytes": 6370810,
+        "sha256": "fffa833fade0aa85f77adc486809b7a0c34762db57c22965331512ffa2898884"
+      },
+      "priorV1ProducerScopeActualSuccess": true,
+      "priorV1WholeProviderFailureRetained": true,
+      "run": 52340636450,
+      "source": {
+        "checkout": "53204902e19b5d76dd468755b97b64e15f656840",
+        "normalized": "b47e94abbf371909fa4b31fbca0af4d77284ee20",
+        "normalizedTree": "e139be0191c3f5f675a4f04228cb0d5d604c436a",
+        "onlyExactHelperDelta": [
+          ".github/workflows/ci.yml",
+          "scripts/r87-corrected-root/helper-paths.txt",
+          "scripts/r87-corrected-root/helper-pins.sha256",
+          "scripts/r87-fresh-host/prior-web-v1.json",
+          "scripts/r87-fresh-host/reuse-v1.py",
+          "scripts/r87-fresh-host/strict-reuse-v2.py",
+          "scripts/r87-sdk-model-actions-corrected/run-web.py",
+          "scripts/r87-studio-v1-reuse/prior-pins.json",
+          "scripts/r87-studio-v1-reuse/verify.py"
+        ],
+        "priorHelper": "85d7cbb6821404794a3f620432152b51565bde78",
+        "priorHelperTree": "8246c81a500fe2e724f0a57baf31c35c9db0ffcf",
+        "tree": "1431aeb805d006bf6f072466d0b6fa243160c110"
+      }
+    },
+    "priorActualStrict": {
+      "bytes": 8239,
+      "sha256": "70f289cec28a3a0aacbd4cd7a02014d8c194e4dc6d36c130a200043bb6a985da"
+    },
+    "priorCanonicalArchive": {
+      "bytes": 3196081,
+      "sha256": "5df0aa488f8f71815c874111dfe42154cf64e1189377ae1f9e95ff1afab26570"
+    },
+    "priorCanonicalReport": {
+      "bytes": 655810,
+      "sha256": "7d2357e17e6827acb5ca4e793955c00c0cef24646ab93f9691aee513c87d2804"
+    },
+    "priorIndependentReceipt": {
+      "bytes": 58712,
+      "sha256": "352151768a0c6dcd00224ec575f96e552186045438506feb748f960f045c8d4a"
+    },
+    "priorInputCount": 353,
+    "priorInventorySha256": "eada7d61280af5072b2dd91a4d92d977e3e4435aef559091f6c4f7212bd98288",
+    "priorLessons": 9,
+    "priorMainSdkReceipt": {
+      "bytes": 35109,
+      "sha256": "fd1b493b61d2bebce569d12b7d41beea1e32dcc8a4e0a06f9bc9496a8b737326"
+    },
+    "priorOriginal": {
+      "bytes": 6370810,
+      "sha256": "fffa833fade0aa85f77adc486809b7a0c34762db57c22965331512ffa2898884"
+    },
+    "priorOutputCount": 11,
+    "priorPackageFiles": {
+      "LICENSE-APACHE": {
+        "bytes": 11358,
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      "LICENSE-MIT": {
+        "bytes": 1077,
+        "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+      },
+      "README.md": {
+        "bytes": 104758,
+        "sha256": "1dcd4b3ef9818788d5492b72b39680bf3ee48d974a3de07bbc9a6d27b7ce4d7b"
+      },
+      "THIRD_PARTY.txt": {
+        "bytes": 195824,
+        "sha256": "e5086056e265f24a36828bde26fba798727fe70befb58d3e9bda284e5fa1cd6a"
+      },
+      "bench_runner.mjs": {
+        "bytes": 2986,
+        "sha256": "01462f5ccd4df6348c40588e220b1316a3a44dd6b6d893bb8e092fdbd44e9584"
+      },
+      "check-wasm-binding.mjs": {
+        "bytes": 3536,
+        "sha256": "9c1c35f2bb9eac663aaf09dc3ed2b40f1f7971365ada260bedf88255334aad19"
+      },
+      "dist/asset-transport.d.ts": {
+        "bytes": 3362,
+        "sha256": "055b9cba1ede7183d5dc96fd5f3a8e08b5bfa9c6a0a10827b64ef4e94525493e"
+      },
+      "dist/asset-transport.js": {
+        "bytes": 17745,
+        "sha256": "a07953be27666a099e7722b7818a6b9e8ad4da10e295245cf85086b94c62d55a"
+      },
+      "dist/asset-transport.js.map": {
+        "bytes": 14633,
+        "sha256": "f7718ecbeffc52d47342f4280183163f47b7aa5b395a9fe6a67d1aa790aba557"
+      },
+      "dist/controls.d.ts": {
+        "bytes": 1927,
+        "sha256": "bb3563580ef24d957d25dcab8c46897ac677a51e989db92f415677146ab5c8cb"
+      },
+      "dist/controls.js": {
+        "bytes": 12079,
+        "sha256": "87d86283baa30f57a645d35089563a062da920da96b8d24f17f6b6d89f8f1deb"
+      },
+      "dist/controls.js.map": {
+        "bytes": 11114,
+        "sha256": "a4e65659c814e7c47c0a993448fdc322ae31f8574a84b7900ed6d4b561b19d23"
+      },
+      "dist/engine.d.ts": {
+        "bytes": 52537,
+        "sha256": "81fde03a7a44549cbe6dd2b1a5cd8afc210e2fae1e83ac07b48b42fa443476fc"
+      },
+      "dist/engine.js": {
+        "bytes": 143307,
+        "sha256": "7d34a656e00f44341b93b4396d9b944cbb6def729e5b9d86edbe5c721358ed1e"
+      },
+      "dist/engine.js.map": {
+        "bytes": 117174,
+        "sha256": "ef6a1eccb61c384ef824e980b86324b940f532a9547fc9dd31c108148c6f4e5b"
+      },
+      "dist/gpu.d.ts": {
+        "bytes": 5038,
+        "sha256": "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b"
+      },
+      "dist/gpu.js": {
+        "bytes": 17247,
+        "sha256": "e73869b368a5e816083a4bd1094526bed07e0bfca8517dda765980b55777eb76"
+      },
+      "dist/gpu.js.map": {
+        "bytes": 12483,
+        "sha256": "b78f1e62b12339e5280eef561dae0b2ea96f50854c1a405512c5e037967c1220"
+      },
+      "dist/images.d.ts": {
+        "bytes": 778,
+        "sha256": "433e8d6bc5dd5ca7d4c04927593a9a0d2d0f8b714b11f85574a82e5ec780180f"
+      },
+      "dist/images.js": {
+        "bytes": 5767,
+        "sha256": "a9da9b192fc4012da1fb4cacdd00549a32598ed1686d479e49eb027054030e47"
+      },
+      "dist/images.js.map": {
+        "bytes": 4888,
+        "sha256": "a3bf1f7fe1c6260390aad7319cf6fd3d64bc6e9aad3c9d3b60dc14b2f8b51b1b"
+      },
+      "dist/index.d.ts": {
+        "bytes": 3078,
+        "sha256": "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a"
+      },
+      "dist/index.js": {
+        "bytes": 6330,
+        "sha256": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c"
+      },
+      "dist/index.js.map": {
+        "bytes": 4195,
+        "sha256": "17ed30f75163d7688924f4a3272f643fb53d94d2a0cdf16656435aaaf1850930"
+      },
+      "dist/models.d.ts": {
+        "bytes": 6314,
+        "sha256": "f0860f274a04bd5e83106ca3ed816347a68a1e463ce724f9b728eaa31b8fd991"
+      },
+      "dist/models.js": {
+        "bytes": 29612,
+        "sha256": "2c6c221bfd72b9d8466c5c76e991cc9ebf87b4d681353b180a2b1863f954b952"
+      },
+      "dist/models.js.map": {
+        "bytes": 26523,
+        "sha256": "288900e9c0243c0900c35fa314643290c19f7ac839f4cd83518d7962a4a3ded6"
+      },
+      "dist/options.d.ts": {
+        "bytes": 1886,
+        "sha256": "c844294bfdf0a185dbf369faa8dba144c372f22cd063216efc1d315c3a391891"
+      },
+      "dist/options.js": {
+        "bytes": 7135,
+        "sha256": "72e0ad8933bc8650134110db99e94a4d14bd27ece81ffdb4514dd7b806ccf884"
+      },
+      "dist/options.js.map": {
+        "bytes": 7162,
+        "sha256": "115803b377bf2532b666d38799409673ebd4ee099252e37c15beb54890e71b08"
+      },
+      "dist/types.d.ts": {
+        "bytes": 47924,
+        "sha256": "4c7ffa2bc87f128a1712033d9c114fa65397d30266ab5506d3294bb9e3dc7654"
+      },
+      "dist/types.js": {
+        "bytes": 44,
+        "sha256": "01ae2a5b120382f9a648ced7ee8507493a134f216d100fc61600c6c9738235d2"
+      },
+      "dist/types.js.map": {
+        "bytes": 102,
+        "sha256": "a7de897b48fe57bf54d6f84169135ff2e89e2fc95ea0a0a815761cc29a41efee"
+      },
+      "dist/views.d.ts": {
+        "bytes": 1221,
+        "sha256": "f293b8c2020b29f5d9c440f12df38d1fa92ef5c071915129d32ba98db2489c42"
+      },
+      "dist/views.js": {
+        "bytes": 2091,
+        "sha256": "8d04127fbd89ae8d1433aff3912d0f41f57c9e9f897324297fdc1cc4b6a81b81"
+      },
+      "dist/views.js.map": {
+        "bytes": 1542,
+        "sha256": "1affdcc8ba66dd3c425dd6664ca9489b8786d73479adba86fbb64218b93b3b47"
+      },
+      "examples/dynamic-hierarchy-page.mjs": {
+        "bytes": 8260,
+        "sha256": "d1af3e7c9bc09ff8e73cc8797941cde5c35562970e5d3881712a39844598d860"
+      },
+      "examples/dynamic-hierarchy-state.mjs": {
+        "bytes": 5816,
+        "sha256": "90cda61ec970b21eb4d2fd279218f86cee3d788f89246287dd80278e0ca0b539"
+      },
+      "examples/dynamic-hierarchy-tria.mjs": {
+        "bytes": 3268,
+        "sha256": "f4f99744ea7ec5ae8cd8462be645862f571e7c8a85e2993bbd6735ad8668262a"
+      },
+      "examples/dynamic-hierarchy.html": {
+        "bytes": 629,
+        "sha256": "e08c2acc01bb057d3a3f66f825fdebf4b3a991566813c544a485abad2049f459"
+      },
+      "examples/dynamic-hierarchy.mjs": {
+        "bytes": 8145,
+        "sha256": "4f944b653da54f0181b104d39ffff383d1207de8f0cb0b4d54a1e21484c7dea5"
+      },
+      "examples/first.mjs": {
+        "bytes": 2473,
+        "sha256": "9c90182209a29b77732354eeda46b596729e740509c6e35b3fc416371ee71213"
+      },
+      "examples/gpu.html": {
+        "bytes": 3463,
+        "sha256": "6edb9c0742dcafdacc57bfc62bca8131573de04995e046cbcce0f2cdc8854e84"
+      },
+      "examples/ribbon.html": {
+        "bytes": 4217,
+        "sha256": "c35c325386d31d7b026d574f0297d198d267ae07c1f43da399d7f72fa76b6504"
+      },
+      "examples/ribbon.mjs": {
+        "bytes": 3306,
+        "sha256": "ea413862c1b52dbca198429c588f559ee9a8985c5177cb39d7f1bf3e11847440"
+      },
+      "examples/same-scene-page.mjs": {
+        "bytes": 7576,
+        "sha256": "68c5ca3b004de6f576162ace5a2d8316f2ade4b9f2c2c5dad74b311c62a6b77d"
+      },
+      "examples/same-scene.html": {
+        "bytes": 3081,
+        "sha256": "f0874ae7760e30cb797fbd91b6f6fe1b4ae27d2f5f15d4186e01de2444aa00b1"
+      },
+      "examples/same-scene.mjs": {
+        "bytes": 8063,
+        "sha256": "fb287e5f7a2487c0e26d2f9e6635fbff646c1f449017a93acf88251001f98c68"
+      },
+      "examples/wasm-size.mjs": {
+        "bytes": 725,
+        "sha256": "2886542fac98b82fef73b41212a8b2a7e70e86bdb717f8b4d58e1283d27bfeea"
+      },
+      "package.json": {
+        "bytes": 1455,
+        "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+      },
+      "src/asset-transport.ts": {
+        "bytes": 16720,
+        "sha256": "6017f68620b6cea4168b815d16f54c2034ef08edf794334b61616626b644d8a0"
+      },
+      "src/controls.ts": {
+        "bytes": 11997,
+        "sha256": "056288abad7c1a680fcc79683518612a51153fc4844373bcb46a3c49c2d5f98d"
+      },
+      "src/engine.ts": {
+        "bytes": 145848,
+        "sha256": "e7439f5fbde45ca1816e31832f71dfc2cd2fdfbb8c9ed088a182b9e7e7699572"
+      },
+      "src/gpu.ts": {
+        "bytes": 17426,
+        "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+      },
+      "src/images.ts": {
+        "bytes": 5948,
+        "sha256": "27fef1585f853d33e330a0f9e292b0867dc28de82c60aa9f2b0935e0eae9b3be"
+      },
+      "src/index.ts": {
+        "bytes": 6652,
+        "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+      },
+      "src/models.ts": {
+        "bytes": 29769,
+        "sha256": "9aa6c3a88ee32a8365d145a15874908b38307bb84bff8cc690efe39d1ad5ec27"
+      },
+      "src/options.ts": {
+        "bytes": 7461,
+        "sha256": "40b5004b1761b7be7cf851e1a18c145e1043011953b5b17e92d264c1430b44a8"
+      },
+      "src/types.ts": {
+        "bytes": 46647,
+        "sha256": "bb2d4d9bd0174066fd0425f763251d1c1ca03ce330a5df943eaf5e39dcf30d91"
+      },
+      "src/views.ts": {
+        "bytes": 2585,
+        "sha256": "9c89bd490e897d4ebe651fb0ca86b5bb907eb492a7aa834e5568e3dae0555cb2"
+      },
+      "wasm/BUILD_BINDING.json": {
+        "bytes": 44090,
+        "sha256": "5200dba31a67b15f3ebb005ef19dd40083d123d22219256c3f4c11c489edfa24"
+      },
+      "wasm/SOURCES.sha256": {
+        "bytes": 38421,
+        "sha256": "8e5b3506369fe3ce2fbd6a54182ac65fcd18f1c0d84f7dd308545edfc8d198d4"
+      },
+      "wasm/tria_wasm.d.ts": {
+        "bytes": 64287,
+        "sha256": "5692bea3d85d3750e02d3ccb3e91b6ceb8a9035666d0afeedeb953eab2df3c05"
+      },
+      "wasm/tria_wasm.js": {
+        "bytes": 115200,
+        "sha256": "ff980c42373f89d4a6be2d6b139656d6a5e609a12ef220501a3101b40fc7f742"
+      },
+      "wasm/tria_wasm_bg.wasm": {
+        "bytes": 2376064,
+        "sha256": "029913ab173ef6d26c535e69cdc142010a9f83970685f1f35bf88dd358b251a9"
+      },
+      "wasm/tria_wasm_bg.wasm.d.ts": {
+        "bytes": 19615,
+        "sha256": "2ffa26052d45f2370a731c029ac87275fc5c47f4aabc6577f64eafe02777960a"
+      },
+      "wasm/tria_wasm_gpu.d.ts": {
+        "bytes": 73618,
+        "sha256": "7f91b5b383b5a08f369ee1cddcd3a2bb89398a2072d7aa34a099122ba1ad4d41"
+      },
+      "wasm/tria_wasm_gpu.js": {
+        "bytes": 326208,
+        "sha256": "fa1f08d64376574eaa47c3385a769d6dbff31b797cf2e45caaaf6ad691765821"
+      },
+      "wasm/tria_wasm_gpu_bg.wasm": {
+        "bytes": 5543437,
+        "sha256": "53f2a767db57db325e1914d2ef808cda78fc61e2323d17163e745b4638e13cee"
+      },
+      "wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+        "bytes": 22389,
+        "sha256": "1197efa024145855650060b499121c916facbffc7ac1b662892d08fa35e0d4a9"
+      }
+    },
+    "priorPackageMembers": 70,
+    "priorRawMarkerGroups": 46,
+    "priorRawMembers": 98,
+    "priorTypeFixtures": 50,
+    "priorV1ProducerScopeSuccess": true,
+    "priorV1WholeProviderConclusion": "failure",
+    "priorWholeProviderConclusion": "success",
+    "priorWitnesses": 60,
+    "source": {
+      "acceptedMain": "e5ab42d05b891e39f356ba754d6b190f7b034cad",
+      "acceptedMainQuality": {
+        "conclusion": "success",
+        "independentSdkReceipt": {
+          "bytes": 35109,
+          "sha256": "fd1b493b61d2bebce569d12b7d41beea1e32dcc8a4e0a06f9bc9496a8b737326"
+        },
+        "initialMacAttemptFailureRetained": true,
+        "linuxAttempt": 1,
+        "run": "52353874944"
+      },
+      "acceptedMainTree": "692c4c20b5714f2a889e74ec76c55338cfce6603",
+      "canonical": "aa6745582393a57601a5a215efc0b27f58df373a",
+      "canonicalTree": "81a3644cbd13ceb0e0b00961fcdef7059f8646f3",
+      "fixtures": {
+        "crates/tria-wasm/src/geometry.rs": {
+          "bytes": 50099,
+          "sha256": "fabe095e322a51140d1cd2d886fd0467cb404a088693493c480999cf6ece7511"
+        },
+        "crates/tria-wasm/src/geometry/r88_tangent_regeneration_controls.rs": {
+          "bytes": 7598,
+          "sha256": "2b8edc971b4a46a4b1075e02a2ad12ff1abc2d19ecb331dd83d4e5d5ca0f6eef"
+        },
+        "crates/tria-wasm/src/geometry/r88_tangent_regeneration_tests.rs": {
+          "bytes": 8259,
+          "sha256": "f66acffd82deeb66e4dac731741660ede60fb32578a57f2f8e418f2d0fc820a7"
+        },
+        "packages/tria-web/test/r88-tangent-regeneration.test.mjs": {
+          "bytes": 15234,
+          "sha256": "599b28a279e36d3584f62eaf0cb3be81ac8e180c1ccce7bbb4a8d5d0fa3883c7"
+        },
+        "packages/tria-web/test/r88-tangent-regeneration.types.ts": {
+          "bytes": 582,
+          "sha256": "c03aae276b6ae113881986b79ae41dd549c9ab5b3a7dca9f94b89209f7d5e58f"
+        },
+        "scripts/r88-tangent-regeneration-official.mjs": {
+          "bytes": 1755,
+          "sha256": "97cfcc403876aa1c656f49c2e8d005b5424bcab7e0c4d0aa667ca232c38c4e29"
+        },
+        "scripts/verify-r88-tangent-regeneration.py": {
+          "bytes": 12592,
+          "sha256": "09a2bfdeb5ac529668fd32dda6306d6373137640f26ac21a672fe462d376ae76"
+        }
+      },
+      "head": "246c56639c9040018415219f203e41f2070e6739",
+      "priorGeometry": {
+        "bytes": 49996,
+        "sha256": "83637b6dce0bdba55f977b090e36c3f28596194b767eced1f067b47f1ab8f899"
+      },
+      "retainedInputs": {
+        "crates/tria-geometry/src/lib.rs": {
+          "bytes": 1551,
+          "sha256": "68eb0f7a2260fbf778b9f224f1c09670d40c02d4333f6c94b2bf8570f59e87d1"
+        },
+        "crates/tria-geometry/src/mesh.rs": {
+          "bytes": 32898,
+          "sha256": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453"
+        },
+        "crates/tria-geometry/src/tangent.rs": {
+          "bytes": 11233,
+          "sha256": "f05735631684a6129ec8c9f5b034213e30314fdf260eec9b91558443b55bfbf6"
+        },
+        "crates/tria-geometry/tests/r78_uv_chart_tangents.rs": {
+          "bytes": 9519,
+          "sha256": "f176c4a67b9bcce704ade36dd0faaa57720d90650172772a99e62962170119ac"
+        },
+        "crates/tria-wasm/Cargo.lock": {
+          "bytes": 41589,
+          "sha256": "36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6"
+        },
+        "crates/tria-wasm/Cargo.toml": {
+          "bytes": 1430,
+          "sha256": "1af7f9f9aa08ad5ab9ad5d42cc67d35067aa4d00bd3f3d9a0e89249521ac9d95"
+        },
+        "crates/tria-wasm/src/controls.rs": {
+          "bytes": 16914,
+          "sha256": "53700ae6694977ba0209844dbc5d1d5700e0166437423e6bfdb3ef0aa1fe881c"
+        },
+        "crates/tria-wasm/src/graph.rs": {
+          "bytes": 49965,
+          "sha256": "127eb430e622e675630288d5fce55e56aa313d1cef1b39019ab4d553e90a5abe"
+        },
+        "crates/tria-wasm/src/lib.rs": {
+          "bytes": 46971,
+          "sha256": "196ac7ec8f30d4734665d13e27fcf74c1d04b368963318369e315eb30ec5b6ae"
+        },
+        "docs/THREEJS_REFERENCE.md": {
+          "bytes": 54529,
+          "sha256": "05462ebc0a61a3a84cdd5f46c599a27295d7b97b140e178823ba23214df58943"
+        },
+        "packages/tria-web/package-lock.json": {
+          "bytes": 745,
+          "sha256": "c881cbc10c80e29ab03fa79b421676351de87f8891149668a4290dd7d2ac7037"
+        },
+        "packages/tria-web/package.json": {
+          "bytes": 1455,
+          "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+        },
+        "packages/tria-web/src/engine.ts": {
+          "bytes": 145848,
+          "sha256": "e7439f5fbde45ca1816e31832f71dfc2cd2fdfbb8c9ed088a182b9e7e7699572"
+        },
+        "packages/tria-web/src/gpu.ts": {
+          "bytes": 17426,
+          "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+        },
+        "packages/tria-web/src/index.ts": {
+          "bytes": 6652,
+          "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+        },
+        "packages/tria-web/src/types.ts": {
+          "bytes": 46647,
+          "sha256": "bb2d4d9bd0174066fd0425f763251d1c1ca03ce330a5df943eaf5e39dcf30d91"
+        },
+        "scripts/npm_consumer.py": {
+          "bytes": 171132,
+          "sha256": "977940b82e1626657ca1704215a3004002bdf7a49c270c58453ce9590a1b4183"
+        }
+      },
+      "tree": "ce868c86fcd32ed695943a3c137b6db44cd3f564"
+    }
+  },
+  "provider": {
+    "native": {
+      "artifact": 18078684199,
+      "job": 161972336270,
+      "log": {
+        "bytes": 80131,
+        "sha256": "f031da1bc9439c82d4a0f923e86f922b8c0aa5b3975eca76ab0582aed1a7c16b"
+      },
+      "successMarker": "native exact mandatory old scope PASS"
+    },
+    "node": {
+      "artifact": 18079897923,
+      "job": 161972336526,
+      "log": {
+        "bytes": 87793,
+        "sha256": "a5ecaee954f3c83aedb11eed806fd8a3b6308312c8141532508e972e4ee52a60"
+      },
+      "successMarker": "node exact mandatory old scope PASS"
+    },
+    "official": {
+      "artifact": 18079064229,
+      "job": 161972336484,
+      "log": {
+        "bytes": 201024,
+        "sha256": "11c73c3bc50cececf9f7801e1290cfdddfae5030c7cf6f2090b7ebd388c550d6"
+      },
+      "successMarker": "official exact mandatory old scope PASS"
+    },
+    "setup": {
+      "artifact": 18080197142,
+      "job": 161972336526,
+      "log": {
+        "bytes": 87793,
+        "sha256": "a5ecaee954f3c83aedb11eed806fd8a3b6308312c8141532508e972e4ee52a60"
+      },
+      "successMarker": "setup exact mandatory old scope PASS"
+    }
+  },
+  "results": {
+    "native": {
+      "independentMathWords": [
+        {
+          "name": "ordinary",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mirror",
+          "words": [
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864,
+            1065353216,
+            0,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "swap",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "atlas",
+          "words": [
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864,
+            0,
+            1065353216,
+            0,
+            3212836864
+          ]
+        },
+        {
+          "name": "quad",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "mixed",
+          "words": [
+            1058642330,
+            1061997773,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "degenerate",
+          "words": [
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        },
+        {
+          "name": "unused",
+          "words": [
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            1065353216,
+            0,
+            0,
+            1065353216,
+            3212836864,
+            0,
+            0,
+            1065353216
+          ]
+        }
+      ],
+      "join": {
+        "allEightNativeMathRowsLiteral": true,
+        "allExact": true,
+        "baseAndAssetsBoth": true,
+        "canonical": "aa6745582393a57601a5a215efc0b27f58df373a",
+        "compileMissingAllFour": true,
+        "healthyAllFour": true,
+        "results": {
+          "assets-debug-compile": {
+            "classification": "confirmed_guarded_red",
+            "diagnostics": [
+              {
+                "code": "E0599",
+                "column": 7,
+                "file": "src/geometry/r88_tangent_regeneration_tests.rs",
+                "line": 6,
+                "message": "no method named `recompute_geometry_tangents` found for mutable reference `&mut TriaEngine` in the current scope",
+                "method": "recompute_geometry_tangents"
+              }
+            ],
+            "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+            "primaryColumns": [
+              7,
+              34
+            ],
+            "rc": 101,
+            "stderrBytes": 155,
+            "stderrSha256": "74086d0b1a1cc1e912a3221d61efa9c7fb90982bd894cb64a82d54fb110e5071",
+            "stdoutBytes": 109783,
+            "stdoutSha256": "a57c8f6fcfc2d240119a20965ac7710b61c50b41a1e0388b2f0b2742be944383"
+          },
+          "assets-debug-healthy": {
+            "classification": "old_healthy_control",
+            "controls": [
+              {
+                "name": "ordinary",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "mirror",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  3212836864,
+                  1065353216,
+                  0,
+                  0,
+                  3212836864,
+                  1065353216,
+                  0,
+                  0,
+                  3212836864
+                ]
+              },
+              {
+                "name": "swap",
+                "words": [
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864
+                ]
+              },
+              {
+                "name": "atlas",
+                "words": [
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864
+                ]
+              },
+              {
+                "name": "quad",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "mixed",
+                "words": [
+                  1058642330,
+                  1061997773,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "degenerate",
+                "words": [
+                  3212836864,
+                  0,
+                  0,
+                  1065353216,
+                  3212836864,
+                  0,
+                  0,
+                  1065353216,
+                  3212836864,
+                  0,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "unused",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  3212836864,
+                  0,
+                  0,
+                  1065353216
+                ]
+              }
+            ],
+            "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+            "markers": [
+              "R88_TANGENT_NATIVE old_math8=true manual_stream=true exact_hidden_uv0=true shared_users=true independent_clone=true full_rgba=true glb_changed=true no_render=true"
+            ],
+            "namedTests": [
+              "r88_tangent_native_existing_controls"
+            ],
+            "packets": [],
+            "passed": 1,
+            "rc": 0,
+            "stderrBytes": 791,
+            "stderrSha256": "09b87ae3b71da3a9beb07b65b497582d1742fe020c3236f1cb8864ddb44789dc",
+            "stdoutBytes": 1759,
+            "stdoutSha256": "c78cda7d66c6799b140c7aa5c91dd6bc9f17034cfec6cf9dc0bd08c25ca9286c"
+          },
+          "assets-release-compile": {
+            "classification": "confirmed_guarded_red",
+            "diagnostics": [
+              {
+                "code": "E0599",
+                "column": 7,
+                "file": "src/geometry/r88_tangent_regeneration_tests.rs",
+                "line": 6,
+                "message": "no method named `recompute_geometry_tangents` found for mutable reference `&mut TriaEngine` in the current scope",
+                "method": "recompute_geometry_tangents"
+              }
+            ],
+            "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+            "primaryColumns": [
+              7,
+              34
+            ],
+            "rc": 101,
+            "stderrBytes": 155,
+            "stderrSha256": "74086d0b1a1cc1e912a3221d61efa9c7fb90982bd894cb64a82d54fb110e5071",
+            "stdoutBytes": 113979,
+            "stdoutSha256": "668263334d813a6fa9887a50f7b967cf88f7cd72b32737b562b223c0d13d60df"
+          },
+          "assets-release-healthy": {
+            "classification": "old_healthy_control",
+            "controls": [
+              {
+                "name": "ordinary",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "mirror",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  3212836864,
+                  1065353216,
+                  0,
+                  0,
+                  3212836864,
+                  1065353216,
+                  0,
+                  0,
+                  3212836864
+                ]
+              },
+              {
+                "name": "swap",
+                "words": [
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864
+                ]
+              },
+              {
+                "name": "atlas",
+                "words": [
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864
+                ]
+              },
+              {
+                "name": "quad",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "mixed",
+                "words": [
+                  1058642330,
+                  1061997773,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "degenerate",
+                "words": [
+                  3212836864,
+                  0,
+                  0,
+                  1065353216,
+                  3212836864,
+                  0,
+                  0,
+                  1065353216,
+                  3212836864,
+                  0,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "unused",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  3212836864,
+                  0,
+                  0,
+                  1065353216
+                ]
+              }
+            ],
+            "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+            "markers": [
+              "R88_TANGENT_NATIVE old_math8=true manual_stream=true exact_hidden_uv0=true shared_users=true independent_clone=true full_rgba=true glb_changed=true no_render=true"
+            ],
+            "namedTests": [
+              "r88_tangent_native_existing_controls"
+            ],
+            "packets": [],
+            "passed": 1,
+            "rc": 0,
+            "stderrBytes": 795,
+            "stderrSha256": "ba9a6f86e395d0b5e58735066054df4cce05ba5bd2de1f3217c655bb97ea155b",
+            "stdoutBytes": 1759,
+            "stdoutSha256": "c78cda7d66c6799b140c7aa5c91dd6bc9f17034cfec6cf9dc0bd08c25ca9286c"
+          },
+          "base-debug-compile": {
+            "classification": "confirmed_guarded_red",
+            "diagnostics": [
+              {
+                "code": "E0599",
+                "column": 7,
+                "file": "src/geometry/r88_tangent_regeneration_tests.rs",
+                "line": 6,
+                "message": "no method named `recompute_geometry_tangents` found for mutable reference `&mut TriaEngine` in the current scope",
+                "method": "recompute_geometry_tangents"
+              }
+            ],
+            "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+            "primaryColumns": [
+              7,
+              34
+            ],
+            "rc": 101,
+            "stderrBytes": 6920,
+            "stderrSha256": "7c0544c7ef550c0562c42054bac6ced244e8c7919a634d599f2b7cf423234145",
+            "stdoutBytes": 109899,
+            "stdoutSha256": "9ad42944821427b30b6384603d7c87e0361d39e57b61484333a58859cf4e1968"
+          },
+          "base-debug-healthy": {
+            "classification": "old_healthy_control",
+            "controls": [
+              {
+                "name": "ordinary",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "mirror",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  3212836864,
+                  1065353216,
+                  0,
+                  0,
+                  3212836864,
+                  1065353216,
+                  0,
+                  0,
+                  3212836864
+                ]
+              },
+              {
+                "name": "swap",
+                "words": [
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864
+                ]
+              },
+              {
+                "name": "atlas",
+                "words": [
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864
+                ]
+              },
+              {
+                "name": "quad",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "mixed",
+                "words": [
+                  1058642330,
+                  1061997773,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "degenerate",
+                "words": [
+                  3212836864,
+                  0,
+                  0,
+                  1065353216,
+                  3212836864,
+                  0,
+                  0,
+                  1065353216,
+                  3212836864,
+                  0,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "unused",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  3212836864,
+                  0,
+                  0,
+                  1065353216
+                ]
+              }
+            ],
+            "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+            "markers": [
+              "R88_TANGENT_NATIVE old_math8=true manual_stream=true exact_hidden_uv0=true shared_users=true independent_clone=true full_rgba=true glb_changed=true no_render=true"
+            ],
+            "namedTests": [
+              "r88_tangent_native_existing_controls"
+            ],
+            "packets": [],
+            "passed": 1,
+            "rc": 0,
+            "stderrBytes": 791,
+            "stderrSha256": "dff5ec1d3669c8f2d3fcc6d594e25e1f84153817beaad1da6cfbfcc1f5345f9d",
+            "stdoutBytes": 1759,
+            "stdoutSha256": "753da6231ab8ef0a02db7d71e542fd5e2f7e1b164c29067a75f644bbd25ccffb"
+          },
+          "base-release-compile": {
+            "classification": "confirmed_guarded_red",
+            "diagnostics": [
+              {
+                "code": "E0599",
+                "column": 7,
+                "file": "src/geometry/r88_tangent_regeneration_tests.rs",
+                "line": 6,
+                "message": "no method named `recompute_geometry_tangents` found for mutable reference `&mut TriaEngine` in the current scope",
+                "method": "recompute_geometry_tangents"
+              }
+            ],
+            "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+            "primaryColumns": [
+              7,
+              34
+            ],
+            "rc": 101,
+            "stderrBytes": 4230,
+            "stderrSha256": "6d651dd1b921d7b4aaa5fb26fdd6e096725b692e0210923e8ef9eee132cc4e5c",
+            "stdoutBytes": 114098,
+            "stdoutSha256": "51ffb3c8efdc456f1a52f00c93fe9bdacac95e8f62bddb96fa48650b2ca8ae11"
+          },
+          "base-release-healthy": {
+            "classification": "old_healthy_control",
+            "controls": [
+              {
+                "name": "ordinary",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "mirror",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  3212836864,
+                  1065353216,
+                  0,
+                  0,
+                  3212836864,
+                  1065353216,
+                  0,
+                  0,
+                  3212836864
+                ]
+              },
+              {
+                "name": "swap",
+                "words": [
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864
+                ]
+              },
+              {
+                "name": "atlas",
+                "words": [
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864,
+                  0,
+                  1065353216,
+                  0,
+                  3212836864
+                ]
+              },
+              {
+                "name": "quad",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "mixed",
+                "words": [
+                  1058642330,
+                  1061997773,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "degenerate",
+                "words": [
+                  3212836864,
+                  0,
+                  0,
+                  1065353216,
+                  3212836864,
+                  0,
+                  0,
+                  1065353216,
+                  3212836864,
+                  0,
+                  0,
+                  1065353216
+                ]
+              },
+              {
+                "name": "unused",
+                "words": [
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  1065353216,
+                  0,
+                  0,
+                  1065353216,
+                  3212836864,
+                  0,
+                  0,
+                  1065353216
+                ]
+              }
+            ],
+            "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+            "markers": [
+              "R88_TANGENT_NATIVE old_math8=true manual_stream=true exact_hidden_uv0=true shared_users=true independent_clone=true full_rgba=true glb_changed=true no_render=true"
+            ],
+            "namedTests": [
+              "r88_tangent_native_existing_controls"
+            ],
+            "packets": [],
+            "passed": 1,
+            "rc": 0,
+            "stderrBytes": 795,
+            "stderrSha256": "02ef692ed4cd6b2e0ec2b25143cdc265bbaecfb49a2d7e540402d8dee0607a94",
+            "stdoutBytes": 1759,
+            "stdoutSha256": "753da6231ab8ef0a02db7d71e542fd5e2f7e1b164c29067a75f644bbd25ccffb"
+          }
+        },
+        "sourceRestored": true
+      }
+    },
+    "node": {
+      "independentGold": {
+        "after": {
+          "bytes": 332,
+          "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+        },
+        "before": {
+          "bytes": 268,
+          "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+        },
+        "rgba": {
+          "bytes": 27648,
+          "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+        }
+      },
+      "installedFixture": {
+        "bytes": 15271,
+        "sha256": "594e452d57e2bf09ab329d21c6e0948f23bb4dcb7e680339e8ee00888edcceb6"
+      },
+      "join": {
+        "allExact": true,
+        "allFourStrictOnlyMissingApi": true,
+        "bothCpuAndAssetEntries": true,
+        "oldPublicAndRawMissing": true,
+        "priorPackageAll70Exact": true,
+        "results": {
+          "installed": {
+            "classification": "confirmed_guarded_red",
+            "controls": [
+              {
+                "case": "control",
+                "cloneIndependent": true,
+                "entry": "CPU",
+                "fullRgba": true,
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "independentGlb": true,
+                "manualExact": true,
+                "noRender": true,
+                "sharedUsers": true
+              },
+              {
+                "case": "control",
+                "cloneIndependent": true,
+                "entry": "GPU-capable CPU",
+                "fullRgba": true,
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "independentGlb": true,
+                "manualExact": true,
+                "noRender": true,
+                "sharedUsers": true
+              }
+            ],
+            "exitSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+            "guardedRed": 6,
+            "positive": 2,
+            "rawBytes": 11070,
+            "rawSha256": "300ef652bada11bf9d2f4571d42d1ebe2f46e59a452496776f24394d819aadcc",
+            "rc": 1,
+            "stderrBytes": 0,
+            "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "tests": 8,
+            "witnesses": [
+              {
+                "case": "control",
+                "cloneIndependent": true,
+                "entry": "CPU",
+                "fullRgba": true,
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "independentGlb": true,
+                "manualExact": true,
+                "noRender": true,
+                "sharedUsers": true
+              },
+              {
+                "case": "bridge-absent",
+                "entry": "CPU",
+                "errorClass": "TypeError",
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "types": [
+                  "undefined",
+                  "undefined"
+                ],
+                "unchanged": true
+              },
+              {
+                "case": "policy-absent",
+                "entry": "CPU",
+                "errorClass": "TypeError",
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "types": [
+                  "undefined",
+                  "undefined"
+                ],
+                "unchanged": true
+              },
+              {
+                "case": "denials-absent",
+                "entry": "CPU",
+                "errorClass": "TypeError",
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "types": [
+                  "undefined",
+                  "undefined"
+                ],
+                "unchanged": true
+              },
+              {
+                "case": "control",
+                "cloneIndependent": true,
+                "entry": "GPU-capable CPU",
+                "fullRgba": true,
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "independentGlb": true,
+                "manualExact": true,
+                "noRender": true,
+                "sharedUsers": true
+              },
+              {
+                "case": "bridge-absent",
+                "entry": "GPU-capable CPU",
+                "errorClass": "TypeError",
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "types": [
+                  "undefined",
+                  "undefined"
+                ],
+                "unchanged": true
+              },
+              {
+                "case": "policy-absent",
+                "entry": "GPU-capable CPU",
+                "errorClass": "TypeError",
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "types": [
+                  "undefined",
+                  "undefined"
+                ],
+                "unchanged": true
+              },
+              {
+                "case": "denials-absent",
+                "entry": "GPU-capable CPU",
+                "errorClass": "TypeError",
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "types": [
+                  "undefined",
+                  "undefined"
+                ],
+                "unchanged": true
+              }
+            ]
+          },
+          "source": {
+            "classification": "confirmed_guarded_red",
+            "controls": [
+              {
+                "case": "control",
+                "cloneIndependent": true,
+                "entry": "CPU",
+                "fullRgba": true,
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "independentGlb": true,
+                "manualExact": true,
+                "noRender": true,
+                "sharedUsers": true
+              },
+              {
+                "case": "control",
+                "cloneIndependent": true,
+                "entry": "GPU-capable CPU",
+                "fullRgba": true,
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "independentGlb": true,
+                "manualExact": true,
+                "noRender": true,
+                "sharedUsers": true
+              }
+            ],
+            "exitSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+            "guardedRed": 6,
+            "positive": 2,
+            "rawBytes": 10961,
+            "rawSha256": "77f1cfd14c1d81c82d4b4b4085753d481430d04b5d7d0d45c512f8751365cb3b",
+            "rc": 1,
+            "stderrBytes": 0,
+            "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "tests": 8,
+            "witnesses": [
+              {
+                "case": "control",
+                "cloneIndependent": true,
+                "entry": "CPU",
+                "fullRgba": true,
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "independentGlb": true,
+                "manualExact": true,
+                "noRender": true,
+                "sharedUsers": true
+              },
+              {
+                "case": "bridge-absent",
+                "entry": "CPU",
+                "errorClass": "TypeError",
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "types": [
+                  "undefined",
+                  "undefined"
+                ],
+                "unchanged": true
+              },
+              {
+                "case": "policy-absent",
+                "entry": "CPU",
+                "errorClass": "TypeError",
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "types": [
+                  "undefined",
+                  "undefined"
+                ],
+                "unchanged": true
+              },
+              {
+                "case": "denials-absent",
+                "entry": "CPU",
+                "errorClass": "TypeError",
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "types": [
+                  "undefined",
+                  "undefined"
+                ],
+                "unchanged": true
+              },
+              {
+                "case": "control",
+                "cloneIndependent": true,
+                "entry": "GPU-capable CPU",
+                "fullRgba": true,
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "independentGlb": true,
+                "manualExact": true,
+                "noRender": true,
+                "sharedUsers": true
+              },
+              {
+                "case": "bridge-absent",
+                "entry": "GPU-capable CPU",
+                "errorClass": "TypeError",
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "types": [
+                  "undefined",
+                  "undefined"
+                ],
+                "unchanged": true
+              },
+              {
+                "case": "policy-absent",
+                "entry": "GPU-capable CPU",
+                "errorClass": "TypeError",
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "types": [
+                  "undefined",
+                  "undefined"
+                ],
+                "unchanged": true
+              },
+              {
+                "case": "denials-absent",
+                "entry": "GPU-capable CPU",
+                "errorClass": "TypeError",
+                "gold": {
+                  "after": {
+                    "bytes": 332,
+                    "sha256": "65ca74f0eb12552837fdc84ddec389a17c44ec14c5f954229390bcf7b922c78e"
+                  },
+                  "before": {
+                    "bytes": 268,
+                    "sha256": "c3bb81d93781128b9862b2eafdf61852fd2945d0e42fac2eb4cf7c19582e6a83"
+                  },
+                  "rgba": {
+                    "bytes": 27648,
+                    "sha256": "e56590d49737ccc4f21f7470112e1efeae15f4028cb18de66e196fe3414d86b7"
+                  }
+                },
+                "types": [
+                  "undefined",
+                  "undefined"
+                ],
+                "unchanged": true
+              }
+            ]
+          },
+          "source-type-Bundler": {
+            "classification": "confirmed_guarded_red",
+            "diagnostics": [
+              {
+                "code": "TS2339",
+                "column": 35,
+                "line": 4,
+                "method": "recomputeTangents"
+              },
+              {
+                "code": "TS2339",
+                "column": 37,
+                "line": 5,
+                "method": "recomputeTangents"
+              }
+            ],
+            "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+            "rawBytes": 332,
+            "rawSha256": "57e2c12983a628a4f99f7cf80ba19e1ccda94bd9bafee3e10d81c144740c4bc4",
+            "rc": 2,
+            "stderrBytes": 0,
+            "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "source-type-NodeNext": {
+            "classification": "confirmed_guarded_red",
+            "diagnostics": [
+              {
+                "code": "TS2339",
+                "column": 35,
+                "line": 4,
+                "method": "recomputeTangents"
+              },
+              {
+                "code": "TS2339",
+                "column": 37,
+                "line": 5,
+                "method": "recomputeTangents"
+              }
+            ],
+            "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+            "rawBytes": 332,
+            "rawSha256": "57e2c12983a628a4f99f7cf80ba19e1ccda94bd9bafee3e10d81c144740c4bc4",
+            "rc": 2,
+            "stderrBytes": 0,
+            "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "type-Bundler": {
+            "classification": "confirmed_guarded_red",
+            "diagnostics": [
+              {
+                "code": "TS2339",
+                "column": 35,
+                "line": 4,
+                "method": "recomputeTangents"
+              },
+              {
+                "code": "TS2339",
+                "column": 37,
+                "line": 5,
+                "method": "recomputeTangents"
+              }
+            ],
+            "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+            "rawBytes": 242,
+            "rawSha256": "fcf5fca7c51c6e96ecdaacbd13f3f31143c7620d2ae5f889d28a62fa4ab5be7f",
+            "rc": 2,
+            "stderrBytes": 0,
+            "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "type-NodeNext": {
+            "classification": "confirmed_guarded_red",
+            "diagnostics": [
+              {
+                "code": "TS2339",
+                "column": 35,
+                "line": 4,
+                "method": "recomputeTangents"
+              },
+              {
+                "code": "TS2339",
+                "column": 37,
+                "line": 5,
+                "method": "recomputeTangents"
+              }
+            ],
+            "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+            "rawBytes": 242,
+            "rawSha256": "fcf5fca7c51c6e96ecdaacbd13f3f31143c7620d2ae5f889d28a62fa4ab5be7f",
+            "rc": 2,
+            "stderrBytes": 0,
+            "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "sourceAndInstalledTwoHealthySixRed": true,
+        "sourceUnchanged": true
+      }
+    },
+    "official": {
+      "independentRows": [
+        {
+          "name": "ordinary",
+          "xyzw": [
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "name": "mirror",
+          "xyzw": [
+            1,
+            0,
+            0,
+            -1,
+            1,
+            0,
+            0,
+            -1,
+            1,
+            0,
+            0,
+            -1
+          ]
+        },
+        {
+          "name": "swap",
+          "xyzw": [
+            0,
+            1,
+            0,
+            -1,
+            0,
+            1,
+            0,
+            -1,
+            0,
+            1,
+            0,
+            -1
+          ]
+        },
+        {
+          "name": "atlas",
+          "xyzw": [
+            0,
+            1,
+            0,
+            -1,
+            0,
+            1,
+            0,
+            -1,
+            0,
+            1,
+            0,
+            -1
+          ]
+        },
+        {
+          "name": "quad",
+          "xyzw": [
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "name": "mixed",
+          "xyzw": [
+            0.6000000238418579,
+            0.800000011920929,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        }
+      ],
+      "join": {
+        "actualSixPositiveRows": true,
+        "allExact": true,
+        "noDegenerateUnusedFallbackParityClaim": true,
+        "noRendererParityClaim": true,
+        "ordinaryIndexedNondegenerateAllUsedOnly": true,
+        "receipt": {
+          "classification": "official_positive_reference",
+          "rawBytes": 535,
+          "rawSha256": "99d2d80f406356990f63a26b0686c0afbbc8e3c2b0246bdff61520ac2728c04b",
+          "rc": 0,
+          "reference": {
+            "revision": "188",
+            "rows": [
+              {
+                "name": "ordinary",
+                "xyzw": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  1,
+                  0,
+                  0,
+                  1,
+                  1,
+                  0,
+                  0,
+                  1
+                ]
+              },
+              {
+                "name": "mirror",
+                "xyzw": [
+                  1,
+                  0,
+                  0,
+                  -1,
+                  1,
+                  0,
+                  0,
+                  -1,
+                  1,
+                  0,
+                  0,
+                  -1
+                ]
+              },
+              {
+                "name": "swap",
+                "xyzw": [
+                  0,
+                  1,
+                  0,
+                  -1,
+                  0,
+                  1,
+                  0,
+                  -1,
+                  0,
+                  1,
+                  0,
+                  -1
+                ]
+              },
+              {
+                "name": "atlas",
+                "xyzw": [
+                  0,
+                  1,
+                  0,
+                  -1,
+                  0,
+                  1,
+                  0,
+                  -1,
+                  0,
+                  1,
+                  0,
+                  -1
+                ]
+              },
+              {
+                "name": "quad",
+                "xyzw": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  1,
+                  0,
+                  0,
+                  1,
+                  1,
+                  0,
+                  0,
+                  1,
+                  1,
+                  0,
+                  0,
+                  1
+                ]
+              },
+              {
+                "name": "mixed",
+                "xyzw": [
+                  0.6000000238418579,
+                  0.800000011920929,
+                  0,
+                  1,
+                  1,
+                  0,
+                  0,
+                  1,
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  1,
+                  0,
+                  1,
+                  0,
+                  1,
+                  0,
+                  1
+                ]
+              }
+            ],
+            "scope": "r188 BufferGeometry.computeTangents; ordinary indexed nondegenerate all-used unit normals and represented numeric UV charts only"
+          }
+        },
+        "tar": {
+          "archive": {
+            "bytes": 4490394,
+            "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+          },
+          "members": {
+            "package/build/three.core.js": {
+              "bytes": 1500994,
+              "sha256": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"
+            },
+            "package/package.json": {
+              "bytes": 3818,
+              "sha256": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196"
+            },
+            "package/src/core/BufferGeometry.js": {
+              "bytes": 34902,
+              "sha256": "79c0b84ed8b320aedad9b3a2e64e114d774989a605c7845fe830d7d09432132d"
+            }
+          },
+          "version": "0.188.0"
+        }
+      }
+    },
+    "setup": {
+      "compiler": "/home/runner/work/_temp/r88-old-ts",
+      "join": {
+        "allExact": true,
+        "compilerLock": {
+          "bytes": 745,
+          "sha256": "c881cbc10c80e29ab03fa79b421676351de87f8891149668a4290dd7d2ac7037"
+        },
+        "compilerPackage": {
+          "bytes": 1455,
+          "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+        },
+        "newBuild": false,
+        "newPack": false,
+        "oneSharedCompilerInstall": true,
+        "priorIndependentReceipt": {
+          "bytes": 58712,
+          "sha256": "352151768a0c6dcd00224ec575f96e552186045438506feb748f960f045c8d4a"
+        },
+        "priorRawMembers": 98,
+        "sourceRestored": true
+      }
+    }
+  },
+  "run": 52366770775,
+  "source": {
+    "acceptedMain": "e5ab42d05b891e39f356ba754d6b190f7b034cad",
+    "acceptedMainQuality": {
+      "conclusion": "success",
+      "independentSdkReceipt": {
+        "bytes": 35109,
+        "sha256": "fd1b493b61d2bebce569d12b7d41beea1e32dcc8a4e0a06f9bc9496a8b737326"
+      },
+      "initialMacAttemptFailureRetained": true,
+      "linuxAttempt": 1,
+      "run": "52353874944"
+    },
+    "acceptedMainTree": "692c4c20b5714f2a889e74ec76c55338cfce6603",
+    "canonical": "aa6745582393a57601a5a215efc0b27f58df373a",
+    "canonicalTree": "81a3644cbd13ceb0e0b00961fcdef7059f8646f3",
+    "fixtures": {
+      "crates/tria-wasm/src/geometry.rs": {
+        "bytes": 50099,
+        "sha256": "fabe095e322a51140d1cd2d886fd0467cb404a088693493c480999cf6ece7511"
+      },
+      "crates/tria-wasm/src/geometry/r88_tangent_regeneration_controls.rs": {
+        "bytes": 7598,
+        "sha256": "2b8edc971b4a46a4b1075e02a2ad12ff1abc2d19ecb331dd83d4e5d5ca0f6eef"
+      },
+      "crates/tria-wasm/src/geometry/r88_tangent_regeneration_tests.rs": {
+        "bytes": 8259,
+        "sha256": "f66acffd82deeb66e4dac731741660ede60fb32578a57f2f8e418f2d0fc820a7"
+      },
+      "packages/tria-web/test/r88-tangent-regeneration.test.mjs": {
+        "bytes": 15234,
+        "sha256": "599b28a279e36d3584f62eaf0cb3be81ac8e180c1ccce7bbb4a8d5d0fa3883c7"
+      },
+      "packages/tria-web/test/r88-tangent-regeneration.types.ts": {
+        "bytes": 582,
+        "sha256": "c03aae276b6ae113881986b79ae41dd549c9ab5b3a7dca9f94b89209f7d5e58f"
+      },
+      "scripts/r88-tangent-regeneration-official.mjs": {
+        "bytes": 1755,
+        "sha256": "97cfcc403876aa1c656f49c2e8d005b5424bcab7e0c4d0aa667ca232c38c4e29"
+      },
+      "scripts/verify-r88-tangent-regeneration.py": {
+        "bytes": 12592,
+        "sha256": "09a2bfdeb5ac529668fd32dda6306d6373137640f26ac21a672fe462d376ae76"
+      }
+    },
+    "head": "246c56639c9040018415219f203e41f2070e6739",
+    "priorGeometry": {
+      "bytes": 49996,
+      "sha256": "83637b6dce0bdba55f977b090e36c3f28596194b767eced1f067b47f1ab8f899"
+    },
+    "retainedInputs": {
+      "crates/tria-geometry/src/lib.rs": {
+        "bytes": 1551,
+        "sha256": "68eb0f7a2260fbf778b9f224f1c09670d40c02d4333f6c94b2bf8570f59e87d1"
+      },
+      "crates/tria-geometry/src/mesh.rs": {
+        "bytes": 32898,
+        "sha256": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453"
+      },
+      "crates/tria-geometry/src/tangent.rs": {
+        "bytes": 11233,
+        "sha256": "f05735631684a6129ec8c9f5b034213e30314fdf260eec9b91558443b55bfbf6"
+      },
+      "crates/tria-geometry/tests/r78_uv_chart_tangents.rs": {
+        "bytes": 9519,
+        "sha256": "f176c4a67b9bcce704ade36dd0faaa57720d90650172772a99e62962170119ac"
+      },
+      "crates/tria-wasm/Cargo.lock": {
+        "bytes": 41589,
+        "sha256": "36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6"
+      },
+      "crates/tria-wasm/Cargo.toml": {
+        "bytes": 1430,
+        "sha256": "1af7f9f9aa08ad5ab9ad5d42cc67d35067aa4d00bd3f3d9a0e89249521ac9d95"
+      },
+      "crates/tria-wasm/src/controls.rs": {
+        "bytes": 16914,
+        "sha256": "53700ae6694977ba0209844dbc5d1d5700e0166437423e6bfdb3ef0aa1fe881c"
+      },
+      "crates/tria-wasm/src/graph.rs": {
+        "bytes": 49965,
+        "sha256": "127eb430e622e675630288d5fce55e56aa313d1cef1b39019ab4d553e90a5abe"
+      },
+      "crates/tria-wasm/src/lib.rs": {
+        "bytes": 46971,
+        "sha256": "196ac7ec8f30d4734665d13e27fcf74c1d04b368963318369e315eb30ec5b6ae"
+      },
+      "docs/THREEJS_REFERENCE.md": {
+        "bytes": 54529,
+        "sha256": "05462ebc0a61a3a84cdd5f46c599a27295d7b97b140e178823ba23214df58943"
+      },
+      "packages/tria-web/package-lock.json": {
+        "bytes": 745,
+        "sha256": "c881cbc10c80e29ab03fa79b421676351de87f8891149668a4290dd7d2ac7037"
+      },
+      "packages/tria-web/package.json": {
+        "bytes": 1455,
+        "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+      },
+      "packages/tria-web/src/engine.ts": {
+        "bytes": 145848,
+        "sha256": "e7439f5fbde45ca1816e31832f71dfc2cd2fdfbb8c9ed088a182b9e7e7699572"
+      },
+      "packages/tria-web/src/gpu.ts": {
+        "bytes": 17426,
+        "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+      },
+      "packages/tria-web/src/index.ts": {
+        "bytes": 6652,
+        "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+      },
+      "packages/tria-web/src/types.ts": {
+        "bytes": 46647,
+        "sha256": "bb2d4d9bd0174066fd0425f763251d1c1ca03ce330a5df943eaf5e39dcf30d91"
+      },
+      "scripts/npm_consumer.py": {
+        "bytes": 171132,
+        "sha256": "977940b82e1626657ca1704215a3004002bdf7a49c270c58453ce9590a1b4183"
+      }
+    },
+    "tree": "ce868c86fcd32ed695943a3c137b6db44cd3f564"
+  },
+  "tree": "ce868c86fcd32ed695943a3c137b6db44cd3f564"
+}

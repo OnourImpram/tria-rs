@@ -1,0 +1,89 @@
+{
+  "base": {
+    "commit": "e5ab42d05b891e39f356ba754d6b190f7b034cad",
+    "tree": "692c4c20b5714f2a889e74ec76c55338cfce6603"
+  },
+  "canonical": {
+    "commit": "8973931060e66f2ab0b95d0a00552d02863a542f",
+    "tree": "8dc3055c1b3f0f7d8c9f4d961db5d4ddbedff396"
+  },
+  "formatterActual": {
+    "allExactFormatChecks": true,
+    "archiveSha256": "8ffaa962eeb8c821480aa3ff415383ec9c3f72ca79c8743cf6805ca06dfd9983",
+    "artifact": 18083916416,
+    "run": 52374930912,
+    "scopeRowsSha256": "baa066c81bda6f9e9700ecd8051173a40045a3a3bb3e5255e64fbd5bfeeedf98"
+  },
+  "normalized": {
+    "commit": "e2c06144ba5352bed430f815bce0973006345aa9",
+    "tree": "36abc6cbb59cd410586a1f6a809098649fa220cb"
+  },
+  "oldCanonical": {
+    "commit": "aa6745582393a57601a5a215efc0b27f58df373a",
+    "tree": "81a3644cbd13ceb0e0b00961fcdef7059f8646f3"
+  },
+  "preformat": {
+    "commit": "443f782bd8916db18040f0a954d09109964c7ca3",
+    "tree": "bb9eb109124b4a6fb9ab6a4dd3a0c11419b1b5bb"
+  },
+  "projectedFormatterChanges": {
+    "crates/tria-render/src/clearcoat_normal_map.rs": {
+      "after": {
+        "bytes": 12874,
+        "sha256": "498b93a4401ae8448a002f1b45c46bc91f7a633182c8fb7825bf37aa6ee43ed3"
+      },
+      "before": {
+        "bytes": 12870,
+        "sha256": "a8fc16777221e8cb254965145cb204a0d8b30b3835440a57a0ede073c21f7664"
+      }
+    },
+    "crates/tria-render/src/raster.rs": {
+      "after": {
+        "bytes": 266136,
+        "sha256": "ca0fe5d0b64fbd03d69aa0e0d9ef82111b1f618fb9acfdf620df9e1d57bb355c"
+      },
+      "before": {
+        "bytes": 266078,
+        "sha256": "c6e516791343912a3dc56b273160af914ce24bb7c00f964483f57014723797e8"
+      }
+    },
+    "crates/tria-render/tests/r88_clearcoat_normal_desired.rs": {
+      "after": {
+        "bytes": 27218,
+        "sha256": "a7a012dbce1a36fe3b9223e104f2d282ebccaf04b1c39461b4b67ceee56911de"
+      },
+      "before": {
+        "bytes": 22238,
+        "sha256": "8287da6cee797b7d360943b8090903914d6d14f4abfdb4bd126855ad4703b785"
+      }
+    },
+    "crates/tria-render/tests/r88_clearcoat_normal_legacy.rs": {
+      "after": {
+        "bytes": 4532,
+        "sha256": "a81535dd02a27612fdaa1d27dfc5a0127e09d3d09cd8adc8c7ac78323c3de7ff"
+      },
+      "before": {
+        "bytes": 3967,
+        "sha256": "05c09bbef919b6b8fae5b9bc37f12d0228a1272b489b9415214569d1a509c738"
+      }
+    },
+    "crates/tria-render/tests/r88_clearcoat_normal_support/mod.rs": {
+      "after": {
+        "bytes": 22173,
+        "sha256": "71b8a5f8d56af53da543be1a32561e27f8c2f6aa6e088c496e76b72c5aedc676"
+      },
+      "before": {
+        "bytes": 20106,
+        "sha256": "a1e5c182b8cd399aeb26e583c2c60be615fdda0ffaeaf71e4664db6cda728c2f"
+      }
+    }
+  },
+  "projectedProductChanged": [
+    "crates/tria-math/src/mat4.rs",
+    "crates/tria-render/src/anisotropy_map.rs",
+    "crates/tria-render/src/clearcoat_normal_map.rs",
+    "crates/tria-render/src/lib.rs",
+    "crates/tria-render/src/raster.rs"
+  ],
+  "schema": "tria-r88-cpu-corrected-source-lineage-v1"
+}
