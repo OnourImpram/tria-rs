@@ -1,0 +1,12 @@
+import {TriaEngine as Base} from "@tria-rs/web";
+import {Model,TriaEngine as Asset} from "@tria-rs/web/gpu";
+declare const base: Base;
+declare const asset: Asset;
+declare const model: Model;
+type Row={readonly clipIndex:number;readonly time:number;readonly sampleTime:number;readonly duration:number;readonly speed:number;readonly loop:"once"|"repeat"|"pingpong";readonly weight:number;readonly targetWeight:number;readonly moving:boolean;readonly primary:boolean};
+const idle:readonly Row[]=model.getAnimationActions(0);
+const active:readonly Row[]=model.getAnimationActions(4096);
+const phase:number|undefined=active[0]?.time;
+const loop:Row["loop"]|undefined=active[0]?.loop;
+const moving:boolean|undefined=idle[0]?.moving;
+void [base,asset,phase,loop,moving];

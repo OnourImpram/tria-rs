@@ -2294,3 +2294,6 @@ mod r85_gizmo_cancel_tests;
 
 #[cfg(test)]
 mod r86_local_ibl_tests;
+
+#[cfg(test)]
+mod r87_local_visibility_tests;

@@ -67,6 +67,56 @@ fn r79_record_material_upload(offset: u64, capacity: u64, extent: [u32; 2], byte
     });
 }
 
+// R87 TEST-ONLY observation of the actual cluster/light queue-write arguments.
+// No production counters, shader, allocation, cache or submission change.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) struct R87ClusterUpload {
+    pub slot: &'static str,
+    pub capacity: u64,
+    pub offset: u64,
+    pub extent: [u32; 2],
+    pub bytes: Vec<u8>,
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+thread_local! {
+    static R87_CLUSTER_UPLOADS: std::cell::RefCell<Option<Vec<R87ClusterUpload>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) fn r87_start_cluster_uploads() {
+    R87_CLUSTER_UPLOADS.with(|trace| {
+        assert!(trace.replace(Some(Vec::new())).is_none());
+    });
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) fn r87_take_cluster_uploads() -> Vec<R87ClusterUpload> {
+    R87_CLUSTER_UPLOADS.with(|trace| trace.take().expect("R87 cluster observation active"))
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+fn r87_record_cluster_upload(label: &str, capacity: u64, extent: [u32; 2], bytes: &[u8]) {
+    let slot = match label {
+        "Tria lights" | "Tria lights tex" => "lights",
+        "Tria cluster_cells" | "Tria cluster_cells tex" => "cells",
+        "Tria cluster_indices" | "Tria cluster_indices tex" => "indices",
+        _ => return,
+    };
+    R87_CLUSTER_UPLOADS.with(|trace| {
+        if let Some(calls) = trace.borrow_mut().as_mut() {
+            calls.push(R87ClusterUpload {
+                slot,
+                capacity,
+                offset: 0,
+                extent,
+                bytes: bytes.to_vec(),
+            });
+        }
+    });
+}
+
 /// 2D-wrapped unfilterable `Rgba32Float` data texture backing Tier 1 (`WebGl2Downlevel`)
 /// frame tables without storage buffers (`width <= 2048`, `coord = (idx & 2047, idx >> 11)`).
 pub(crate) struct DataTexture2D {
@@ -154,6 +204,13 @@ impl DataTexture2D {
                 extent(needed, 1),
             );
             #[cfg(all(test, not(target_arch = "wasm32")))]
+            r87_record_cluster_upload(
+                label,
+                u64::from(self.width) * u64::from(self.height) * 16,
+                [needed, 1],
+                bytemuck::cast_slice(texels),
+            );
+            #[cfg(all(test, not(target_arch = "wasm32")))]
             if label == "Tria materials tex" {
                 r79_record_material_upload(
                     0,
@@ -176,6 +233,13 @@ impl DataTexture2D {
                     rows_per_image: Some(req_h),
                 },
                 extent(DATA_TEX_WIDTH, req_h),
+            );
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r87_record_cluster_upload(
+                label,
+                u64::from(self.width) * u64::from(self.height) * 16,
+                [DATA_TEX_WIDTH, req_h],
+                bytemuck::cast_slice(&padded),
             );
             #[cfg(all(test, not(target_arch = "wasm32")))]
             if label == "Tria materials tex" {
@@ -1710,6 +1774,8 @@ fn upload_buffer(
     }
     let reallocated = ensure_buffer_capacity(device, buffer, label, usage, required)?;
     queue.write_buffer(buffer, 0, bytes);
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r87_record_cluster_upload(label, buffer.size(), [0, 0], bytes);
     Ok(reallocated)
 }
 
