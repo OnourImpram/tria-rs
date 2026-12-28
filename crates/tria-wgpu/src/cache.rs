@@ -1885,6 +1885,9 @@ fn ensure_buffer_capacity(
     usage: wgpu::BufferUsages,
     required: u64,
 ) -> Result<bool, GpuError> {
+    if required <= buffer.size() {
+        return Ok(false);
+    }
     // The storage streams allocated here are bound in their entirety, not
     // through a window into a larger allocation. Their binding limit can be
     // strictly lower than the device's generic maximum buffer size.
@@ -1894,10 +1897,6 @@ fn ensure_buffer_capacity(
     } else {
         device.limits().max_buffer_size
     };
-    check_buffer_size(required, max)?;
-    if required <= buffer.size() && buffer.size() <= max {
-        return Ok(false);
-    }
     let cap = growth_capacity(required, max, storage)?;
     *buffer = make_buffer(device, label, cap, usage);
     Ok(true)

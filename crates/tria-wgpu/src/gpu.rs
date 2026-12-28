@@ -277,6 +277,8 @@ struct R54BundleTrace {
 /// live `tria-shader` pipeline cache, 3D Gaussian Splatting, Particles, and HDR Post-Processing.
 pub struct Renderer {
     device: Device,
+    /// Largest side of a texture. In a browser each question for the limits asks for all of them.
+    side: u32,
     queue: Queue,
     adapter: wgpu::AdapterInfo,
     tier: RenderTier,
@@ -604,6 +606,7 @@ impl Renderer {
             )
             .await
             .map_err(GpuError::Device)?;
+        let side = device.limits().max_texture_dimension_2d;
         if options.shadow_size > 0 {
             check_extent(&device, options.shadow_size, options.shadow_size)?;
         }
@@ -707,6 +710,7 @@ impl Renderer {
             one_shot: false,
             target_upside_down: false,
             frames_by_picture: 0,
+            side,
             drew_to_target: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             views_are_windows: false,
@@ -1111,7 +1115,7 @@ impl Renderer {
         width: u32,
         height: u32,
     ) -> Result<GpuDisplayCapture, GpuError> {
-        check_extent(&self.device, width, height)?;
+        check_side(self.side, width, height)?;
         let plan = self.admit_display_maps(frame, &[])?;
         if !self.check_frame_errors()? {
             return Err(GpuError::Backend(
@@ -1164,14 +1168,7 @@ impl Renderer {
         origin: [u32; 2],
         size: [u32; 2],
     ) -> Result<Stats, GpuDisplayViewportError> {
-        display_viewport::admit(
-            self.format,
-            self.device.limits().max_texture_dimension_2d,
-            target,
-            origin,
-            size,
-            frame,
-        )?;
+        display_viewport::admit(self.format, self.side, target, origin, size, frame)?;
         self.check_viewport_boundary()?;
         let [width, height] = size;
         let local_extent = extent(width, height);
@@ -1298,7 +1295,7 @@ impl Renderer {
             return Err(E::Gpu(GpuError::InvalidTarget));
         }
         frame.validate().map_err(|e| E::Gpu(GpuError::Frame(e)))?;
-        check_extent(&self.device, target.width(), target.height())?;
+        check_side(self.side, target.width(), target.height())?;
         let plan = opacity_map::RecordMap::admit(frame, requests, &self.device)?;
         self.render_inner_options(
             frame,
@@ -1350,7 +1347,7 @@ impl Renderer {
             return Err(E::Gpu(GpuError::InvalidTarget));
         }
         frame.validate().map_err(|e| E::Gpu(GpuError::Frame(e)))?;
-        check_extent(&self.device, target.width(), target.height())?;
+        check_side(self.side, target.width(), target.height())?;
         let mut plan = depth_only::RecordMap::admit(frame, requests)?;
         if plan.is_empty() {
             return self.render(frame, target).map_err(E::Gpu);
@@ -1499,7 +1496,7 @@ impl Renderer {
         strict_viewport: bool,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         let mut projected = None;
-        let side = self.device.limits().max_texture_dimension_2d;
+        let side = self.side;
         let frame = match splat_cloud::resident(frame) {
             Some(cloud) if !splat_cloud::fits(cloud, side) => {
                 // A batch beside the cloud, even an empty one, sends it the other way.
@@ -1544,7 +1541,7 @@ impl Renderer {
             self.r55_trace = (0, 0);
             self.r56_background_trace = (0, 0);
         }
-        check_extent(&self.device, width, height)?;
+        check_side(self.side, width, height)?;
 
         let full_tier = self.tier == RenderTier::WebGpuFull;
         let hdr_is_ldr = self.hdr_format == TextureFormat::Rgba8Unorm;
@@ -1651,7 +1648,7 @@ impl Renderer {
         if data.shadow_layers() > 0 {
             // Preserve the authored shadow extent admission even when no
             // submitted caster can write a depth value in this frame.
-            check_extent(&self.device, data.shadow_res, data.shadow_res)?;
+            check_side(self.side, data.shadow_res, data.shadow_res)?;
             omit_empty_shadow_maps(&mut data);
         }
 
@@ -3956,7 +3953,10 @@ pub(crate) fn extent(width: u32, height: u32) -> wgpu::Extent3d {
 }
 
 pub(crate) fn check_extent(device: &Device, width: u32, height: u32) -> Result<(), GpuError> {
-    let max = device.limits().max_texture_dimension_2d;
+    check_side(device.limits().max_texture_dimension_2d, width, height)
+}
+
+fn check_side(max: u32, width: u32, height: u32) -> Result<(), GpuError> {
     if width == 0 || height == 0 || width > max || height > max {
         return Err(GpuError::Size { width, height, max });
     }
