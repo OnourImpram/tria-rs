@@ -357,6 +357,7 @@ export function sceneTests(name, load) {
       texture,
       alphaCutoff: 0.5,
       blend: true,
+      blending: 'multiply',
       normalTexture: linear,
       normalScale: 0.5,
       metallicRoughnessTexture: linear,

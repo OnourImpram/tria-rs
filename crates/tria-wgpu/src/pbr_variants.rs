@@ -13,7 +13,7 @@ use std::{
     sync::{Arc, Mutex, OnceLock, PoisonError},
 };
 
-use tria_render::Draw;
+use tria_render::{Blending, Draw};
 
 use crate::{
     gpu_types_v5::PhysicalMaterialUniformV5,
@@ -242,8 +242,14 @@ impl Parts {
     /// Glass that shows the picture behind it. Not one of all, because it wants that picture, and
     /// without it a material that lets light through is shaded in another way.
     pub const GLASS: Self = Self(1 << 19);
+    /// Adds its light to the picture. This and the next one say how a pipeline blends, too.
+    pub const ADD: Self = Self(1 << 20);
+    /// Filters the picture.
+    pub const MULTIPLY: Self = Self(1 << 21);
+    /// What a pipeline has or has not, but never has in vain.
+    const OWN: Self = Self(Self::GLASS.0 | Self::ADD.0 | Self::MULTIPLY.0);
 
-    const NAMES: [&'static str; 20] = [
+    const NAMES: [&'static str; 22] = [
         "tria_lit",
         "tria_unlit",
         "tria_base_map",
@@ -264,6 +270,8 @@ impl Parts {
         "tria_parallel",
         "tria_cascades",
         "tria_glass",
+        "tria_add",
+        "tria_multiply",
     ];
     /// What only light reads.
     const OF_LIGHT: Self = Self(
@@ -329,10 +337,46 @@ impl Parts {
             .with(Self::MASK.when(mask))
             .with(Self::LAYERS.when(has_layers(mat)))
             .with(Self::POSE.when(posed))
-            .with(
-                Self::GLASS.when(mat.clearcoat_ior_trans[3] > 0.0 && mat.emissive_cutoff[3] < 0.0),
-            );
+            .with(Self::GLASS.when(
+                mat.clearcoat_ior_trans[3] > 0.0
+                    && mat.emissive_cutoff[3] < 0.0
+                    && draw.material.blending == Blending::Normal,
+            ))
+            .with(Self::of_blending(&draw.material));
         parts.settled()
+    }
+
+    /// How a material mixes with the picture. A mask covers it or does not.
+    fn of_blending(material: &tria_render::Material) -> Self {
+        match material.blending {
+            _ if material.alpha_cutoff.is_some() => Self::default(),
+            Blending::Normal => Self::default(),
+            Blending::Add => Self::ADD,
+            Blending::Multiply => Self::MULTIPLY,
+        }
+    }
+
+    /// The factors of the source and of the picture for a transparent draw.
+    pub fn blend(self) -> wgpu::BlendState {
+        let color = |src_factor, dst_factor| wgpu::BlendComponent {
+            src_factor,
+            dst_factor,
+            operation: wgpu::BlendOperation::Add,
+        };
+        if self.has(Self::ADD) {
+            wgpu::BlendState {
+                color: color(wgpu::BlendFactor::SrcAlpha, wgpu::BlendFactor::One),
+                alpha: wgpu::BlendComponent::OVER,
+            }
+        } else if self.has(Self::MULTIPLY) {
+            // The shader has multiplied the color by its opacity.
+            wgpu::BlendState {
+                color: color(wgpu::BlendFactor::Dst, wgpu::BlendFactor::OneMinusSrcAlpha),
+                alpha: color(wgpu::BlendFactor::Zero, wgpu::BlendFactor::One),
+            }
+        } else {
+            wgpu::BlendState::ALPHA_BLENDING
+        }
     }
 
     /// What the lights, the fog and the camera of a frame add.
@@ -383,7 +427,7 @@ impl Parts {
     }
 
     /// The switches of the shader, and whether each is on.
-    pub fn switches(self) -> [(&'static str, bool); 20] {
+    pub fn switches(self) -> [(&'static str, bool); 22] {
         std::array::from_fn(|bit| (Self::NAMES[bit], self.0 & (1 << bit) != 0))
     }
 }
@@ -475,7 +519,7 @@ fn choose<P>(ready: &HashMap<(LitKind, Parts), P>, kind: LitKind, wanted: Parts)
     ready
         .keys()
         .filter(|(k, parts)| {
-            *k == kind && parts.has(wanted) && parts.has(Parts::GLASS) == wanted.has(Parts::GLASS)
+            *k == kind && parts.has(wanted) && parts.0 & Parts::OWN.0 == wanted.0 & Parts::OWN.0
         })
         .map(|&(_, parts)| parts)
         .min_by_key(|parts| (parts.0.count_ones(), parts.0))
@@ -494,13 +538,14 @@ mod tests {
 
     #[test]
     fn the_switches_are_those_of_the_shader() {
-        let all = Parts::ALL.with(Parts::GLASS);
+        let all = Parts::ALL.with(Parts::OWN);
         assert!(all.switches().iter().all(|(_, on)| *on));
         assert!(!Parts::default().switches().iter().any(|(_, on)| *on));
-        for name in Parts::NAMES {
+        // A shader whose switches nobody sets has all the common parts and none of its own.
+        for (name, common) in Parts::ALL.switches() {
             assert!(
                 crate::gpu_types_v5::CLUSTERED_PBR_V5_WGSL
-                    .contains(&format!("override {name}: bool = true;")),
+                    .contains(&format!("override {name}: bool = {common};")),
                 "{name}"
             );
         }
@@ -523,11 +568,11 @@ mod tests {
             "fs_unlit_opaque_untextured",
             "fs_unlit_opaque_untextured_static",
         ];
-        let single = (0..20).flat_map(|bit| {
-            let all = Parts::ALL.with(Parts::GLASS);
+        let single = (0..22).flat_map(|bit| {
+            let all = Parts::ALL.with(Parts::OWN);
             [Parts(1 << bit), all.without(Parts(1 << bit))]
         });
-        let mixed = (1..60_u32).map(|i| Parts(i.wrapping_mul(0x9e37_79b9) >> 12));
+        let mixed = (1..60_u32).map(|i| Parts(i.wrapping_mul(0x9e37_79b9) >> 10));
         let sets: Vec<_> = [Parts::ALL, Parts::default()]
             .into_iter()
             .chain(single)
@@ -671,6 +716,13 @@ mod tests {
         ready.insert((KIND, big), ());
         ready.insert((KIND, small), ());
         assert_eq!(choose(&ready, KIND, wanted), small);
+        // One that mixes in another way does not cover it, and is not covered.
+        for own in [Parts::GLASS, Parts::ADD, Parts::MULTIPLY] {
+            ready.insert((KIND, wanted.with(own)), ());
+            assert_eq!(choose(&ready, KIND, wanted), small);
+            let more = wanted.with(own).with(Parts::BASE_MAP);
+            assert_eq!(choose(&ready, KIND, more), Parts::ALL.with(own));
+        }
         let other = LitKind {
             transparent: true,
             ..KIND

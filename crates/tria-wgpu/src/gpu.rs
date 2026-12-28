@@ -3074,7 +3074,7 @@ impl Renderer {
                         }
                         if batch.flat {
                             let texture = self.cache.single_tex_group(batch.key.textures[0]);
-                            pass.set_pipeline(&set.flat_transparent);
+                            pass.set_pipeline(set.flat(batch.parts));
                             pass.set_bind_group(0, texture, &[]);
                             pass.set_vertex_buffer(0, self.cache.flat_vertices.slice(..));
                             pass.draw(batch.range.clone(), 0..1);
@@ -3100,12 +3100,7 @@ impl Renderer {
                             let has = mesh.vertices().streams();
                             match topology {
                                 Topology::TriangleList => parts.reads(has),
-                                Topology::LineList => {
-                                    set.pbr_lines_transparent.of(still).reads(has)
-                                }
-                                Topology::PointList => {
-                                    set.pbr_points_transparent.of(still).reads(has)
-                                }
+                                _ => set.primitives(topology, parts).of(still).reads(has),
                             }
                         };
                         let state = (
@@ -3134,11 +3129,8 @@ impl Renderer {
                                     );
                                     &lit
                                 }
-                                (Topology::LineList, ..) => {
-                                    set.pbr_lines_transparent.of(still).get(streams)
-                                }
-                                (Topology::PointList, ..) => {
-                                    set.pbr_points_transparent.of(still).get(streams)
+                                (_, _, parts, ..) => {
+                                    set.primitives(topology, parts).of(still).get(streams)
                                 }
                             });
                             pass.set_bind_group(1, records_for(state.3), &[]);
@@ -6326,6 +6318,10 @@ mod r79_material_upload_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "glass_tests.rs"]
 mod glass_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "blending_tests.rs"]
+mod blending_tests;
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "smooth_edges_tests.rs"]

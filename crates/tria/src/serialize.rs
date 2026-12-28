@@ -19,10 +19,10 @@ use tria_camera::{CameraError, PerspectiveCamera};
 use tria_geometry::{MeshData, Solid, Vertex, polyhedron};
 use tria_math::{Mat4, Quat, Vec3};
 use tria_render::{
-    ColorSpace, CsmSettings, DirectionalLight, EnvironmentLighting, EnvironmentMap, FieldIssue,
-    Fog, Frame, FrameError, HemisphereLight, IblData, InstanceSet, LightShadow, LightingRig,
-    LineStyle, Material, NodeShadows, PointLight, PointStyle, PostProcessConfig, RectAreaLight,
-    ShadingModel, SpotLight, Stage, Sun, Texture, TextureTransform,
+    Blending, ColorSpace, CsmSettings, DirectionalLight, EnvironmentLighting, EnvironmentMap,
+    FieldIssue, Fog, Frame, FrameError, HemisphereLight, IblData, InstanceSet, LightShadow,
+    LightingRig, LineStyle, Material, NodeShadows, PointLight, PointStyle, PostProcessConfig,
+    RectAreaLight, ShadingModel, SpotLight, Stage, Sun, Texture, TextureTransform,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform};
 
@@ -430,6 +430,8 @@ pub struct SerializedMaterial {
     pub alpha_cutoff: Option<f32>,
     /// Explicit alpha blend flag.
     pub blend: bool,
+    /// How the surface mixes with what is behind it: `normal`, `add` or `multiply`.
+    pub blending: Blending,
     /// Finite signed normal map XY scale.
     pub normal_scale: f32,
     /// Ambient occlusion strength.
@@ -505,6 +507,7 @@ impl From<&Material> for SerializedMaterial {
             unlit: _,
             alpha_cutoff,
             blend,
+            blending,
             normal_scale,
             occlusion_strength,
             emissive_strength,
@@ -563,6 +566,7 @@ impl From<&Material> for SerializedMaterial {
             unlit: m.is_unlit(),
             alpha_cutoff,
             blend,
+            blending,
             normal_scale,
             occlusion_strength,
             emissive_strength,
@@ -632,6 +636,7 @@ impl SerializedMaterial {
             unlit: self.unlit,
             alpha_cutoff: self.alpha_cutoff,
             blend: self.blend,
+            blending: self.blending,
             normal_scale: self.normal_scale,
             occlusion_strength: self.occlusion_strength,
             emissive_strength: self.emissive_strength,

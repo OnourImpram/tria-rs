@@ -155,7 +155,8 @@ struct ExportAssetCameras<'a> {
 /// nodes, particles, splats, debug lines, rectangular lights, shadows, the environment and
 /// image effects, as well as widths and dashes of lines and sizes of points and sprites.
 /// Toon, matcap, normal, depth and custom
-/// shading become the standard model. This is stage authoring, not a lossless source-format
+/// shading become the standard model, and what adds to the picture or filters it covers it by
+/// its alpha. This is stage authoring, not a lossless source-format
 /// converter: arbitrary source metadata, original compression and unavailable image/vertex
 /// streams are not reconstructed.
 ///

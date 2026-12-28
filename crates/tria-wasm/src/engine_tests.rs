@@ -312,7 +312,7 @@ fn legacy_zero_ior_roundtrips_and_invalid_declared_values_are_atomic() {
 }
 
 /// Every option with a value unlike the default, in the form of `set_material`.
-const EVERY_FIELD: [(&str, &[f64]); 39] = [
+const EVERY_FIELD: [(&str, &[f64]); 40] = [
     ("baseColor", &[0.125, 0.25, 0.375, 0.5]),
     ("metallic", &[0.5]),
     ("roughness", &[0.25]),
@@ -322,6 +322,7 @@ const EVERY_FIELD: [(&str, &[f64]); 39] = [
     ("texture", &[0.0]),
     ("alphaCutoff", &[0.5]),
     ("blend", &[1.0]),
+    ("blending", &[2.0]),
     ("normalTexture", &[1.0]),
     ("normalScale", &[0.5]),
     ("metallicRoughnessTexture", &[1.0]),
@@ -410,6 +411,7 @@ fn a_rejected_material_keeps_its_old_values_and_names_the_option() {
         fail("metallic,clearcoatRoughness", &[1.0, 1.5]),
         "invalid material: `clearcoatRoughness` is 1.5, expected a number from 0 to 1"
     );
+    assert!(fail("metallic,blending", &[1.0, 3.0]).starts_with("`blending` is 3"));
     assert!(fail("metallic,shine", &[1.0, 1.0]).contains("unknown material option `shine`"));
     assert!(fail("metallic,shadingModel", &[1.0, 6.0, 0.0]).starts_with("`toon` is 0"));
     assert!(fail("metallic,shadingModel", &[1.0, 7.0, 0.0]).starts_with("`shader` is 0"));

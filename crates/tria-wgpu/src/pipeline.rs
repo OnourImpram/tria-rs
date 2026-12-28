@@ -123,6 +123,9 @@ pub(crate) struct ScenePipelines {
     pub pbr_points: Primitives,
     pub pbr_lines_transparent: Primitives,
     pub pbr_points_transparent: Primitives,
+    /// Raw lines, raw points, and wide lines with sprites that add to the picture or filter it.
+    pub add: Mixed,
+    pub multiply: Mixed,
     pub flat_opaque: Lazy<wgpu::RenderPipeline>,
     pub flat_transparent: Lazy<wgpu::RenderPipeline>,
     pub debug_lines_depth: Lazy<wgpu::RenderPipeline>,
@@ -130,6 +133,41 @@ pub(crate) struct ScenePipelines {
     pub splats: Lazy<wgpu::RenderPipeline>,
     pub particles_alpha: Lazy<wgpu::RenderPipeline>,
     pub particles_additive: Lazy<wgpu::RenderPipeline>,
+}
+
+/// The pipelines of the draws that no light reaches, for one way of mixing with the picture.
+pub(crate) struct Mixed {
+    lines: Primitives,
+    points: Primitives,
+    flat: Lazy<wgpu::RenderPipeline>,
+}
+
+impl ScenePipelines {
+    /// Raw transparent lines or points that mix as `parts` say.
+    pub fn primitives(&self, topology: tria_geometry::Topology, parts: Parts) -> &Primitives {
+        let points = topology == tria_geometry::Topology::PointList;
+        let mixed = if parts.has(Parts::ADD) {
+            &self.add
+        } else if parts.has(Parts::MULTIPLY) {
+            &self.multiply
+        } else if points {
+            return &self.pbr_points_transparent;
+        } else {
+            return &self.pbr_lines_transparent;
+        };
+        if points { &mixed.points } else { &mixed.lines }
+    }
+
+    /// Transparent wide lines and sprites that mix as `parts` say.
+    pub fn flat(&self, parts: Parts) -> &wgpu::RenderPipeline {
+        if parts.has(Parts::ADD) {
+            &self.add.flat
+        } else if parts.has(Parts::MULTIPLY) {
+            &self.multiply.flat
+        } else {
+            &self.flat_transparent
+        }
+    }
 }
 
 impl std::ops::Deref for Pipelines {
@@ -877,7 +915,7 @@ impl Pipelines {
                                 // their existing color blending state.
                                 blend: (transparent
                                     || topology != wgpu::PrimitiveTopology::TriangleList)
-                                    .then_some(wgpu::BlendState::ALPHA_BLENDING),
+                                    .then_some(parts.blend()),
                                 write_mask,
                             })],
                         }),
@@ -973,7 +1011,7 @@ impl Pipelines {
                 OpaqueFaceCull::Both,
                 true,
             );
-            let primitive = |label: &'static str, topology, transparent| {
+            let primitive_as = |label: &'static str, topology, transparent, mix: Parts| {
                 let build = |layout: &wgpu::PipelineLayout, entries: [&'static str; 2], reads| {
                     let (make, layout) = (make_pbr_entries.clone(), layout.clone());
                     Shaped::new(reads, move |streams| {
@@ -984,7 +1022,7 @@ impl Pipelines {
                             OpaqueFaceCull::Both,
                             &layout,
                             entries,
-                            Parts::ALL,
+                            Parts::ALL.with(mix),
                             streams,
                         )
                     })
@@ -1001,6 +1039,9 @@ impl Pipelines {
                         Streams::COLOR,
                     ),
                 }
+            };
+            let primitive = |label, topology, transparent| {
+                primitive_as(label, topology, transparent, Parts::default())
             };
             let pbr_lines = primitive(
                 "Tria PBR LineList",
@@ -1029,7 +1070,7 @@ impl Pipelines {
                 bind_group_layouts: &[&single_tex_layout],
                 push_constant_ranges: &[],
             });
-            let make_flat = |label: &'static str, transparent: bool| {
+            let make_flat = |label: &'static str, transparent: bool, mix: Parts| {
                 lazy!((device, flat_layout, flat_module) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                     label: Some(label),
                     layout: Some(&flat_layout),
@@ -1057,11 +1098,15 @@ impl Pipelines {
                     },
                     fragment: Some(wgpu::FragmentState {
                         module: &flat_module,
-                        entry_point: Some("fs_flat"),
+                        entry_point: Some(if mix.has(Parts::MULTIPLY) {
+                            "fs_flat_multiply"
+                        } else {
+                            "fs_flat"
+                        }),
                         compilation_options: Default::default(),
                         targets: &[Some(wgpu::ColorTargetState {
                             format: hdr_format,
-                            blend: transparent.then_some(wgpu::BlendState::ALPHA_BLENDING),
+                            blend: transparent.then_some(mix.blend()),
                             write_mask,
                         })],
                     }),
@@ -1069,8 +1114,37 @@ impl Pipelines {
                     cache: None,
                 }))
             };
-            let flat_opaque = make_flat("Tria wide lines and sprites opaque", false);
-            let flat_transparent = make_flat("Tria wide lines and sprites transparent", true);
+            let flat_opaque = make_flat(
+                "Tria wide lines and sprites opaque",
+                false,
+                Parts::default(),
+            );
+            let flat_transparent = make_flat(
+                "Tria wide lines and sprites transparent",
+                true,
+                Parts::default(),
+            );
+            let mixed = |[lines, points, flat]: [&'static str; 3], mix| Mixed {
+                lines: primitive_as(lines, wgpu::PrimitiveTopology::LineList, true, mix),
+                points: primitive_as(points, wgpu::PrimitiveTopology::PointList, true, mix),
+                flat: make_flat(flat, true, mix),
+            };
+            let add = mixed(
+                [
+                    "Tria PBR adding LineList",
+                    "Tria PBR adding PointList",
+                    "Tria wide lines and sprites adding",
+                ],
+                Parts::ADD,
+            );
+            let multiply = mixed(
+                [
+                    "Tria PBR multiplying LineList",
+                    "Tria PBR multiplying PointList",
+                    "Tria wide lines and sprites multiplying",
+                ],
+                Parts::MULTIPLY,
+            );
 
             // Debug wireframe lines pipelines (depth-tested & overlay)
             let debug_line_layout =
@@ -1250,6 +1324,8 @@ impl Pipelines {
                 pbr_points,
                 pbr_lines_transparent,
                 pbr_points_transparent,
+                add,
+                multiply,
                 flat_opaque,
                 flat_transparent,
                 debug_lines_depth,

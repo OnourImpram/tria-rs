@@ -98,8 +98,10 @@ fn block_end(text: &str, [open, close]: &[u8; 2]) -> usize {
 pub(crate) fn switched(source: &str, known: &[(&str, bool)]) -> String {
     let mut text = without_comments(source);
     for (name, value) in known {
-        let word = format!("override {name}: bool = true;");
-        text = text.replace(&word, &format!("const {name}: bool = {value};"));
+        for unset in [true, false] {
+            let word = format!("override {name}: bool = {unset};");
+            text = text.replace(&word, &format!("const {name}: bool = {value};"));
+        }
     }
     let (mut out, mut rest) = (String::with_capacity(text.len()), text.as_str());
     while let Some(at) = rest.find("if (") {

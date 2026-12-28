@@ -287,6 +287,15 @@ export interface UvTransform {
 }
 
 /**
+ * - `"normal"`: covers what is behind it by its opacity.
+ * - `"add"`: adds its light to it, for glows, flames and holograms. Black adds nothing.
+ * - `"multiply"`: filters it, for stains, shades and tinted foil. White changes nothing.
+ *
+ * All of them fade in fog without a trace of its color.
+ */
+export type Blending = "normal" | "add" | "multiply";
+
+/**
  * How light meets a surface.
  *
  * - `"standard"`: metallic-roughness. `"physical"`: the same with energy-preserving rough diffuse.
@@ -434,6 +443,12 @@ export interface MaterialOptions {
   alphaCutoff?: number | null;
   /** Mix with what is behind, even at full opacity. Below that it happens anyway. Default false. */
   blend?: boolean;
+  /**
+   * How the surface mixes with what is behind it, default `"normal"`. Any other also draws it among
+   * the transparent surfaces, `alphaCutoff` turns it off, and shaders of `shaderGraph` ignore it.
+   * What adds or filters is not glass, so `transmission` then shows no scene behind it.
+   */
+  blending?: Blending;
   /** Tangent-space normal map, linear. */
   normalTexture?: TextureId | null;
   /** Finite signed normal map XY scale, default 1. Negative reverses XY; zero disables. */
@@ -489,7 +504,10 @@ export interface MaterialOptions {
   thickness?: number;
   /** Color that white light has after `attenuationDistance` inside the glass, default white. */
   attenuationColor?: RgbTuple;
-  /** The way through the glass to that color. The default 0 is glass that swallows nothing. */
+  /**
+   * The way through the glass to that color, in units of the scene: a mesh drawn larger is deeper
+   * glass, and darker. The default 0 is glass that swallows nothing.
+   */
   attenuationDistance?: number;
   /** Picture of a lit ball for the shading model `"matcap"`. */
   matcapTexture?: TextureId | null;

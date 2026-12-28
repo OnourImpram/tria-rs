@@ -8,7 +8,7 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
-    CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
+    Blending, CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
     CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane, CpuDrawClipVolume,
     CpuDrawDepthOffset, CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuEnvironmentYaw,
     CpuEnvironmentYawError, CpuObjectNormalMapError, CpuOpacityMaskError, CpuWorldClipError,
@@ -1592,9 +1592,10 @@ fn shade<
     }
 
     // Atmospheric fog
-    linear = frame.lights.fog.apply(linear, cam_dist);
+    linear = frame.lights.fog.apply_to(linear, cam_dist, m.blending);
 
-    if inline_reinhard {
+    // A filter is a share of the light behind it, not light.
+    if inline_reinhard && m.blending != Blending::Multiply {
         for c in &mut linear {
             *c = *c / (1.0 + *c);
         }
@@ -3821,7 +3822,7 @@ fn textured_particle_center_range(lo: f32, hi: f32, extent: usize) -> std::ops::
 #[derive(Clone, Copy)]
 enum LineDepth {
     MeshOpaque,
-    MeshBlend,
+    MeshBlend(Blending),
     DebugScene,
     DebugOverlay,
 }
@@ -3829,7 +3830,7 @@ enum LineDepth {
 impl LineDepth {
     fn passes(self, candidate: f32, stored: f32) -> bool {
         match self {
-            Self::MeshOpaque | Self::MeshBlend => candidate < stored,
+            Self::MeshOpaque | Self::MeshBlend(_) => candidate < stored,
             Self::DebugScene => candidate <= stored,
             Self::DebugOverlay => true,
         }
@@ -3837,6 +3838,13 @@ impl LineDepth {
 
     fn writes(self) -> bool {
         matches!(self, Self::MeshOpaque)
+    }
+
+    fn blending(self) -> Blending {
+        match self {
+            Self::MeshBlend(blending) => blending,
+            _ => Blending::Normal,
+        }
     }
 }
 
@@ -4147,7 +4155,7 @@ impl Band<'_> {
             cutoff,
         });
         let primitive_depth = if m.alpha_blended() {
-            LineDepth::MeshBlend
+            LineDepth::MeshBlend(m.blending)
         } else {
             LineDepth::MeshOpaque
         };
@@ -4515,12 +4523,7 @@ impl Band<'_> {
                     }
                     src[3] = dst[3] + alpha;
                 } else if draw.material.transparent() {
-                    let alpha = src[3];
-                    let dst = self.hdr[i];
-                    for k in 0..3 {
-                        src[k] = src[k] * alpha + dst[k] * (1.0 - alpha);
-                    }
-                    src[3] = alpha + dst[3] * (1.0 - alpha);
+                    src = draw.material.blending.mix(src, self.hdr[i]);
                 } else {
                     // The image of an opaque surface may have holes, the surface has none.
                     src[3] = 1.0;
@@ -4544,14 +4547,10 @@ impl Band<'_> {
         if !depth.passes(ndc_z, self.depth[idx]) {
             return;
         }
-        let a = color[3].clamp(0.0, 1.0);
-        let dst = self.hdr[idx];
-        self.hdr[idx] = [
-            color[0] * a + dst[0] * (1.0 - a),
-            color[1] * a + dst[1] * (1.0 - a),
-            color[2] * a + dst[2] * (1.0 - a),
-            a + dst[3] * (1.0 - a),
-        ];
+        let [r, g, b, a] = color;
+        self.hdr[idx] = depth
+            .blending()
+            .mix([r, g, b, a.clamp(0.0, 1.0)], self.hdr[idx]);
         if depth.writes() {
             self.depth[idx] = ndc_z;
         }
@@ -4641,14 +4640,10 @@ impl Band<'_> {
             color: col,
             ..
         } = sample;
-        let alpha = col[3].clamp(0.0, 1.0);
-        let dst = self.hdr[idx];
-        self.hdr[idx] = [
-            col[0] * alpha + dst[0] * (1.0 - alpha),
-            col[1] * alpha + dst[1] * (1.0 - alpha),
-            col[2] * alpha + dst[2] * (1.0 - alpha),
-            alpha + dst[3] * (1.0 - alpha),
-        ];
+        let [r, g, b, a] = col;
+        self.hdr[idx] = depth
+            .blending()
+            .mix([r, g, b, a.clamp(0.0, 1.0)], self.hdr[idx]);
         if depth.writes() {
             self.depth[idx] = pz;
         }

@@ -311,6 +311,11 @@ const FIELDS: &[Row] = &[
     ),
     row("materials[].blend", "Blend by alpha even when it is 1"),
     row(
+        "materials[].blending",
+        "How it mixes with what is behind it. add adds its light, for glows and flames. multiply \
+         filters what is behind it, for stains and tinted foil",
+    ),
+    row(
         "materials[].normal_scale",
         "Signed normal map XY scale, negative reverses XY",
     ),
@@ -659,6 +664,7 @@ fn words(path: &str) -> Option<&'static [&'static str]> {
         "materials[].shading" => &[
             "standard", "physical", "unlit", "toon", "matcap", "normal", "depth",
         ],
+        "materials[].blending" => &["normal", "add", "multiply"],
         "materials[].line.units" | "materials[].point.units" => &["pixels", "world"],
         "meshes[].topology" => &["triangles", "lines", "points"],
         "nodes[].primitive" => &PRIMITIVES,
@@ -1017,6 +1023,8 @@ fn write_value(out: &mut String, value: &JsonValue) {
 
 #[cfg(test)]
 mod tests {
+    use tria_render::Blending;
+
     use super::*;
     use crate::serialize::{
         SerializedCamera, SerializedMatcap, SerializedMaterial, SerializedNode, SerializedShading,
@@ -1215,6 +1223,7 @@ mod tests {
             specular_color: [0.5; 3],
             anisotropy: 0.5,
             anisotropy_rotation: 0.5,
+            blending: Blending::Add,
             thickness: 0.5,
             attenuation_color: [0.5, 1.0, 1.0],
             attenuation_distance: 2.0,

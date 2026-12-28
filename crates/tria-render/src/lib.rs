@@ -28,12 +28,12 @@ pub use compare::ImageDiff;
 pub use error::{FieldIssue, FrameError, SubtreeCloneError};
 pub use flat::{FlatVertex, LineStyle, PointStyle, SizeUnit};
 pub use frame::{
-    AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
-    DebugLineBatch, DebugLineVertex, Draw, EnvironmentMap, Frame, FramePicker, IblData, Material,
-    NodeBinding, NodeShadows, ParticleBatch, ParticleInstance, PerspectiveTransparencySortFallback,
-    PerspectiveTransparencySortStatus, Pick, PickPrimitive, PixelPick, PostProcessConfig,
-    RawPointPixelPick, ShaderHandle, ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage,
-    Sun, Texture, TextureFilter,
+    AddressMode, Blending, ColorSpace, CompressedFormat, CompressedMip, CsmSettings,
+    CustomShaderSource, DebugLineBatch, DebugLineVertex, Draw, EnvironmentMap, Frame, FramePicker,
+    IblData, Material, NodeBinding, NodeShadows, ParticleBatch, ParticleInstance,
+    PerspectiveTransparencySortFallback, PerspectiveTransparencySortStatus, Pick, PickPrimitive,
+    PixelPick, PostProcessConfig, RawPointPixelPick, ShaderHandle, ShadingModel, SkinPalette,
+    SplatBatch, SplatRecord, Stage, Sun, Texture, TextureFilter,
 };
 pub use ibl::{EnvironmentCube, split_sum_table};
 pub use instances::{InstanceBatch, InstanceError, InstancePose, InstanceSet};

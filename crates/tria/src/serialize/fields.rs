@@ -7,9 +7,9 @@ use std::{collections::HashMap, fmt::Write as _};
 
 use tria_math::{Quat, Vec3};
 use tria_render::{
-    CsmSettings, DirectionalLight, EnvironmentLighting, Fog, HemisphereLight, LightShadow,
-    LineStyle, PointLight, PointStyle, PostProcessConfig, RectAreaLight, SizeUnit, SpotLight,
-    ToneMapMode,
+    Blending, CsmSettings, DirectionalLight, EnvironmentLighting, Fog, HemisphereLight,
+    LightShadow, LineStyle, PointLight, PointStyle, PostProcessConfig, RectAreaLight, SizeUnit,
+    SpotLight, ToneMapMode,
 };
 
 use super::{
@@ -290,6 +290,27 @@ impl Field for SizeUnit {
     }
 }
 
+const BLENDINGS: [(&str, Blending); 3] = [
+    ("normal", Blending::Normal),
+    ("add", Blending::Add),
+    ("multiply", Blending::Multiply),
+];
+
+impl Field for Blending {
+    fn write(&self, out: &mut String, _: &'static str) -> Result<(), SerializeError> {
+        let name = BLENDINGS.iter().find(|(_, blending)| blending == self);
+        write_json_str(out, name.map_or("", |(name, _)| name));
+        Ok(())
+    }
+    fn read(value: &JsonValue, key: &str) -> Result<Self, SerializeError> {
+        let name = String::read(value, key)?;
+        let found = BLENDINGS.iter().find(|(known, _)| *known == name);
+        found
+            .map(|(_, blending)| *blending)
+            .ok_or_else(|| expected("normal, add or multiply in", key))
+    }
+}
+
 impl Field for SerializedShading {
     fn write(&self, out: &mut String, _: &'static str) -> Result<(), SerializeError> {
         let name = Self::ALL.iter().find(|(_, model)| model == self);
@@ -563,6 +584,7 @@ record!(SerializedMaterial {
     specular_color = [1.0; 3],
     anisotropy = 0.0,
     anisotropy_rotation = 0.0,
+    blending = Blending::Normal,
     thickness = 0.0,
     attenuation_color = [1.0; 3],
     attenuation_distance = 0.0,

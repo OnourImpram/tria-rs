@@ -2,8 +2,8 @@
 use std::sync::Arc;
 
 use tria::render::{
-    ColorSpace, FrameError, LineStyle, Material, PointStyle, ShaderHandle, ShadingModel, SizeUnit,
-    Texture, TextureTransform,
+    Blending, ColorSpace, FrameError, LineStyle, Material, PointStyle, ShaderHandle, ShadingModel,
+    SizeUnit, Texture, TextureTransform,
 };
 use wasm_bindgen::prelude::*;
 
@@ -19,6 +19,8 @@ enum Slot<'a> {
     Cutoff(&'a mut Option<f32>),
     /// Texture id, or -1 for none.
     Image(&'a mut Option<Arc<Texture>>, ColorSpace),
+    /// 0 normal, 1 add, 2 multiply.
+    Blending(&'a mut Blending),
     /// Offset, scale and rotation.
     Uv(&'a mut TextureTransform),
     /// Number of the model and its parameter, see [`model_numbers`].
@@ -33,7 +35,7 @@ impl Slot<'_> {
     fn len(&self) -> usize {
         match self {
             Self::Numbers(all) => all.len(),
-            Self::Flag(_) | Self::Cutoff(_) | Self::Image(..) => 1,
+            Self::Flag(_) | Self::Cutoff(_) | Self::Image(..) | Self::Blending(_) => 1,
             Self::Uv(_) | Self::Line(_) => 5,
             Self::Model(_) => 2,
             Self::Point(_) => 6,
@@ -54,6 +56,7 @@ fn slot<'a>(material: &'a mut Material, name: &str) -> Option<Slot<'a>> {
         texture,
         alpha_cutoff,
         blend,
+        blending,
         normal_texture,
         normal_scale,
         metallic_roughness_texture,
@@ -98,6 +101,7 @@ fn slot<'a>(material: &'a mut Material, name: &str) -> Option<Slot<'a>> {
         "texture" => Slot::Image(texture, Srgb),
         "alphaCutoff" => Slot::Cutoff(alpha_cutoff),
         "blend" => Slot::Flag(blend),
+        "blending" => Slot::Blending(blending),
         "normalTexture" => Slot::Image(normal_texture, Linear),
         "normalScale" => Slot::Numbers(one(normal_scale)),
         "metallicRoughnessTexture" => Slot::Image(metallic_roughness_texture, Linear),
@@ -269,6 +273,17 @@ impl TriaEngine {
                     }
                 }
                 Slot::Flag(flag) => *flag = numbers[0] != 0.0,
+                Slot::Blending(blending) => {
+                    *blending = match numbers[0] {
+                        0.0 => Blending::Normal,
+                        1.0 => Blending::Add,
+                        2.0 => Blending::Multiply,
+                        other => {
+                            let message = format!("`blending` is {other}, expected 0, 1 or 2");
+                            return Err(Failure(message));
+                        }
+                    };
+                }
                 Slot::Cutoff(cutoff) => {
                     *cutoff = (!numbers[0].is_nan()).then_some(numbers[0] as f32);
                 }
@@ -355,6 +370,11 @@ impl TriaEngine {
             {
                 Slot::Numbers(all) => values.extend(all.iter().map(|v| f64::from(*v))),
                 Slot::Flag(flag) => values.push(f64::from(u8::from(*flag))),
+                Slot::Blending(blending) => values.push(match blending {
+                    Blending::Normal => 0.0,
+                    Blending::Add => 1.0,
+                    Blending::Multiply => 2.0,
+                }),
                 Slot::Cutoff(cutoff) => values.push(cutoff.map_or(f64::NAN, f64::from)),
                 Slot::Image(image, _) => {
                     let id = image

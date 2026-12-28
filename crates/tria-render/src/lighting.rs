@@ -2,7 +2,7 @@
 
 use tria_math::Vec3;
 
-use crate::{LightShadow, RectAreaLight, Sun};
+use crate::{Blending, LightShadow, RectAreaLight, Sun};
 
 /// Omnidirectional point light with physically plausible inverse-square falloff.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -224,6 +224,17 @@ impl Fog {
     /// Blends `surface_rgb` toward the fog color at camera distance `distance`.
     #[must_use]
     pub fn apply(&self, surface_rgb: [f32; 3], distance: f32) -> [f32; 3] {
+        self.apply_to(surface_rgb, distance, Blending::Normal)
+    }
+
+    /// The same for a surface that mixes with what is behind it in a way of its own. What is
+    /// behind it has the fog already.
+    pub(crate) fn apply_to(
+        &self,
+        surface_rgb: [f32; 3],
+        distance: f32,
+        blending: Blending,
+    ) -> [f32; 3] {
         let d = distance.max(0.0);
         let (fog_color, factor) = match *self {
             Self::None => return surface_rgb,
@@ -242,6 +253,7 @@ impl Fog {
                 (color, f)
             }
         };
+        let fog_color = blending.lost(fog_color);
         [
             surface_rgb[0] + (fog_color[0] - surface_rgb[0]) * factor,
             surface_rgb[1] + (fog_color[1] - surface_rgb[1]) * factor,

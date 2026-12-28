@@ -48,12 +48,14 @@ const run = async () => {
     ['normal texture', { baseColor: [0.6, 0.6, 0.6, 1], roughness: 0.9, normalTexture: color(210, 128, 220, 255, { colorSpace: 'linear' }) }],
     ['cut out', { baseColor: [0.2, 0.9, 0.9, 1], alphaCutoff: 0.5, texture: color(255, 255, 255, 20) }],
     ['glass', { baseColor: [1, 1, 1, 1], blend: true, roughness: 0.9, texture: large(230, 170, 25, 128) }],
+    ['adds light', { baseColor: [0.6, 0.2, 0.4, 0.5], unlit: true, blending: 'add' }],
+    ['filters', { baseColor: [0.9, 0.2, 0.1, 0.8], unlit: true, blending: 'multiply' }],
   ];
   const sheet = engine.geometries.create({
     positions: [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
     uvs: [0, 1, 1, 1, 1, 0, 0, 0], indices: [0, 1, 2, 0, 2, 3],
   });
-  const places = kinds.map((_, i) => [(i % 3 - 1) * 1.6, 1.3 - Math.floor(i / 3) * 1.3, 0]);
+  const places = kinds.map((_, i) => [(i % 4 - 1.5) * 1.2, 1.3 - Math.floor(i / 4) * 1.3, 0]);
   kinds.forEach(([name, options], i) => engine.scene.addMesh(name, sheet, engine.materials.create(options), { position: places[i] }));
   const copy = document.createElement('canvas'), out = [];
   for (const [width, height] of [[400, 300], [400, 300], [320, 260], [320, 260]]) {

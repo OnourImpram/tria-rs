@@ -80,6 +80,7 @@ import type {
   RgbTuple,
   ScreenPoint,
   ShaderPreset,
+  Blending,
   ShadingModel,
   SizeUnit,
   SpotLightOptions,
@@ -1086,6 +1087,7 @@ type FieldKind =
   | "rgb"
   | "rgba"
   | "cutoff"
+  | "blending"
   | "texture"
   | "uv"
   | "model"
@@ -1103,6 +1105,7 @@ const MATERIAL_FIELDS: Readonly<Record<keyof MaterialOptions, FieldKind>> = {
   texture: "texture",
   alphaCutoff: "cutoff",
   blend: "flag",
+  blending: "blending",
   normalTexture: "texture",
   normalScale: "number",
   metallicRoughnessTexture: "texture",
@@ -1143,6 +1146,7 @@ const FIELD_SIZE: Readonly<Record<FieldKind, number>> = {
   rgb: 3,
   rgba: 4,
   cutoff: 1,
+  blending: 1,
   texture: 1,
   uv: 5,
   model: 2,
@@ -1168,6 +1172,9 @@ function unitNumber(name: string, unit: SizeUnit): number {
   }
   return index;
 }
+
+/** In the order of their numbers in `crates/tria-wasm/src/materials.rs`. */
+const BLENDINGS: readonly Blending[] = ["normal", "add", "multiply"];
 
 /** In the order of their numbers in `crates/tria-wasm/src/materials.rs`. */
 const MODELS = ["standard", "physical", "unlit", "matcap", "normal", "depth"] as const;
@@ -1210,6 +1217,14 @@ function fieldNumbers(name: string, kind: FieldKind, value: unknown): ArrayLike<
       if (value === null) return [NaN];
       if (Number.isNaN(value)) throw new TypeError(`\`${name}\` is NaN, expected a number or null`);
       return [checkNumber(name, value as number)];
+    case "blending": {
+      const index = BLENDINGS.indexOf(value as Blending);
+      if (index < 0) {
+        const names = BLENDINGS.map((known) => `"${known}"`).join(", ");
+        throw new TypeError(`\`${name}\` is ${JSON.stringify(value)}, use one of ${names}`);
+      }
+      return [index];
+    }
     case "texture":
       return [value === null ? -1 : checkId(name, value as TextureId)];
     case "uv": {
@@ -1271,6 +1286,8 @@ function fieldValue(kind: FieldKind, v: Float64Array): unknown {
       return [...v];
     case "cutoff":
       return Number.isNaN(v[0]) ? null : v[0];
+    case "blending":
+      return BLENDINGS[v[0]];
     case "texture":
       return v[0] < 0 ? null : v[0];
     case "uv":

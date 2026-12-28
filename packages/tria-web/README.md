@@ -104,6 +104,10 @@ engine.animate((dt, time) => {
 
   Models bring these numbers with `KHR_materials_transmission` and `KHR_materials_volume`. A frame
   with glass copies its picture once. A frame without glass costs nothing more.
+- `blending: "add"` in a material adds its light to what is behind it, for glows, flames and
+  holograms, and `"multiply"` filters it, for stains and tinted foil. Both work for meshes, lines,
+  points and sprites, on WebGPU, on WebGL2 and in the CPU renderer. In fog, light that is added
+  fades to nothing and a filter to a clear one, so no patch of fog is left where they were.
 - `render(engine)` draws the engine's scene with its camera and returns the numbers of the
   frame, or `null` if none was drawn. The engine takes the size of the canvas, so
   `engine.pick()` fits the picture.

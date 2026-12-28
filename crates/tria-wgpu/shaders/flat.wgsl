@@ -23,8 +23,7 @@ fn vs_flat(v: FlatIn) -> FlatOut {
     return FlatOut(v.clip_pos, v.color, v.uv, v.emissive_cutoff);
 }
 
-@fragment
-fn fs_flat(p: FlatOut) -> @location(0) vec4<f32> {
+fn flat_color(p: FlatOut) -> vec4<f32> {
     // A constant UV has no texture footprint. Passing a pair of zero
     // gradients into anisotropic implicit-level sampling can return NaN on
     // software Vulkan (even for the white fallback). Sample the base level
@@ -48,4 +47,14 @@ fn fs_flat(p: FlatOut) -> @location(0) vec4<f32> {
     }
     // Styled lines and points do not model optical transmission.
     return vec4<f32>(color.rgb + p.emissive_cutoff.rgb, select(color.a, 1.0, cutoff != -1.0));
+}
+
+@fragment
+fn fs_flat(p: FlatOut) -> @location(0) vec4<f32> { return flat_color(p); }
+
+// For a blend state that filters the picture and wants the color multiplied by its opacity.
+@fragment
+fn fs_flat_multiply(p: FlatOut) -> @location(0) vec4<f32> {
+    let color = flat_color(p);
+    return vec4<f32>(color.rgb * color.a, color.a);
 }

@@ -26,7 +26,10 @@ override tria_probe: bool = true;       // spherical harmonics without an enviro
 override tria_fog: bool = true;
 override tria_parallel: bool = true;    // a camera with parallel rays
 override tria_cascades: bool = true;    // more than one shadow map of the sun
-override tria_glass: bool = true;       // glass that shows the picture behind it
+// Off in a shader whose switches nobody sets: these want a pipeline of their own.
+override tria_glass: bool = false;      // glass that shows the picture behind it
+override tria_add: bool = false;        // adds its light to the picture
+override tria_multiply: bool = false;   // filters the picture
 
 struct Globals {
     view_proj: mat4x4<f32>,
@@ -963,7 +966,17 @@ fn apply_fog(color: vec3<f32>, cam_dist: f32) -> vec3<f32> {
         let dd = max(u_globals.fog_params.z, 0.0) * cam_dist;
         factor = clamp(1.0 - exp(-(dd * dd)), 0.0, 1.0);
     }
-    return mix(color, u_globals.fog_color.rgb, factor);
+    // What is behind has the fog already: light that is added fades to none, a filter to clear.
+    var lost = u_globals.fog_color.rgb;
+    if (tria_add) { lost = vec3<f32>(0.0); }
+    if (tria_multiply) { lost = vec3<f32>(1.0); }
+    return mix(color, lost, factor);
+}
+
+// What the blend state of the pipeline wants.
+fn blended(color: vec3<f32>, alpha: f32) -> vec4<f32> {
+    if (tria_multiply) { return vec4<f32>(color * alpha, alpha); }
+    return vec4<f32>(color, alpha);
 }
 
 // Zero UV gradients have no texture footprint. Explicit level-zero
@@ -1164,7 +1177,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
 
     // Unlit fast path bypasses lighting, fog, and tone mapping
     if (!tria_lit || (tria_unlit && (mat.flags.x & 1u) != 0u)) {
-        return vec4<f32>(base.rgb, final_alpha);
+        return blended(base.rgb, final_alpha);
     }
 
     let to_cam = u_globals.eye_time.xyz - p.world_pos;
@@ -1204,7 +1217,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     }
 
     if (tria_layers && (mat.flags.x & 224u) != 0u) {
-        return vec4<f32>(view_shading(mat, base.rgb, p.clip_pos.z, n, v), final_alpha);
+        return blended(view_shading(mat, base.rgb, p.clip_pos.z, n, v), final_alpha);
     }
 
     let albedo = base.rgb;
@@ -1364,7 +1377,8 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
 
     // In neutral default post-process mode, apply per-fragment Reinhard before alpha blending
     // so unlit surfaces and clear colors stay exact while lit PBR matches reference parity.
-    if (u_globals.sun_color.w > 0.5) {
+    // A filter is a share of the light behind it, not light.
+    if (u_globals.sun_color.w > 0.5 && !tria_multiply) {
         linear = linear / (vec3<f32>(1.0) + max(linear, vec3<f32>(0.0)));
     }
 
@@ -1376,6 +1390,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     // True alpha coverage can be exactly zero; optical attenuation must
     // not create a surface where coverage says there is none.
     let out_alpha = select(final_alpha, clamp(final_alpha * (1.0 - transmission * 0.85), 0.0, 1.0), transmission > 0.0 && cutoff < 0.0);
+    if (tria_multiply) { return blended(linear, out_alpha); }
     return vec4<f32>(linear, out_alpha);
 }
 
@@ -1480,7 +1495,7 @@ fn fs_primitive(p: VertexOut) -> @location(0) vec4<f32> {
         }
     }
     // Lines and points do not model optical transmission.
-    return vec4<f32>(col.rgb + mat.emissive_cutoff.xyz, select(col.a, 1.0, mat.emissive_cutoff.w != -1.0));
+    return blended(col.rgb + mat.emissive_cutoff.xyz, select(col.a, 1.0, mat.emissive_cutoff.w != -1.0));
 }
 
 // Points, and lines without a MASK, that no skin or morph target moves. Everything that
@@ -1506,5 +1521,5 @@ fn vs_primitive_static(v: StaticUnlitVertexIn) -> StaticPrimitiveOut {
 
 @fragment
 fn fs_primitive_static(p: StaticPrimitiveOut) -> @location(0) vec4<f32> {
-    return p.color;
+    return blended(p.color.rgb, p.color.a);
 }

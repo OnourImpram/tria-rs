@@ -52,11 +52,12 @@ try {
   const rows = [];
   for (const samples of [1, 4]) {
     const [gl, gpu, veil] = [await draw('webgl2', samples, 'scene'), await draw('webgpu', samples, 'scene'), await draw('webgl2', samples, 'veil')];
-    // Edges differ where a processor draws, because WebGL2 keeps one sample there.
-    const edge = (_, i) => [-W, -1, 1, W].some(d => [0, 1, 2].some(c => Math.abs((gl[(i + d) * 4 + c] ?? gl[i * 4 + c]) - gl[i * 4 + c]) > 10));
-    const at = gl.filter((_, i) => i % 4 === 0).map(edge), inside = samples === 1 ? gpu : gpu.map((v, i) => at[i >> 2] ? gl[i] : v);
-    const apart = far(gl, inside, samples === 1 ? 6 : 30), glass = far(gl, veil, 12);
-    rows.push({ samples, edges: at.reduce((n, v) => n + v, 0), apart, glass, ok: apart <= 80 && glass > 1200 });
+    // Four samples differ at edges where a processor draws, because WebGL2 keeps one sample there.
+    // One sample may fall on the other side of an edge, because WebGL2 draws the picture from below.
+    const edge = i => [-W, -1, 1, W].some(d => [0, 1, 2].some(c => Math.abs((gl[(i + d) * 4 + c] ?? gl[i * 4 + c]) - gl[i * 4 + c]) > 10));
+    const at = Array.from({ length: W * H }, (_, i) => edge(i)), inside = gpu.map((v, i) => at[i >> 2] ? gl[i] : v);
+    const apart = far(gl, inside, samples === 1 ? 6 : 30), beside = samples === 1 ? far(gl, gpu, 6) - apart : 0, glass = far(gl, veil, 12);
+    rows.push({ samples, edges: at.reduce((n, v) => n + v, 0), apart, beside, glass, ok: apart <= (samples === 1 ? 8 : 80) && beside <= 200 && glass > 1200 });
   }
   window.result = { rows };
 } catch (error) { window.result = { error: String(error.stack ?? error) }; }

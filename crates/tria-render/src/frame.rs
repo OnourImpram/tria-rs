@@ -918,6 +918,54 @@ pub enum ShadingModel {
     Depth,
 }
 
+/// How a surface mixes with what is behind it, with `c` its color, `a` its opacity and `behind`
+/// the color behind it. All of it is linear light, before tone mapping.
+#[derive(Debug, Clone, Copy, Default, Eq, Hash, PartialEq)]
+pub enum Blending {
+    /// Covers what is behind it by its opacity: `c * a + behind * (1 - a)`.
+    #[default]
+    Normal,
+    /// Adds its light to what is behind it: `c * a + behind`, for glows, flames and holograms.
+    Add,
+    /// Filters what is behind it: `behind * (1 - a + c * a)`, for stains, shades and tinted foil.
+    /// White changes nothing. The inline tone curve of a frame without post-processing leaves the
+    /// filter alone.
+    Multiply,
+}
+
+impl Blending {
+    /// The color and opacity of a pixel after a surface of color `src` is drawn over `dst`.
+    #[inline]
+    pub(crate) fn mix(self, src: [f32; 4], dst: [f32; 4]) -> [f32; 4] {
+        let [.., alpha] = src;
+        let keep = 1.0 - alpha;
+        match self {
+            Self::Normal => std::array::from_fn(|k| match k {
+                3 => alpha + dst[3] * keep,
+                _ => src[k] * alpha + dst[k] * keep,
+            }),
+            Self::Add => std::array::from_fn(|k| match k {
+                3 => alpha + dst[3] * keep,
+                _ => src[k] * alpha + dst[k],
+            }),
+            Self::Multiply => std::array::from_fn(|k| match k {
+                3 => dst[3],
+                _ => src[k] * alpha * dst[k] + dst[k] * keep,
+            }),
+        }
+    }
+
+    /// What fog turns the surface into where nothing of it can be seen any more. Light that is
+    /// added fades to none, and a filter to one that lets everything through.
+    pub(crate) fn lost(self, fog: [f32; 3]) -> [f32; 3] {
+        match self {
+            Self::Normal => fog,
+            Self::Add => [0.0; 3],
+            Self::Multiply => [1.0; 3],
+        }
+    }
+}
+
 /// Linear metallic-roughness and physical PBR surface. Colors are straight-alpha.
 #[derive(Debug, Clone)]
 pub struct Material {
@@ -940,6 +988,11 @@ pub struct Material {
     pub alpha_cutoff: Option<f32>,
     /// Enable sorted transparency even for an opaque tint.
     pub blend: bool,
+    /// How it mixes with what is behind it. Other than [`Blending::Normal`] the surface is drawn
+    /// among the transparent ones, as with [`Self::blend`]. A cutoff overrides it, and
+    /// custom shaders mix the normal way. What adds or filters is not glass, so a renderer that
+    /// shows the scene behind [`Self::transmission`] does not here.
+    pub blending: Blending,
     /// Optional tangent-space normal map (expected [`ColorSpace::Linear`]).
     pub normal_texture: Option<Arc<Texture>>,
     /// Finite signed normal map XY scale (default `1.0`).
@@ -1003,7 +1056,8 @@ pub struct Material {
     /// Linear RGB color that white light has after `attenuation_distance` inside the glass
     /// (`[0.0, 1.0]`, default white, `KHR_materials_volume`).
     pub attenuation_color: [f32; 3],
-    /// The way through the glass after which light has `attenuation_color` (`>= 0.0`). The default
+    /// The way through the glass after which light has `attenuation_color` (`>= 0.0`), in units of
+    /// the scene: a mesh drawn larger is deeper glass, and darker. The default
     /// `0.0` is glass that swallows nothing.
     pub attenuation_distance: f32,
     /// Picture of a lit sphere for [`ShadingModel::Matcap`] (expected [`ColorSpace::Srgb`]).
@@ -1033,6 +1087,7 @@ impl Default for Material {
             texture: None,
             alpha_cutoff: None,
             blend: false,
+            blending: Blending::Normal,
             normal_texture: None,
             normal_scale: 1.0,
             metallic_roughness_texture: None,
@@ -1074,7 +1129,8 @@ impl Material {
     /// Optical transmission alone is not alpha coverage.
     #[must_use]
     pub fn alpha_blended(&self) -> bool {
-        self.alpha_cutoff.is_none() && (self.blend || self.base_color[3] < 1.)
+        self.alpha_cutoff.is_none()
+            && (self.blend || self.base_color[3] < 1. || self.blending != Blending::Normal)
     }
     /// True when draw order can change the final color, including optical transmission.
     pub fn transparent(&self) -> bool {
