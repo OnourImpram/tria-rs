@@ -14,6 +14,8 @@ use tria_render::{
 use wgpu::{Device, Queue, TextureFormat};
 
 #[cfg(not(target_arch = "wasm32"))]
+use crate::additive_blend::GpuAdditiveBlendError;
+#[cfg(not(target_arch = "wasm32"))]
 use crate::background::GpuEnvironmentBackgroundYawError;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::depth_only::GpuDepthOnlyError;
@@ -25,6 +27,7 @@ use crate::display_viewport::{self, GpuDisplayViewportError};
 use crate::opacity_map::{GpuDrawOpacityMask, GpuOpacityMaskError};
 
 use crate::{
+    additive_blend,
     background::{self, GpuEnvironmentBackgroundStatus, GpuNativeRenderProfileStatus},
     baked_lightmap::{self, GpuBakedLightmap, GpuBakedLightmapStatus},
     cache::{Cache, CustomPipelineState, FrameDataStore},
@@ -310,6 +313,8 @@ pub struct Renderer {
     opacity_mask_pipeline: Option<baked_lightmap::Pipeline>,
     depth_only_pipeline: Option<depth_only::Pipeline>,
     #[cfg(not(target_arch = "wasm32"))]
+    additive_blend_pipeline: Option<wgpu::RenderPipeline>,
+    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) display_lut_pipeline: Option<crate::display_lut::Pipeline>,
     // Unique per native renderer, not a device/cache address or reused ID.
     #[cfg(not(target_arch = "wasm32"))]
@@ -583,6 +588,8 @@ impl Renderer {
             opacity_mask_pipeline: None,
             depth_only_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
+            additive_blend_pipeline: None,
+            #[cfg(not(target_arch = "wasm32"))]
             display_lut_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
             display_capture_owner: Arc::new(()),
@@ -771,6 +778,7 @@ impl Renderer {
         self.depth_only_pipeline = None;
         #[cfg(not(target_arch = "wasm32"))]
         {
+            self.additive_blend_pipeline = None;
             self.display_lut_pipeline = None;
         }
         self.cache.clear();
@@ -835,6 +843,10 @@ impl Renderer {
             self.baked_lightmap_pipeline = None;
             self.opacity_mask_pipeline = None;
             self.depth_only_pipeline = None;
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                self.additive_blend_pipeline = None;
+            }
             if self
                 .pool
                 .as_ref()
@@ -936,6 +948,7 @@ impl Renderer {
                 None,
                 None,
                 Some(turns),
+                None,
             )
             .map_err(E::Gpu)?;
         match status.environment_background {
@@ -970,6 +983,7 @@ impl Renderer {
             None,
             None,
             None,
+            None,
         )
         .map(|(stats, _, status)| (stats, status))
     }
@@ -991,6 +1005,7 @@ impl Renderer {
             NativeRenderProfile::default(),
             &[],
             view_z,
+            None,
             None,
             None,
             None,
@@ -1041,6 +1056,7 @@ impl Renderer {
             None,
             None,
             false,
+            None,
             None,
         )?;
         Ok(capture)
@@ -1102,6 +1118,7 @@ impl Renderer {
             None,
             true,
             None,
+            None,
         )?;
         let mut encoder = self
             .device
@@ -1154,6 +1171,7 @@ impl Renderer {
             &[],
             None,
             Some(plan),
+            None,
             None,
             None,
             None,
@@ -1212,6 +1230,7 @@ impl Renderer {
             Some(plan),
             None,
             None,
+            None,
         )
         .map(|(stats, _, _)| stats)
         .map_err(E::Gpu)
@@ -1268,11 +1287,71 @@ impl Renderer {
             None,
             Some(&mut plan),
             None,
+            None,
         );
         if let Some(draw_index) = plan.rejected_draw() {
             return Err(E::UnsupportedDraw { draw_index });
         }
         result.map(|(stats, _, _)| stats).map_err(E::Gpu)
+    }
+
+    /// Render explicitly selected original static untextured unlit blended
+    /// triangles on the native Full1/Full4 HDR route. Ordinary stable
+    /// transparent order and strict read-only depth testing are preserved.
+    /// Selected fragments add straight RGB times coverage and add alpha;
+    /// other draws use ordinary blending. Empty requests delegate to render.
+    /// Portable denials precede target writes; an observed backend failure
+    /// after submission does not imply rollback.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_additive_blended_draws(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        requests: &[usize],
+    ) -> Result<Stats, GpuAdditiveBlendError> {
+        use GpuAdditiveBlendError as E;
+        if requests.is_empty() {
+            return self.render(frame, target).map_err(E::Gpu);
+        }
+        if self.tier != RenderTier::WebGpuFull {
+            return Err(E::UnsupportedTier);
+        }
+        if self.hdr_format != HDR_FORMAT
+            || self.format != TextureFormat::Rgba8UnormSrgb
+            || !matches!(self.effective_samples, 1 | 4)
+            || !additive_blend::supported_frame(frame)
+        {
+            return Err(E::UnsupportedFrame);
+        }
+        if target.format() != self.format
+            || target.sample_count() != 1
+            || target.dimension() != wgpu::TextureDimension::D2
+            || target.depth_or_array_layers() != 1
+            || target.mip_level_count() != 1
+            || !target.usage().contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+        {
+            return Err(E::Gpu(GpuError::InvalidTarget));
+        }
+        frame.validate().map_err(|e| E::Gpu(GpuError::Frame(e)))?;
+        check_extent(&self.device, target.width(), target.height())?;
+        let mut plan = additive_blend::RecordMap::admit(frame, requests)?;
+        if plan.is_empty() {
+            return self.render(frame, target).map_err(E::Gpu);
+        }
+        self.render_inner_options(
+            frame,
+            target,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some(&mut plan),
+        )
+        .map(|(stats, _, _)| stats)
+        .map_err(E::Gpu)
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1302,7 +1381,7 @@ impl Renderer {
         target: &wgpu::Texture,
         profile: NativeRenderProfile<'_>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus), GpuError> {
-        self.render_inner_options(frame, target, profile, &[], None, None, None, None, None)
+        self.render_inner_options(frame, target, profile, &[], None, None, None, None, None, None)
             .map(|(stats, status, _)| (stats, status))
     }
 
@@ -1318,6 +1397,7 @@ impl Renderer {
         opacity_plan: Option<opacity_map::RecordMap<'_>>,
         depth_only_plan: Option<&mut depth_only::RecordMap>,
         background_yaw: Option<f32>,
+        additive_plan: Option<&mut additive_blend::RecordMap>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         if target.format() != self.format
             || target.sample_count() != 1
@@ -1347,6 +1427,7 @@ impl Renderer {
             depth_only_plan,
             false,
             background_yaw,
+            additive_plan,
         )
     }
 
@@ -1372,6 +1453,7 @@ impl Renderer {
             None,
             false,
             None,
+            None,
         )
         .map(|(stats, _, _)| stats)
     }
@@ -1392,12 +1474,19 @@ impl Renderer {
         mut depth_only_plan: Option<&mut depth_only::RecordMap>,
         strict_viewport: bool,
         background_yaw: Option<f32>,
+        mut additive_plan: Option<&mut additive_blend::RecordMap>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         let strict_display = display_plan.is_some();
         let strict_opacity = opacity_plan.is_some();
         let strict_depth_only = depth_only_plan.is_some();
         let strict_background = background_yaw.is_some();
+        let strict_additive = additive_plan.is_some();
         let trustworthy = self.check_frame_errors()?;
+        if strict_additive && !trustworthy {
+            return Err(GpuError::Backend(
+                "unreliable additive blend frame boundary".to_owned(),
+            ));
+        }
         if strict_background && !trustworthy {
             return Err(GpuError::Backend(
                 "unreliable HDR background yaw frame boundary".to_owned(),
@@ -1446,7 +1535,18 @@ impl Renderer {
             self.effective_samples,
             self.hdr_format,
         )?;
-        let mut data = if let Some(map) = depth_only_plan.as_deref_mut() {
+        let mut data = if let Some(map) = additive_plan.as_deref_mut() {
+            Prepared::new_with_additive_blend(
+                frame,
+                self.options.shadow_size,
+                width,
+                height,
+                self.format.is_srgb(),
+                full_tier,
+                hdr_is_ldr,
+                map,
+            )?
+        } else if let Some(map) = depth_only_plan.as_deref_mut() {
             Prepared::new_with_depth_only(
                 frame,
                 self.options.shadow_size,
@@ -1512,6 +1612,9 @@ impl Renderer {
                 hdr_is_ldr,
             )?
         };
+        if let Some(map) = &additive_plan {
+            map.verify(&data)?;
+        }
         if let Some(map) = depth_only_plan.as_deref_mut() {
             map.verify(&data)?;
             let extra = u32::try_from(map.extra_color_draws(&data))
@@ -1635,6 +1738,10 @@ impl Renderer {
             self.invalidate_frame_bind_groups();
         }
         uploaded?;
+        #[cfg(not(target_arch = "wasm32"))]
+        if strict_additive && self.additive_blend_pipeline.is_none() {
+            self.additive_blend_pipeline = Some(additive_blend::pipeline(&self.device, &self.pipelines));
+        }
         if strict_depth_only && self.depth_only_pipeline.is_none() {
             self.depth_only_pipeline =
                 Some(depth_only::Pipeline::new(&self.device, &self.pipelines));
@@ -1984,6 +2091,7 @@ impl Renderer {
             && opacity_bindings.is_none()
             && display_bindings.is_none()
             && !strict_depth_only
+            && !strict_additive
             && static_opaque_bundle::eligible(
                 frame,
                 &data,
@@ -2663,7 +2771,20 @@ impl Renderer {
                             batch.key.topology,
                             batch.key.topology != Topology::TriangleList || batch.key.double_sided,
                         );
-                        if cur_t_pipeline != Some(state) {
+                        #[cfg(not(target_arch = "wasm32"))]
+                        let additive_pipeline = additive_plan.as_ref().and_then(|map| {
+                            map.contains(batch.range.start)
+                                .then(|| self.additive_blend_pipeline.as_ref().unwrap())
+                        });
+                        #[cfg(target_arch = "wasm32")]
+                        let additive_pipeline: Option<&wgpu::RenderPipeline> = None;
+                        if let Some(pipeline) = additive_pipeline {
+                            // The verified selected record is one ordinary
+                            // transparent triangle batch. Reset the ordinary
+                            // pipeline cache so the next unbound record restores it.
+                            pass.set_pipeline(pipeline);
+                            cur_t_pipeline = None;
+                        } else if cur_t_pipeline != Some(state) {
                             pass.set_pipeline(match state {
                                 (Topology::TriangleList, false) => &pipe.pbr_transparent_cull,
                                 (Topology::TriangleList, true) => &pipe.pbr_transparent_double,
@@ -3380,7 +3501,17 @@ impl Renderer {
             }
         }
 
-        self.queue.submit([encoder.finish()]);
+        if strict_additive {
+            let command = encoder.finish();
+            if !self.check_frame_errors()? {
+                return Err(GpuError::Backend(
+                    "unreliable additive blend pre-submission boundary".to_owned(),
+                ));
+            }
+            self.queue.submit([command]);
+        } else {
+            self.queue.submit([encoder.finish()]);
+        }
         // Native strict requests have a completion contract, not just an
         // observed submission. Poll before the final
         // sticky/one-shot check.
@@ -3390,6 +3521,7 @@ impl Renderer {
             || strict_opacity
             || strict_depth_only
             || strict_background
+            || strict_additive
         {
             let _ = self.device.poll(wgpu::Maintain::Wait);
         }
@@ -3425,6 +3557,10 @@ impl Renderer {
         } else if strict_opacity {
             return Err(GpuError::Backend(
                 "unreliable opacity mask submission".to_owned(),
+            ));
+        } else if strict_additive {
+            return Err(GpuError::Backend(
+                "unreliable additive blend submission".to_owned(),
             ));
         } else if strict_depth_only {
             return Err(GpuError::Backend(

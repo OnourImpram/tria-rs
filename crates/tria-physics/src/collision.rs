@@ -1369,6 +1369,21 @@ pub(crate) fn raycast_body(
             Some((distance, Wide::from(normal).rotate(body.rotation)?.narrow()))
         }
     }?;
+    // A rounded squared radius test can erase a positive represented
+    // origin residual. Only revisit a zero entry from a spherical solid:
+    // the existing exact point-overlap predicate keeps true inside and
+    // boundary entries, including the capsule's orientation/fallback.
+    let hit = if hit.0 == 0.0
+        && let ColliderShape::Sphere { radius } = spherical_geometry(body.shape)
+        && !crate::primitive_overlap::overlaps(body, origin, 0.0)
+    {
+        if max_dist == 0.0 {
+            return None;
+        }
+        recover_spherical_ray_entry(origin, dir, raw_dir, body.position, radius)?
+    } else {
+        hit
+    };
     if !hit.0.is_finite() || hit.0 < 0.0 || hit.0 > max_dist {
         return None;
     }
@@ -1463,6 +1478,114 @@ fn certified_sphere_tangent(
         add(o[2], mul(d[2], parameter)?)?,
     ]);
     Some((distance, radial.unit()?.narrow()))
+}
+
+// A fixed error-free expansion, ordered from low to high significance.
+// In this ray-only path every coefficient term is an exact promoted
+// finite f32 product (including powers of two). The discriminant uses
+// TwoProduct residuals: even its smallest possible nonzero product is
+// a multiple of 2^-596, and its largest is well below f64 overflow.
+fn ray_expansion<const N: usize>(terms: [f64; N]) -> [f64; N] {
+    let mut expansion = [0.0; N];
+    for (i, mut value) in terms.into_iter().enumerate() {
+        for component in &mut expansion[..i] {
+            let sum = value + *component;
+            let virtual_component = sum - value;
+            *component = (value - (sum - virtual_component)) + (*component - virtual_component);
+            value = sum;
+        }
+        expansion[i] = value;
+    }
+    expansion
+}
+
+// The highest nonzero component is the exact sign. Keep that sign
+// when estimating a magnitude for the ordinary widened root calculation.
+fn ray_expansion_value(expansion: &[f64]) -> Option<f64> {
+    let leading = expansion
+        .iter()
+        .rev()
+        .copied()
+        .find(|&v| v != 0.0)
+        .unwrap_or(0.0);
+    if leading == 0.0 {
+        return Some(0.0);
+    }
+    let value = expansion.iter().sum::<f64>();
+    (value.is_finite() && value != 0.0 && value.signum() == leading.signum()).then_some(value)
+}
+
+// The only caller previously returned zero for a sphere/zero-height
+// capsule, but the represented origin is outside. Use the original
+// promoted origin, center and raw direction, not a rounded offset or a
+// normalized direction, to certify approach and discriminant signs.
+// This does not replace ordinary ray admission, solver CCD or the
+// existing exact-tangent certificate.
+fn recover_spherical_ray_entry(
+    origin: Wide,
+    dir: Wide,
+    raw_dir: Wide,
+    center: Vec3,
+    radius: f32,
+) -> Option<(f64, Vec3)> {
+    let [x, y, z] = origin.0;
+    let [cx, cy, cz] = center.to_array().map(f64::from);
+    let [dx, dy, dz] = raw_dir.0;
+    let r = f64::from(radius);
+    let a = ray_expansion([dx * dx, dy * dy, dz * dz]);
+    let b = ray_expansion([x * dx, -(cx * dx), y * dy, -(cy * dy), z * dz, -(cz * dz)]);
+    let c = ray_expansion([
+        x * x, cx * cx, -2.0 * (x * cx),
+        y * y, cy * cy, -2.0 * (y * cy),
+        z * z, cz * cz, -2.0 * (z * cz),
+        -(r * r),
+    ]);
+    let aa = ray_expansion_value(&a)?;
+    let bb = ray_expansion_value(&b)?;
+    let cc = ray_expansion_value(&c)?;
+    if !(aa > 0.0 && bb < 0.0 && cc > 0.0) {
+        return None;
+    }
+
+    // Exact b² - a*c from coefficient expansions. Do not make a
+    // negative discriminant into contact by tolerance or clamping.
+    let mut terms = [0.0; 2 * (6 * 6 + 3 * 10)];
+    let mut next = 0;
+    let mut product = |lhs: f64, rhs: f64| {
+        let hi = lhs * rhs;
+        terms[next] = lhs.mul_add(rhs, -hi);
+        terms[next + 1] = hi;
+        next += 2;
+    };
+    for &lhs in &b {
+        for &rhs in &b {
+            product(lhs, rhs);
+        }
+    }
+    for &lhs in &a {
+        for &rhs in &c {
+            product(-lhs, rhs);
+        }
+    }
+    let discriminant = ray_expansion_value(&ray_expansion(terms))?;
+    if discriminant < 0.0 {
+        return None;
+    }
+    if discriminant == 0.0 {
+        // The existing tangent path requires exact representable distance.
+        return certified_sphere_tangent(origin, raw_dir, center, radius)
+            .filter(|(distance, _)| *distance > 0.0);
+    }
+
+    // Stable reciprocal first root, converted from the raw ray parameter
+    // to world distance. Positive internal distances stay positive even
+    // if the separately rounded public f32 point or distance loses bits.
+    let distance = cc / (-bb + discriminant.sqrt()) * aa.sqrt();
+    if !(distance.is_finite() && distance > 0.0) {
+        return None;
+    }
+    let normal = (origin - Wide::from(center) + dir * distance).unit()?.narrow();
+    Some((distance, normal))
 }
 
 fn ray_sphere(origin: Wide, dir: Wide, center: Vec3, radius: f32) -> Option<(f64, Vec3)> {

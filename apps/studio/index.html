@@ -141,6 +141,13 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 .scene-edit-buttons button{min-height:44px;min-width:0;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;font-size:12px;font-weight:650;scroll-margin-block:12px}
 .scene-edit-buttons button[aria-disabled=true]{color:var(--muted);background:var(--surface);cursor:not-allowed}
 .scene-edit-buttons button:focus-visible{outline-offset:-3px}
+/* Find moves the existing tree focus; it never filters or edits the hierarchy. */
+#hierarchy-find-controls{display:grid;gap:7px;min-width:0}
+#hierarchy-find-controls label{font-size:13px;color:var(--text)}
+#hierarchy-find{width:100%;max-width:100%;min-width:44px;min-height:44px;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono);scroll-margin-block:12px}
+#hierarchy-find-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.hierarchy-find-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+.hierarchy-find-buttons button{min-height:44px;min-width:44px;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;font-size:12px;scroll-margin-block:12px}
 #tree{display:flex;flex-direction:column;gap:4px;max-height:360px;overflow:auto;background:#131517;border:1px solid var(--line);border-radius:7px;padding:6px;min-width:0}
 .tree-item{display:flex;align-items:center;gap:7px;width:100%;text-align:left;border:1px solid transparent;border-radius:5px;background:transparent;padding:7px 8px;min-height:44px;font:500 12px/1.45 var(--mono);color:var(--text);overflow-wrap:anywhere;min-width:0}
 .tree-item:focus-visible{outline:2px solid var(--amber-hi);outline-offset:-2px}
@@ -614,6 +621,15 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         </div>
       </div>
       <div class="card">
+        <div id="hierarchy-find-controls" role="group" aria-label="Find in hierarchy" hidden>
+          <label for="hierarchy-find">Find in hierarchy</label>
+          <input id="hierarchy-find" type="search" aria-describedby="hierarchy-find-status" autocomplete="off">
+          <p id="hierarchy-find-status" role="status" aria-live="polite">0 matches</p>
+          <div class="hierarchy-find-buttons">
+            <button id="hierarchy-find-prev" type="button" aria-describedby="hierarchy-find-status" disabled>Previous match</button>
+            <button id="hierarchy-find-next" type="button" aria-describedby="hierarchy-find-status" disabled>Next match</button>
+          </div>
+        </div>
         <div class="card-title"><span>Scene Hierarchy</span><button id="clear-pick" class="btn-sm">Clear Selection</button></div>
         <p id="tree-keyboard-help" class="tree-keyboard-help">Up / Down: move focus. Home / End: first / last node. Enter or Space: select the focused node.</p>
         <div id="tree" role="tree" aria-label="Scene graph nodes" aria-describedby="tree-keyboard-help"></div>
@@ -948,6 +964,40 @@ function setTreeTabStop(row, focus = false) {
     row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 }
+
+// Authoritative name/row pairs are replaced with each native hierarchy refresh.
+// Keep the last explicit search jump separate from ordinary roving focus and selection.
+let hierarchyFindRows = [], hierarchyFindMatches = [], hierarchyFindCursor = null;
+function syncHierarchyFind(resetCursor = false) {
+  const query = $('hierarchy-find').value.toLowerCase();
+  hierarchyFindMatches = query
+    ? hierarchyFindRows.filter(({ name }) => name.toLowerCase().includes(query))
+    : [];
+  if (resetCursor || !hierarchyFindMatches.some(({ row }) => row.dataset.nodeId === hierarchyFindCursor)) {
+    hierarchyFindCursor = null;
+  }
+  const count = hierarchyFindMatches.length;
+  const status = $('hierarchy-find-status');
+  const message = count + (count === 1 ? ' match' : ' matches');
+  if (status.textContent !== message) status.textContent = message;
+  $('hierarchy-find-prev').disabled = count === 0;
+  $('hierarchy-find-next').disabled = count === 0;
+}
+
+function jumpHierarchyFind(step) {
+  const count = hierarchyFindMatches.length;
+  if (!count) return;
+  const current = hierarchyFindMatches.findIndex(({ row }) => row.dataset.nodeId === hierarchyFindCursor);
+  const index = current < 0 ? (step > 0 ? 0 : count - 1) : (current + step + count) % count;
+  const row = hierarchyFindMatches[index].row;
+  if (row.parentElement !== $('tree')) return;
+  hierarchyFindCursor = row.dataset.nodeId;
+  setTreeTabStop(row, true);
+}
+
+$('hierarchy-find').addEventListener('input', () => syncHierarchyFind(true));
+$('hierarchy-find-prev').onclick = () => jumpHierarchyFind(-1);
+$('hierarchy-find-next').onclick = () => jumpHierarchyFind(1);
 
 $('tree').addEventListener('keydown', e => {
   const row = e.target.closest('button[role="treeitem"]');
@@ -1327,7 +1377,11 @@ function refreshTree() {
   syncAuthoredRoughnessControls();
   const container = $('tree');
   let nodes = [];
-  try { nodes = JSON.parse(studio.scene_tree_json()); } catch { return; }
+  try { nodes = JSON.parse(studio.scene_tree_json()); } catch {
+    hierarchyFindRows = [];
+    syncHierarchyFind(true);
+    return;
+  }
   // The scope follows the native selected flag, including a valid zero NodeId.
   // This describes the existing direct-draw policy; it changes no material or focus.
   const selectedNode = nodes.find(n => n.selected === true);
@@ -1346,6 +1400,7 @@ function refreshTree() {
   treeFocusId = target ? String(target.id) : null;
   container.replaceChildren();
   const frag = document.createDocumentFragment();
+  const findRows = [];
   let tabStop = null;
   for (const n of nodes) {
     const btn = document.createElement('button');
@@ -1374,8 +1429,12 @@ function refreshTree() {
       } catch (e) { signal(fmtErr(e)); }
     };
     frag.appendChild(btn);
+    findRows.push({ name: n.name, row: btn });
   }
   container.appendChild(frag);
+  hierarchyFindRows = findRows;
+  syncHierarchyFind();
+  $('hierarchy-find-controls').hidden = false;
   if (restoreFocus && tabStop) setTreeTabStop(tabStop, true);
 }
 
@@ -1476,6 +1535,9 @@ function syncSceneHeader(i) {
   clearSceneJsonReport();
   mode = i;
   treeFocusId = null; // Newly authored/imported scene, never reuse an old row cursor.
+  hierarchyFindRows = [];
+  $('hierarchy-find').value = '';
+  syncHierarchyFind(true);
   resetCamera();
   $('picked').textContent = '—';
   $('no').textContent = i === 10 ? 'LOCAL ASSET' : `SCENE ${String(i + 1).padStart(2, '0')} / 10`;
