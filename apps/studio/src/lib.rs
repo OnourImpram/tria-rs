@@ -2249,3 +2249,6 @@ mod r84_hierarchy_find_tests;
 
 #[cfg(test)]
 mod r85_gizmo_cancel_tests;
+
+#[cfg(test)]
+mod r86_local_ibl_tests;
