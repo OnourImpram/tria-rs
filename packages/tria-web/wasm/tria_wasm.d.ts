@@ -804,6 +804,11 @@ export class TriaEngine {
    */
   set_clear_color(r: number, g: number, b: number, a: number): void;
   /**
+   * Planes that cut the meshes open, four numbers each: the normal, which points to what is
+   * kept, and the constant. None cuts nothing.
+   */
+  set_clip_planes(planes: Float32Array): void;
+  /**
    * Loaded spherical-harmonic degree, even for an empty schema. Zero if no cloud.
    */
   splat_sh_degree(): number;
@@ -1070,6 +1075,7 @@ export interface InitOutput {
   readonly triaengine_set_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
   readonly triaengine_set_camera_with_up: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
   readonly triaengine_set_clear_color: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+  readonly triaengine_set_clip_planes: (a: number, b: number, c: number) => [number, number];
   readonly triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
   readonly triaengine_set_fog_exp2: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_hdr_environment: (a: number, b: number, c: number, d: number) => [number, number];

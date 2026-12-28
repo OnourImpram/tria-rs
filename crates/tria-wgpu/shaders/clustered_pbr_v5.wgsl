@@ -27,6 +27,7 @@ override tria_fog: bool = true;
 override tria_parallel: bool = true;    // a camera with parallel rays
 override tria_cascades: bool = true;    // more than one shadow map of the sun
 override tria_soft: bool = true;        // shadows of the sun with a soft edge
+override tria_cut: bool = true;
 // Off in a shader whose switches nobody sets: these want a pipeline of their own.
 override tria_glass: bool = false;      // glass that shows the picture behind it
 override tria_add: bool = false;        // adds its light to the picture
@@ -55,6 +56,7 @@ struct CsmUniform {
     local_vp: array<mat4x4<f32>, 16>,
     local_info: array<vec4<f32>, 16>, // texel size at distance 1, bias, 0, 0
     local_params: vec4<f32>,          // rcp_res, first layer, first copy, width of the sun at distance 1
+    clip_planes: array<vec4<f32>, 6>, // normal, constant. Zeros cut nothing
 };
 
 struct IblUniform {
@@ -1158,6 +1160,15 @@ fn through_glass(
     return vec4<f32>((seen + color * film) / a, coverage * a);
 }
 
+// Whether a plane has cut this point from its mesh.
+fn cut_away(point: vec3<f32>) -> bool {
+    for (var i = 0u; i < 6u; i = i + 1u) {
+        let plane = u_csm.clip_planes[i];
+        if (dot(plane.xyz, point) + plane.w < 0.0) { return true; }
+    }
+    return false;
+}
+
 @fragment
 fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {
     var mat: PhysicalMaterial;
@@ -1227,6 +1238,9 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
         }
     }
 
+    if (tria_cut && cut_away(p.world_pos)) {
+        discard;
+    }
     let base = tex_base * mat.base_color * p.vertex_color;
     let cutoff = mat.emissive_cutoff.w;
     if (tria_mask && cutoff >= 0.0) {
@@ -1548,7 +1562,7 @@ fn fs_selection(p: VertexOut) -> @location(0) vec4<f32> {
         let vertex_alpha = select(p.vertex_color.a, p.mask_vertex_alpha.x, p.mask_vertex_alpha.y != 0.0);
         alpha = (mat.base_color.a * vertex_alpha) * mat.anisotropy.w;
     }
-    if (alpha < mat.emissive_cutoff.w) {
+    if (alpha < mat.emissive_cutoff.w || (tria_cut && cut_away(p.world_pos))) {
         discard;
     }
     return vec4<f32>(1.0);

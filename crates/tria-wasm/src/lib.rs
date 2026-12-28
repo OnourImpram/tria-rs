@@ -33,7 +33,7 @@ use tria::math::{Mat4, Quat, Vec3};
 use tria::particles::{ParticleSystem, presets as particle_presets};
 use tria::physics::{BodyId, JointId, PhysicsWorld};
 use tria::render::{
-    Fog, Frame, Handle, IblData, InstanceSet, Material, PackedSplats, ParticleBatch,
+    ClipPlane, Fog, Frame, Handle, IblData, InstanceSet, Material, PackedSplats, ParticleBatch,
     ParticleInstance, PostProcessConfig, ShaderHandle, SharedBuffer, SoftwareFramebuffer,
     SplatBatch, SplatCloudBatch, SplatRecord, Stage, Sun, Texture,
 };
@@ -387,6 +387,29 @@ impl TriaEngine {
             b.clamp(0.0, 1.0),
             a.clamp(0.0, 1.0),
         ];
+        Ok(())
+    }
+
+    /// Planes that cut the meshes open, four numbers each: the normal, which points to what is
+    /// kept, and the constant. None cuts nothing.
+    pub fn set_clip_planes(&mut self, planes: &[f32]) -> Result<()> {
+        finite("clipping planes", planes)?;
+        let (rows, rest) = planes.as_chunks::<4>();
+        if !rest.is_empty() || rows.len() > Frame::MAX_CLIP_PLANES {
+            return Err(Failure(
+                "clipping planes: at most 6 of four numbers each".into(),
+            ));
+        }
+        if rows.iter().any(|row| row[..3] == [0.0; 3]) {
+            return Err(Failure("clipping planes: a normal must not be zero".into()));
+        }
+        self.stage.clip_planes = rows
+            .iter()
+            .map(|&[x, y, z, constant]| ClipPlane {
+                normal: Vec3::new(x, y, z),
+                constant,
+            })
+            .collect();
         Ok(())
     }
 

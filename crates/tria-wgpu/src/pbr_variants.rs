@@ -13,7 +13,7 @@ use std::{
     sync::{Arc, Mutex, OnceLock, PoisonError},
 };
 
-use tria_render::{Blending, Draw};
+use tria_render::{Blending, Draw, Frame};
 
 use crate::{
     gpu_types_v5::PhysicalMaterialUniformV5,
@@ -240,7 +240,9 @@ impl Parts {
     pub const CASCADES: Self = Self(1 << 18);
     /// Shadows of the sun that get softer away from what casts them.
     pub const SOFT: Self = Self(1 << 22);
-    pub const ALL: Self = Self(((1 << 19) - 1) | Self::SOFT.0);
+    /// Planes that cut the meshes open.
+    pub const CUT: Self = Self(1 << 23);
+    pub const ALL: Self = Self(((1 << 19) - 1) | Self::SOFT.0 | Self::CUT.0);
     /// Glass that shows the picture behind it. Not one of all, because it wants that picture, and
     /// without it a material that lets light through is shaded in another way.
     pub const GLASS: Self = Self(1 << 19);
@@ -251,7 +253,7 @@ impl Parts {
     /// What a pipeline has or has not, but never has in vain.
     const OWN: Self = Self(Self::GLASS.0 | Self::ADD.0 | Self::MULTIPLY.0);
 
-    const NAMES: [&'static str; 23] = [
+    const NAMES: [&'static str; 24] = [
         "tria_lit",
         "tria_unlit",
         "tria_base_map",
@@ -275,6 +277,7 @@ impl Parts {
         "tria_add",
         "tria_multiply",
         "tria_soft",
+        "tria_cut",
     ];
     /// What only light reads.
     const OF_LIGHT: Self = Self(
@@ -402,6 +405,7 @@ impl Parts {
             .with(Self::CASCADES.when(data.csm.bias_params[3] >= 1.5))
             .with(Self::SOFT.when(data.csm.local_params[3] > 0.0))
             .with(Self::LIGHTS.when(lights[0] | lights[1] | lights[2] != 0))
+            .with(Self::CUT.when(data.csm.clip_planes != [[0.0; 4]; Frame::MAX_CLIP_PLANES]))
     }
 
     /// Which streams of a mesh these parts read.
@@ -432,7 +436,7 @@ impl Parts {
     }
 
     /// The switches of the shader, and whether each is on.
-    pub fn switches(self) -> [(&'static str, bool); 23] {
+    pub fn switches(self) -> [(&'static str, bool); Self::NAMES.len()] {
         std::array::from_fn(|bit| (Self::NAMES[bit], self.0 & (1 << bit) != 0))
     }
 }

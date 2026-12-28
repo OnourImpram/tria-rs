@@ -1006,6 +1006,11 @@ export class TriaEngine {
    */
   set_clear_color(r: number, g: number, b: number, a: number): void;
   /**
+   * Planes that cut the meshes open, four numbers each: the normal, which points to what is
+   * kept, and the constant. None cuts nothing.
+   */
+  set_clip_planes(planes: Float32Array): void;
+  /**
    * Loaded spherical-harmonic degree, even for an empty schema. Zero if no cloud.
    */
   splat_sh_degree(): number;
@@ -1328,6 +1333,7 @@ export interface InitOutput {
   readonly triaengine_set_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => void;
   readonly triaengine_set_camera_with_up: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => void;
   readonly triaengine_set_clear_color: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+  readonly triaengine_set_clip_planes: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_set_clip_state: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_set_fog_exp2: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
@@ -1388,13 +1394,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2419: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2248: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3934: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3925: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3015: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2925: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9579: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_3022: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2932: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3941: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3932: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2425: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2254: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9586: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

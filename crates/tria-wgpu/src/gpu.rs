@@ -2645,7 +2645,8 @@ impl Renderer {
                     if batch.transparent {
                         break;
                     }
-                    let specialized = batch.untextured_unlit_opaque;
+                    let cut = !frame.clip_planes.is_empty();
+                    let specialized = batch.untextured_unlit_opaque && !cut;
                     #[cfg(all(test, not(target_arch = "wasm32")))]
                     let specialized = specialized && !self.r44_force_general_unlit;
                     let static_unlit = specialized && batch.static_unlit_opaque;
@@ -6323,6 +6324,9 @@ mod glass_tests;
 #[path = "blending_tests.rs"]
 mod blending_tests;
 
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "clip_plane_tests.rs"]
+mod clip_plane_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "soft_shadow_tests.rs"]
 mod soft_shadow_tests;

@@ -1,9 +1,10 @@
-// node looks.mjs <out folder> [--chromium path] [--channel name] [--frames n] [--scene glass,mix,shade] [--arg=..]
+// node looks.mjs <out folder> [--chromium path] [--channel name] [--frames n] [--scene glass,mix,shade,open] [--arg=..]
 // The same small scenes in Tria.rs on WebGL2 and WebGPU and in three.js, as pictures side by side,
 // with the median time of a frame where frames are not held back. `glass` has clear, frosted and
 // tinted glass over a striped wall. `mix` has light that is added over a dark panel and foils that
 // filter the wall. `shade` has poles and a roof under a wide sun, whose shadows get softer away from
-// them; three.js has one width for all of a shadow (`VSMShadowMap`). three.js mixes the colors it has coded for the screen, Tria.rs mixes light, so
+// them; three.js has one width for all of a shadow (`VSMShadowMap`). `open` cuts shells within shells
+// along two planes. three.js mixes the colors it has coded for the screen, Tria.rs mixes light, so
 // added light has another falloff there.
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -22,8 +23,9 @@ import * as THREE from 'three';
 const W = ${W}, H = ${H}, q = new URLSearchParams(location.search), kind = q.get('kind'), scene = q.get('scene');
 const colors = [[0.9, 0.1, 0.08], [0.95, 0.6, 0.05], [0.1, 0.5, 0.9], [0.9, 0.9, 0.9], [0.08, 0.6, 0.25], [0.5, 0.15, 0.7]];
 const shade = scene === 'shade';
-const wall = shade ? [] : Array.from({ length: 18 }, (_, i) => ({ at: [(i - 8.5) * 0.55, 0, -2], size: [0.4, 8, 0.2], color: colors[i % 6] }));
-if (!shade) for (let i = 0; i < 7; i++) wall.push({ at: [0, (i - 3) * 0.9, -2.3], size: [12, 0.16, 0.1], color: [0.75, 0.75, 0.78] });
+const open = scene === 'open';
+const wall = shade || open ? [] : Array.from({ length: 18 }, (_, i) => ({ at: [(i - 8.5) * 0.55, 0, -2], size: [0.4, 8, 0.2], color: colors[i % 6] }));
+if (!shade && !open) for (let i = 0; i < 7; i++) wall.push({ at: [0, (i - 3) * 0.9, -2.3], size: [12, 0.16, 0.1], color: [0.75, 0.75, 0.78] });
 if (scene === 'mix') wall.push({ at: [-1.7, 0, -1.7], size: [3, 2.9, 0.1], color: [0.02, 0.02, 0.05] });
 const balls = scene !== 'glass' ? [] : [
   { x: -1.75, roughness: 0, tint: [1, 1, 1], distance: 0 }, { x: 0, roughness: 0.35, tint: [1, 1, 1], distance: 0 },
@@ -32,8 +34,10 @@ const N = 64, glow = new Uint8Array(N * N * 4).fill(255);
 for (let i = 0; i < N * N; i++) glow[i * 4 + 3] = 255 * (1 - Math.min(1, Math.hypot(i % N + 0.5 - N / 2, Math.floor(i / N) + 0.5 - N / 2) * 2 / N)) ** 1.5;
 const three = (x, far, size, on, off) => scene !== 'mix' ? [] : [0, 1, 2].map(i => ({ at: [x + far * Math.sin(i * 2.0944), far * Math.cos(i * 2.0944), i * 0.01], size, color: [0, 1, 2].map(c => c === i ? on : off) }));
 const lights = three(-1.7, 0.42, 1.7, 1, 0.08), foils = three(1.7, 0.35, 1.3, 0.05, 0.95);
-const eye = shade ? [0.2, 4.6, 5.4] : [0, 0, 5], target = shade ? [0.3, 0.4, 0] : [0, 0, 0], fov = 0.8, thickness = 1.2;
-const sun = shade ? [-0.55, 1, -0.5] : [0.4, 0.8, 0.6], ambient = shade ? 0.25 : 0;
+const eye = shade ? [0.2, 4.6, 5.4] : open ? [2.4, 1.6, 4.2] : [0, 0, 5], target = shade ? [0.3, 0.4, 0] : [0, 0, 0], fov = 0.8, thickness = 1.2;
+const sun = shade ? [-0.55, 1, -0.5] : [0.4, 0.8, 0.6], ambient = shade ? 0.25 : open ? 0.35 : 0;
+const planes = [{ normal: [0, 0, -1], constant: 0.1 }, { normal: [-0.4, -1, 0], constant: 1.1 }];
+const shells = !open ? [] : [1.5, 1.15, 0.8, 0.45].map((radius, i) => ({ radius, color: colors[i % colors.length] }));
 const stand = !shade ? [] : [{ at: [0.5, -0.05, 0], size: [14, 0.1, 9], color: [0.75, 0.72, 0.66] },
   ...[-2, -1.2, -0.4].map((x, i) => ({ at: [x, 0.6 + i * 0.5, 0.6 - i * 0.7], size: [0.14, 1.2 + i, 0.14], color: colors[i] })),
   { at: [1.6, 2, -0.6], size: [1.6, 0.08, 1.6], color: [0.1, 0.5, 0.9] }, ...[0.9, 2.3].map(x => ({ at: [x, 1, -1.3], size: [0.1, 2, 0.1], color: [0.9, 0.9, 0.9] })), { at: [0.6, 0.3, 1.5], size: [0.6, 0.6, 0.6], color: [0.95, 0.6, 0.05] }];
@@ -47,6 +51,11 @@ try {
     const c = new THREE.PerspectiveCamera(fov * 180 / Math.PI, W / H, 0.1, 100); c.position.set(...eye); c.lookAt(...target);
     const add = (geometry, material, at) => { const m = new THREE.Mesh(geometry, material); m.position.set(...at); s.add(m); };
     for (const b of wall) add(new THREE.BoxGeometry(...b.size), new THREE.MeshBasicMaterial({ color: color(b.color) }), b.at);
+    if (open) {
+      r.clippingPlanes = planes.map(p => new THREE.Plane(new THREE.Vector3(...p.normal), p.constant).normalize());
+      s.add(new THREE.AmbientLight(0xffffff, 0.35 * Math.PI));
+      shells.forEach(b => add(new THREE.SphereGeometry(b.radius, 64, 48), new THREE.MeshStandardMaterial({ color: color(b.color), roughness: 0.6, side: THREE.DoubleSide }), [0, 0, 0]));
+    }
     for (const b of balls) add(new THREE.SphereGeometry(0.75, 64, 48), new THREE.MeshPhysicalMaterial({ roughness: b.roughness, transmission: 1, thickness, attenuationColor: color(b.tint), attenuationDistance: b.distance || Infinity }), [b.x, 0, 0]);
     const map = new THREE.DataTexture(glow, N, N); map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
     const flat = (b, o) => add(new THREE.PlaneGeometry(b.size, b.size), new THREE.MeshBasicMaterial({ color: color(b.color), transparent: true, depthWrite: false, ...o }), b.at);
@@ -68,6 +77,8 @@ try {
     e.postProcess.setCinematic(false).set({ toneMap: 'linear', exposure: 1 });
     e.lights.setSun(sun.map(v => v / Math.hypot(...sun)), shade ? [3, 3, 3] : [2.5, 2.5, 2.5]);
     e.lights.setAmbient([ambient, ambient, ambient]);
+    if (open) e.setClippingPlanes(planes);
+    shells.forEach((b, i) => e.scene.addPrimitive('shell' + i, 'sphere', e.materials.create({ baseColor: [...b.color, 1], roughness: 0.6, doubleSided: true }), { scale: 2 * b.radius }));
     if (shade) e.lights.setSunShadow({ cascades: 1, resolution: 1024, maxDistance: 11, softness: 0.12 });
     stand.forEach((b, i) => e.scene.addPrimitive('stand' + i, 'box', e.materials.create({ baseColor: [...b.color, 1], roughness: 0.9 }), { position: b.at, scale: b.size }));
     wall.forEach((b, i) => e.scene.addPrimitive('wall' + i, 'box', e.materials.create({ baseColor: [...b.color, 1], unlit: true }), { position: b.at, scale: b.size }));
@@ -107,7 +118,7 @@ const card = value('channel'), browser = await chromium.launch({
 });
 mkdirSync(out, { recursive: true });
 try {
-  for (const scene of value('scene', 'glass,mix,shade').split(',')) for (const kind of ['webgl2', 'webgpu', 'three']) {
+  for (const scene of value('scene', 'glass,mix,shade,open').split(',')) for (const kind of ['webgl2', 'webgpu', 'three']) {
     const tab = await browser.newPage({ viewport: { width: W, height: H } });
     await tab.goto(`http://127.0.0.1:${server.address().port}/?kind=${kind}&scene=${scene}`);
     await tab.waitForFunction(() => window.result, null, { timeout: 90000 });

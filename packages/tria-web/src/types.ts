@@ -687,6 +687,14 @@ export interface SunShadowOptions {
   softness?: number;
 }
 
+/** A plane that cuts meshes open, for `engine.setClippingPlanes()`. */
+export interface ClippingPlane {
+  /** Points to the side that is kept. Any length but zero. */
+  normal: Vec3Tuple;
+  /** `dot(normal, point) + constant` is zero on the plane and positive where meshes are kept. */
+  constant: number;
+}
+
 /** Rotation order of Euler angles, as in three.js. */
 export type EulerOrder = "XYZ" | "YXZ" | "ZXY" | "ZYX" | "YZX" | "XZY";
 

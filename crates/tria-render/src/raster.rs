@@ -2446,7 +2446,10 @@ impl SoftwareFramebuffer {
             workers,
             None,
             None,
-            DrawBindings::default(),
+            DrawBindings {
+                clip_volumes: &world_clip::of_frame(frame),
+                ..Default::default()
+            },
         )
     }
 

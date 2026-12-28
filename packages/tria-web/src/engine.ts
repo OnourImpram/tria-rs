@@ -85,6 +85,7 @@ import type {
   SizeUnit,
   SpotLightOptions,
   SunShadowOptions,
+  ClippingPlane,
   TextureId,
   TextureOptions,
   TexturePixelSnapshot,
@@ -2965,6 +2966,24 @@ export abstract class EngineBase {
    */
   setClearColor(rgba: RgbaTuple): this {
     this.raw.set_clear_color(rgba[0], rgba[1], rgba[2], rgba[3]);
+    return this;
+  }
+
+  /**
+   * Cuts every mesh open along up to six planes of the world. What has
+   * `dot(normal, point) + constant >= 0` for all of them is kept, as in three.js. An empty list
+   * ends it. The inside is seen where a material is `doubleSided`.
+   *
+   * ```ts
+   * engine.setClippingPlanes([{ normal: [-1, 0, 0], constant: 0.5 }]); // keeps x <= 0.5
+   * ```
+   *
+   * Shadows, picking, lines, points, splats, particles and custom shaders are not cut.
+   */
+  setClippingPlanes(planes: readonly ClippingPlane[]): this {
+    this.raw.set_clip_planes(
+      new Float32Array(planes.flatMap(({ normal, constant }) => [...normal, constant])),
+    );
     return this;
   }
 

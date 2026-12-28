@@ -1851,6 +1851,10 @@ impl Prepared {
         let local_shadow_count = local_views.len() as u32;
         pack_local_shadows(&mut csm, &local_views, cascade_count, shadow_res);
         csm.local_params[2] = places.copies as f32;
+        for (row, plane) in csm.clip_planes.iter_mut().zip(&frame.clip_planes) {
+            let Vec3 { x, y, z } = plane.normal;
+            *row = [x, y, z, plane.constant];
+        }
         stats.shadow_draws = if cascade_count + local_shadow_count > 0 {
             (opaque_batch_count + caster_batches.len() as u32)
                 * (cascade_count + local_shadow_count)

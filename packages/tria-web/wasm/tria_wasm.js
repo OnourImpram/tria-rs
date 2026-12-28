@@ -2465,6 +2465,19 @@ export class TriaEngine {
         }
     }
     /**
+     * Planes that cut the meshes open, four numbers each: the normal, which points to what is
+     * kept, and the constant. None cuts nothing.
+     * @param {Float32Array} planes
+     */
+    set_clip_planes(planes) {
+        const ptr0 = passArrayF32ToWasm0(planes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_clip_planes(this.__wbg_ptr, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Loaded spherical-harmonic degree, even for an empty schema. Zero if no cloud.
      * @returns {number}
      */

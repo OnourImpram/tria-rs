@@ -4,7 +4,7 @@ use std::fmt;
 use tria_geometry::Topology;
 use tria_math::Vec3;
 
-use crate::{Frame, FrameError};
+use crate::{FieldIssue, Frame, FrameError, ShadingModel};
 
 /// Keep the part of one original triangle draw whose world-plane value is nonnegative.
 ///
@@ -173,6 +173,56 @@ pub struct CpuWorldClipPlane {
     pub normal: Vec3,
     /// Finite constant in the closed halfspace `normal.dot(world) + constant >= 0`.
     pub constant: f32,
+}
+
+/// A plane of [`Frame::clip_planes`].
+pub type ClipPlane = CpuWorldClipPlane;
+
+impl ClipPlane {
+    pub(crate) fn validate(planes: &[Self]) -> Result<(), FrameError> {
+        let refuse = |field, value, expected| {
+            Err(FrameError::Lighting(FieldIssue {
+                field,
+                value,
+                expected,
+            }))
+        };
+        if planes.len() > Frame::MAX_CLIP_PLANES {
+            return refuse("clip_planes.len()", planes.len() as f32, "at most 6 planes");
+        }
+        for plane in planes {
+            let length = plane.normal.length();
+            if !(length.is_finite() && length > 0.0) {
+                return refuse(
+                    "clip_planes.normal length",
+                    length,
+                    "a finite vector that is not zero, pointing to what is kept",
+                );
+            }
+            if !plane.constant.is_finite() {
+                return refuse("clip_planes.constant", plane.constant, "a finite number");
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The planes of a frame for each of its draws of triangles.
+pub(crate) fn of_frame(frame: &Frame) -> Vec<CpuDrawClipVolume<'_>> {
+    if frame.clip_planes.is_empty() {
+        return Vec::new();
+    }
+    let triangles = frame.draws.iter().enumerate().filter(|(_, draw)| {
+        draw.mesh.topology() == Topology::TriangleList
+            && !matches!(draw.material.shading_model, ShadingModel::CustomShader(..))
+    });
+    triangles
+        .map(|(draw_index, _)| CpuDrawClipVolume {
+            draw_index,
+            planes: &frame.clip_planes,
+            keep: CpuClipKeep::All,
+        })
+        .collect()
 }
 
 /// Combine the closed halfspaces of one section-volume request.

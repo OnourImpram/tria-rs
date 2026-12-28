@@ -35,6 +35,7 @@ pub(super) fn eligible(
         && !graph.screen_refraction
         && (MIN_BATCHES..=MAX_BATCHES).contains(&data.batches.len())
         && frame.environment.is_none()
+        && frame.clip_planes.is_empty()
         && !graph.shadows_enabled
         && !graph.ssao_enabled
         && !graph.ssr_enabled

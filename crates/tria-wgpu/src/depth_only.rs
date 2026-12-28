@@ -110,6 +110,7 @@ pub(crate) fn supported_frame(frame: &Frame) -> bool {
         && matches!(p.tone_map, ToneMapMode::Linear | ToneMapMode::Reinhard)
         && !frame.has_outline()
         && frame.debug_lines.is_empty()
+        && frame.clip_planes.is_empty()
         && frame.particle_batches.is_empty()
         && frame.splat_batches.is_empty()
         && frame.splat_clouds.is_empty()

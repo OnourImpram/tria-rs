@@ -1,8 +1,8 @@
 //! Compile a mutable scene and typed resources into owned draw records.
 use crate::error::{Span, check};
 use crate::{
-    EnvironmentLighting, FieldIssue, FrameError, Handle, LightingRig, SharedBuffer, Store,
-    SubtreeCloneError, TextureTransform, ToneMapMode, WorldExtractError,
+    ClipPlane, EnvironmentLighting, FieldIssue, FrameError, Handle, LightingRig, SharedBuffer,
+    Store, SubtreeCloneError, TextureTransform, ToneMapMode, WorldExtractError,
 };
 use std::{
     collections::{HashMap, HashSet},
@@ -2385,8 +2385,18 @@ pub struct Frame {
     pub debug_lines: Vec<DebugLineBatch>,
     /// Active camera layer bitmask (default `u32::MAX`).
     pub layer_mask: u32,
+    /// World planes that cut the meshes open, at most [`Frame::MAX_CLIP_PLANES`]. What is left of a
+    /// triangle has `normal.dot(point) + constant >= 0` for every plane.
+    ///
+    /// Shadows, picking, lines, points, splats and particles are not cut, nor are materials with a
+    /// shader of their own. Entry points of the CPU renderer that bind something to single draws
+    /// leave these planes out. The inside of a mesh is seen where its material is double sided.
+    pub clip_planes: Vec<ClipPlane>,
 }
 impl Frame {
+    /// The most planes that can cut a frame.
+    pub const MAX_CLIP_PLANES: usize = 6;
+
     /// Empty frame with a warm key light and a cool ambient fill.
     pub fn new(view_projection: Mat4, eye: Vec3) -> Self {
         Self {
@@ -2415,6 +2425,7 @@ impl Frame {
             splat_clouds: Vec::new(),
             custom_shaders: HashMap::new(),
             debug_lines: Vec::new(),
+            clip_planes: Vec::new(),
             layer_mask: u32::MAX,
         }
     }
@@ -2943,6 +2954,7 @@ impl Frame {
         if let Some(csm) = &self.csm {
             csm.validate()?;
         }
+        ClipPlane::validate(&self.clip_planes)?;
         if let Some(env) = &self.environment {
             env.validate()?;
         }
@@ -3487,6 +3499,9 @@ pub struct Stage {
     pub time: f32,
     /// Active camera layer bitmask used during extraction (default `u32::MAX`).
     pub layer_mask: u32,
+    /// World planes that cut the meshes open, as [`Frame::clip_planes`]. A scene document does not
+    /// keep them.
+    pub clip_planes: Vec<ClipPlane>,
     bindings: NodeMap<Vec<NodeBinding>>,
     morph_weights: NodeMap<Vec<f32>>,
     prev_world_matrices: NodeMap<Mat4>,
@@ -3520,6 +3535,7 @@ impl Default for Stage {
             debug_lines: Vec::new(),
             time: 0.0,
             layer_mask: u32::MAX,
+            clip_planes: Vec::new(),
             bindings: NodeMap::default(),
             morph_weights: NodeMap::default(),
             prev_world_matrices: NodeMap::default(),
@@ -4384,6 +4400,7 @@ impl Stage {
         }
         frame.environment = self.environment.clone();
         frame.csm = self.csm;
+        frame.clip_planes.clone_from(&self.clip_planes);
         frame.post_process = self.post_process;
         frame.skin_palettes = self.skin_palettes.clone();
         frame.particle_batches = self.particle_batches.clone();
