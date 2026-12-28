@@ -1511,7 +1511,9 @@ impl Exhibit {
             .matrix()
             .ok_or("Local scale would produce an invalid world transform")?;
         let scene = &self.stage.scene;
-        let node = scene.node(id).ok_or("Selected local node no longer exists")?;
+        let node = scene
+            .node(id)
+            .ok_or("Selected local node no longer exists")?;
         let world = match node.parent() {
             Some(parent) => scene.world_matrix(parent)?.mul_mat4(local),
             None => local,
@@ -1519,9 +1521,13 @@ impl Exhibit {
         let mut pending = vec![(id, world)];
         while let Some((node_id, world)) = pending.pop() {
             if !world.is_finite() || !world.is_affine() || world.inverse().is_none() {
-                return Err("Local scale would produce a non-finite or non-invertible world subtree".into());
+                return Err(
+                    "Local scale would produce a non-finite or non-invertible world subtree".into(),
+                );
             }
-            let node = scene.node(node_id).ok_or("Local subtree node no longer exists")?;
+            let node = scene
+                .node(node_id)
+                .ok_or("Local subtree node no longer exists")?;
             for &child in node.children() {
                 let child_local = scene
                     .node(child)

@@ -1549,7 +1549,9 @@ impl Renderer {
             || target.dimension() != wgpu::TextureDimension::D2
             || target.depth_or_array_layers() != 1
             || target.mip_level_count() != 1
-            || !target.usage().contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
         {
             return Err(E::Gpu(GpuError::InvalidTarget));
         }
@@ -1852,7 +1854,9 @@ impl Renderer {
         let strict_display = display_plan.is_some();
         let strict_opacity = opacity_plan.is_some();
         #[cfg(not(target_arch = "wasm32"))]
-        let strict_clearcoat = opacity_plan.as_ref().is_some_and(opacity_map::RecordMap::is_clearcoat);
+        let strict_clearcoat = opacity_plan
+            .as_ref()
+            .is_some_and(opacity_map::RecordMap::is_clearcoat);
         #[cfg(target_arch = "wasm32")]
         let strict_clearcoat = false;
         let strict_depth_only = depth_only_plan.is_some();
@@ -2034,13 +2038,11 @@ impl Renderer {
             map.verify().map_err(GpuError::DisplayCapture)?;
         }
         if opacity_plan.as_ref().is_some_and(|map| !map.complete()) {
-            return Err(GpuError::InvalidFrame(
-                if strict_clearcoat {
-                    "clearcoat factor prepared record mismatch"
-                } else {
-                    "opacity mask prepared record mismatch"
-                },
-            ));
+            return Err(GpuError::InvalidFrame(if strict_clearcoat {
+                "clearcoat factor prepared record mismatch"
+            } else {
+                "opacity mask prepared record mismatch"
+            }));
         }
         if baked_plan.as_ref().is_some_and(|map| !map.complete()) {
             baked_plan = None;
@@ -2201,7 +2203,11 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             let pipeline = if strict_clearcoat {
                 self.clearcoat_factors_pipeline.get_or_insert_with(|| {
-                    clearcoat_factors::pipeline(&self.device, &self.pipelines, self.effective_samples)
+                    clearcoat_factors::pipeline(
+                        &self.device,
+                        &self.pipelines,
+                        self.effective_samples,
+                    )
                 })
             } else {
                 self.opacity_mask_pipeline.get_or_insert_with(|| {
@@ -2223,13 +2229,11 @@ impl Renderer {
                 .stats
                 .color_draws
                 .checked_add(bindings.extra_color_draws(&data))
-                .ok_or(GpuError::InvalidFrame(
-                    if strict_clearcoat {
-                        "clearcoat factor color draw count overflow"
-                    } else {
-                        "opacity mask color draw count overflow"
-                    },
-                ))?;
+                .ok_or(GpuError::InvalidFrame(if strict_clearcoat {
+                    "clearcoat factor color draw count overflow"
+                } else {
+                    "opacity mask color draw count overflow"
+                }))?;
             Some(bindings)
         } else {
             None
@@ -2869,7 +2873,9 @@ impl Renderer {
                 // record binding structure, but never each other's pipeline.
                 #[cfg(not(target_arch = "wasm32"))]
                 let chart_bindings = if strict_clearcoat {
-                    opacity_bindings.as_ref().zip(self.clearcoat_factors_pipeline.as_ref())
+                    opacity_bindings
+                        .as_ref()
+                        .zip(self.clearcoat_factors_pipeline.as_ref())
                 } else {
                     chart_bindings
                 };
@@ -3989,7 +3995,12 @@ impl Renderer {
         let ibl_recovery_pending = self.ibl.pending_ordinary_recovery();
         #[cfg(target_arch = "wasm32")]
         let ibl_recovery_pending = false;
-        if strict_depth_capture || strict_additive || strict_lighting_yaw || strict_clearcoat || ibl_recovery_pending {
+        if strict_depth_capture
+            || strict_additive
+            || strict_lighting_yaw
+            || strict_clearcoat
+            || ibl_recovery_pending
+        {
             let command = encoder.finish();
             #[cfg(not(target_arch = "wasm32"))]
             if strict_clearcoat {

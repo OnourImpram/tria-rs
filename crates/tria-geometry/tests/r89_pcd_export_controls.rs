@@ -30,12 +30,21 @@ fn r89_pcd_export_native_existing_import_wire() {
         assert_eq!(c.vertices()[i], v);
         for (j, shift) in [16, 8, 0].into_iter().enumerate() {
             let s = f64::from((rgb >> shift) & 255) / 255.;
-            let want = if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) };
+            let want = if s <= 0.04045 {
+                s / 12.92
+            } else {
+                ((s + 0.055) / 1.055).powf(2.4)
+            };
             assert!((f64::from(a.colors().unwrap()[i][j]) - want).abs() < 1e-6);
         }
         assert_eq!(a.colors().unwrap()[i][3], 1.);
     }
-    println!("R89_PCD_EXPORT_CORE case=healthy-pcd colored={} plain={} compressed={} exact_order=true authored_normals=true rgb_lattice=true", hex(&colored), hex(&plain), hex(&comp));
+    println!(
+        "R89_PCD_EXPORT_CORE case=healthy-pcd colored={} plain={} compressed={} exact_order=true authored_normals=true rgb_lattice=true",
+        hex(&colored),
+        hex(&plain),
+        hex(&comp)
+    );
 }
 #[test]
 fn r89_pcd_export_native_existing_mesh_exports() {
@@ -50,5 +59,10 @@ fn r89_pcd_export_native_existing_mesh_exports() {
         assert_eq!(b.triangle_count(), 12);
         assert_eq!(b.bounds(), m.bounds());
     }
-    println!("R89_PCD_EXPORT_CORE case=healthy-mesh ply={} stl={} obj={} roundtrip=true", hex(&ply), hex(&stl), hex(&obj));
+    println!(
+        "R89_PCD_EXPORT_CORE case=healthy-mesh ply={} stl={} obj={} roundtrip=true",
+        hex(&ply),
+        hex(&stl),
+        hex(&obj)
+    );
 }

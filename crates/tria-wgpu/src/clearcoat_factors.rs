@@ -7,8 +7,8 @@ use std::{
 
 use tria_geometry::Topology;
 use tria_render::{
-    ColorSpace, CpuClearcoatMapUv, CpuOpacityMaskUv, Draw, Fog, Frame, Material, ShadingModel, Texture,
-    TextureFilter, TextureTransform, ToneMapMode,
+    ColorSpace, CpuClearcoatMapUv, CpuOpacityMaskUv, Draw, Fog, Frame, Material, ShadingModel,
+    Texture, TextureFilter, TextureTransform, ToneMapMode,
 };
 use wgpu::{Adapter, Device, TextureFormat, TextureFormatFeatureFlags, TextureUsages};
 
@@ -66,10 +66,18 @@ impl std::fmt::Display for GpuClearcoatFactorsError {
             Self::ResourceBudget => f.write_str("native clearcoat factor resource budget exceeded"),
             Self::InvalidDraw(i) => write!(f, "absent or filtered clearcoat factor draw {i}"),
             Self::DuplicateDraw(i) => write!(f, "duplicate clearcoat factors for draw {i}"),
-            Self::MissingSecondaryUv(i) => write!(f, "clearcoat factor draw {i} has no complementary UV"),
-            Self::UnsupportedSource(i) => write!(f, "unsupported clearcoat factor texture for draw {i}"),
-            Self::UnsupportedSurface(i) => write!(f, "unsupported clearcoat factor surface for draw {i}"),
-            Self::InvalidTransform(i) => write!(f, "invalid clearcoat factor transform for draw {i}"),
+            Self::MissingSecondaryUv(i) => {
+                write!(f, "clearcoat factor draw {i} has no complementary UV")
+            }
+            Self::UnsupportedSource(i) => {
+                write!(f, "unsupported clearcoat factor texture for draw {i}")
+            }
+            Self::UnsupportedSurface(i) => {
+                write!(f, "unsupported clearcoat factor surface for draw {i}")
+            }
+            Self::InvalidTransform(i) => {
+                write!(f, "invalid clearcoat factor transform for draw {i}")
+            }
             Self::Gpu(e) => write!(f, "native clearcoat factor rendering: {e}"),
         }
     }
@@ -107,8 +115,12 @@ pub(crate) fn supported_gpu(adapter: &Adapter, device: &Device) -> bool {
         ]
         .into_iter()
         .all(|features| {
-            features.allowed_usages.contains(TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST)
-                && features.flags.contains(TextureFormatFeatureFlags::FILTERABLE)
+            features
+                .allowed_usages
+                .contains(TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST)
+                && features
+                    .flags
+                    .contains(TextureFormatFeatureFlags::FILTERABLE)
         })
 }
 
@@ -141,7 +153,10 @@ pub(crate) fn supported_frame(frame: &Frame) -> bool {
         && frame.lights.directionals.len() <= 4
         && frame.lights.directionals.iter().all(|light| {
             light.direction.try_normalize().is_some()
-                && light.radiance().into_iter().all(|v| (0.0..=64.0).contains(&v))
+                && light
+                    .radiance()
+                    .into_iter()
+                    .all(|v| (0.0..=64.0).contains(&v))
         })
         && frame.lights.points.is_empty()
         && frame.lights.spots.is_empty()
@@ -269,7 +284,12 @@ pub(crate) fn admit<'a>(
     }
     // Check hidden and unbound original draws too. An unbound ordinary unlit
     // occluder is permitted; only authored Standard/Physical may be bound.
-    if let Some((index, _)) = frame.draws.iter().enumerate().find(|(_, d)| !supported_draw(d)) {
+    if let Some((index, _)) = frame
+        .draws
+        .iter()
+        .enumerate()
+        .find(|(_, d)| !supported_draw(d))
+    {
         return Err(E::UnsupportedSurface(index));
     }
     let mut by_draw = HashMap::with_capacity(requests.len());
@@ -287,7 +307,10 @@ pub(crate) fn admit<'a>(
             return Err(E::DuplicateDraw(index));
         }
         if draw.material.unlit
-            || !matches!(draw.material.shading_model, ShadingModel::Standard | ShadingModel::Physical)
+            || !matches!(
+                draw.material.shading_model,
+                ShadingModel::Standard | ShadingModel::Physical
+            )
         {
             return Err(E::UnsupportedSurface(index));
         }
@@ -338,7 +361,11 @@ fn compose() -> String {
     // Match the complete unique entry seam, not the same material fetch in
     // the CSM or ordinary unlit fragment functions.
     let seam = "fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {\n    let mat = fetch_material(p.mat_index);";
-    assert_eq!(source.matches(seam).count(), 1, "clearcoat factor shader seam changed");
+    assert_eq!(
+        source.matches(seam).count(),
+        1,
+        "clearcoat factor shader seam changed"
+    );
     source = source.replacen(
         seam,
         "fn fs_clearcoat_factors(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {\n    var mat = fetch_material(p.mat_index);\n    let factors = independent_clearcoat_factors(p.uv);\n    mat.clearcoat_ior_trans = vec4<f32>(mat.clearcoat_ior_trans.xy * factors, mat.clearcoat_ior_trans.zw);",
@@ -348,7 +375,11 @@ fn compose() -> String {
     source
 }
 
-pub(crate) fn pipeline(device: &Device, pipe: &Pipelines, samples: u32) -> baked_lightmap::Pipeline {
+pub(crate) fn pipeline(
+    device: &Device,
+    pipe: &Pipelines,
+    samples: u32,
+) -> baked_lightmap::Pipeline {
     baked_lightmap::Pipeline::new_variant(
         device,
         pipe,
@@ -432,14 +463,26 @@ mod tests {
         let mut ids: Vec<_> = private.iter().map(|(_, id)| *id).collect();
         ids.sort_unstable();
         assert_eq!(ids, [10, 11, 12]);
-        assert_eq!(module.entry_points.iter().filter(|e| e.name == "fs_clearcoat_factors").count(), 1);
+        assert_eq!(
+            module
+                .entry_points
+                .iter()
+                .filter(|e| e.name == "fs_clearcoat_factors")
+                .count(),
+            1
+        );
         for (i, ep) in module.entry_points.iter().enumerate() {
             for &(h, _) in &private {
-                assert_eq!(!info.get_entry_point(i)[h].is_empty(), ep.name == "fs_clearcoat_factors");
+                assert_eq!(
+                    !info.get_entry_point(i)[h].is_empty(),
+                    ep.name == "fs_clearcoat_factors"
+                );
             }
         }
         assert!(source.contains("mat.clearcoat_ior_trans.xy * factors"));
         assert!(source.contains("clamp(mat.clearcoat_ior_trans.y, 0.045, 1.0)"));
-        assert!(source.contains("textureSampleLevel(t_clearcoat_factors, s_clearcoat_factors, coord, 0.0).rg"));
+        assert!(source.contains(
+            "textureSampleLevel(t_clearcoat_factors, s_clearcoat_factors, coord, 0.0).rg"
+        ));
     }
 }

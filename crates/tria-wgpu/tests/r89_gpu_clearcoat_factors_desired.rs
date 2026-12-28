@@ -14,12 +14,15 @@ fn request(
     t: &wgpu::Texture,
     requests: &[Request<'_>],
 ) -> Result<Stats, Denial> {
-    let q: Vec<_> = requests.iter().map(|v| GpuDrawClearcoatFactors {
-        draw_index: v.draw_index,
-        source: v.source,
-        uv: v.uv,
-        transform: v.transform,
-    }).collect();
+    let q: Vec<_> = requests
+        .iter()
+        .map(|v| GpuDrawClearcoatFactors {
+            draw_index: v.draw_index,
+            source: v.source,
+            uv: v.uv,
+            transform: v.transform,
+        })
+        .collect();
     r.render_with_clearcoat_factors(f, t, &q).map_err(|e| {
         let (kind, ordinal) = match e {
             E::UnsupportedTier => ("UnsupportedTier", None),

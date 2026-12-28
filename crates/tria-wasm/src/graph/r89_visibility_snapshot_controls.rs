@@ -79,7 +79,9 @@ pub(super) fn fixture() -> TriaEngine {
     e.set_post_process("toneMap", &[5.]).unwrap();
     let g = e
         .create_geometry(
-            vec![-1.25, -1.25, 0., 1.25, -1.25, 0., 1.25, 1.25, 0., -1.25, 1.25, 0.],
+            vec![
+                -1.25, -1.25, 0., 1.25, -1.25, 0., 1.25, 1.25, 0., -1.25, 1.25, 0.,
+            ],
             Some(vec![0, 1, 2, 0, 2, 3]),
             None,
             None,
@@ -89,13 +91,20 @@ pub(super) fn fixture() -> TriaEngine {
             None,
         )
         .unwrap();
-    let red = e.set_material(None, "unlit,baseColor", &[1., 1., 0., 0., 1.]).unwrap();
-    let blue = e.set_material(None, "unlit,baseColor", &[1., 0., 0., 1., 1.]).unwrap();
-    let green = e.set_material(None, "unlit,baseColor", &[1., 0., 1., 0., 1.]).unwrap();
+    let red = e
+        .set_material(None, "unlit,baseColor", &[1., 1., 0., 0., 1.])
+        .unwrap();
+    let blue = e
+        .set_material(None, "unlit,baseColor", &[1., 0., 0., 1., 1.])
+        .unwrap();
+    let green = e
+        .set_material(None, "unlit,baseColor", &[1., 0., 1., 0., 1.])
+        .unwrap();
     let mesh = |e: &mut TriaEngine, name, parent, material, x| {
         let mut t = IDENTITY;
         t[0] = x;
-        e.add_node(name, parent, Some(g), Some(material), &t, true).unwrap()
+        e.add_node(name, parent, Some(g), Some(material), &t, true)
+            .unwrap()
     };
     // Creation order deliberately differs from tree preorder. A real root is ID zero.
     assert_eq!(group(&mut e, "duplicate", None, true), 0);
@@ -105,8 +114,14 @@ pub(super) fn fixture() -> TriaEngine {
     assert_eq!(group(&mut e, "local hidden", Some(0), false), 4);
     assert_eq!(mesh(&mut e, "blue ancestor hidden", Some(3), blue, 0.), 5);
     assert_eq!(group(&mut e, "descendant", Some(4), true), 6);
-    assert_eq!(mesh(&mut e, "masked authored visible", Some(0), green, 0.), 7);
-    assert_eq!(mesh(&mut e, "offscreen authored visible", None, blue, 32.), 8);
+    assert_eq!(
+        mesh(&mut e, "masked authored visible", Some(0), green, 0.),
+        7
+    );
+    assert_eq!(
+        mesh(&mut e, "offscreen authored visible", None, blue, 32.),
+        8
+    );
     assert_eq!(group(&mut e, "annotation", Some(2), true), 9);
     assert_eq!(group(&mut e, "both hidden", Some(3), false), 10);
     e.set_node_draw_layer_mask(7, 0).unwrap();
@@ -133,8 +148,13 @@ pub(super) fn old_reference(e: &TriaEngine, under: Option<u32>, rows: &[[u32; 5]
             inherited &= e.node_visible(above).unwrap();
             cursor = e.node_parent(above).unwrap();
         }
-        reference.extend([id, u32::from(parent.is_some()), parent.unwrap_or(0),
-            u32::from(own), u32::from(inherited)]);
+        reference.extend([
+            id,
+            u32::from(parent.is_some()),
+            parent.unwrap_or(0),
+            u32::from(own),
+            u32::from(inherited),
+        ]);
     }
     assert_eq!(reference, words(rows));
     reference
@@ -177,7 +197,12 @@ pub(super) fn state(e: &TriaEngine) -> State {
     let mut rows = Vec::new();
     for &id in &ids {
         let p = e.node_parent(id).unwrap();
-        rows.extend([id, u32::from(p.is_some()), p.unwrap_or(0), u32::from(e.node_visible(id).unwrap())]);
+        rows.extend([
+            id,
+            u32::from(p.is_some()),
+            p.unwrap_or(0),
+            u32::from(e.node_visible(id).unwrap()),
+        ]);
     }
     State {
         revision: e.stage.scene.revision(),
@@ -194,7 +219,10 @@ pub(super) fn state(e: &TriaEngine) -> State {
 }
 
 pub(super) fn old_row(e: &TriaEngine, case: &str, under: Option<u32>, rows: &[[u32; 5]]) {
-    println!("R89_VISIBILITY_NATIVE_CONTROL {case} words={:?}", old_reference(e, under, rows));
+    println!(
+        "R89_VISIBILITY_NATIVE_CONTROL {case} words={:?}",
+        old_reference(e, under, rows)
+    );
 }
 
 #[test]
@@ -204,7 +232,10 @@ fn r89_visibility_native_existing_controls() {
     assert_eq!(e.node_children(Some(0)).unwrap(), [2, 4, 7]);
     assert_eq!(e.node_children(Some(2)).unwrap(), [9]);
     assert_eq!(e.node_children(Some(3)).unwrap(), [5, 10]);
-    assert_eq!(e.find_nodes(Some("duplicate".to_string()), None).unwrap(), [0, 1]);
+    assert_eq!(
+        e.find_nodes(Some("duplicate".to_string()), None).unwrap(),
+        [0, 1]
+    );
     assert_eq!(e.node_draw_layer_masks(7).unwrap(), [0]);
     assert!(e.node_visible(7).unwrap() && e.node_visible(8).unwrap());
     frame(&mut e);
@@ -232,5 +263,7 @@ fn r89_visibility_native_existing_controls() {
     retired[9][0] = 11;
     old_row(&e, "retired", None, &retired);
     frame(&mut e);
-    println!("R89_VISIBILITY_NATIVE old_getters=true ordered=true duplicate_names=true local_effective=true hidden_descendants=true masked_offscreen=true reparent_promote=true stale_retired=true next_id=true complete_rgba=true no_render=true");
+    println!(
+        "R89_VISIBILITY_NATIVE old_getters=true ordered=true duplicate_names=true local_effective=true hidden_descendants=true masked_offscreen=true reparent_promote=true stale_retired=true next_id=true complete_rgba=true no_render=true"
+    );
 }

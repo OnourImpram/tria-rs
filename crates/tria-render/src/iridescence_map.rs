@@ -189,10 +189,11 @@ impl PreparedIridescenceMaps<'_> {
                 .all(|v| v.is_finite())
                 .then(|| (f64::from(map.source.sample(coord)[channel]) * 255.0).round())
         };
-        let intensity = self.0.intensity.and_then(|map| sample(map, 0)).map_or(
-            intensity,
-            |red| (f64::from(intensity) * red / 255.0) as f32,
-        );
+        let intensity = self
+            .0
+            .intensity
+            .and_then(|map| sample(map, 0))
+            .map_or(intensity, |red| (f64::from(intensity) * red / 255.0) as f32);
         let thickness = self
             .0
             .thickness

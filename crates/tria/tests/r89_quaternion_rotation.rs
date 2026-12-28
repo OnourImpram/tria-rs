@@ -313,7 +313,12 @@ fn observe(index: usize) {
     // Every actual word is recorded, then only NaN payload/sign is
     // canonicalized for legacy raw comparison. Non-NaN bits (including
     // signed zeros and infinities) must remain exact.
-    assert_eq!(quat_words(quaternion), case.quaternion, "input quaternion {}", case.name);
+    assert_eq!(
+        quat_words(quaternion),
+        case.quaternion,
+        "input quaternion {}",
+        case.name
+    );
     assert_eq!(vec_words(vector), case.vector, "input vector {}", case.name);
     assert_eq!(unit, case.normalized, "normalization {}", case.name);
     assert_eq!(
@@ -329,7 +334,11 @@ fn observe(index: usize) {
         case.name
     );
     assert_eq!(old, case.old, "legacy finite gate {}", case.name);
-    assert_eq!(actual, case.required, "R89_QUATERNION_REQUIRED {}", case.name);
+    assert_eq!(
+        actual, case.required,
+        "R89_QUATERNION_REQUIRED {}",
+        case.name
+    );
 }
 
 #[test]

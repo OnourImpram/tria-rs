@@ -13,14 +13,13 @@ use crate::{
     CpuDepthOnlyError, CpuDrawAnisotropyMap, CpuDrawBumpMap, CpuDrawClearcoatMaps,
     CpuDrawClearcoatNormalMap, CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawDepthOffset,
     CpuDrawIridescenceMaps, CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawSheenMaps,
-    CpuDrawSpecularMaps, CpuIridescenceMapError,
-    CpuDrawToonGradient, CpuEnvironmentYaw, CpuEnvironmentYawError, CpuObjectNormalMapError,
-    CpuOpacityMaskError, CpuSheenMapError, CpuSpecularMapError, CpuToonGradientError,
-    CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw,
-    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
-    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
-    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
-    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
+    CpuDrawSpecularMaps, CpuDrawToonGradient, CpuEnvironmentYaw, CpuEnvironmentYawError,
+    CpuIridescenceMapError, CpuObjectNormalMapError, CpuOpacityMaskError, CpuSheenMapError,
+    CpuSpecularMapError, CpuToonGradientError, CpuWorldClipError, CpuWorldClipVolumeError,
+    CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
+    FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
+    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
+    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     anisotropy_map::{self, PreparedAnisotropyMap},
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
@@ -3011,7 +3010,8 @@ impl SoftwareFramebuffer {
                             || anisotropy.is_some_and(PreparedAnisotropyMap::needs_complementary)
                             || coat_normal
                                 .is_some_and(PreparedClearcoatNormalMap::needs_complementary)
-                            || iridescence.is_some_and(PreparedIridescenceMaps::needs_complementary),
+                            || iridescence
+                                .is_some_and(PreparedIridescenceMaps::needs_complementary),
                     );
                 }
             });
@@ -4861,7 +4861,8 @@ impl Band<'_> {
             || (CLEARCOAT_NORMAL_MAP
                 && clearcoat_normal_map
                     .is_some_and(PreparedClearcoatNormalMap::needs_complementary))
-            || (IRIDESCENCE_MAPS && iridescence_maps.is_some_and(PreparedIridescenceMaps::needs_complementary));
+            || (IRIDESCENCE_MAPS
+                && iridescence_maps.is_some_and(PreparedIridescenceMaps::needs_complementary));
         let face_cull = triangle_face_cull(draw, flat);
         let Some(PixelTriangle {
             points: p,

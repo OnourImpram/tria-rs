@@ -460,7 +460,9 @@ impl TriaEngine {
             if roots.len() > limit {
                 return Err(limit_error.into());
             }
-            pending.try_reserve(roots.len()).map_err(|_| allocation_error)?;
+            pending
+                .try_reserve(roots.len())
+                .map_err(|_| allocation_error)?;
             pending.extend(roots.iter().rev().map(|&node| (node, None, true)));
         }
 
@@ -494,7 +496,9 @@ impl TriaEngine {
                 u32::from(local),
                 u32::from(effective),
             ]);
-            pending.try_reserve(children.len()).map_err(|_| allocation_error)?;
+            pending
+                .try_reserve(children.len())
+                .map_err(|_| allocation_error)?;
             pending.extend(
                 children
                     .iter()

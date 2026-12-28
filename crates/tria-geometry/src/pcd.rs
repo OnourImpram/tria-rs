@@ -579,11 +579,13 @@ pub fn parse_pcd(bytes: &[u8]) -> Result<MeshData> {
 const EXPORT_PLAIN_PREFIX: &[u8] = concat!(
     "# Tria.rs\nVERSION .7\nFIELDS x y z normal_x normal_y normal_z\n",
     "SIZE 4 4 4 4 4 4\nTYPE F F F F F F\nCOUNT 1 1 1 1 1 1\nWIDTH ",
-).as_bytes();
+)
+.as_bytes();
 const EXPORT_RGB_PREFIX: &[u8] = concat!(
     "# Tria.rs\nVERSION .7\nFIELDS x y z normal_x normal_y normal_z rgb\n",
     "SIZE 4 4 4 4 4 4 4\nTYPE F F F F F F U\nCOUNT 1 1 1 1 1 1 1\nWIDTH ",
-).as_bytes();
+)
+.as_bytes();
 const EXPORT_POINTS: &[u8] = b"\nHEIGHT 1\nVIEWPOINT 0 0 0 1 0 0 0\nPOINTS ";
 const EXPORT_DATA: &[u8] = b"\nDATA binary\n";
 
@@ -656,7 +658,11 @@ pub fn to_pcd_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
     mesh.validate()?;
 
     let colors = mesh.colors();
-    let prefix = if colors.is_some() { EXPORT_RGB_PREFIX } else { EXPORT_PLAIN_PREFIX };
+    let prefix = if colors.is_some() {
+        EXPORT_RGB_PREFIX
+    } else {
+        EXPORT_PLAIN_PREFIX
+    };
     let stride = if colors.is_some() { 28 } else { 24 };
     let mut digits = [0_u8; 6];
     let mut start = digits.len();
@@ -679,7 +685,9 @@ pub fn to_pcd_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
     let lattice = colors.map(|_| srgb8_lattice());
     let color_data = colors.zip(lattice.as_ref());
     if let Some((colors, lattice)) = color_data
-        && colors.iter().any(|&color| exact_rgb8(color, lattice).is_none())
+        && colors
+            .iter()
+            .any(|&color| exact_rgb8(color, lattice).is_none())
     {
         return bad("export requires opaque exactly representable sRGB8 colors");
     }
@@ -691,7 +699,12 @@ pub fn to_pcd_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
     out.extend_from_slice(decimal);
     out.extend_from_slice(EXPORT_DATA);
     for (i, vertex) in vertices.iter().enumerate() {
-        for value in vertex.position.to_array().into_iter().chain(vertex.normal.to_array()) {
+        for value in vertex
+            .position
+            .to_array()
+            .into_iter()
+            .chain(vertex.normal.to_array())
+        {
             out.extend_from_slice(&value.to_le_bytes());
         }
         if let Some((colors, lattice)) = color_data {

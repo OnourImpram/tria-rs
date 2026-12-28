@@ -70,8 +70,14 @@ pub fn compare(a: &MeshData, b: &MeshData) {
     assert_eq!(a.indices(), b.indices());
     assert_eq!(a.vertices().len(), b.vertices().len());
     for (x, y) in a.vertices().iter().zip(b.vertices()) {
-        assert_eq!(x.position.to_array().map(f32::to_bits), y.position.to_array().map(f32::to_bits));
-        assert_eq!(x.normal.to_array().map(f32::to_bits), y.normal.to_array().map(f32::to_bits));
+        assert_eq!(
+            x.position.to_array().map(f32::to_bits),
+            y.position.to_array().map(f32::to_bits)
+        );
+        assert_eq!(
+            x.normal.to_array().map(f32::to_bits),
+            y.normal.to_array().map(f32::to_bits)
+        );
         assert_eq!(x.uv.map(f32::to_bits), y.uv.map(f32::to_bits));
     }
     match (a.colors(), b.colors()) {
@@ -81,7 +87,7 @@ pub fn compare(a: &MeshData, b: &MeshData) {
                 assert_eq!(x.map(f32::to_bits), y.map(f32::to_bits));
             }
         }
-        (None, None) => {},
+        (None, None) => {}
         _ => panic!("color stream changed"),
     }
     for m in [a, b] {

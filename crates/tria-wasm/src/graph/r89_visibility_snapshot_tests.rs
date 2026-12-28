@@ -32,7 +32,9 @@ fn r89_visibility_native_full_and_subtree() {
     assert_eq!(query(&e, 11, None).unwrap(), words(&BASE));
     assert_eq!(state(&e), prior);
     frame(&mut e);
-    println!("R89_VISIBILITY_NATIVE full=true subtree=true external_ancestors_counted=true parent_id_zero=true ordered=true hidden_descendants=true mask_independent=true offcamera=true owned=true complete_rgba=true no_render=true");
+    println!(
+        "R89_VISIBILITY_NATIVE full=true subtree=true external_ancestors_counted=true parent_id_zero=true ordered=true hidden_descendants=true mask_independent=true offcamera=true owned=true complete_rgba=true no_render=true"
+    );
 }
 
 #[test]
@@ -70,7 +72,9 @@ fn r89_visibility_native_edits_order_and_retirement() {
     assert_eq!(state(&e), s);
     assert_eq!(owned, words(&BASE));
     frame(&mut e);
-    println!("R89_VISIBILITY_NATIVE local_toggle=true reparent_append=true same_parent_order=true promote_append=true prior_owned=true retired_denied=true fresh_id=true complete_rgba=true no_render=true");
+    println!(
+        "R89_VISIBILITY_NATIVE local_toggle=true reparent_append=true same_parent_order=true promote_append=true prior_owned=true retired_denied=true fresh_id=true complete_rgba=true no_render=true"
+    );
 }
 
 #[test]
@@ -79,8 +83,14 @@ fn r89_visibility_native_bounds_and_registry() {
     frame(&mut e);
     let prior = state(&e);
     for (cap, under) in [
-        (0, None), (CAP + 1, None), (10, None), (5, Some(0)),
-        (2, Some(2)), (3, Some(3)), (2, Some(5)), (CAP, Some(u32::MAX)),
+        (0, None),
+        (CAP + 1, None),
+        (10, None),
+        (5, Some(0)),
+        (2, Some(2)),
+        (3, Some(3)),
+        (2, Some(5)),
+        (CAP, Some(u32::MAX)),
     ] {
         assert!(query(&e, cap, under).is_err());
         assert_eq!(state(&e), prior);
@@ -109,7 +119,11 @@ fn r89_visibility_native_bounds_and_registry() {
     for (id, row) in chunks.iter().enumerate() {
         assert_eq!(*row, [id as u32, 0, 0, 1, 1]);
     }
-    println!("R89_VISIBILITY_NATIVE_BOUND wide_count={CAP} first={:?} last={:?}", &rows[..5], &rows[rows.len()-5..]);
+    println!(
+        "R89_VISIBILITY_NATIVE_BOUND wide_count={CAP} first={:?} last={:?}",
+        &rows[..5],
+        &rows[rows.len() - 5..]
+    );
     assert_eq!(wide.stage.scene.revision(), rev);
     assert_eq!(group(&mut wide, "fresh", None, true), CAP + 1);
 
@@ -146,5 +160,7 @@ fn r89_visibility_native_bounds_and_registry() {
 
     assert_eq!(state(&e), prior);
     frame(&mut e);
-    println!("R89_VISIBILITY_NATIVE denials=8 empty=true cap16384=true wide_bound=true deep_ancestor_budget=true registry_denials=4 sparse_scope=true next_id=true atomic=true complete_rgba=true");
+    println!(
+        "R89_VISIBILITY_NATIVE denials=8 empty=true cap16384=true wide_bound=true deep_ancestor_budget=true registry_denials=4 sparse_scope=true next_id=true atomic=true complete_rgba=true"
+    );
 }

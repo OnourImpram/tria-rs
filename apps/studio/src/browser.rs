@@ -468,15 +468,25 @@ impl Studio {
         z: f64,
     ) -> std::result::Result<bool, JsValue> {
         if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
-            return Err(js("Local scale node ID must be a non-negative safe integer"));
+            return Err(js(
+                "Local scale node ID must be a non-negative safe integer",
+            ));
         }
         let represented = |values: [f64; 3]| -> std::result::Result<Vec3, JsValue> {
-            if !values.into_iter().all(|value| value.is_finite() && value > 0.0) {
+            if !values
+                .into_iter()
+                .all(|value| value.is_finite() && value > 0.0)
+            {
                 return Err(js("Local scale requires three finite positive numbers"));
             }
             let [x, y, z] = values.map(|value| value as f32);
-            if ![x, y, z].into_iter().all(|value| value.is_finite() && value > 0.0) {
-                return Err(js("Local scale must remain finite and positive in the f32 range"));
+            if ![x, y, z]
+                .into_iter()
+                .all(|value| value.is_finite() && value > 0.0)
+            {
+                return Err(js(
+                    "Local scale must remain finite and positive in the f32 range",
+                ));
             }
             Ok(Vec3::new(x, y, z))
         };
