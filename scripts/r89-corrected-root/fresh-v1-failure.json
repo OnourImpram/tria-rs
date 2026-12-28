@@ -1,0 +1,213 @@
+{
+  "admission": "NOT_ADMITTED_STUDIO_OR_WEB_CURRENT",
+  "all10CrcInheritedLiteral": true,
+  "diagnostic": {
+    "actualFreshV2Required": true,
+    "blackGreenOnlyUseIsDeclaration": true,
+    "exactCurrent": {
+      "bytes": 29717,
+      "sha256": "e25fbe43772b15e73ef249fcc657c33238229b677c42b67dbd82da59d01c95bd"
+    },
+    "fixture": "crates/tria-wgpu/tests/r89_gpu_clearcoat_factors_support/mod.rs",
+    "noWarningWaiverOrProductChange": true,
+    "notApplied": true,
+    "proposedOnlyDeleteTwoUnusedConstants": {
+      "bytes": 29637,
+      "sha256": "373000c6417319693d6c9aa25cbe10673942a29a87cf51bbeba57a8dc3ebd495"
+    }
+  },
+  "inheritedBindingInputCount": 357,
+  "inheritedBindingInputSha256": "f9da6decccca418115950e35bacadda05fead525860c1964a4dea607f7d252fb",
+  "inheritedGenerated": {
+    "packages/tria-web/wasm/BUILD_BINDING.json": {
+      "bytes": 44637,
+      "sha256": "e031bcd471523eea19d102fca9fbb88c8fd2f401fa1c583eaf417047e2fbf071"
+    },
+    "packages/tria-web/wasm/SOURCES.sha256": {
+      "bytes": 38924,
+      "sha256": "37c867c9d087a772a00c3acfd2bf85137652baedaa9d3454ca91a647be39baa9"
+    },
+    "packages/tria-web/wasm/tria_wasm.d.ts": {
+      "bytes": 65188,
+      "sha256": "a1af5042b07ed0b0770b3178c39874787c51324c96b5bac45a65b0c3bd50d64d"
+    },
+    "packages/tria-web/wasm/tria_wasm.js": {
+      "bytes": 116244,
+      "sha256": "f264e1dc4f4c513eb9ed34441a6438e2402894c9a1fa7040c03dc3c6c0e79740"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+      "bytes": 2407545,
+      "sha256": "dd862776948ee581213ccb4cb6bd83c0ec9a9da6a6e21209ee2d4feb5b54b9b9"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+      "bytes": 19723,
+      "sha256": "fe2c5c9ffb624733d21806b97a852762c5453bfba86830786d5fe499977a90fe"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+      "bytes": 74518,
+      "sha256": "e60bf11b3d533d934767efc45d4fcedd7bd30f3e588979ca850c17dbad1cf0cf"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.js": {
+      "bytes": 327559,
+      "sha256": "563e8ef2d19d9ec96427b6757088825488d81ce29c80c212aa28cc8062661644"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 5569325,
+      "sha256": "1863a80260383ee4b2704bd8218e8352837e72bb89985b342b2d05d3930045ac"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+      "bytes": 22496,
+      "sha256": "445b5f33a9861033f4a51c273e2ffd73644644d9e5569ff867ccd2918243b541"
+    }
+  },
+  "logLines": {
+    "allEightSkipped": {
+      "BUILD": {
+        "line": 1897,
+        "sha256": "620f09e3451b5ba88adb5e9ad1afbf488ceae302bc296affcb9e0bb03a507909",
+        "text": "2026-12-28T23:43:30.7942254Z   BUILD: skipped"
+      },
+      "DEPENDENCY": {
+        "line": 1896,
+        "sha256": "ef179c77fff28b38c28f36099e892f1e5e8faa71fb9fbe37d0a5987ba99e0af6",
+        "text": "2026-12-28T23:43:30.7942074Z   DEPENDENCY: skipped"
+      },
+      "NPM": {
+        "line": 1899,
+        "sha256": "14a0aeea1da042564d992bcf511f74b74d0acf25524cf2b3cdaf3c770993350a",
+        "text": "2026-12-28T23:43:30.7942587Z   NPM: skipped"
+      },
+      "PCD": {
+        "line": 1901,
+        "sha256": "dd9735e0c4c30655a79e576a918c14d011d37c83e80c4e1a137427b5275ee580",
+        "text": "2026-12-28T23:43:30.7942928Z   PCD: skipped"
+      },
+      "SDK": {
+        "line": 1898,
+        "sha256": "5a379411afccccea8560cc3315fd4d69cd36cc3a2eac29115afa4ad182b4ad40",
+        "text": "2026-12-28T23:43:30.7942421Z   SDK: skipped"
+      },
+      "STANDALONE": {
+        "line": 1894,
+        "sha256": "1cef028c3bb44125da1431e779598200e852e5f52fcbfe277a627948e64a9327",
+        "text": "2026-12-28T23:43:30.7941696Z   STANDALONE: skipped"
+      },
+      "STUDIO_CHECKS": {
+        "line": 1895,
+        "sha256": "f0275684d77d4f2755c4d494ba45b6bae622e786014704b90a692f106efbdcba",
+        "text": "2026-12-28T23:43:30.7941880Z   STUDIO_CHECKS: skipped"
+      },
+      "VISIBILITY": {
+        "line": 1900,
+        "sha256": "005e9d5ac16708d9f8e10ba09dcd603d06460b749484819f0070e507c7dc2864",
+        "text": "2026-12-28T23:43:30.7942754Z   VISIBILITY: skipped"
+      }
+    },
+    "allProviderErrors": [
+      {
+        "line": 1858,
+        "text": "2026-12-28T23:43:30.3583212Z ##[error]Process completed with exit code 101."
+      },
+      {
+        "line": 1879,
+        "text": "2026-12-28T23:43:30.7729620Z ##[error]No files were found with the provided path: /home/runner/work/_temp/r89-studio-local-scale-corrected/. No artifacts will be uploaded."
+      },
+      {
+        "line": 1903,
+        "text": "2026-12-28T23:43:30.7999454Z ##[error]Process completed with exit code 1."
+      },
+      {
+        "line": 1958,
+        "text": "2026-12-28T23:43:32.1898433Z ##[error]Process completed with exit code 1."
+      },
+      {
+        "line": 1978,
+        "text": "2026-12-28T23:43:32.2012398Z ##[error]Process completed with exit code 1."
+      },
+      {
+        "line": 1999,
+        "text": "2026-12-28T23:43:32.2125960Z ##[error]Process completed with exit code 1."
+      },
+      {
+        "line": 2018,
+        "text": "2026-12-28T23:43:32.2250150Z ##[error]Process completed with exit code 1."
+      }
+    ],
+    "black": {
+      "line": 1831,
+      "sha256": "d63900c8c0734156a9de6967920eb44a0b669025b6714adda84ce7fc51d34220",
+      "text": "2026-12-28T23:43:29.5268783Z error: constant `BLACK` is never used"
+    },
+    "firstFailure": {
+      "line": 1858,
+      "sha256": "e0c94281d84a267786a92916e51cf3fc36f458c2ec27cf3b434098d7eec8c12a",
+      "text": "2026-12-28T23:43:30.3583212Z ##[error]Process completed with exit code 101."
+    },
+    "firstStrictCommand": {
+      "line": 1495,
+      "sha256": "8aafc3a75ba2b4416bb5601a025fdb0e2fc91d1e870561d6a1d3e0e61d554702",
+      "text": "2026-12-28T23:42:56.5158312Z ##[group]Run cargo clippy --locked --manifest-path crates/tria-wgpu/Cargo.toml --workspace --all-features --all-targets -- -D warnings"
+    },
+    "green": {
+      "line": 1840,
+      "sha256": "2688f2627ec409d1e739dbc21cefaa5500a3dd68a0277db7f9493d3bb698bdf9",
+      "text": "2026-12-28T23:43:29.5464236Z error: constant `GREEN` is never used"
+    },
+    "partialUpload": {
+      "line": 1938,
+      "sha256": "f4a668d96444044342824fcf69270307886d6c9afc127b301ca9dc8c5fb65639",
+      "text": "2026-12-28T23:43:32.1624057Z Artifact r89-combined-fresh-web has been successfully uploaded! Final size is 2919695 bytes. Artifact ID is 18097707136"
+    },
+    "partialUploadDigest": {
+      "line": 1935,
+      "sha256": "3a111270995961e2405fa56a8be8afad93368a9a081cbcaf1d6b88b358cbdee2",
+      "text": "2026-12-28T23:43:31.8366287Z SHA256 digest of uploaded artifact zip is d425b9c48ab4f6f98364211835d586e5ae843cb89b310546682acc5d6c6f14dc"
+    },
+    "root": {
+      "line": 786,
+      "sha256": "201e44c02b87d0f45fa58d5fc2948bf5e1bc7d0bae3a6896a34f9aa42aac20b5",
+      "text": "2026-12-28T23:41:08.3248609Z R89_ROOT_CORRECTED_EXACT helper=903cb3d8632b032103a713687e43dacdd8941578 tree=2d936c9924f8fb22f6cb8522942e2b5770235490 normalized=9daa6348d09721a5ddeb38f68c4fcae11f565c62 product=6b340d4ee74f9d0097dcd62edd864ec7e601d2c7 canonical=d29ea6c8cb4e7d0fa2fc081531acb4771236a4a8 base=6ed7ff8397fcfb49ac061867947e83d28545a8fa"
+    },
+    "studioNoFiles": {
+      "line": 1879,
+      "sha256": "1f83d01d75d24f6b29af894a3734df7786fe9eb99d758939e9415cb300d2a626",
+      "text": "2026-12-28T23:43:30.7729620Z ##[error]No files were found with the provided path: /home/runner/work/_temp/r89-studio-local-scale-corrected/. No artifacts will be uploaded."
+    },
+    "studioObserve": {
+      "line": 1996,
+      "sha256": "52209c024c6483c3d263161a7ded8be316c18fd4faeb2ee03ee25779f71d7a45",
+      "text": "2026-12-28T23:43:32.2073485Z   OBSERVE: skipped"
+    },
+    "studioUpload": {
+      "line": 1997,
+      "sha256": "3609ea2cb284c2fdc565b5f95d3127d140913d9d6f3422eed79b6ccef7b4c953",
+      "text": "2026-12-28T23:43:32.2073665Z   UPLOAD: failure"
+    }
+  },
+  "provider": {
+    "artifact": 18097707136,
+    "conclusion": "failure",
+    "decodedLog": {
+      "bytes": 178875,
+      "sha256": "948402527e3f892a78b9f5b29aa28548940b0d0892c1a68d73b173dd69ef7073"
+    },
+    "immutableHelper": "903cb3d8632b032103a713687e43dacdd8941578",
+    "job": 162120517625,
+    "original": {
+      "bytes": 2919695,
+      "sha256": "d425b9c48ab4f6f98364211835d586e5ae843cb89b310546682acc5d6c6f14dc"
+    },
+    "run": 52410332349,
+    "tree": "2d936c9924f8fb22f6cb8522942e2b5770235490"
+  },
+  "schema": "tria-r89-independent-first-corrected-studio-skipped-v1",
+  "scope": {
+    "currentStudioRuntimePerformed": false,
+    "currentWebRuntimePerformed": false,
+    "freshWebBuild": "skipped",
+    "priorOldStudioIndependentAdmissionUnchanged": true,
+    "studioHardJoin": "failure",
+    "studioObserver": "skipped",
+    "studioUpload": "failure_no_files"
+  }
+}

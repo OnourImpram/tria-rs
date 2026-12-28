@@ -1,0 +1,596 @@
+{
+  "actualRootSource": {
+    "acceptedMain": "6ed7ff8397fcfb49ac061867947e83d28545a8fa",
+    "acceptedMainQuality": {
+      "conclusion": "success",
+      "independentSdkReceipt": {
+        "bytes": 38326,
+        "sha256": "989338c613ded341e31172cf9238565c134f6667777c2b11d308fb6b0d863fa3"
+      },
+      "run": 52392274954
+    },
+    "acceptedMainTree": "44542958b40ee8b7e568b28ce1d5b079bb2ef201",
+    "baseGeometry": {
+      "bytes": 53980,
+      "sha256": "081bf47e3ad27048b26a1bf5ddf44c146fc0f3264e6f6e8200e83ac00c96ec26"
+    },
+    "baseGraph": {
+      "bytes": 49965,
+      "sha256": "127eb430e622e675630288d5fce55e56aa313d1cef1b39019ab4d553e90a5abe"
+    },
+    "canonical": "d29ea6c8cb4e7d0fa2fc081531acb4771236a4a8",
+    "canonicalGraph": {
+      "bytes": 50065,
+      "sha256": "588ecf4dffe9461b370447247137b9f6fa26e0806dd92135910beeb04d1cbb28"
+    },
+    "canonicalGraphSuffix": {
+      "bytes": 100,
+      "sha256": "f451d38d19db690686c95c47c9c0001249aac1aa11c02d96547fa58e1475d47d"
+    },
+    "canonicalTree": "a138bd11f7e29c1367d6334f38cf85deaedae2f7",
+    "fixtures": {
+      "crates/tria-geometry/tests/r89_pcd_export.rs": {
+        "bytes": 5725,
+        "sha256": "a76cdb9521345b2c878733305a97fb8c8deed9e5813f2fe498f088b4a9d68d06"
+      },
+      "crates/tria-geometry/tests/r89_pcd_export_controls.rs": {
+        "bytes": 2497,
+        "sha256": "74a8101cc5e681b18a8bed2a723b83e0afb86e6b30530f7419f3e3709252f7df"
+      },
+      "crates/tria-geometry/tests/r89_pcd_export_support/mod.rs": {
+        "bytes": 3307,
+        "sha256": "13550c49bc97c0409404cdb46384696a2e35fe6952dc1e3b21c150d2ba5ad188"
+      },
+      "crates/tria-wasm/src/geometry.rs": {
+        "bytes": 54063,
+        "sha256": "4a0ed931fa25389f175424ae55028ba57c8eecdfdefa5af2fe9eff8607398a49"
+      },
+      "crates/tria-wasm/src/geometry/r89_pcd_export_controls.rs": {
+        "bytes": 2872,
+        "sha256": "066a9efac26fed4af1f3ef3c622ba6d390a134a28547b3c742262834495f5d03"
+      },
+      "crates/tria-wasm/src/geometry/r89_pcd_export_tests.rs": {
+        "bytes": 4145,
+        "sha256": "856f7ff2b22d45a328849292117104786fe6b28dedced9ba458aba3565701430"
+      },
+      "packages/tria-web/test/r89-pcd-export.test.mjs": {
+        "bytes": 13124,
+        "sha256": "b40c1bd02b428f917ebacd670bdf0fe1767a1dddbf614a5352ab973d914f97d8"
+      },
+      "packages/tria-web/test/r89-pcd-export.types.ts": {
+        "bytes": 699,
+        "sha256": "3fcda799a655a8f47845a7bdc4c890d7e31a83f465011ea0bd6556cf9081b70c"
+      },
+      "scripts/r89-pcd-export-official.mjs": {
+        "bytes": 3241,
+        "sha256": "5d30df9db79263376a137088b21dde234e0567be1c912d5e4cef23b661157cdc"
+      },
+      "scripts/verify-r89-pcd-export.py": {
+        "bytes": 16767,
+        "sha256": "fc7e4b756b2cf5e33f2cd23286b599c541e2b7c268cac83a0e94c6a13620ea27"
+      }
+    },
+    "head": "a861301a0fb3d143109fa5d3ec4f92cbc939e6a4",
+    "retainedInputs": {
+      "Cargo.lock": {
+        "bytes": 17103,
+        "sha256": "593944c9e1b037bc7d32510d94cb721e4a6ccd524083fb1f27b31407c152e422"
+      },
+      "Cargo.toml": {
+        "bytes": 409,
+        "sha256": "40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98"
+      },
+      "crates/tria-geometry/Cargo.toml": {
+        "bytes": 281,
+        "sha256": "32fee19d4108b2d25345c154d7b0533d8ad7de89f771acda94acf8a3430054bf"
+      },
+      "crates/tria-geometry/src/formats.rs": {
+        "bytes": 87005,
+        "sha256": "abb01318734b202bab1a9c7ecc6a5bc44f81d1996b997d7c1ecdc4ffe9e04938"
+      },
+      "crates/tria-geometry/src/lib.rs": {
+        "bytes": 1551,
+        "sha256": "68eb0f7a2260fbf778b9f224f1c09670d40c02d4333f6c94b2bf8570f59e87d1"
+      },
+      "crates/tria-geometry/src/mesh.rs": {
+        "bytes": 32898,
+        "sha256": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453"
+      },
+      "crates/tria-geometry/src/pcd.rs": {
+        "bytes": 20155,
+        "sha256": "cf36c74abc8b523a2fc008dbc82c7ca0e5315a359b4487a8bcfea78cb921a966"
+      },
+      "crates/tria-geometry/src/primitives.rs": {
+        "bytes": 20985,
+        "sha256": "6fbc538cc140978ef19915da3b6d32117a14b8a10982875f5681eeff7d52fde3"
+      },
+      "crates/tria-math/src/color.rs": {
+        "bytes": 9002,
+        "sha256": "7d0635a9700de3e5827183bb00799a7916405c5bb4557f382ec6969293aed6b6"
+      },
+      "crates/tria-wasm/Cargo.lock": {
+        "bytes": 41589,
+        "sha256": "36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6"
+      },
+      "crates/tria-wasm/Cargo.toml": {
+        "bytes": 1430,
+        "sha256": "1af7f9f9aa08ad5ab9ad5d42cc67d35067aa4d00bd3f3d9a0e89249521ac9d95"
+      },
+      "crates/tria-wasm/src/geometry/r79_geometry_attributes_controls.rs": {
+        "bytes": 6239,
+        "sha256": "d6b0da6b33beda8e32ad834f4b0d275f97f46f7f9ab9f2c8e369579df663d740"
+      },
+      "crates/tria-wasm/src/geometry/r79_geometry_attributes_tests.rs": {
+        "bytes": 6165,
+        "sha256": "70715866f90df1607b23014b447ebc2ab815966aad7d900f326dbdca31d701ea"
+      },
+      "crates/tria-wasm/src/geometry/r81_stl_export_controls.rs": {
+        "bytes": 6774,
+        "sha256": "2a49acbe17a9f0aaac75d511dfeb24f8e35b179d0d311d94b64347cabd7df9a2"
+      },
+      "crates/tria-wasm/src/geometry/r81_stl_export_tests.rs": {
+        "bytes": 8056,
+        "sha256": "4e6469c3e8d73e279e9cafdc85764aa027970aa8ac59b41c491d1ee0cd3dbb97"
+      },
+      "crates/tria-wasm/src/geometry/r82_pcd_import_controls.rs": {
+        "bytes": 11477,
+        "sha256": "e43250a118979b7a6456c253b73b631474e7d4761169da8d572d0a8a65fddd40"
+      },
+      "crates/tria-wasm/src/geometry/r82_pcd_import_tests.rs": {
+        "bytes": 4962,
+        "sha256": "e1fbafef6285b7619d578334e02c1695dc700c1b22452ca8a63de4497d31abd8"
+      },
+      "crates/tria-wasm/src/geometry/r84_obj_export_controls.rs": {
+        "bytes": 7203,
+        "sha256": "100fdb87c2c52d55c613c37a37194caaa74dccb07d59f306704d852e4dbf58c6"
+      },
+      "crates/tria-wasm/src/geometry/r84_obj_export_tests.rs": {
+        "bytes": 8323,
+        "sha256": "e9de9d9861937c7c89cc9b28a64e8168f2559d3067a032c06eb262373e431b6d"
+      },
+      "crates/tria-wasm/src/lib.rs": {
+        "bytes": 46971,
+        "sha256": "196ac7ec8f30d4734665d13e27fcf74c1d04b368963318369e315eb30ec5b6ae"
+      },
+      "packages/tria-web/package.json": {
+        "bytes": 1455,
+        "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+      },
+      "packages/tria-web/src/engine.ts": {
+        "bytes": 147441,
+        "sha256": "75cda5c0f43cef38043df2f958a80fd7fb40cba667f4ad401539dce1e542b500"
+      },
+      "packages/tria-web/src/gpu.ts": {
+        "bytes": 17426,
+        "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+      },
+      "packages/tria-web/src/index.ts": {
+        "bytes": 6652,
+        "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+      },
+      "packages/tria-web/src/types.ts": {
+        "bytes": 46647,
+        "sha256": "bb2d4d9bd0174066fd0425f763251d1c1ca03ce330a5df943eaf5e39dcf30d91"
+      },
+      "scripts/npm_consumer.py": {
+        "bytes": 173639,
+        "sha256": "9a2a33c5c0207c75681b1d08c86b0d8c7e72820fa59aa6b6f531a3325e0c0708"
+      }
+    },
+    "tree": "05f0d329b3b661a0cd688f1262d217ed5490f5a7"
+  },
+  "nodePartial": {
+    "actualPriorSetup": {
+      "crc": 21,
+      "manifestExact": true,
+      "members": {
+        "compiler-install.command.json": {
+          "bytes": 159,
+          "sha256": "5e71090e479dcd2799abba001271df772d7f812cb8bd1a743fcc9d2e77ba8072"
+        },
+        "compiler-install.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "compiler-install.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "compiler-install.stdout": {
+          "bytes": 23,
+          "sha256": "a941066d38162d18c88ea4b096d8cf11d19b0d46b973f6d916e2f9b8794e1f36"
+        },
+        "manifest.json": {
+          "bytes": 2884,
+          "sha256": "8a0d7102dac18f618175e6dc8e77353df026afff6ca5f10a15a562096c162543"
+        },
+        "node-version.command.json": {
+          "bytes": 108,
+          "sha256": "0b9bb0a7eb0eb7f9b2ff122cbf10098f12ca1a8c5c31cc7fbc7024e605e984ea"
+        },
+        "node-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "node-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "node-version.stdout": {
+          "bytes": 9,
+          "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+        },
+        "npm-version.command.json": {
+          "bytes": 107,
+          "sha256": "f426ba2ee8c7c9a7732eaa5f39387b78beee1a3f680b8f2716ee9a347d1e91f7"
+        },
+        "npm-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "npm-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "npm-version.stdout": {
+          "bytes": 8,
+          "sha256": "acb90e420303a6e949fec90f74faf64cc372894b3964e310a261689b898f41b0"
+        },
+        "prior-fresh-verified.json": {
+          "bytes": 19241,
+          "sha256": "3dcfb09ad9e142b9630fc1bfa31a126a5196080e25ec666cd82eef661aa8c7ee"
+        },
+        "setup-join.json": {
+          "bytes": 541,
+          "sha256": "c6af9bdcf98b5239a554b2f8a975313b4ccaffbcb74dc2c1be64fd4efef6dd07"
+        },
+        "source-pin.json": {
+          "bytes": 6974,
+          "sha256": "d5ca873d8c6664f71724d90c9984a88458caf474a580722452ee4cf8d8b492ac"
+        },
+        "summary.json": {
+          "bytes": 83,
+          "sha256": "bf3b7bb713c60c016db095edea1c2ed8135be473e652f79220eb0f4d607d7c9a"
+        },
+        "typescript-version.command.json": {
+          "bytes": 182,
+          "sha256": "26035d2ec2eabcd928fc62520f00c87f02410248facdb4bc74414d6f8d936089"
+        },
+        "typescript-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "typescript-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "typescript-version.stdout": {
+          "bytes": 14,
+          "sha256": "4a54019cdfd2351fcceab481e44de8fdaf35c5645b9970ee8e4a781ad84dd301"
+        }
+      },
+      "original": {
+        "bytes": 13509,
+        "sha256": "a03336f3566a61008ac749ca05d53f3541e65aba14760cee57a3e1a11bb803ba"
+      }
+    },
+    "actualSourceRaw": {
+      "bytes": 153051,
+      "sha256": "c6f2b0e2e32a4b0cf98c6f04ea26ca75ccc7ebb93dd139528141d56fb3788519"
+    },
+    "allEightSourceMarkersReplayed": true,
+    "artifact": 18096311507,
+    "installedRuntimeNotRun": true,
+    "job": 162101242808,
+    "newProviderRuntime": false,
+    "original": {
+      "crc": 28,
+      "manifestExact": true,
+      "members": {
+        "final-status.txt": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "fixture-adaptation.json": {
+          "bytes": 298,
+          "sha256": "22eb75f9282db9f3a89952f9315676672bdb0f2c65cd0dbf0f20d52643132a7d"
+        },
+        "install.command.json": {
+          "bytes": 340,
+          "sha256": "99e20355c5e7d46543a2110dc2f93b19d6561c1a4d620fa2169deb95200ef822"
+        },
+        "install.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "install.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "install.stdout": {
+          "bytes": 26,
+          "sha256": "4fa4e579c73c6c1a9dd414ef3e1df3ccc3da4fb81ec206ba87197ef3010f15cf"
+        },
+        "installed-before.json": {
+          "bytes": 9248,
+          "sha256": "36134dae206fb2f9f7309bbf9dc1d526bfcec10a3a1801cf14eaeceda4a7ed6e"
+        },
+        "manifest.json": {
+          "bytes": 3832,
+          "sha256": "bce14a9628dbbe2a7741dcd207c48d89d80f9b80af41bb480fb85ca3b98abb97"
+        },
+        "node-version.command.json": {
+          "bytes": 107,
+          "sha256": "843f326f6a108b48ae136fdc0475f533baa08a04f883bb00c9d63bdded969234"
+        },
+        "node-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "node-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "node-version.stdout": {
+          "bytes": 9,
+          "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+        },
+        "npm-version.command.json": {
+          "bytes": 106,
+          "sha256": "20d4b02b9f2392283d0425fc38330155aca85915416cb0c4489e017864722227"
+        },
+        "npm-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "npm-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "npm-version.stdout": {
+          "bytes": 8,
+          "sha256": "acb90e420303a6e949fec90f74faf64cc372894b3964e310a261689b898f41b0"
+        },
+        "prior-package.json": {
+          "bytes": 19241,
+          "sha256": "3dcfb09ad9e142b9630fc1bfa31a126a5196080e25ec666cd82eef661aa8c7ee"
+        },
+        "prior-shared-setup-binding.json": {
+          "bytes": 531,
+          "sha256": "f4b37d6d90a4179e926ee94dc60142fab5ca573f797921579a1f8c1cb0d2569f"
+        },
+        "source-pin.json": {
+          "bytes": 6920,
+          "sha256": "5cdf6c5020b70ea8a463fe14b3f86d233b3219f174fa9e7057ccd23b0b786128"
+        },
+        "source.command.json": {
+          "bytes": 219,
+          "sha256": "2bf19633b9262f198860c363f2852b26eb55c40d40f78d9526fe36fd35b0f724"
+        },
+        "source.exit": {
+          "bytes": 2,
+          "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+        },
+        "source.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "source.stdout": {
+          "bytes": 153051,
+          "sha256": "c6f2b0e2e32a4b0cf98c6f04ea26ca75ccc7ebb93dd139528141d56fb3788519"
+        },
+        "summary.json": {
+          "bytes": 164,
+          "sha256": "680cb386cf3c9a3a142ac89f77675ca727893fa48dbc269813c96471d7d859c2"
+        },
+        "typescript-version.command.json": {
+          "bytes": 181,
+          "sha256": "1123ff3e9ede93e73c5bec600e6fe4e360b0b891256533117191a0fcf217b732"
+        },
+        "typescript-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "typescript-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "typescript-version.stdout": {
+          "bytes": 14,
+          "sha256": "4a54019cdfd2351fcceab481e44de8fdaf35c5645b9970ee8e4a781ad84dd301"
+        }
+      },
+      "original": {
+        "bytes": 24993,
+        "sha256": "d22ef59176e2d03e83cd3d9344e5fc2f842a159d459ecd4c9991fb7958eae25a"
+      }
+    },
+    "originalSummary": {
+      "classification": "inconclusive",
+      "error": "Unterminated string starting at: line 1 column 4816 (char 4815)",
+      "lane": "node",
+      "type": "JSONDecodeError"
+    },
+    "priorInstalled70Exact": true,
+    "priorRaw94Exact": true,
+    "providerLog": {
+      "bytes": 93750,
+      "sha256": "4a0eb42a871266f80eec7ab4b5c7ab9ef6f8bde936c2a2ccaf86e6ba329dff1d"
+    },
+    "providerWholeConclusion": "failure",
+    "pureTransportReceipt": {
+      "bytes": 156585,
+      "sha256": "034dff266f694fddcbfed0ea6ecaaee66f9732568a99c8f9a6649a1c20613e6b"
+    },
+    "sourceIntendedMissing": 6,
+    "sourcePassed": 2,
+    "strictTypeScriptNotRun": true
+  },
+  "official": {
+    "actualReference": {
+      "actualParserPositive": {
+        "results": [
+          {
+            "case": "plain",
+            "linearRgb": null,
+            "nonIndexed": true,
+            "normals": "0000008000000040000080bf0000803f00000000000000800000000000000000000000000000803e0000003f0000403f",
+            "positions": "00000080000000000000803e0000403f000000bf0000803e00000080000000000000803e000000bf0000403f0000803e",
+            "wire": "2320547269612e72730a56455253494f4e202e370a4649454c445320782079207a206e6f726d616c5f78206e6f726d616c5f79206e6f726d616c5f7a0a53495a452034203420342034203420340a545950452046204620462046204620460a434f554e542031203120312031203120310a574944544820340a48454947485420310a56494557504f494e5420302030203020312030203020300a504f494e545320340a444154412062696e6172790a00000080000000000000803e0000008000000040000080bf0000403f000000bf0000803e0000803f000000000000008000000080000000000000803e000000000000000000000000000000bf0000403f0000803e0000803e0000003f0000403f"
+          },
+          {
+            "case": "colored",
+            "linearRgb": [
+              0,
+              0.2158605009317398,
+              1,
+              1,
+              0.21223075687885284,
+              0.0003035269910469651,
+              0.005605391692370176,
+              0.05126945674419403,
+              0.8713670969009399,
+              0.0003035269910469651,
+              0.0006070539820939302,
+              0.0009105809731408954
+            ],
+            "nonIndexed": true,
+            "normals": "0000008000000040000080bf0000803f00000000000000800000000000000000000000000000803e0000003f0000403f",
+            "positions": "00000080000000000000803e0000403f000000bf0000803e00000080000000000000803e000000bf0000403f0000803e",
+            "wire": "2320547269612e72730a56455253494f4e202e370a4649454c445320782079207a206e6f726d616c5f78206e6f726d616c5f79206e6f726d616c5f7a207267620a53495a4520342034203420342034203420340a5459504520462046204620462046204620550a434f554e5420312031203120312031203120310a574944544820340a48454947485420310a56494557504f494e5420302030203020312030203020300a504f494e545320340a444154412062696e6172790a00000080000000000000803e0000008000000040000080bfff8000000000403f000000bf0000803e0000803f0000000000000080017fff0000000080000000000000803e000000000000000000000000f0401100000000bf0000403f0000803e0000803e0000003f0000403f03020100"
+          }
+        ],
+        "revision": 188,
+        "scope": "positive binary PCD parser only; ordered F32 positions and authored normals, optional linear RGB; no exporter, alpha or renderer parity"
+      },
+      "sourceOnlyExporterClaim": false,
+      "status": "PASS",
+      "stdout": {
+        "bytes": 2091,
+        "sha256": "0e4c2a1777f611ddadaf213005eb7d4cb28f2c867c8906aeb6a20c8932fc39c9"
+      }
+    },
+    "actualTwoPositive": true,
+    "artifact": 18093919748,
+    "job": 162101242841,
+    "newProviderRuntime": false,
+    "noExporterParity": true,
+    "noRendererParity": true,
+    "officialSource": {
+      "members": {
+        "package/build/three.core.js": {
+          "bytes": 1500994,
+          "sha256": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"
+        },
+        "package/build/three.module.js": {
+          "bytes": 675006,
+          "sha256": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d"
+        },
+        "package/examples/jsm/loaders/PCDLoader.js": {
+          "bytes": 16733,
+          "sha256": "5931640bfcba801effbf6d6c5e73fdb318488d310dff14bf46aea016e867bf79"
+        },
+        "package/package.json": {
+          "bytes": 3818,
+          "sha256": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196"
+        }
+      },
+      "selectionOnly": true,
+      "tar": {
+        "bytes": 4490394,
+        "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+      }
+    },
+    "original": {
+      "crc": 15,
+      "manifestExact": true,
+      "members": {
+        "final-status.txt": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "manifest.json": {
+          "bytes": 2012,
+          "sha256": "202241d4d88a446368681e2f4c1e55747c26f2a793d1309bed45aab5ffd98c97"
+        },
+        "node-version.command.json": {
+          "bytes": 107,
+          "sha256": "843f326f6a108b48ae136fdc0475f533baa08a04f883bb00c9d63bdded969234"
+        },
+        "node-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "node-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "node-version.stdout": {
+          "bytes": 9,
+          "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+        },
+        "official-join.json": {
+          "bytes": 3558,
+          "sha256": "12b04213acbaab3e2e688f3d678549c378a0bcfa4455d78207e2a30a68ca6b6f"
+        },
+        "official-source.json": {
+          "bytes": 773,
+          "sha256": "e3d98cc844df5892aa319d0f409063d4ddc30bd3b0cf4aabc7d3f4f786dfc20a"
+        },
+        "oracle.command.json": {
+          "bytes": 235,
+          "sha256": "b8fd29dabc08038088d37d7e1033b7a9a5752b9f30b48a3d08dceda1cd78470d"
+        },
+        "oracle.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "oracle.receipt.json": {
+          "bytes": 2587,
+          "sha256": "a5ac67eddfaa9fd4fbeac4abb316959575d39cf7a1f1e3feb8adf053f93d374b"
+        },
+        "oracle.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "oracle.stdout": {
+          "bytes": 2091,
+          "sha256": "0e4c2a1777f611ddadaf213005eb7d4cb28f2c867c8906aeb6a20c8932fc39c9"
+        },
+        "source-pin.json": {
+          "bytes": 6920,
+          "sha256": "5cdf6c5020b70ea8a463fe14b3f86d233b3219f174fa9e7057ccd23b0b786128"
+        },
+        "summary.json": {
+          "bytes": 98,
+          "sha256": "d83f342b0074bc4646c48ca224019bad7a9b46f5c6d5643525304c71e128cbab"
+        }
+      },
+      "original": {
+        "bytes": 8228,
+        "sha256": "2e1a8fa331905bc8402a13900836880f29384863e61c585d2d17c887f0e74596"
+      }
+    },
+    "providerConclusion": "success",
+    "providerLog": {
+      "bytes": 201011,
+      "sha256": "2f520804d23aa0695007582ac3b32e29a5764786f7a84f293d82a30034a98c68"
+    },
+    "sharedTarArtifact": 18096250934,
+    "sharedTarOriginal": {
+      "crc": 1,
+      "manifestExact": false,
+      "members": {
+        "three-0.188.0.tgz": {
+          "bytes": 4490394,
+          "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+        }
+      },
+      "original": {
+        "bytes": 4489862,
+        "sha256": "6a04cb18432b7a6ba2a40ca11babfd6c2cf9dc7c00701d0bab282b8dc8b0cdd7"
+      }
+    }
+  },
+  "run": 52404577821
+}
