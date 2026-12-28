@@ -3,7 +3,7 @@ use super::*;
 use tria_geometry::MeshData;
 use tria_math::{Mat4, Vec3};
 use tria_render::{
-    ClipPlane, CsmSettings, Draw, Material, ShadingModel, SoftwareFramebuffer, Texture,
+    ClipCaps, ClipPlane, CsmSettings, Draw, Material, ShadingModel, SoftwareFramebuffer, Texture,
 };
 use tria_scene::{Node, Scene};
 
@@ -143,5 +143,158 @@ fn planes_that_say_nothing_are_refused() {
         assert!(gpu.render_to_rgba(&frame, SIZE, SIZE).is_err());
         let mut target = SoftwareFramebuffer::new(8, 8).unwrap();
         assert!(target.render(&frame).is_err());
+    }
+}
+
+/// A solid with a hole and a smaller one within it, a mirrored one, and a sheet seen from behind.
+fn solids(caps: Option<ClipCaps>) -> Frame {
+    let mut frame = spheres();
+    frame.draws.clear();
+    frame.sun.direction = Vec3::new(0.3, 0.5, 1.0).try_normalize().unwrap();
+    let mut add = |mesh: MeshData, color: [f32; 3], model: Mat4, double_sided: bool| {
+        let id = Scene::new().add_root(Node::new("Solid")).unwrap();
+        let [r, g, b] = color;
+        let material = Material {
+            base_color: [r, g, b, 1.0],
+            roughness: 0.8,
+            double_sided,
+            texture: Some(Arc::new(
+                Texture::new(2, 1, vec![255, 255, 255, 255, 90, 90, 90, 255]).unwrap(),
+            )),
+            ..Default::default()
+        };
+        let draw = Draw::new(id, Arc::new(mesh), Arc::new(material), model);
+        frame.draws.push(draw.unwrap());
+    };
+    let at = |x, y, z| Mat4::from_translation(Vec3::new(x, y, z));
+    let ball = |radius| MeshData::uv_sphere(radius, 64, 48).unwrap();
+    add(ball(0.9), [0.9, 0.3, 0.2], at(-0.9, 0.6, 0.0), false);
+    add(ball(0.5), [0.2, 0.7, 0.9], at(-0.9, 0.6, 0.0), false);
+    let mirror = Mat4::from_scale(Vec3::new(-1.0, 1.0, 1.0));
+    let ring = tria_geometry::torus(0.6, 0.25, 64, 32).unwrap();
+    add(
+        ring,
+        [0.3, 0.9, 0.3],
+        at(1.0, 0.5, 0.0).mul_mat4(mirror),
+        false,
+    );
+    let sheet = MeshData::cuboid(1.2, 0.6, 0.01).unwrap();
+    add(sheet, [0.8, 0.8, 0.2], at(0.0, -1.2, 0.0), true);
+    frame.clip_planes = vec![plane(0.0, 0.0, -2.0, 0.2)];
+    frame.clip_caps = caps;
+    frame
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn a_cut_through_a_solid_is_filled() {
+    for (name, mut gpu) in renderers() {
+        let mut draw = |frame: &Frame| gpu.render_to_rgba(frame, SIZE, SIZE).unwrap().rgba;
+        let open = draw(&solids(None));
+        for (i, caps) in [ClipCaps::Material, ClipCaps::Color([0.7, 0.1, 0.8])]
+            .into_iter()
+            .enumerate()
+        {
+            for parallel in [false, true] {
+                let mut frame = solids(Some(caps));
+                if parallel {
+                    let eye = Vec3::new(1.0, 1.5, 5.0);
+                    let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+                    let box_ = Mat4::orthographic_rh_zo(-2.2, 2.2, -2.2, 2.2, 0.1, 30.0).unwrap();
+                    let draws = std::mem::take(&mut frame.draws);
+                    let planes = std::mem::take(&mut frame.clip_planes);
+                    frame = Frame::new_with_camera(view, box_, eye);
+                    (frame.draws, frame.clip_planes) = (draws, planes);
+                    frame.clip_caps = Some(caps);
+                }
+                let filled = draw(&frame);
+                let wrong = apart(&filled, &software(&frame));
+                println!("{name}, caps {i}, parallel {parallel}: {wrong} pixels beside the CPU");
+                assert!(wrong < 60, "{name}: {wrong}");
+                assert!(parallel || apart(&filled, &open) > 2000, "{name}");
+            }
+        }
+        // The cut is a plane: one light, one normal, so one color but for the highlight.
+        let mut frame = solids(Some(ClipCaps::Color([0.7, 0.1, 0.8])));
+        frame.draws.truncate(1);
+        for draw in &mut frame.draws {
+            let mut material = Material::clone(&draw.material);
+            material.roughness = 1.0;
+            material.specular = 0.0;
+            draw.material = Arc::new(material);
+        }
+        let flat = draw(&frame);
+        let mut counts = std::collections::HashMap::new();
+        for pixel in flat.as_chunks::<4>().0 {
+            *counts.entry(*pixel).or_insert(0) += 1;
+        }
+        let ground = flat[..4].try_into().unwrap();
+        counts.remove::<[u8; 4]>(&ground);
+        assert!(counts.values().max().unwrap() > &1500, "{name}: {counts:?}");
+        // Nothing is cut, so nothing changes, inside of the solid or outside.
+        let mut whole = solids(Some(ClipCaps::Material));
+        whole.clip_planes = vec![plane(0.0, 0.0, -1.0, 9.0)];
+        let mut plain = whole.clone();
+        plain.clip_caps = None;
+        plain.clip_planes.clear();
+        assert_eq!(apart(&draw(&whole), &draw(&plain)), 0, "{name}");
+        let within = Vec3::new(-0.9, 0.6, 0.7);
+        for frame in [&mut whole, &mut plain] {
+            let view = Mat4::look_at_rh(within, Vec3::new(1.0, 0.5, 0.0), Vec3::Y).unwrap();
+            let projection = Mat4::perspective_rh_zo(0.8, 1.0, 0.1, 30.0).unwrap();
+            let (draws, planes, caps) = (
+                frame.draws.clone(),
+                frame.clip_planes.clone(),
+                frame.clip_caps,
+            );
+            *frame = Frame::new_with_camera(view, projection, within);
+            (frame.draws, frame.clip_planes, frame.clip_caps) = (draws, planes, caps);
+        }
+        assert_eq!(
+            apart(&draw(&whole), &draw(&plain)),
+            0,
+            "{name}, from within"
+        );
+    }
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn planes_cut_shadows_when_asked() {
+    for (name, mut gpu) in renderers() {
+        let mut draw = |frame: &Frame| gpu.render_to_rgba(frame, SIZE, SIZE).unwrap().rgba;
+        let mut frame = spheres();
+        let ground = MeshData::cuboid(12.0, 0.1, 12.0).unwrap();
+        let id = Scene::new().add_root(Node::new("Ground")).unwrap();
+        let model = Mat4::from_translation(Vec3::new(0.0, -2.0, 0.0));
+        let material = Arc::new(Material::default());
+        let floor = Draw::new(id, Arc::new(ground), material, model).unwrap();
+        // Before the ball that is seen through.
+        frame.draws.insert(0, floor);
+        // The CPU has maps of 512 texels at most.
+        frame.csm = Some(CsmSettings {
+            resolution: 512,
+            max_distance: 12.0,
+            ..Default::default()
+        });
+        frame.clip_shadows = true;
+        // Everything above the ground is cut away, and its shadow with it.
+        frame.clip_planes = vec![plane(0.0, -1.0, 0.0, -1.9)];
+        let mut bare = frame.clone();
+        bare.draws.truncate(1);
+        assert_eq!(draw(&frame), draw(&bare), "{name}");
+        assert_eq!(software(&frame), software(&bare), "{name}");
+        // Half of each.
+        frame.clip_planes = vec![plane(0.0, 0.0, -1.0, 0.1)];
+        let half = draw(&frame);
+        let beside = apart(&half, &software(&frame));
+        frame.clip_shadows = false;
+        let whole = draw(&frame);
+        println!(
+            "{name}: {beside} beside the CPU, {} with whole shadows",
+            apart(&half, &whole)
+        );
+        // Balls in their own shadow, where the two maps have their texels elsewhere.
+        assert!(beside * 2 < apart(&half, &whole), "{name}");
     }
 }

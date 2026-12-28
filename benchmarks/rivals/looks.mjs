@@ -1,10 +1,10 @@
-// node looks.mjs <out folder> [--chromium path] [--channel name] [--frames n] [--scene glass,mix,shade,open] [--arg=..]
+// node looks.mjs <out folder> [--chromium path] [--channel name] [--frames n] [--scene glass,mix,shade,open,solid] [--arg=..]
 // The same small scenes in Tria.rs on WebGL2 and WebGPU and in three.js, as pictures side by side,
 // with the median time of a frame where frames are not held back. `glass` has clear, frosted and
 // tinted glass over a striped wall. `mix` has light that is added over a dark panel and foils that
 // filter the wall. `shade` has poles and a roof under a wide sun, whose shadows get softer away from
 // them; three.js has one width for all of a shadow (`VSMShadowMap`). `open` cuts shells within shells
-// along two planes. three.js mixes the colors it has coded for the screen, Tria.rs mixes light, so
+// along two planes and `solid` thick ones, whose cuts are filled. three.js mixes the colors it has coded for the screen, Tria.rs mixes light, so
 // added light has another falloff there.
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ import * as THREE from 'three';
 const W = ${W}, H = ${H}, q = new URLSearchParams(location.search), kind = q.get('kind'), scene = q.get('scene');
 const colors = [[0.9, 0.1, 0.08], [0.95, 0.6, 0.05], [0.1, 0.5, 0.9], [0.9, 0.9, 0.9], [0.08, 0.6, 0.25], [0.5, 0.15, 0.7]];
 const shade = scene === 'shade';
-const open = scene === 'open';
+const solid = scene === 'solid', open = scene === 'open' || solid;
 const wall = shade || open ? [] : Array.from({ length: 18 }, (_, i) => ({ at: [(i - 8.5) * 0.55, 0, -2], size: [0.4, 8, 0.2], color: colors[i % 6] }));
 if (!shade && !open) for (let i = 0; i < 7; i++) wall.push({ at: [0, (i - 3) * 0.9, -2.3], size: [12, 0.16, 0.1], color: [0.75, 0.75, 0.78] });
 if (scene === 'mix') wall.push({ at: [-1.7, 0, -1.7], size: [3, 2.9, 0.1], color: [0.02, 0.02, 0.05] });
@@ -41,12 +41,17 @@ const shells = !open ? [] : [1.5, 1.15, 0.8, 0.45].map((radius, i) => ({ radius,
 const stand = !shade ? [] : [{ at: [0.5, -0.05, 0], size: [14, 0.1, 9], color: [0.75, 0.72, 0.66] },
   ...[-2, -1.2, -0.4].map((x, i) => ({ at: [x, 0.6 + i * 0.5, 0.6 - i * 0.7], size: [0.14, 1.2 + i, 0.14], color: colors[i] })),
   { at: [1.6, 2, -0.6], size: [1.6, 0.08, 1.6], color: [0.1, 0.5, 0.9] }, ...[0.9, 2.3].map(x => ({ at: [x, 1, -1.3], size: [0.1, 2, 0.1], color: [0.9, 0.9, 0.9] })), { at: [0.6, 0.3, 1.5], size: [0.6, 0.6, 0.6], color: [0.95, 0.6, 0.05] }];
+// A wall between two radii, or a ball without the inner one, as one closed surface.
+const shell = radius => {
+  const arc = (r, up) => Array.from({ length: 49 }, (_, i) => { const a = (i / 48 - 0.5) * Math.PI * up; return new THREE.Vector2(Math.abs(Math.cos(a)) * r, Math.sin(a) * r); });
+  return new THREE.LatheGeometry(radius < 0.5 ? arc(radius, 1) : [...arc(radius, 1), ...arc(radius - 0.22, -1)], 64);
+};
 const canvas = document.body.appendChild(Object.assign(document.createElement('canvas'), { width: W, height: H }));
 let frame, label;
 try {
   if (kind === 'three') {
     const color = c => new THREE.Color().setRGB(...c, THREE.LinearSRGBColorSpace);
-    const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }), s = new THREE.Scene();
+    const r = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: solid, preserveDrawingBuffer: true }), s = new THREE.Scene();
     s.background = color([0.05, 0.06, 0.08]);
     const c = new THREE.PerspectiveCamera(fov * 180 / Math.PI, W / H, 0.1, 100); c.position.set(...eye); c.lookAt(...target);
     const add = (geometry, material, at) => { const m = new THREE.Mesh(geometry, material); m.position.set(...at); s.add(m); };
@@ -54,7 +59,25 @@ try {
     if (open) {
       r.clippingPlanes = planes.map(p => new THREE.Plane(new THREE.Vector3(...p.normal), p.constant).normalize());
       s.add(new THREE.AmbientLight(0xffffff, 0.35 * Math.PI));
-      shells.forEach(b => add(new THREE.SphereGeometry(b.radius, 64, 48), new THREE.MeshStandardMaterial({ color: color(b.color), roughness: 0.6, side: THREE.DoubleSide }), [0, 0, 0]));
+      shells.forEach(b => add(solid ? shell(b.radius) : new THREE.SphereGeometry(b.radius, 64, 48), new THREE.MeshStandardMaterial({ color: color(b.color), roughness: 0.6, side: solid ? THREE.FrontSide : THREE.DoubleSide }), [0, 0, 0]));
+      // It has no option for this: the stencil counts how often each plane is inside of a mesh, and a
+      // plate is drawn where it is, for each plane and each mesh.
+      if (solid) {
+        const cuts = r.clippingPlanes; r.clippingPlanes = []; r.localClippingEnabled = true;
+        for (const mesh of s.children.filter(m => m.isMesh)) mesh.material.clippingPlanes = cuts;
+        let order = 1;
+        for (const b of shells) for (const cut of cuts) {
+          const ball = shell(b.radius);
+          for (const [side, op] of [[THREE.BackSide, THREE.IncrementWrapStencilOp], [THREE.FrontSide, THREE.DecrementWrapStencilOp]]) {
+            add(ball, new THREE.MeshBasicMaterial({ side, clippingPlanes: [cut], colorWrite: false, depthWrite: false, depthFunc: THREE.AlwaysDepth, stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilFail: op, stencilZFail: op, stencilZPass: op }), [0, 0, 0]);
+            s.children.at(-1).renderOrder = order;
+          }
+          const keep = { stencilFail: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp, stencilZPass: THREE.ReplaceStencilOp };
+          add(new THREE.PlaneGeometry(6, 6), new THREE.MeshStandardMaterial({ color: color(b.color), roughness: 0.6, side: THREE.DoubleSide, clippingPlanes: cuts.filter(p => p !== cut), stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, ...keep }), cut.coplanarPoint(new THREE.Vector3()).toArray());
+          const plate = s.children.at(-1); plate.lookAt(plate.position.clone().sub(cut.normal)); plate.renderOrder = order + 0.1; plate.onAfterRender = () => r.clearStencil();
+          order++;
+        }
+      }
     }
     for (const b of balls) add(new THREE.SphereGeometry(0.75, 64, 48), new THREE.MeshPhysicalMaterial({ roughness: b.roughness, transmission: 1, thickness, attenuationColor: color(b.tint), attenuationDistance: b.distance || Infinity }), [b.x, 0, 0]);
     const map = new THREE.DataTexture(glow, N, N); map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
@@ -77,8 +100,13 @@ try {
     e.postProcess.setCinematic(false).set({ toneMap: 'linear', exposure: 1 });
     e.lights.setSun(sun.map(v => v / Math.hypot(...sun)), shade ? [3, 3, 3] : [2.5, 2.5, 2.5]);
     e.lights.setAmbient([ambient, ambient, ambient]);
-    if (open) e.setClippingPlanes(planes);
-    shells.forEach((b, i) => e.scene.addPrimitive('shell' + i, 'sphere', e.materials.create({ baseColor: [...b.color, 1], roughness: 0.6, doubleSided: true }), { scale: 2 * b.radius }));
+    if (open) e.setClippingPlanes(planes, { caps: solid });
+    if (solid) shells.forEach((b, i) => {
+      const { attributes: { position, normal }, index } = shell(b.radius);
+      const mesh = e.geometries.create({ positions: position.array, normals: normal.array, indices: new Uint32Array(index.array) });
+      e.scene.addMesh('shell' + i, mesh, e.materials.create({ baseColor: [...b.color, 1], roughness: 0.6 }));
+    });
+    else shells.forEach((b, i) => e.scene.addPrimitive('shell' + i, 'sphere', e.materials.create({ baseColor: [...b.color, 1], roughness: 0.6, doubleSided: true }), { scale: 2 * b.radius }));
     if (shade) e.lights.setSunShadow({ cascades: 1, resolution: 1024, maxDistance: 11, softness: 0.12 });
     stand.forEach((b, i) => e.scene.addPrimitive('stand' + i, 'box', e.materials.create({ baseColor: [...b.color, 1], roughness: 0.9 }), { position: b.at, scale: b.size }));
     wall.forEach((b, i) => e.scene.addPrimitive('wall' + i, 'box', e.materials.create({ baseColor: [...b.color, 1], unlit: true }), { position: b.at, scale: b.size }));
@@ -118,7 +146,7 @@ const card = value('channel'), browser = await chromium.launch({
 });
 mkdirSync(out, { recursive: true });
 try {
-  for (const scene of value('scene', 'glass,mix,shade,open').split(',')) for (const kind of ['webgl2', 'webgpu', 'three']) {
+  for (const scene of value('scene', 'glass,mix,shade,open,solid').split(',')) for (const kind of ['webgl2', 'webgpu', 'three']) {
     const tab = await browser.newPage({ viewport: { width: W, height: H } });
     await tab.goto(`http://127.0.0.1:${server.address().port}/?kind=${kind}&scene=${scene}`);
     await tab.waitForFunction(() => window.result, null, { timeout: 90000 });

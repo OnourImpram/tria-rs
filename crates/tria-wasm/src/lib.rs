@@ -33,9 +33,9 @@ use tria::math::{Mat4, Quat, Vec3};
 use tria::particles::{ParticleSystem, presets as particle_presets};
 use tria::physics::{BodyId, JointId, PhysicsWorld};
 use tria::render::{
-    ClipPlane, Fog, Frame, Handle, IblData, InstanceSet, Material, PackedSplats, ParticleBatch,
-    ParticleInstance, PostProcessConfig, ShaderHandle, SharedBuffer, SoftwareFramebuffer,
-    SplatBatch, SplatCloudBatch, SplatRecord, Stage, Sun, Texture,
+    ClipCaps, ClipPlane, Fog, Frame, Handle, IblData, InstanceSet, Material, PackedSplats,
+    ParticleBatch, ParticleInstance, PostProcessConfig, ShaderHandle, SharedBuffer,
+    SoftwareFramebuffer, SplatBatch, SplatCloudBatch, SplatRecord, Stage, Sun, Texture,
 };
 #[cfg(feature = "assets")]
 use tria::scene::SceneRevision;
@@ -410,6 +410,23 @@ impl TriaEngine {
                 constant,
             })
             .collect();
+        Ok(())
+    }
+
+    /// Whether the planes cut shadows too, and how a cut through a solid looks: nothing, no numbers
+    /// for the color of its material, or three for a linear color.
+    pub fn set_clip_style(&mut self, shadows: bool, caps: Option<Vec<f32>>) -> Result<()> {
+        let caps = match caps.as_deref() {
+            None => None,
+            Some([]) => Some(ClipCaps::Material),
+            Some(&[r, g, b]) => {
+                nonnegative("caps", &[r, g, b])?;
+                Some(ClipCaps::Color([r, g, b]))
+            }
+            Some(_) => return Err(Failure("caps: expected three numbers".into())),
+        };
+        self.stage.clip_shadows = shadows;
+        self.stage.clip_caps = caps;
         Ok(())
     }
 

@@ -29,3 +29,28 @@ test("clipping planes cut the picture and an empty list ends it", () => {
   engine.setClippingPlanes([]);
   same(whole);
 });
+
+test("caps fill the cut through a solid, in its color or in another", () => {
+  const engine = new TriaEngine(32, 32);
+  engine.scene.addPrimitive("box", "box", engine.materials.create({ baseColor: [1, 0, 0, 1], unlit: true }));
+  engine.camera.lookAt({ eye: [0, 0, 3], target: [0, 0, 0] });
+  const planes = [{ normal: [0, 0, -1], constant: 0 }];
+  const middle = () => [...engine.renderCpu().slice((16 * 32 + 16) * 4, (16 * 32 + 16) * 4 + 3)];
+  const whole = middle();
+  engine.setClippingPlanes(planes);
+  const empty = middle();
+  assert.notDeepEqual(empty, whole);
+  engine.setClippingPlanes(planes, { caps: true });
+  assert.deepEqual(middle(), whole);
+  engine.setClippingPlanes(planes, { caps: [0, 1, 0], shadows: true });
+  const [r, g] = middle();
+  assert.ok(g > 200 && r < 50);
+  // Left out, both are off again.
+  engine.setClippingPlanes(planes);
+  assert.deepEqual(middle(), empty);
+
+  assert.throws(() => engine.setClippingPlanes(planes, { caps: [1, 0] }));
+  assert.throws(() => engine.setClippingPlanes(planes, { caps: [-1, 0, 0] }), /caps/);
+  assert.throws(() => engine.setClippingPlanes(planes, { shadows: 1 }), /shadows/);
+  assert.throws(() => engine.setClippingPlanes(planes, { cap: true }));
+});

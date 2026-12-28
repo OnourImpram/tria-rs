@@ -180,7 +180,7 @@ fn shadows_ignore_culling_for_every_camera_and_route() {
         let csm = stage.csm.as_mut().unwrap();
         csm.max_distance = 6.0;
         // A soft edge reaches further than a sharp one.
-        csm.softness = [0.0, 0.1, 0.4][scene % 3];
+        stage.sun_softness = [0.0, 0.1, 0.4][scene % 3];
         for _ in 0..20 {
             let at = Vec3::new(unit() * 40.0 - 20.0, unit() * 9.0, unit() * 40.0 - 20.0);
             let size = 0.5 + unit() * 2.0;

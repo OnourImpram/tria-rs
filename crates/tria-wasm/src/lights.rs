@@ -724,10 +724,12 @@ impl TriaEngine {
             lambda,
             depth_bias,
             normal_bias,
-            softness: softness.unwrap_or(0.0),
         };
         csm.validate()?;
+        let softness = softness.unwrap_or(0.0);
+        nonnegative("softness", &[softness])?;
         self.stage.csm = Some(csm);
+        self.stage.sun_softness = softness;
         Ok(())
     }
 

@@ -1,10 +1,10 @@
 //! Explicit, ephemeral world halfspaces for native CPU triangle rendering.
-use std::fmt;
+use std::{fmt, sync::Arc};
 
 use tria_geometry::Topology;
 use tria_math::Vec3;
 
-use crate::{FieldIssue, Frame, FrameError, ShadingModel};
+use crate::{Draw, FieldIssue, Frame, FrameError, Material, ShadingModel};
 
 /// Keep the part of one original triangle draw whose world-plane value is nonnegative.
 ///
@@ -204,6 +204,95 @@ impl ClipPlane {
             }
         }
         Ok(())
+    }
+}
+
+/// How a cut through a solid looks, see [`Frame::clip_caps`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ClipCaps {
+    /// As the material of the mesh without its textures and without light of its own.
+    Material,
+    /// The same in this linear color.
+    Color([f32; 3]),
+}
+
+/// Whether a material is that of a solid, which has an inside.
+#[doc(hidden)]
+#[must_use]
+pub fn is_solid(material: &Material) -> bool {
+    !material.double_sided
+        && !material.transparent()
+        && material.alpha_cutoff.is_none()
+        && !matches!(material.shading_model, ShadingModel::CustomShader(..))
+}
+
+/// A frame whose solids show their insides, and what paints the cuts for each of its draws.
+pub(crate) struct Capped {
+    pub frame: Frame,
+    pub caps: Vec<Option<Draw>>,
+}
+
+impl Capped {
+    pub fn new(frame: &Frame) -> Option<Self> {
+        let caps = frame.clip_caps.filter(|_| !frame.clip_planes.is_empty())?;
+        let mut frame = frame.clone();
+        let caps = frame.draws.iter_mut().map(|draw| {
+            if draw.mesh.topology() != Topology::TriangleList || !is_solid(&draw.material) {
+                return None;
+            }
+            let mut material = Material::clone(&draw.material);
+            material.double_sided = true;
+            draw.material = Arc::new(material.clone());
+            material.texture = None;
+            material.normal_texture = None;
+            material.metallic_roughness_texture = None;
+            material.occlusion_texture = None;
+            material.emissive_texture = None;
+            material.emissive = [0.0; 3];
+            material.anisotropy = 0.0;
+            if let ClipCaps::Color([r, g, b]) = caps {
+                material.base_color = [r, g, b, 1.0];
+            }
+            let mut cap = draw.clone();
+            cap.material = Arc::new(material);
+            Some(cap)
+        });
+        let caps = caps.collect();
+        Some(Self { frame, caps })
+    }
+}
+
+/// What a pixel of a solid shows.
+pub(crate) enum Inside {
+    /// Its outside.
+    No,
+    /// Its inside, and no plane has cut it open on the way there.
+    Uncut,
+    /// Where the way of the eye enters the solid through a cut, and the direction out of it.
+    Cut(Vec3, Vec3),
+}
+
+/// `view` leads from the point to the eye, which is `distance` away.
+pub(crate) fn inside(
+    planes: &[ClipPlane],
+    [point, normal, winding, view]: [Vec3; 4],
+    distance: f32,
+) -> Inside {
+    if normal.dot(winding) * view.dot(winding) >= 0.0 {
+        return Inside::No;
+    }
+    // The plane that the way to the eye leaves the kept side of first.
+    let ways = planes.iter().filter_map(|plane| {
+        let fall = plane.normal.dot(view);
+        let way = (plane.normal.dot(point) + plane.constant) / -fall;
+        (fall < 0.0 && way < distance).then_some((way, plane.normal))
+    });
+    match ways.min_by(|a, b| a.0.total_cmp(&b.0)) {
+        Some((way, normal)) => Inside::Cut(
+            point + view * way,
+            (-normal).try_normalize().unwrap_or(view),
+        ),
+        None => Inside::Uncut,
     }
 }
 

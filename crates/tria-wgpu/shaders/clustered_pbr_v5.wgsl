@@ -27,7 +27,8 @@ override tria_fog: bool = true;
 override tria_parallel: bool = true;    // a camera with parallel rays
 override tria_cascades: bool = true;    // more than one shadow map of the sun
 override tria_soft: bool = true;        // shadows of the sun with a soft edge
-override tria_cut: bool = true;
+override tria_cut: bool = true;         // planes that cut meshes open
+override tria_caps: bool = true;        // cuts through solids that are filled
 // Off in a shader whose switches nobody sets: these want a pipeline of their own.
 override tria_glass: bool = false;      // glass that shows the picture behind it
 override tria_add: bool = false;        // adds its light to the picture
@@ -57,6 +58,8 @@ struct CsmUniform {
     local_info: array<vec4<f32>, 16>, // texel size at distance 1, bias, 0, 0
     local_params: vec4<f32>,          // rcp_res, first layer, first copy, width of the sun at distance 1
     clip_planes: array<vec4<f32>, 6>, // normal, constant. Zeros cut nothing
+    clip_cap: vec4<f32>,              // color, 1 for it, 2 for the material's, 0 for no caps
+    clip_shadows: vec4<f32>,          // 1 if the planes cut shadows, 0, 0, 0
 };
 
 struct IblUniform {
@@ -1169,6 +1172,34 @@ fn cut_away(point: vec3<f32>) -> bool {
     return false;
 }
 
+// Where the way to the eye leaves a solid through a cut: the direction out of it there, and how far
+// that is. Zeros on the outside of the solid, and a negative number on the inside where no plane has
+// cut it open on the way.
+fn cut_through(point: vec3<f32>, normal: vec3<f32>, facet: vec3<f32>) -> vec4<f32> {
+    let to_cam = u_globals.eye_time.xyz - point;
+    let v = mesh_view_direction(to_cam);
+    if (dot(normal, facet) * dot(v, facet) >= 0.0) {
+        return vec4<f32>(0.0);
+    }
+    var nearest = length(to_cam);
+    if (tria_parallel && u_globals.light_counts.w != 0u) {
+        nearest = 1e30;
+    }
+    var out = vec4<f32>(0.0, 0.0, 0.0, -1.0);
+    for (var i = 0u; i < 6u; i = i + 1u) {
+        let plane = u_csm.clip_planes[i];
+        let fall = dot(plane.xyz, v);
+        if (fall < 0.0) {
+            let way = (dot(plane.xyz, point) + plane.w) / -fall;
+            if (way < nearest) {
+                nearest = way;
+                out = vec4<f32>(-safe_unit(plane.xyz), max(way, 1e-6));
+            }
+        }
+    }
+    return out;
+}
+
 @fragment
 fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {
     var mat: PhysicalMaterial;
@@ -1181,7 +1212,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     // Evaluate derivatives & texture samples BEFORE any non-uniform discard
     var dp1 = vec3<f32>(0.0);
     var dp2 = vec3<f32>(0.0);
-    if (tria_lit) {
+    if (tria_lit || tria_caps) {
         dp1 = dpdx(p.world_pos);
         dp2 = dpdy(p.world_pos);
     }
@@ -1241,7 +1272,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     if (tria_cut && cut_away(p.world_pos)) {
         discard;
     }
-    let base = tex_base * mat.base_color * p.vertex_color;
+    var base = tex_base * mat.base_color * p.vertex_color;
     let cutoff = mat.emissive_cutoff.w;
     if (tria_mask && cutoff >= 0.0) {
         var mask_alpha = base.a;
@@ -1271,12 +1302,41 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     // alpha, -2 approximates optical transmission with full coverage.
     let final_alpha = select(base.a, 1.0, cutoff != -1.0);
 
+    var at = vec3<f32>(0.0);
+    if (tria_lit || tria_caps) { at = p.world_pos; }
+    var view_depth = 0.0;
+    if (tria_shadows || tria_lights) { view_depth = p.view_depth; }
+    var cut = vec4<f32>(0.0);
+    // A material that is opaque and single sided is that of a solid.
+    if (tria_caps && cutoff == 0.0 && (mat.flags.x & 16u) == 0u) {
+        cut = cut_through(at, p.world_normal, fallback_n);
+        if (cut.w < 0.0) {
+            discard;
+        }
+        if (cut.w > 0.0) {
+            let way = cut.w * mesh_view_direction(u_globals.eye_time.xyz - at);
+            if (tria_parallel && u_globals.light_counts.w != 0u) {
+                view_depth = view_depth - cut.w;
+            } else {
+                view_depth = view_depth * (1.0 - cut.w / length(u_globals.eye_time.xyz - at));
+            }
+            at = at + way;
+            base = vec4<f32>(select(mat.base_color.rgb, u_csm.clip_cap.rgb, u_csm.clip_cap.w < 1.5), 1.0);
+            // No texture and no light of its own.
+            tex_mr = vec4<f32>(1.0);
+            tex_ao = vec4<f32>(1.0);
+            mat.emissive_cutoff = vec4<f32>(0.0);
+            mat.pbr_params.z = 0.0;
+            mat.anisotropy.x = 0.0;
+        }
+    }
+
     // Unlit fast path bypasses lighting, fog, and tone mapping
     if (!tria_lit || (tria_unlit && (mat.flags.x & 1u) != 0u)) {
         return blended(base.rgb, final_alpha);
     }
 
-    let to_cam = u_globals.eye_time.xyz - p.world_pos;
+    let to_cam = u_globals.eye_time.xyz - at;
     let cam_dist = length(to_cam);
     let v = mesh_view_direction(to_cam);
     var n = safe_unit(select(fallback_n, p.world_normal, dot(p.world_normal, p.world_normal) > 1e-12));
@@ -1299,6 +1359,9 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
                 && hand > 0.5 && bitcast<u32>(hand) < 0x7f800000u;
         }
         n = -n;
+    }
+    if (tria_caps && cut.w > 0.0) {
+        n = cut.xyz;
     }
 
     // Tangent-space normal map (vertex tangent or derivative cotangent frame fallback)
@@ -1399,7 +1462,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
         let nl = saturate(dot(n, sun_l));
         var vis = 1.0;
         if (tria_shadows && nl > 0.0 && (mat.flags.x & 512u) == 0u) {
-            vis = csm_visibility(p.world_pos, n, p.view_depth, nl);
+            vis = csm_visibility(at, n, view_depth, nl);
         }
         if (vis > 0.0) {
             linear = linear + eval_direct_brdf(mat, albedo, metallic, roughness, f0, n, v, sun_l, u_globals.sun_color.rgb * vis);
@@ -1419,7 +1482,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
             var tile = vec2<u32>(0u);
             if (u_globals.cluster_params.w == 2u) {
                 let cells = tiles_x * tiles_y * slices_z;
-                let stable = stable_cluster_tile(p.world_pos, vec2<u32>(tiles_x, tiles_y), cells, near);
+                let stable = stable_cluster_tile(at, vec2<u32>(tiles_x, tiles_y), cells, near);
                 tile = stable.xy;
                 clustered = stable.z != 0u;
             } else {
@@ -1431,7 +1494,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
                 tile = vec2<u32>(tx, ty);
             }
             if (clustered) {
-                let d_clamped = clamp(p.view_depth, near, far);
+                let d_clamped = clamp(view_depth, near, far);
                 let log_ratio = max(log(far / near), 1e-5);
                 let tz = min(u32(floor((log(d_clamped / near) / log_ratio) * f32(slices_z))), slices_z - 1u);
                 let c_idx = (tz * tiles_y + tile.y) * tiles_x + tile.x;
@@ -1439,21 +1502,21 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
                 for (var i: u32 = 0u; i < cell.y; i = i + 1u) {
                     let li = fetch_cluster_index(cell.x + i);
                     if (li < total_lights) {
-                        linear = linear + eval_punctual_light(fetch_light(li), p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
+                        linear = linear + eval_punctual_light(fetch_light(li), at, mat, albedo, metallic, roughness, f0, n, v);
                     }
                 }
             }
         }
         if (!clustered) {
             for (var li: u32 = 0u; li < total_lights; li = li + 1u) {
-                linear = linear + eval_punctual_light(fetch_light(li), p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
+                linear = linear + eval_punctual_light(fetch_light(li), at, mat, albedo, metallic, roughness, f0, n, v);
             }
         }
     }
 
     // Rectangular area lights follow the point and spot lights in the buffer
     if (tria_lights) { for (var ri: u32 = 0u; ri < u_globals.light_counts.y; ri = ri + 1u) {
-        linear = linear + eval_rect_light(fetch_light(total_lights + ri), p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
+        linear = linear + eval_rect_light(fetch_light(total_lights + ri), at, mat, albedo, metallic, roughness, f0, n, v);
     } }
 
     // Directional lights without shadows come last in the buffer
@@ -1480,7 +1543,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
 
     if (tria_glass && transmission > 0.0 && mat.emissive_cutoff.w < 0.0) {
         return through_glass(mat, linear, albedo, final_alpha, transmission * (1.0 - metallic),
-            roughness, ior, f0, f90, n, v, p.world_pos, p.mask_vertex_alpha.x);
+            roughness, ior, f0, f90, n, v, at, p.mask_vertex_alpha.x);
     }
 
     // True alpha coverage can be exactly zero; optical attenuation must

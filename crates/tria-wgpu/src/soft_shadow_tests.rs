@@ -30,9 +30,9 @@ fn ground(height: f32, softness: f32, slant: f32) -> Frame {
         cascade_count: 1,
         resolution: 512,
         max_distance: 1.6,
-        softness,
         ..Default::default()
     });
+    frame.sun_softness = softness;
     let white = Arc::new(Material {
         base_color: [1.0; 4],
         roughness: 1.0,
@@ -158,7 +158,7 @@ fn a_soft_edge_rises_without_steps_and_its_surface_does_not_shade_itself() {
             assert!(leap < 0.09, "{name} slant {slant}: {leap}");
             // The ground alone is as bright as under a sharp sun, which shades nothing here.
             let mut sharp = without_roof(&frame);
-            sharp.csm.as_mut().unwrap().softness = 0.0;
+            sharp.sun_softness = 0.0;
             let darkest = row(&bare, &draw(&sharp)).into_iter().fold(1.0, f32::min);
             assert!(darkest > 0.97, "{name} slant {slant}: {darkest}");
         }
@@ -174,10 +174,10 @@ fn no_softness_is_the_picture_of_before() {
         let bare = gpu.render_to_rgba(&without_roof(&frame), SIZE, SIZE);
         let edge = width(&sharp, &bare.unwrap());
         assert!(edge < 0.12, "{name}: {edge}");
-        frame.csm.as_mut().unwrap().softness = 0.3;
+        frame.sun_softness = 0.3;
         let soft = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap();
         assert_ne!(sharp.rgba, soft.rgba);
-        frame.csm.as_mut().unwrap().softness = 0.0;
+        frame.sun_softness = 0.0;
         let again = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap();
         assert_eq!(sharp.rgba, again.rgba, "{name}");
     }

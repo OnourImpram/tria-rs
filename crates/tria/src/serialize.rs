@@ -862,6 +862,8 @@ pub struct SceneDocument {
     pub post_process: PostProcessConfig,
     /// Optional Cascaded Shadow Maps settings.
     pub csm: Option<CsmSettings>,
+    /// Width of the sun in these maps, as [`Stage::sun_softness`].
+    pub sun_softness: f32,
     /// Material library referenced by node indices.
     pub materials: Vec<SerializedMaterial>,
     /// Geometry referenced by node indices. Skin weights and morph targets are not written.
@@ -1092,6 +1094,7 @@ impl SceneDocument {
             fog: *fog,
             post_process: stage.post_process,
             csm: stage.csm,
+            sun_softness: stage.sun_softness,
             materials,
             meshes,
             nodes,
@@ -1176,6 +1179,7 @@ impl SceneDocument {
         stage.lights.fog = self.fog;
         stage.post_process = self.post_process;
         stage.csm = self.csm;
+        stage.sun_softness = self.sun_softness;
         stage.environment = self.sky.map(IblData::from);
         if let Some(sky) = &stage.environment {
             sky.validate()?;
@@ -1333,6 +1337,9 @@ impl SceneDocument {
         write_member(&mut out, "fog", &self.fog)?;
         write_member(&mut out, "post_process", &self.post_process)?;
         write_member(&mut out, "csm", &self.csm)?;
+        if self.sun_softness != 0.0 {
+            write_member(&mut out, "sun_softness", &self.sun_softness)?;
+        }
         write_member(&mut out, "materials", &self.materials)?;
         if !self.meshes.is_empty() {
             mesh::write_meshes(&mut out, &self.meshes)?;
@@ -1391,6 +1398,7 @@ impl SceneDocument {
             fog: member(obj, "fog")?,
             post_process: member(obj, "post_process")?,
             csm: member(obj, "csm")?,
+            sun_softness: member(obj, "sun_softness")?,
             materials: member(obj, "materials")?,
             meshes: mesh::read_meshes(obj)?,
             nodes: member(obj, "nodes")?,

@@ -491,8 +491,13 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   other unsupported filter pairs retain the existing linear fallback and warning.
 - `engine.setClippingPlanes([{ normal: [-1, 0, 0], constant: 0.5 }])` cuts all meshes open along up to
   six planes and keeps what lies on the side of the normal, here `x <= 0.5`. The planes are those of
-  three.js. Materials with `doubleSided: true` show their inside at the cut. Shadows and picking
-  still see whole meshes, and lines, points, splats, particles and custom shaders are not cut.
+  three.js. Materials with `doubleSided: true` show their inside at the cut. With
+  `setClippingPlanes(planes, { caps: true })` single sided ones look solid instead: the cut is filled
+  in the color of the material, or in the linear RGB color that `caps` names. Such a mesh has to be
+  closed. Parts should share no space, as real ones do not: a mesh within the material of another is
+  not hidden by the fill. `shadows: true` cuts shadows too.
+  Picking still sees whole meshes, and lines, points, splats, particles and custom shaders are not
+  cut.
 - `setSunShadow({ softness: 0.05 })` gives the sun a width. An edge of its shadow is then as wide as
   `softness` times the distance to what casts it: sharp at the foot of a pole, soft at its top. The
   widest edge is an eighth of the shadow map, with several cascades of the map of each. It costs up to 224 looks into the map for a pixel at an

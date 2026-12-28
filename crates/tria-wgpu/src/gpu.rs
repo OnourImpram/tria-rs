@@ -2566,7 +2566,8 @@ impl Renderer {
                                 continue;
                             }
                             let mesh = self.cache.mesh(batch.key.mesh);
-                            let plain = !batch.parts.any(Parts::MASK.with(Parts::POSE));
+                            let cut = frame.clip_shadows && !frame.clip_planes.is_empty();
+                            let plain = !cut && !batch.parts.any(Parts::MASK.with(Parts::POSE));
                             #[cfg(all(test, not(target_arch = "wasm32")))]
                             let plain = plain && !self.force_full_lit;
                             let vertices = mesh.vertices();

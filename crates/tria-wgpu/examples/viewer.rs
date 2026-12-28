@@ -436,7 +436,6 @@ impl NativeScene {
                     max_distance: 68.0,
                     depth_bias: 0.0015,
                     normal_bias: 0.025,
-                    softness: 0.0,
                 });
                 let root = stage.scene.add_root(Node::new("CSM Courtyard"))?;
                 let floor_mat = stage.materials.insert(Material {

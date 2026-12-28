@@ -6,9 +6,9 @@ use bytemuck::{Pod, Zeroable};
 use tria_geometry::{Aabb, Topology};
 use tria_math::{Mat4, Quat, Vec3};
 use tria_render::{
-    ClusterGrid, ColorSpace, CustomShaderSource, DirectionalLight, Draw, Fog, Frame,
+    ClipCaps, ClusterGrid, ColorSpace, CustomShaderSource, DirectionalLight, Draw, Fog, Frame,
     LightShadowView, LightingRig, Material, PostProcessConfig, RectAreaLight, ShadingModel,
-    ShadowedLight, TextureTransform, ToneMapMode,
+    ShadowedLight, TextureTransform, ToneMapMode, is_solid,
 };
 use tria_shadows::{CsmConfig, compute_cascades_for_camera, extract_perspective_params};
 use tria_splats::{GaussianSplat, SplatCloud};
@@ -1150,6 +1150,8 @@ impl Prepared {
             None
         };
         let mut opaque_groups = Vec::<OpaqueGroup<'_>>::new();
+        // The cut through a solid is drawn where its inside is.
+        let shows_cuts = frame.clip_caps.is_some() && !frame.clip_planes.is_empty();
         let mut opaque_map = HashMap::<BatchKey, usize>::new();
         let mut blended = Vec::<Blended>::new();
         let mut flat_batches = Vec::<Batch>::new();
@@ -1279,7 +1281,8 @@ impl Prepared {
                 ),
                 0,
             ];
-            let key = BatchKey::from_draw(draw);
+            let mut key = BatchKey::from_draw(draw);
+            key.double_sided |= shows_cuts && is_solid(&draw.material);
             // TriangleList has no styled-flat expansion. Keep source
             // references in the ordinary opaque groups and pack their
             // material only when the unchanged group order is flattened.
@@ -1535,7 +1538,9 @@ impl Prepared {
             } in items
             {
                 let color_cull = if key.double_sided {
-                    if draw.uses_reflected_static_color_culling() {
+                    if draw.uses_reflected_static_color_culling()
+                        && !(shows_cuts && is_solid(&draw.material))
+                    {
                         OpaqueFaceCull::Cw
                     } else {
                         OpaqueFaceCull::Both
@@ -1648,7 +1653,8 @@ impl Prepared {
             {
                 continue;
             }
-            let key = BatchKey::from_draw(draw);
+            let mut key = BatchKey::from_draw(draw);
+            key.double_sided |= shows_cuts && is_solid(&draw.material);
             let row = material_rows.intern(pack_draw_material(draw), key.textures);
             if masked || batch.is_hidden() {
                 // Only so that the rows of the others stay where they are.
@@ -1855,6 +1861,13 @@ impl Prepared {
             let Vec3 { x, y, z } = plane.normal;
             *row = [x, y, z, plane.constant];
         }
+        if shows_cuts && let Some(caps) = frame.clip_caps {
+            csm.clip_cap = match caps {
+                ClipCaps::Material => [0.0, 0.0, 0.0, 2.0],
+                ClipCaps::Color([r, g, b]) => [r, g, b, 1.0],
+            };
+        }
+        csm.clip_shadows[0] = f32::from(u8::from(frame.clip_shadows));
         stats.shadow_draws = if cascade_count + local_shadow_count > 0 {
             (opaque_batch_count + caster_batches.len() as u32)
                 * (cascade_count + local_shadow_count)
@@ -2408,7 +2421,7 @@ fn build_csm(
                         actual as f32,
                     ],
                     texel_sizes,
-                    local_params: [0.0, 0.0, 0.0, cfg.softness],
+                    local_params: [0.0, 0.0, 0.0, frame.sun_softness],
                     ..CsmUniformV5::zeroed()
                 },
                 actual as u32,
@@ -2428,7 +2441,7 @@ fn build_csm(
                     split_depths,
                     bias_params: [cfg.depth_bias, cfg.normal_bias, 1.0 / res as f32, 1.0],
                     texel_sizes,
-                    local_params: [0.0, 0.0, 0.0, cfg.softness],
+                    local_params: [0.0, 0.0, 0.0, frame.sun_softness],
                     ..CsmUniformV5::zeroed()
                 },
                 1,

@@ -293,7 +293,7 @@ const FIELDS: &[Row] = &[
         0.0,
     ),
     min(
-        "csm.softness",
+        "sun_softness",
         "Width of the sun at a distance of one. Shadow edges get wider away from what casts them, 0 \
          for sharp ones",
         0.0,
@@ -1112,6 +1112,7 @@ mod tests {
             fog,
             post_process: PostProcessConfig::default(),
             csm: Some(CsmSettings::default()),
+            sun_softness: 0.0,
             materials: vec![SerializedMaterial {
                 alpha_cutoff: Some(0.5),
                 line: Some(LineStyle::default()),
@@ -1202,7 +1203,7 @@ mod tests {
         rare.hemisphere.as_mut().unwrap().intensity = 2.0;
         rare.environment.as_mut().unwrap().intensity = 2.0;
         rare.materials[0].physical = true;
-        rare.csm.as_mut().unwrap().softness = 0.05;
+        rare.sun_softness = 0.05;
         rare.post_process = PostProcessConfig {
             dof_enabled: true,
             dof_focus_distance: 5.0,

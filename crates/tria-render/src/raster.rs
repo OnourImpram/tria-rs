@@ -8,13 +8,13 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
-    Blending, CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
-    CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane, CpuDrawClipVolume,
-    CpuDrawDepthOffset, CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawToonGradient,
-    CpuEnvironmentYaw, CpuEnvironmentYawError, CpuObjectNormalMapError, CpuOpacityMaskError,
-    CpuToonGradientError, CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings,
-    DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame,
-    FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
+    Blending, ClipPlane, CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError,
+    CpuBumpMapError, CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane,
+    CpuDrawClipVolume, CpuDrawDepthOffset, CpuDrawObjectNormalMap, CpuDrawOpacityMask,
+    CpuDrawToonGradient, CpuEnvironmentYaw, CpuEnvironmentYawError, CpuObjectNormalMapError,
+    CpuOpacityMaskError, CpuToonGradientError, CpuWorldClipError, CpuWorldClipVolumeError,
+    CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
+    FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
     NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
     ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     background::{BackgroundAdmission, background_admission},
@@ -607,6 +607,16 @@ impl CpuCsm {
                                         continue;
                                     }
                                 }
+                                if frame.clip_shadows {
+                                    let [a, b, c] = tri.map(|i| world_verts[i as usize]);
+                                    let at = a * w0 + b * w1 + c * w2;
+                                    let cut = |plane: &ClipPlane| {
+                                        plane.normal.dot(at) + plane.constant < 0.0
+                                    };
+                                    if frame.clip_planes.iter().any(cut) {
+                                        continue;
+                                    }
+                                }
                                 let z = (z + push).min(1.0);
                                 let idx = (y as usize) * (res_u as usize) + (x as usize);
                                 if z < cascade.depth[idx] {
@@ -624,7 +634,7 @@ impl CpuCsm {
             caster_fit,
             depth_bias: cfg.depth_bias,
             normal_bias: cfg.normal_bias,
-            softness: cfg.softness,
+            softness: frame.sun_softness,
         }
     }
 
@@ -1893,6 +1903,8 @@ struct DrawBindings<'a> {
     baked: &'a [PreparedLightmap<'a>],
     clip_planes: &'a [CpuDrawClipPlane],
     clip_volumes: &'a [CpuDrawClipVolume<'a>],
+    /// What paints the cuts through each draw, or nothing at all.
+    clip_caps: &'a [Option<Draw>],
     opacity_masks: &'a [PreparedOpacityMask<'a>],
     depth_only: &'a [usize],
     depth_offsets: &'a [CpuDrawDepthOffset],
@@ -2509,6 +2521,8 @@ impl SoftwareFramebuffer {
     ) -> Result<(), FrameError> {
         let frame = &*frame.expanded()?;
         frame.validate()?;
+        let capped = world_clip::Capped::new(frame);
+        let frame = capped.as_ref().map_or(frame, |capped| &capped.frame);
         self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(
             frame,
             workers,
@@ -2516,6 +2530,7 @@ impl SoftwareFramebuffer {
             None,
             DrawBindings {
                 clip_volumes: &world_clip::of_frame(frame),
+                clip_caps: capped.as_ref().map_or(&[], |capped| &capped.caps),
                 ..Default::default()
             },
         )
@@ -2537,6 +2552,7 @@ impl SoftwareFramebuffer {
             baked,
             clip_planes,
             clip_volumes,
+            clip_caps,
             opacity_masks,
             depth_only,
             depth_offsets,
@@ -2650,6 +2666,7 @@ impl SoftwareFramebuffer {
                     .map(|i| baked[i]);
                 let plane = world_clip::for_draw(clip_planes, draw_index);
                 let volume = world_clip::volume_for_draw(clip_volumes, draw_index);
+                let cap = clip_caps.get(draw_index).and_then(Option::as_ref);
                 let opacity = opacity_mask::for_draw(opacity_masks, draw_index);
                 let depth_only = depth_only.binary_search(&draw_index).is_ok();
                 let depth_offset = depth_offset::for_draw(depth_offsets, draw_index);
@@ -2662,6 +2679,7 @@ impl SoftwareFramebuffer {
                     binding,
                     plane,
                     volume,
+                    cap,
                     opacity,
                     depth_only,
                     depth_offset,
@@ -2674,7 +2692,9 @@ impl SoftwareFramebuffer {
             }
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
-                for (draw, binding, _, _, opacity, _, _, _, bump, object_normal, _, mesh) in chunk {
+                for (draw, binding, _, _, _, opacity, _, _, _, bump, object_normal, _, mesh) in
+                    chunk
+                {
                     *mesh = ScreenMesh::new_with_complementary(
                         frame,
                         draw,
@@ -2696,6 +2716,7 @@ impl SoftwareFramebuffer {
                         binding,
                         plane,
                         volume,
+                        cap,
                         opacity,
                         depth_only,
                         depth_offset,
@@ -2711,6 +2732,7 @@ impl SoftwareFramebuffer {
                                 binding,
                                 plane,
                                 volume,
+                                cap,
                                 opacity,
                                 depth_only,
                                 depth_offset,
@@ -2725,7 +2747,7 @@ impl SoftwareFramebuffer {
                 )
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
-            for (draw, _, _, _, _, _, _, _, _, _, _, mesh) in &mut batch {
+            for (draw, _, _, _, _, _, _, _, _, _, _, _, mesh) in &mut batch {
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
@@ -2735,6 +2757,7 @@ impl SoftwareFramebuffer {
                     binding,
                     plane,
                     volume,
+                    cap,
                     opacity,
                     depth_only,
                     depth_offset,
@@ -2754,6 +2777,7 @@ impl SoftwareFramebuffer {
                                 baked: *binding,
                                 clip_plane: *plane,
                                 clip_volume: *volume,
+                                cap: *cap,
                                 opacity: *opacity,
                                 depth_only: *depth_only,
                                 depth_offset: *depth_offset,
@@ -4118,6 +4142,8 @@ struct TriangleContext<'a> {
     baked: Option<PreparedLightmap<'a>>,
     clip_plane: Option<&'a CpuDrawClipPlane>,
     clip_volume: Option<CpuDrawClipVolume<'a>>,
+    /// What paints the cuts through a solid.
+    cap: Option<&'a Draw>,
     opacity: Option<PreparedOpacityMask<'a>>,
     depth_only: bool,
     depth_offset: f32,
@@ -4215,7 +4241,7 @@ impl Band<'_> {
         // every ordinary default-policy triangle.
         let mip_sampling = draw.mesh.topology() == Topology::TriangleList
             && needs_surface_mip_sampling(&draw.material);
-        let specialize = SPECIALIZE_UNLIT && plain_unlit_triangle(draw);
+        let specialize = SPECIALIZE_UNLIT && context.cap.is_none() && plain_unlit_triangle(draw);
         let orient_authored_backface =
             !specialize && authored_backface_admitted(light, draw, context);
         let clipped = context.clip_plane.is_some();
@@ -4223,6 +4249,7 @@ impl Band<'_> {
         let plain_context = TriangleContext {
             clip_plane: context.clip_plane,
             clip_volume: context.clip_volume,
+            cap: context.cap,
             ..Default::default()
         };
         let mut triangle = |tri| {
@@ -4441,6 +4468,7 @@ impl Band<'_> {
             baked,
             clip_plane,
             clip_volume,
+            cap,
             opacity,
             depth_only: _,
             depth_offset,
@@ -4654,7 +4682,35 @@ impl Band<'_> {
                 if let Some(alpha) = constant_alpha {
                     vcol[3] = alpha;
                 }
-                let color = if flat {
+                let mut cut = None;
+                if WORLD_VOLUME
+                    && let Some(cap) = cap
+                    && let Some(normal) = n.try_normalize()
+                {
+                    let way = light.frame.eye - pos;
+                    let view = light.orthographic_view;
+                    let distance = view.map_or(way.length(), |_| f32::MAX);
+                    let view = view.or_else(|| way.try_normalize()).unwrap_or(Vec3::Z);
+                    let planes = clip_volume.map_or(&[][..], |volume| volume.planes);
+                    match world_clip::inside(planes, [pos, normal, slope.winding, view], distance) {
+                        world_clip::Inside::No => {}
+                        world_clip::Inside::Uncut => continue,
+                        world_clip::Inside::Cut(at, normal) => cut = Some((cap, at, normal)),
+                    }
+                }
+                let color = if let Some((cap, at, normal)) = cut {
+                    let slope = UvSlope {
+                        u: Vec3::ZERO,
+                        v: Vec3::ZERO,
+                        winding: normal,
+                        static_tangent_inverse_transpose: None,
+                    };
+                    let none = [0.0; 2];
+                    shade::<OPT_LOCAL, TRACK_LOCAL, false, false, false, false>(
+                        light, cap, at, normal, [0.0; 4], &slope, none, none, None, [1.0; 4], None,
+                        None, None, None, None, None, false,
+                    )
+                } else if flat {
                     flat_color(&draw.material, uv, vcol)
                 } else {
                     let authored_normal = n.try_normalize();

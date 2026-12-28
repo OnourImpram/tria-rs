@@ -2421,6 +2421,20 @@ export class TriaEngine {
         return ret[0] >>> 0;
     }
     /**
+     * Whether the planes cut shadows too, and how a cut through a solid looks: nothing, no numbers
+     * for the color of its material, or three for a linear color.
+     * @param {boolean} shadows
+     * @param {Float32Array | null} [caps]
+     */
+    set_clip_style(shadows, caps) {
+        var ptr0 = isLikeNone(caps) ? 0 : passArrayF32ToWasm0(caps, wasm.__wbindgen_malloc);
+        var len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_clip_style(this.__wbg_ptr, shadows, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Returns a JSON telemetry snapshot of live engine statistics.
      * @returns {string}
      */

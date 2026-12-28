@@ -242,7 +242,9 @@ impl Parts {
     pub const SOFT: Self = Self(1 << 22);
     /// Planes that cut the meshes open.
     pub const CUT: Self = Self(1 << 23);
-    pub const ALL: Self = Self(((1 << 19) - 1) | Self::SOFT.0 | Self::CUT.0);
+    /// Cuts through solids that are filled.
+    pub const CAPS: Self = Self(1 << 24);
+    pub const ALL: Self = Self(((1 << 19) - 1) | Self::SOFT.0 | Self::CUT.0 | Self::CAPS.0);
     /// Glass that shows the picture behind it. Not one of all, because it wants that picture, and
     /// without it a material that lets light through is shaded in another way.
     pub const GLASS: Self = Self(1 << 19);
@@ -253,7 +255,7 @@ impl Parts {
     /// What a pipeline has or has not, but never has in vain.
     const OWN: Self = Self(Self::GLASS.0 | Self::ADD.0 | Self::MULTIPLY.0);
 
-    const NAMES: [&'static str; 24] = [
+    const NAMES: [&'static str; 25] = [
         "tria_lit",
         "tria_unlit",
         "tria_base_map",
@@ -278,6 +280,7 @@ impl Parts {
         "tria_multiply",
         "tria_soft",
         "tria_cut",
+        "tria_caps",
     ];
     /// What only light reads.
     const OF_LIGHT: Self = Self(
@@ -405,6 +408,7 @@ impl Parts {
             .with(Self::CASCADES.when(data.csm.bias_params[3] >= 1.5))
             .with(Self::SOFT.when(data.csm.local_params[3] > 0.0))
             .with(Self::LIGHTS.when(lights[0] | lights[1] | lights[2] != 0))
+            .with(Self::CAPS.when(data.csm.clip_cap[3] > 0.0))
             .with(Self::CUT.when(data.csm.clip_planes != [[0.0; 4]; Frame::MAX_CLIP_PLANES]))
     }
 
@@ -577,11 +581,12 @@ mod tests {
             "fs_unlit_opaque_untextured",
             "fs_unlit_opaque_untextured_static",
         ];
-        let single = (0..23).flat_map(|bit| {
+        let single = (0..Parts::NAMES.len()).flat_map(|bit| {
             let all = Parts::ALL.with(Parts::OWN);
             [Parts(1 << bit), all.without(Parts(1 << bit))]
         });
-        let mixed = (1..60_u32).map(|i| Parts(i.wrapping_mul(0x9e37_79b9) >> 9));
+        let mixed =
+            (1..60_u32).map(|i| Parts(i.wrapping_mul(0x9e37_79b9) >> (32 - Parts::NAMES.len())));
         let sets: Vec<_> = [Parts::ALL, Parts::default()]
             .into_iter()
             .chain(single)
@@ -684,7 +689,9 @@ mod tests {
                     locations(Parts::ALL, streams, entries);
                 }
             }
-            for bits in (0..80_u32).map(|i| i.wrapping_mul(0x9e37_79b9) >> 12) {
+            for bits in
+                (0..80_u32).map(|i| i.wrapping_mul(0x9e37_79b9) >> (32 - Parts::NAMES.len()))
+            {
                 let streams = [Streams::NONE, Streams::COLOR, Streams::ALL][bits as usize % 3];
                 locations(Parts(bits), Parts(bits).reads(streams), pairs[0]);
             }

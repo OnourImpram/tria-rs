@@ -1,8 +1,8 @@
 //! Compile a mutable scene and typed resources into owned draw records.
 use crate::error::{Span, check};
 use crate::{
-    ClipPlane, EnvironmentLighting, FieldIssue, FrameError, Handle, LightingRig, SharedBuffer,
-    Store, SubtreeCloneError, TextureTransform, ToneMapMode, WorldExtractError,
+    ClipCaps, ClipPlane, EnvironmentLighting, FieldIssue, FrameError, Handle, LightingRig,
+    SharedBuffer, Store, SubtreeCloneError, TextureTransform, ToneMapMode, WorldExtractError,
 };
 use std::{
     collections::{HashMap, HashSet},
@@ -1491,11 +1491,6 @@ pub struct CsmSettings {
     pub depth_bias: f32,
     /// Normal-offset bias along surface normal (`>= 0.0`).
     pub normal_bias: f32,
-    /// How wide the sun is, as its width at a distance of one (`>= 0.0`). The edge of a shadow
-    /// gets as wide as this times the distance to what casts it: sharp at the foot of a pole, soft
-    /// at its top. `0.0` (default) keeps every edge sharp, a hazy day is about `0.05`, and the
-    /// sun of a clear one is `0.009`, which needs fine shadow maps to show.
-    pub softness: f32,
 }
 
 impl Default for CsmSettings {
@@ -1507,7 +1502,6 @@ impl Default for CsmSettings {
             max_distance: 120.0,
             depth_bias: 0.0015,
             normal_bias: 0.02,
-            softness: 0.0,
         }
     }
 }
@@ -1530,7 +1524,6 @@ impl CsmSettings {
             ("csm.max_distance", self.max_distance, Span::Positive),
             ("csm.depth_bias", self.depth_bias, Span::NonNegative),
             ("csm.normal_bias", self.normal_bias, Span::NonNegative),
-            ("csm.softness", self.softness, Span::NonNegative),
         ])
         .map_err(FrameError::Lighting)?;
         Ok(())
@@ -2388,10 +2381,27 @@ pub struct Frame {
     /// World planes that cut the meshes open, at most [`Frame::MAX_CLIP_PLANES`]. What is left of a
     /// triangle has `normal.dot(point) + constant >= 0` for every plane.
     ///
-    /// Shadows, picking, lines, points, splats and particles are not cut, nor are materials with a
+    /// Picking, lines, points, splats and particles are not cut, nor are shadows unless
+    /// [`Self::clip_shadows`] says so, nor are materials with a
     /// shader of their own. Entry points of the CPU renderer that bind something to single draws
     /// leave these planes out. The inside of a mesh is seen where its material is double sided.
     pub clip_planes: Vec<ClipPlane>,
+    /// The planes cut what the meshes hide from the lights too. Without it they keep the shadow of
+    /// the whole mesh.
+    pub clip_shadows: bool,
+    /// What a cut looks like where it opens a solid. A mesh is a solid if its material is opaque,
+    /// single sided and without a cutoff, so close it. `None` shows nothing there.
+    ///
+    /// The cut is painted where the inside of the mesh would be seen. That is right for solids that
+    /// share no space, as real parts do not. A mesh that stands within the material of another is
+    /// not hidden by the cut through that one.
+    pub clip_caps: Option<ClipCaps>,
+    /// How wide the sun is, as its width at a distance of one (`>= 0.0`). The edge of a shadow
+    /// in the maps of [`Frame::csm`] gets as wide as this times the distance to what casts it:
+    /// sharp at the foot of a pole, soft at its top. `0.0` (default) keeps every edge sharp, a hazy
+    /// day is about `0.05`, and the sun of a clear one is `0.009`, which needs fine shadow maps to
+    /// show.
+    pub sun_softness: f32,
 }
 impl Frame {
     /// The most planes that can cut a frame.
@@ -2426,6 +2436,9 @@ impl Frame {
             custom_shaders: HashMap::new(),
             debug_lines: Vec::new(),
             clip_planes: Vec::new(),
+            clip_shadows: false,
+            clip_caps: None,
+            sun_softness: 0.0,
             layer_mask: u32::MAX,
         }
     }
@@ -2955,6 +2968,12 @@ impl Frame {
             csm.validate()?;
         }
         ClipPlane::validate(&self.clip_planes)?;
+        if let Some(ClipCaps::Color(color)) = self.clip_caps {
+            let rows = color.map(|c| ("clip_caps", c, Span::NonNegative));
+            check(&rows).map_err(FrameError::Lighting)?;
+        }
+        check(&[("sun_softness", self.sun_softness, Span::NonNegative)])
+            .map_err(FrameError::Lighting)?;
         if let Some(env) = &self.environment {
             env.validate()?;
         }
@@ -3502,6 +3521,12 @@ pub struct Stage {
     /// World planes that cut the meshes open, as [`Frame::clip_planes`]. A scene document does not
     /// keep them.
     pub clip_planes: Vec<ClipPlane>,
+    /// As [`Frame::clip_shadows`]. A scene document does not keep it.
+    pub clip_shadows: bool,
+    /// As [`Frame::clip_caps`]. A scene document does not keep it.
+    pub clip_caps: Option<ClipCaps>,
+    /// As [`Frame::sun_softness`].
+    pub sun_softness: f32,
     bindings: NodeMap<Vec<NodeBinding>>,
     morph_weights: NodeMap<Vec<f32>>,
     prev_world_matrices: NodeMap<Mat4>,
@@ -3536,6 +3561,9 @@ impl Default for Stage {
             time: 0.0,
             layer_mask: u32::MAX,
             clip_planes: Vec::new(),
+            clip_shadows: false,
+            clip_caps: None,
+            sun_softness: 0.0,
             bindings: NodeMap::default(),
             morph_weights: NodeMap::default(),
             prev_world_matrices: NodeMap::default(),
@@ -4401,6 +4429,9 @@ impl Stage {
         frame.environment = self.environment.clone();
         frame.csm = self.csm;
         frame.clip_planes.clone_from(&self.clip_planes);
+        frame.clip_shadows = self.clip_shadows;
+        frame.clip_caps = self.clip_caps;
+        frame.sun_softness = self.sun_softness;
         frame.post_process = self.post_process;
         frame.skin_palettes = self.skin_palettes.clone();
         frame.particle_batches = self.particle_batches.clone();
@@ -4425,6 +4456,7 @@ impl Stage {
         let casters = casters.map(|view| {
             let perspective = extract_perspective(frame.unjittered_projection_matrix());
             let cascades = self.csm.as_ref().filter(|_| perspective.is_some());
+            let cascades = cascades.map(|csm| (csm, self.sun_softness));
             CasterVolume::new(view, vp, eye, frame.sun.direction, cascades)
         });
         let known_slack = casters.as_ref().and_then(|c| c.slack).unwrap_or(f32::MAX);
@@ -4660,7 +4692,8 @@ impl Stage {
         }
         // The texels of a map over the whole scene have a size only now.
         let slack = casters.and_then(|c| c.slack);
-        let slack = slack.unwrap_or_else(|| fitted_slack(caster_bounds, self.csm.as_ref()));
+        let slack = slack
+            .unwrap_or_else(|| fitted_slack(caster_bounds, self.csm.as_ref(), self.sun_softness));
         let mut shadow_casters = Vec::new();
         for (item, gap) in &outside {
             if *gap > slack {

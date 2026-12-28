@@ -85,6 +85,7 @@ import type {
   SizeUnit,
   SpotLightOptions,
   SunShadowOptions,
+  ClippingOptions,
   ClippingPlane,
   TextureId,
   TextureOptions,
@@ -1439,6 +1440,7 @@ const RECT_KEYS: Keys<RectLightOptions> = {
   node: true,
 };
 const SHADOW_KEYS: Keys<LightShadowOptions> = { near: true, bias: true };
+const CLIPPING_KEYS: Keys<ClippingOptions> = { caps: true, shadows: true };
 const SUN_SHADOW_KEYS: Keys<SunShadowOptions> = {
   cascades: true,
   resolution: true,
@@ -2991,18 +2993,26 @@ export abstract class EngineBase {
   /**
    * Cuts every mesh open along up to six planes of the world. What has
    * `dot(normal, point) + constant >= 0` for all of them is kept, as in three.js. An empty list
-   * ends it. The inside is seen where a material is `doubleSided`.
+   * ends it. The inside is seen where a material is `doubleSided`. Where one is not, `caps` fills
+   * the cut, so that the mesh looks solid.
    *
    * ```ts
    * engine.setClippingPlanes([{ normal: [-1, 0, 0], constant: 0.5 }]); // keeps x <= 0.5
+   * engine.setClippingPlanes(planes, { caps: true, shadows: true });
    * ```
    *
-   * Shadows, picking, lines, points, splats, particles and custom shaders are not cut.
+   * Picking, lines, points, splats, particles and custom shaders are not cut, nor are shadows
+   * unless `shadows` says so.
    */
-  setClippingPlanes(planes: readonly ClippingPlane[]): this {
+  setClippingPlanes(planes: readonly ClippingPlane[], options: ClippingOptions = {}): this {
+    checkOptions("clipping", options, CLIPPING_KEYS);
+    const { caps = false, shadows = false } = options;
+    if (typeof shadows !== "boolean") throw new TypeError("`shadows` must be true or false");
+    if (typeof caps !== "boolean") checkTuple("caps", caps, 3);
     this.raw.set_clip_planes(
       new Float32Array(planes.flatMap(({ normal, constant }) => [...normal, constant])),
     );
+    this.raw.set_clip_style(shadows, caps === false ? undefined : new Float32Array(caps === true ? [] : caps));
     return this;
   }
 

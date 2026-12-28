@@ -262,7 +262,6 @@ fn csm_from_config(cfg: CsmConfig) -> CsmSettings {
         max_distance: cfg.max_distance,
         depth_bias: cfg.depth_bias,
         normal_bias: cfg.normal_bias,
-        softness: 0.0,
     }
 }
 

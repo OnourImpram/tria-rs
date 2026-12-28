@@ -353,19 +353,19 @@ pub(crate) struct CasterVolume {
 impl CasterVolume {
     /// `to_light` points from a surface to the sun, as in [`crate::Sun::direction`].
     ///
-    /// `cascades` are the settings of cascades that follow the camera. They end at a depth,
+    /// `cascades` are the settings of cascades that follow the camera, and the width of the sun. They end at a depth,
     /// while the map over the whole scene reaches every surface.
     pub(crate) fn new(
         view: &ViewVolume,
         view_projection: Mat4,
         eye: Vec3,
         to_light: Vec3,
-        cascades: Option<&CsmSettings>,
+        cascades: Option<(&CsmSettings, f32)>,
     ) -> Self {
         let mut planes = view.planes.to_vec();
         let mut slack = None;
         if let Some((depth_limit, filter)) =
-            cascades.and_then(|csm| csm_reach(view_projection, eye, csm))
+            cascades.and_then(|(csm, softness)| csm_reach(view_projection, eye, csm, softness))
         {
             let w = plane(row(view_projection, 3));
             planes.push(Plane {
@@ -392,20 +392,20 @@ impl CasterVolume {
 
 /// [`CasterVolume::slack`] for one map over `scene`: three texels of a coarse map, which is
 /// wider than any filter in use.
-pub(crate) fn fitted_slack(scene: Option<Aabb>, csm: Option<&CsmSettings>) -> f32 {
+pub(crate) fn fitted_slack(scene: Option<Aabb>, csm: Option<&CsmSettings>, softness: f32) -> f32 {
     /// Side of the coarsest shadow map to expect.
     const TEXELS: f32 = 256.0;
     let radius = scene.map_or(0.0, |b| b.half_extents().length());
     let filter = 3.0 * 2.0 * radius / TEXELS;
     // Such a map is a little wider than the scene.
     csm.map_or(filter, |csm| {
-        filter + csm.normal_bias + soft_reach(1.04 * radius, csm)
+        filter + csm.normal_bias + soft_reach(1.04 * radius, softness)
     })
 }
 
 /// How far from a surface the search for soft shadows looks into a map of half this side.
-fn soft_reach(half_side: f32, csm: &CsmSettings) -> f32 {
-    if csm.softness > 0.0 {
+fn soft_reach(half_side: f32, softness: f32) -> f32 {
+    if softness > 0.0 {
         SOFT_SEARCH * WIDEST_SOFT_EDGE * 2.0 * half_side
     } else {
         0.0
@@ -414,7 +414,12 @@ fn soft_reach(half_side: f32, csm: &CsmSettings) -> f32 {
 
 /// View depth beyond which no cascade is sampled, and the widest PCF footprint
 /// plus normal offset in world units. `None` for non-perspective cameras.
-fn csm_reach(view_projection: Mat4, eye: Vec3, csm: &CsmSettings) -> Option<(f32, f32)> {
+fn csm_reach(
+    view_projection: Mat4,
+    eye: Vec3,
+    csm: &CsmSettings,
+    softness: f32,
+) -> Option<(f32, f32)> {
     let w = row(view_projection, 3);
     let z = row(view_projection, 2);
     let forward = Vec3::new(w[0], w[1], w[2]);
@@ -442,7 +447,7 @@ fn csm_reach(view_projection: Mat4, eye: Vec3, csm: &CsmSettings) -> Option<(f32
     let texels = csm.resolution.clamp(16, 512) as f32;
     let radius = (far * (0.25 + spread).sqrt() + 1.0 / 16.0) * (1.0 + 2.0 / texels);
     let depth_limit = (near + far) * 0.5 + radius;
-    let filter = 3.0 * 2.0 * radius / texels + csm.normal_bias + soft_reach(radius, csm);
+    let filter = 3.0 * 2.0 * radius / texels + csm.normal_bias + soft_reach(radius, softness);
     (depth_limit.is_finite() && filter.is_finite()).then_some((depth_limit, filter))
 }
 

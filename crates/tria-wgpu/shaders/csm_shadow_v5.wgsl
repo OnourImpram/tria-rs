@@ -9,6 +9,9 @@ struct CsmUniform {
     local_vp: array<mat4x4<f32>, 16>,
     local_info: array<vec4<f32>, 16>, // texel size at distance 1, bias, 0, 0
     local_params: vec4<f32>,          // rcp_res, first layer, first copy, 0
+    clip_planes: array<vec4<f32>, 6>, // normal, constant. Zeros cut nothing
+    clip_cap: vec4<f32>,
+    clip_shadows: vec4<f32>,          // 1 if the planes cut shadows, 0, 0, 0
 };
 
 struct DrawRecord {
@@ -141,7 +144,14 @@ struct ShadowOut {
     // is the exact complete alpha when vertex alpha is also constant. A
     // negative component leaves the original sampled/interpolated path.
     @location(3) @interpolate(flat) mask_alpha: vec2<f32>,
+    // How far the planes that cut shadows leave this place on the side that is kept.
+    @location(4) kept0: vec3<f32>,
+    @location(5) kept1: vec3<f32>,
 };
+
+fn kept(i: u32, point: vec4<f32>) -> f32 {
+    return dot(u_csm.clip_planes[i], point) * u_csm.clip_shadows.x;
+}
 
 fn apply_uv_xform(uv: vec2<f32>, off_scale: vec4<f32>, rot: f32) -> vec2<f32> {
     let s = sin(rot);
@@ -217,6 +227,9 @@ fn vs_csm_depth(@builtin(vertex_index) vid: u32, v: VertexIn) -> ShadowOut {
     out.uv = apply_uv_xform(v.uv, mat.uv_base, mat.uv_rot0.x);
     out.alpha_mul = mat.base_color.a * v.color.a;
     out.alpha_cutoff = mat.emissive_cutoff.w;
+    let point = vec4<f32>(world_pos.xyz, 1.0);
+    out.kept0 = vec3<f32>(kept(0u, point), kept(1u, point), kept(2u, point));
+    out.kept1 = vec3<f32>(kept(3u, point), kept(4u, point), kept(5u, point));
     let tex_alpha = select(-1.0, mat.anisotropy.w, mat.flags.z != 0u);
     out.mask_alpha = vec2<f32>(
         tex_alpha,
@@ -232,6 +245,9 @@ fn fs_csm_depth(p: ShadowOut) {
     var tex_a = textureSample(t_base_color, s_base_color, p.uv).a;
     if all(dx == vec2<f32>(0.0)) && all(dy == vec2<f32>(0.0)) {
         tex_a = textureSampleLevel(t_base_color, s_base_color, p.uv, 0.0).a;
+    }
+    if (any(min(p.kept0, p.kept1) < vec3<f32>(0.0))) {
+        discard;
     }
     var alpha = tex_a * p.alpha_mul;
     if (p.mask_alpha.x >= 0.0) {

@@ -45,6 +45,11 @@ pub struct CsmUniformV5 {
     pub local_params: [f32; 4],
     /// `[normal, constant]` of the planes that cut the meshes. Zeros cut nothing.
     pub clip_planes: [[f32; 4]; tria_render::Frame::MAX_CLIP_PLANES],
+    /// Linear color of a cut through a solid, and `1.0`, or `2.0` for the color of its material.
+    /// Zeros show nothing there.
+    pub clip_cap: [f32; 4],
+    /// `[1.0 if the planes cut shadows, 0.0, 0.0, 0.0]`.
+    pub clip_shadows: [f32; 4],
 }
 
 /// 16-byte aligned physical material storage record matching `clustered_pbr_v5.wgsl`.
@@ -216,7 +221,7 @@ mod tests {
 
     #[test]
     fn v5_uniform_structs_satisfy_wgsl_alignment() {
-        assert_eq!(size_of::<CsmUniformV5>(), 1696);
+        assert_eq!(size_of::<CsmUniformV5>(), 1728);
         assert_eq!(size_of::<PhysicalMaterialUniformV5>(), 240);
         assert_eq!(size_of::<DrawRecordV5>(), 160);
         assert_eq!(size_of::<GlobalsV5>(), 272);

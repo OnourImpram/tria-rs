@@ -695,6 +695,19 @@ export interface ClippingPlane {
   constant: number;
 }
 
+/** How `engine.setClippingPlanes()` cuts. */
+export interface ClippingOptions {
+  /**
+   * Fills the cut where it opens a solid: `true` in the color of its material, or in a linear RGB
+   * color. A mesh is a solid if its material is opaque, single sided and without a cutoff, so its
+   * surface has to be closed. Solids should share no space, as real parts do not: a mesh within the
+   * material of another is not hidden by the fill. Default `false`.
+   */
+  caps?: boolean | Vec3Tuple;
+  /** The planes cut shadows too. By default a mesh keeps the shadow of all of it. */
+  shadows?: boolean;
+}
+
 /** Rotation order of Euler angles, as in three.js. */
 export type EulerOrder = "XYZ" | "YXZ" | "ZXY" | "ZYX" | "YZX" | "XZY";
 
