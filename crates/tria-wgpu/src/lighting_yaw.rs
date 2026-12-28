@@ -114,7 +114,7 @@ pub(crate) fn supported_gpu(adapter: &wgpu::Adapter, device: &wgpu::Device, samp
 
 // Same represented rigid camera proof as the existing explicit CPU optical
 // profiles; keep it private to native GPU admission (no new shared API).
-fn canonical_camera(frame: &Frame) -> bool {
+pub(crate) fn canonical_camera(frame: &Frame) -> bool {
     if frame.jitter_offset != [0.0; 2]
         || frame.view_projection != frame.unjittered_view_projection()
     {

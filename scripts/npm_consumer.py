@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -2248,6 +2248,35 @@ def check_packed_obj_crossing(stage, consumer):
             "physicalDiagnosticLines": [6, 20], "priorHealthyAndRetainedStateExact": True,
             "atomicRawAndWrapper": True, "assetOnly": True, "noNewAbiOrTypeFixture": True}
 
+def check_packed_closest_surface_point(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r86-closest-surface.test.mjs", 8, PACKED_RAW_IMPORTS)
+    assert witness["sourceFixtureSha256"] == "c541dada8507d8f4ead992f5ed110016ef522212a39db2dda2017a349f072866"
+    assert witness["installedFixtureSha256"] == "707d3b6fcf251ef450c2479461ed259589d9b8e27b1ec5c3b28be7a9ebf3b1d7"
+    source = (ROOT / "scripts/verify-r86-closest-surface.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "71281dab3b56f92306cc3f6a599cd0c97da20f1084e3a66a1d6eaa15e342b3bf"
+    guard = {"__name__": "r86_closest_surface_packed_guard"}
+    exec(compile(source, "verify-r86-closest-surface.py", "exec"), guard)
+    # The immutable guard's old expected rows are independently pinned by the
+    # exact complete old actual source and installed case/healthy digests.
+    def digest(values):
+        return hashlib.sha256(json.dumps(values, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    red_rows = guard["cases"]("red")
+    controls = [row for row in red_rows if row["case"] == "control"]
+    assert digest(red_rows) == "30ef4a76772f6ca2075019d76c711d26821b331229455e344c22aa70f9d7cf17"
+    assert digest(controls) == "233d4d9a23685aa7f998259c3db5e58068d6fda2b4a34ebd067a818c0e982474"
+    prior = dict(classification="confirmed_guarded_red", tests=8, positive=2,
+                 guardedRed=6, controls=controls, witnesses=red_rows)
+    observed = guard["node"](("\n".join(lines) + "\n").encode(), 0, "green", prior)
+    assert observed["positive"] == 8 and observed["guardedRed"] == 0
+    assert digest(observed["controls"]) == "233d4d9a23685aa7f998259c3db5e58068d6fda2b4a34ebd067a818c0e982474"
+    return {**witness, "cases": observed["witnesses"], "rawPacketWords": 11,
+            "originalIndexedVertices": True, "explicitAffineWorldMetric": True,
+            "localMetric": True, "inclusiveCutoff": True, "maxTriangleOccurrences": 250000,
+            "ownedTuples": True, "ordinaryStaticOnly": True, "invalidJsRawCalls": 0,
+            "retainedOldReferenceExact": True, "noRenderQuery": True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -2395,6 +2424,8 @@ def main():
         package_report["drawSurfaceWitness"]=check_packed_draw_surface(stage,consumer)
         package_report["drawSurfaceWitness"]["types"]=packed_types["r85-draw-surface.types.ts"]
         package_report["objCrossingWitness"]=check_packed_obj_crossing(stage,consumer)
+        package_report["closestSurfacePointWitness"]=check_packed_closest_surface_point(stage,consumer)
+        package_report["closestSurfacePointWitness"]["types"]=packed_types["r86-closest-surface.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

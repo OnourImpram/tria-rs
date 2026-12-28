@@ -41,6 +41,7 @@ import type {
   GeometryInfo,
   GeometryMeshSnapshot,
   GeometryAttributeSnapshot,
+  GeometryClosestSurfacePoint,
   GeometryOptions,
   GlbExportOptions,
   HdrEnvironmentOptions,
@@ -775,6 +776,88 @@ export class Geometries {
       throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 8 MiB");
     }
     return this.raw.export_geometry_obj(id, maxBytes);
+  }
+
+  /**
+   * Finds the closest point on one stored static indexed triangle surface.
+   * Without a matrix the query, returned position and distance are local units;
+   * an explicit 16-number column-major affine matrix selects world units (including
+   * singular collapse, reflection or shear). The finite nonnegative cutoff is
+   * inclusive; equal distances prefer the lower original triangle ordinal.
+   * The whole stored triangle-occurrence count must fit maxTriangles (1 to 250,000),
+   * even for a miss. Empty/nontriangle geometry or an unrepresentable hit returns
+   * null. Skin/morph streams, missing IDs and malformed inputs are rejected.
+   * No scene placement, visibility, pose, rendering, resource creation or mutation.
+   * Returned position, index triplet and barycentric tuples are independent copies.
+   */
+  closestSurfacePoint(
+    id: GeometryId, point: Vec3Tuple, maxDistance: number, maxTriangles: number,
+    matrix?: Mat4 | readonly number[],
+  ): GeometryClosestSurfacePoint | null {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(id) || id < 0 || id > 0xffffffff) {
+      throw new TypeError("`geometryId` must be an unsigned 32-bit integer");
+    }
+    if (!Number.isInteger(maxTriangles) || maxTriangles < 1 || maxTriangles > 250000) {
+      throw new RangeError("`maxTriangles` must be an integer in [1, 250000]");
+    }
+    const narrow = (value: number): number => {
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        throw new TypeError("closest surface inputs must be finite numbers");
+      }
+      const rounded = Math.fround(value);
+      if (!Number.isFinite(rounded) || (value !== 0 && rounded === 0)) {
+        throw new RangeError("closest surface input is outside Float32 range");
+      }
+      return rounded;
+    };
+    const cutoff = narrow(maxDistance);
+    if (maxDistance < 0) throw new RangeError("`maxDistance` must be nonnegative");
+    const snapshot = (value: Vec3Tuple | Mat4 | readonly number[], size: number): Float32Array => {
+      if (typeof value !== "object" || value === null) {
+        throw new TypeError("closest surface point/matrix must be a numeric list");
+      }
+      // Read a genuine typed array through its intrinsic view, not caller-owned
+      // metadata. Shared backing memory cannot be an independent snapshot.
+      const typed = localTypedView(value, "Float32Array");
+      if ((ArrayBuffer.isView(value) && !typed) || (typed && !arrayBufferBytes(typed.buffer))) {
+        throw new TypeError("closest surface typed input must be an ordinary Float32Array");
+      }
+      const list = typed ?? value;
+      const length = list.length;
+      assertEngineLive(this.raw);
+      if (length !== size) throw new RangeError("closest surface point/matrix has the wrong length");
+      const packed = new Float32Array(size);
+      for (let i = 0; i < size; i++) {
+        const element = list[i];
+        assertEngineLive(this.raw);
+        if (size === 16 && i % 4 === 3 && element !== (i === 15 ? 1 : 0)) {
+          throw new RangeError("closest surface matrix must have affine bottom row [0, 0, 0, 1]");
+        }
+        packed[i] = narrow(element);
+      }
+      return packed;
+    };
+    const query = snapshot(point, 3);
+    const model = matrix === undefined ? new Float32Array() : snapshot(matrix, 16);
+    assertEngineLive(this.raw);
+    const packet = this.raw.geometry_closest_surface_point(id, query, cutoff, maxTriangles, model);
+    assertEngineLive(this.raw);
+    const result = localTypedView(packet, "Float64Array");
+    if (!result || !arrayBufferBytes(result.buffer)) throw new Error("invalid closest surface result");
+    if (result.length === 0) return null;
+    if (result.length !== 11 || !result.every(Number.isFinite)) {
+      throw new Error("invalid closest surface result");
+    }
+    const [triangle, distance, x, y, z, a, b, c, u, v, w] = result;
+    if (!Number.isInteger(triangle) || triangle < 0 || triangle >= maxTriangles ||
+        distance < 0 || distance > cutoff ||
+        ![a, b, c].every(i => Number.isInteger(i) && i >= 0 && i <= 0xffffffff) ||
+        ![u, v, w].every(weight => weight >= 0 && weight <= 1) ||
+        Math.abs(u + v + w - 1) > 2 * 2 ** -23) {
+      throw new Error("invalid closest surface result");
+    }
+    return { triangle, distance, position: [x, y, z], vertices: [a, b, c], barycentric: [u, v, w] };
   }
 
   /**

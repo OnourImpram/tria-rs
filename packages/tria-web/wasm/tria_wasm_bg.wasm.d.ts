@@ -51,6 +51,7 @@ export const triaengine_export_scene_json: (a: number) => [number, number, numbe
 export const triaengine_find_nodes: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const triaengine_fit_camera: (a: number, b: number, c: number) => [number, number, number];
 export const triaengine_geometry_attributes_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
+export const triaengine_geometry_closest_surface_point: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
 export const triaengine_geometry_edges: (a: number, b: number, c: number) => [number, number, number];
 export const triaengine_geometry_info: (a: number, b: number) => [number, number, number, number];
 export const triaengine_geometry_mesh_snapshot: (a: number, b: number, c: number) => [number, number, number, number];

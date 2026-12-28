@@ -71,6 +71,10 @@ pub use clearcoat_map::{
     CpuClearcoatMap, CpuClearcoatMapError, CpuClearcoatMapSlot, CpuClearcoatMapUv,
     CpuDrawClearcoatMaps,
 };
+mod sheen_map;
+pub use sheen_map::{
+    CpuDrawSheenMaps, CpuSheenMap, CpuSheenMapError, CpuSheenMapSlot, CpuSheenMapUv,
+};
 mod specular_map;
 pub use specular_map::{
     CpuDrawSpecularMaps, CpuSpecularMap, CpuSpecularMapError, CpuSpecularMapSlot, CpuSpecularMapUv,

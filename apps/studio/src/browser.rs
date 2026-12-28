@@ -169,6 +169,21 @@ impl Studio {
         self.exhibit.set_ibl_intensity(ibl_intensity);
     }
 
+    /// Authoritative Studio-only local HDR/EXR source readback.
+    pub fn local_ibl_state_json(&self) -> String {
+        match self.exhibit.local_ibl_dimensions() {
+            Some((width, height)) => {
+                format!(r#"{{"custom":true,"width":{width},"height":{height}}}"#)
+            }
+            None => r#"{"custom":false,"width":null,"height":null}"#.to_owned(),
+        }
+    }
+
+    /// Restore the original native lighting without replacing or editing the scene.
+    pub fn restore_local_ibl(&mut self) -> bool {
+        self.exhibit.restore_local_ibl()
+    }
+
     /// Apply or clear interactive PBR material inspector overrides.
     pub fn set_material_override(
         &mut self,

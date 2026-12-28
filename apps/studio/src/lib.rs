@@ -94,6 +94,12 @@ pub struct StudioTelemetry {
     pub csm_cascades: usize,
 }
 
+// Preserve both independent native lighting options before the first local HDR/EXR adoption.
+struct OriginalIbl {
+    environment: Option<IblData>,
+    light: Option<tria::render::EnvironmentLighting>,
+}
+
 /// Persistent scene, simulation, and inspector state shared across frames.
 pub struct Exhibit {
     mode: u32,
@@ -117,7 +123,7 @@ pub struct Exhibit {
     gizmo: TransformGizmo,
     gizmo_visible: bool,
     history: EditHistory,
-    custom_ibl: Option<IblData>,
+    original_ibl: Option<OriginalIbl>,
     last_time: Option<f32>,
     last_camera: Option<PerspectiveCamera>,
     /// Live inspector settings (lighting, post-processing, material override).
@@ -161,7 +167,7 @@ impl Exhibit {
             gizmo: TransformGizmo::new(),
             gizmo_visible: false,
             history: EditHistory::new(),
-            custom_ibl: None,
+            original_ibl: None,
             last_time: None,
             last_camera: None,
             settings,
@@ -356,7 +362,7 @@ impl Exhibit {
             gizmo: TransformGizmo::new(),
             gizmo_visible: false,
             history: EditHistory::new(),
-            custom_ibl: None,
+            original_ibl: None,
             last_time: None,
             last_camera: None,
             settings: InspectorSettings::default(),
@@ -401,7 +407,7 @@ impl Exhibit {
             gizmo: TransformGizmo::new(),
             gizmo_visible: false,
             history: EditHistory::new(),
-            custom_ibl: None,
+            original_ibl: None,
             last_time: None,
             last_camera: None,
             settings,
@@ -417,7 +423,7 @@ impl Exhibit {
     }
 
     /// Decode a local Radiance RGBE `.hdr` or OpenEXR `.exr` image and install it live as the
-    /// scene's IBL map.
+    /// scene's IBL map. The first successful adoption preserves the original lighting.
     pub fn load_hdr(&mut self, data: &[u8]) -> Result<(u32, u32)> {
         let hdr = if data.len() >= 4 && &data[..4] == b"\x76\x2f\x31\x01" {
             tria_assets::decode_exr(data, Limits::default())?
@@ -426,10 +432,46 @@ impl Exhibit {
         };
         let (w, h) = (hdr.width, hdr.height);
         let ibl = IblData::from_equirectangular_hdr(w, h, hdr.data, self.settings.ibl_intensity)?;
-        self.stage.environment = Some(ibl.clone());
+        // Decode and construct the entire new IBL first. A malformed image
+        // does not replace the active source or the original snapshot.
+        if self.original_ibl.is_none() {
+            self.original_ibl = Some(OriginalIbl {
+                environment: self.stage.environment.take(),
+                light: self.stage.lights.environment.take(),
+            });
+        }
         self.stage.lights.environment = Some(ibl.sh9);
-        self.custom_ibl = Some(ibl);
+        self.stage.environment = Some(ibl);
         Ok((w, h))
+    }
+
+    /// Dimensions of the active local HDR/EXR lighting override, if any.
+    #[must_use]
+    pub fn local_ibl_dimensions(&self) -> Option<(u32, u32)> {
+        self.original_ibl.as_ref()?;
+        let EnvironmentMap::EquirectangularHdr { width, height, .. } =
+            &self.stage.environment.as_ref()?.map
+        else {
+            return None;
+        };
+        Some((*width, *height))
+    }
+
+    /// Restore the scene's original lighting at the latest IBL intensity.
+    /// This is a lighting-only operation, not a scene-history command.
+    /// Return false if no local override is active or the intensity is invalid.
+    pub fn restore_local_ibl(&mut self) -> bool {
+        let intensity = self.settings.ibl_intensity;
+        if !intensity.is_finite() || self.local_ibl_dimensions().is_none() {
+            return false;
+        }
+        let Some(original) = self.original_ibl.take() else {
+            return false;
+        };
+        self.stage.environment = original.environment;
+        self.stage.lights.environment = original.light;
+        self.set_ibl_intensity(intensity);
+        true
     }
 
     /// Extrude 3D beveled metallic typography from a dropped `.ttf` or `.otf` font via `tria::text`.
@@ -479,7 +521,7 @@ impl Exhibit {
             gizmo: TransformGizmo::new(),
             gizmo_visible: false,
             history: EditHistory::new(),
-            custom_ibl: None,
+            original_ibl: None,
             last_time: None,
             last_camera: None,
             settings: InspectorSettings::default(),
@@ -2249,3 +2291,6 @@ mod r84_hierarchy_find_tests;
 
 #[cfg(test)]
 mod r85_gizmo_cancel_tests;
+
+#[cfg(test)]
+mod r86_local_ibl_tests;

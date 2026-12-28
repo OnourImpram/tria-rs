@@ -95,6 +95,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r85-studio-gizmo-cancel/cancel-browser.cjs",
                          "scripts/r85-studio-gizmo-cancel/verify-cancel.py",
                          "apps/studio/src/r85_gizmo_cancel_tests.rs",
+                         "scripts/r86-studio-local-ibl/ibl-browser.cjs",
+                         "scripts/r86-studio-local-ibl/verify-ibl.py",
+                         "apps/studio/src/r86_local_ibl_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -1654,6 +1657,102 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "cancel-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-cancel.py"), "--self-test"], text=True)
         self.assertIn("malformed raw, GLB and identity denied; exact route inventory", proof)
+
+
+    def test_permanent_studio_local_ibl_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio owner-isolated gizmo cancellation and native reference\n'
+        start = '      - name: Actual Studio reversible local environment lighting and native reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Local environment lighting evidence must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R86_IBL_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r86_local_ibl_tests::r86_native_adoption_and_manual_restoration_reference '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r86-studio-local-ibl/ibl-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r86-studio-local-ibl/verify-ibl.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        for exact in (
+            'E="$RUNNER_TEMP/pages-browser-evidence/studio-local-ibl"',
+            'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
+            "assert commit==os.environ['GITHUB_SHA']",
+            "verify_binding(root,names,'studio',record,{STUDIO:studio})",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "'schema':'tria-r86-studio-build-origin-v1'",
+            "'schema':'tria-r86-native-local-ibl-origin-v1'",
+            "if 'R86_IBL_NATIVE ' in x]==list(rows)",
+            "if 'R86_IBL_CONTROL ' in x]==[(n/'oracle.json').read_bytes()]",
+            "files['r86-local-ibl.glb']=={'bytes':1416",
+            "files['r86-local-a.hdr']=={'bytes':77",
+            "files['r86-local-b.hdr']=={'bytes':77",
+            "files['r86-local-bad.hdr']=={'bytes':46",
+            "len(expected)==60",
+            "files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}",
+            "'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}",
+            'test "$(cat "$E/native.exit")" = 0',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "r['classification']=='observed_reversible_local_ibl_and_persistent_source_status' and r['allExact']",
+            "r['actualTargetLanes']==2",
+            "r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and r['noJs']==2",
+            "n['files']==60 and n['completeCpuRgba']==11 and n['completeNativeEnvironmentJson']==11 and n['nativeReferenceOnly'] and n['manualTwoOptionRestoreExact'] and n['validTwoHdrs'] and n['invalidAtomic'] and n['preservedRedo']",
+            "v['actualTarget'] is True and v['nativeOwnedSourceStatus'] is True and v['originalStateAndRedoPreserved'] is True and v['actualHdrLoads']==2 and v['actualMalformedDenials']==1 and v['noticeExpiryObserved'] is True and v['retainedDownloads']==6",
+            "assert [v['rawFiles'] for v in r['views']]==[51,51] and r['browserEvidenceFiles']==102",
+            "assert {k:r['source'][k] for k in host}==host and r['studio']==origin['studio']",
+            "assert len(native)==60 and len(rawfiles)==102",
+            "sum(p.suffix=='.rgba' for p in native)==11",
+            "sum(p.suffix=='.json' for p in native)==34",
+            "sum(p.suffix=='.glb' for p in native)==12",
+            "sum(p.suffix=='.hdr' for p in native)==3",
+            "sum(p.suffix=='.rgba' for p in rawfiles)==30",
+            "sum(p.suffix=='.json' for p in rawfiles)==36",
+            "sum(p.suffix=='.glb' for p in rawfiles)==36",
+            "sum(p.is_file() for p in e.rglob('*'))==179",
+            'trap finish EXIT',
+            'sha256sum > SHA256SUMS',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host actual evidence")
+        self.assertIn("- 'scripts/r86-studio-local-ibl/**'", workflow)
+        folder = ROOT / "scripts/r86-studio-local-ibl"
+        pins = {
+            "ibl-browser.cjs": "26d2c30cc0f5e442745beede9b93817b699b22064ea023414d9a9c2db4753687",
+            "verify-ibl.py": "df0b358d97ee47b9e5d9013dcda3166516ccad596907655fe54391027639b21a",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native_fixture = ROOT / "apps/studio/src/r86_local_ibl_tests.rs"
+        self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
+                         "083ef9abe4267d6c55bd3a5b61811578ac7b630b50b56ee2503a976b57156e81")
+        subprocess.run(["node", "--check", str(folder / "ibl-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-ibl.py"), "--self-test"], text=True)
+        self.assertIn("malformed buffers, GLBs, identity and omission transitions denied; exact inventory", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):
