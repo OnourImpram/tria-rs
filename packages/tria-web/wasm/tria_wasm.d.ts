@@ -464,6 +464,19 @@ export class TriaEngine {
    */
   merge_compatible_geometries(ids: Uint32Array, max_vertices: number, max_indices: number): number;
   /**
+   * Recomputes the stored indexed static triangle mesh's tangent stream
+   * using its base normals and primary sampling UVs. Retains the same
+   * geometry ID, mesh handle, other stored streams and normal update
+   * policy. The complete destination payload, including hidden UV0 and
+   * the new tangent stream, must fit max_bytes (at most 64 MiB). Temporary
+   * calculation and rebuild memory are additional. Skin/morph streams,
+   * empty/nontriangle meshes and more than 250,000 vertices or 750,000
+   * index occurrences are rejected. A bitwise no-op retains the original
+   * allocation and primitive cache; a changed stream retires that cache
+   * entry. No pose, rendering or node mutation is performed.
+   */
+  recompute_geometry_tangents(id: number, max_bytes: number): void;
+  /**
    * Copies all represented static local geometry attributes in independent little-endian bytes.
    * Header: version 1, topology, vertex count, index count, optional stream flags (u32).
    * Flags 1/2/4/8 denote stored UV1, complementary source UV0, RGBA colors and tangents.
@@ -1069,6 +1082,7 @@ export interface InitOutput {
   readonly triaengine_project_splats_batch: (a: number) => [number, number, number];
   readonly triaengine_raycast_physics: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
   readonly triaengine_recompute_geometry_smooth_normals: (a: number, b: number) => [number, number];
+  readonly triaengine_recompute_geometry_tangents: (a: number, b: number, c: number) => [number, number];
   readonly triaengine_remove_geometry: (a: number, b: number) => [number, number];
   readonly triaengine_remove_light: (a: number, b: number) => [number, number];
   readonly triaengine_remove_material: (a: number, b: number) => [number, number];

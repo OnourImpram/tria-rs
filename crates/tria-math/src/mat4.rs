@@ -407,17 +407,73 @@ impl Mat4 {
     }
 
     /// Transforms a position, including translation and homogeneous divide.
+    ///
+    /// Preserves the ordinary finite result. If it fails for finite inputs,
+    /// retries only when all four represented row sums are certified exactly
+    /// representable in f64, W is nonzero and the narrowed position is finite.
     #[must_use]
     pub fn transform_point(self, point: Vec3) -> Option<Vec3> {
         let [x, y, z, w] = self.transform_vec4([point.x, point.y, point.z, 1.0]);
 
-        if w == 0.0 || !w.is_finite() {
+        if w != 0.0 && w.is_finite() {
+            let transformed = Vec3::new(x / w, y / w, z / w);
+            if transformed.is_finite() {
+                return Some(transformed);
+            }
+        }
+
+        if !self.is_finite() || !point.is_finite() {
             return None;
         }
 
-        let transformed = Vec3::new(x / w, y / w, z / w);
+        let [x, y, z] = [point.x, point.y, point.z].map(f64::from);
+        let row = |i: usize| {
+            // Each product of two represented finite f32 inputs is exact
+            // in f64, including at either end of the f32 exponent range.
+            certified_point_sum([
+                f64::from(self.elements[i]) * x,
+                f64::from(self.elements[i + 4]) * y,
+                f64::from(self.elements[i + 8]) * z,
+                f64::from(self.elements[i + 12]),
+            ])
+        };
+        let w = row(3)?;
+        if w == 0.0 {
+            return None;
+        }
+        let transformed = Vec3::new(
+            (row(0)? / w) as f32,
+            (row(1)? / w) as f32,
+            (row(2)? / w) as f32,
+        );
         transformed.is_finite().then_some(transformed)
     }
+}
+
+// Error-free TwoSum within the exponent range of the four promoted f32
+// products and their partial sums/residuals.
+fn point_two_sum(a: f64, b: f64) -> (f64, f64) {
+    let sum = a + b;
+    let b_virtual = sum - a;
+    let error = (a - (sum - b_virtual)) + (b - b_virtual);
+    (sum, error)
+}
+
+fn certified_point_sum(terms: [f64; 4]) -> Option<f64> {
+    let (mut high, mut low) = (0.0, 0.0);
+    for term in terms {
+        let (sum, error) = point_two_sum(high, term);
+        let (residual, secondary) = point_two_sum(low, error);
+        // Do not discard a secondary residual: that can lose or invent W
+        // after cancellation. A noncertified row retains the old denial.
+        if secondary != 0.0 {
+            return None;
+        }
+        high = sum;
+        low = residual;
+    }
+    let (sum, remainder) = point_two_sum(high, low);
+    (remainder == 0.0 && sum.is_finite()).then_some(sum)
 }
 
 #[cfg(test)]

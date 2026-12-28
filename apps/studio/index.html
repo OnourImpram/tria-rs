@@ -175,6 +175,12 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #local-translation-controls input[type=number]{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
 #local-translation-controls input:disabled,#apply-local-translation[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #local-translation-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#clip-preview-controls{display:flex;flex-direction:column;gap:8px;min-width:0}
+#clip-preview-controls p{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#clip-preview-controls .clip-preview-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#clip-preview-controls button{min-height:44px;min-width:44px;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;font-size:12px;scroll-margin-block:12px}
+#clip-preview-controls button[aria-pressed=true]{border-color:var(--amber);background:#dca17b14;color:var(--amber-hi)}
+#clip-preview-controls button:disabled{opacity:.55;cursor:not-allowed}
 #local-ibl-controls{display:flex;flex-direction:column;gap:8px;min-width:0}
 #local-ibl-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #restore-local-ibl{min-height:44px;min-width:44px;scroll-margin-block:12px;white-space:normal;overflow-wrap:anywhere}
@@ -516,6 +522,14 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         </div>
         <div class="row"><label for="speed">Playback Speed</label><output id="rate">1.0×</output></div>
         <input type="range" id="speed" min="0" max="3" step="0.1" value="1">
+        <div id="clip-preview-controls" role="group" aria-label="Animation preview policy" aria-describedby="clip-preview-scope" hidden>
+          <p id="clip-preview-scope">Local animation preview only. Ping-pong alternates direction; Forward loop repeats; Hold endpoint clamps. Changing policy does not seek, stop playback, or edit the authored animation.</p>
+          <div class="clip-preview-buttons">
+            <button type="button" id="clip-preview-ping-pong" aria-pressed="false" aria-disabled="true" tabindex="-1" disabled>Ping-pong</button>
+            <button type="button" id="clip-preview-repeat" aria-pressed="false" aria-disabled="true" tabindex="-1" disabled>Forward loop</button>
+            <button type="button" id="clip-preview-hold" aria-pressed="false" aria-disabled="true" tabindex="-1" disabled>Hold endpoint</button>
+          </div>
+        </div>
       </div>
 
       <!-- Lighting & IBL -->
@@ -888,6 +902,51 @@ function syncSelectedClipRange() {
   syncTimelinePosition();
 }
 
+// One preview policy belongs to the current imported Exhibit, not the
+// selected clip's rail or the authored scene/history. Keep native readback
+// authoritative and leave the existing clip and playback controls in order.
+const clipPreviewModes = ['ping-pong', 'repeat', 'hold'];
+let clipPreviewSource = null;
+
+function syncClipPreviewControls() {
+  if (!studio) return;
+  const state = JSON.parse(studio.clip_preview_state_json());
+  clipPreviewSource = state;
+  const available = !!state && !busy && !gizmoDragging();
+  for (const next of clipPreviewModes) {
+    const button = $('clip-preview-' + next);
+    button.disabled = !available;
+    button.tabIndex = available ? 0 : -1;
+    button.setAttribute('aria-disabled', String(!available));
+    button.setAttribute('aria-pressed', String(state?.mode === next));
+  }
+  $('clip-preview-controls').hidden = !state;
+}
+
+for (const next of clipPreviewModes) {
+  const button = $('clip-preview-' + next);
+  button.onclick = () => {
+    if (!studio || busy || gizmoDragging() || button.disabled) return;
+    const current = JSON.parse(studio.clip_preview_state_json());
+    if (!current || !clipPreviewSource ||
+        current.clipIndex !== clipPreviewSource.clipIndex || current.mode !== clipPreviewSource.mode ||
+        !Number.isSafeInteger(current.clipIndex) || current.clipIndex < 0 ||
+        String(current.clipIndex) !== $('clip').value) {
+      syncClipPreviewControls();
+      return;
+    }
+    if (current.mode === next) return;
+    try {
+      const changed = studio.set_clip_preview_policy(current.clipIndex, current.mode, next);
+      syncClipPreviewControls();
+      if (changed) dirty = true;
+    } catch (e) {
+      syncClipPreviewControls();
+      signal(fmtErr(e));
+    }
+  };
+}
+
 function refreshClips() {
   if (!studio) return;
   let clips = [];
@@ -897,6 +956,7 @@ function refreshClips() {
   if (clips.length === 0) {
     $('clip-row').hidden = true;
     syncSelectedClipRange();
+    syncClipPreviewControls();
     return;
   }
   for (const c of clips) {
@@ -908,6 +968,7 @@ function refreshClips() {
   }
   $('clip-row').hidden = false;
   syncSelectedClipRange();
+  syncClipPreviewControls();
 }
 
 let shaderRetrievalGeneration = 0;
@@ -1465,6 +1526,7 @@ function refreshTree() {
   syncLocalNameControls();
   syncLocalVisibilityControls();
   syncAuthoredRoughnessControls();
+  syncClipPreviewControls();
   const container = $('tree');
   let nodes = [];
   try { nodes = JSON.parse(studio.scene_tree_json()); } catch {
@@ -1960,6 +2022,7 @@ function syncGizmoGestureControls() {
   syncLocalNameControls();
   syncLocalVisibilityControls();
   syncAuthoredRoughnessControls();
+  syncClipPreviewControls();
 }
 
 function finishGizmoGesture(cancel) {
@@ -1996,6 +2059,7 @@ vp.onpointerdown = e => {
         syncLocalNameControls();
         syncLocalVisibilityControls();
         syncAuthoredRoughnessControls();
+        syncClipPreviewControls();
         moved = true;
         dirty = true;
       }
@@ -2077,6 +2141,7 @@ $('clip').onchange = () => {
   if (studio) {
     studio.set_clip(Number($('clip').value));
     syncSelectedClipRange();
+    syncClipPreviewControls();
     dirty = true;
   }
 };
@@ -2464,6 +2529,7 @@ async function loadAssetFiles(files) {
   syncLocalVisibilityControls();
   syncAuthoredRoughnessControls();
   syncLocalIblControls();
+  syncClipPreviewControls();
   try {
     if (files.some(f => f.webkitRelativePath)) throw new Error('Folders are not supported.');
     if (files.length === 1) {
@@ -2506,6 +2572,7 @@ async function loadAssetFiles(files) {
     syncLocalVisibilityControls();
     syncAuthoredRoughnessControls();
     syncLocalIblControls();
+    syncClipPreviewControls();
   }
 }
 

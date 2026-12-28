@@ -138,7 +138,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportPly`, `exportObj`, `update`, `updatePositionsRange`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportPly`, `exportObj`, `update`, `updatePositionsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -326,6 +326,21 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   payload must fit an integer budget from zero to 64 MiB (header and temporary
   transport memory are additional), in both Web entry points. This is not a live
   Three.js buffer attribute object or arbitrary custom attribute interface.
+- `engine.geometries.recomputeTangents(id, maxBytes)` regenerates or replaces the
+  stored xyzw tangent stream of a nonempty static indexed triangle geometry
+  in either Web entry, using the existing native calculation on its base
+  normals and primary sampling UVs. The geometry ID, every attached user,
+  other represented streams and existing normal update policy are retained;
+  independent clones and earlier owned readbacks remain unchanged. The
+  explicit integer byte budget (0 to 64 MiB) covers the full represented
+  destination payload, including hidden source UV0 and newly generated
+  tangents; calculation/rebuild memory is additional. The entire geometry
+  must also fit 250,000 stored vertices and 750,000 index occurrences. Skin,
+  morph streams, lines, points, empty triangles and stale IDs are rejected.
+  An exact bitwise no-op retains the shared allocation and primitive cache;
+  a changed primitive evicts its cache entry for future primitive requests.
+  This does not render, weld, evaluate a posed mesh, or implement MikkTSpace
+  grouping/splitting.
 - `engine.geometries.closestSurfacePoint(id, point, maxDistance, maxTriangles, matrix?)`
   finds one nearest stored static indexed triangle point on either CPU-capable Web
   entry. Without a matrix, the query, returned position and distance use local units.
@@ -736,6 +751,31 @@ position edits keep the original authored-versus-automatically-generated
 normal policy. A successful rebuild of a cached primitive keeps existing
 users on their ID; future primitive requests use the original shape again.
 Clone static geometry first if the existing shared users must not change.
+
+### Rebuild stored tangents
+
+After editing a static triangle's sampled UVs, normals or positions, rebuild its
+base tangent stream explicitly. Supply a whole destination payload budget; the
+operation keeps the same ID and all its existing users.
+
+```ts
+const geometry = engine.geometries.create({
+  positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+  indices: [0, 1, 2],
+  normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+  uvs: [0, 0, 1, 0, 0, 1],
+});
+engine.geometries.recomputeTangents(geometry, 1024);
+const tangents = engine.geometries.readAttributes(geometry).tangents;
+// Three +X tangent directions with +1 handedness, in an owned array.
+```
+
+The operation follows the existing native stored UV-chart calculation,
+including its small represented chart and degenerate/unused-vertex fallback.
+It is not a replacement for custom tangent generation, vertex splitting, or a
+posed/animated geometry query. Rebuilding does not change the normal update
+policy, secondary UVs, complementary authored UV0, colors, positions or index
+order. For independent editing of one set of users, clone static geometry first.
 
 ### Edit one shared material independently
 

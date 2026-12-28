@@ -712,6 +712,34 @@ export class Geometries {
   }
 
   /**
+   * Recomputes (or replaces) the stored per-vertex tangent xyzw stream of one
+   * nonempty static indexed triangle geometry, using its base normals and
+   * primary sampling UVs. Both entries use the existing native tangent algorithm,
+   * including its represented UV-chart and degenerate/unused-vertex policies.
+   * All other stored streams, the ID, attached users and normal-update policy
+   * are retained; independent clones and earlier owned readbacks do not change.
+   * The explicit integer maxBytes in [0, 64 MiB] bounds the complete destination
+   * payload including hidden UV0 and new tangents; scratch/rebuild memory is
+   * additional. At most 250,000 vertices and 750,000 index occurrences are
+   * admitted. Skin/morph streams and empty/nontriangle geometry are rejected.
+   * Exact bitwise no-ops preserve the allocation and primitive cache; a changed
+   * stream evicts the primitive cache entry. No rendering, pose sampling, or
+   * MikkTSpace grouping/splitting is performed.
+   */
+  recomputeTangents(id: GeometryId, maxBytes: number): this {
+    assertEngineLive(this.raw);
+    // Do not stringify or coerce invalid caller values when reporting an error.
+    if (!Number.isInteger(id) || id < 0 || id > 0xffffffff) {
+      throw new TypeError("`geometryId` must be an unsigned 32-bit integer");
+    }
+    if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 64 MiB");
+    }
+    this.raw.recompute_geometry_tangents(id, maxBytes);
+    return this;
+  }
+
+  /**
    * Derives a new line geometry from the stored local triangle mesh. Open borders and
    * creases sharper than `angleRadians` (default 0.02 radians) are retained. The finite
    * angle must be between 0 and Math.PI, inclusive. This is an independent snapshot,

@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -2313,6 +2313,37 @@ def check_packed_model_animation_actions(stage, consumer):
             "noRenderOrClockAdvance": True}
 
 
+def check_packed_tangent_regeneration(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r88-tangent-regeneration.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "599b28a279e36d3584f62eaf0cb3be81ac8e180c1ccce7bbb4a8d5d0fa3883c7"
+    assert witness["installedFixtureSha256"] == "594e452d57e2bf09ab329d21c6e0948f23bb4dcb7e680339e8ee00888edcceb6"
+    source = (ROOT / "scripts/verify-r88-tangent-regeneration.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "09a2bfdeb5ac529668fd32dda6306d6373137640f26ac21a672fe462d376ae76"
+    guard = {"__name__": "r88_tangent_regeneration_packed_guard"}
+    exec(compile(source, "verify-r88-tangent-regeneration.py", "exec"), guard)
+    # Exact full old actual source and installed raw marker inventories were
+    # independently admitted; retain both healthy rows on the new package.
+    def digest(values):
+        return hashlib.sha256(json.dumps(values, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    red_rows = guard["cases"]("red")
+    controls = [row for row in red_rows if row["case"] == "control"]
+    assert digest(red_rows) == "08cb955e0a9bf59321772e7b4f02ce104697aac3ceaffab1aec7bf993783c0b7"
+    assert digest(controls) == "93f0d69853bf8b326b943bc68579dda1e54112a20b9b5a343643dccf52a24545"
+    prior = dict(classification="confirmed_guarded_red", tests=8, positive=2,
+                 guardedRed=6, controls=controls, witnesses=red_rows)
+    observed = guard["node"](("\n".join(lines) + "\n").encode(), 0, "green", prior)
+    assert observed["positive"] == 8 and observed["guardedRed"] == 0
+    assert digest(observed["controls"]) == "93f0d69853bf8b326b943bc68579dda1e54112a20b9b5a343643dccf52a24545"
+    return {**witness, "cases": observed["witnesses"], "sameGeometryId": True,
+            "storedStaticTangentsOnly": True, "completeDestinationPayloadCap": 67108864,
+            "storedVertexCap": 250000, "indexOccurrenceCap": 750000,
+            "preservesOtherStreamsAndNormalPolicy": True, "exactNoOpAllocation": True,
+            "independentOwnedSnapshots": True, "invalidJsRawCalls": 0,
+            "retainedOldReferenceExact": True, "noRenderOrPose": True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -2464,6 +2495,8 @@ def main():
         package_report["closestSurfacePointWitness"]["types"]=packed_types["r86-closest-surface.types.ts"]
         package_report["modelAnimationActionsWitness"]=check_packed_model_animation_actions(stage,consumer)
         package_report["modelAnimationActionsWitness"]["types"]=packed_types["r87-model-actions.types.ts"]
+        package_report["tangentRegenerationWitness"]=check_packed_tangent_regeneration(stage,consumer)
+        package_report["tangentRegenerationWitness"]["types"]=packed_types["r88-tangent-regeneration.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

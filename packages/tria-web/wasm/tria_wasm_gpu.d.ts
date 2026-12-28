@@ -500,6 +500,19 @@ export class TriaEngine {
    */
   merge_compatible_geometries(ids: Uint32Array, max_vertices: number, max_indices: number): number;
   /**
+   * Recomputes the stored indexed static triangle mesh's tangent stream
+   * using its base normals and primary sampling UVs. Retains the same
+   * geometry ID, mesh handle, other stored streams and normal update
+   * policy. The complete destination payload, including hidden UV0 and
+   * the new tangent stream, must fit max_bytes (at most 64 MiB). Temporary
+   * calculation and rebuild memory are additional. Skin/morph streams,
+   * empty/nontriangle meshes and more than 250,000 vertices or 750,000
+   * index occurrences are rejected. A bitwise no-op retains the original
+   * allocation and primitive cache; a changed stream retires that cache
+   * entry. No pose, rendering or node mutation is performed.
+   */
+  recompute_geometry_tangents(id: number, max_bytes: number): void;
+  /**
    * Copies all represented static local geometry attributes in independent little-endian bytes.
    * Header: version 1, topology, vertex count, index count, optional stream flags (u32).
    * Flags 1/2/4/8 denote stored UV1, complementary source UV0, RGBA colors and tangents.
@@ -1259,6 +1272,7 @@ export interface InitOutput {
   readonly triaengine_project_splats_batch: (a: number, b: number) => void;
   readonly triaengine_raycast_physics: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_recompute_geometry_smooth_normals: (a: number, b: number, c: number) => void;
+  readonly triaengine_recompute_geometry_tangents: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_remove_geometry: (a: number, b: number, c: number) => void;
   readonly triaengine_remove_light: (a: number, b: number, c: number) => void;
   readonly triaengine_remove_material: (a: number, b: number, c: number) => void;
@@ -1333,13 +1347,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_3306: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3297: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2395: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2307: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2002: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1878: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8851: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2007: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1883: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3311: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3302: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2400: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2312: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8856: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

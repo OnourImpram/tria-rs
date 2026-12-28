@@ -104,6 +104,7 @@ export const triaengine_project_point: (a: number, b: number, c: number, d: numb
 export const triaengine_project_splats_batch: (a: number) => [number, number, number];
 export const triaengine_raycast_physics: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const triaengine_recompute_geometry_smooth_normals: (a: number, b: number) => [number, number];
+export const triaengine_recompute_geometry_tangents: (a: number, b: number, c: number) => [number, number];
 export const triaengine_remove_geometry: (a: number, b: number) => [number, number];
 export const triaengine_remove_light: (a: number, b: number) => [number, number];
 export const triaengine_remove_material: (a: number, b: number) => [number, number];
