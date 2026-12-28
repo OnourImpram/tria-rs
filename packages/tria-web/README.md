@@ -93,6 +93,17 @@ engine.animate((dt, time) => {
   Gaussian splat clouds are sorted on another thread. Such a page needs `worker-src blob:` in its
   Content-Security-Policy, if it has one, and draws once more in `onSplatsSorted` if it only draws
   on changes.
+- `glass: "scene"` makes materials with `transmission` show the scene behind them, as in three.js,
+  on WebGPU and WebGL2. `roughness` frosts the glass, `thickness` and `ior` bend the picture, and
+  `attenuationColor` with `attenuationDistance` tints it by the depth of the glass:
+
+  ```js
+  const renderer = await GpuRenderer.create(canvas, { glass: 'scene' });
+  engine.materials.create({ baseColor: [1, 1, 1, 1], transmission: 1, roughness: 0.2, thickness: 0.5 });
+  ```
+
+  Models bring these numbers with `KHR_materials_transmission` and `KHR_materials_volume`. A frame
+  with glass copies its picture once. A frame without glass costs nothing more.
 - `render(engine)` draws the engine's scene with its camera and returns the numbers of the
   frame, or `null` if none was drawn. The engine takes the size of the canvas, so
   `engine.pick()` fits the picture.

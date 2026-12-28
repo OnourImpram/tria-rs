@@ -134,6 +134,10 @@ export class GpuRenderer {
    * Resizes the canvas in physical pixels. A zero side pauses drawing.
    */
   resize(width: number, height: number): void;
+  /**
+   * Whether glass shows the scene behind it, see [`tria_wgpu::Renderer::set_glass`].
+   */
+  set_glass(on: boolean): void;
 }
 /**
  * A glTF file between reading and adding it to the scene.
@@ -1177,6 +1181,7 @@ export interface InitOutput {
   readonly gpurenderer_label: (a: number, b: number) => void;
   readonly gpurenderer_render: (a: number, b: number, c: number, d: number) => void;
   readonly gpurenderer_resize: (a: number, b: number, c: number, d: number) => void;
+  readonly gpurenderer_set_glass: (a: number, b: number) => void;
   readonly gpurenderer_sort_splats_elsewhere: (a: number, b: number) => void;
   readonly gpurenderer_splat_centers: (a: number, b: number) => void;
   readonly gpurenderer_splat_sort: (a: number, b: number) => void;
@@ -1383,13 +1388,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2992: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2902: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3911: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3902: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2410: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2242: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9556: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_3929: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3920: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2416: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2247: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3010: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2920: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9574: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

@@ -606,7 +606,7 @@ this edge-only topology; this does not imply broader engine parity.
 The importer reads these extensions within the limits above:
 
 - Materials: `KHR_materials_unlit`, `_clearcoat`, `_sheen`, `_ior`, `_iridescence`, `_transmission`,
-  `_emissive_strength`, `_specular`, `_anisotropy` and `_variants` (load-time selection only)
+  `_volume`, `_emissive_strength`, `_specular`, `_anisotropy` and `_variants` (load-time selection only)
 - Geometry: `KHR_mesh_quantization`, `EXT_mesh_gpu_instancing`, `EXT_meshopt_compression`,
   the `KHR_meshopt_compression` **Release Candidate (not ratified)**, and
   `KHR_draco_mesh_compression` with the feature `draco`, which is on by default
@@ -1066,7 +1066,10 @@ the existing sorted approximation; it does not change alphaMode to BLEND.
 GLB export chooses alphaMode from coverage (explicit mask or blend / factor alpha),
 not from optical transmission. Explicit BLEND and MASK continue to use coverage
 alpha alongside their existing optical approximation; explicit zero BLEND coverage
-remains absent rather than acquiring a minimum optical opacity. Tria does not
+remains absent rather than acquiring a minimum optical opacity.
+The numbers of `KHR_materials_volume` are kept, exported and used where a GPU renderer
+shows the scene behind glass (`Renderer::set_glass`, `glass: "scene"` on the web). Its
+thickness texture is ignored with a warning, and so is that of the transmission. Tria does not
 promise full physical refraction, and flat line/point primitives do not model optical transmission.
 The ratified `KHR_materials_ior` legacy specular-glossiness compatibility mode
 uses an authored IOR of zero (ordinary IOR values are at least one). Tria

@@ -11,6 +11,7 @@ mod display_lut;
 mod display_viewport;
 mod draw_upload;
 mod effects;
+mod glass;
 mod gpu;
 mod ibl;
 mod instance_rows;

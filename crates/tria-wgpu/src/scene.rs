@@ -518,7 +518,7 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             flags,
             toon_steps,
             u32::from(mask_texture_alpha.is_some()),
-            0,
+            kept_by_glass(m),
         ],
         uv_base: uv_pair(m.base_color_uv),
         uv_normal: uv_pair(m.normal_uv),
@@ -541,9 +541,26 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.anisotropy * lobes,
             m.anisotropy_rotation.cos(),
             m.anisotropy_rotation.sin(),
-            mask_texture_alpha.unwrap_or(0.0),
+            // A material has a mask or is glass, never both.
+            mask_texture_alpha.unwrap_or(m.thickness),
         ],
     }
+}
+
+/// The share of light that glass keeps on its way, as three roots in seven bits each.
+/// WebGL2 reads the word as a number, which is exact up to 24 bits.
+fn kept_by_glass(m: &tria_render::Material) -> u32 {
+    if m.alpha_cutoff.is_some() || m.transmission == 0.0 {
+        return 0;
+    }
+    let way = if m.attenuation_distance > 0.0 {
+        m.thickness / m.attenuation_distance
+    } else {
+        0.0
+    };
+    m.attenuation_color.iter().rev().fold(0, |packed, color| {
+        packed << 7 | (color.powf(way).sqrt() * 127.0).round() as u32
+    })
 }
 
 // Private built-in color-only material proof. The numeric flag is exact in

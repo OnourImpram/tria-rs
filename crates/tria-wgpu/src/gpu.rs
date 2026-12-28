@@ -30,6 +30,7 @@ use crate::{
     depth_only,
     display_capture::{self, GpuDisplayCaptureError},
     effects::{EffectInputs, EffectKey, Effects},
+    glass::Glass,
     gpu_types_v4::PostUniformV4,
     gpu_types_v6::{FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
     ibl::IblGpu,
@@ -307,6 +308,11 @@ pub struct Renderer {
     // Cached dynamic bind groups rebuilt when storage buffers or transient pool recreate
     csm_global_group: Option<wgpu::BindGroup>,
     pbr_global_group: Option<wgpu::BindGroup>,
+    /// The same with the picture behind glass in the place of the split-sum table.
+    glass_group: Option<wgpu::BindGroup>,
+    glass: Option<Glass>,
+    /// Whether glass shows the scene behind it.
+    see_glass: bool,
     pbr_draw_group: Option<wgpu::BindGroup>,
     static_unlit_draw_group: Option<wgpu::BindGroup>,
     static_opaque_bundle: static_opaque_bundle::State,
@@ -729,6 +735,9 @@ impl Renderer {
             splats_sorted_elsewhere: false,
             csm_global_group: None,
             pbr_global_group: None,
+            glass_group: None,
+            glass: None,
+            see_glass: false,
             pbr_draw_group: None,
             static_unlit_draw_group: None,
             static_opaque_bundle: static_opaque_bundle::State::default(),
@@ -865,6 +874,25 @@ impl Renderer {
         }
     }
 
+    /// Whether glass shows the scene behind it. Off by default.
+    ///
+    /// A material with `transmission` is then drawn over what the scene shows so far: bent by its
+    /// `thickness` and `ior`, blurred by its `roughness` and colored by `base_color` and
+    /// `attenuation_color`. Otherwise such a material is a thin veil that reflects, and that is
+    /// what a frame without glass costs: nothing. With glass a frame copies the picture once and
+    /// halves the copy a few times, on every tier.
+    ///
+    /// All glass sees the same copy: what is opaque, and what is transparent and further away than
+    /// the first piece of glass. So a piece of glass does not show another one behind it.
+    /// [`Renderer::render_with_screen_refraction`] is not affected.
+    pub fn set_glass(&mut self, on: bool) {
+        self.see_glass = on;
+        if !on {
+            self.glass = None;
+            self.glass_group = None;
+        }
+    }
+
     /// WebGL2 draws with one sample from now on. For a page whose card refuses more in the formats
     /// of the picture, which wgpu does not ask.
     #[doc(hidden)]
@@ -948,6 +976,8 @@ impl Renderer {
     pub fn clear_cache(&mut self) {
         self.static_opaque_bundle = static_opaque_bundle::State::default();
         self.screen_refraction_pipeline = None;
+        self.glass = None;
+        self.glass_group = None;
         self.background_pipeline = None;
         self.baked_lightmap_pipeline = None;
         self.opacity_mask_pipeline = None;
@@ -969,6 +999,7 @@ impl Renderer {
         self.static_opaque_bundle = static_opaque_bundle::State::default();
         self.csm_global_group = None;
         self.pbr_global_group = None;
+        self.glass_group = None;
         self.pbr_draw_group = None;
         self.static_unlit_draw_group = None;
     }
@@ -2071,7 +2102,26 @@ impl Renderer {
             self.pool = Some(TransientPool::new(&self.device, graph_key).map_err(GpuError::Graph)?);
             pool_rebuilt = true;
         }
-        if pool_rebuilt || self.csm_global_group.is_none() {
+        // The first batch of glass, before which the picture is copied.
+        let first_glass = (self.see_glass && screen.is_none())
+            .then(|| {
+                data.batches
+                    .iter()
+                    .position(|b| b.transparent && b.parts.has(Parts::GLASS))
+            })
+            .flatten();
+        let mut new_levels = false;
+        if first_glass.is_some() {
+            let size = [width, height];
+            new_levels = match &mut self.glass {
+                Some(glass) => glass.fit(&self.device, size),
+                none => {
+                    *none = Some(Glass::new(&self.device, size, self.hdr_format));
+                    true
+                }
+            };
+        }
+        if pool_rebuilt || new_levels || self.csm_global_group.is_none() {
             self.rebuild_frame_bind_groups();
         }
 
@@ -2497,15 +2547,19 @@ impl Renderer {
                     || plan.pass_hiz.is_some()
                     || plan.pass_velocity.is_some()
                     || plan.key.effects.read_depth();
+                let behind_glass = first_glass.and(self.glass.as_ref());
 
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Passes 2-6: Scene HDR"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                         view: msaa_view.unwrap_or(hdr_view),
-                        resolve_target: msaa_view.map(|_| hdr_view),
+                        resolve_target: msaa_view.map(|_| match behind_glass {
+                            Some(glass) => glass.whole(),
+                            None => hdr_view,
+                        }),
                         ops: wgpu::Operations {
                             load: wgpu::LoadOp::Clear(clear),
-                            store: if msaa_view.is_some() {
+                            store: if msaa_view.is_some() && behind_glass.is_none() {
                                 wgpu::StoreOp::Discard
                             } else {
                                 wgpu::StoreOp::Store
@@ -2516,7 +2570,7 @@ impl Renderer {
                         view: depth_view,
                         depth_ops: Some(wgpu::Operations {
                             load: wgpu::LoadOp::Clear(1.0),
-                            store: if keep_depth {
+                            store: if keep_depth || behind_glass.is_some() {
                                 wgpu::StoreOp::Store
                             } else {
                                 wgpu::StoreOp::Discard
@@ -2971,7 +3025,53 @@ impl Renderer {
                         pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
                     }
                     let mut cur_t_pipeline: Option<(Topology, bool, Parts, bool, Streams)> = None;
-                    for batch in data.batches.iter().filter(|b| b.transparent) {
+                    let mut globals = pbr_global_group;
+                    for (index, batch) in data.batches.iter().enumerate() {
+                        if !batch.transparent {
+                            continue;
+                        }
+                        if let (true, Some(glass)) = (first_glass == Some(index), behind_glass) {
+                            // Take the picture so far, and go on where it was left.
+                            drop(pass);
+                            let picture = msaa_view.is_none().then_some(hdr_view);
+                            glass.take(&self.device, &mut encoder, picture);
+                            pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                                label: Some("Tria Passes 2-6: glass and what is before it"),
+                                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                                    view: msaa_view.unwrap_or(hdr_view),
+                                    resolve_target: msaa_view.map(|_| hdr_view),
+                                    ops: wgpu::Operations {
+                                        load: wgpu::LoadOp::Load,
+                                        store: if msaa_view.is_some() {
+                                            wgpu::StoreOp::Discard
+                                        } else {
+                                            wgpu::StoreOp::Store
+                                        },
+                                    },
+                                })],
+                                depth_stencil_attachment: Some(
+                                    wgpu::RenderPassDepthStencilAttachment {
+                                        view: depth_view,
+                                        depth_ops: Some(wgpu::Operations {
+                                            load: wgpu::LoadOp::Load,
+                                            store: if keep_depth {
+                                                wgpu::StoreOp::Store
+                                            } else {
+                                                wgpu::StoreOp::Discard
+                                            },
+                                        }),
+                                        stencil_ops: None,
+                                    },
+                                ),
+                                timestamp_writes: None,
+                                occlusion_query_set: None,
+                            });
+                            globals = self.glass_group.as_ref().unwrap();
+                            cur_t_pipeline = None;
+                            if self.supports_first_instance {
+                                pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
+                            }
+                        }
                         if batch.flat {
                             let texture = self.cache.single_tex_group(batch.key.textures[0]);
                             pass.set_pipeline(&set.flat_transparent);
@@ -2982,11 +3082,16 @@ impl Renderer {
                             continue;
                         }
                         if cur_t_pipeline.is_none() {
-                            pass.set_bind_group(0, pbr_global_group, &[]);
+                            pass.set_bind_group(0, globals, &[]);
                         }
                         let mesh = self.cache.mesh(batch.key.mesh);
                         let topology = batch.key.topology;
                         let parts = batch.parts.with(frame_parts).settled();
+                        let parts = if first_glass.is_some() {
+                            parts
+                        } else {
+                            parts.without(Parts::GLASS)
+                        };
                         let still = batch.static_unlit_opaque && !full;
                         let still_points = topology == Topology::PointList && still;
                         let streams = if still_points {
@@ -3933,56 +4038,61 @@ impl Renderer {
             ],
         }));
 
-        self.pbr_global_group = Some(self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("Tria PBR global group"),
-            layout: &pipe.pbr_global_layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: pipe.globals_buf.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: pipe.csm_buf.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::TextureView(shadow_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::Sampler(&pipe.shadow_compare_sampler),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 4,
-                    resource: pipe.ibl_buf.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 5,
-                    resource: wgpu::BindingResource::TextureView(&self.ibl.env_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 6,
-                    resource: wgpu::BindingResource::TextureView(&self.ibl.brdf_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 7,
-                    resource: wgpu::BindingResource::Sampler(&self.ibl.sampler),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 8,
-                    resource: r_lights,
-                },
-                wgpu::BindGroupEntry {
-                    binding: 9,
-                    resource: r_cluster_cells,
-                },
-                wgpu::BindGroupEntry {
-                    binding: 10,
-                    resource: r_cluster_indices,
-                },
-            ],
-        }));
+        let globals = |table| {
+            self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("Tria PBR global group"),
+                layout: &pipe.pbr_global_layout,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: pipe.globals_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: pipe.csm_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: wgpu::BindingResource::TextureView(shadow_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 3,
+                        resource: wgpu::BindingResource::Sampler(&pipe.shadow_compare_sampler),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 4,
+                        resource: pipe.ibl_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 5,
+                        resource: wgpu::BindingResource::TextureView(&self.ibl.env_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 6,
+                        resource: wgpu::BindingResource::TextureView(table),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 7,
+                        resource: wgpu::BindingResource::Sampler(&self.ibl.sampler),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 8,
+                        resource: r_lights.clone(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 9,
+                        resource: r_cluster_cells.clone(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 10,
+                        resource: r_cluster_indices.clone(),
+                    },
+                ],
+            })
+        };
+        let glass_group = self.glass.as_ref().map(|glass| globals(&glass.view));
+        self.pbr_global_group = Some(globals(&self.ibl.brdf_view));
+        self.glass_group = glass_group;
 
         self.static_unlit_draw_group =
             Some(self.device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -6212,6 +6322,10 @@ mod r71_shared_texture_view_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r79_material_upload_tests.rs"]
 mod r79_material_upload_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "glass_tests.rs"]
+mod glass_tests;
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "smooth_edges_tests.rs"]

@@ -857,7 +857,8 @@ impl Pipelines {
                         },
                         depth_stencil: Some(wgpu::DepthStencilState {
                             format: DEPTH_FORMAT,
-                            depth_write_enabled: !transparent,
+                            // A clear pane covers what is behind it, though it is drawn with the glass.
+                            depth_write_enabled: !transparent || parts.has(Parts::GLASS),
                             depth_compare: wgpu::CompareFunction::Less,
                             stencil: Default::default(),
                             bias: Default::default(),

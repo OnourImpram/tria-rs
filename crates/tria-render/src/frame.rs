@@ -996,6 +996,16 @@ pub struct Material {
     pub anisotropy_rotation: f32,
     /// Optical transmission factor in `[0.0, 1.0]` (`KHR_materials_transmission`).
     pub transmission: f32,
+    /// How deep the glass below the surface is, in units of the mesh (`>= 0.0`, default `0.0`,
+    /// `KHR_materials_volume`). It bends what is seen through it. A pane of no thickness does not.
+    /// This and the two fields below work where a GPU renderer shows the scene behind glass.
+    pub thickness: f32,
+    /// Linear RGB color that white light has after `attenuation_distance` inside the glass
+    /// (`[0.0, 1.0]`, default white, `KHR_materials_volume`).
+    pub attenuation_color: [f32; 3],
+    /// The way through the glass after which light has `attenuation_color` (`>= 0.0`). The default
+    /// `0.0` is glass that swallows nothing.
+    pub attenuation_distance: f32,
     /// Picture of a lit sphere for [`ShadingModel::Matcap`] (expected [`ColorSpace::Srgb`]).
     /// Other shading models ignore it. Without it a matcap surface is a gray ramp that is
     /// bright on top.
@@ -1048,6 +1058,9 @@ impl Default for Material {
             anisotropy: 0.0,
             anisotropy_rotation: 0.0,
             transmission: 0.0,
+            thickness: 0.0,
+            attenuation_color: [1.0; 3],
+            attenuation_distance: 0.0,
             matcap_texture: None,
             double_sided: false,
             shading_model: ShadingModel::Standard,
@@ -1130,6 +1143,7 @@ impl Material {
         let [er, eg, eb] = self.emissive;
         let [sr, sg, sb] = self.sheen_color;
         let [spec_r, spec_g, spec_b] = self.specular_color;
+        let [swallow_r, swallow_g, swallow_b] = self.attenuation_color;
         check(&[
             ("base_color[0]", r, Span::Unit),
             ("base_color[1]", g, Span::Unit),
@@ -1177,6 +1191,15 @@ impl Material {
                 Span::Finite,
             ),
             ("transmission", self.transmission, Span::Unit),
+            ("thickness", self.thickness, Span::NonNegative),
+            ("attenuation_color[0]", swallow_r, Span::Unit),
+            ("attenuation_color[1]", swallow_g, Span::Unit),
+            ("attenuation_color[2]", swallow_b, Span::Unit),
+            (
+                "attenuation_distance",
+                self.attenuation_distance,
+                Span::NonNegative,
+            ),
         ])
         .map_err(FrameError::InvalidMaterial)?;
         for (field, uv) in [

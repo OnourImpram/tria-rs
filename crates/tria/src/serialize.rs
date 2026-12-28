@@ -454,6 +454,12 @@ pub struct SerializedMaterial {
     pub ior: f32,
     /// Optical transmission factor.
     pub transmission: f32,
+    /// Depth of the glass below the surface.
+    pub thickness: f32,
+    /// Color of white light after `attenuation_distance` in the glass.
+    pub attenuation_color: [f32; 3],
+    /// Way to that color, `0.0` for clear glass.
+    pub attenuation_distance: f32,
     /// Double-sided rendering flag.
     pub double_sided: bool,
     /// Energy-preserving rough diffuse, [`ShadingModel::Physical`]. `unlit` overrides it.
@@ -511,6 +517,9 @@ impl From<&Material> for SerializedMaterial {
             iridescence_thickness,
             ior,
             transmission,
+            thickness,
+            attenuation_color,
+            attenuation_distance,
             double_sided,
             shading_model,
             texture: _,
@@ -566,6 +575,9 @@ impl From<&Material> for SerializedMaterial {
             iridescence_thickness,
             ior,
             transmission,
+            thickness,
+            attenuation_color,
+            attenuation_distance,
             double_sided,
             physical: shading_model == ShadingModel::Physical,
             shading,
@@ -632,6 +644,9 @@ impl SerializedMaterial {
             iridescence_thickness: self.iridescence_thickness,
             ior: self.ior,
             transmission: self.transmission,
+            thickness: self.thickness,
+            attenuation_color: self.attenuation_color,
+            attenuation_distance: self.attenuation_distance,
             double_sided: self.double_sided,
             shading_model,
             specular: self.specular,

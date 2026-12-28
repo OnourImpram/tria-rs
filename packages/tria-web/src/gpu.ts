@@ -243,6 +243,7 @@ export class GpuRenderer {
         backend,
         samples: options.samples,
         shadowMapSize: options.shadowMapSize,
+        glass: options.glass,
         autoRestore: options.autoRestore,
         onLost: options.onLost,
         onRestored: options.onRestored,
@@ -531,7 +532,7 @@ async function open(
   canvas: HTMLCanvasElement | OffscreenCanvas,
   backend: GpuBackend,
   [width, height]: [number, number],
-  { samples = 4, shadowMapSize = 0 }: GpuRendererOptions,
+  { samples = 4, shadowMapSize = 0, glass = "veil" }: GpuRendererOptions,
 ): Promise<RawRenderer> {
   if (!Number.isInteger(shadowMapSize) || shadowMapSize < 0 || shadowMapSize > MAX_U32) {
     throw new TriaGpuError(
@@ -542,7 +543,11 @@ async function open(
   if (samples !== 1 && samples !== 4) {
     throw new TriaGpuError("invalid_options", "`samples` must be 1 or 4");
   }
+  if (glass !== "veil" && glass !== "scene") {
+    throw new TriaGpuError("invalid_options", '`glass` must be "veil" or "scene"');
+  }
   const raw = await RawRenderer.create(canvas, backend, width, height, samples, shadowMapSize);
+  if (glass === "scene") raw.set_glass(true);
   // The context exists by now, so this returns the same one.
   if (backend === "webgl2") placeLargeBuffers((canvas as HTMLCanvasElement).getContext("webgl2"));
   return raw;

@@ -26,6 +26,7 @@ override tria_probe: bool = true;       // spherical harmonics without an enviro
 override tria_fog: bool = true;
 override tria_parallel: bool = true;    // a camera with parallel rays
 override tria_cascades: bool = true;    // more than one shadow map of the sun
+override tria_glass: bool = true;       // glass that shows the picture behind it
 
 struct Globals {
     view_proj: mat4x4<f32>,
@@ -124,6 +125,8 @@ struct PrimitiveMaterial {
 @group(0) @binding(3) var s_shadow: sampler_comparison;
 @group(0) @binding(4) var<uniform> u_ibl: IblUniform;
 @group(0) @binding(5) var t_env: texture_cube<f32>;
+// Pipelines with `tria_glass` find the scene behind the glass here, in levels of half the size
+// each. WebGL2 through wgpu has sixteen textures for a pipeline, and all of them are taken.
 @group(0) @binding(6) var t_brdf_lut: texture_2d<f32>;
 @group(0) @binding(7) var s_ibl: sampler;
 @group(0) @binding(8) var<storage, read> lights: array<GpuLight>;
@@ -288,7 +291,8 @@ struct VertexOut {
     @location(6) @interpolate(flat) mat_index: u32,
     // Authored vertex alpha and exact constant proof, or the exact
     // per-segment alpha extrema of a marked raw MASK line. The center
-    // vertex color remains independent.
+    // vertex color remains independent. Glass has no mask, and its first number is how many
+    // times larger than its mesh a piece is.
     @location(7) @interpolate(flat) mask_vertex_alpha: vec2<f32>,
     // Private built-in interstage value, not a vertex/draw/material
     // buffer field. Keep source interpolation for static tangent axes.
@@ -505,6 +509,10 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
         // Both endpoints of every expanded line occurrence carry the same
         // exact authored alpha bounds in the raw-unused UV0 attribute.
         out.mask_vertex_alpha = v.uv;
+    }
+    if (tria_glass) {
+        let sides = length(model3[0]) + length(model3[1]) + length(model3[2]);
+        out.mask_vertex_alpha = vec2<f32>(sides / 3.0, 0.0);
     }
     return out;
 }
@@ -968,6 +976,93 @@ fn constant_uv(uv: vec2<f32>) -> bool {
     return all(dx == vec2<f32>(0.0)) && all(dy == vec2<f32>(0.0));
 }
 
+// Scale of the reflectance at normal incidence, and what is added at grazing angles.
+fn split_sum(nv: f32, roughness: f32) -> vec2<f32> {
+    if (tria_glass) {
+        // The table has made room for the picture behind. These are fitted to its integrals: at
+        // most 0.022 off for the second number and 0.055 for the sum, 0.002 and 0.014 on average.
+        let x = sqrt(nv);
+        let y = roughness;
+        let p = vec4<f32>(1.0, x, x * x, x * x * x);
+        let grazing = exp2(dot(p, vec4<f32>(
+            0.038 + y * (-2.975 + y * (-8.235 + y * 8.058)),
+            -0.026 + y * (6.456 - y * 14.527),
+            -4.274 + y * 10.799,
+            -9.418)));
+        let all = exp2(dot(p, vec4<f32>(
+            -0.006 + y * (-0.902 + y * (2.046 - y * 0.788)),
+            0.024 + y * (0.536 - y * 3.394),
+            0.057 + y * 0.941,
+            -0.094)));
+        return vec2<f32>(max(all - grazing, 0.0), grazing);
+    }
+    return textureSampleLevel(t_brdf_lut, s_ibl, vec2<f32>(nv, roughness), 0.0).rg;
+}
+
+// One level of the picture behind, with cubic weights: four reads between texels give the sixteen
+// texels around, and no squares show where a level is stretched over many pixels.
+fn behind_level(uv: vec2<f32>, level: f32) -> vec4<f32> {
+    let size = vec2<f32>(textureDimensions(t_brdf_lut, i32(level)));
+    let at = uv * size - vec2<f32>(0.5);
+    let f = fract(at);
+    let g = vec2<f32>(1.0) - f;
+    let w0 = g * g * g / 6.0;
+    let w1 = vec2<f32>(2.0 / 3.0) - 0.5 * f * f * (vec2<f32>(2.0) - f);
+    let w3 = f * f * f / 6.0;
+    let near = w0 + w1;
+    let far = vec2<f32>(1.0) - near;
+    let first = (floor(at) - vec2<f32>(0.5) + w1 / near) / size;
+    let last = (floor(at) + vec2<f32>(1.5) + w3 / far) / size;
+    return (textureSampleLevel(t_brdf_lut, s_ibl, first, level) * near.x
+            + textureSampleLevel(t_brdf_lut, s_ibl, vec2<f32>(last.x, first.y), level) * far.x) * near.y
+        + (textureSampleLevel(t_brdf_lut, s_ibl, vec2<f32>(first.x, last.y), level) * near.x
+            + textureSampleLevel(t_brdf_lut, s_ibl, last, level) * far.x) * far.y;
+}
+
+// The scene behind a piece of glass: bent on the way through its thickness, colored by what the
+// glass swallows, and blurred by a rough surface. `lit` is what the surface sends back itself.
+fn through_glass(
+    mat: PhysicalMaterial, lit: vec3<f32>, albedo: vec3<f32>, coverage: f32, share: f32,
+    roughness: f32, ior: f32, f0: vec3<f32>, f90: f32, n: vec3<f32>, v: vec3<f32>,
+    pos: vec3<f32>, scale: f32,
+) -> vec4<f32> {
+    let way = refract(-v, n, 1.0 / ior) * mat.anisotropy.w * scale;
+    let clip = u_globals.view_proj * vec4<f32>(pos + way, 1.0);
+    let uv = clamp(vec2<f32>(clip.x, -clip.y) / max(clip.w, 1e-6) * 0.5 + vec2<f32>(0.5), vec2<f32>(0.0), vec2<f32>(1.0));
+    // A rough surface spreads the light over a share of the picture's height, and the more so
+    // the more it bends it.
+    let size = vec2<f32>(textureDimensions(t_brdf_lut, 0));
+    let alpha = roughness * roughness;
+    let spread = size.y * 0.15 * alpha * clamp(ior * 2.0 - 2.0, 0.0, 1.0);
+    var behind: vec4<f32>;
+    if (roughness <= 0.045 || spread <= 0.5) {
+        behind = textureSampleLevel(t_brdf_lut, s_ibl, uv, 0.0);
+    } else {
+        let last = max(floor(log2(min(size.x, size.y)) + 0.0001) - 2.0, 0.0);
+        let level = min(log2(1.0 + spread), last);
+        let whole = floor(level);
+        behind = behind_level(uv, whole);
+        if (level > whole) {
+            behind = mix(behind, behind_level(uv, whole + 1.0), level - whole);
+        }
+    }
+    let nv = clamp(dot(n, v), 0.0, 1.0);
+    let mirrored = clamp(f0 + (vec3<f32>(f90) - f0) * pow(1.0 - nv, 5.0), vec3<f32>(0.0), vec3<f32>(1.0));
+    let packed = mat.flags.w;
+    let kept = vec3<f32>(vec3<u32>(packed, packed >> 7u, packed >> 14u) & vec3<u32>(127u)) / 127.0;
+    // Squared because the bits hold roots, and the longer the way, the darker.
+    let color = albedo * (vec3<f32>(1.0) - mirrored) * pow(kept * kept, vec3<f32>(scale)) * share;
+    let seen = lit + behind.rgb * color;
+    if (behind.a >= 1.0) {
+        return vec4<f32>(seen, coverage);
+    }
+    // The page is behind. It can be dimmed but not colored, so the glass lays a film of its own
+    // color over it.
+    let film = (1.0 - behind.a) * (1.0 - dot(color, vec3<f32>(1.0 / 3.0)));
+    let a = clamp(max(mix(1.0, behind.a, share) + film, max(lit.r, max(lit.g, lit.b))), 0.001, 1.0);
+    return vec4<f32>((seen + color * film) / a, coverage * a);
+}
+
 @fragment
 fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {
     var mat: PhysicalMaterial;
@@ -1147,7 +1242,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
         let refl = reflect(-v, n);
         let mip = roughness * u_globals.fog_params.w;
         let prefiltered = textureSampleLevel(t_env, s_ibl, reflect(-v, mirror_n), mip).rgb * ibl_intensity;
-        let brdf = textureSampleLevel(t_brdf_lut, s_ibl, vec2<f32>(nv, roughness), 0.0).rg;
+        let brdf = split_sum(nv, roughness);
         let f_rough = f0 + (max(vec3<f32>(f90 * (1.0 - roughness)), f0) - f0) * pow(1.0 - nv, 5.0);
         let kd = (vec3<f32>(1.0) - f_rough) * (1.0 - metallic) * (1.0 - transmission);
         let spec_ibl = prefiltered * (f_rough * brdf.x + vec3<f32>(f90 * brdf.y));
@@ -1156,7 +1251,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
         if (tria_layers && cc > 0.0) {
             let cr = clamp(mat.clearcoat_ior_trans.y, 0.045, 1.0);
             let cc_env = textureSampleLevel(t_env, s_ibl, refl, cr * u_globals.fog_params.w).rgb * ibl_intensity;
-            let cc_brdf = textureSampleLevel(t_brdf_lut, s_ibl, vec2<f32>(nv, cr), 0.0).rg;
+            let cc_brdf = split_sum(nv, cr);
             let f_cc = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
             cc_ibl = cc_env * (cc * (f_cc * cc_brdf.x + cc_brdf.y));
         }
@@ -1166,6 +1261,9 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
             let refr_dir = select(refl, refr, dot(refr, refr) > 1e-4);
             let refr_env = textureSampleLevel(t_env, s_ibl, refr_dir, roughness * u_globals.fog_params.w).rgb * ibl_intensity;
             trans_ibl = refr_env * albedo * transmission * (1.0 - metallic);
+        }
+        if (tria_glass && transmission > 0.0 && mat.emissive_cutoff.w < 0.0) {
+            trans_ibl = vec3<f32>(0.0); // The scene is seen in its place.
         }
         linear = linear + (kd * irr * albedo + spec_ibl + cc_ibl + trans_ibl) * ao;
     } else {
@@ -1179,6 +1277,11 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
             let irr = evaluate_sh9(n) * u_ibl.hemi_ground.w;
             linear = linear + irr * albedo * (1.0 - metallic * 0.5) * ao;
         }
+    }
+
+    if (tria_glass && transmission > 0.0 && mat.emissive_cutoff.w < 0.0 && u_ibl.flags.x == 0u) {
+        // Light from all sides is scattered back only by what does not go through.
+        linear = emissive + (linear - emissive) * (1.0 - transmission);
     }
 
     // Primary directional sun + 4-cascade CSM shadow visibility
@@ -1254,10 +1357,20 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     // Atmospheric fog
     linear = apply_fog(linear, cam_dist);
 
+    if (tria_glass && transmission > 0.0 && mat.emissive_cutoff.w < 0.0) {
+        // The picture behind has the fog in front of the glass already.
+        linear = max(linear - apply_fog(vec3<f32>(0.0), cam_dist) * transmission * (1.0 - metallic), vec3<f32>(0.0));
+    }
+
     // In neutral default post-process mode, apply per-fragment Reinhard before alpha blending
     // so unlit surfaces and clear colors stay exact while lit PBR matches reference parity.
     if (u_globals.sun_color.w > 0.5) {
         linear = linear / (vec3<f32>(1.0) + max(linear, vec3<f32>(0.0)));
+    }
+
+    if (tria_glass && transmission > 0.0 && mat.emissive_cutoff.w < 0.0) {
+        return through_glass(mat, linear, albedo, final_alpha, transmission * (1.0 - metallic),
+            roughness, ior, f0, f90, n, v, p.world_pos, p.mask_vertex_alpha.x);
     }
 
     // True alpha coverage can be exactly zero; optical attenuation must

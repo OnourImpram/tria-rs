@@ -209,6 +209,11 @@ impl GpuRenderer {
         ])
     }
 
+    /// Whether glass shows the scene behind it, see [`tria_wgpu::Renderer::set_glass`].
+    pub fn set_glass(&mut self, on: bool) {
+        self.presenter.renderer_mut().set_glass(on);
+    }
+
     /// Leaves the sorting of large splat clouds to the page, see [`Self::splat_sort`].
     pub fn sort_splats_elsewhere(&mut self, elsewhere: bool) {
         self.presenter

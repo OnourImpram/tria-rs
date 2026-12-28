@@ -47,6 +47,7 @@ test("with the module loaded", async (t) => {
     await assert.rejects(GpuRenderer.create(new Canvas(), { shadowMapSize: -1 }), gpuError("invalid_options"));
     await assert.rejects(GpuRenderer.create(new Canvas(), { shadowMapSize: 2 ** 32 }), gpuError("invalid_options"));
     await assert.rejects(GpuRenderer.create(new Canvas(), { samples: 2 ** 32 + 4 }), gpuError("invalid_options"));
+    await assert.rejects(GpuRenderer.create(new Canvas(), { glass: "clear" }), gpuError("invalid_options"));
     const oversized = new Canvas();
     oversized.width = 2 ** 32;
     await assert.rejects(GpuRenderer.create(oversized), gpuError("invalid_size"));

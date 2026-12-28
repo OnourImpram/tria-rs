@@ -482,6 +482,15 @@ export interface MaterialOptions {
   anisotropyRotation?: number;
   /** Lets light through as glass does, 0 to 1, default 0. */
   transmission?: number;
+  /**
+   * How deep the glass below the surface is, in units of the mesh, default 0. It bends what is
+   * seen through it. This and the two below need `glass: "scene"` of `GpuRenderer.create()`.
+   */
+  thickness?: number;
+  /** Color that white light has after `attenuationDistance` inside the glass, default white. */
+  attenuationColor?: RgbTuple;
+  /** The way through the glass to that color. The default 0 is glass that swallows nothing. */
+  attenuationDistance?: number;
   /** Picture of a lit ball for the shading model `"matcap"`. */
   matcapTexture?: TextureId | null;
   /** Draw back faces, default false. */
@@ -1150,6 +1159,14 @@ export interface GpuRendererOptions {
    * Positive sizes below 16 use 16 texels, matching the physical GPU map.
    */
   shadowMapSize?: number;
+  /**
+   * What a material with `transmission` shows. `"scene"` is glass as in three.js: the picture
+   * behind it, bent by `thickness` and `ior`, blurred by `roughness` and colored by `baseColor`
+   * and `attenuationColor`. A frame with glass then copies its picture once, and one piece of glass
+   * is not seen through another. `"veil"`, the default, draws a faint surface with reflections over
+   * what is behind it, as `render()` does without a GPU.
+   */
+  glass?: "veil" | "scene";
   /** Bring a lost device back without being asked. Default true. */
   autoRestore?: boolean;
   /** The GPU device or context is gone. Called once per loss. */

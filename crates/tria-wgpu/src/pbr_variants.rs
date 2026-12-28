@@ -239,8 +239,11 @@ impl Parts {
     /// More than one shadow map of the sun.
     pub const CASCADES: Self = Self(1 << 18);
     pub const ALL: Self = Self((1 << 19) - 1);
+    /// Glass that shows the picture behind it. Not one of all, because it wants that picture, and
+    /// without it a material that lets light through is shaded in another way.
+    pub const GLASS: Self = Self(1 << 19);
 
-    const NAMES: [&'static str; 19] = [
+    const NAMES: [&'static str; 20] = [
         "tria_lit",
         "tria_unlit",
         "tria_base_map",
@@ -260,6 +263,7 @@ impl Parts {
         "tria_fog",
         "tria_parallel",
         "tria_cascades",
+        "tria_glass",
     ];
     /// What only light reads.
     const OF_LIGHT: Self = Self(
@@ -275,7 +279,8 @@ impl Parts {
             | Self::PROBE.0
             | Self::FOG.0
             | Self::PARALLEL.0
-            | Self::CASCADES.0,
+            | Self::CASCADES.0
+            | Self::GLASS.0,
     );
 
     pub const fn has(self, other: Self) -> bool {
@@ -289,6 +294,11 @@ impl Parts {
     #[must_use]
     pub const fn with(self, other: Self) -> Self {
         Self(self.0 | other.0)
+    }
+
+    #[must_use]
+    pub const fn without(self, other: Self) -> Self {
+        Self(self.0 & !other.0)
     }
 
     fn when(self, needed: bool) -> Self {
@@ -318,7 +328,10 @@ impl Parts {
             .with(Self::EMISSIVE_MAP.when(key.textures[4] != 0))
             .with(Self::MASK.when(mask))
             .with(Self::LAYERS.when(has_layers(mat)))
-            .with(Self::POSE.when(posed));
+            .with(Self::POSE.when(posed))
+            .with(
+                Self::GLASS.when(mat.clearcoat_ior_trans[3] > 0.0 && mat.emissive_cutoff[3] < 0.0),
+            );
         parts.settled()
     }
 
@@ -370,7 +383,7 @@ impl Parts {
     }
 
     /// The switches of the shader, and whether each is on.
-    pub fn switches(self) -> [(&'static str, bool); 19] {
+    pub fn switches(self) -> [(&'static str, bool); 20] {
         std::array::from_fn(|bit| (Self::NAMES[bit], self.0 & (1 << bit) != 0))
     }
 }
@@ -461,10 +474,12 @@ fn choose<P>(ready: &HashMap<(LitKind, Parts), P>, kind: LitKind, wanted: Parts)
     }
     ready
         .keys()
-        .filter(|(k, parts)| *k == kind && parts.has(wanted))
+        .filter(|(k, parts)| {
+            *k == kind && parts.has(wanted) && parts.has(Parts::GLASS) == wanted.has(Parts::GLASS)
+        })
         .map(|&(_, parts)| parts)
         .min_by_key(|parts| (parts.0.count_ones(), parts.0))
-        .unwrap_or(Parts::ALL)
+        .unwrap_or(Parts::ALL.with(wanted))
 }
 
 #[cfg(test)]
@@ -479,7 +494,8 @@ mod tests {
 
     #[test]
     fn the_switches_are_those_of_the_shader() {
-        assert!(Parts::ALL.switches().iter().all(|(_, on)| *on));
+        let all = Parts::ALL.with(Parts::GLASS);
+        assert!(all.switches().iter().all(|(_, on)| *on));
         assert!(!Parts::default().switches().iter().any(|(_, on)| *on));
         for name in Parts::NAMES {
             assert!(
@@ -507,8 +523,11 @@ mod tests {
             "fs_unlit_opaque_untextured",
             "fs_unlit_opaque_untextured_static",
         ];
-        let single = (0..19).flat_map(|bit| [Parts(1 << bit), Parts(Parts::ALL.0 & !(1 << bit))]);
-        let mixed = (1..60_u32).map(|i| Parts(i.wrapping_mul(0x9e37_79b9) >> 13));
+        let single = (0..20).flat_map(|bit| {
+            let all = Parts::ALL.with(Parts::GLASS);
+            [Parts(1 << bit), all.without(Parts(1 << bit))]
+        });
+        let mixed = (1..60_u32).map(|i| Parts(i.wrapping_mul(0x9e37_79b9) >> 12));
         let sets: Vec<_> = [Parts::ALL, Parts::default()]
             .into_iter()
             .chain(single)
@@ -611,7 +630,7 @@ mod tests {
                     locations(Parts::ALL, streams, entries);
                 }
             }
-            for bits in (0..80_u32).map(|i| i.wrapping_mul(0x9e37_79b9) >> 13) {
+            for bits in (0..80_u32).map(|i| i.wrapping_mul(0x9e37_79b9) >> 12) {
                 let streams = [Streams::NONE, Streams::COLOR, Streams::ALL][bits as usize % 3];
                 locations(Parts(bits), Parts(bits).reads(streams), pairs[0]);
             }

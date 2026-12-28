@@ -312,7 +312,7 @@ fn legacy_zero_ior_roundtrips_and_invalid_declared_values_are_atomic() {
 }
 
 /// Every option with a value unlike the default, in the form of `set_material`.
-const EVERY_FIELD: [(&str, &[f64]); 36] = [
+const EVERY_FIELD: [(&str, &[f64]); 39] = [
     ("baseColor", &[0.125, 0.25, 0.375, 0.5]),
     ("metallic", &[0.5]),
     ("roughness", &[0.25]),
@@ -346,6 +346,9 @@ const EVERY_FIELD: [(&str, &[f64]); 36] = [
     ("anisotropy", &[0.5]),
     ("anisotropyRotation", &[-1.0]),
     ("transmission", &[0.5]),
+    ("thickness", &[0.25]),
+    ("attenuationColor", &[0.5, 0.75, 1.0]),
+    ("attenuationDistance", &[2.0]),
     ("matcapTexture", &[0.0]),
     ("doubleSided", &[1.0]),
     ("shadingModel", &[6.0, 4.0]),

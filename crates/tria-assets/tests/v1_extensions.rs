@@ -225,6 +225,7 @@ fn punctual_lights_and_material_extensions_parse_with_validation() {
                 "KHR_materials_ior": { "ior": 1.6 },
                 "KHR_materials_iridescence": { "iridescenceFactor": 0.5, "iridescenceIor": 1.4, "iridescenceThicknessMinimum": 120.0, "iridescenceThicknessMaximum": 480.0 },
                 "KHR_materials_transmission": { "transmissionFactor": 0.9 },
+                "KHR_materials_volume": { "thicknessFactor": 0.5, "attenuationDistance": 2.0, "attenuationColor": [0.5, 0.75, 1.0] },
                 "KHR_materials_emissive_strength": { "emissiveStrength": 5.0 },
                 "KHR_materials_specular": { "specularFactor": 0.7, "specularColorFactor": [1.0, 0.9, 0.7] },
                 "KHR_materials_anisotropy": { "anisotropyStrength": 0.4, "anisotropyRotation": -2.0 }
@@ -246,12 +247,34 @@ fn punctual_lights_and_material_extensions_parse_with_validation() {
     assert_eq!(m.effective_emissive(), [5.0, 2.5, 1.25]);
     assert_eq!(m.pbr_extensions.ior, 1.6);
     assert_eq!(m.pbr_extensions.transmission_factor, 0.9);
+    assert_eq!(m.pbr_extensions.thickness_factor, 0.5);
+    assert_eq!(m.pbr_extensions.attenuation_distance, Some(2.0));
+    assert_eq!(m.pbr_extensions.attenuation_color, [0.5, 0.75, 1.0]);
     assert_eq!(m.pbr_extensions.clearcoat_factor, 0.8);
     assert_eq!(m.pbr_extensions.iridescence_thickness_max, 480.0);
     assert_eq!(m.pbr_extensions.specular_factor, 0.7);
     assert_eq!(m.pbr_extensions.anisotropy_strength, 0.4);
     assert_eq!(m.pbr_extensions.anisotropy_rotation, -2.0);
     assert!(asset.warnings.is_empty(), "{:?}", asset.warnings);
+
+    // A volume without numbers is clear and thin, and wrong numbers are refused.
+    let volume = |value: serde_json::Value| {
+        let mut doc = doc.clone();
+        doc["materials"][0]["extensions"]["KHR_materials_volume"] = value;
+        load_gltf(doc.to_string().as_bytes()).map(|asset| {
+            let ext = asset.materials[0].pbr_extensions;
+            (ext.thickness_factor, ext.attenuation_distance)
+        })
+    };
+    assert_eq!(volume(json!({})).unwrap(), (0.0, None));
+    for wrong in [
+        json!({ "thicknessFactor": -1.0 }),
+        json!({ "attenuationDistance": 0.0 }),
+        json!({ "attenuationColor": [2.0, 0.0, 0.0] }),
+        json!({ "thicknessTexture": { "index": 0 } }),
+    ] {
+        assert!(volume(wrong.clone()).is_err(), "{wrong}");
+    }
 
     // Invalid light index fails closed.
     let mut bad = doc;

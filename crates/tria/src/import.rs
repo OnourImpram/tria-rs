@@ -686,6 +686,9 @@ impl Imported {
                         material.iridescence_ior = ext.iridescence_ior;
                         material.iridescence_thickness = ext.iridescence_thickness_max;
                         material.transmission = ext.transmission_factor;
+                        material.thickness = ext.thickness_factor;
+                        material.attenuation_color = ext.attenuation_color;
+                        material.attenuation_distance = ext.attenuation_distance.unwrap_or(0.0);
                         material.specular = ext.specular_factor;
                         material.specular_color = ext.specular_color_factor;
                         material.anisotropy = ext.anisotropy_strength;

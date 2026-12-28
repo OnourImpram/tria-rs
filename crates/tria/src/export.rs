@@ -1364,6 +1364,20 @@ impl Writer {
             let text = format!("\"transmissionFactor\":{:?}", m.transmission);
             extra.push(("KHR_materials_transmission", text));
         }
+        if m.thickness > 0.0
+            || m.attenuation_distance > 0.0
+            || m.attenuation_color != base.attenuation_color
+        {
+            let mut text = format!(
+                "\"thicknessFactor\":{:?},\"attenuationColor\":{:?}",
+                m.thickness, m.attenuation_color
+            );
+            // glTF has no number for clear glass and leaves the distance out.
+            if m.attenuation_distance > 0.0 {
+                text += &format!(",\"attenuationDistance\":{:?}", m.attenuation_distance);
+            }
+            extra.push(("KHR_materials_volume", text));
+        }
         if m.specular != base.specular || m.specular_color != base.specular_color {
             let text = format!(
                 "\"specularFactor\":{:?},\"specularColorFactor\":{:?}",

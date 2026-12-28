@@ -343,6 +343,20 @@ const FIELDS: &[Row] = &[
         "materials[].transmission",
         "Share of light that passes through",
     ),
+    min(
+        "materials[].thickness",
+        "Depth of the glass below the surface",
+        0.0,
+    ),
+    unit(
+        "materials[].attenuation_color",
+        "Color of white light after attenuation_distance in the glass",
+    ),
+    min(
+        "materials[].attenuation_distance",
+        "Way through the glass to that color, 0 for clear glass",
+        0.0,
+    ),
     row("materials[].double_sided", "Draw back faces too"),
     row(
         "materials[].physical",
@@ -1201,6 +1215,9 @@ mod tests {
             specular_color: [0.5; 3],
             anisotropy: 0.5,
             anisotropy_rotation: 0.5,
+            thickness: 0.5,
+            attenuation_color: [0.5, 1.0, 1.0],
+            attenuation_distance: 2.0,
             base_color_texture: Some(turned("a.png")),
             normal_texture: Some(turned("a.png")),
             metallic_roughness_texture: Some(turned("a.png")),
