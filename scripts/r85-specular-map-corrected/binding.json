@@ -1,0 +1,57 @@
+{
+  "acceptedMain": "457442ffcc8a72b912d4af3f8e7e06dae65bce15",
+  "acceptedMainTree": "1655d5948d62fb8326de259f311009637efb0588",
+  "canonical": "e00dd0023de51a1d83e3312cd6192a28834837be",
+  "canonicalTree": "417aad37655f39eddec0a234da9860e6936208c7",
+  "expectedCorrected": {
+    "allRaw": 3632,
+    "apiStatus": 0,
+    "newRaw": 944,
+    "oldExact": 2688,
+    "ownRaw": 1448,
+    "profiles": [
+      "debug",
+      "release"
+    ],
+    "retainedRaw": 2184,
+    "typedDenials": 336,
+    "workers": [
+      1,
+      4
+    ]
+  },
+  "fixturePatchSha256": "79e2eaba2070d3dcbbd4a99fe2eaf6e44c8f5d3b53a76689bc6040a974e48db9",
+  "formatter": {
+    "artifact": "18040547418",
+    "originalSha256": "53e67c7247ec5b5edeff57623ddd53ec072bc16518c5b26512ffa289cf53be35",
+    "run": "52272553088",
+    "scopeRowsSha256": "add8aa52dcd7a61a26fa62f53b8cee5cbf17c5a618c51ad7dd97424a5fe64a7e"
+  },
+  "normalized": "80863cc3e589a73a95315fab0b5e708a4095ed23",
+  "normalizedTree": "a7bc42b0de77e129a7faee25ae201b96f87d50ab",
+  "officialTar": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+  },
+  "oldActual": {
+    "V2ReuseReceiptSha256": "43879461fa2693952575bb759c267529a74be4776078b3bb9330bed529ac0416",
+    "actualRawOracleSha256": "4b09469e5f224d2d71c54941a8c90a6d4876603602b296773e5ee384e8df4407",
+    "artifact": 18037686604,
+    "decodedJobLogSha256": "02103c088ab6882595ca391248d71d2a99d55deabbecf8954a53cf9512c3914f",
+    "helper": "0590b44a1d9a356136768d2c247557d5631804d4",
+    "helperTree": "ca3e53d9bb4f6acb9f853c286aaddf23d31b3938",
+    "independentReceiptSha256": "b25be40ff88a725d9bcb288f25ff2c09387e86a66083b255950b31c8ec70f04a",
+    "job": 161629203296,
+    "originalSha256": "ae87908eeb7fa700511a5736fdd00636eeacf7478dfeb86c713cc9f8dfa84849",
+    "raw": 2688,
+    "run": 52265352413
+  },
+  "originalOldCanonical": "d4a97a71d3aaa5f911c4e623ef005029332725a1",
+  "originalOldCanonicalTree": "3bc3f66da7b0ac0abd646fcc685ae059e9917091",
+  "preformat": "e9b6f91d554ab22b00fb6ad5c50f388f8f7a118c",
+  "preformatTree": "e707d4afac9db2af8e5086febde669b8e310994c",
+  "schema": "tria-r85-specular-map-corrected-binding-v1",
+  "sourceCount": 316,
+  "sourceManifestSha256": "065e90e7f6ea619e2c65c2a604dbdd527d963f6928f2e018dbb778ac55011f75",
+  "sourcePathsSha256": "55a8f52f9092531025e5129da633b11a37771c72657c8720434577dc2741a05f"
+}

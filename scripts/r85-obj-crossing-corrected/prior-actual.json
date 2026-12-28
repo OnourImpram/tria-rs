@@ -1,0 +1,274 @@
+{
+  "native": {
+    "healthyRawSha256": "04138a03b144f82c6ab90d07e0263782cba044194a2df7336ecdf72932c2ae34",
+    "healthyRootSha256": "332877921c5ce2611577683956af9895233853550d9696607dca718d761232e7",
+    "rawPrior": {
+      "r56_mtl_map_transform": {
+        "markerCount": 6,
+        "markerSha256": "90de7f5b9c13c3f540704ff54de2c64cf5e32abfa666d257bb77959d8e382318",
+        "names": [
+          "complete_mtl_options_match_independent_baked_uv_and_ordinary_glb_reimport",
+          "independent_baked_ordinary_map_proves_texture_and_pixel_witness"
+        ],
+        "passed": 2
+      },
+      "r58_obj_lines": {
+        "markerCount": 24,
+        "markerSha256": "cc18ea1cd3a8e40eece3c79dc1ce98ba352463fe335950a743723cfe49404f5c",
+        "names": [
+          "r58_desired_global_indices_vertices_and_batch_budgets",
+          "r58_desired_line_only_order_uv_colors_and_binding",
+          "r58_desired_line_seam_reuses_only_matching_corner",
+          "r58_desired_long_line_linear_expansion_without_polygon_cap",
+          "r58_desired_malformed_lines_are_not_silently_ignored",
+          "r58_desired_mixed_mesh_topologies_smoothing_and_materials",
+          "r58_prior_direct_line_and_polygon_controls",
+          "r58_prior_vertex_only_and_freeform_unchanged"
+        ],
+        "passed": 8
+      },
+      "r61_obj_points": {
+        "markerCount": 32,
+        "markerSha256": "5db61f443258e718f3e707b4a067b7a50b3a3d2686c32d6f8b94d918bf589d4c",
+        "names": [
+          "r61_desired_duplicate_relative_color_and_single_point_records",
+          "r61_desired_explicit_hexagon_matches_official_points",
+          "r61_desired_global_output_budgets_and_long_point_records",
+          "r61_desired_malformed_point_records_reject_at_source_line",
+          "r61_desired_mixed_runs_materials_and_shared_smoothing",
+          "r61_desired_point_only_exact_source_index_and_batch_budgets",
+          "r61_prior_direct_points_faces_lines_and_unknown_records",
+          "r61_prior_official_cc0_all_primitive_modes"
+        ],
+        "passed": 8
+      },
+      "r63_obj_line_continuation": {
+        "markerCount": 28,
+        "markerSha256": "978382d74e2e96e955e359cfdca0baa2170d62f1fb90c92fd677d116f9da9c57",
+        "names": [
+          "r63_desired_continued_limits",
+          "r63_desired_face_lf_crlf_and_quad",
+          "r63_desired_line_continuation",
+          "r63_desired_logical_diagnostics",
+          "r63_desired_numeric_token_continuation",
+          "r63_desired_point_continuation",
+          "r63_desired_resolver_and_mixed_topology",
+          "r63_prior_per_statement_limits_and_malformed_controls",
+          "r63_prior_plain_topologies_and_literal_controls"
+        ],
+        "passed": 9
+      },
+      "r65_mtl_emissive_map": {
+        "markerCount": 4,
+        "markerSha256": "fae6d068d52a1f60c1f19f51b3199f9bae526274b95db9f7bd84f853c8c59c9c",
+        "names": [
+          "r65_desired_emissive_cpu_and_glb_match_baked",
+          "r65_prior_independent_baked_and_white_cpu_glb",
+          "r65_prior_zero_emission_is_not_promoted_by_map"
+        ],
+        "passed": 3
+      },
+      "r68_mtl_normal_map": {
+        "markerCount": 7,
+        "markerSha256": "223f0d772fb9ba552191ad3e904563884840fe81bdbb0f2d319bacbf5ea61a5f",
+        "names": [
+          "r68_desired_normal_cpu_and_glb_exchange",
+          "r68_desired_stage_byte_cap_and_unresolved_error",
+          "r68_prior_plain_cpu_and_independent_normal_axes"
+        ],
+        "passed": 3
+      },
+      "r74_obj_native_": {
+        "markerCount": 5,
+        "markerSha256": "4d19dd1ef29887850bf7c4cf1bc4593e8e8e56030fdc7e1c3ebf74d310066230",
+        "names": [
+          "models::r74_obj_sidecars_controls::r74_obj_native_existing_literal_and_budget_controls",
+          "models::r74_obj_sidecars_controls::r74_obj_native_existing_reference",
+          "models::r74_obj_sidecars_tests::r74_obj_native_adopt_matches_direct_cpu_geometry_and_glb",
+          "models::r74_obj_sidecars_tests::r74_obj_native_model_retirement_preserves_external_references",
+          "models::r74_obj_sidecars_tests::r74_obj_native_transport_rejects_atomically"
+        ],
+        "passed": 5
+      },
+      "wavefront": {
+        "markerCount": 0,
+        "markerSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "names": [
+          "concave_sign_keeps_winding_area_uvs_and_materials",
+          "global_obj_budgets_cover_all_groups_and_all_face_corners",
+          "invalid_corner_forms_are_reported_on_their_own_line",
+          "resolver_is_explicit_and_unresolved_images_remain_opaque",
+          "separate_indices_smoothing_and_color_seams",
+          "vertex_colors_survive_our_own_writer"
+        ],
+        "passed": 6
+      }
+    }
+  },
+  "official": {
+    "noMalformedParityClaim": true,
+    "pinnedMembers": {
+      "package/LICENSE": {
+        "bytes": 1081,
+        "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+      },
+      "package/build/three.core.js": {
+        "bytes": 1500994,
+        "sha256": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"
+      },
+      "package/build/three.module.js": {
+        "bytes": 675006,
+        "sha256": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d"
+      },
+      "package/examples/jsm/loaders/OBJLoader.js": {
+        "bytes": 23300,
+        "sha256": "355484026ac163fdeceececaa943b0473a2e169444015cd2209cc7d27b5b894d"
+      },
+      "package/package.json": {
+        "bytes": 3818,
+        "sha256": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196"
+      }
+    },
+    "positiveRows": 2,
+    "referenceSha256": "22eed4be8c8dcd98132ccb35823b26b0451a7629d80b380f889fb761da0384d0"
+  },
+  "oracle": {
+    "area": 3,
+    "crossings": [
+      [
+        0,
+        2,
+        1,
+        -1,
+        -1,
+        1
+      ],
+      [
+        1,
+        4,
+        -2,
+        1,
+        1,
+        -2
+      ],
+      [
+        2,
+        4,
+        4,
+        -1,
+        -2,
+        3
+      ]
+    ],
+    "healthyStrictCrossings": 0,
+    "latePhysicalLine": 20,
+    "legacyMinChargedEarWorkExceedsPairCount": true,
+    "maxFaceCorners": 256,
+    "maxPairs": 32384,
+    "reversedArea": -3,
+    "sourceSha256": {
+      "bad": "cceb63f31bb8ab87f79c7a05d1c8549b4d1cdd16118840d9251b82d3b94c9a0f",
+      "good": "07ece4c20230d7d2c7cc08b695d617e40c40b864e25c7a0632bc6950ba6549d5",
+      "late": "7af084a593cf03be220e09b523896e0cb967f543e12a205d6f5f02a68c0548a7",
+      "mtl": "c6df66e794407dddea46d3b94f7aa6febb6904e3c0cb24c66d42e6d6a7daffdc",
+      "tga": "2607659ca03da6802f61524bd694a347ab2e67bbcd27401309290cd7dfaa3532"
+    }
+  },
+  "v1": {
+    "helper": "0590b44a1d9a356136768d2c247557d5631804d4",
+    "independent": {
+      "bytes": 539629,
+      "sha256": "9e0844a0efc13b7b88540fbc564a10a9838906b3cb23e8f8fb5b1f946c51eff0"
+    },
+    "nativeArtifact": 18036683807,
+    "nativeFailure": {
+      "classification": "inconclusive",
+      "error": "actual retained raw markers debug-retained-r65_mtl_emissive_map",
+      "errorType": "ValueError",
+      "lane": "native"
+    },
+    "nativeJob": "161628929137",
+    "nativeLog": {
+      "bytes": 80655,
+      "sha256": "0a07c6bdedebb7eb761cdc90e9a3f9c23638b59739e6c51edf9b51a36895039a"
+    },
+    "nativeOriginal": {
+      "bytes": 53973,
+      "sha256": "abd6102d5fa0ad86a011cbdd9478a9399dbbda1bddef70353fc613ff9e9e3716"
+    },
+    "nodeArtifact": 18037572942,
+    "nodeLog": {
+      "bytes": 101200,
+      "sha256": "2d6868a5650b158be6303499f12a3e50524dffe8e7b2a7f9a327e19c65903364"
+    },
+    "nodeOriginal": {
+      "bytes": 83432,
+      "sha256": "65b870688943a46dfe47834f9946846efcca08d78620309cd5f142b6c5bc05e9"
+    },
+    "officialArtifact": 18038245668,
+    "officialLog": {
+      "bytes": 98470,
+      "sha256": "3a4b7ce3a6b8554d2ce0e8510c7733d4014acc638e43bffe23219042aad1f1f7"
+    },
+    "officialOriginal": {
+      "bytes": 9269,
+      "sha256": "afbcb77936cdc2df600edbbc97e5270d60599769de675e65c3c2f5973e3862ed"
+    },
+    "officialSharedArtifact": 18038041011,
+    "officialSharedOriginal": {
+      "bytes": 4489862,
+      "sha256": "5e3ee07b42d2d72dc8e46a87b239a0e9f2054f935c39ae34696b8c1a5f0bd278"
+    },
+    "run": "52265352413",
+    "setupArtifact": 18037328410,
+    "setupOriginal": {
+      "bytes": 6624,
+      "sha256": "2a555ba3e427fc7307f9441424841e2ce7d02f5d1bef49ed5c2f921a3299d742"
+    },
+    "tree": "ca3e53d9bb4f6acb9f853c286aaddf23d31b3938"
+  },
+  "v2": {
+    "artifact": "18039306858",
+    "canonical": "e00dd0023de51a1d83e3312cd6192a28834837be",
+    "canonicalTree": "417aad37655f39eddec0a234da9860e6936208c7",
+    "helper": "b9272497529de1ec4c65d4c507217d4a76577492",
+    "independent": {
+      "bytes": 527752,
+      "sha256": "5cf5587fbea6ff1df1a756f75cf27d4f1be24303b9e49531a8a74096a7f95f29"
+    },
+    "job": "161639759258",
+    "log": {
+      "bytes": 80828,
+      "sha256": "2528055a2848cc117b52569f9612661576e1f4151ab5a3d9523fc3e94e5d50a2"
+    },
+    "original": {
+      "bytes": 152939,
+      "sha256": "40ea02ac4c84b4d4349843e2520e0cd4e55394da392263cca5be340be6399478"
+    },
+    "run": "52268626660",
+    "tree": "2272599f57a9755c4978d7961bedff7b6abdcad9"
+  },
+  "web": {
+    "healthySha256": "a0eca7f7f8c9df275fc3a5f544ed5e8bfb43c7ee5f22fdd7063d6aa34e6c9a77",
+    "oldMarkerCount": 6,
+    "priorStates": [
+      {
+        "case": "wrapper-plain",
+        "sha256": "6e423f31d9fbcbbf56df6ad6796273b0804d2e58c6b0b284b7d6cc069f01461b"
+      },
+      {
+        "case": "wrapper-late",
+        "sha256": "a382c159d540f19ace326cfe76891c0d2af9f831114fd1d5d9a62723f89650e9"
+      },
+      {
+        "case": "raw-plain",
+        "sha256": "ec47c3293e00bfb4dcae01edd4245c76df649889c49836afd15552c98d08485c"
+      },
+      {
+        "case": "raw-late",
+        "sha256": "672614475590cb9282ec4e45b99b42614b33435e8069e037945b97ed42eca53a"
+      }
+    ],
+    "retainedR74Sha256": "8500a9a853daee3a41579ac844ce933f79b064d948da882b9180130e8d0ab79e"
+  }
+}

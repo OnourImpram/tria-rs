@@ -1,0 +1,2486 @@
+{
+  "actualOld": {
+    "artifact": 18037513195,
+    "canonical": "d4a97a71d3aaa5f911c4e623ef005029332725a1",
+    "helper": "0590b44a1d9a356136768d2c247557d5631804d4",
+    "independentActualReceipt": {
+      "bytes": 64056,
+      "sha256": "ddd179da4158205f381b36913059b0b0c64093ccc3c816cc27dc8672fe159aea"
+    },
+    "job": 161628928881,
+    "original": {
+      "bytes": 859826,
+      "sha256": "811b17ce85f0347f3fb54d16e8e8263c6de917062369adfe1140babd67149404"
+    },
+    "run": 52265352413,
+    "tree": "3bc3f66da7b0ac0abd646fcc685ae059e9917091"
+  },
+  "all247OldRaw": {
+    "native/before.glb": {
+      "bytes": 2592,
+      "sha256": "7681dd5681fcf927eb2e5ea14ab951ef126336d58ea101840287dacc94887aaa"
+    },
+    "native/before.json": {
+      "bytes": 2367,
+      "sha256": "3405cc6a49eff09236a43e63bab862044b47f015905679cc2be0ad09f1d59d41"
+    },
+    "native/before.rgba": {
+      "bytes": 49152,
+      "sha256": "598dc79ac9f04dfcfbfe9d9a55c9fc8c0f5c82ed884d4a1ca014a8434d725c00"
+    },
+    "native/before.tree.json": {
+      "bytes": 151,
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/canceled.glb": {
+      "bytes": 2592,
+      "sha256": "7681dd5681fcf927eb2e5ea14ab951ef126336d58ea101840287dacc94887aaa"
+    },
+    "native/canceled.json": {
+      "bytes": 2367,
+      "sha256": "3405cc6a49eff09236a43e63bab862044b47f015905679cc2be0ad09f1d59d41"
+    },
+    "native/canceled.rgba": {
+      "bytes": 49152,
+      "sha256": "598dc79ac9f04dfcfbfe9d9a55c9fc8c0f5c82ed884d4a1ca014a8434d725c00"
+    },
+    "native/canceled.tree.json": {
+      "bytes": 151,
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/history-edited.glb": {
+      "bytes": 2592,
+      "sha256": "e56be84f84e53f15afbbf7647228e14e2aad33d87e8ec24c8ab1c43e593c03e2"
+    },
+    "native/history-edited.json": {
+      "bytes": 2367,
+      "sha256": "8eae0defd7a6c49cde2aa32812e2bc7a33eed46c0f2f0e6a3ad85770aa90262e"
+    },
+    "native/history-edited.rgba": {
+      "bytes": 49152,
+      "sha256": "d9056c5324d9e8bfd107af87259c21f31b7b4b94f817441975b415cfc23da372"
+    },
+    "native/history-edited.tree.json": {
+      "bytes": 151,
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/in-progress.glb": {
+      "bytes": 2600,
+      "sha256": "9f2107fe67e5d0f2cfacc48c8a3008671d8dab25785d59780676dca8e99366a3"
+    },
+    "native/in-progress.json": {
+      "bytes": 2372,
+      "sha256": "90a2127c5cb589dd33a7e98d028e10a6b8d5bb725a8f6e4d14c30a03af8fd4ed"
+    },
+    "native/in-progress.rgba": {
+      "bytes": 49152,
+      "sha256": "6baa2d1c67cb6bcad8796c1bfbdbc618d04ab7955e1c127a6391e075b8ec6299"
+    },
+    "native/in-progress.tree.json": {
+      "bytes": 151,
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/normal-committed.glb": {
+      "bytes": 2600,
+      "sha256": "9f2107fe67e5d0f2cfacc48c8a3008671d8dab25785d59780676dca8e99366a3"
+    },
+    "native/normal-committed.json": {
+      "bytes": 2372,
+      "sha256": "90a2127c5cb589dd33a7e98d028e10a6b8d5bb725a8f6e4d14c30a03af8fd4ed"
+    },
+    "native/normal-committed.rgba": {
+      "bytes": 49152,
+      "sha256": "6baa2d1c67cb6bcad8796c1bfbdbc618d04ab7955e1c127a6391e075b8ec6299"
+    },
+    "native/normal-committed.tree.json": {
+      "bytes": 151,
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/normal-in-progress.glb": {
+      "bytes": 2600,
+      "sha256": "9f2107fe67e5d0f2cfacc48c8a3008671d8dab25785d59780676dca8e99366a3"
+    },
+    "native/normal-in-progress.json": {
+      "bytes": 2372,
+      "sha256": "90a2127c5cb589dd33a7e98d028e10a6b8d5bb725a8f6e4d14c30a03af8fd4ed"
+    },
+    "native/normal-in-progress.rgba": {
+      "bytes": 49152,
+      "sha256": "6baa2d1c67cb6bcad8796c1bfbdbc618d04ab7955e1c127a6391e075b8ec6299"
+    },
+    "native/normal-in-progress.tree.json": {
+      "bytes": 151,
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/normal-redo.glb": {
+      "bytes": 2600,
+      "sha256": "9f2107fe67e5d0f2cfacc48c8a3008671d8dab25785d59780676dca8e99366a3"
+    },
+    "native/normal-redo.json": {
+      "bytes": 2372,
+      "sha256": "90a2127c5cb589dd33a7e98d028e10a6b8d5bb725a8f6e4d14c30a03af8fd4ed"
+    },
+    "native/normal-redo.rgba": {
+      "bytes": 49152,
+      "sha256": "6baa2d1c67cb6bcad8796c1bfbdbc618d04ab7955e1c127a6391e075b8ec6299"
+    },
+    "native/normal-redo.tree.json": {
+      "bytes": 151,
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/normal-undo.glb": {
+      "bytes": 2592,
+      "sha256": "7681dd5681fcf927eb2e5ea14ab951ef126336d58ea101840287dacc94887aaa"
+    },
+    "native/normal-undo.json": {
+      "bytes": 2367,
+      "sha256": "3405cc6a49eff09236a43e63bab862044b47f015905679cc2be0ad09f1d59d41"
+    },
+    "native/normal-undo.rgba": {
+      "bytes": 49152,
+      "sha256": "598dc79ac9f04dfcfbfe9d9a55c9fc8c0f5c82ed884d4a1ca014a8434d725c00"
+    },
+    "native/normal-undo.tree.json": {
+      "bytes": 151,
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/oracle.json": {
+      "bytes": 352,
+      "sha256": "c449cbfd63e827ec7762fa2132a01320e937e57be720f089158e15730858dc21"
+    },
+    "native/prior.glb": {
+      "bytes": 2592,
+      "sha256": "7681dd5681fcf927eb2e5ea14ab951ef126336d58ea101840287dacc94887aaa"
+    },
+    "native/prior.json": {
+      "bytes": 2367,
+      "sha256": "3405cc6a49eff09236a43e63bab862044b47f015905679cc2be0ad09f1d59d41"
+    },
+    "native/prior.rgba": {
+      "bytes": 49152,
+      "sha256": "598dc79ac9f04dfcfbfe9d9a55c9fc8c0f5c82ed884d4a1ca014a8434d725c00"
+    },
+    "native/prior.tree.json": {
+      "bytes": 151,
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/r85-gizmo-cancel.glb": {
+      "bytes": 1392,
+      "sha256": "826526bea081fbae7cd169a3482e39a9cc4a96c1d93cb72c60d0aede24c42f0b"
+    },
+    "raw/desktop-escape-after-download.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-escape-after-download.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-escape-baseline.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-baseline.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-baseline.rgba": {
+      "bytes": 1696320,
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-escape-before-download.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-before-download.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-hidden.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-escape-hidden.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-escape-hidden.rgba": {
+      "bytes": 1696320,
+      "sha256": "6586351401c846a157e3e2b074edf95a5d95f01b9bc1c22726c656c3c5c57ace"
+    },
+    "raw/desktop-escape-history-check.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-history-check.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-history-check.rgba": {
+      "bytes": 1696320,
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-escape-history-edited.glb": {
+      "bytes": 2596,
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/desktop-escape-history-edited.json": {
+      "bytes": 2536,
+      "sha256": "5e4aac65bfe16f59cdc3c2c10c89996ab45ec94a622ab8e1a674f3fc767e39d1"
+    },
+    "raw/desktop-escape-history-edited.rgba": {
+      "bytes": 1696320,
+      "sha256": "60904317c682dae6fcf85be07f8151caafa4169c22a4168749442f310bbf9dd2"
+    },
+    "raw/desktop-escape-history-return.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-escape-history-return.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-escape-history-return.rgba": {
+      "bytes": 1696320,
+      "sha256": "6586351401c846a157e3e2b074edf95a5d95f01b9bc1c22726c656c3c5c57ace"
+    },
+    "raw/desktop-escape-interrupt.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-escape-interrupt.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-escape-interrupt.rgba": {
+      "bytes": 1696320,
+      "sha256": "c0850d7982e56c9236db6df52e1034a6b64e45b3d0301e9e2ee6a228a9fb5b85"
+    },
+    "raw/desktop-escape-moved.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-escape-moved.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-escape-moved.rgba": {
+      "bytes": 1696320,
+      "sha256": "c0850d7982e56c9236db6df52e1034a6b64e45b3d0301e9e2ee6a228a9fb5b85"
+    },
+    "raw/desktop-escape-prior.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-prior.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-prior.rgba": {
+      "bytes": 1696320,
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-escape-search-before.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-search-before.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-search-before.rgba": {
+      "bytes": 1696320,
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-escape-search-jump.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-search-jump.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-search-jump.rgba": {
+      "bytes": 1696320,
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-escape-search-query.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-search-query.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-search-query.rgba": {
+      "bytes": 1696320,
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-escape-terminal.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-escape-terminal.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-escape-terminal.rgba": {
+      "bytes": 1696320,
+      "sha256": "c0850d7982e56c9236db6df52e1034a6b64e45b3d0301e9e2ee6a228a9fb5b85"
+    },
+    "raw/desktop-escape-visible.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-visible.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-visible.rgba": {
+      "bytes": 1696320,
+      "sha256": "463a12f8a7778e7dda37bbbc677ae0fd7519328df4447820d42fba18eeda0430"
+    },
+    "raw/desktop-lostcapture-baseline.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-lostcapture-baseline.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-lostcapture-baseline.rgba": {
+      "bytes": 1696320,
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-lostcapture-hidden.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-lostcapture-hidden.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-lostcapture-hidden.rgba": {
+      "bytes": 1696320,
+      "sha256": "6586351401c846a157e3e2b074edf95a5d95f01b9bc1c22726c656c3c5c57ace"
+    },
+    "raw/desktop-lostcapture-history-check.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-lostcapture-history-check.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-lostcapture-history-check.rgba": {
+      "bytes": 1696320,
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-lostcapture-history-edited.glb": {
+      "bytes": 2596,
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/desktop-lostcapture-history-edited.json": {
+      "bytes": 2536,
+      "sha256": "5e4aac65bfe16f59cdc3c2c10c89996ab45ec94a622ab8e1a674f3fc767e39d1"
+    },
+    "raw/desktop-lostcapture-history-edited.rgba": {
+      "bytes": 1696320,
+      "sha256": "60904317c682dae6fcf85be07f8151caafa4169c22a4168749442f310bbf9dd2"
+    },
+    "raw/desktop-lostcapture-history-return.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-lostcapture-history-return.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-lostcapture-history-return.rgba": {
+      "bytes": 1696320,
+      "sha256": "6586351401c846a157e3e2b074edf95a5d95f01b9bc1c22726c656c3c5c57ace"
+    },
+    "raw/desktop-lostcapture-interrupt.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-lostcapture-interrupt.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-lostcapture-interrupt.rgba": {
+      "bytes": 1696320,
+      "sha256": "c0850d7982e56c9236db6df52e1034a6b64e45b3d0301e9e2ee6a228a9fb5b85"
+    },
+    "raw/desktop-lostcapture-moved.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-lostcapture-moved.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-lostcapture-moved.rgba": {
+      "bytes": 1696320,
+      "sha256": "c0850d7982e56c9236db6df52e1034a6b64e45b3d0301e9e2ee6a228a9fb5b85"
+    },
+    "raw/desktop-lostcapture-prior.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-lostcapture-prior.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-lostcapture-prior.rgba": {
+      "bytes": 1696320,
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-lostcapture-terminal.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-lostcapture-terminal.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-lostcapture-terminal.rgba": {
+      "bytes": 1696320,
+      "sha256": "c0850d7982e56c9236db6df52e1034a6b64e45b3d0301e9e2ee6a228a9fb5b85"
+    },
+    "raw/desktop-lostcapture-visible.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-lostcapture-visible.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-lostcapture-visible.rgba": {
+      "bytes": 1696320,
+      "sha256": "463a12f8a7778e7dda37bbbc677ae0fd7519328df4447820d42fba18eeda0430"
+    },
+    "raw/desktop-normal-baseline.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-normal-baseline.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-normal-baseline.rgba": {
+      "bytes": 1696320,
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-normal-hidden.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-normal-hidden.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-normal-hidden.rgba": {
+      "bytes": 1696320,
+      "sha256": "6586351401c846a157e3e2b074edf95a5d95f01b9bc1c22726c656c3c5c57ace"
+    },
+    "raw/desktop-normal-history-check.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-normal-history-check.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-normal-history-check.rgba": {
+      "bytes": 1696320,
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-normal-history-edited.glb": {
+      "bytes": 2596,
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/desktop-normal-history-edited.json": {
+      "bytes": 2536,
+      "sha256": "5e4aac65bfe16f59cdc3c2c10c89996ab45ec94a622ab8e1a674f3fc767e39d1"
+    },
+    "raw/desktop-normal-history-edited.rgba": {
+      "bytes": 1696320,
+      "sha256": "60904317c682dae6fcf85be07f8151caafa4169c22a4168749442f310bbf9dd2"
+    },
+    "raw/desktop-normal-history-return.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-normal-history-return.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-normal-history-return.rgba": {
+      "bytes": 1696320,
+      "sha256": "6586351401c846a157e3e2b074edf95a5d95f01b9bc1c22726c656c3c5c57ace"
+    },
+    "raw/desktop-normal-interrupt.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-normal-interrupt.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-normal-interrupt.rgba": {
+      "bytes": 1696320,
+      "sha256": "c0850d7982e56c9236db6df52e1034a6b64e45b3d0301e9e2ee6a228a9fb5b85"
+    },
+    "raw/desktop-normal-moved.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-normal-moved.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-normal-moved.rgba": {
+      "bytes": 1696320,
+      "sha256": "c0850d7982e56c9236db6df52e1034a6b64e45b3d0301e9e2ee6a228a9fb5b85"
+    },
+    "raw/desktop-normal-prior.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-normal-prior.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-normal-prior.rgba": {
+      "bytes": 1696320,
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-normal-terminal.glb": {
+      "bytes": 2600,
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-normal-terminal.json": {
+      "bytes": 2540,
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-normal-terminal.rgba": {
+      "bytes": 1696320,
+      "sha256": "c0850d7982e56c9236db6df52e1034a6b64e45b3d0301e9e2ee6a228a9fb5b85"
+    },
+    "raw/desktop-normal-visible.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-normal-visible.json": {
+      "bytes": 2536,
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-normal-visible.rgba": {
+      "bytes": 1696320,
+      "sha256": "463a12f8a7778e7dda37bbbc677ae0fd7519328df4447820d42fba18eeda0430"
+    },
+    "raw/mobile-cancel-after-download.glb": {
+      "bytes": 2600,
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-cancel-after-download.json": {
+      "bytes": 2540,
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-cancel-baseline.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-baseline.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-baseline.rgba": {
+      "bytes": 678528,
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-cancel-before-download.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-before-download.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-hidden.glb": {
+      "bytes": 2600,
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-cancel-hidden.json": {
+      "bytes": 2540,
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-cancel-hidden.rgba": {
+      "bytes": 678528,
+      "sha256": "0b65de5bb507db880db57de265be9633679b32b6725ef33ae0c4982d5b6a61cf"
+    },
+    "raw/mobile-cancel-history-check.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-history-check.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-history-check.rgba": {
+      "bytes": 678528,
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-cancel-history-edited.glb": {
+      "bytes": 2596,
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/mobile-cancel-history-edited.json": {
+      "bytes": 2536,
+      "sha256": "c98e4403e72ac85f73c3315038c8d654d3a5b64f85f2fd0950039461fbc78e48"
+    },
+    "raw/mobile-cancel-history-edited.rgba": {
+      "bytes": 678528,
+      "sha256": "2d5f7eb8ca1f440c7c78af20bc10be1dbbe36a7b59fab80ccf8b1f2c47880c1a"
+    },
+    "raw/mobile-cancel-history-return.glb": {
+      "bytes": 2600,
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-cancel-history-return.json": {
+      "bytes": 2540,
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-cancel-history-return.rgba": {
+      "bytes": 678528,
+      "sha256": "0b65de5bb507db880db57de265be9633679b32b6725ef33ae0c4982d5b6a61cf"
+    },
+    "raw/mobile-cancel-interrupt.glb": {
+      "bytes": 2600,
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-cancel-interrupt.json": {
+      "bytes": 2540,
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-cancel-interrupt.rgba": {
+      "bytes": 678528,
+      "sha256": "bd447ab336a7dc60d049a26e7b010a671bf14151fef83762bfe082f6043cb8c9"
+    },
+    "raw/mobile-cancel-moved.glb": {
+      "bytes": 2600,
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-cancel-moved.json": {
+      "bytes": 2540,
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-cancel-moved.rgba": {
+      "bytes": 678528,
+      "sha256": "bd447ab336a7dc60d049a26e7b010a671bf14151fef83762bfe082f6043cb8c9"
+    },
+    "raw/mobile-cancel-prior.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-prior.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-prior.rgba": {
+      "bytes": 678528,
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-cancel-search-before.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-search-before.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-search-before.rgba": {
+      "bytes": 678528,
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-cancel-search-jump.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-search-jump.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-search-jump.rgba": {
+      "bytes": 678528,
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-cancel-search-query.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-search-query.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-search-query.rgba": {
+      "bytes": 678528,
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-cancel-terminal.glb": {
+      "bytes": 2600,
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-cancel-terminal.json": {
+      "bytes": 2540,
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-cancel-terminal.rgba": {
+      "bytes": 678528,
+      "sha256": "bd447ab336a7dc60d049a26e7b010a671bf14151fef83762bfe082f6043cb8c9"
+    },
+    "raw/mobile-cancel-visible.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-visible.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-visible.rgba": {
+      "bytes": 678528,
+      "sha256": "920188e1532bb02c4b93d320b08101310cf38a612ea9a328afc015a6db8a3a76"
+    },
+    "raw/mobile-foreign-baseline.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-foreign-baseline.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-foreign-baseline.rgba": {
+      "bytes": 678528,
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-foreign-foreign.glb": {
+      "bytes": 2600,
+      "sha256": "e3f0a5b8559c038bc1038adbbc20bbb9516e9a6f868779bb80a8da0e25d3e175"
+    },
+    "raw/mobile-foreign-foreign.json": {
+      "bytes": 2541,
+      "sha256": "659dd72115b39e65b0d0be456047a3323db4267ca1a4002b6c0744185bf3191f"
+    },
+    "raw/mobile-foreign-foreign.rgba": {
+      "bytes": 678528,
+      "sha256": "7540f02a5a143d3fea16fa5147e01f9d82ff23f6b85c2103a31ab5da1bf6555f"
+    },
+    "raw/mobile-foreign-hidden.glb": {
+      "bytes": 2600,
+      "sha256": "e3f0a5b8559c038bc1038adbbc20bbb9516e9a6f868779bb80a8da0e25d3e175"
+    },
+    "raw/mobile-foreign-hidden.json": {
+      "bytes": 2541,
+      "sha256": "659dd72115b39e65b0d0be456047a3323db4267ca1a4002b6c0744185bf3191f"
+    },
+    "raw/mobile-foreign-hidden.rgba": {
+      "bytes": 678528,
+      "sha256": "c1db2e973f753a2873a87ca2926ebed02e42450f50cce20eb626a443d30bb78c"
+    },
+    "raw/mobile-foreign-history-check.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-foreign-history-check.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-foreign-history-check.rgba": {
+      "bytes": 678528,
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-foreign-history-edited.glb": {
+      "bytes": 2596,
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/mobile-foreign-history-edited.json": {
+      "bytes": 2536,
+      "sha256": "c98e4403e72ac85f73c3315038c8d654d3a5b64f85f2fd0950039461fbc78e48"
+    },
+    "raw/mobile-foreign-history-edited.rgba": {
+      "bytes": 678528,
+      "sha256": "2d5f7eb8ca1f440c7c78af20bc10be1dbbe36a7b59fab80ccf8b1f2c47880c1a"
+    },
+    "raw/mobile-foreign-history-return.glb": {
+      "bytes": 2600,
+      "sha256": "e3f0a5b8559c038bc1038adbbc20bbb9516e9a6f868779bb80a8da0e25d3e175"
+    },
+    "raw/mobile-foreign-history-return.json": {
+      "bytes": 2541,
+      "sha256": "659dd72115b39e65b0d0be456047a3323db4267ca1a4002b6c0744185bf3191f"
+    },
+    "raw/mobile-foreign-history-return.rgba": {
+      "bytes": 678528,
+      "sha256": "c1db2e973f753a2873a87ca2926ebed02e42450f50cce20eb626a443d30bb78c"
+    },
+    "raw/mobile-foreign-interrupt.glb": {
+      "bytes": 2600,
+      "sha256": "e3f0a5b8559c038bc1038adbbc20bbb9516e9a6f868779bb80a8da0e25d3e175"
+    },
+    "raw/mobile-foreign-interrupt.json": {
+      "bytes": 2541,
+      "sha256": "659dd72115b39e65b0d0be456047a3323db4267ca1a4002b6c0744185bf3191f"
+    },
+    "raw/mobile-foreign-interrupt.rgba": {
+      "bytes": 678528,
+      "sha256": "7540f02a5a143d3fea16fa5147e01f9d82ff23f6b85c2103a31ab5da1bf6555f"
+    },
+    "raw/mobile-foreign-moved.glb": {
+      "bytes": 2600,
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-foreign-moved.json": {
+      "bytes": 2540,
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-foreign-moved.rgba": {
+      "bytes": 678528,
+      "sha256": "bd447ab336a7dc60d049a26e7b010a671bf14151fef83762bfe082f6043cb8c9"
+    },
+    "raw/mobile-foreign-prior.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-foreign-prior.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-foreign-prior.rgba": {
+      "bytes": 678528,
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-foreign-terminal.glb": {
+      "bytes": 2600,
+      "sha256": "e3f0a5b8559c038bc1038adbbc20bbb9516e9a6f868779bb80a8da0e25d3e175"
+    },
+    "raw/mobile-foreign-terminal.json": {
+      "bytes": 2541,
+      "sha256": "659dd72115b39e65b0d0be456047a3323db4267ca1a4002b6c0744185bf3191f"
+    },
+    "raw/mobile-foreign-terminal.rgba": {
+      "bytes": 678528,
+      "sha256": "7540f02a5a143d3fea16fa5147e01f9d82ff23f6b85c2103a31ab5da1bf6555f"
+    },
+    "raw/mobile-foreign-visible.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-foreign-visible.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-foreign-visible.rgba": {
+      "bytes": 678528,
+      "sha256": "920188e1532bb02c4b93d320b08101310cf38a612ea9a328afc015a6db8a3a76"
+    },
+    "raw/mobile-normal-baseline.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-normal-baseline.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-normal-baseline.rgba": {
+      "bytes": 678528,
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-normal-hidden.glb": {
+      "bytes": 2600,
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-normal-hidden.json": {
+      "bytes": 2540,
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-normal-hidden.rgba": {
+      "bytes": 678528,
+      "sha256": "0b65de5bb507db880db57de265be9633679b32b6725ef33ae0c4982d5b6a61cf"
+    },
+    "raw/mobile-normal-history-check.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-normal-history-check.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-normal-history-check.rgba": {
+      "bytes": 678528,
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-normal-history-edited.glb": {
+      "bytes": 2596,
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/mobile-normal-history-edited.json": {
+      "bytes": 2536,
+      "sha256": "c98e4403e72ac85f73c3315038c8d654d3a5b64f85f2fd0950039461fbc78e48"
+    },
+    "raw/mobile-normal-history-edited.rgba": {
+      "bytes": 678528,
+      "sha256": "2d5f7eb8ca1f440c7c78af20bc10be1dbbe36a7b59fab80ccf8b1f2c47880c1a"
+    },
+    "raw/mobile-normal-history-return.glb": {
+      "bytes": 2600,
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-normal-history-return.json": {
+      "bytes": 2540,
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-normal-history-return.rgba": {
+      "bytes": 678528,
+      "sha256": "0b65de5bb507db880db57de265be9633679b32b6725ef33ae0c4982d5b6a61cf"
+    },
+    "raw/mobile-normal-interrupt.glb": {
+      "bytes": 2600,
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-normal-interrupt.json": {
+      "bytes": 2540,
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-normal-interrupt.rgba": {
+      "bytes": 678528,
+      "sha256": "bd447ab336a7dc60d049a26e7b010a671bf14151fef83762bfe082f6043cb8c9"
+    },
+    "raw/mobile-normal-moved.glb": {
+      "bytes": 2600,
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-normal-moved.json": {
+      "bytes": 2540,
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-normal-moved.rgba": {
+      "bytes": 678528,
+      "sha256": "bd447ab336a7dc60d049a26e7b010a671bf14151fef83762bfe082f6043cb8c9"
+    },
+    "raw/mobile-normal-prior.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-normal-prior.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-normal-prior.rgba": {
+      "bytes": 678528,
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-normal-terminal.glb": {
+      "bytes": 2600,
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-normal-terminal.json": {
+      "bytes": 2540,
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-normal-terminal.rgba": {
+      "bytes": 678528,
+      "sha256": "bd447ab336a7dc60d049a26e7b010a671bf14151fef83762bfe082f6043cb8c9"
+    },
+    "raw/mobile-normal-visible.glb": {
+      "bytes": 2596,
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-normal-visible.json": {
+      "bytes": 2536,
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-normal-visible.rgba": {
+      "bytes": 678528,
+      "sha256": "920188e1532bb02c4b93d320b08101310cf38a612ea9a328afc015a6db8a3a76"
+    }
+  },
+  "currentCanonicalV2": {
+    "commit": "e00dd0023de51a1d83e3312cd6192a28834837be",
+    "tree": "417aad37655f39eddec0a234da9860e6936208c7"
+  },
+  "desiredActualVisible8": [
+    {
+      "path": "raw/desktop-escape-interrupt.rgba",
+      "reason": "actual complete visible overlay checkpoint guarded separately; not a cross-run pixel equality claim"
+    },
+    {
+      "path": "raw/desktop-escape-terminal.rgba",
+      "reason": "actual complete visible overlay checkpoint guarded separately; not a cross-run pixel equality claim"
+    },
+    {
+      "path": "raw/desktop-lostcapture-interrupt.rgba",
+      "reason": "actual complete visible overlay checkpoint guarded separately; not a cross-run pixel equality claim"
+    },
+    {
+      "path": "raw/desktop-lostcapture-terminal.rgba",
+      "reason": "actual complete visible overlay checkpoint guarded separately; not a cross-run pixel equality claim"
+    },
+    {
+      "path": "raw/mobile-cancel-interrupt.rgba",
+      "reason": "actual complete visible overlay checkpoint guarded separately; not a cross-run pixel equality claim"
+    },
+    {
+      "path": "raw/mobile-cancel-terminal.rgba",
+      "reason": "actual complete visible overlay checkpoint guarded separately; not a cross-run pixel equality claim"
+    },
+    {
+      "path": "raw/mobile-foreign-interrupt.rgba",
+      "reason": "actual complete visible overlay checkpoint guarded separately; not a cross-run pixel equality claim"
+    },
+    {
+      "path": "raw/mobile-foreign-terminal.rgba",
+      "reason": "actual complete visible overlay checkpoint guarded separately; not a cross-run pixel equality claim"
+    }
+  ],
+  "desiredCrossRole59": {
+    "raw/desktop-escape-after-download.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-escape-prior.glb",
+      "reason": "desired actual after native download equals prior",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-after-download.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-escape-prior.json",
+      "reason": "desired actual after native download equals prior",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-hidden.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-escape-prior.glb",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-hidden.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-escape-prior.json",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-hidden.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-escape-prior.rgba",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-escape-history-check.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-escape-history-edited.glb",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/desktop-escape-history-check.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-escape-history-edited.json",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "5e4aac65bfe16f59cdc3c2c10c89996ab45ec94a622ab8e1a674f3fc767e39d1"
+    },
+    "raw/desktop-escape-history-check.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-escape-history-edited.rgba",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "60904317c682dae6fcf85be07f8151caafa4169c22a4168749442f310bbf9dd2"
+    },
+    "raw/desktop-escape-history-return.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-escape-prior.glb",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-history-return.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-escape-prior.json",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-history-return.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-escape-prior.rgba",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-escape-interrupt.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-escape-prior.glb",
+      "reason": "desired immediate native restore",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-interrupt.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-escape-prior.json",
+      "reason": "desired immediate native restore",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-terminal.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-escape-prior.glb",
+      "reason": "desired immediate native restore",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-terminal.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-escape-prior.json",
+      "reason": "desired immediate native restore",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-lostcapture-hidden.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-lostcapture-prior.glb",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-lostcapture-hidden.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-lostcapture-prior.json",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-lostcapture-hidden.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-lostcapture-prior.rgba",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-lostcapture-history-check.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-lostcapture-history-edited.glb",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/desktop-lostcapture-history-check.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-lostcapture-history-edited.json",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "5e4aac65bfe16f59cdc3c2c10c89996ab45ec94a622ab8e1a674f3fc767e39d1"
+    },
+    "raw/desktop-lostcapture-history-check.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-lostcapture-history-edited.rgba",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "60904317c682dae6fcf85be07f8151caafa4169c22a4168749442f310bbf9dd2"
+    },
+    "raw/desktop-lostcapture-history-return.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-lostcapture-prior.glb",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-lostcapture-history-return.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-lostcapture-prior.json",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-lostcapture-history-return.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-lostcapture-prior.rgba",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-lostcapture-interrupt.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-lostcapture-prior.glb",
+      "reason": "desired immediate native restore",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-lostcapture-interrupt.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-lostcapture-prior.json",
+      "reason": "desired immediate native restore",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-lostcapture-terminal.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-lostcapture-prior.glb",
+      "reason": "desired immediate native restore",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-lostcapture-terminal.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-lostcapture-prior.json",
+      "reason": "desired immediate native restore",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/mobile-cancel-after-download.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-cancel-prior.glb",
+      "reason": "desired actual after native download equals prior",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-after-download.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-cancel-prior.json",
+      "reason": "desired actual after native download equals prior",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-hidden.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-cancel-prior.glb",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-hidden.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-cancel-prior.json",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-hidden.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-cancel-prior.rgba",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-cancel-history-check.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-cancel-history-edited.glb",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/mobile-cancel-history-check.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-cancel-history-edited.json",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "c98e4403e72ac85f73c3315038c8d654d3a5b64f85f2fd0950039461fbc78e48"
+    },
+    "raw/mobile-cancel-history-check.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-cancel-history-edited.rgba",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "2d5f7eb8ca1f440c7c78af20bc10be1dbbe36a7b59fab80ccf8b1f2c47880c1a"
+    },
+    "raw/mobile-cancel-history-return.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-cancel-prior.glb",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-history-return.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-cancel-prior.json",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-history-return.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-cancel-prior.rgba",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-cancel-interrupt.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-cancel-prior.glb",
+      "reason": "desired immediate native restore",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-interrupt.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-cancel-prior.json",
+      "reason": "desired immediate native restore",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-terminal.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-cancel-prior.glb",
+      "reason": "desired immediate native restore",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-terminal.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-cancel-prior.json",
+      "reason": "desired immediate native restore",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-foreign-foreign.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/mobile-foreign-moved.glb",
+      "reason": "desired foreign movement inert vs owner moved control",
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-foreign-foreign.json": {
+      "bytes": 2540,
+      "oldPath": "raw/mobile-foreign-moved.json",
+      "reason": "desired foreign movement inert vs owner moved control",
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-foreign-foreign.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-foreign-moved.rgba",
+      "reason": "desired foreign movement inert vs owner moved control",
+      "sha256": "bd447ab336a7dc60d049a26e7b010a671bf14151fef83762bfe082f6043cb8c9"
+    },
+    "raw/mobile-foreign-hidden.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-foreign-prior.glb",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-foreign-hidden.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-foreign-prior.json",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-foreign-hidden.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-foreign-prior.rgba",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-foreign-history-check.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-foreign-history-edited.glb",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/mobile-foreign-history-check.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-foreign-history-edited.json",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "c98e4403e72ac85f73c3315038c8d654d3a5b64f85f2fd0950039461fbc78e48"
+    },
+    "raw/mobile-foreign-history-check.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-foreign-history-edited.rgba",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "2d5f7eb8ca1f440c7c78af20bc10be1dbbe36a7b59fab80ccf8b1f2c47880c1a"
+    },
+    "raw/mobile-foreign-history-return.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-foreign-prior.glb",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-foreign-history-return.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-foreign-prior.json",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-foreign-history-return.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-foreign-prior.rgba",
+      "reason": "desired exact retained old semantic endpoint",
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-foreign-interrupt.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-foreign-prior.glb",
+      "reason": "desired immediate native restore",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-foreign-interrupt.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-foreign-prior.json",
+      "reason": "desired immediate native restore",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-foreign-terminal.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-foreign-prior.glb",
+      "reason": "desired immediate native restore",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-foreign-terminal.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-foreign-prior.json",
+      "reason": "desired immediate native restore",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    }
+  },
+  "samePath180": {
+    "native/before.glb": {
+      "bytes": 2592,
+      "oldPath": "native/before.glb",
+      "reason": "unchanged independent native reference",
+      "sha256": "7681dd5681fcf927eb2e5ea14ab951ef126336d58ea101840287dacc94887aaa"
+    },
+    "native/before.json": {
+      "bytes": 2367,
+      "oldPath": "native/before.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "3405cc6a49eff09236a43e63bab862044b47f015905679cc2be0ad09f1d59d41"
+    },
+    "native/before.rgba": {
+      "bytes": 49152,
+      "oldPath": "native/before.rgba",
+      "reason": "unchanged independent native reference",
+      "sha256": "598dc79ac9f04dfcfbfe9d9a55c9fc8c0f5c82ed884d4a1ca014a8434d725c00"
+    },
+    "native/before.tree.json": {
+      "bytes": 151,
+      "oldPath": "native/before.tree.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/canceled.glb": {
+      "bytes": 2592,
+      "oldPath": "native/canceled.glb",
+      "reason": "unchanged independent native reference",
+      "sha256": "7681dd5681fcf927eb2e5ea14ab951ef126336d58ea101840287dacc94887aaa"
+    },
+    "native/canceled.json": {
+      "bytes": 2367,
+      "oldPath": "native/canceled.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "3405cc6a49eff09236a43e63bab862044b47f015905679cc2be0ad09f1d59d41"
+    },
+    "native/canceled.rgba": {
+      "bytes": 49152,
+      "oldPath": "native/canceled.rgba",
+      "reason": "unchanged independent native reference",
+      "sha256": "598dc79ac9f04dfcfbfe9d9a55c9fc8c0f5c82ed884d4a1ca014a8434d725c00"
+    },
+    "native/canceled.tree.json": {
+      "bytes": 151,
+      "oldPath": "native/canceled.tree.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/history-edited.glb": {
+      "bytes": 2592,
+      "oldPath": "native/history-edited.glb",
+      "reason": "unchanged independent native reference",
+      "sha256": "e56be84f84e53f15afbbf7647228e14e2aad33d87e8ec24c8ab1c43e593c03e2"
+    },
+    "native/history-edited.json": {
+      "bytes": 2367,
+      "oldPath": "native/history-edited.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "8eae0defd7a6c49cde2aa32812e2bc7a33eed46c0f2f0e6a3ad85770aa90262e"
+    },
+    "native/history-edited.rgba": {
+      "bytes": 49152,
+      "oldPath": "native/history-edited.rgba",
+      "reason": "unchanged independent native reference",
+      "sha256": "d9056c5324d9e8bfd107af87259c21f31b7b4b94f817441975b415cfc23da372"
+    },
+    "native/history-edited.tree.json": {
+      "bytes": 151,
+      "oldPath": "native/history-edited.tree.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/in-progress.glb": {
+      "bytes": 2600,
+      "oldPath": "native/in-progress.glb",
+      "reason": "unchanged independent native reference",
+      "sha256": "9f2107fe67e5d0f2cfacc48c8a3008671d8dab25785d59780676dca8e99366a3"
+    },
+    "native/in-progress.json": {
+      "bytes": 2372,
+      "oldPath": "native/in-progress.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "90a2127c5cb589dd33a7e98d028e10a6b8d5bb725a8f6e4d14c30a03af8fd4ed"
+    },
+    "native/in-progress.rgba": {
+      "bytes": 49152,
+      "oldPath": "native/in-progress.rgba",
+      "reason": "unchanged independent native reference",
+      "sha256": "6baa2d1c67cb6bcad8796c1bfbdbc618d04ab7955e1c127a6391e075b8ec6299"
+    },
+    "native/in-progress.tree.json": {
+      "bytes": 151,
+      "oldPath": "native/in-progress.tree.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/normal-committed.glb": {
+      "bytes": 2600,
+      "oldPath": "native/normal-committed.glb",
+      "reason": "unchanged independent native reference",
+      "sha256": "9f2107fe67e5d0f2cfacc48c8a3008671d8dab25785d59780676dca8e99366a3"
+    },
+    "native/normal-committed.json": {
+      "bytes": 2372,
+      "oldPath": "native/normal-committed.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "90a2127c5cb589dd33a7e98d028e10a6b8d5bb725a8f6e4d14c30a03af8fd4ed"
+    },
+    "native/normal-committed.rgba": {
+      "bytes": 49152,
+      "oldPath": "native/normal-committed.rgba",
+      "reason": "unchanged independent native reference",
+      "sha256": "6baa2d1c67cb6bcad8796c1bfbdbc618d04ab7955e1c127a6391e075b8ec6299"
+    },
+    "native/normal-committed.tree.json": {
+      "bytes": 151,
+      "oldPath": "native/normal-committed.tree.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/normal-in-progress.glb": {
+      "bytes": 2600,
+      "oldPath": "native/normal-in-progress.glb",
+      "reason": "unchanged independent native reference",
+      "sha256": "9f2107fe67e5d0f2cfacc48c8a3008671d8dab25785d59780676dca8e99366a3"
+    },
+    "native/normal-in-progress.json": {
+      "bytes": 2372,
+      "oldPath": "native/normal-in-progress.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "90a2127c5cb589dd33a7e98d028e10a6b8d5bb725a8f6e4d14c30a03af8fd4ed"
+    },
+    "native/normal-in-progress.rgba": {
+      "bytes": 49152,
+      "oldPath": "native/normal-in-progress.rgba",
+      "reason": "unchanged independent native reference",
+      "sha256": "6baa2d1c67cb6bcad8796c1bfbdbc618d04ab7955e1c127a6391e075b8ec6299"
+    },
+    "native/normal-in-progress.tree.json": {
+      "bytes": 151,
+      "oldPath": "native/normal-in-progress.tree.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/normal-redo.glb": {
+      "bytes": 2600,
+      "oldPath": "native/normal-redo.glb",
+      "reason": "unchanged independent native reference",
+      "sha256": "9f2107fe67e5d0f2cfacc48c8a3008671d8dab25785d59780676dca8e99366a3"
+    },
+    "native/normal-redo.json": {
+      "bytes": 2372,
+      "oldPath": "native/normal-redo.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "90a2127c5cb589dd33a7e98d028e10a6b8d5bb725a8f6e4d14c30a03af8fd4ed"
+    },
+    "native/normal-redo.rgba": {
+      "bytes": 49152,
+      "oldPath": "native/normal-redo.rgba",
+      "reason": "unchanged independent native reference",
+      "sha256": "6baa2d1c67cb6bcad8796c1bfbdbc618d04ab7955e1c127a6391e075b8ec6299"
+    },
+    "native/normal-redo.tree.json": {
+      "bytes": 151,
+      "oldPath": "native/normal-redo.tree.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/normal-undo.glb": {
+      "bytes": 2592,
+      "oldPath": "native/normal-undo.glb",
+      "reason": "unchanged independent native reference",
+      "sha256": "7681dd5681fcf927eb2e5ea14ab951ef126336d58ea101840287dacc94887aaa"
+    },
+    "native/normal-undo.json": {
+      "bytes": 2367,
+      "oldPath": "native/normal-undo.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "3405cc6a49eff09236a43e63bab862044b47f015905679cc2be0ad09f1d59d41"
+    },
+    "native/normal-undo.rgba": {
+      "bytes": 49152,
+      "oldPath": "native/normal-undo.rgba",
+      "reason": "unchanged independent native reference",
+      "sha256": "598dc79ac9f04dfcfbfe9d9a55c9fc8c0f5c82ed884d4a1ca014a8434d725c00"
+    },
+    "native/normal-undo.tree.json": {
+      "bytes": 151,
+      "oldPath": "native/normal-undo.tree.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/oracle.json": {
+      "bytes": 352,
+      "oldPath": "native/oracle.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "c449cbfd63e827ec7762fa2132a01320e937e57be720f089158e15730858dc21"
+    },
+    "native/prior.glb": {
+      "bytes": 2592,
+      "oldPath": "native/prior.glb",
+      "reason": "unchanged independent native reference",
+      "sha256": "7681dd5681fcf927eb2e5ea14ab951ef126336d58ea101840287dacc94887aaa"
+    },
+    "native/prior.json": {
+      "bytes": 2367,
+      "oldPath": "native/prior.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "3405cc6a49eff09236a43e63bab862044b47f015905679cc2be0ad09f1d59d41"
+    },
+    "native/prior.rgba": {
+      "bytes": 49152,
+      "oldPath": "native/prior.rgba",
+      "reason": "unchanged independent native reference",
+      "sha256": "598dc79ac9f04dfcfbfe9d9a55c9fc8c0f5c82ed884d4a1ca014a8434d725c00"
+    },
+    "native/prior.tree.json": {
+      "bytes": 151,
+      "oldPath": "native/prior.tree.json",
+      "reason": "unchanged independent native reference",
+      "sha256": "031ceb8fbccf62cebca38e3cc0193836b322a4923068fe79b2a3ebae039fc32e"
+    },
+    "native/r85-gizmo-cancel.glb": {
+      "bytes": 1392,
+      "oldPath": "native/r85-gizmo-cancel.glb",
+      "reason": "unchanged independent native reference",
+      "sha256": "826526bea081fbae7cd169a3482e39a9cc4a96c1d93cb72c60d0aede24c42f0b"
+    },
+    "raw/desktop-escape-baseline.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-escape-baseline.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-baseline.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-escape-baseline.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-baseline.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-escape-baseline.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-escape-before-download.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-escape-before-download.glb",
+      "reason": "actual before native downloads",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-before-download.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-escape-before-download.json",
+      "reason": "actual before native downloads",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-history-edited.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-escape-history-edited.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/desktop-escape-history-edited.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-escape-history-edited.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "5e4aac65bfe16f59cdc3c2c10c89996ab45ec94a622ab8e1a674f3fc767e39d1"
+    },
+    "raw/desktop-escape-history-edited.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-escape-history-edited.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "60904317c682dae6fcf85be07f8151caafa4169c22a4168749442f310bbf9dd2"
+    },
+    "raw/desktop-escape-moved.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/desktop-escape-moved.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-escape-moved.json": {
+      "bytes": 2540,
+      "oldPath": "raw/desktop-escape-moved.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-escape-moved.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-escape-moved.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c0850d7982e56c9236db6df52e1034a6b64e45b3d0301e9e2ee6a228a9fb5b85"
+    },
+    "raw/desktop-escape-prior.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-escape-prior.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-prior.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-escape-prior.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-prior.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-escape-prior.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-escape-search-before.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-escape-search-before.glb",
+      "reason": "retained focus-only search controls",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-search-before.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-escape-search-before.json",
+      "reason": "retained focus-only search controls",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-search-before.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-escape-search-before.rgba",
+      "reason": "retained focus-only search controls",
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-escape-search-jump.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-escape-search-jump.glb",
+      "reason": "retained focus-only search controls",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-search-jump.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-escape-search-jump.json",
+      "reason": "retained focus-only search controls",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-search-jump.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-escape-search-jump.rgba",
+      "reason": "retained focus-only search controls",
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-escape-search-query.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-escape-search-query.glb",
+      "reason": "retained focus-only search controls",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-search-query.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-escape-search-query.json",
+      "reason": "retained focus-only search controls",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-search-query.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-escape-search-query.rgba",
+      "reason": "retained focus-only search controls",
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-escape-visible.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-escape-visible.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-escape-visible.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-escape-visible.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-escape-visible.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-escape-visible.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "463a12f8a7778e7dda37bbbc677ae0fd7519328df4447820d42fba18eeda0430"
+    },
+    "raw/desktop-lostcapture-baseline.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-lostcapture-baseline.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-lostcapture-baseline.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-lostcapture-baseline.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-lostcapture-baseline.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-lostcapture-baseline.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-lostcapture-history-edited.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-lostcapture-history-edited.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/desktop-lostcapture-history-edited.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-lostcapture-history-edited.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "5e4aac65bfe16f59cdc3c2c10c89996ab45ec94a622ab8e1a674f3fc767e39d1"
+    },
+    "raw/desktop-lostcapture-history-edited.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-lostcapture-history-edited.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "60904317c682dae6fcf85be07f8151caafa4169c22a4168749442f310bbf9dd2"
+    },
+    "raw/desktop-lostcapture-moved.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/desktop-lostcapture-moved.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-lostcapture-moved.json": {
+      "bytes": 2540,
+      "oldPath": "raw/desktop-lostcapture-moved.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-lostcapture-moved.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-lostcapture-moved.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c0850d7982e56c9236db6df52e1034a6b64e45b3d0301e9e2ee6a228a9fb5b85"
+    },
+    "raw/desktop-lostcapture-prior.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-lostcapture-prior.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-lostcapture-prior.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-lostcapture-prior.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-lostcapture-prior.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-lostcapture-prior.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-lostcapture-visible.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-lostcapture-visible.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-lostcapture-visible.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-lostcapture-visible.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-lostcapture-visible.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-lostcapture-visible.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "463a12f8a7778e7dda37bbbc677ae0fd7519328df4447820d42fba18eeda0430"
+    },
+    "raw/desktop-normal-baseline.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-normal-baseline.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-normal-baseline.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-normal-baseline.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-normal-baseline.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-normal-baseline.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-normal-hidden.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/desktop-normal-hidden.glb",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-normal-hidden.json": {
+      "bytes": 2540,
+      "oldPath": "raw/desktop-normal-hidden.json",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-normal-hidden.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-normal-hidden.rgba",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "6586351401c846a157e3e2b074edf95a5d95f01b9bc1c22726c656c3c5c57ace"
+    },
+    "raw/desktop-normal-history-check.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-normal-history-check.glb",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-normal-history-check.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-normal-history-check.json",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-normal-history-check.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-normal-history-check.rgba",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-normal-history-edited.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-normal-history-edited.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/desktop-normal-history-edited.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-normal-history-edited.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "5e4aac65bfe16f59cdc3c2c10c89996ab45ec94a622ab8e1a674f3fc767e39d1"
+    },
+    "raw/desktop-normal-history-edited.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-normal-history-edited.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "60904317c682dae6fcf85be07f8151caafa4169c22a4168749442f310bbf9dd2"
+    },
+    "raw/desktop-normal-history-return.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/desktop-normal-history-return.glb",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-normal-history-return.json": {
+      "bytes": 2540,
+      "oldPath": "raw/desktop-normal-history-return.json",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-normal-history-return.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-normal-history-return.rgba",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "6586351401c846a157e3e2b074edf95a5d95f01b9bc1c22726c656c3c5c57ace"
+    },
+    "raw/desktop-normal-interrupt.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/desktop-normal-interrupt.glb",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-normal-interrupt.json": {
+      "bytes": 2540,
+      "oldPath": "raw/desktop-normal-interrupt.json",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-normal-interrupt.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-normal-interrupt.rgba",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "c0850d7982e56c9236db6df52e1034a6b64e45b3d0301e9e2ee6a228a9fb5b85"
+    },
+    "raw/desktop-normal-moved.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/desktop-normal-moved.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-normal-moved.json": {
+      "bytes": 2540,
+      "oldPath": "raw/desktop-normal-moved.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-normal-moved.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-normal-moved.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c0850d7982e56c9236db6df52e1034a6b64e45b3d0301e9e2ee6a228a9fb5b85"
+    },
+    "raw/desktop-normal-prior.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-normal-prior.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-normal-prior.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-normal-prior.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-normal-prior.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-normal-prior.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "8b9c92cb86b885bd6d2bc80ce9e4ea228c68d8a26c28d862d8b7fb62a87851ba"
+    },
+    "raw/desktop-normal-terminal.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/desktop-normal-terminal.glb",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "f389a84029812a185d725b4e1c4372085492b8dc67f99e0bb21584b6d521eb9c"
+    },
+    "raw/desktop-normal-terminal.json": {
+      "bytes": 2540,
+      "oldPath": "raw/desktop-normal-terminal.json",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "adfd7e9ffd4565d67d9771c9632eabc7a42042de2c7360c4055d8909a8f96ee0"
+    },
+    "raw/desktop-normal-terminal.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-normal-terminal.rgba",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "c0850d7982e56c9236db6df52e1034a6b64e45b3d0301e9e2ee6a228a9fb5b85"
+    },
+    "raw/desktop-normal-visible.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/desktop-normal-visible.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/desktop-normal-visible.json": {
+      "bytes": 2536,
+      "oldPath": "raw/desktop-normal-visible.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c43176f33f4bcdd9ff603cb30a999dd6d280c982bfeac3ac7ea517a536340f48"
+    },
+    "raw/desktop-normal-visible.rgba": {
+      "bytes": 1696320,
+      "oldPath": "raw/desktop-normal-visible.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "463a12f8a7778e7dda37bbbc677ae0fd7519328df4447820d42fba18eeda0430"
+    },
+    "raw/mobile-cancel-baseline.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-cancel-baseline.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-baseline.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-cancel-baseline.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-baseline.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-cancel-baseline.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-cancel-before-download.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-cancel-before-download.glb",
+      "reason": "actual before native downloads",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-before-download.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-cancel-before-download.json",
+      "reason": "actual before native downloads",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-history-edited.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-cancel-history-edited.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/mobile-cancel-history-edited.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-cancel-history-edited.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c98e4403e72ac85f73c3315038c8d654d3a5b64f85f2fd0950039461fbc78e48"
+    },
+    "raw/mobile-cancel-history-edited.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-cancel-history-edited.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "2d5f7eb8ca1f440c7c78af20bc10be1dbbe36a7b59fab80ccf8b1f2c47880c1a"
+    },
+    "raw/mobile-cancel-moved.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/mobile-cancel-moved.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-cancel-moved.json": {
+      "bytes": 2540,
+      "oldPath": "raw/mobile-cancel-moved.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-cancel-moved.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-cancel-moved.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "bd447ab336a7dc60d049a26e7b010a671bf14151fef83762bfe082f6043cb8c9"
+    },
+    "raw/mobile-cancel-prior.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-cancel-prior.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-prior.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-cancel-prior.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-prior.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-cancel-prior.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-cancel-search-before.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-cancel-search-before.glb",
+      "reason": "retained focus-only search controls",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-search-before.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-cancel-search-before.json",
+      "reason": "retained focus-only search controls",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-search-before.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-cancel-search-before.rgba",
+      "reason": "retained focus-only search controls",
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-cancel-search-jump.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-cancel-search-jump.glb",
+      "reason": "retained focus-only search controls",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-search-jump.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-cancel-search-jump.json",
+      "reason": "retained focus-only search controls",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-search-jump.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-cancel-search-jump.rgba",
+      "reason": "retained focus-only search controls",
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-cancel-search-query.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-cancel-search-query.glb",
+      "reason": "retained focus-only search controls",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-search-query.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-cancel-search-query.json",
+      "reason": "retained focus-only search controls",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-search-query.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-cancel-search-query.rgba",
+      "reason": "retained focus-only search controls",
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-cancel-visible.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-cancel-visible.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-cancel-visible.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-cancel-visible.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-cancel-visible.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-cancel-visible.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "920188e1532bb02c4b93d320b08101310cf38a612ea9a328afc015a6db8a3a76"
+    },
+    "raw/mobile-foreign-baseline.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-foreign-baseline.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-foreign-baseline.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-foreign-baseline.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-foreign-baseline.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-foreign-baseline.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-foreign-history-edited.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-foreign-history-edited.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/mobile-foreign-history-edited.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-foreign-history-edited.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c98e4403e72ac85f73c3315038c8d654d3a5b64f85f2fd0950039461fbc78e48"
+    },
+    "raw/mobile-foreign-history-edited.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-foreign-history-edited.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "2d5f7eb8ca1f440c7c78af20bc10be1dbbe36a7b59fab80ccf8b1f2c47880c1a"
+    },
+    "raw/mobile-foreign-moved.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/mobile-foreign-moved.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-foreign-moved.json": {
+      "bytes": 2540,
+      "oldPath": "raw/mobile-foreign-moved.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-foreign-moved.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-foreign-moved.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "bd447ab336a7dc60d049a26e7b010a671bf14151fef83762bfe082f6043cb8c9"
+    },
+    "raw/mobile-foreign-prior.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-foreign-prior.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-foreign-prior.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-foreign-prior.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-foreign-prior.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-foreign-prior.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-foreign-visible.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-foreign-visible.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-foreign-visible.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-foreign-visible.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-foreign-visible.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-foreign-visible.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "920188e1532bb02c4b93d320b08101310cf38a612ea9a328afc015a6db8a3a76"
+    },
+    "raw/mobile-normal-baseline.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-normal-baseline.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-normal-baseline.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-normal-baseline.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-normal-baseline.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-normal-baseline.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-normal-hidden.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/mobile-normal-hidden.glb",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-normal-hidden.json": {
+      "bytes": 2540,
+      "oldPath": "raw/mobile-normal-hidden.json",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-normal-hidden.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-normal-hidden.rgba",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "0b65de5bb507db880db57de265be9633679b32b6725ef33ae0c4982d5b6a61cf"
+    },
+    "raw/mobile-normal-history-check.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-normal-history-check.glb",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-normal-history-check.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-normal-history-check.json",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-normal-history-check.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-normal-history-check.rgba",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-normal-history-edited.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-normal-history-edited.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3dd8fe7c8ccc98f4b86b32623ab5ee162c431e0138ecbb27e60c4ec9aa407c6b"
+    },
+    "raw/mobile-normal-history-edited.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-normal-history-edited.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "c98e4403e72ac85f73c3315038c8d654d3a5b64f85f2fd0950039461fbc78e48"
+    },
+    "raw/mobile-normal-history-edited.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-normal-history-edited.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "2d5f7eb8ca1f440c7c78af20bc10be1dbbe36a7b59fab80ccf8b1f2c47880c1a"
+    },
+    "raw/mobile-normal-history-return.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/mobile-normal-history-return.glb",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-normal-history-return.json": {
+      "bytes": 2540,
+      "oldPath": "raw/mobile-normal-history-return.json",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-normal-history-return.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-normal-history-return.rgba",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "0b65de5bb507db880db57de265be9633679b32b6725ef33ae0c4982d5b6a61cf"
+    },
+    "raw/mobile-normal-interrupt.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/mobile-normal-interrupt.glb",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-normal-interrupt.json": {
+      "bytes": 2540,
+      "oldPath": "raw/mobile-normal-interrupt.json",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-normal-interrupt.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-normal-interrupt.rgba",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "bd447ab336a7dc60d049a26e7b010a671bf14151fef83762bfe082f6043cb8c9"
+    },
+    "raw/mobile-normal-moved.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/mobile-normal-moved.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-normal-moved.json": {
+      "bytes": 2540,
+      "oldPath": "raw/mobile-normal-moved.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-normal-moved.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-normal-moved.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "bd447ab336a7dc60d049a26e7b010a671bf14151fef83762bfe082f6043cb8c9"
+    },
+    "raw/mobile-normal-prior.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-normal-prior.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-normal-prior.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-normal-prior.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-normal-prior.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-normal-prior.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3c7922a995ccd53d646425ed21310eabdbee2ac94d2f84e4e960d905855c5d40"
+    },
+    "raw/mobile-normal-terminal.glb": {
+      "bytes": 2600,
+      "oldPath": "raw/mobile-normal-terminal.glb",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "5cdd1f294248b69b056b4b691e4051e5b749f19d2ead8a0bc3e9b6bdb568a168"
+    },
+    "raw/mobile-normal-terminal.json": {
+      "bytes": 2540,
+      "oldPath": "raw/mobile-normal-terminal.json",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "83db814c54b2e3f19165e8b7d5b54978a394e2a16984e775c8fb645c0d8a522e"
+    },
+    "raw/mobile-normal-terminal.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-normal-terminal.rgba",
+      "reason": "retained ordinary owner completion/undo/redo",
+      "sha256": "bd447ab336a7dc60d049a26e7b010a671bf14151fef83762bfe082f6043cb8c9"
+    },
+    "raw/mobile-normal-visible.glb": {
+      "bytes": 2596,
+      "oldPath": "raw/mobile-normal-visible.glb",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "049bdce3c75bf758f8f699384ebf630f844c8f8198a7d5f6ce14bed6f353adfa"
+    },
+    "raw/mobile-normal-visible.json": {
+      "bytes": 2536,
+      "oldPath": "raw/mobile-normal-visible.json",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "3b2ebb9fa1845fe8c0ec00fc262d8658a439ecfabf383dcdd9b777dd8cdc02f6"
+    },
+    "raw/mobile-normal-visible.rgba": {
+      "bytes": 678528,
+      "oldPath": "raw/mobile-normal-visible.rgba",
+      "reason": "retained pre-interruption owner control",
+      "sha256": "920188e1532bb02c4b93d320b08101310cf38a612ea9a328afc015a6db8a3a76"
+    }
+  },
+  "schema": "tria-r85-studio-old-controls-v1",
+  "scope": "Direct actual old archive-derived intended corrected comparison, not corrected runtime. Literal same paths native38/browser142. Desired 59 cross-role anchored to existing actual old exact reference bytes via current desired guard; 8 visible overlay RGBA checkpoints independently actual desired guard, no cross-run equality claim. Current all247 must be complete."
+}

@@ -1,0 +1,665 @@
+{
+  "actualGuards": {
+    "native-assets-debug-compile": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "E0599",
+          "column": 7,
+          "file": "src/graph/r85_draw_surface_tests.rs",
+          "line": 6,
+          "message": "no method named `pick_draw_surface_hits` found for mutable reference `&mut TriaEngine` in the current scope",
+          "method": "pick_draw_surface_hits"
+        }
+      ],
+      "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "primaryColumns": [
+        7,
+        29
+      ],
+      "rc": 101,
+      "stderrBytes": 178,
+      "stderrSha256": "0a781ca40ed237b8927aabb98a69c060ce8d0b20478a35f017ba73fce2d3dddd",
+      "stdoutBytes": 111011,
+      "stdoutSha256": "ecccd78b9e775c2003a50dbfc37475e953480c59cbf7c6c7efd7c0ff71cbe923"
+    },
+    "native-assets-debug-healthy": {
+      "classification": "old_healthy_control",
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R85_DRAW_SURFACE_NATIVE old_reference=true original_winding=true near_per_draw=true same_node=true tie=true edge_vertex=true off_camera=true zero_distance=true active_layers=true reflected_nonuniform=true morph_skin_pose=true invalid_pose=true complete_rgba=true old_raw9=true no_render_query=true"
+      ],
+      "namedTests": [
+        "r85_draw_surface_native_existing_controls"
+      ],
+      "passed": 1,
+      "rc": 0,
+      "stderrBytes": 332,
+      "stderrSha256": "e05c8f91498418a6b9090f06b123b7187add8d3816a9dc661294450c9f23e700",
+      "stdoutBytes": 699,
+      "stdoutSha256": "6b074b1136a4bb8e3ad6e27d0614d41be6ed99cf93b07fa2d931102a853ea44e"
+    },
+    "native-assets-release-compile": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "E0599",
+          "column": 7,
+          "file": "src/graph/r85_draw_surface_tests.rs",
+          "line": 6,
+          "message": "no method named `pick_draw_surface_hits` found for mutable reference `&mut TriaEngine` in the current scope",
+          "method": "pick_draw_surface_hits"
+        }
+      ],
+      "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "primaryColumns": [
+        7,
+        29
+      ],
+      "rc": 101,
+      "stderrBytes": 178,
+      "stderrSha256": "0a781ca40ed237b8927aabb98a69c060ce8d0b20478a35f017ba73fce2d3dddd",
+      "stdoutBytes": 115215,
+      "stdoutSha256": "3d5589e55fdcd3f98e2df296a8da616c4c9ad8b1c58a905f2e3f038e5935fae5"
+    },
+    "native-assets-release-healthy": {
+      "classification": "old_healthy_control",
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R85_DRAW_SURFACE_NATIVE old_reference=true original_winding=true near_per_draw=true same_node=true tie=true edge_vertex=true off_camera=true zero_distance=true active_layers=true reflected_nonuniform=true morph_skin_pose=true invalid_pose=true complete_rgba=true old_raw9=true no_render_query=true"
+      ],
+      "namedTests": [
+        "r85_draw_surface_native_existing_controls"
+      ],
+      "passed": 1,
+      "rc": 0,
+      "stderrBytes": 336,
+      "stderrSha256": "0e35077881c04bd1c5fd0c10d3c892adc359e49181845f5596cf23ab539cb278",
+      "stdoutBytes": 699,
+      "stdoutSha256": "b4d4cee582246ece00e921476cb03a4c2aa2608a1f122828b4ff8e2788aca7d6"
+    },
+    "native-base-debug-compile": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "E0599",
+          "column": 7,
+          "file": "src/graph/r85_draw_surface_tests.rs",
+          "line": 6,
+          "message": "no method named `pick_draw_surface_hits` found for mutable reference `&mut TriaEngine` in the current scope",
+          "method": "pick_draw_surface_hits"
+        }
+      ],
+      "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "primaryColumns": [
+        7,
+        29
+      ],
+      "rc": 101,
+      "stderrBytes": 7334,
+      "stderrSha256": "5472087d2e658264203141a58c6a294bafc27ecde38fbfde8aa567d58344e369",
+      "stdoutBytes": 111127,
+      "stdoutSha256": "11af53b4d7c7d1fc56a71ba88927d2d12221ae89ff7db69d84b74278dd12f664"
+    },
+    "native-base-debug-healthy": {
+      "classification": "old_healthy_control",
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R85_DRAW_SURFACE_NATIVE old_reference=true original_winding=true near_per_draw=true same_node=true tie=true edge_vertex=true off_camera=true zero_distance=true active_layers=true reflected_nonuniform=true morph_skin_pose=true invalid_pose=true complete_rgba=true old_raw9=true no_render_query=true"
+      ],
+      "namedTests": [
+        "r85_draw_surface_native_existing_controls"
+      ],
+      "passed": 1,
+      "rc": 0,
+      "stderrBytes": 332,
+      "stderrSha256": "f94ac49511b2548fbabcc508cbd6b22be12eec4658b2e9e39eb68a04929183d3",
+      "stdoutBytes": 699,
+      "stdoutSha256": "16c4c1d8b224cc8be66b45e6d9a90c360f86d60b3363d85c04db28a76cf90220"
+    },
+    "native-base-release-compile": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "E0599",
+          "column": 7,
+          "file": "src/graph/r85_draw_surface_tests.rs",
+          "line": 6,
+          "message": "no method named `pick_draw_surface_hits` found for mutable reference `&mut TriaEngine` in the current scope",
+          "method": "pick_draw_surface_hits"
+        }
+      ],
+      "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "primaryColumns": [
+        7,
+        29
+      ],
+      "rc": 101,
+      "stderrBytes": 4644,
+      "stderrSha256": "a12336b2bc7720aef4b94aabd2afb4ec59b6ca2776ecae9d05807a54da0a21a3",
+      "stdoutBytes": 115334,
+      "stdoutSha256": "1d59dcd55447ff2793841d5b2f390f966d3a6f765a72dcbaa83d575b369a8105"
+    },
+    "native-base-release-healthy": {
+      "classification": "old_healthy_control",
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R85_DRAW_SURFACE_NATIVE old_reference=true original_winding=true near_per_draw=true same_node=true tie=true edge_vertex=true off_camera=true zero_distance=true active_layers=true reflected_nonuniform=true morph_skin_pose=true invalid_pose=true complete_rgba=true old_raw9=true no_render_query=true"
+      ],
+      "namedTests": [
+        "r85_draw_surface_native_existing_controls"
+      ],
+      "passed": 1,
+      "rc": 0,
+      "stderrBytes": 336,
+      "stderrSha256": "4b1fa3f9f2c0b97732386713169a0ce28e80e44a0da6cf2318fb3053e51054de",
+      "stdoutBytes": 699,
+      "stdoutSha256": "f3b8fb80ca0fb096cfcbc6bacb9591d30580414e79ecacc227b8949ede38e8d6"
+    }
+  },
+  "members": {
+    "cargo.command.json": {
+      "bytes": 108,
+      "sha256": "702e23a6b2f7243ebe4f4885bf733f1daea0631a98b87429cf02725afd99dfe0"
+    },
+    "cargo.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "cargo.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cargo.stdout": {
+      "bytes": 37,
+      "sha256": "bd2b130b42ec14ace9f1fc99d33bd1602a77d7148d1929a519959bc702b42aa3"
+    },
+    "checkout-status-after.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "manifest.json": {
+      "bytes": 8553,
+      "sha256": "da17e3746056fda8ab802b5eb89e1e22170f6c4c525fe073d61f66263643b61d"
+    },
+    "native-assets-debug-compile.command.json": {
+      "bytes": 321,
+      "sha256": "233c1fc0c4479b663abe4c1ab62ae3e9e5315e8b1cb0aa5e13c865ea17283ddf"
+    },
+    "native-assets-debug-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "native-assets-debug-compile.receipt.json": {
+      "bytes": 722,
+      "sha256": "f651c3df9f28fcf95f65ac80e65bc211fe254e82e2e1f22c25c50c9d66423148"
+    },
+    "native-assets-debug-compile.stderr": {
+      "bytes": 178,
+      "sha256": "0a781ca40ed237b8927aabb98a69c060ce8d0b20478a35f017ba73fce2d3dddd"
+    },
+    "native-assets-debug-compile.stdout": {
+      "bytes": 111011,
+      "sha256": "ecccd78b9e775c2003a50dbfc37475e953480c59cbf7c6c7efd7c0ff71cbe923"
+    },
+    "native-assets-debug-healthy.command.json": {
+      "bytes": 378,
+      "sha256": "3474e79610b7ef5569b280c94a5daa6e2edc5cb9498b79f5398c9dfe0ec7793a"
+    },
+    "native-assets-debug-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "native-assets-debug-healthy.receipt.json": {
+      "bytes": 767,
+      "sha256": "279f8382649141b7db45dec142aa7d13da9d8330827190b342364698dc3fb16b"
+    },
+    "native-assets-debug-healthy.stderr": {
+      "bytes": 332,
+      "sha256": "e05c8f91498418a6b9090f06b123b7187add8d3816a9dc661294450c9f23e700"
+    },
+    "native-assets-debug-healthy.stdout": {
+      "bytes": 699,
+      "sha256": "6b074b1136a4bb8e3ad6e27d0614d41be6ed99cf93b07fa2d931102a853ea44e"
+    },
+    "native-assets-release-compile.command.json": {
+      "bytes": 338,
+      "sha256": "c8c3ca6bc321ba5a40225aff28861c9d2bec102974f35ed927e029c6ae02e477"
+    },
+    "native-assets-release-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "native-assets-release-compile.receipt.json": {
+      "bytes": 722,
+      "sha256": "f8a1420b4ad61ba612419d6f9f27b87ea2f2af99c72ecc1b9163754c49808701"
+    },
+    "native-assets-release-compile.stderr": {
+      "bytes": 178,
+      "sha256": "0a781ca40ed237b8927aabb98a69c060ce8d0b20478a35f017ba73fce2d3dddd"
+    },
+    "native-assets-release-compile.stdout": {
+      "bytes": 115215,
+      "sha256": "3d5589e55fdcd3f98e2df296a8da616c4c9ad8b1c58a905f2e3f038e5935fae5"
+    },
+    "native-assets-release-healthy.command.json": {
+      "bytes": 395,
+      "sha256": "ae9205cc81050fc2dd1da2bc8646bcb66d28753b86cfe0fca0b13e148b0464b4"
+    },
+    "native-assets-release-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "native-assets-release-healthy.receipt.json": {
+      "bytes": 767,
+      "sha256": "20f11bbd19eb1fb5a5858631fe9a62350fb50a3577d95582102c96fe586498de"
+    },
+    "native-assets-release-healthy.stderr": {
+      "bytes": 336,
+      "sha256": "0e35077881c04bd1c5fd0c10d3c892adc359e49181845f5596cf23ab539cb278"
+    },
+    "native-assets-release-healthy.stdout": {
+      "bytes": 699,
+      "sha256": "b4d4cee582246ece00e921476cb03a4c2aa2608a1f122828b4ff8e2788aca7d6"
+    },
+    "native-base-debug-compile.command.json": {
+      "bytes": 289,
+      "sha256": "915dcd21a01ee04e9df7ca79ebceb7b4d56820a248f7dac050d97a63b54b0841"
+    },
+    "native-base-debug-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "native-base-debug-compile.receipt.json": {
+      "bytes": 723,
+      "sha256": "0477c1ece440e904161817febc5befe15625f494d86efda0c2315d62ba1c922e"
+    },
+    "native-base-debug-compile.stderr": {
+      "bytes": 7334,
+      "sha256": "5472087d2e658264203141a58c6a294bafc27ecde38fbfde8aa567d58344e369"
+    },
+    "native-base-debug-compile.stdout": {
+      "bytes": 111127,
+      "sha256": "11af53b4d7c7d1fc56a71ba88927d2d12221ae89ff7db69d84b74278dd12f664"
+    },
+    "native-base-debug-healthy.command.json": {
+      "bytes": 346,
+      "sha256": "f9b8b5548ef1bb5cdf317ba6f4a61f60417065ec012eec969c8fa9280968f59d"
+    },
+    "native-base-debug-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "native-base-debug-healthy.receipt.json": {
+      "bytes": 767,
+      "sha256": "fab1bd6ae5cf5db36e42afe9c78870008c088bc64bcf8c88f40969aab9d011a3"
+    },
+    "native-base-debug-healthy.stderr": {
+      "bytes": 332,
+      "sha256": "f94ac49511b2548fbabcc508cbd6b22be12eec4658b2e9e39eb68a04929183d3"
+    },
+    "native-base-debug-healthy.stdout": {
+      "bytes": 699,
+      "sha256": "16c4c1d8b224cc8be66b45e6d9a90c360f86d60b3363d85c04db28a76cf90220"
+    },
+    "native-base-release-compile.command.json": {
+      "bytes": 306,
+      "sha256": "f51b44c73d2dab01ec7ec9b72eecbb358221f0ec684756878427ecd34cc1d4ae"
+    },
+    "native-base-release-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "native-base-release-compile.receipt.json": {
+      "bytes": 723,
+      "sha256": "39ae0be1d467e3ca8b47a27cbc8c0ffb538c93ce15647e299af08d3ebbe45474"
+    },
+    "native-base-release-compile.stderr": {
+      "bytes": 4644,
+      "sha256": "a12336b2bc7720aef4b94aabd2afb4ec59b6ca2776ecae9d05807a54da0a21a3"
+    },
+    "native-base-release-compile.stdout": {
+      "bytes": 115334,
+      "sha256": "1d59dcd55447ff2793841d5b2f390f966d3a6f765a72dcbaa83d575b369a8105"
+    },
+    "native-base-release-healthy.command.json": {
+      "bytes": 363,
+      "sha256": "79d2e86f2deae451aa24bdb04d1cf379e6d75cd1f5d609561f44c776664106d8"
+    },
+    "native-base-release-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "native-base-release-healthy.receipt.json": {
+      "bytes": 767,
+      "sha256": "a38c1f280d6ab14a1d2813b4bf6ccc650c24f0f0d21c68777cc70a6749527263"
+    },
+    "native-base-release-healthy.stderr": {
+      "bytes": 336,
+      "sha256": "4b1fa3f9f2c0b97732386713169a0ce28e80e44a0da6cf2318fb3053e51054de"
+    },
+    "native-base-release-healthy.stdout": {
+      "bytes": 699,
+      "sha256": "f3b8fb80ca0fb096cfcbc6bacb9591d30580414e79ecacc227b8949ede38e8d6"
+    },
+    "native-projection-final-status.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native-projection-restored-status.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native-projection-restored.json": {
+      "bytes": 522,
+      "sha256": "7ad49fcaee6717ba3ec9872ba72dcbd1ea40282de01eb5c5537ca41450356f81"
+    },
+    "native-projection.json": {
+      "bytes": 882,
+      "sha256": "04196eea746e7f5e8c209dd168341c5cebe30cf636777c1c5a6b5c58f3cfb563"
+    },
+    "native-v1-failure-retained.json": {
+      "bytes": 492,
+      "sha256": "c9adb12baa841a3a16b3c82c4dceda63a96fa76d0f399a54ed3abdee8df7c1a6"
+    },
+    "rustc.command.json": {
+      "bytes": 102,
+      "sha256": "7734d1db41160ce371545ad66f805dfa61fadae6ad44c3a2512699dc1ed16498"
+    },
+    "rustc.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "rustc.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rustc.stdout": {
+      "bytes": 198,
+      "sha256": "e582bc0c85af96820a08c387aa34d86f27326eb54e3679012f364798ec954770"
+    },
+    "source-pin.json": {
+      "bytes": 1508,
+      "sha256": "d56eb98f99a4088c5b31df638148533f3b2d6887024dd47e7ea677965286e07d"
+    },
+    "summary.json": {
+      "bytes": 90,
+      "sha256": "699cbff7ab012243f42ea579cc0f9d3d2c9416761f52a93e4c4d4cff445a19ac"
+    }
+  },
+  "origin": {
+    "artifact": 18039186470,
+    "conclusion": "success",
+    "independentReceipt": {
+      "bytes": 20226,
+      "sha256": "87f2fe1449c9fa29240937a95fd116bdcb3d466fc9327b3f35a8656525a039c2"
+    },
+    "job": 161639759189,
+    "original": {
+      "bytes": 59119,
+      "sha256": "b97dfb52f48bbd1d91637db05394e8edc5aef1727f37f0a8940476d33761bf57"
+    },
+    "run": 52268626660,
+    "source": {
+      "base": "457442ffcc8a72b912d4af3f8e7e06dae65bce15",
+      "baseTree": "1655d5948d62fb8326de259f311009637efb0588",
+      "fixtures": {
+        "crates/tria-wasm/src/graph.rs": {
+          "bytes": 46647,
+          "sha256": "ef085be128de2790eab79569b3dde8f4ee4c36046d3218b542d7f02ff3abe062"
+        },
+        "crates/tria-wasm/src/graph/r85_draw_surface_controls.rs": {
+          "bytes": 10342,
+          "sha256": "3aee1b065c753c4d64023cb14e95a7fc11e64c1d922b9abeb293212ad316c45c"
+        },
+        "crates/tria-wasm/src/graph/r85_draw_surface_tests.rs": {
+          "bytes": 4476,
+          "sha256": "5e3b8e0e9d53cd64242f742a1ad4817c958a10f591f855a48ce7f9c2b9f05ef2"
+        },
+        "packages/tria-web/test/r85-draw-surface.test.mjs": {
+          "bytes": 17083,
+          "sha256": "b938de9899e1036a73eb653f41e127f4f0a87d965a2d789d730474883fecb29d"
+        },
+        "packages/tria-web/test/r85-draw-surface.types.ts": {
+          "bytes": 980,
+          "sha256": "5d5ce87abaad03330fff9248f2f4aa15d5444bbb4cb6a3a16f5da62c0a6f8d9f"
+        },
+        "scripts/r85-draw-surface-official.mjs": {
+          "bytes": 3502,
+          "sha256": "937864b86e78285833c4cf29ccda1a331b701647b0db5bc8b01a573ffac824f4"
+        },
+        "scripts/verify-r85-draw-surface.py": {
+          "bytes": 13585,
+          "sha256": "081312766024986dee65249c945ec396f32d4fa577d06c4041afebc65066f758"
+        }
+      },
+      "head": "b9272497529de1ec4c65d4c507217d4a76577492",
+      "test": "e00dd0023de51a1d83e3312cd6192a28834837be",
+      "testTree": "417aad37655f39eddec0a234da9860e6936208c7",
+      "tree": "2272599f57a9755c4978d7961bedff7b6abdcad9"
+    },
+    "wholeRunConclusion": "failure"
+  },
+  "projection": {
+    "base": "457442ffcc8a72b912d4af3f8e7e06dae65bce15",
+    "desired": {
+      "crates/tria-wasm/src/graph.rs": {
+        "bytes": 46647,
+        "sha256": "ef085be128de2790eab79569b3dde8f4ee4c36046d3218b542d7f02ff3abe062"
+      },
+      "crates/tria-wasm/src/graph/r85_draw_surface_controls.rs": {
+        "bytes": 10342,
+        "sha256": "3aee1b065c753c4d64023cb14e95a7fc11e64c1d922b9abeb293212ad316c45c"
+      },
+      "crates/tria-wasm/src/graph/r85_draw_surface_tests.rs": {
+        "bytes": 4476,
+        "sha256": "5e3b8e0e9d53cd64242f742a1ad4817c958a10f591f855a48ce7f9c2b9f05ef2"
+      }
+    },
+    "healthyControls": {
+      "bytes": 46606,
+      "sha256": "a567aefbb147de505466ea6c9b1e9953d4eaf7cb55cea2015a6d8611420f7456"
+    },
+    "inverseExact": true,
+    "removedDeclarationSha256": "b370c9853619679ec34ca9d2262bc2c8021efeecb4119bf14a219754be54eeba",
+    "tree": "1655d5948d62fb8326de259f311009637efb0588"
+  },
+  "restored": {
+    "controls": {
+      "bytes": 46561,
+      "sha256": "f9e81ea7c2d72dc44cbf1c31858ba340a5b2a8ba3c2007301d09d86e470b03ef"
+    },
+    "exact": true,
+    "removedFixturePaths": [
+      "crates/tria-wasm/src/graph/r85_draw_surface_controls.rs",
+      "crates/tria-wasm/src/graph/r85_draw_surface_tests.rs"
+    ],
+    "source": "457442ffcc8a72b912d4af3f8e7e06dae65bce15",
+    "status": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tree": "1655d5948d62fb8326de259f311009637efb0588"
+  },
+  "v1Failure": {
+    "onlyDesiredFixtureQualification": true,
+    "original": {
+      "bytes": 16274,
+      "sha256": "78ef3444bfac4ed62e9c72725b76a099ca593fff1a5b64c47366f88be739684b"
+    },
+    "originalIndependentReceipt": {
+      "bytes": 5802,
+      "sha256": "eb4c2a6785869721da5e78202c175458c36177a48e03feb9830029fe787d6a71"
+    },
+    "provider": {
+      "artifact": 18036977352,
+      "conclusion": "failure",
+      "job": 161628928402,
+      "run": 52265352413
+    },
+    "v1FixtureInverseExact": true,
+    "v1NotAdmitted": true
+  },
+  "v1IndependentFailure": {
+    "all17ManifestRowsExact": true,
+    "all18CrcExact": true,
+    "allMembers": {
+      "cargo.command.json": {
+        "bytes": 108,
+        "sha256": "702e23a6b2f7243ebe4f4885bf733f1daea0631a98b87429cf02725afd99dfe0"
+      },
+      "cargo.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "cargo.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "cargo.stdout": {
+        "bytes": 37,
+        "sha256": "bd2b130b42ec14ace9f1fc99d33bd1602a77d7148d1929a519959bc702b42aa3"
+      },
+      "checkout-status-after.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "manifest.json": {
+        "bytes": 2475,
+        "sha256": "628f9bcdad9fc72afa5a68a034e7f899e1c79284422304a917409d255d2fb29f"
+      },
+      "native-base-debug-compile.command.json": {
+        "bytes": 289,
+        "sha256": "915dcd21a01ee04e9df7ca79ebceb7b4d56820a248f7dac050d97a63b54b0841"
+      },
+      "native-base-debug-compile.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "native-base-debug-compile.stderr": {
+        "bytes": 7335,
+        "sha256": "f045a97309b24ffde15d2c6e0001b48981350aae1c4651c450278d6b7c80de4d"
+      },
+      "native-base-debug-compile.stdout": {
+        "bytes": 116126,
+        "sha256": "98c0ea14a0f4e972d40023fb683bc0ba54df5b665397671946ce9d68e7bf6c33"
+      },
+      "native-projection-final-status.txt": {
+        "bytes": 148,
+        "sha256": "326935e8ed81f9f47f555483a5aed5ac8a00fd231cb9f0cbdddf546d11bed8d3"
+      },
+      "native-projection.json": {
+        "bytes": 882,
+        "sha256": "dc809f0b2587123fe6cdbe59832c5687e934615863cb3c2e8f5fe506b6711ca5"
+      },
+      "rustc.command.json": {
+        "bytes": 102,
+        "sha256": "7734d1db41160ce371545ad66f805dfa61fadae6ad44c3a2512699dc1ed16498"
+      },
+      "rustc.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "rustc.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "rustc.stdout": {
+        "bytes": 198,
+        "sha256": "e582bc0c85af96820a08c387aa34d86f27326eb54e3679012f364798ec954770"
+      },
+      "source-pin.json": {
+        "bytes": 1508,
+        "sha256": "c32095a49493ecd3ef97f169762be7990d7286cfcbb2531bfddcde866a745e9b"
+      },
+      "summary.json": {
+        "bytes": 130,
+        "sha256": "33853fccf0fe099cf5dcd24aefe1e436804d1b4624a119806d2d09743814a06f"
+      }
+    },
+    "artifact": 18036977352,
+    "classification": "inconclusive",
+    "compileExit": 101,
+    "conclusion": "failure",
+    "diagnostics": [
+      {
+        "code": "E0659",
+        "columns": [
+          19,
+          24
+        ],
+        "file": "src/graph/r85_draw_surface_tests.rs",
+        "line": 34,
+        "message": "`posed` is ambiguous",
+        "primary": "    let (mut p,n)=posed();let prior=p.telemetry_json();let ids=p.find_nodes(None,None).unwrap();"
+      },
+      {
+        "code": "E0599",
+        "columns": [
+          7,
+          29
+        ],
+        "file": "src/graph/r85_draw_surface_tests.rs",
+        "line": 6,
+        "message": "no method named `pick_draw_surface_hits` found for mutable reference `&mut TriaEngine` in the current scope",
+        "primary": "    e.pick_draw_surface_hits(o, d, cap)"
+      }
+    ],
+    "intendedMissingApiObservedButNotAdmitted": true,
+    "job": 161628928402,
+    "log": {
+      "bytes": 76945,
+      "sha256": "815fccab2cd6dfb207cb9a7f0fbe1986e65b7ba484a844e663ac09486ed4880e"
+    },
+    "nativeHealthyObserved": false,
+    "newRuntimeExecuted": false,
+    "original": {
+      "bytes": 16274,
+      "sha256": "78ef3444bfac4ed62e9c72725b76a099ca593fff1a5b64c47366f88be739684b"
+    },
+    "proposedRepair": "one qualified helper function expression at fixture line34 only, no guard/product/old semantics changes",
+    "run": 52265352413,
+    "scope": "Exact original R85 V1 failed native job; no healthy native observation, no substitute; genuine missing-method diagnostic co-occurs with unrelated fixture glob ambiguity so strict gate correctly rejects",
+    "sourcePin": {
+      "base": "457442ffcc8a72b912d4af3f8e7e06dae65bce15",
+      "baseTree": "1655d5948d62fb8326de259f311009637efb0588",
+      "fixtures": {
+        "crates/tria-wasm/src/graph.rs": {
+          "bytes": 46647,
+          "sha256": "ef085be128de2790eab79569b3dde8f4ee4c36046d3218b542d7f02ff3abe062"
+        },
+        "crates/tria-wasm/src/graph/r85_draw_surface_controls.rs": {
+          "bytes": 10342,
+          "sha256": "3aee1b065c753c4d64023cb14e95a7fc11e64c1d922b9abeb293212ad316c45c"
+        },
+        "crates/tria-wasm/src/graph/r85_draw_surface_tests.rs": {
+          "bytes": 4442,
+          "sha256": "721d696acb567df4f58082fcdf0a3a83be872eecd7a2c3b49e3ab4abf57e9b38"
+        },
+        "packages/tria-web/test/r85-draw-surface.test.mjs": {
+          "bytes": 17083,
+          "sha256": "b938de9899e1036a73eb653f41e127f4f0a87d965a2d789d730474883fecb29d"
+        },
+        "packages/tria-web/test/r85-draw-surface.types.ts": {
+          "bytes": 980,
+          "sha256": "5d5ce87abaad03330fff9248f2f4aa15d5444bbb4cb6a3a16f5da62c0a6f8d9f"
+        },
+        "scripts/r85-draw-surface-official.mjs": {
+          "bytes": 3502,
+          "sha256": "937864b86e78285833c4cf29ccda1a331b701647b0db5bc8b01a573ffac824f4"
+        },
+        "scripts/verify-r85-draw-surface.py": {
+          "bytes": 13585,
+          "sha256": "081312766024986dee65249c945ec396f32d4fa577d06c4041afebc65066f758"
+        }
+      },
+      "head": "0590b44a1d9a356136768d2c247557d5631804d4",
+      "test": "d4a97a71d3aaa5f911c4e623ef005029332725a1",
+      "testTree": "3bc3f66da7b0ac0abd646fcc685ae059e9917091",
+      "tree": "ca3e53d9bb4f6acb9f853c286aaddf23d31b3938"
+    },
+    "strictGuardCorrectlyRejected": true,
+    "unrelatedFixtureError": true
+  },
+  "v1IndependentFailureRawBase64": "ewogICJhbGwxN01hbmlmZXN0Um93c0V4YWN0IjogdHJ1ZSwKICAiYWxsMThDcmNFeGFjdCI6IHRydWUsCiAgImFsbE1lbWJlcnMiOiB7CiAgICAiY2FyZ28uY29tbWFuZC5qc29uIjogewogICAgICAiYnl0ZXMiOiAxMDgsCiAgICAgICJzaGEyNTYiOiAiNzAyZTIzYTZiMmY3MjQzZWJlNGY0ODg1YmY3MzNmMWRhZWEwNjMxYTk4Yjg3NDI5Y2YwMjcyNWFmZDk5ZGZlMCIKICAgIH0sCiAgICAiY2FyZ28uZXhpdCI6IHsKICAgICAgImJ5dGVzIjogMiwKICAgICAgInNoYTI1NiI6ICI5YTI3MWYyYTkxNmIwYjZlZTZjZWNiMjQyNmYwYjMyMDZlZjA3NDU3OGJlNTVkOWJjOTRmNmYzZmUzYWI4NmFhIgogICAgfSwKICAgICJjYXJnby5zdGRlcnIiOiB7CiAgICAgICJieXRlcyI6IDAsCiAgICAgICJzaGEyNTYiOiAiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIKICAgIH0sCiAgICAiY2FyZ28uc3Rkb3V0IjogewogICAgICAiYnl0ZXMiOiAzNywKICAgICAgInNoYTI1NiI6ICJiZDJiMTMwYjQyZWMxNGFjZTlmMWZjOTlkMzNiZDE2MDJhNzdkNzE0OGQxOTI5YTUxOTk1OWJjNzAyYjQyYWEzIgogICAgfSwKICAgICJjaGVja291dC1zdGF0dXMtYWZ0ZXIudHh0IjogewogICAgICAiYnl0ZXMiOiAwLAogICAgICAic2hhMjU2IjogImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiCiAgICB9LAogICAgIm1hbmlmZXN0Lmpzb24iOiB7CiAgICAgICJieXRlcyI6IDI0NzUsCiAgICAgICJzaGEyNTYiOiAiNjI4ZjliY2RhZDlmYzcyYWZhNWE2OGEwMzRlN2Y4OTllMWM3OTI4NDQyMjMwNGE5MTc0MDlkMjU1ZDJmYjI5ZiIKICAgIH0sCiAgICAibmF0aXZlLWJhc2UtZGVidWctY29tcGlsZS5jb21tYW5kLmpzb24iOiB7CiAgICAgICJieXRlcyI6IDI4OSwKICAgICAgInNoYTI1NiI6ICI5MTVkY2QyMWEwMWVlMDRlOWRmN2NhNzllYmNlYjdiNGQ1NjgyMGEyNDhmN2RhYzA1MGQ5N2E2M2I1NGIwODQxIgogICAgfSwKICAgICJuYXRpdmUtYmFzZS1kZWJ1Zy1jb21waWxlLmV4aXQiOiB7CiAgICAgICJieXRlcyI6IDQsCiAgICAgICJzaGEyNTYiOiAiMzliOGRjM2ZjOGI0NDc2NWM4ZTZmMWFkZWUwNGM1YjQ2NWU1NTVhYjc5MWNjNDJkMGQ5ZTgxMGQ1YjY0Mjk3YyIKICAgIH0sCiAgICAibmF0aXZlLWJhc2UtZGVidWctY29tcGlsZS5zdGRlcnIiOiB7CiAgICAgICJieXRlcyI6IDczMzUsCiAgICAgICJzaGEyNTYiOiAiZjA0NWE5NzMwOWIyNGZmZGUxNWQyYzZlMDAwMWI0ODk4MTM1MGFhZTFjNDY1MWM0NTAyNzhkNmI3YzgwZGU0ZCIKICAgIH0sCiAgICAibmF0aXZlLWJhc2UtZGVidWctY29tcGlsZS5zdGRvdXQiOiB7CiAgICAgICJieXRlcyI6IDExNjEyNiwKICAgICAgInNoYTI1NiI6ICI5OGMwZWExNGEwZjRlOTcyZDQwMDIzZmI2ODNiYzBiYTU0ZGY1YjY2NTM5NzY3MTk0NmNlOWQ2OGU3YmY2YzMzIgogICAgfSwKICAgICJuYXRpdmUtcHJvamVjdGlvbi1maW5hbC1zdGF0dXMudHh0IjogewogICAgICAiYnl0ZXMiOiAxNDgsCiAgICAgICJzaGEyNTYiOiAiMzI2OTM1ZThlZDgxZjlmNDdmNTU1NDgzYTVhZWQ1YWM4YTAwZmQyMzFjYjlmMGNiZGRkZjU0NmQxMWJlZDhkMyIKICAgIH0sCiAgICAibmF0aXZlLXByb2plY3Rpb24uanNvbiI6IHsKICAgICAgImJ5dGVzIjogODgyLAogICAgICAic2hhMjU2IjogImRjODA5ZjBiMjU4NzEyM2ZlNmNkYmU1OTgzMmM1Njg3ZTkzNDYxNTg2M2NiM2MyZThmNWZlNTA2YjY3MTFjYTUiCiAgICB9LAogICAgInJ1c3RjLmNvbW1hbmQuanNvbiI6IHsKICAgICAgImJ5dGVzIjogMTAyLAogICAgICAic2hhMjU2IjogIjc3MzRkMWRiNDExNjBjZTM3MTU0NWFkNjZmODA1ZGZhNjFmYWRhZTZhZDQ0YzNhMjUxMjY5OWRjMWVkMTY0OTgiCiAgICB9LAogICAgInJ1c3RjLmV4aXQiOiB7CiAgICAgICJieXRlcyI6IDIsCiAgICAgICJzaGEyNTYiOiAiOWEyNzFmMmE5MTZiMGI2ZWU2Y2VjYjI0MjZmMGIzMjA2ZWYwNzQ1NzhiZTU1ZDliYzk0ZjZmM2ZlM2FiODZhYSIKICAgIH0sCiAgICAicnVzdGMuc3RkZXJyIjogewogICAgICAiYnl0ZXMiOiAwLAogICAgICAic2hhMjU2IjogImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiCiAgICB9LAogICAgInJ1c3RjLnN0ZG91dCI6IHsKICAgICAgImJ5dGVzIjogMTk4LAogICAgICAic2hhMjU2IjogImU1ODJiYzBjODVhZjk2ODIwYTA4YzM4N2FhMzRkODZmMjczMjZlYjU0ZTM2NzkwMTJmMzY0Nzk4ZWM5NTQ3NzAiCiAgICB9LAogICAgInNvdXJjZS1waW4uanNvbiI6IHsKICAgICAgImJ5dGVzIjogMTUwOCwKICAgICAgInNoYTI1NiI6ICJjMzIwOTVhNDk0OTNlY2QzZWY5N2YxNjk3NjJiZTc5OTBkNzI4NmNmY2JiMjUzMWJmZGRjZGU4NjZhNzQ1ZTliIgogICAgfSwKICAgICJzdW1tYXJ5Lmpzb24iOiB7CiAgICAgICJieXRlcyI6IDEzMCwKICAgICAgInNoYTI1NiI6ICIzMzg1M2ZjY2YwZmUwOTljZjVkY2QyNGFlZmUxZTQzNjgwNGQxYjQ2MjRhMTE5ODA2ZDJkMDk3NDM4MTRhMDZmIgogICAgfQogIH0sCiAgImFydGlmYWN0IjogMTgwMzY5NzczNTIsCiAgImNsYXNzaWZpY2F0aW9uIjogImluY29uY2x1c2l2ZSIsCiAgImNvbXBpbGVFeGl0IjogMTAxLAogICJjb25jbHVzaW9uIjogImZhaWx1cmUiLAogICJkaWFnbm9zdGljcyI6IFsKICAgIHsKICAgICAgImNvZGUiOiAiRTA2NTkiLAogICAgICAiY29sdW1ucyI6IFsKICAgICAgICAxOSwKICAgICAgICAyNAogICAgICBdLAogICAgICAiZmlsZSI6ICJzcmMvZ3JhcGgvcjg1X2RyYXdfc3VyZmFjZV90ZXN0cy5ycyIsCiAgICAgICJsaW5lIjogMzQsCiAgICAgICJtZXNzYWdlIjogImBwb3NlZGAgaXMgYW1iaWd1b3VzIiwKICAgICAgInByaW1hcnkiOiAiICAgIGxldCAobXV0IHAsbik9cG9zZWQoKTtsZXQgcHJpb3I9cC50ZWxlbWV0cnlfanNvbigpO2xldCBpZHM9cC5maW5kX25vZGVzKE5vbmUsTm9uZSkudW53cmFwKCk7IgogICAgfSwKICAgIHsKICAgICAgImNvZGUiOiAiRTA1OTkiLAogICAgICAiY29sdW1ucyI6IFsKICAgICAgICA3LAogICAgICAgIDI5CiAgICAgIF0sCiAgICAgICJmaWxlIjogInNyYy9ncmFwaC9yODVfZHJhd19zdXJmYWNlX3Rlc3RzLnJzIiwKICAgICAgImxpbmUiOiA2LAogICAgICAibWVzc2FnZSI6ICJubyBtZXRob2QgbmFtZWQgYHBpY2tfZHJhd19zdXJmYWNlX2hpdHNgIGZvdW5kIGZvciBtdXRhYmxlIHJlZmVyZW5jZSBgJm11dCBUcmlhRW5naW5lYCBpbiB0aGUgY3VycmVudCBzY29wZSIsCiAgICAgICJwcmltYXJ5IjogIiAgICBlLnBpY2tfZHJhd19zdXJmYWNlX2hpdHMobywgZCwgY2FwKSIKICAgIH0KICBdLAogICJpbnRlbmRlZE1pc3NpbmdBcGlPYnNlcnZlZEJ1dE5vdEFkbWl0dGVkIjogdHJ1ZSwKICAiam9iIjogMTYxNjI4OTI4NDAyLAogICJsb2ciOiB7CiAgICAiYnl0ZXMiOiA3Njk0NSwKICAgICJzaGEyNTYiOiAiODE1ZmNjYWIyY2Q2ZGZiMjA3Y2I5YTdmMGZiZTE5ODZlNjViN2JhNDg0YTg0NGU2NjNhYzA5NDg2ZWQ0ODgwZSIKICB9LAogICJuYXRpdmVIZWFsdGh5T2JzZXJ2ZWQiOiBmYWxzZSwKICAibmV3UnVudGltZUV4ZWN1dGVkIjogZmFsc2UsCiAgIm9yaWdpbmFsIjogewogICAgImJ5dGVzIjogMTYyNzQsCiAgICAic2hhMjU2IjogIjc4ZWYzNDQ0YmZhYzRlZDYyZTljNzI3MjViNzZhMDk5Y2E1OTNmZmYxYTViNjRjNDczNjZmODhiZTczOTY4NGIiCiAgfSwKICAicHJvcG9zZWRSZXBhaXIiOiAib25lIHF1YWxpZmllZCBoZWxwZXIgZnVuY3Rpb24gZXhwcmVzc2lvbiBhdCBmaXh0dXJlIGxpbmUzNCBvbmx5LCBubyBndWFyZC9wcm9kdWN0L29sZCBzZW1hbnRpY3MgY2hhbmdlcyIsCiAgInJ1biI6IDUyMjY1MzUyNDEzLAogICJzY29wZSI6ICJFeGFjdCBvcmlnaW5hbCBSODUgVjEgZmFpbGVkIG5hdGl2ZSBqb2I7IG5vIGhlYWx0aHkgbmF0aXZlIG9ic2VydmF0aW9uLCBubyBzdWJzdGl0dXRlOyBnZW51aW5lIG1pc3NpbmctbWV0aG9kIGRpYWdub3N0aWMgY28tb2NjdXJzIHdpdGggdW5yZWxhdGVkIGZpeHR1cmUgZ2xvYiBhbWJpZ3VpdHkgc28gc3RyaWN0IGdhdGUgY29ycmVjdGx5IHJlamVjdHMiLAogICJzb3VyY2VQaW4iOiB7CiAgICAiYmFzZSI6ICI0NTc0NDJmZmNjOGE3MmI5MTJkNGFmM2Y4ZTdlMDZkYWU2NWJjZTE1IiwKICAgICJiYXNlVHJlZSI6ICIxNjU1ZDU5NDhkNjJmYjgzMjZkZTI1OWYzMTEwMDk2MzdlZmIwNTg4IiwKICAgICJmaXh0dXJlcyI6IHsKICAgICAgImNyYXRlcy90cmlhLXdhc20vc3JjL2dyYXBoLnJzIjogewogICAgICAgICJieXRlcyI6IDQ2NjQ3LAogICAgICAgICJzaGEyNTYiOiAiZWYwODViZTEyOGRlMjc5MGVhYjc5NTY5YjNkZGU4ZjRlZTRjMzYwNDZkMzIxOGI1NDJkN2YwMmZmM2FiZTA2MiIKICAgICAgfSwKICAgICAgImNyYXRlcy90cmlhLXdhc20vc3JjL2dyYXBoL3I4NV9kcmF3X3N1cmZhY2VfY29udHJvbHMucnMiOiB7CiAgICAgICAgImJ5dGVzIjogMTAzNDIsCiAgICAgICAgInNoYTI1NiI6ICIzYWVlMWIwNjVjNzUzYzRkNjQwMjNjYjE0ZTk1YTdmYzExZTY0YzFkOTIyYjlhYmViMjkzMjEyYWQzMTZjNDVjIgogICAgICB9LAogICAgICAiY3JhdGVzL3RyaWEtd2FzbS9zcmMvZ3JhcGgvcjg1X2RyYXdfc3VyZmFjZV90ZXN0cy5ycyI6IHsKICAgICAgICAiYnl0ZXMiOiA0NDQyLAogICAgICAgICJzaGEyNTYiOiAiNzIxZDY5NmFjYjU2N2RmNGY1ODA4MmZjZGYwYTNhODNiZTg3MmVlY2Q3YTJjM2I0OWUzYWI0YWJmNTdlOWIzOCIKICAgICAgfSwKICAgICAgInBhY2thZ2VzL3RyaWEtd2ViL3Rlc3Qvcjg1LWRyYXctc3VyZmFjZS50ZXN0Lm1qcyI6IHsKICAgICAgICAiYnl0ZXMiOiAxNzA4MywKICAgICAgICAic2hhMjU2IjogImI5MzhkZTk4OTllMTAzNmE3M2ViNjUzZjQxZTEyN2Y0ZjBhODdkOTY1YTJkNzg5ZDczMDQ3NDg4M2ZlY2IyOWQiCiAgICAgIH0sCiAgICAgICJwYWNrYWdlcy90cmlhLXdlYi90ZXN0L3I4NS1kcmF3LXN1cmZhY2UudHlwZXMudHMiOiB7CiAgICAgICAgImJ5dGVzIjogOTgwLAogICAgICAgICJzaGEyNTYiOiAiNWQ1Y2U4N2FiYWFkMDMzMzBmZmY5MjQ4ZjJmNGFhMTVkNTQ0NGJiYjRjYjZhM2ExNmY1ZGE2MmMwYTZmOGQ5ZiIKICAgICAgfSwKICAgICAgInNjcmlwdHMvcjg1LWRyYXctc3VyZmFjZS1vZmZpY2lhbC5tanMiOiB7CiAgICAgICAgImJ5dGVzIjogMzUwMiwKICAgICAgICAic2hhMjU2IjogIjkzNzg2NGI4NmU3ODI4NTgzM2M0Y2YyOWNjZGExYTMzMWI3MDE2NDdiMGRiNWJjOGIwMWE1NzNmZmFjODI0ZjQiCiAgICAgIH0sCiAgICAgICJzY3JpcHRzL3ZlcmlmeS1yODUtZHJhdy1zdXJmYWNlLnB5IjogewogICAgICAgICJieXRlcyI6IDEzNTg1LAogICAgICAgICJzaGEyNTYiOiAiMDgxMzEyNzY2MDI0OTg2ZGVlNjUyNDljOTQ1ZWMzOTZmMzJkNGZhNTc3ZDA2YzQwNDFhZmViYzY1MDY2Zjc1OCIKICAgICAgfQogICAgfSwKICAgICJoZWFkIjogIjA1OTBiNDRhMWQ5YTM1NjEzNjc2OGQyYzI0NzU1N2Q1NjMxODA0ZDQiLAogICAgInRlc3QiOiAiZDRhOTdhNzFkM2FhYTVmOTExYzRlNjIzZWYwMDUwMjkzMzI3MjVhMSIsCiAgICAidGVzdFRyZWUiOiAiM2JjM2Y2NmRhN2IwYWMwYWJkNjQ2ZmNjNjg1YWUwNTllOTkxNzA5MSIsCiAgICAidHJlZSI6ICJjYTNlNTNkOWJiNGY2YWNiOWY4NTNjMjg2YWFkZGYyM2QzMWIzOTM4IgogIH0sCiAgInN0cmljdEd1YXJkQ29ycmVjdGx5UmVqZWN0ZWQiOiB0cnVlLAogICJ1bnJlbGF0ZWRGaXh0dXJlRXJyb3IiOiB0cnVlCn0K"
+}
