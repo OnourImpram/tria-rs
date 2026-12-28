@@ -25,6 +25,7 @@ export const triaengine_camera_controls_active: (a: number) => number;
 export const triaengine_camera_ray: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_camera_up: (a: number) => [number, number];
 export const triaengine_camera_values: (a: number) => [number, number];
+export const triaengine_camera_view_matrices: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_clear_csm: (a: number) => void;
 export const triaengine_clear_fog: (a: number) => void;
 export const triaengine_clear_hemisphere: (a: number) => void;
@@ -41,6 +42,7 @@ export const triaengine_create_texture_with_filter: (a: number, b: number, c: nu
 export const triaengine_duplicate_unskinned_subtree: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_enable_studio_ibl: (a: number, b: number) => [number, number];
 export const triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+export const triaengine_export_geometry_obj: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_export_geometry_ply: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_export_geometry_stl: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_export_png: (a: number) => [number, number, number, number];

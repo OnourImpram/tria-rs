@@ -4,7 +4,8 @@ use std::fmt;
 use tria_geometry::Topology;
 
 use crate::{
-    Frame, FrameError, ShadingModel, TextureFilter, ToneMapMode, baked_lightmap::bounded_uv_domain,
+    Blending, Frame, FrameError, ShadingModel, TextureFilter, ToneMapMode,
+    baked_lightmap::bounded_uv_domain,
 };
 
 /// Rejected additive draw binding, unsupported frame profile, or ordinary rendering failure.
@@ -130,6 +131,7 @@ pub(crate) fn prepare(
                 ShadingModel::Standard | ShadingModel::Unlit
             )
             || !m.alpha_blended()
+            || m.blending != Blending::Normal
             || m.transmission != 0.0
             || m.normal_texture.is_some()
             || m.metallic_roughness_texture.is_some()

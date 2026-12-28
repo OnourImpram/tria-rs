@@ -425,6 +425,8 @@ impl InstanceSet {
 ///
 /// It means the same as [`Self::draws`] and is only made where the copies need no order among
 /// each other: opaque triangles without a skin, morph targets, an outline or a custom shader.
+/// A frame with any other batch is [no valid one](FrameError::InvalidBatch) until
+/// [`Frame::expand_instances`] has made draws of its copies.
 #[derive(Clone, Debug)]
 pub struct InstanceBatch {
     /// The primitive placed by its node alone.
@@ -436,7 +438,7 @@ pub struct InstanceBatch {
 }
 
 impl InstanceBatch {
-    /// Copies of one draw.
+    /// Copies of one draw, which has to fit as told above.
     #[must_use]
     pub const fn new(draw: Draw, instances: Arc<InstanceSet>) -> Self {
         Self {
@@ -527,13 +529,22 @@ impl InstanceBatch {
 
     /// Whether the copies of this primitive can be drawn without an order among them.
     pub(crate) fn fits(draw: &Draw, instances: &InstanceSet) -> bool {
+        Self::draw_fits(draw)
+            && !instances.apart
+            && determinant(&place(&draw.model)) > 0.0
+            && !stands_alone(&place(&draw.model))
+    }
+
+    fn draw_fits(draw: &Draw) -> bool {
         Self::kind_fits(&draw.mesh, &draw.material)
             && draw.skin_index.is_none()
             && draw.morph_weights.is_empty()
             && !draw.selected
-            && !instances.apart
-            && determinant(&place(&draw.model)) > 0.0
-            && !stands_alone(&place(&draw.model))
+    }
+
+    /// The engine only makes batches that fit. One made by hand may not, and would be drawn wrong.
+    pub(crate) fn is_sound(&self) -> bool {
+        self.is_still() || Self::draw_fits(&self.draw)
     }
 
     /// Box around all copies in the world.

@@ -1012,6 +1012,28 @@ export type OrthographicCameraState = Readonly<OrthographicCameraOptions>;
 /** Owned exact authored bounds of the active orthographic camera, symmetric or asymmetric. */
 export type OrthographicBoundsState = Readonly<OrthographicBoundsOptions>;
 
+/** Contained, nonempty, top-left-origin physical engine pixel rectangle. */
+export interface CameraViewRegion {
+  /** Nonnegative integer horizontal offset from the left of the engine viewport. */
+  readonly x: number;
+  /** Nonnegative integer vertical offset from the top of the engine viewport. */
+  readonly y: number;
+  /** Positive integer width in physical pixels. */
+  readonly width: number;
+  /** Positive integer height in physical pixels. */
+  readonly height: number;
+}
+
+/** Owned, separate column-major Float32 matrices of one unjittered camera view. */
+export interface CameraViewMatrices {
+  /** World-to-view matrix of the active camera, unchanged by cropping. */
+  readonly view: Mat4;
+  /** View-to-clip projection with right-handed WebGPU depth in [0, 1]. */
+  readonly projection: Mat4;
+  /** Projection multiplied by view, for transforming world points to clip coordinates. */
+  readonly viewProjection: Mat4;
+}
+
 /** World-space ray through the active camera, independent of scene geometry. */
 export interface CameraRay {
   /** Origin on the camera's near clipping plane (not its eye). */

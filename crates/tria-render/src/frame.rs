@@ -2396,7 +2396,8 @@ pub struct Frame {
     ///
     /// The cut is painted where the inside of the mesh would be seen. That is right for solids that
     /// share no space, as real parts do not. A mesh that stands within the material of another is
-    /// not hidden by the cut through that one.
+    /// not hidden by the cut through that one. A call of the CPU renderer that names single draws
+    /// cuts them and fills nothing.
     pub clip_caps: Option<ClipCaps>,
     /// How wide the sun is, as its width at a distance of one (`>= 0.0`). The edge of a shadow
     /// in the maps of [`Frame::csm`] gets as wide as this times the distance to what casts it:
@@ -2912,6 +2913,9 @@ impl Frame {
     /// Validate projection, lighting, post-processing, materials, world transforms, and batches.
     pub fn validate(&self) -> Result<(), FrameError> {
         self.validate_globals()?;
+        if !self.instance_batches.iter().all(InstanceBatch::is_sound) {
+            return Err(FrameError::InvalidBatch);
+        }
         // Instances share materials, so check each allocation once.
         let mut checked = CheckedMaterials::default();
         let copied = self.instance_batches.iter();

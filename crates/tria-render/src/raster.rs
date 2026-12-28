@@ -9,17 +9,19 @@ use tria_math::{Mat4, Quat, Vec3};
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     Blending, ClipPlane, CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError,
-    CpuBumpMapError, CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane,
-    CpuDrawClipVolume, CpuDrawDepthOffset, CpuDrawObjectNormalMap, CpuDrawOpacityMask,
-    CpuDrawToonGradient, CpuEnvironmentYaw, CpuEnvironmentYawError, CpuObjectNormalMapError,
-    CpuOpacityMaskError, CpuToonGradientError, CpuWorldClipError, CpuWorldClipVolumeError,
-    CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
-    FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
-    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
-    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
+    CpuBumpMapError, CpuClearcoatMapError, CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap,
+    CpuDrawClearcoatMaps, CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawDepthOffset,
+    CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawToonGradient, CpuEnvironmentYaw,
+    CpuEnvironmentYawError, CpuObjectNormalMapError, CpuOpacityMaskError, CpuToonGradientError,
+    CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw,
+    EnvironmentBackgroundStatus, EnvironmentLighting, FieldIssue, FlatVertex, Frame, FrameError,
+    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
+    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
+    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     bump_map::{self, BumpStencil, PreparedBumpMap},
+    clearcoat_map::{self, PreparedClearcoatMaps},
     clustered::evaluate_eon_diffuse,
     depth_offset, depth_only,
     effects::{apply_tone_map, luma},
@@ -1226,6 +1228,7 @@ fn shade<
     const BUMP_MAP: bool,
     const OBJECT_NORMAL_MAP: bool,
     const TOON_GRADIENT: bool,
+    const CLEARCOAT_MAPS: bool,
 >(
     light: &Lighting<'_>,
     draw: &Draw,
@@ -1243,6 +1246,7 @@ fn shade<
     bump: Option<BumpStencil>,
     object_normal_map: Option<&PreparedObjectNormalMap<'_>>,
     toon_gradient: Option<PreparedToonGradient<'_>>,
+    clearcoat_maps: Option<PreparedClearcoatMaps<'_>>,
     authored_backface: bool,
 ) -> Option<[f32; 4]> {
     let Lighting {
@@ -1448,8 +1452,13 @@ fn shade<
     let has_sheen = toon.is_none() && m.sheen_color.iter().any(|c| *c > 0.0);
     let sheen_inv_r = 1.0 / m.sheen_roughness.clamp(0.04, 1.0);
     let transmission = m.transmission.clamp(0.0, 1.0) * lobes;
-    let clearcoat = m.clearcoat.clamp(0.0, 1.0) * lobes;
-    let cc_rough = m.clearcoat_roughness.clamp(0.045, 1.0);
+    let (coat_amount, coat_roughness) = if CLEARCOAT_MAPS && let Some(maps) = clearcoat_maps {
+        maps.factors(m.clearcoat, m.clearcoat_roughness, uv, secondary_uv)
+    } else {
+        (m.clearcoat, m.clearcoat_roughness)
+    };
+    let clearcoat = coat_amount.clamp(0.0, 1.0) * lobes;
+    let cc_rough = coat_roughness.clamp(0.045, 1.0);
     let irid = m.iridescence.clamp(0.0, 1.0) * lobes;
     let anisotropy = (m.anisotropy * lobes > 0.0)
         .then(|| surface_tangents(n, tangent, slope))
@@ -1903,8 +1912,6 @@ struct DrawBindings<'a> {
     baked: &'a [PreparedLightmap<'a>],
     clip_planes: &'a [CpuDrawClipPlane],
     clip_volumes: &'a [CpuDrawClipVolume<'a>],
-    /// What paints the cuts through each draw, or nothing at all.
-    clip_caps: &'a [Option<Draw>],
     opacity_masks: &'a [PreparedOpacityMask<'a>],
     depth_only: &'a [usize],
     depth_offsets: &'a [CpuDrawDepthOffset],
@@ -1912,6 +1919,7 @@ struct DrawBindings<'a> {
     bump_maps: &'a [PreparedBumpMap<'a>],
     object_normal_maps: &'a [PreparedObjectNormalMap<'a>],
     toon_gradients: &'a [PreparedToonGradient<'a>],
+    clearcoat_maps: &'a [PreparedClearcoatMaps<'a>],
     background_yaw: Option<YawLookup>,
     lighting_yaw: Option<YawLookup>,
 }
@@ -2067,6 +2075,14 @@ impl SoftwareFramebuffer {
         }
         let frame = &*frame.expanded_unless_numbered(!requests.is_empty())?;
         frame.validate()?;
+        if !frame.clip_planes.is_empty() {
+            return Err(FrameError::Lighting(FieldIssue {
+                field: "clip_planes.len()",
+                value: frame.clip_planes.len() as f32,
+                expected: "no planes of the frame beside volumes of single draws",
+            })
+            .into());
+        }
         let volumes = world_clip::prepare_volumes(frame, requests)?;
         self.render_frame::<true, true, false>(
             frame,
@@ -2379,6 +2395,52 @@ impl SoftwareFramebuffer {
         Ok(())
     }
 
+    /// Render independent borrowed clearcoat amount and roughness maps, on original CPU draw ordinals.
+    ///
+    /// Up to 256 static positive-affine single-sided opaque Standard/Physical
+    /// surfaces without material texture maps, emission or competing extra
+    /// lobes. Two optional decoded linear nearest single-level maps have
+    /// independent explicit primary/complementary charts and bounded UV
+    /// transforms. Red multiplies authored clearcoat amount; green multiplies
+    /// authored roughness before its existing clamp. Alpha and texture-view
+    /// UV metadata are ignored. Ordinary direct clearcoat shading and its
+    /// attenuation of the base layer otherwise stay unchanged.
+    ///
+    /// Nonempty requests require a supported separate unjittered camera, neutral
+    /// Linear post, zero ambient and no indirect, local or shadow lighting,
+    /// fog, selection effects or overlays. At most four directional lights
+    /// plus the active sun, each represented RGB radiance channel in [0, 64].
+    /// Every request, including hidden and zero-amount draws, is validated
+    /// before writes; subsequent ordinary renderer failures retain ordinary
+    /// behavior. Coverage, culling, depth, draw order, geometry and picking
+    /// are unchanged. Empty requests use ordinary rendering. Workers clamp
+    /// to 1..=16. Standalone, not a persistent material slot or combined profile.
+    pub fn render_with_clearcoat_maps(
+        &mut self,
+        frame: &Frame,
+        requests: &[CpuDrawClearcoatMaps<'_>],
+        workers: usize,
+    ) -> Result<(), CpuClearcoatMapError> {
+        let workers = workers.clamp(1, 16);
+        if requests.is_empty() {
+            self.render_with_workers(frame, workers)?;
+            return Ok(());
+        }
+        frame.validate()?;
+        let prepared = clearcoat_map::prepare(frame, requests)?;
+        self.render_frame::<true, true, false>(
+            frame,
+            workers,
+            None,
+            None,
+            DrawBindings {
+                clearcoat_maps: &prepared,
+                ..Default::default()
+            },
+        )?;
+        Ok(())
+    }
+
     /// Render independent explicit CPU HDR panorama and authored IBL yaw.
     ///
     /// Finite signed angles in `[-PI, PI]` rotate lookup directions about world
@@ -2521,18 +2583,12 @@ impl SoftwareFramebuffer {
     ) -> Result<(), FrameError> {
         let frame = &*frame.expanded()?;
         frame.validate()?;
-        let capped = world_clip::Capped::new(frame);
-        let frame = capped.as_ref().map_or(frame, |capped| &capped.frame);
         self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(
             frame,
             workers,
             None,
             None,
-            DrawBindings {
-                clip_volumes: &world_clip::of_frame(frame),
-                clip_caps: capped.as_ref().map_or(&[], |capped| &capped.caps),
-                ..Default::default()
-            },
+            DrawBindings::default(),
         )
     }
 
@@ -2552,7 +2608,6 @@ impl SoftwareFramebuffer {
             baked,
             clip_planes,
             clip_volumes,
-            clip_caps,
             opacity_masks,
             depth_only,
             depth_offsets,
@@ -2560,9 +2615,29 @@ impl SoftwareFramebuffer {
             bump_maps,
             object_normal_maps,
             toon_gradients,
+            clearcoat_maps,
             background_yaw,
             lighting_yaw,
         } = bindings;
+        // The planes of the frame cut in every way to draw it. A call with volumes of its own takes
+        // none. The loops for draws that a call names do not fill a cut, so none is filled there.
+        let names_draws = !(baked.is_empty()
+            && clip_planes.is_empty()
+            && opacity_masks.is_empty()
+            && depth_only.is_empty()
+            && depth_offsets.is_empty()
+            && additive_blend.is_empty()
+            && bump_maps.is_empty()
+            && object_normal_maps.is_empty()
+            && toon_gradients.is_empty()
+            && clearcoat_maps.is_empty());
+        let capped = (!names_draws).then(|| world_clip::Capped::new(frame));
+        let capped = capped.flatten();
+        let (frame, clip_caps) = capped
+            .as_ref()
+            .map_or((frame, &[][..]), |capped| (&capped.frame, &capped.caps));
+        let cut = world_clip::of_frame(frame);
+        let clip_volumes = if cut.is_empty() { clip_volumes } else { &cut };
         let workers = workers.max(1);
         let (width, height) = (self.width() as usize, self.height() as usize);
         let len = width * height;
@@ -2674,6 +2749,7 @@ impl SoftwareFramebuffer {
                 let bump = bump_map::for_draw(bump_maps, draw_index);
                 let object_normal = object_normal_map::for_draw(object_normal_maps, draw_index);
                 let toon_gradient = toon_gradient::for_draw(toon_gradients, draw_index);
+                let clearcoat = clearcoat_map::for_draw(clearcoat_maps, draw_index);
                 batch.push((
                     draw,
                     binding,
@@ -2687,13 +2763,28 @@ impl SoftwareFramebuffer {
                     bump,
                     object_normal,
                     toon_gradient,
+                    clearcoat,
                     Ok(ScreenMesh::default()),
                 ));
             }
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
-                for (draw, binding, _, _, _, opacity, _, _, _, bump, object_normal, _, mesh) in
-                    chunk
+                for (
+                    draw,
+                    binding,
+                    _,
+                    _,
+                    _,
+                    opacity,
+                    _,
+                    _,
+                    _,
+                    bump,
+                    object_normal,
+                    _,
+                    clearcoat,
+                    mesh,
+                ) in chunk
                 {
                     *mesh = ScreenMesh::new_with_complementary(
                         frame,
@@ -2704,7 +2795,8 @@ impl SoftwareFramebuffer {
                             || opacity.is_some_and(PreparedOpacityMask::needs_complementary)
                             || bump.is_some_and(PreparedBumpMap::needs_complementary)
                             || object_normal
-                                .is_some_and(PreparedObjectNormalMap::needs_complementary),
+                                .is_some_and(PreparedObjectNormalMap::needs_complementary)
+                            || clearcoat.is_some_and(PreparedClearcoatMaps::needs_complementary),
                     );
                 }
             });
@@ -2724,6 +2816,7 @@ impl SoftwareFramebuffer {
                         bump,
                         object_normal,
                         toon_gradient,
+                        clearcoat,
                         mesh,
                     )| {
                         mesh.map(|mesh| {
@@ -2740,6 +2833,7 @@ impl SoftwareFramebuffer {
                                 bump,
                                 object_normal,
                                 toon_gradient,
+                                clearcoat,
                                 mesh,
                             )
                         })
@@ -2747,7 +2841,7 @@ impl SoftwareFramebuffer {
                 )
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
-            for (draw, _, _, _, _, _, _, _, _, _, _, _, mesh) in &mut batch {
+            for (draw, _, _, _, _, _, _, _, _, _, _, _, _, mesh) in &mut batch {
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
@@ -2765,6 +2859,7 @@ impl SoftwareFramebuffer {
                     bump,
                     object_normal,
                     toon_gradient,
+                    clearcoat,
                     mesh,
                 ) in &batch
                 {
@@ -2785,6 +2880,7 @@ impl SoftwareFramebuffer {
                                 bump_map: *bump,
                                 object_normal_map: *object_normal,
                                 toon_gradient: *toon_gradient,
+                                clearcoat_maps: *clearcoat,
                                 ..Default::default()
                             },
                         );
@@ -4172,6 +4268,7 @@ struct TriangleContext<'a> {
     bump_map: Option<PreparedBumpMap<'a>>,
     object_normal_map: Option<&'a PreparedObjectNormalMap<'a>>,
     toon_gradient: Option<PreparedToonGradient<'a>>,
+    clearcoat_maps: Option<PreparedClearcoatMaps<'a>>,
 }
 
 // The initial authored rear-normal-map correction is conservative. Admit
@@ -4281,7 +4378,7 @@ impl Band<'_> {
                 if context.depth_only {
                     // Only the new validated standalone binding can reach
                     // this sample loop; no ordinary per-pixel color mask.
-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false, false, false, false, false>(
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false, false, false, false, false, false>(
                         light,
                         draw,
                         t,
@@ -4292,13 +4389,13 @@ impl Band<'_> {
                 } else if context.depth_offset != 0.0 {
                     // Only a separately validated nonzero offset can enter this
                     // plain-unlit loop. Ordinary triangles keep their old test.
-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, true, false, false>(
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, true, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.additive_blend {
                     // Standalone validated ordinary unlit blend, without
                     // changing any old specialized sample loop.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true, false, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true, false, false, false, false, false>(
                         light,
                         draw,
                         t,
@@ -4309,24 +4406,30 @@ impl Band<'_> {
                 } else if context.bump_map.is_some() {
                     // Only a separately admitted ordinary static surface can
                     // enter the new scalar stencil specialization.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, true, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, true, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.object_normal_map.is_some() {
                     // Admitted object-space maps only; keep every ordinary
                     // interpolation and depth test in the generic sample loop.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, true, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, true, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.toon_gradient.is_some() {
                     // A bound static Toon chart alone enters this shading
                     // specialization; ordinary raster coverage and depth stay.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, true>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, true, false>(
+                        light, draw, t, false, context, false,
+                    );
+                } else if context.clearcoat_maps.is_some() {
+                    // A standalone admitted mapped clearcoat uses the same
+                    // coverage, shading normal and depth as the ordinary loop.
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, true>(
                         light, draw, t, false, context, false,
                     );
                 } else if volume {
                     if specialize {
-                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false, false, false, false, false>(
+                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false, false, false, false, false, false>(
                             light,
                             draw,
                             t,
@@ -4335,26 +4438,26 @@ impl Band<'_> {
                             false,
                         );
                     } else {
-                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false, false, false, false, false>(
+                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false, false, false, false, false, false>(
                                 light, draw, t, mip_sampling, context, orient_authored_backface,
                             );
                     }
                 } else {
                     match (specialize, clipped) {
                             (true, false) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (true, true) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false, false, false, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false, false, false, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (false, false) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false, false, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false, false, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                             (false, true) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false, false, false, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false, false, false, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                         }
@@ -4479,6 +4582,7 @@ impl Band<'_> {
         const DEPTH_OFFSET: bool,
         const OBJECT_NORMAL_MAP: bool,
         const TOON_GRADIENT: bool,
+        const CLEARCOAT_MAPS: bool,
     >(
         &mut self,
         light: &Lighting<'_>,
@@ -4501,6 +4605,7 @@ impl Band<'_> {
             bump_map,
             object_normal_map,
             toon_gradient,
+            clearcoat_maps,
         } = context;
         let (width, height) = (self.width, self.height);
         let flat = draw.mesh.topology() != Topology::TriangleList;
@@ -4509,7 +4614,9 @@ impl Band<'_> {
             || baked.is_some_and(PreparedLightmap::needs_complementary)
             || opacity.is_some_and(PreparedOpacityMask::needs_complementary)
             || (OBJECT_NORMAL_MAP
-                && object_normal_map.is_some_and(PreparedObjectNormalMap::needs_complementary));
+                && object_normal_map.is_some_and(PreparedObjectNormalMap::needs_complementary))
+            || (CLEARCOAT_MAPS
+                && clearcoat_maps.is_some_and(PreparedClearcoatMaps::needs_complementary));
         let face_cull = triangle_face_cull(draw, flat);
         let Some(PixelTriangle {
             points: p,
@@ -4525,7 +4632,19 @@ impl Band<'_> {
         if rows.is_empty() || columns.is_empty() {
             return;
         }
-        let plane_distances = if WORLD_CLIP {
+        // The loops for what a call binds to a draw find out here whether it is cut as well. For the
+        // ordinary ones it is known before, and both of these are constants.
+        let bound = WORLD_VOLUME
+            || DEPTH_ONLY
+            || ADDITIVE_BLEND
+            || BUMP_MAP
+            || DEPTH_OFFSET
+            || OBJECT_NORMAL_MAP
+            || TOON_GRADIENT
+            || CLEARCOAT_MAPS;
+        let by_plane = WORLD_CLIP || bound && clip_plane.is_some();
+        let by_volume = WORLD_VOLUME || bound && clip_volume.is_some();
+        let plane_distances = if by_plane {
             let Some(distances) = clip_plane
                 .expect("world-clipped triangle has a plane")
                 .distances(tri.map(|v| v.world))
@@ -4536,7 +4655,7 @@ impl Band<'_> {
         } else {
             [0.0; 3]
         };
-        let volume_distances = if WORLD_VOLUME {
+        let volume_distances = if by_volume {
             let Some(distances) = clip_volume
                 .expect("world section-volume triangle has a volume")
                 .distances(tri.map(|v| v.world))
@@ -4652,10 +4771,10 @@ impl Band<'_> {
                 if !sum.is_finite() || sum <= 0.0 {
                     continue;
                 }
-                if WORLD_CLIP && !world_clip::keeps(plane_distances, w) {
+                if by_plane && !world_clip::keeps(plane_distances, w) {
                     continue;
                 }
-                if WORLD_VOLUME
+                if by_volume
                     && !volume_distances
                         .as_ref()
                         .expect("world section-volume distances")
@@ -4731,9 +4850,9 @@ impl Band<'_> {
                         static_tangent_inverse_transpose: None,
                     };
                     let none = [0.0; 2];
-                    shade::<OPT_LOCAL, TRACK_LOCAL, false, false, false, false>(
+                    shade::<OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false>(
                         light, cap, at, normal, [0.0; 4], &slope, none, none, None, [1.0; 4], None,
-                        None, None, None, None, None, false,
+                        None, None, None, None, None, None, false,
                     )
                 } else if flat {
                     flat_color(&draw.material, uv, vcol)
@@ -4746,6 +4865,7 @@ impl Band<'_> {
                         BUMP_MAP,
                         OBJECT_NORMAL_MAP,
                         TOON_GRADIENT,
+                        CLEARCOAT_MAPS,
                     >(
                         light,
                         draw,
@@ -4769,6 +4889,7 @@ impl Band<'_> {
                         }),
                         object_normal_map,
                         toon_gradient,
+                        clearcoat_maps,
                         authored_backface && authored_normal.is_some(),
                     )
                 };

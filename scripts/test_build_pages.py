@@ -89,6 +89,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r83-studio-authored-roughness/roughness-browser.cjs",
                          "scripts/r83-studio-authored-roughness/verify-roughness.py",
                          "apps/studio/src/r83_authored_roughness_tests.rs",
+                         "scripts/r84-studio-hierarchy-find/find-browser.cjs",
+                         "scripts/r84-studio-hierarchy-find/verify-find.py",
+                         "apps/studio/src/r84_hierarchy_find_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -1466,6 +1469,97 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "roughness-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-roughness.py"), "--self-test"], text=True)
         self.assertIn("malformed raw buffers, IDs and GLBs rejected; exact represented noop and inventory", proof)
+
+
+    def test_permanent_studio_hierarchy_find_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio undoable selected authored roughness and native reference\n'
+        start = '      - name: Actual Studio accessible hierarchy find and native reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Hierarchy find evidence must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R84_HIERARCHY_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r84_hierarchy_find_tests::r84_native_original_hierarchy_selection_history_reference '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r84-studio-hierarchy-find/find-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r84-studio-hierarchy-find/verify-find.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        for exact in (
+            'E="$RUNNER_TEMP/pages-browser-evidence/studio-hierarchy-find"',
+            'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
+            "assert commit==os.environ['GITHUB_SHA']",
+            "verify_binding(root,names,'studio',record,{STUDIO:studio})",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "'schema':'tria-r84-studio-build-origin-v1'",
+            "'schema':'tria-r84-native-hierarchy-origin-v1'",
+            "if 'R84_HIERARCHY_NATIVE ' in x]==list(rows)",
+            "if 'R84_HIERARCHY_CONTROL ' in x]==[(n/'oracle.json').read_bytes()]",
+            "files['r84-hierarchy.glb']=={'bytes':1532",
+            "len(expected)==30",
+            "files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}",
+            "'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}",
+            'test "$(cat "$E/native.exit")" = 0',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "r['classification']=='observed_accessible_hierarchy_find' and r['allExact']",
+            "r['actualTargetLanes']==2",
+            "r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and r['noJs']==2",
+            "n['files']==30 and n['completeCpuRgba']==7 and n['completeNativeTreeJson']==7 and n['nativeReferenceOnly'] and n['duplicateNamesDistinctIds'] and n['completeSelectionExportExact'] and n['completeHideUndoExact']",
+            "v['actualTarget'] and v['retainedHealthy'] and v['rawFiles']==75 and v['focusOnlyJumpCount']==6 and v['nativeSelectionOnlyOnActivation'] and v['zeroMatchSequentialSkip'] and v['retainedTombstoneUndoCount']",
+            "assert r['browserEvidenceFiles']==150",
+            "assert len(native)==30 and len(rawfiles)==150",
+            "sum(p.suffix=='.rgba' for p in native)==7",
+            "sum(p.suffix=='.json' for p in native)==15",
+            "sum(p.suffix=='.glb' for p in native)==8",
+            "sum(p.suffix=='.rgba' for p in rawfiles)==48",
+            "sum(p.suffix=='.json' for p in rawfiles)==52",
+            "sum(p.suffix=='.glb' for p in rawfiles)==50",
+            "sum(p.is_file() for p in e.rglob('*'))==197",
+            'trap finish EXIT',
+            'sha256sum > SHA256SUMS',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host actual evidence")
+        self.assertIn("- 'scripts/r84-studio-hierarchy-find/**'", workflow)
+        folder = ROOT / "scripts/r84-studio-hierarchy-find"
+        pins = {
+            "find-browser.cjs": "114a43b99af863c2979f081a67a3b5cc07b6febcbee8ed09ac9b96f937689913",
+            "verify-find.py": "53f13ddfa45c14765a62401edde6d5787405aa37b714ddbb850f185ab17f03eb",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native_fixture = ROOT / "apps/studio/src/r84_hierarchy_find_tests.rs"
+        self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
+                         "6e4e4d1dd4582403ca7f7ded2f10563a9f6e37cb9c91aff31e59df08a2aaa37e")
+        subprocess.run(["node", "--check", str(folder / "find-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-find.py"), "--self-test"], text=True)
+        self.assertIn("malformed buffers, IDs, GLBs, order/selection and incorrect inventories rejected", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

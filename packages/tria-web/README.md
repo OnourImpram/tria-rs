@@ -159,13 +159,13 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addInstances`, `setInstances`, `instanceCount`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportPly`, `update`, `updatePositionsRange`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportPly`, `exportObj`, `update`, `updatePositionsRange`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
 | `engine.models` | `load`, `loadGlb`, `loadGlbAsync`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.clone`, `model.play`, `model.stop`, `model.find`, `model.material`, `model.getAuthoredCameras`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
-| `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `toScreen`, `fromScreen`, `get`, `getUp`, `ray`, `rayAt` |
+| `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `toScreen`, `fromScreen`, `getViewMatrices`, `get`, `getUp`, `ray`, `rayAt` |
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickRawRay`, `pickRawPointPixel`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
@@ -254,6 +254,20 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   after edits, removal or disposal. Use `engine.geometries.fromStl(bytes)` for
   explicit reimport. No world/pose bake, scene/material export, implicit fetch,
   render or automatic download; this is a file-byte budget, not peak memory.
+- `engine.geometries.exportObj(id, maxBytes = 8 * 1024 * 1024)` returns an owned
+  UTF-8 Wavefront OBJ `Uint8Array` for a stored nonempty static local geometry,
+  on either CPU-capable entry. The complete file must fit the integer byte
+  budget from zero to 8 MiB, with at most 250,000 stored vertices (including
+  unused vertices) and 750,000 index items. The writer shares the existing
+  triangle position/primary UV/normal, line position/primary UV and indexed
+  point position records, including repeated occurrences and their order.
+  Applicable texture V is flipped and optional opaque vertex RGB is converted
+  to sRGB. Lines omit normals; points omit normals and UVs. Empty meshes,
+  tangent/extra UV/skin/morph streams, nonopaque colors and linear RGB outside
+  [0, 1] are rejected. Bytes remain independent after edits, removal or
+  disposal. The exact file length is counted before output allocation; this
+  is not a total transport/process-memory cap. No world/pose bake, scene,
+  MTL/material, texture lookup, network or automatic download occurs.
 - `engine.geometries.edges(source, angleRadians = 0.02)` derives an independent local
   line mesh containing open borders and creases from a triangle geometry. For example,
   a unit box at the default angle has 12 edges, not its face diagonals. Use a material
@@ -1104,6 +1118,27 @@ Offscreen coordinates are allowed. This query returns a new finite
 an extreme far/near ratio with a zero homogeneous divisor at far depth), and
 does not render, pose the scene, read back a framebuffer or advance history.
 Use `camera.rayAt` when no particular depth is known.
+
+For custom projection math, `camera.getViewMatrices(region?)` returns the
+active unjittered `CameraViewMatrices` in either Web entry: world-to-view,
+view-to-clip and projection-times-view, as three separate owned column-major
+`Float32Array` matrices of 16 elements each. The optional `CameraViewRegion`
+is a contained nonempty rectangle in **physical engine pixels**, not CSS
+coordinates. For example, on a 96 × 72 engine viewport:
+
+```ts
+const full = engine.camera.getViewMatrices();
+const crop = engine.camera.getViewMatrices({ x: 24, y: 0, width: 48, height: 36 });
+console.log(full.viewProjection, crop.projection);
+```
+
+The crop preserves world-to-view, eye and WebGPU clip-depth rows. The full
+projection uses the current perspective aspect or the active fixed
+symmetric/asymmetric orthographic bounds (unchanged by resize). The query
+throws for malformed or out-of-bounds regions and crops that cannot be
+represented accurately by the native projection. It does not render,
+change the camera or advance history, and does not manage render tiles,
+image stitching or cross-tile post-effect parity.
 
 Orbit controls are deliberately +Y-up and cannot start from a rolled or
 exactly vertical view. End them before changing to an incompatible pose.

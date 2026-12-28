@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+mod additive_blend;
 mod background;
 mod baked_lightmap;
 mod cache;
@@ -35,6 +36,8 @@ pub mod demo;
 #[cfg(all(target_arch = "wasm32", feature = "demo"))]
 mod web;
 
+#[cfg(not(target_arch = "wasm32"))]
+pub use additive_blend::GpuAdditiveBlendError;
 #[cfg(not(target_arch = "wasm32"))]
 pub use background::GpuEnvironmentBackgroundYawError;
 pub use background::{

@@ -300,6 +300,17 @@ impl TriaEngine {
         Ok(tria::geometry::to_stl_bounded(mesh, max_bytes as usize)?)
     }
 
+    /// Copies one stored nonempty static local mesh as owned UTF-8 OBJ.
+    /// The whole file fits max_bytes, at most 8 MiB, with 250,000 stored vertices
+    /// and 750,000 index items. Ordered triangle, line and point topology uses
+    /// the existing raw OBJ records; unsupported extra streams or nonopaque
+    /// colors are rejected. No scene, transform, render or geometry changes.
+    pub fn export_geometry_obj(&self, id: u32, max_bytes: u32) -> Result<Vec<u8>> {
+        let handle = self.geometries.get(id)?.handle;
+        let mesh = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        Ok(tria::geometry::to_obj_bounded(mesh, max_bytes as usize)?)
+    }
+
     /// Adds a mesh from flat lists and returns its id. Missing normals of triangles are
     /// computed, missing indices count up from 0.
     #[allow(clippy::too_many_arguments)]
@@ -1119,3 +1130,8 @@ mod r81_stl_export_tests;
 mod r82_pcd_import_controls;
 #[cfg(test)]
 mod r82_pcd_import_tests;
+
+#[cfg(test)]
+mod r84_obj_export_controls;
+#[cfg(test)]
+mod r84_obj_export_tests;

@@ -5,8 +5,8 @@ use crate::RenderedImage;
 use tria_geometry::{MeshData, Vertex};
 use tria_math::{Mat4, Vec3};
 use tria_render::{
-    Blending, Draw, Fog, LineStyle, Material, PointStyle, SizeUnit, SoftwareFramebuffer,
-    ToneMapMode,
+    Blending, ClipPlane, Draw, Fog, FrameError, InstanceBatch, InstanceSet, LineStyle, Material,
+    PointStyle, SizeUnit, SoftwareFramebuffer, ToneMapMode,
 };
 use tria_scene::{Node, Scene};
 
@@ -307,5 +307,144 @@ fn a_mask_and_glass_keep_their_way() {
             (0..3).all(|k| glow[k] > wall[k]),
             "{way}: {glow:?} {wall:?}"
         );
+    }
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn draws_that_a_call_adds_live_beside_materials_that_add() {
+    let mut frame = wall();
+    let called = frame.draws.len();
+    let pane_at = |frame: &mut Frame, z, blending| {
+        let paint = foil(blending, [0.5, 0.1, 0.3, 0.5]);
+        add(frame, z, pane(), paint);
+    };
+    pane_at(&mut frame, 0.0, Blending::Normal);
+    pane_at(&mut frame, 0.5, Blending::Add);
+    pane_at(&mut frame, 0.8, Blending::Multiply);
+    for draw in &mut frame.draws {
+        draw.shadows.cast = false;
+    }
+    // Copies hide behind and in front as ever.
+    frame
+        .instance_batches
+        .push(copies(0.8, foil(Blending::Normal, [0.1, 0.6, 0.2, 1.0])));
+
+    let mut cut = frame.clone();
+    cut.clip_planes.push(ClipPlane {
+        normal: Vec3::new(1.0, 0.3, 0.0),
+        constant: 0.1,
+    });
+    let render = |gpu: &mut Renderer, frame: &Frame| {
+        gpu.render_to_rgba_inner(SIZE, SIZE, |gpu, target| {
+            let stats = gpu.render_with_additive_blended_draws(frame, target, &[called]);
+            Ok((stats.unwrap(), ()))
+        })
+        .unwrap()
+        .0
+    };
+    for (way, mut gpu) in ways() {
+        if gpu.tier() != crate::RenderTier::WebGpuFull {
+            continue;
+        }
+        let mut seen = Vec::new();
+        for frame in [&frame, &cut] {
+            let picture = render(&mut gpu, frame);
+            let plain = gpu.render_to_rgba(frame, SIZE, SIZE).unwrap();
+            assert!(everywhere(&picture, &plain) > 20, "{way}");
+            let mut cpu = SoftwareFramebuffer::new(SIZE, SIZE).unwrap();
+            // The CPU call has no copies: they are draws there.
+            let mut single = frame.clone();
+            single.expand_instances().unwrap();
+            let mesh = &frame.draws[called].mesh;
+            let at = single.draws.iter().position(|d| Arc::ptr_eq(&d.mesh, mesh));
+            cpu.render_with_additive_blended_draws(&single, &[at.unwrap()], 1)
+                .unwrap();
+            let apart = picture
+                .rgba
+                .iter()
+                .zip(cpu.rgba8())
+                .filter(|(a, b)| a.abs_diff(**b) > 2);
+            let apart = apart.count();
+            // The CPU has one sample at each edge.
+            let share = if way.ends_with('1') { 1000 } else { 16 };
+            assert!(apart * share < picture.rgba.len(), "{way}: {apart}");
+            seen.push(picture);
+        }
+        assert!(everywhere(&seen[0], &seen[1]) > 20, "{way}");
+        // A material with a way of its own is no candidate for the call.
+        gpu.render_to_rgba_inner(SIZE, SIZE, |gpu, target| {
+            let refused = gpu.render_with_additive_blended_draws(&frame, target, &[called + 1]);
+            assert!(matches!(
+                refused,
+                Err(crate::GpuAdditiveBlendError::UnsupportedDraw { .. })
+            ));
+            Ok((gpu.render(&frame, target)?, ()))
+        })
+        .unwrap();
+    }
+    let mut cpu = SoftwareFramebuffer::new(SIZE, SIZE).unwrap();
+    let refused = cpu.render_with_additive_blended_draws(&frame, &[called + 1], 1);
+    assert!(refused.is_err());
+}
+
+/// Two copies side by side in the upper half.
+fn copies(z: f32, material: Material) -> InstanceBatch {
+    let id = Scene::new().add_root(Node::new("Mesh")).unwrap();
+    let mesh = Arc::new(MeshData::cuboid(0.5, 0.5, 0.2).unwrap());
+    let mut draw = Draw::new(id, mesh, Arc::new(material), Mat4::IDENTITY).unwrap();
+    draw.shadows.cast = false;
+    let places = [-0.5, 0.5].map(|x| Mat4::from_translation(Vec3::new(x, 0.4, z)).elements);
+    let set = InstanceSet::from_matrices(&places.concat()).unwrap();
+    InstanceBatch::new(draw, Arc::new(set))
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn a_batch_whose_copies_need_an_order_is_refused_until_it_is_draws() {
+    let glow = copies(0.0, foil(Blending::Add, [0.5, 0.1, 0.3, 0.5]));
+    let veil = copies(0.0, foil(Blending::Normal, [0.5, 0.1, 0.3, 0.5]));
+    let solid = foil(Blending::Normal, [0.5, 0.1, 0.3, 1.0]);
+    let mut flat = copies(0.0, solid.clone());
+    let mut model = Mat4::IDENTITY;
+    // Its second axis lies almost along the first.
+    model.elements[4..6].copy_from_slice(&[1.0, 1.0e-4]);
+    flat.draw.set_model(model).unwrap();
+    let mut mirrored = copies(0.0, solid);
+    let model = Mat4::from_scale(Vec3::new(-1.0, 1.0, 1.0));
+    mirrored.draw.set_model(model).unwrap();
+    // One sheet, which shows whether its front is taken for its back.
+    let corners = [(-0.3, -0.3), (0.3, -0.3), (0.3, 0.3), (-0.3, 0.3)];
+    let corners = corners.map(|(x, y)| Vertex {
+        position: Vec3::new(x, y, 0.0),
+        normal: Vec3::Z,
+        uv: [0.0; 2],
+    });
+    let sheet = MeshData::from_vertices(corners.to_vec(), vec![0, 1, 2, 0, 2, 3]).unwrap();
+    mirrored.draw.mesh = Arc::new(sheet);
+    for (way, mut gpu) in ways() {
+        for (name, batch, ordered) in [
+            ("glow", &glow, true),
+            ("veil", &veil, true),
+            ("flat", &flat, false),
+            ("mirrored", &mirrored, false),
+        ] {
+            let mut frame = wall();
+            frame.instance_batches.push(batch.clone());
+            let mut cpu = SoftwareFramebuffer::new(SIZE, SIZE).unwrap();
+            cpu.render(&frame).unwrap();
+            let batch = gpu.render_to_rgba(&frame, SIZE, SIZE);
+            frame.expand_instances().unwrap();
+            let seen = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap();
+            if ordered {
+                let refused = matches!(batch, Err(GpuError::Frame(FrameError::InvalidBatch)));
+                assert!(refused, "{way}: {name}");
+            } else {
+                assert!(everywhere(&batch.unwrap(), &seen) <= 1, "{way}: {name}");
+            }
+            let pairs = seen.rgba.iter().zip(cpu.rgba8());
+            let apart = pairs.filter(|(a, b)| a.abs_diff(**b) > 2).count();
+            assert!(apart * 50 < seen.rgba.len(), "{way}: {name}: {apart}");
+        }
     }
 }

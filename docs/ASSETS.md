@@ -200,10 +200,26 @@ Triangle output retains the existing position, UV, normal and face records.
 Every topology keeps the same optional vertex RGB conversion to sRGB without
 alpha. Line and point output omit normal records, and points omit texture
 coordinates. Empty or vertex-only line/point meshes are still rejected; the
-legacy empty and vertex-only triangle output is unchanged. This is a native
-single-mesh writer, not scene export, MTL/material/texture-image export,
-skin/morph or lossless attribute serialization, or expanded STL/PLY/Web
-writer support.
+legacy empty and vertex-only triangle output is unchanged. This historical
+single-mesh writer is not scene export, MTL/material/texture-image export,
+skin/morph or lossless attribute serialization.
+
+The bounded native `tria_geometry::to_obj_bounded(&mesh, max_bytes)` and both
+CPU-capable Web entries' `engine.geometries.exportObj(id, maxBytes)` expose the
+same ordinary UTF-8 records as an owned byte snapshot for nonempty local
+triangles, lines and indexed point occurrences. The whole file, including the
+header and variable-length formatted values, must fit at most 8 MiB. Stored
+vertices are limited to 250,000 and index items to 750,000. The same formatter
+counts the exact complete UTF-8 length before fallible output reservation.
+Extra streams (tangent, additional UV, skin and morph), nonopaque or
+out-of-range linear RGB and empty geometry are rejected. Applicable primary
+UV and normal records follow the legacy topology policy above, including
+omitted line normals and point normals/UV. Authored index order and unreferenced
+stored position records are retained. The returned bytes remain independent
+of later geometry edits, removal or engine disposal. No scene/world/pose,
+material/MTL, texture, download or implicit file/network handling; the cap
+is for the exported file, not total process memory. This adds no STL or PLY
+writer changes.
 
 ### OBJ diffuse-map scale and offset
 

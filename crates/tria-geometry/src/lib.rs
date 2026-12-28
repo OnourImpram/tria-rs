@@ -30,8 +30,8 @@ pub use bvh::{BoundsBvh, MeshBvh, MeshClosestPoint, MeshHit, MeshWorldClosestPoi
 pub use compatible_merge::merge_meshes_compatible;
 pub use extrude::{Bevel, ExtrudeOptions, extrude_along_curve, extrude_with};
 pub use formats::{
-    MeshFileError, PlyImportLimits, parse_ply, parse_ply_with_limits, parse_stl, to_obj, to_ply,
-    to_ply_bounded, to_stl, to_stl_bounded,
+    MeshFileError, PlyImportLimits, parse_ply, parse_ply_with_limits, parse_stl, to_obj,
+    to_obj_bounded, to_ply, to_ply_bounded, to_stl, to_stl_bounded,
 };
 pub use frustum::Frustum;
 pub use mesh::{MeshData, MeshError, MorphTarget, Topology, Vertex};

@@ -72,6 +72,11 @@ pub use object_normal_map::{
 };
 mod toon_gradient;
 pub use toon_gradient::{CpuDrawToonGradient, CpuToonGradientError};
+mod clearcoat_map;
+pub use clearcoat_map::{
+    CpuClearcoatMap, CpuClearcoatMapError, CpuClearcoatMapSlot, CpuClearcoatMapUv,
+    CpuDrawClearcoatMaps,
+};
 mod background;
 #[doc(hidden)]
 pub use background::{BackgroundAdmission, BackgroundSourceInfo, background_admission};

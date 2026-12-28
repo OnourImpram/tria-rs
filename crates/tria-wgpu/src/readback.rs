@@ -112,7 +112,7 @@ impl Renderer {
         })
     }
 
-    fn render_to_rgba_inner<S>(
+    pub(crate) fn render_to_rgba_inner<S>(
         &mut self,
         width: u32,
         height: u32,
