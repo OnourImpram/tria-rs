@@ -1119,3 +1119,8 @@ mod r81_stl_export_tests;
 mod r82_pcd_import_controls;
 #[cfg(test)]
 mod r82_pcd_import_tests;
+
+#[cfg(test)]
+mod r84_obj_export_controls;
+#[cfg(test)]
+mod r84_obj_export_tests;

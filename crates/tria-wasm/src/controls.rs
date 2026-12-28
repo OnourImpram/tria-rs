@@ -434,3 +434,7 @@ mod r69_splat_camera_boundary;
 mod r77_ortho_bounds_controls;
 #[cfg(test)]
 mod r77_ortho_bounds_tests;
+#[cfg(test)]
+mod r84_view_matrix_controls;
+#[cfg(test)]
+mod r84_view_matrix_tests;
