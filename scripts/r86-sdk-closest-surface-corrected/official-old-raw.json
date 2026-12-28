@@ -1,0 +1,254 @@
+{
+  "actualTarOrigin": {
+    "artifact": 18050205757,
+    "conclusion": "success",
+    "job": 161725387770
+  },
+  "allArchiveMembers": {
+    "SHA256SUMS": {
+      "bytes": 572,
+      "sha256": "a33f334d62ebffb164bdf02176feb1a51472cc754f66564dda39c87dc544fe79"
+    },
+    "node-version.txt": {
+      "bytes": 9,
+      "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+    },
+    "oracle-source.mjs": {
+      "bytes": 2901,
+      "sha256": "a136145aa59fb48e2a48d41e1fda52e4db074fb09fe87090392e05cbdb7a24da"
+    },
+    "oracle.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "oracle.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "oracle.stdout": {
+      "bytes": 1497,
+      "sha256": "984bc4fa3a236c25cd336b74a5bae7b281a5cec235d49e48e32c8ad6bb9b65ea"
+    },
+    "receipt.json": {
+      "bytes": 3806,
+      "sha256": "5fe33dbb03eb0e2217876424ee4569e3343f9117a95a7c7fa01e7c2eb9bdca50"
+    },
+    "reference-source.json": {
+      "bytes": 746,
+      "sha256": "2e48c8558083b6211c485fef6c336f71305527224008bdade6906177959995bc"
+    }
+  },
+  "exit": 0,
+  "origin": {
+    "artifact": 18050620440,
+    "conclusion": "success",
+    "job": 161725387770
+  },
+  "rawStderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "rawStdoutBase64": "eyJzY29wZSI6Ik9mZmljaWFsIFRocmVlLmpzIHIxODggVHJpYW5nbGUuY2xvc2VzdFBvaW50VG9Qb2ludC9nZXRCYXJ5Y29vcmQgd2l0aCBleHBsaWNpdCByZXByZXNlbnRlZCBtYXRyaXgsIGNhbGxlci1zaWRlIGluY2x1c2l2ZSBjdXRvZmYgYW5kIG9yaWdpbmFsIG9jY3VycmVuY2UgdGllOyBubyBkZWdlbmVyYXRlL3Bvc2VkL3JlbmRlcmVyIHBhcml0eSIsInJldmlzaW9uIjoiMTg4IiwiY29yZVNoYTI1NiI6ImQxYjM5OTA4ODQyMzg2NzcxYmE3NGVhMzI0YWYxZTBlOTc3OGY5YzM2NjdhOTVmYjJlNGJlZjA3MDM4NTE5YTciLCJ0cmlhbmdsZVNoYTI1NiI6ImMyMzAzZGU1ODRjZWI5YjU5NGY2OTE3MTBiZDNmMjJlNjZiYjEyNGU2MzMxNTlkODI3NDczM2JkNmE3Yzc4ZmMiLCJyb3dzIjpbeyJuYW1lIjoibG9jYWwiLCJxdWVyeSI6WzAsMCwwXSwiY3V0b2ZmIjoxLCJuZWFyZXN0Ijp7InRyaWFuZ2xlIjowLCJkaXN0YW5jZSI6MSwicG9zaXRpb24iOlsxLDAsMF0sInZlcnRpY2VzIjpbMCwxLDJdLCJiYXJ5Y2VudHJpYyI6WzAuMjUsMC4yNSwwLjVdfX0seyJuYW1lIjoibG9jYWwtYmVsb3ciLCJxdWVyeSI6WzAsMCwwXSwiY3V0b2ZmIjowLjk5OTk5OTk0MDM5NTM1NTIsIm5lYXJlc3QiOm51bGx9LHsibmFtZSI6IndvcmxkLW5vbnVuaWZvcm0iLCJxdWVyeSI6WzAsMCwwXSwiY3V0b2ZmIjoyLCJuZWFyZXN0Ijp7InRyaWFuZ2xlIjoxLCJkaXN0YW5jZSI6MiwicG9zaXRpb24iOlswLDIsMF0sInZlcnRpY2VzIjpbMyw0LDVdLCJiYXJ5Y2VudHJpYyI6WzAuMjUsMC4yNSwwLjVdfX0seyJuYW1lIjoid29ybGQtYmVsb3ciLCJxdWVyeSI6WzAsMCwwXSwiY3V0b2ZmIjoxLjk5OTk5OTg4MDc5MDcxMDQsIm5lYXJlc3QiOm51bGx9LHsibmFtZSI6IndvcmxkLXRpZSIsInF1ZXJ5IjpbMCwwLDBdLCJjdXRvZmYiOjIsIm5lYXJlc3QiOnsidHJpYW5nbGUiOjAsImRpc3RhbmNlIjoyLCJwb3NpdGlvbiI6WzIsMCwwXSwidmVydGljZXMiOlswLDEsMl0sImJhcnljZW50cmljIjpbMC4yNSwwLjI1LDAuNV19fSx7Im5hbWUiOiJyZW9yZGVyZWQtdGllIiwicXVlcnkiOlswLDAsMF0sImN1dG9mZiI6MiwibmVhcmVzdCI6eyJ0cmlhbmdsZSI6MCwiZGlzdGFuY2UiOjIsInBvc2l0aW9uIjpbMCwyLDBdLCJ2ZXJ0aWNlcyI6WzMsNCw1XSwiYmFyeWNlbnRyaWMiOlswLjI1LDAuMjUsMC41XX19LHsibmFtZSI6InJlZmxlY3RlZCIsInF1ZXJ5IjpbOCwtMywxXSwiY3V0b2ZmIjoyLCJuZWFyZXN0Ijp7InRyaWFuZ2xlIjoxLCJkaXN0YW5jZSI6MiwicG9zaXRpb24iOlsxMCwtMywxXSwidmVydGljZXMiOlszLDQsNV0sImJhcnljZW50cmljIjpbMC4yNSwwLjI1LDAuNV19fSx7Im5hbWUiOiJzaGVhciIsInF1ZXJ5IjpbMS41LDAuNSwzXSwiY3V0b2ZmIjozLCJuZWFyZXN0Ijp7InRyaWFuZ2xlIjowLCJkaXN0YW5jZSI6MywicG9zaXRpb24iOlsxLjUsMC41LDBdLCJ2ZXJ0aWNlcyI6WzAsMSwyXSwiYmFyeWNlbnRyaWMiOlswLjUsMC4yNSwwLjI1XX19XX0K",
+  "receipt": {
+    "classification": "official_closest_surface_reference",
+    "rawBytes": 1497,
+    "rawSha256": "984bc4fa3a236c25cd336b74a5bae7b281a5cec235d49e48e32c8ad6bb9b65ea",
+    "rc": 0,
+    "witness": {
+      "coreSha256": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7",
+      "revision": "188",
+      "rows": [
+        {
+          "cutoff": 1,
+          "name": "local",
+          "nearest": {
+            "barycentric": [
+              0.25,
+              0.25,
+              0.5
+            ],
+            "distance": 1,
+            "position": [
+              1,
+              0,
+              0
+            ],
+            "triangle": 0,
+            "vertices": [
+              0,
+              1,
+              2
+            ]
+          },
+          "query": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "cutoff": 0.9999999403953552,
+          "name": "local-below",
+          "nearest": null,
+          "query": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "cutoff": 2,
+          "name": "world-nonuniform",
+          "nearest": {
+            "barycentric": [
+              0.25,
+              0.25,
+              0.5
+            ],
+            "distance": 2,
+            "position": [
+              0,
+              2,
+              0
+            ],
+            "triangle": 1,
+            "vertices": [
+              3,
+              4,
+              5
+            ]
+          },
+          "query": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "cutoff": 1.9999998807907104,
+          "name": "world-below",
+          "nearest": null,
+          "query": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "cutoff": 2,
+          "name": "world-tie",
+          "nearest": {
+            "barycentric": [
+              0.25,
+              0.25,
+              0.5
+            ],
+            "distance": 2,
+            "position": [
+              2,
+              0,
+              0
+            ],
+            "triangle": 0,
+            "vertices": [
+              0,
+              1,
+              2
+            ]
+          },
+          "query": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "cutoff": 2,
+          "name": "reordered-tie",
+          "nearest": {
+            "barycentric": [
+              0.25,
+              0.25,
+              0.5
+            ],
+            "distance": 2,
+            "position": [
+              0,
+              2,
+              0
+            ],
+            "triangle": 0,
+            "vertices": [
+              3,
+              4,
+              5
+            ]
+          },
+          "query": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "cutoff": 2,
+          "name": "reflected",
+          "nearest": {
+            "barycentric": [
+              0.25,
+              0.25,
+              0.5
+            ],
+            "distance": 2,
+            "position": [
+              10,
+              -3,
+              1
+            ],
+            "triangle": 1,
+            "vertices": [
+              3,
+              4,
+              5
+            ]
+          },
+          "query": [
+            8,
+            -3,
+            1
+          ]
+        },
+        {
+          "cutoff": 3,
+          "name": "shear",
+          "nearest": {
+            "barycentric": [
+              0.5,
+              0.25,
+              0.25
+            ],
+            "distance": 3,
+            "position": [
+              1.5,
+              0.5,
+              0
+            ],
+            "triangle": 0,
+            "vertices": [
+              0,
+              1,
+              2
+            ]
+          },
+          "query": [
+            1.5,
+            0.5,
+            3
+          ]
+        }
+      ],
+      "scope": "Official Three.js r188 Triangle.closestPointToPoint/getBarycoord with explicit represented matrix, caller-side inclusive cutoff and original occurrence tie; no degenerate/posed/renderer parity",
+      "triangleSha256": "c2303de584ceb9b594f691710bd3f22e66bb124e633159d8274733bd6a7c78fc"
+    }
+  }
+}

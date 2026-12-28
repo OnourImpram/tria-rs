@@ -1,0 +1,265 @@
+{
+  "allArchiveMembers": {
+    "dist/r86-combined-fresh-web/closest-surface/manifest.json": {
+      "bytes": 2370,
+      "sha256": "8a775b1cde2c875c5adae6c590e99b61add71dc41b10dabcebe8351e9f3b41da"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/node-version.command.json": {
+      "bytes": 107,
+      "sha256": "843f326f6a108b48ae136fdc0475f533baa08a04f883bb00c9d63bdded969234"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/node-version.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/node-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/node-version.stdout": {
+      "bytes": 9,
+      "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/npm-version.command.json": {
+      "bytes": 106,
+      "sha256": "20d4b02b9f2392283d0425fc38330155aca85915416cb0c4489e017864722227"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/npm-version.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/npm-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/npm-version.stdout": {
+      "bytes": 8,
+      "sha256": "acb90e420303a6e949fec90f74faf64cc372894b3964e310a261689b898f41b0"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/official-old-reference.json": {
+      "bytes": 7688,
+      "sha256": "0618fa5aac24b5f36b94759dc2bdf7185b2dc5368cb5c890bf532922943f0e29"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/old-node-origin.json": {
+      "bytes": 3252,
+      "sha256": "0cd1b81c54692123acd07dcd545ebb968f868be93196bfdd6c19cbdd4696df95"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/source-pin.json": {
+      "bytes": 4320,
+      "sha256": "b1ac55687baefc4384e301da125590057bf0d8074da9ca326106eb482b3e192b"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/summary.json": {
+      "bytes": 211,
+      "sha256": "178894ebb0f061e8e8ab56396260d953f485b393c33a9c05e138293de2566097"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/typescript-version.command.json": {
+      "bytes": 198,
+      "sha256": "aaba6c221fd87ccd5fe7a21f6265d02cfaccf2acaf5ae9953cafb864e6ee0920"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/typescript-version.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/typescript-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "dist/r86-combined-fresh-web/closest-surface/typescript-version.stdout": {
+      "bytes": 14,
+      "sha256": "4a54019cdfd2351fcceab481e44de8fdaf35c5645b9970ee8e4a781ad84dd301"
+    },
+    "dist/r86-combined-fresh-web/standalone-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r86-combined-fresh-web/standalone-clippy.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "dist/r86-combined-fresh-web/standalone-clippy.log": {
+      "bytes": 4959,
+      "sha256": "b16fc617481ac0475d1aada4d96e6c8bb60d557d4b78de8fabc0c388bc352c30"
+    },
+    "dist/r86-combined-fresh-web/standalone-fmt-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r86-combined-fresh-web/standalone-fmt.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r86-combined-fresh-web/standalone-fmt.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "dist/r86-combined-fresh-web/studio-check-commands.txt": {
+      "bytes": 324,
+      "sha256": "6184b0684f558527ff75d08db78844e5a29d15704a1863b4d9420bc1038b5811"
+    },
+    "dist/r86-combined-fresh-web/studio-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r86-combined-fresh-web/studio-clippy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r86-combined-fresh-web/studio-clippy.log": {
+      "bytes": 6020,
+      "sha256": "2b6368c16131e6e1a047a0a646cfa416a62bc9a5d6efd3607826586fed17a320"
+    },
+    "dist/r86-combined-fresh-web/studio-fmt-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r86-combined-fresh-web/studio-fmt.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r86-combined-fresh-web/studio-fmt.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "dist/r86-combined-fresh-web/studio-wasm-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r86-combined-fresh-web/studio-wasm-clippy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r86-combined-fresh-web/studio-wasm-clippy.log": {
+      "bytes": 4492,
+      "sha256": "84ae798a8aea9b208988614e44acdd374659e582c0043cf4da04fb03305e8fc1"
+    },
+    "packages/tria-web/wasm/BUILD_BINDING.json": {
+      "bytes": 42938,
+      "sha256": "881f4f9983168ea79f78fc4c14d79fbdd32d3bee0f53d187a9cf2bb2c2b47caa"
+    },
+    "packages/tria-web/wasm/SOURCES.sha256": {
+      "bytes": 37368,
+      "sha256": "d5fe8b4470624239ef9da1862499acf73b8bcf9fa7d36b3db198276651966eab"
+    },
+    "packages/tria-web/wasm/tria_wasm.d.ts": {
+      "bytes": 63376,
+      "sha256": "cb4d2844a71265948287b300cf0c922d277f5eef210279162c455e8705dfbc02"
+    },
+    "packages/tria-web/wasm/tria_wasm.js": {
+      "bytes": 113723,
+      "sha256": "9350a4fc93d73619c700d0aa33368f43749df938a762f5c33c77fde498f83e87"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+      "bytes": 2319890,
+      "sha256": "91ccf27d98abbf42343e606065f2a2e8228e672c037126a9209c689c1aa93624"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+      "bytes": 19433,
+      "sha256": "a4bc7fffa19f8cffe45fb340000f9a20d9a3c03efbd98ebfabf4ada12817a956"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+      "bytes": 72163,
+      "sha256": "e9297e2a9db06cc3bc031e655c57594e2973896a8362218ac2a4cec4693dfa32"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.js": {
+      "bytes": 322950,
+      "sha256": "e7e6ef1b440ca6ba08585b61d7c5cb08df632fe286769f49f647c31aa0bd4375"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 5492274,
+      "sha256": "1a283390b782b2d36cc9b0152415e8df8780b51ac87001120fcbcaf1351bddea"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+      "bytes": 22123,
+      "sha256": "139d2dce3f460f5456e991b71cd92a92d8374e94352a006169fed5a8c3b8ae5b"
+    }
+  },
+  "allOriginalBytesExact": true,
+  "allWholeJobSuccess": false,
+  "helper": "29b906427cafdbadddf203823f1cca3564ca1c6e",
+  "helperTree": "c19d65f017b452aadfea589e0bf9e10443c1c8e9",
+  "historicalIndependentReceipt": {
+    "bytes": 13361,
+    "sha256": "293921c8a1041a075cb781a2b4b6fe81e22c7bb61201090ed31e63b60a47c006"
+  },
+  "newCanonicalPackageExecuted": false,
+  "newGeneratedOutputs": false,
+  "newSourceSdkExecuted": false,
+  "newStrictTsExecuted": false,
+  "newWebCompileExecuted": false,
+  "normalized": "bc802e78a9ed8dee4db80cac616c31d847eb4355",
+  "normalizedTree": "abecdbf5c032a81491cd16e432d6b3d6de65e1ce",
+  "origin": {
+    "artifact": 18053862031,
+    "conclusion": "failure",
+    "job": 161757419808,
+    "run": 52303935266
+  },
+  "original": {
+    "bytes": 2879957,
+    "sha256": "7130c3f77e2643a89962ea73d7f5207cdab8c78fdb0a2a9410bd315d431cb97f"
+  },
+  "originalLog": {
+    "bytes": 240205,
+    "sha256": "eed0b5561989acff8ccd8d49aaeea04d26c30b53fdc3c28c30f636363cae9a3f"
+  },
+  "ownerPartialSummary": {
+    "classification": "inconclusive",
+    "error": "[Errno 2] No such file or directory: '/home/runner/work/tria-rs/tria-rs/dist/r86-combined-fresh-web/sdk.exit'",
+    "lane": "web",
+    "type": "FileNotFoundError"
+  },
+  "reconstructedFromExactOriginalNotClaimingHistoricalReceiptByteIdentity": true,
+  "schema": "tria-r86-v1-fresh-web-independent-partial-failed-reconstructed-v2",
+  "standaloneClippyActualExit": 101,
+  "standaloneClippyDiagnostic": {
+    "column": 18,
+    "line": 85,
+    "rawLog": {
+      "bytes": 4959,
+      "sha256": "b16fc617481ac0475d1aada4d96e6c8bb60d557d4b78de8fabc0c388bc352c30"
+    }
+  },
+  "studioStrictAll3ActualExit0": true,
+  "studioStrictOriginalMembers": {
+    "studio-check-commands.txt": {
+      "bytes": 324,
+      "sha256": "6184b0684f558527ff75d08db78844e5a29d15704a1863b4d9420bc1038b5811"
+    },
+    "studio-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "studio-clippy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "studio-clippy.log": {
+      "bytes": 6020,
+      "sha256": "2b6368c16131e6e1a047a0a646cfa416a62bc9a5d6efd3607826586fed17a320"
+    },
+    "studio-fmt-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "studio-fmt.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "studio-fmt.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "studio-wasm-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "studio-wasm-clippy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "studio-wasm-clippy.log": {
+      "bytes": 4492,
+      "sha256": "84ae798a8aea9b208988614e44acdd374659e582c0043cf4da04fb03305e8fc1"
+    }
+  }
+}
