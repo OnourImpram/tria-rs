@@ -306,33 +306,110 @@ fn srgb([r, g, b, a]: [f32; 4]) -> [f32; 4] {
 /// OBJ counts V upward, so the value is flipped, and holds vertex colors as sRGB from 0
 /// to 1 without alpha.
 pub fn to_obj(mesh: &MeshData) -> std::result::Result<String, MeshError> {
-    let topology = mesh.topology();
-    if topology != Topology::TriangleList && mesh.indices().is_empty() {
+    if mesh.topology() != Topology::TriangleList && mesh.indices().is_empty() {
         return Err(MeshError::InvalidIndexCount);
     }
-    let mut out = String::from("# Tria.rs\n");
+    let mut out = String::new();
     // Writing to a String cannot fail.
+    obj_payload(mesh, &mut out).expect("writing OBJ to String cannot fail");
+    Ok(out)
+}
+
+/// Writes one owned UTF-8 Wavefront OBJ file for nonempty static local
+/// triangles, lines or indexed point occurrences. The complete file must fit
+/// `max_bytes` (at most 8 MiB), with at most 250,000 stored vertices and
+/// 750,000 index items. All legacy text records are counted using the same
+/// formatter before reserving output storage; other allocations, including
+/// transport, are not included in this file-byte budget.
+///
+/// Position, applicable primary UV and normal records, ordered topology and
+/// optional opaque sRGB vertex colors use the existing `to_obj` encoding.
+/// Lines omit normals; points omit normals and UVs. Extra streams (tangents,
+/// additional UVs, skin and morph), nonopaque or out-of-range linear colors,
+/// and empty geometry are rejected instead of silently losing them. The
+/// historical `to_obj` writer is unchanged in its admitted records and
+/// permissive loss policy. No scene, pose, material, filesystem or download action.
+pub fn to_obj_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
+    if max_bytes > 8 * 1024 * 1024 {
+        return bad("OBJ export maxBytes exceeds 8 MiB");
+    }
+    let count = mesh.vertices().len();
+    if count == 0 || count > 250_000 {
+        return bad("OBJ export requires 1 to 250000 stored vertices");
+    }
+    if mesh.indices().is_empty() || mesh.indices().len() > 750_000 {
+        return bad("OBJ export requires 1 to 750000 index items");
+    }
+    if mesh.tangents().is_some()
+        || mesh.uv1().is_some()
+        || mesh.source_uv0().is_some()
+        || mesh.joints().is_some()
+        || mesh.weights().is_some()
+        || !mesh.morph_targets().is_empty()
+    {
+        return bad("OBJ export would omit an extra vertex stream");
+    }
+    if mesh.colors().is_some_and(|colors| {
+        colors
+            .iter()
+            .any(|&[r, g, b, a]| a != 1.0 || [r, g, b].iter().any(|c| !(0.0..=1.0).contains(c)))
+    }) {
+        return bad("OBJ export requires opaque linear RGB in [0, 1]");
+    }
+    mesh.validate()?;
+    let mut size = ObjSize { len: 0, max_bytes };
+    obj_payload(mesh, &mut size)
+        .map_err(|_| MeshFileError::Format(format!("OBJ export exceeds maxBytes ({max_bytes})")))?;
+    let mut out = String::new();
+    out.try_reserve_exact(size.len)
+        .map_err(|_| MeshFileError::Format("OBJ export output allocation failed".into()))?;
+    obj_payload(mesh, &mut out).expect("writing OBJ to String cannot fail");
+    debug_assert_eq!(out.len(), size.len);
+    Ok(out.into_bytes())
+}
+
+// Count the exact UTF-8 bytes emitted by the shared formatter, without
+// retaining a per-record buffer or allocating output before complete admission.
+struct ObjSize {
+    len: usize,
+    max_bytes: usize,
+}
+
+impl fmt::Write for ObjSize {
+    fn write_str(&mut self, text: &str) -> fmt::Result {
+        self.len = self
+            .len
+            .checked_add(text.len())
+            .filter(|&n| n <= self.max_bytes)
+            .ok_or(fmt::Error)?;
+        Ok(())
+    }
+}
+
+fn obj_payload(mesh: &MeshData, out: &mut impl fmt::Write) -> fmt::Result {
+    let topology = mesh.topology();
+    out.write_str("# Tria.rs\n")?;
     for (i, v) in mesh.vertices().iter().enumerate() {
         let p = v.position;
-        let _ = write!(out, "v {} {} {}", p.x, p.y, p.z);
+        write!(out, "v {} {} {}", p.x, p.y, p.z)?;
         if let Some([r, g, b, _]) = mesh.colors().map(|c| srgb(c[i])) {
-            let _ = write!(out, " {r} {g} {b}");
+            write!(out, " {r} {g} {b}")?;
         }
-        out.push('\n');
+        out.write_char('\n')?;
     }
     if topology != Topology::PointList {
         for v in mesh.vertices() {
-            let _ = writeln!(out, "vt {} {}", v.uv[0], 1.0 - v.uv[1]);
+            writeln!(out, "vt {} {}", v.uv[0], 1.0 - v.uv[1])?;
         }
     }
     match topology {
         Topology::TriangleList => {
             for v in mesh.vertices() {
-                let _ = writeln!(out, "vn {} {} {}", v.normal.x, v.normal.y, v.normal.z);
+                writeln!(out, "vn {} {} {}", v.normal.x, v.normal.y, v.normal.z)?;
             }
-            for face in corners(mesh)? {
+            for face in mesh.indices().as_chunks::<3>().0 {
                 let [a, b, c] = face.map(|i| i + 1);
-                let _ = writeln!(out, "f {a}/{a}/{a} {b}/{b}/{b} {c}/{c}/{c}");
+                writeln!(out, "f {a}/{a}/{a} {b}/{b}/{b} {c}/{c}/{c}")?;
             }
         }
         Topology::LineList => {
@@ -340,17 +417,17 @@ pub fn to_obj(mesh: &MeshData) -> std::result::Result<String, MeshError> {
             // pairs are separate OBJ statements, even when they share an end.
             for pair in mesh.indices().as_chunks::<2>().0 {
                 let [a, b] = pair.map(|i| u64::from(i) + 1);
-                let _ = writeln!(out, "l {a}/{a} {b}/{b}");
+                writeln!(out, "l {a}/{a} {b}/{b}")?;
             }
         }
         Topology::PointList => {
             for &index in mesh.indices() {
                 let index = u64::from(index) + 1;
-                let _ = writeln!(out, "p {index}");
+                writeln!(out, "p {index}")?;
             }
         }
     }
-    Ok(out)
+    Ok(())
 }
 
 #[derive(Clone, Copy, PartialEq)]

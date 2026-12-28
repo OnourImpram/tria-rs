@@ -211,6 +211,8 @@ struct Blended {
     material: PhysicalMaterialUniformV5,
     /// Range in [`Prepared::flat_vertices`] when it is no mesh.
     flat: Option<Range<u32>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    additive_ordinal: Option<usize>,
 }
 
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -375,7 +377,7 @@ fn pack_draw_record(draw: &Draw, meta: [u32; 4], morph_meta: [u32; 4]) -> DrawRe
     }
 }
 
-fn upper3_det(m: Mat4) -> f32 {
+pub(crate) fn upper3_det(m: Mat4) -> f32 {
     let e = m.elements;
     e[0] * (e[5] * e[10] - e[9] * e[6]) - e[4] * (e[1] * e[10] - e[9] * e[2])
         + e[8] * (e[1] * e[6] - e[5] * e[2])
@@ -941,6 +943,7 @@ impl Prepared {
             None,
             None,
             None,
+            None,
         )
     }
 
@@ -965,6 +968,7 @@ impl Prepared {
             hdr_is_ldr,
             None,
             Some(view_z),
+            None,
             None,
             None,
             None,
@@ -995,6 +999,7 @@ impl Prepared {
             Some(display),
             None,
             None,
+            None,
         )
     }
 
@@ -1021,6 +1026,7 @@ impl Prepared {
             None,
             None,
             Some(opacity),
+            None,
             None,
         )
     }
@@ -1049,6 +1055,35 @@ impl Prepared {
             None,
             None,
             Some(depth_only),
+            None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn new_with_additive_blend(
+        frame: &Frame,
+        default_shadow_size: u32,
+        width: u32,
+        height: u32,
+        output_is_srgb: bool,
+        full_tier: bool,
+        hdr_is_ldr: bool,
+        additive: &mut crate::additive_blend::RecordMap,
+    ) -> Result<Self, GpuError> {
+        Self::new_with_sort_and_baked(
+            frame,
+            default_shadow_size,
+            width,
+            height,
+            output_is_srgb,
+            full_tier,
+            hdr_is_ldr,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some(additive),
         )
     }
 
@@ -1066,6 +1101,10 @@ impl Prepared {
         mut display: Option<&mut crate::display_capture::RecordMap<'_>>,
         mut opacity: Option<&mut crate::opacity_map::RecordMap<'_>>,
         mut depth_only: Option<&mut crate::depth_only::RecordMap>,
+        #[cfg(not(target_arch = "wasm32"))] mut additive: Option<
+            &mut crate::additive_blend::RecordMap,
+        >,
+        #[cfg(target_arch = "wasm32")] _additive: Option<&mut crate::additive_blend::RecordMap>,
     ) -> Result<Self, GpuError> {
         frame.validate().map_err(GpuError::Frame)?;
         let sun = frame
@@ -1353,6 +1392,8 @@ impl Prepared {
                         record: rec,
                         material: mat_gpu,
                         flat: Some(range),
+                        #[cfg(not(target_arch = "wasm32"))]
+                        additive_ordinal: None,
                     });
                     continue;
                 }
@@ -1391,6 +1432,8 @@ impl Prepared {
                         record: rec,
                         material: mat_gpu,
                         flat: None,
+                        #[cfg(not(target_arch = "wasm32"))]
+                        additive_ordinal: additive.as_deref().and_then(|map| map.ordinal(draw)),
                     });
                 }
                 Topology::LineList | Topology::PointList if draw.material.alpha_blended() => {
@@ -1403,6 +1446,8 @@ impl Prepared {
                         record: rec,
                         material: mat_gpu,
                         flat: None,
+                        #[cfg(not(target_arch = "wasm32"))]
+                        additive_ordinal: None,
                     });
                 }
                 Topology::LineList => {
@@ -1587,6 +1632,10 @@ impl Prepared {
                 );
                 start..start + 1
             });
+            #[cfg(not(target_arch = "wasm32"))]
+            if let (Some(map), Some(ordinal)) = (additive.as_deref_mut(), item.additive_ordinal) {
+                map.observe(range.start, ordinal);
+            }
             batches.push(Batch {
                 color_cull: OpaqueCullRuns::Legacy,
                 key: item.key,
