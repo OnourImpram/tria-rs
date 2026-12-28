@@ -1607,10 +1607,17 @@ impl TriaEngine {
         seen.try_reserve(count)
             .map_err(|_| AssetError::Limit("model action snapshot rows"))?;
         for (index, action) in model.actions.iter().enumerate() {
-            let (clip, _) = model.clips.get(action.clip).ok_or("invalid model action clip")?;
+            let (clip, _) = model
+                .clips
+                .get(action.clip)
+                .ok_or("invalid model action clip")?;
             let duration = clip.duration;
             let cycle = f64::from(duration)
-                * if action.playback == Playback::PingPong { 2.0 } else { 1.0 };
+                * if action.playback == Playback::PingPong {
+                    2.0
+                } else {
+                    1.0
+                };
             if u32::try_from(action.clip).is_err()
                 || !seen.insert(action.clip)
                 || !duration.is_finite()

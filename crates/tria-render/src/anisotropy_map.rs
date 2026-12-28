@@ -206,7 +206,10 @@ fn valid_tangent_basis(draw: &Draw) -> bool {
     };
     let verts = draw.mesh.vertices();
     if tangents.len() != verts.len()
-        || verts.iter().zip(tangents).any(|(v, &t)| represented_axes(draw, v.normal, t).is_none())
+        || verts
+            .iter()
+            .zip(tangents)
+            .any(|(v, &t)| represented_axes(draw, v.normal, t).is_none())
     {
         return false;
     }
@@ -220,7 +223,9 @@ fn valid_tangent_basis(draw: &Draw) -> bool {
         if tangents[a][3] != tangents[b][3] || tangents[a][3] != tangents[c][3] {
             return false;
         }
-        let [Some(aa), Some(bb), Some(cc)] = [a, b, c].map(|i| represented_axes(draw, verts[i].normal, tangents[i])) else {
+        let [Some(aa), Some(bb), Some(cc)] =
+            [a, b, c].map(|i| represented_axes(draw, verts[i].normal, tangents[i]))
+        else {
             return false;
         };
         let axes = [aa, bb, cc];
@@ -228,7 +233,8 @@ fn valid_tangent_basis(draw: &Draw) -> bool {
             return false;
         };
         if !axes.iter().all(|n| {
-            axes.iter().all(|t| n[0].cross(t[1]).dot(binormal) > BASIS_MARGIN)
+            axes.iter()
+                .all(|t| n[0].cross(t[1]).dot(binormal) > BASIS_MARGIN)
         }) {
             return false;
         }
@@ -297,7 +303,10 @@ fn supported_surface(draw: &Draw) -> bool {
         && bump_map::positive_static_model(draw)
 }
 
-fn validate_map(draw: &Draw, request: CpuDrawAnisotropyMap<'_>) -> Result<(), CpuAnisotropyMapError> {
+fn validate_map(
+    draw: &Draw,
+    request: CpuDrawAnisotropyMap<'_>,
+) -> Result<(), CpuAnisotropyMapError> {
     use CpuAnisotropyMapError as Error;
     let draw_index = request.draw_index;
     let texture = request.source;
@@ -311,10 +320,9 @@ fn validate_map(draw: &Draw, request: CpuDrawAnisotropyMap<'_>) -> Result<(), Cp
         return Err(Error::UnsupportedSource { draw_index });
     }
     let bounded = match request.uv {
-        CpuAnisotropyMapUv::Primary => bounded_uv_domain(
-            request.transform,
-            draw.mesh.vertices().iter().map(|v| v.uv),
-        ),
+        CpuAnisotropyMapUv::Primary => {
+            bounded_uv_domain(request.transform, draw.mesh.vertices().iter().map(|v| v.uv))
+        }
         CpuAnisotropyMapUv::Complementary => {
             let uv = draw
                 .mesh

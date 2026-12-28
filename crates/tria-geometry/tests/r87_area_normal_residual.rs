@@ -80,10 +80,8 @@ fn authored(positions: &[Vec3], indices: &[u32]) -> MeshData {
             .collect(),
     ))
     .unwrap();
-    mesh.set_joints(Some(
-        (0..n).map(|i| [i as u16, 99, 7, 0]).collect(),
-    ))
-    .unwrap();
+    mesh.set_joints(Some((0..n).map(|i| [i as u16, 99, 7, 0]).collect()))
+        .unwrap();
     mesh.set_weights(Some(
         (0..n)
             .map(|i| {
@@ -375,7 +373,10 @@ fn reject(case: &str, mesh: &MeshData, expected: MeshError) {
     let after = packet(mesh);
     raw(case, "denial_source", &before);
     raw(case, "denial_source_after", &after);
-    println!("R87_AREA_NORMAL_DENIAL case={case} error={:?}", result.as_ref().err());
+    println!(
+        "R87_AREA_NORMAL_DENIAL case={case} error={:?}",
+        result.as_ref().err()
+    );
     assert_eq!(result, Err(expected));
     assert_eq!(after, before);
     assert_eq!(mesh, &snapshot);
@@ -395,7 +396,9 @@ fn r87_prior_dependent_stream_and_nontriangle_denials() {
         reject(case, &mesh, MeshError::InvalidIndexCount);
     }
     let mut tangent = src.clone();
-    tangent.set_tangents(Some(vec![[1., 0., 0., 1.]; positions.len()])).unwrap();
+    tangent
+        .set_tangents(Some(vec![[1., 0., 0., 1.]; positions.len()]))
+        .unwrap();
     reject("tangents", &tangent, MeshError::InvalidPrimitive);
     for (case, normal) in [("normal_morph", true), ("tangent_morph", false)] {
         let mut mesh = src.clone();
@@ -436,11 +439,26 @@ fn r87_prior_empty_and_constructor_denials() {
     raw("empty", "constructor", &packet(&generated));
     assert!(generated.vertices().is_empty() && generated.bounds().is_none());
     for (case, vertices, indices, error) in [
-        ("odd_count", vec![Vec3::ZERO], vec![0], MeshError::NonTriangularIndexCount),
-        ("bad_index", vec![Vec3::ZERO], vec![0, 0, 1], MeshError::IndexOutOfBounds),
+        (
+            "odd_count",
+            vec![Vec3::ZERO],
+            vec![0],
+            MeshError::NonTriangularIndexCount,
+        ),
+        (
+            "bad_index",
+            vec![Vec3::ZERO],
+            vec![0, 0, 1],
+            MeshError::IndexOutOfBounds,
+        ),
         (
             "nonfinite_unused",
-            vec![Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::new(f32::INFINITY, 0., 0.)],
+            vec![
+                Vec3::ZERO,
+                Vec3::X,
+                Vec3::Y,
+                Vec3::new(f32::INFINITY, 0., 0.),
+            ],
             vec![0, 1, 2],
             MeshError::NonFiniteVertex,
         ),
@@ -452,7 +470,10 @@ fn r87_prior_empty_and_constructor_denials() {
         }
         raw(case, "constructor_denial_input", &input);
         let result = MeshData::from_positions(vertices, indices);
-        println!("R87_AREA_NORMAL_DENIAL case={case} error={:?}", result.as_ref().err());
+        println!(
+            "R87_AREA_NORMAL_DENIAL case={case} error={:?}",
+            result.as_ref().err()
+        );
         assert_eq!(result, Err(error));
     }
 }

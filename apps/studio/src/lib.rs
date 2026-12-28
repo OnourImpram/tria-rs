@@ -1662,10 +1662,7 @@ impl Exhibit {
     }
 
     fn discard_hidden_gizmo_hover(&mut self) {
-        if self.static_local_glb
-            && self.gizmo.target.is_some()
-            && !self.gizmo_target_available()
-        {
+        if self.static_local_glb && self.gizmo.target.is_some() && !self.gizmo_target_available() {
             self.gizmo.hovered_axis = None;
         }
     }

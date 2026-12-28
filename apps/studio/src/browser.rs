@@ -460,7 +460,9 @@ impl Studio {
         visible: bool,
     ) -> std::result::Result<bool, JsValue> {
         if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
-            return Err(js("Local visibility node ID must be a non-negative safe integer"));
+            return Err(js(
+                "Local visibility node ID must be a non-negative safe integer",
+            ));
         }
         self.exhibit
             .apply_selected_local_visibility(raw_id as u64, expected, visible)

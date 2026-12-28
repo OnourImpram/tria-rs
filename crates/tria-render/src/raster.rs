@@ -8,17 +8,17 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
-    CpuAdditiveBlendError, CpuAnisotropyMapError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
-    CpuClearcoatMapError, CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawAnisotropyMap, CpuDrawBumpMap,
-    CpuDrawClearcoatMaps, CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawDepthOffset,
-    CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawSheenMaps, CpuDrawSpecularMaps,
-    CpuDrawToonGradient, CpuEnvironmentYaw, CpuEnvironmentYawError, CpuObjectNormalMapError,
-    CpuOpacityMaskError, CpuSheenMapError, CpuSpecularMapError, CpuToonGradientError,
-    CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw,
-    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
-    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
-    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
-    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
+    CpuAdditiveBlendError, CpuAnisotropyMapError, CpuBakedLightmap, CpuBakedLightmapError,
+    CpuBumpMapError, CpuClearcoatMapError, CpuDepthOffsetError, CpuDepthOnlyError,
+    CpuDrawAnisotropyMap, CpuDrawBumpMap, CpuDrawClearcoatMaps, CpuDrawClipPlane,
+    CpuDrawClipVolume, CpuDrawDepthOffset, CpuDrawObjectNormalMap, CpuDrawOpacityMask,
+    CpuDrawSheenMaps, CpuDrawSpecularMaps, CpuDrawToonGradient, CpuEnvironmentYaw,
+    CpuEnvironmentYawError, CpuObjectNormalMapError, CpuOpacityMaskError, CpuSheenMapError,
+    CpuSpecularMapError, CpuToonGradientError, CpuWorldClipError, CpuWorldClipVolumeError,
+    CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
+    FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
+    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
+    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     anisotropy_map::{self, PreparedAnisotropyMap},
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
@@ -1385,11 +1385,16 @@ fn shade<
     let cc_rough = coat_roughness.clamp(0.045, 1.0);
     let irid = m.iridescence.clamp(0.0, 1.0) * lobes;
     let anisotropy = if ANISOTROPY_MAP && let Some(map) = anisotropy_map {
-        map.factors(m.anisotropy * lobes, m.anisotropy_rotation, uv, secondary_uv)
-            .and_then(|(strength, rotation)| {
-                anisotropy_map::mapped_axes(n, tangent)
-                    .map(|axes| Anisotropy::new(strength, rotation, roughness, n, axes))
-            })
+        map.factors(
+            m.anisotropy * lobes,
+            m.anisotropy_rotation,
+            uv,
+            secondary_uv,
+        )
+        .and_then(|(strength, rotation)| {
+            anisotropy_map::mapped_axes(n, tangent)
+                .map(|axes| Anisotropy::new(strength, rotation, roughness, n, axes))
+        })
     } else {
         (m.anisotropy * lobes > 0.0)
             .then(|| surface_tangents(n, tangent, slope))
@@ -4664,7 +4669,8 @@ impl Band<'_> {
             || (SPECULAR_MAPS
                 && specular_maps.is_some_and(PreparedSpecularMaps::needs_complementary))
             || (SHEEN_MAPS && sheen_maps.is_some_and(PreparedSheenMaps::needs_complementary))
-            || (ANISOTROPY_MAP && anisotropy_map.is_some_and(PreparedAnisotropyMap::needs_complementary));
+            || (ANISOTROPY_MAP
+                && anisotropy_map.is_some_and(PreparedAnisotropyMap::needs_complementary));
         let face_cull = triangle_face_cull(draw, flat);
         let Some(PixelTriangle {
             points: p,

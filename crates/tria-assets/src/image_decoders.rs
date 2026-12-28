@@ -751,9 +751,7 @@ pub(crate) fn decode_bmp24(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     let rgba_len = pixel_count
         .checked_mul(4)
         .ok_or(AssetError::Limit("BMP output allocation"))?;
-    let row_bytes = w
-        .checked_mul(3)
-        .ok_or(AssetError::Limit("BMP row bytes"))?;
+    let row_bytes = w.checked_mul(3).ok_or(AssetError::Limit("BMP row bytes"))?;
     let stride = row_bytes
         .checked_add(3)
         .map(|n| n & !3)
@@ -762,14 +760,14 @@ pub(crate) fn decode_bmp24(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
         .checked_mul(h)
         .ok_or(AssetError::Limit("BMP pixel payload"))?;
     let declared_image_size = word(34);
-    if declared_image_size != 0
-        && usize::try_from(declared_image_size).ok() != Some(payload_len)
-    {
+    if declared_image_size != 0 && usize::try_from(declared_image_size).ok() != Some(payload_len) {
         return Err(AssetError::Decode("BMP image size mismatch".into()));
     }
     let payload = &bytes[HEADER_BYTES..];
     if payload.len() != payload_len {
-        return Err(AssetError::Decode("BMP pixel payload length mismatch".into()));
+        return Err(AssetError::Decode(
+            "BMP pixel payload length mismatch".into(),
+        ));
     }
 
     let mut pixels = Vec::new();

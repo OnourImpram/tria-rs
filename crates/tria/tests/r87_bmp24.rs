@@ -258,47 +258,188 @@ fn r87_bmp24_malformed_and_caps() {
     let dim = || decode("invalid BMP dimensions");
     let layout = || unsupported("BMP image layout (expected 24-bit BI_RGB)");
     for (name, bytes, expected) in [
-        ("short-magic-only", raw[..2].to_vec(), decode("truncated BMP header")),
-        ("short-file-header", raw[..13].to_vec(), decode("truncated BMP header")),
-        ("short-dib", raw[..53].to_vec(), decode("truncated BMP header")),
-        ("file-size-short", replace(&raw, 2, &77_u32.to_le_bytes()), decode("BMP file size mismatch")),
-        ("file-size-long", replace(&raw, 2, &79_u32.to_le_bytes()), decode("BMP file size mismatch")),
-        ("reserved-one", replace(&raw, 6, &[1]), decode("invalid BMP reserved fields")),
-        ("reserved-two", replace(&raw, 8, &[1]), decode("invalid BMP reserved fields")),
-        ("offset-inside", replace(&raw, 10, &53_u32.to_le_bytes()), unsupported("BMP pixel offset (expected 54)")),
-        ("offset-gap", replace(&raw, 10, &55_u32.to_le_bytes()), unsupported("BMP pixel offset (expected 54)")),
-        ("offset-real-gap", gap, unsupported("BMP pixel offset (expected 54)")),
-        ("offset-huge", replace(&raw, 10, &u32::MAX.to_le_bytes()), unsupported("BMP pixel offset (expected 54)")),
-        ("dib-os2", replace(&raw, 14, &12_u32.to_le_bytes()), unsupported("BMP DIB header (expected 40-byte BITMAPINFOHEADER)")),
-        ("dib-v4", replace(&raw, 14, &108_u32.to_le_bytes()), unsupported("BMP DIB header (expected 40-byte BITMAPINFOHEADER)")),
-        ("dib-v5", replace(&raw, 14, &124_u32.to_le_bytes()), unsupported("BMP DIB header (expected 40-byte BITMAPINFOHEADER)")),
+        (
+            "short-magic-only",
+            raw[..2].to_vec(),
+            decode("truncated BMP header"),
+        ),
+        (
+            "short-file-header",
+            raw[..13].to_vec(),
+            decode("truncated BMP header"),
+        ),
+        (
+            "short-dib",
+            raw[..53].to_vec(),
+            decode("truncated BMP header"),
+        ),
+        (
+            "file-size-short",
+            replace(&raw, 2, &77_u32.to_le_bytes()),
+            decode("BMP file size mismatch"),
+        ),
+        (
+            "file-size-long",
+            replace(&raw, 2, &79_u32.to_le_bytes()),
+            decode("BMP file size mismatch"),
+        ),
+        (
+            "reserved-one",
+            replace(&raw, 6, &[1]),
+            decode("invalid BMP reserved fields"),
+        ),
+        (
+            "reserved-two",
+            replace(&raw, 8, &[1]),
+            decode("invalid BMP reserved fields"),
+        ),
+        (
+            "offset-inside",
+            replace(&raw, 10, &53_u32.to_le_bytes()),
+            unsupported("BMP pixel offset (expected 54)"),
+        ),
+        (
+            "offset-gap",
+            replace(&raw, 10, &55_u32.to_le_bytes()),
+            unsupported("BMP pixel offset (expected 54)"),
+        ),
+        (
+            "offset-real-gap",
+            gap,
+            unsupported("BMP pixel offset (expected 54)"),
+        ),
+        (
+            "offset-huge",
+            replace(&raw, 10, &u32::MAX.to_le_bytes()),
+            unsupported("BMP pixel offset (expected 54)"),
+        ),
+        (
+            "dib-os2",
+            replace(&raw, 14, &12_u32.to_le_bytes()),
+            unsupported("BMP DIB header (expected 40-byte BITMAPINFOHEADER)"),
+        ),
+        (
+            "dib-v4",
+            replace(&raw, 14, &108_u32.to_le_bytes()),
+            unsupported("BMP DIB header (expected 40-byte BITMAPINFOHEADER)"),
+        ),
+        (
+            "dib-v5",
+            replace(&raw, 14, &124_u32.to_le_bytes()),
+            unsupported("BMP DIB header (expected 40-byte BITMAPINFOHEADER)"),
+        ),
         ("width-zero", replace(&raw, 18, &0_i32.to_le_bytes()), dim()),
-        ("width-negative", replace(&raw, 18, &(-3_i32).to_le_bytes()), dim()),
-        ("height-zero", replace(&raw, 22, &0_i32.to_le_bytes()), dim()),
-        ("height-min", replace(&raw, 22, &i32::MIN.to_le_bytes()), dim()),
-        ("planes-zero", replace(&raw, 26, &0_u16.to_le_bytes()), decode("invalid BMP plane count")),
-        ("planes-two", replace(&raw, 26, &2_u16.to_le_bytes()), decode("invalid BMP plane count")),
-        ("indexed8", replace(&raw, 28, &8_u16.to_le_bytes()), layout()),
+        (
+            "width-negative",
+            replace(&raw, 18, &(-3_i32).to_le_bytes()),
+            dim(),
+        ),
+        (
+            "height-zero",
+            replace(&raw, 22, &0_i32.to_le_bytes()),
+            dim(),
+        ),
+        (
+            "height-min",
+            replace(&raw, 22, &i32::MIN.to_le_bytes()),
+            dim(),
+        ),
+        (
+            "planes-zero",
+            replace(&raw, 26, &0_u16.to_le_bytes()),
+            decode("invalid BMP plane count"),
+        ),
+        (
+            "planes-two",
+            replace(&raw, 26, &2_u16.to_le_bytes()),
+            decode("invalid BMP plane count"),
+        ),
+        (
+            "indexed8",
+            replace(&raw, 28, &8_u16.to_le_bytes()),
+            layout(),
+        ),
         ("rgb16", replace(&raw, 28, &16_u16.to_le_bytes()), layout()),
         ("rgba32", replace(&raw, 28, &32_u16.to_le_bytes()), layout()),
         ("rle8", replace(&raw, 30, &1_u32.to_le_bytes()), layout()),
-        ("bitfields", replace(&raw, 30, &3_u32.to_le_bytes()), layout()),
-        ("image-size-short", replace(&raw, 34, &23_u32.to_le_bytes()), decode("BMP image size mismatch")),
-        ("image-size-long", replace(&raw, 34, &25_u32.to_le_bytes()), decode("BMP image size mismatch")),
-        ("palette-used", replace(&raw, 46, &1_u32.to_le_bytes()), unsupported("BMP palette metadata")),
-        ("palette-important", replace(&raw, 50, &1_u32.to_le_bytes()), unsupported("BMP palette metadata")),
-        ("truncated-pixel", sized(raw[..raw.len() - 4].to_vec()), decode("BMP pixel payload length mismatch")),
-        ("truncated-padding", sized(raw[..raw.len() - 1].to_vec()), decode("BMP pixel payload length mismatch")),
-        ("trailing-byte", sized(extra), decode("BMP pixel payload length mismatch")),
-        ("width-huge", replace(&raw, 18, &i32::MAX.to_le_bytes()), AssetError::Limit("BMP image dimensions")),
-        ("height-huge", replace(&raw, 22, &(-i32::MAX).to_le_bytes()), AssetError::Limit("BMP image dimensions")),
+        (
+            "bitfields",
+            replace(&raw, 30, &3_u32.to_le_bytes()),
+            layout(),
+        ),
+        (
+            "image-size-short",
+            replace(&raw, 34, &23_u32.to_le_bytes()),
+            decode("BMP image size mismatch"),
+        ),
+        (
+            "image-size-long",
+            replace(&raw, 34, &25_u32.to_le_bytes()),
+            decode("BMP image size mismatch"),
+        ),
+        (
+            "palette-used",
+            replace(&raw, 46, &1_u32.to_le_bytes()),
+            unsupported("BMP palette metadata"),
+        ),
+        (
+            "palette-important",
+            replace(&raw, 50, &1_u32.to_le_bytes()),
+            unsupported("BMP palette metadata"),
+        ),
+        (
+            "truncated-pixel",
+            sized(raw[..raw.len() - 4].to_vec()),
+            decode("BMP pixel payload length mismatch"),
+        ),
+        (
+            "truncated-padding",
+            sized(raw[..raw.len() - 1].to_vec()),
+            decode("BMP pixel payload length mismatch"),
+        ),
+        (
+            "trailing-byte",
+            sized(extra),
+            decode("BMP pixel payload length mismatch"),
+        ),
+        (
+            "width-huge",
+            replace(&raw, 18, &i32::MAX.to_le_bytes()),
+            AssetError::Limit("BMP image dimensions"),
+        ),
+        (
+            "height-huge",
+            replace(&raw, 22, &(-i32::MAX).to_le_bytes()),
+            AssetError::Limit("BMP image dimensions"),
+        ),
     ] {
         missing += usize::from(denial(name, &bytes, bounds(3, 2, bytes.len()), expected));
     }
     for (name, lim, expected) in [
-        ("dimension-cap", Limits { max_image_dimension: 2, ..cap }, AssetError::Limit("BMP image dimensions")),
-        ("pixel-cap", Limits { max_image_pixels: 5, ..cap }, AssetError::Limit("BMP image pixels")),
-        ("encoded-cap", Limits { max_buffer_bytes: raw.len() - 1, ..cap }, AssetError::Limit("encoded image bytes")),
+        (
+            "dimension-cap",
+            Limits {
+                max_image_dimension: 2,
+                ..cap
+            },
+            AssetError::Limit("BMP image dimensions"),
+        ),
+        (
+            "pixel-cap",
+            Limits {
+                max_image_pixels: 5,
+                ..cap
+            },
+            AssetError::Limit("BMP image pixels"),
+        ),
+        (
+            "encoded-cap",
+            Limits {
+                max_buffer_bytes: raw.len() - 1,
+                ..cap
+            },
+            AssetError::Limit("encoded image bytes"),
+        ),
     ] {
         missing += usize::from(denial(name, &raw, lim, expected));
     }
