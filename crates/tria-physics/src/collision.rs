@@ -1535,9 +1535,15 @@ fn recover_spherical_ray_entry(
     let a = ray_expansion([dx * dx, dy * dy, dz * dz]);
     let b = ray_expansion([x * dx, -(cx * dx), y * dy, -(cy * dy), z * dz, -(cz * dz)]);
     let c = ray_expansion([
-        x * x, cx * cx, -2.0 * (x * cx),
-        y * y, cy * cy, -2.0 * (y * cy),
-        z * z, cz * cz, -2.0 * (z * cz),
+        x * x,
+        cx * cx,
+        -2.0 * (x * cx),
+        y * y,
+        cy * cy,
+        -2.0 * (y * cy),
+        z * z,
+        cz * cz,
+        -2.0 * (z * cz),
         -(r * r),
     ]);
     let aa = ray_expansion_value(&a)?;
@@ -1584,7 +1590,9 @@ fn recover_spherical_ray_entry(
     if !(distance.is_finite() && distance > 0.0) {
         return None;
     }
-    let normal = (origin - Wide::from(center) + dir * distance).unit()?.narrow();
+    let normal = (origin - Wide::from(center) + dir * distance)
+        .unit()?
+        .narrow();
     Some((distance, normal))
 }
 

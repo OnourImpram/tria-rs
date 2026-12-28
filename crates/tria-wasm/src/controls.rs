@@ -143,7 +143,11 @@ impl TriaEngine {
             &[x, y, width, height] => {
                 full.sub_view([self.width, self.height], [x, y], [width, height])?
             }
-            _ => return Err("expected an empty region or four physical viewport coordinates".into()),
+            _ => {
+                return Err(
+                    "expected an empty region or four physical viewport coordinates".into(),
+                );
+            }
         };
         Ok([
             view.view_matrix().elements,

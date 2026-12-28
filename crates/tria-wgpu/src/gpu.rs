@@ -1328,7 +1328,9 @@ impl Renderer {
             || target.dimension() != wgpu::TextureDimension::D2
             || target.depth_or_array_layers() != 1
             || target.mip_level_count() != 1
-            || !target.usage().contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
         {
             return Err(E::Gpu(GpuError::InvalidTarget));
         }
@@ -1381,8 +1383,19 @@ impl Renderer {
         target: &wgpu::Texture,
         profile: NativeRenderProfile<'_>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus), GpuError> {
-        self.render_inner_options(frame, target, profile, &[], None, None, None, None, None, None)
-            .map(|(stats, status, _)| (stats, status))
+        self.render_inner_options(
+            frame,
+            target,
+            profile,
+            &[],
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+        .map(|(stats, status, _)| (stats, status))
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1740,7 +1753,8 @@ impl Renderer {
         uploaded?;
         #[cfg(not(target_arch = "wasm32"))]
         if strict_additive && self.additive_blend_pipeline.is_none() {
-            self.additive_blend_pipeline = Some(additive_blend::pipeline(&self.device, &self.pipelines));
+            self.additive_blend_pipeline =
+                Some(additive_blend::pipeline(&self.device, &self.pipelines));
         }
         if strict_depth_only && self.depth_only_pipeline.is_none() {
             self.depth_only_pipeline =
@@ -2777,7 +2791,9 @@ impl Renderer {
                                 .then(|| self.additive_blend_pipeline.as_ref().unwrap())
                         });
                         #[cfg(target_arch = "wasm32")]
-                        let additive_pipeline: Option<&wgpu::RenderPipeline> = None;
+                        let additive_pipeline: Option<
+                            &wgpu::RenderPipeline,
+                        > = None;
                         if let Some(pipeline) = additive_pipeline {
                             // The verified selected record is one ordinary
                             // transparent triangle batch. Reset the ordinary

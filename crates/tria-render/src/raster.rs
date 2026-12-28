@@ -9,14 +9,15 @@ use tria_math::{Mat4, Quat, Vec3};
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
-    CpuClearcoatMapError, CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane, CpuDrawClipVolume,
-    CpuDrawClearcoatMaps, CpuDrawDepthOffset, CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawToonGradient,
-    CpuEnvironmentYaw, CpuEnvironmentYawError, CpuObjectNormalMapError, CpuOpacityMaskError,
-    CpuToonGradientError, CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings,
-    DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame,
-    FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
-    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
-    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
+    CpuClearcoatMapError, CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap,
+    CpuDrawClearcoatMaps, CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawDepthOffset,
+    CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawToonGradient, CpuEnvironmentYaw,
+    CpuEnvironmentYawError, CpuObjectNormalMapError, CpuOpacityMaskError, CpuToonGradientError,
+    CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw,
+    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
+    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
+    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
+    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     bump_map::{self, BumpStencil, PreparedBumpMap},
@@ -2629,7 +2630,22 @@ impl SoftwareFramebuffer {
             }
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
-                for (draw, binding, _, _, opacity, _, _, _, bump, object_normal, _, clearcoat, mesh) in chunk {
+                for (
+                    draw,
+                    binding,
+                    _,
+                    _,
+                    opacity,
+                    _,
+                    _,
+                    _,
+                    bump,
+                    object_normal,
+                    _,
+                    clearcoat,
+                    mesh,
+                ) in chunk
+                {
                     *mesh = ScreenMesh::new_with_complementary(
                         frame,
                         draw,

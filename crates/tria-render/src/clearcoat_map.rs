@@ -160,11 +160,20 @@ impl PreparedClearcoatMaps<'_> {
                 CpuClearcoatMapUv::Complementary => complementary,
             });
             // Do not feed a nonfinite represented interpolation to the sampler.
-            coord.iter().all(|v| v.is_finite()).then(|| map.source.sample(coord)[channel])
+            coord
+                .iter()
+                .all(|v| v.is_finite())
+                .then(|| map.source.sample(coord)[channel])
         };
         (
-            self.0.amount.and_then(|map| sample(map, 0)).map_or(amount, |v| amount * v),
-            self.0.roughness.and_then(|map| sample(map, 1)).map_or(roughness, |v| roughness * v),
+            self.0
+                .amount
+                .and_then(|map| sample(map, 0))
+                .map_or(amount, |v| amount * v),
+            self.0
+                .roughness
+                .and_then(|map| sample(map, 1))
+                .map_or(roughness, |v| roughness * v),
         )
     }
 }
@@ -184,7 +193,11 @@ fn supported_frame(frame: &Frame) -> bool {
         && frame.lights.rects.is_empty()
         && frame.shadow_casters.is_empty()
         && frame.lights.directionals.len() <= 4
-        && frame.lights.directionals.iter().all(|light| bounded_radiance(light.radiance()))
+        && frame
+            .lights
+            .directionals
+            .iter()
+            .all(|light| bounded_radiance(light.radiance()))
         && (frame.lights.sun.is_none() || bounded_radiance(frame.sun.color))
 }
 
@@ -192,7 +205,10 @@ fn supported_surface(draw: &Draw) -> bool {
     let m = &draw.material;
     draw.mesh.topology() == Topology::TriangleList
         && !m.unlit
-        && matches!(m.shading_model, ShadingModel::Standard | ShadingModel::Physical)
+        && matches!(
+            m.shading_model,
+            ShadingModel::Standard | ShadingModel::Physical
+        )
         && !m.transparent()
         && m.base_color[3] == 1.0
         && m.alpha_cutoff.is_none()
@@ -216,7 +232,9 @@ fn supported_surface(draw: &Draw) -> bool {
         && draw.morph_weights.is_empty()
         && draw.mesh.morph_targets().is_empty()
         && draw.mesh.colors().is_none_or(|colors| {
-            colors.iter().all(|color| color[3] == 1.0 && color[..3].iter().all(|v| (0.0..=1.0).contains(v)))
+            colors
+                .iter()
+                .all(|color| color[3] == 1.0 && color[..3].iter().all(|v| (0.0..=1.0).contains(v)))
         })
         && bump_map::positive_static_model(draw)
 }
@@ -243,7 +261,10 @@ fn validate_map(
             bounded_uv_domain(map.transform, draw.mesh.vertices().iter().map(|v| v.uv))
         }
         CpuClearcoatMapUv::Complementary => {
-            let uv = draw.mesh.secondary_sampling_uv().ok_or(Error::MissingSecondaryUv { draw_index, slot })?;
+            let uv = draw
+                .mesh
+                .secondary_sampling_uv()
+                .ok_or(Error::MissingSecondaryUv { draw_index, slot })?;
             bounded_uv_domain(map.transform, uv.iter().copied())
         }
     };
@@ -259,17 +280,24 @@ pub(crate) fn prepare<'a>(
 ) -> Result<Vec<PreparedClearcoatMaps<'a>>, CpuClearcoatMapError> {
     use CpuClearcoatMapError as Error;
     if requests.len() > 256 {
-        return Err(Error::TooManyDraws { count: requests.len() });
+        return Err(Error::TooManyDraws {
+            count: requests.len(),
+        });
     }
     if !supported_frame(frame) {
         return Err(Error::UnsupportedFrame);
     }
     let mut prepared = Vec::new();
-    prepared.try_reserve_exact(requests.len()).map_err(|_| FrameError::Size)?;
+    prepared
+        .try_reserve_exact(requests.len())
+        .map_err(|_| FrameError::Size)?;
     // Every original ordinal is checked, including hidden draws and zero strength.
     for &request in requests {
         let draw_index = request.draw_index;
-        let draw = frame.draws.get(draw_index).ok_or(Error::InvalidDraw { draw_index })?;
+        let draw = frame
+            .draws
+            .get(draw_index)
+            .ok_or(Error::InvalidDraw { draw_index })?;
         if !supported_surface(draw) {
             return Err(Error::UnsupportedSurface { draw_index });
         }
@@ -285,8 +313,13 @@ pub(crate) fn prepare<'a>(
         prepared.push(PreparedClearcoatMaps(request));
     }
     prepared.sort_unstable_by_key(|p| p.0.draw_index);
-    if let Some(pair) = prepared.windows(2).find(|pair| pair[0].0.draw_index == pair[1].0.draw_index) {
-        return Err(Error::DuplicateDraw { draw_index: pair[0].0.draw_index });
+    if let Some(pair) = prepared
+        .windows(2)
+        .find(|pair| pair[0].0.draw_index == pair[1].0.draw_index)
+    {
+        return Err(Error::DuplicateDraw {
+            draw_index: pair[0].0.draw_index,
+        });
     }
     Ok(prepared)
 }
@@ -295,5 +328,8 @@ pub(crate) fn for_draw<'a>(
     prepared: &[PreparedClearcoatMaps<'a>],
     draw_index: usize,
 ) -> Option<PreparedClearcoatMaps<'a>> {
-    prepared.binary_search_by_key(&draw_index, |p| p.0.draw_index).ok().map(|i| prepared[i])
+    prepared
+        .binary_search_by_key(&draw_index, |p| p.0.draw_index)
+        .ok()
+        .map(|i| prepared[i])
 }

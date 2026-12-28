@@ -3,10 +3,17 @@
 use super::*;
 
 const NAMES: [&str; 7] = [
-    "R84Left", "R84Valve", "R84ValveExtra", "R84Right", "R84Valve",
-    "R84 <mesh> \"Ω\"", "R84Other",
+    "R84Left",
+    "R84Valve",
+    "R84ValveExtra",
+    "R84Right",
+    "R84Valve",
+    "R84 <mesh> \"Ω\"",
+    "R84Other",
 ];
-const ROWS: [&str; 7] = ["local", "left", "right", "clear", "hidden", "restored", "fresh"];
+const ROWS: [&str; 7] = [
+    "local", "left", "right", "clear", "hidden", "restored", "fresh",
+];
 
 fn fixture() -> Vec<u8> {
     let mut bin = Vec::new();
@@ -26,7 +33,12 @@ fn fixture() -> Vec<u8> {
     let mut json = r#"{"asset":{"version":"2.0","generator":"Tria R84 hierarchy find literal"},"extensionsUsed":["KHR_materials_unlit"],"scene":0,"scenes":[{"nodes":[0,3]}],"nodes":[{"name":"R84Left","children":[1,2]},{"name":"R84Valve","mesh":0,"translation":[-1.5,0,0]},{"name":"R84ValveExtra","mesh":1,"translation":[-0.5,0,0]},{"name":"R84Right","children":[4,5,6]},{"name":"R84Valve","mesh":1,"translation":[0.5,0,0]},{"name":"R84 <mesh> \"Ω\"","mesh":0,"translation":[1.5,0,0]},{"name":"R84Other","translation":[0,1,0]}],"meshes":[{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1},"indices":2,"material":0}]},{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1},"indices":2,"material":1}]}],"materials":[{"name":"R84Red","extensions":{"KHR_materials_unlit":{}},"pbrMetallicRoughness":{"baseColorFactor":[1,0,0,1]},"doubleSided":true},{"name":"R84Blue","extensions":{"KHR_materials_unlit":{}},"pbrMetallicRoughness":{"baseColorFactor":[0,0,1,1]},"doubleSided":true}],"buffers":[{"byteLength":78}],"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36,"target":34962},{"buffer":0,"byteOffset":36,"byteLength":36,"target":34962},{"buffer":0,"byteOffset":72,"byteLength":6,"target":34963}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[-0.5,-0.5,0],"max":[0.5,0.5,0]},{"bufferView":1,"componentType":5126,"count":3,"type":"VEC3"},{"bufferView":2,"componentType":5123,"count":3,"type":"SCALAR"}]}"#.as_bytes().to_vec();
     json.resize(json.len().next_multiple_of(4), b' ');
     let mut glb = b"glTF".to_vec();
-    for v in [2_u32, u32::try_from(28 + json.len() + bin.len()).unwrap(), u32::try_from(json.len()).unwrap(), 0x4e4f534a] {
+    for v in [
+        2_u32,
+        u32::try_from(28 + json.len() + bin.len()).unwrap(),
+        u32::try_from(json.len()).unwrap(),
+        0x4e4f534a,
+    ] {
         glb.extend_from_slice(&v.to_le_bytes());
     }
     glb.extend_from_slice(&json);
@@ -50,13 +62,26 @@ fn ids(e: &Exhibit) -> Vec<NodeId> {
     for (i, id) in ids.iter().copied().enumerate() {
         let node = e.stage.scene.node(id).unwrap();
         assert_eq!(node.name(), NAMES[i]);
-        assert_eq!(node.parent(), match i { 1 | 2 => Some(ids[0]), 4..=6 => Some(ids[3]), _ => None });
+        assert_eq!(
+            node.parent(),
+            match i {
+                1 | 2 => Some(ids[0]),
+                4..=6 => Some(ids[3]),
+                _ => None,
+            }
+        );
         assert!(node.is_visible());
     }
     ids
 }
 type Snapshot = (Vec<u8>, String, Vec<u8>, String);
-fn snapshot(e: &mut Exhibit, out: &Option<std::path::PathBuf>, name: &str, selected: Option<NodeId>, expected_draws: usize) -> Snapshot {
+fn snapshot(
+    e: &mut Exhibit,
+    out: &Option<std::path::PathBuf>,
+    name: &str,
+    selected: Option<NodeId>,
+    expected_draws: usize,
+) -> Snapshot {
     assert_eq!(e.chosen, selected);
     assert_eq!(e.gizmo.target, selected);
     assert!(!e.gizmo_visible && !e.gizmo.is_dragging());
@@ -73,9 +98,17 @@ fn snapshot(e: &mut Exhibit, out: &Option<std::path::PathBuf>, name: &str, selec
     assert_eq!(exported.lights.len(), 1);
     assert_eq!(exported.nodes.last().unwrap().name, "sun");
     assert_eq!(exported.nodes.last().unwrap().light, Some(0));
-    assert_eq!(exported.nodes.len(), if expected_draws == 4 { 8 } else { 7 });
+    assert_eq!(
+        exported.nodes.len(),
+        if expected_draws == 4 { 8 } else { 7 }
+    );
     let tree = e.scene_tree_json();
-    for (ext, bytes) in [("rgba", pixels.as_slice()), ("json", doc.as_bytes()), ("glb", asset.as_slice()), ("tree.json", tree.as_bytes())] {
+    for (ext, bytes) in [
+        ("rgba", pixels.as_slice()),
+        ("json", doc.as_bytes()),
+        ("glb", asset.as_slice()),
+        ("tree.json", tree.as_bytes()),
+    ] {
         save(out, &format!("{name}.{ext}"), bytes);
     }
     println!("R84_HIERARCHY_NATIVE {name}");
@@ -119,10 +152,23 @@ fn r84_native_original_hierarchy_selection_history_reference() {
     let new = ids(&fresh);
     assert!(new[0].get() > old[6].get());
     let again = snapshot(&mut fresh, &out, ROWS[6], None, 4);
-    assert_eq!((&again.0, &again.1, &again.2), (&local.0, &local.1, &local.2));
+    assert_eq!(
+        (&again.0, &again.1, &again.2),
+        (&local.0, &local.1, &local.2)
+    );
     assert!(!fresh.can_undo() && !fresh.can_redo());
-    let list = |nodes: &[NodeId]| nodes.iter().map(|x| x.get().to_string()).collect::<Vec<_>>().join(",");
-    let oracle = format!(r#"{{"schema":"tria-r84-native-hierarchy-reference-v1","viewport":[128,96],"ids":[{}],"freshIds":[{}],"duplicateNamesDistinctIds":true,"nativeReferenceOnly":true,"completeSelectionExportExact":true,"completeHideUndoExact":true,"rows":["local","left","right","clear","hidden","restored","fresh"]}}"#, list(&old), list(&new));
+    let list = |nodes: &[NodeId]| {
+        nodes
+            .iter()
+            .map(|x| x.get().to_string())
+            .collect::<Vec<_>>()
+            .join(",")
+    };
+    let oracle = format!(
+        r#"{{"schema":"tria-r84-native-hierarchy-reference-v1","viewport":[128,96],"ids":[{}],"freshIds":[{}],"duplicateNamesDistinctIds":true,"nativeReferenceOnly":true,"completeSelectionExportExact":true,"completeHideUndoExact":true,"rows":["local","left","right","clear","hidden","restored","fresh"]}}"#,
+        list(&old),
+        list(&new)
+    );
     save(&out, "oracle.json", oracle.as_bytes());
     println!("R84_HIERARCHY_CONTROL {oracle}");
 }

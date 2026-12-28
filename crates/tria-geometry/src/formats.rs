@@ -350,17 +350,16 @@ pub fn to_obj_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
         return bad("OBJ export would omit an extra vertex stream");
     }
     if mesh.colors().is_some_and(|colors| {
-        colors.iter().any(|&[r, g, b, a]| {
-            a != 1.0 || [r, g, b].iter().any(|c| !(0.0..=1.0).contains(c))
-        })
+        colors
+            .iter()
+            .any(|&[r, g, b, a]| a != 1.0 || [r, g, b].iter().any(|c| !(0.0..=1.0).contains(c)))
     }) {
         return bad("OBJ export requires opaque linear RGB in [0, 1]");
     }
     mesh.validate()?;
     let mut size = ObjSize { len: 0, max_bytes };
-    obj_payload(mesh, &mut size).map_err(|_| {
-        MeshFileError::Format(format!("OBJ export exceeds maxBytes ({max_bytes})"))
-    })?;
+    obj_payload(mesh, &mut size)
+        .map_err(|_| MeshFileError::Format(format!("OBJ export exceeds maxBytes ({max_bytes})")))?;
     let mut out = String::new();
     out.try_reserve_exact(size.len)
         .map_err(|_| MeshFileError::Format("OBJ export output allocation failed".into()))?;

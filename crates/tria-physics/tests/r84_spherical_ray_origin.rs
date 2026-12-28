@@ -46,7 +46,12 @@ fn spherical_body(center: Vec3, capsule: bool) -> RigidBody {
 }
 
 fn hit(body: BodyId, distance: f32, point: Vec3, normal: Vec3) -> RaycastHit {
-    RaycastHit { body, distance, point, normal }
+    RaycastHit {
+        body,
+        distance,
+        point,
+        normal,
+    }
 }
 
 fn words(hits: &[RaycastHit]) -> String {
@@ -57,9 +62,14 @@ fn words(hits: &[RaycastHit]) -> String {
         .map(|h| {
             format!(
                 "{}:{:08x}/{:08x}/{:08x}/{:08x}/{:08x}/{:08x}/{:08x}",
-                h.body.0, h.distance.to_bits(),
-                h.point.x.to_bits(), h.point.y.to_bits(), h.point.z.to_bits(),
-                h.normal.x.to_bits(), h.normal.y.to_bits(), h.normal.z.to_bits()
+                h.body.0,
+                h.distance.to_bits(),
+                h.point.x.to_bits(),
+                h.point.y.to_bits(),
+                h.point.z.to_bits(),
+                h.normal.x.to_bits(),
+                h.normal.y.to_bits(),
+                h.normal.z.to_bits()
             )
         })
         .collect::<Vec<_>>()
@@ -84,7 +94,10 @@ fn observe(
     expected: &[RaycastHit],
 ) -> bool {
     let before = snapshot(world);
-    let ids: Vec<_> = before.bodies.iter().enumerate()
+    let ids: Vec<_> = before
+        .bodies
+        .iter()
+        .enumerate()
         .filter_map(|(i, b)| (!b.is_sensor).then_some(BodyId(i)))
         .collect();
     let first = world.raycast(start, ray.dir, ray.max);
@@ -121,7 +134,10 @@ fn observe(
     println!(
         "R84_SPHERICAL_RAY key={key} first={first_words} filtered={filtered_words} all={all_words} excluded={excluded_words} only={only_words} expected={} visited={} state=true ok={ok}",
         words(expected),
-        ids.iter().map(|id| id.0.to_string()).collect::<Vec<_>>().join(",")
+        ids.iter()
+            .map(|id| id.0.to_string())
+            .collect::<Vec<_>>()
+            .join(",")
     );
     assert_eq!(first_words, filtered_words);
     assert_eq!(first_words, words(&all[..all.len().min(1)]));
@@ -138,16 +154,20 @@ fn outside_geometry(case: &str, axis: Vec3) -> (Vec3, Vec3, Vec3, f32, f32) {
     // during the f64 subtraction, not just in the sum of squared terms.
     match case {
         "orthogonal" => (
-            Vec3::ZERO, axis + Vec3::Y * ORTHOGONAL,
-            axis + Vec3::Y * ORTHOGONAL, AXIAL * 0.5, AXIAL
+            Vec3::ZERO,
+            axis + Vec3::Y * ORTHOGONAL,
+            axis + Vec3::Y * ORTHOGONAL,
+            AXIAL * 0.5,
+            AXIAL,
         ),
         "translated" => (
-            axis * 1_048_576.0, axis * 1_048_577.0 + Vec3::Y * ORTHOGONAL,
-            axis + Vec3::Y * ORTHOGONAL, AXIAL * 0.5, AXIAL
+            axis * 1_048_576.0,
+            axis * 1_048_577.0 + Vec3::Y * ORTHOGONAL,
+            axis + Vec3::Y * ORTHOGONAL,
+            AXIAL * 0.5,
+            AXIAL,
         ),
-        "axial" => (
-            -axis * AXIAL, axis, axis, AXIAL, AXIAL
-        ),
+        "axial" => (-axis * AXIAL, axis, axis, AXIAL, AXIAL),
         _ => unreachable!(),
     }
 }
@@ -178,21 +198,38 @@ fn outside(case: &str, capsule: bool) {
             }
         }
     }
-    assert_eq!(wrong, 0, "R84_SPHERICAL_RAY_EXPECTED_FAILURE case={case} shape={}", shape_name(capsule));
+    assert_eq!(
+        wrong,
+        0,
+        "R84_SPHERICAL_RAY_EXPECTED_FAILURE case={case} shape={}",
+        shape_name(capsule)
+    );
 }
 
 #[test]
-fn r84_sphere_orthogonal_origin_is_outside() { outside("orthogonal", false); }
+fn r84_sphere_orthogonal_origin_is_outside() {
+    outside("orthogonal", false);
+}
 #[test]
-fn r84_capsule_orthogonal_origin_is_outside() { outside("orthogonal", true); }
+fn r84_capsule_orthogonal_origin_is_outside() {
+    outside("orthogonal", true);
+}
 #[test]
-fn r84_sphere_translated_origin_is_outside() { outside("translated", false); }
+fn r84_sphere_translated_origin_is_outside() {
+    outside("translated", false);
+}
 #[test]
-fn r84_capsule_translated_origin_is_outside() { outside("translated", true); }
+fn r84_capsule_translated_origin_is_outside() {
+    outside("translated", true);
+}
 #[test]
-fn r84_sphere_axial_origin_is_outside() { outside("axial", false); }
+fn r84_sphere_axial_origin_is_outside() {
+    outside("axial", false);
+}
 #[test]
-fn r84_capsule_axial_origin_is_outside() { outside("axial", true); }
+fn r84_capsule_axial_origin_is_outside() {
+    outside("axial", true);
+}
 
 #[test]
 fn r84_false_zero_does_not_precede_true_plane_contact() {
@@ -242,7 +279,10 @@ fn r84_true_inside_and_boundary_keep_zero_entry() {
                 for (sample, dir) in [("away", axis), ("toward", -axis), ("sideways", Vec3::Z)] {
                     let key = format!("{case}/{}:{}/{sample}", shape_name(capsule), sign as i32);
                     assert!(observe(
-                        &world, &key, start, Ray { dir, max: 0.0 },
+                        &world,
+                        &key,
+                        start,
+                        Ray { dir, max: 0.0 },
                         &[hit(body, 0.0, start, axis)]
                     ));
                 }
@@ -260,16 +300,46 @@ fn r84_ordinary_entry_tangency_cutoff_and_nonunit_direction() {
             let mut world = PhysicsWorld::new(Vec3::ZERO);
             let body = world.add_body(spherical_body(Vec3::ZERO, capsule));
             for (sample, origin, dir, max, expected) in [
-                ("entry", start, -axis * 7.0, 1.0, Some(hit(body, 1.0, axis, axis))),
-                ("entry-short", start, -axis, f32::from_bits(1.0_f32.to_bits() - 1), None),
+                (
+                    "entry",
+                    start,
+                    -axis * 7.0,
+                    1.0,
+                    Some(hit(body, 1.0, axis, axis)),
+                ),
+                (
+                    "entry-short",
+                    start,
+                    -axis,
+                    f32::from_bits(1.0_f32.to_bits() - 1),
+                    None,
+                ),
                 ("away", start, axis, 3.0, None),
                 ("sideways", start, Vec3::Z, 3.0, None),
-                ("tangent", start + Vec3::Y, -axis, 2.0, Some(hit(body, 2.0, Vec3::Y, Vec3::Y))),
+                (
+                    "tangent",
+                    start + Vec3::Y,
+                    -axis,
+                    2.0,
+                    Some(hit(body, 2.0, Vec3::Y, Vec3::Y)),
+                ),
                 ("tangent-short", start + Vec3::Y, -axis, 1.0, None),
-                ("outside-tangent", start + Vec3::Y * f32::from_bits(1.0_f32.to_bits() + 1), -axis, 3.0, None),
+                (
+                    "outside-tangent",
+                    start + Vec3::Y * f32::from_bits(1.0_f32.to_bits() + 1),
+                    -axis,
+                    3.0,
+                    None,
+                ),
             ] {
                 let key = format!("ordinary/{}:{}/{sample}", shape_name(capsule), sign as i32);
-                assert!(observe(&world, &key, origin, Ray { dir, max }, expected.as_slice()));
+                assert!(observe(
+                    &world,
+                    &key,
+                    origin,
+                    Ray { dir, max },
+                    expected.as_slice()
+                ));
             }
         }
     }
@@ -280,7 +350,13 @@ fn r84_exact_point_overlap_independent_of_ray_origin() {
     for capsule in [false, true] {
         for sign in [1.0, -1.0] {
             let axis = Vec3::X * sign;
-            for case in ["orthogonal", "translated", "axial", "axial-inside", "boundary"] {
+            for case in [
+                "orthogonal",
+                "translated",
+                "axial",
+                "axial-inside",
+                "boundary",
+            ] {
                 let (center, start) = match case {
                     "axial-inside" => (axis * AXIAL, axis),
                     "boundary" => (Vec3::ZERO, axis),
@@ -305,7 +381,9 @@ fn r84_exact_point_overlap_independent_of_ray_origin() {
                 assert_eq!(snapshot(&world), before);
                 println!(
                     "R84_SPHERICAL_OVERLAP key={case}/{}:{} contained={contained} count={} state=true",
-                    shape_name(capsule), sign as i32, actual.len()
+                    shape_name(capsule),
+                    sign as i32,
+                    actual.len()
                 );
             }
         }
@@ -316,36 +394,86 @@ fn r84_exact_point_overlap_independent_of_ray_origin() {
 fn r84_shape_center_fallback_invalid_inputs_and_positive_height() {
     let mut world = PhysicsWorld::new(Vec3::ZERO);
     let sphere = world.add_body(RigidBody::static_sphere(Vec3::ZERO, 1.0));
-    assert!(observe(&world, "center/sphere:1/center", Vec3::ZERO,
-        Ray { dir: Vec3::X, max: 0.0 }, &[hit(sphere, 0.0, Vec3::ZERO, Vec3::Y)]));
+    assert!(observe(
+        &world,
+        "center/sphere:1/center",
+        Vec3::ZERO,
+        Ray {
+            dir: Vec3::X,
+            max: 0.0
+        },
+        &[hit(sphere, 0.0, Vec3::ZERO, Vec3::Y)]
+    ));
     let mut world = PhysicsWorld::new(Vec3::ZERO);
     let cap = world.add_body(RigidBody::kinematic_capsule(Vec3::ZERO, 1.0, 0.0));
-    assert!(observe(&world, "center/capsule:1/center", Vec3::ZERO,
-        Ray { dir: Vec3::X, max: 0.0 }, &[hit(cap, 0.0, Vec3::ZERO, Vec3::X)]));
+    assert!(observe(
+        &world,
+        "center/capsule:1/center",
+        Vec3::ZERO,
+        Ray {
+            dir: Vec3::X,
+            max: 0.0
+        },
+        &[hit(cap, 0.0, Vec3::ZERO, Vec3::X)]
+    ));
     let mut world = PhysicsWorld::new(Vec3::ZERO);
     let cap = world.add_body(RigidBody::kinematic_capsule(Vec3::ZERO, 1.0, 1.0));
-    assert!(observe(&world, "positive-height/capsule:1/entry", Vec3::new(2.0, 0.25, 0.0),
-        Ray { dir: -Vec3::X, max: 1.0 }, &[hit(cap, 1.0, Vec3::new(1.0, 0.25, 0.0), Vec3::X)]));
+    assert!(observe(
+        &world,
+        "positive-height/capsule:1/entry",
+        Vec3::new(2.0, 0.25, 0.0),
+        Ray {
+            dir: -Vec3::X,
+            max: 1.0
+        },
+        &[hit(cap, 1.0, Vec3::new(1.0, 0.25, 0.0), Vec3::X)]
+    ));
     let mut world = PhysicsWorld::new(Vec3::ZERO);
     let mut invalid = spherical_body(Vec3::ZERO, true);
     invalid.rotation = Quat::new(0.0, 0.0, 0.0, 0.0);
     world.add_body(invalid);
-    assert!(observe(&world, "invalid/capsule:1/rotation", Vec3::X,
-        Ray { dir: -Vec3::X, max: 2.0 }, &[]));
+    assert!(observe(
+        &world,
+        "invalid/capsule:1/rotation",
+        Vec3::X,
+        Ray {
+            dir: -Vec3::X,
+            max: 2.0
+        },
+        &[]
+    ));
 
     let mut world = PhysicsWorld::new(Vec3::ZERO);
     world.add_body(RigidBody::static_sphere(Vec3::ZERO, 1.0));
     let before = snapshot(&world);
     for (case, start, dir, max) in [
         ("zero-direction", Vec3::X, Vec3::ZERO, 1.0),
-        ("nonfinite-direction", Vec3::X, Vec3::new(f32::INFINITY, 0.0, 0.0), 1.0),
-        ("nonfinite-origin", Vec3::new(f32::INFINITY, 0.0, 0.0), -Vec3::X, 1.0),
+        (
+            "nonfinite-direction",
+            Vec3::X,
+            Vec3::new(f32::INFINITY, 0.0, 0.0),
+            1.0,
+        ),
+        (
+            "nonfinite-origin",
+            Vec3::new(f32::INFINITY, 0.0, 0.0),
+            -Vec3::X,
+            1.0,
+        ),
         ("negative-cutoff", Vec3::X, -Vec3::X, -1.0),
         ("nonfinite-cutoff", Vec3::X, -Vec3::X, f32::INFINITY),
     ] {
         assert!(world.raycast(start, dir, max).is_none());
-        assert!(world.raycast_filtered(start, dir, max, |_, _| panic!("invalid ray predicate")).is_none());
-        assert!(world.raycast_all_filtered(start, dir, max, |_, _| panic!("invalid ray predicate")).is_empty());
+        assert!(
+            world
+                .raycast_filtered(start, dir, max, |_, _| panic!("invalid ray predicate"))
+                .is_none()
+        );
+        assert!(
+            world
+                .raycast_all_filtered(start, dir, max, |_, _| panic!("invalid ray predicate"))
+                .is_empty()
+        );
         assert_eq!(snapshot(&world), before);
         println!("R84_SPHERICAL_INVALID key={case} hits=0 predicates=0 state=true");
     }

@@ -1101,7 +1101,9 @@ impl Prepared {
         mut display: Option<&mut crate::display_capture::RecordMap<'_>>,
         mut opacity: Option<&mut crate::opacity_map::RecordMap<'_>>,
         mut depth_only: Option<&mut crate::depth_only::RecordMap>,
-        #[cfg(not(target_arch = "wasm32"))] mut additive: Option<&mut crate::additive_blend::RecordMap>,
+        #[cfg(not(target_arch = "wasm32"))] mut additive: Option<
+            &mut crate::additive_blend::RecordMap,
+        >,
         #[cfg(target_arch = "wasm32")] _additive: Option<&mut crate::additive_blend::RecordMap>,
     ) -> Result<Self, GpuError> {
         frame.validate().map_err(GpuError::Frame)?;

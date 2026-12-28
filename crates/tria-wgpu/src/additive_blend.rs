@@ -55,7 +55,10 @@ impl std::fmt::Display for GpuAdditiveBlendError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::TooManyDraws { count } => {
-                write!(f, "native additive blending supports at most 256 draws, got {count}")
+                write!(
+                    f,
+                    "native additive blending supports at most 256 draws, got {count}"
+                )
             }
             Self::InvalidDraw { draw_index } => {
                 write!(f, "additive draw {draw_index} is outside the frame")
@@ -67,7 +70,9 @@ impl std::fmt::Display for GpuAdditiveBlendError {
                 f,
                 "additive draw {draw_index} requires a supported static untextured unlit blended triangle"
             ),
-            Self::UnsupportedTier => f.write_str("native additive blending requires the full GPU tier"),
+            Self::UnsupportedTier => {
+                f.write_str("native additive blending requires the full GPU tier")
+            }
             Self::UnsupportedFrame => f.write_str("unsupported native additive blend profile"),
             Self::Gpu(error) => write!(f, "native additive blending: {error}"),
         }
@@ -121,7 +126,10 @@ fn eligible(draw: &Draw) -> bool {
         && draw.model.is_affine()
         && determinant.is_finite()
         && determinant > 0.0
-        && matches!(m.shading_model, ShadingModel::Standard | ShadingModel::Unlit)
+        && matches!(
+            m.shading_model,
+            ShadingModel::Standard | ShadingModel::Unlit
+        )
         && m.is_unlit()
         && m.alpha_blended()
         && m.transmission == 0.0
@@ -155,7 +163,9 @@ impl RecordMap {
     pub(crate) fn admit(frame: &Frame, requests: &[usize]) -> Result<Self, GpuAdditiveBlendError> {
         use GpuAdditiveBlendError as E;
         if requests.len() > 256 {
-            return Err(E::TooManyDraws { count: requests.len() });
+            return Err(E::TooManyDraws {
+                count: requests.len(),
+            });
         }
         let mut unique = HashSet::with_capacity(requests.len());
         let mut by_draw = HashMap::with_capacity(requests.len());
@@ -222,13 +232,18 @@ impl RecordMap {
                     && b.key.textures == [0; 5]
             });
             let eligible_record = prepared.draw_records.get(record as usize).is_some_and(|r| {
-                r.meta[2] == 0 && r.morph_meta[0] == 0 && r.morph_meta[3] == 0
-                    && prepared.materials.get(r.meta[0] as usize).is_some_and(|m| {
-                        m.flags[0] & 1 != 0 && m.emissive_cutoff[3] == -1.0
-                    })
+                r.meta[2] == 0
+                    && r.morph_meta[0] == 0
+                    && r.morph_meta[3] == 0
+                    && prepared
+                        .materials
+                        .get(r.meta[0] as usize)
+                        .is_some_and(|m| m.flags[0] & 1 != 0 && m.emissive_cutoff[3] == -1.0)
             });
             if !eligible_batch || !eligible_record {
-                return Err(GpuError::InvalidFrame("unsupported prepared additive batch"));
+                return Err(GpuError::InvalidFrame(
+                    "unsupported prepared additive batch",
+                ));
             }
         }
         Ok(())
