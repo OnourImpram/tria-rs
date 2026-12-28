@@ -443,16 +443,17 @@ impl Target<'_> {
 
     /// A scene may be drawn to it without a pass after that: it encodes the colors it is given, and
     /// ends up as opaque as on the other way.
-    fn shows(&self, renderer: &Renderer, frame: &Frame) -> bool {
+    fn shows(&self, _renderer: &Renderer, _frame: &Frame) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
         let encodes = || {
-            renderer.format.is_srgb()
-                && renderer.adapter.backend != wgpu::Backend::Gl
-                && !renderer.target_upside_down
-                && frame.clear[3] == 1.0
+            _renderer.format.is_srgb()
+                && _renderer.adapter.backend != wgpu::Backend::Gl
+                && !_renderer.target_upside_down
+                && _frame.clear[3] == 1.0
         };
         match self {
             #[cfg(all(test, not(target_arch = "wasm32")))]
-            Self::View(_) => renderer.views_are_windows && encodes(),
+            Self::View(_) => _renderer.views_are_windows && encodes(),
             #[cfg(not(all(test, not(target_arch = "wasm32"))))]
             Self::View(_) => false,
             #[cfg(not(target_arch = "wasm32"))]
