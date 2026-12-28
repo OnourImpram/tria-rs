@@ -30,6 +30,11 @@ fn fs_environment_background(@builtin(position) pos: vec4<f32>) -> @location(0) 
     var longitude = 0.0;
     if d.x != 0.0 || d.z != 0.0 {
         longitude = fract(atan2(d.z, d.x) / (2.0 * pi));
+        // Inverse world-Y yaw adds longitude without changing latitude.
+        // Preserve the original zero-yaw arithmetic and exact-pole branch.
+        if u.extent.w != 0.0 {
+            longitude = fract(longitude + u.extent.w);
+        }
     }
     let latitude = acos(clamp(d.y, -1.0, 1.0)) / pi;
     var radiance = textureSampleLevel(panorama, linear_wrap, vec2<f32>(longitude, latitude), 0.0).rgb * u.back.w;

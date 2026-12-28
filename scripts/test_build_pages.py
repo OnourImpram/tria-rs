@@ -86,6 +86,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r82-studio-node-rename/rename-browser.cjs",
                          "scripts/r82-studio-node-rename/verify-rename.py",
                          "apps/studio/src/r82_node_rename_tests.rs",
+                         "scripts/r83-studio-authored-roughness/roughness-browser.cjs",
+                         "scripts/r83-studio-authored-roughness/verify-roughness.py",
+                         "apps/studio/src/r83_authored_roughness_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -1372,6 +1375,98 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "rename-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-rename.py"), "--self-test"], text=True)
         self.assertIn("malformed raw buffers, IDs and GLBs rejected; UTF-8 cap reference", proof)
+    def test_permanent_studio_authored_roughness_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio undoable selected local node name and native reference\n'
+        start = '      - name: Actual Studio undoable selected authored roughness and native reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Authored roughness evidence must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R83_ROUGHNESS_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r83_authored_roughness_tests::r83_native_roughness_existing_history_reference '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r83-studio-authored-roughness/roughness-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r83-studio-authored-roughness/verify-roughness.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        for exact in (
+            'E="$RUNNER_TEMP/pages-browser-evidence/studio-authored-roughness"',
+            'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
+            "assert commit==os.environ['GITHUB_SHA']",
+            "verify_binding(root,names,'studio',record,{STUDIO:studio})",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "'schema':'tria-r83-studio-build-origin-v1'",
+            "'schema':'tria-r83-native-roughness-origin-v1'",
+            "if 'R83_ROUGHNESS_NATIVE ' in x]==list(rows)",
+            "if 'R83_ROUGHNESS_CONTROL ' in x]==[(n/'oracle.json').read_bytes()]",
+            "files['r83-roughness.glb']=={'bytes':1436",
+            "files['r83-animated.glb']=={'bytes':1868",
+            "files['r83-unsupported.glb']=={'bytes':2288",
+            "len(expected)==25",
+            "files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}",
+            "'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}",
+            'test "$(cat "$E/native.exit")" = 0',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "r['classification']=='observed_selected_authored_roughness' and r['allExact']",
+            "r['actualTargetLanes']==2",
+            "r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and r['noJs']==2",
+            "n['files']==25 and n['completeCpuRgba']==7 and n['nativeReferenceOnly'] and n['completeMaterialOnlyEdit'] and n['uniqueAndSharedHandlesExact'] and n['temporaryOverrideNotAuthored'] and n['oneExistingHistoryCommand'] and n['completeUndoRedoExact']",
+            "v['actualTarget'] and v['retainedHealthy'] and v['rawFiles']==169 and v['actualTypedDenials']==29 and v['completeMaterialOnlyEdit'] and v['nativeUndoRedoExact']",
+            "assert r['browserEvidenceFiles']==338",
+            "assert len(native)==25 and len(rawfiles)==338",
+            "sum(p.suffix=='.rgba' for p in native)==7",
+            "sum(p.suffix=='.json' for p in native)==8",
+            "sum(p.suffix=='.glb' for p in native)==10",
+            "sum(p.suffix=='.rgba' for p in rawfiles)==114",
+            "sum(p.suffix=='.json' for p in rawfiles)==118",
+            "sum(p.suffix=='.glb' for p in rawfiles)==106",
+            "sum(p.is_file() for p in e.rglob('*'))==380",
+            'trap finish EXIT',
+            'sha256sum > SHA256SUMS',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host actual evidence")
+        self.assertIn("- 'scripts/r83-studio-authored-roughness/**'", workflow)
+        folder = ROOT / "scripts/r83-studio-authored-roughness"
+        pins = {
+            "roughness-browser.cjs": "783b4626b2d8ffc5d1acbf9a6d2ddffb42be145f098d4e39a7a02b0e9c0c816c",
+            "verify-roughness.py": "df73b53d6c101674515fc930ad4be457a5502f9ef05fd8733ecc7360ff43fa37",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native_fixture = ROOT / "apps/studio/src/r83_authored_roughness_tests.rs"
+        self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
+                         "946071447d4a1e00aceb0d44dde23b7d2081677207565624755d8742aa3f8fe3")
+        subprocess.run(["node", "--check", str(folder / "roughness-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-roughness.py"), "--self-test"], text=True)
+        self.assertIn("malformed raw buffers, IDs and GLBs rejected; exact represented noop and inventory", proof)
+
 
 class PagesTaskCatalogTests(unittest.TestCase):
     def test_exact_task_cards_and_mutation_denials(self):

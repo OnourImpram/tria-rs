@@ -47,6 +47,40 @@ pub enum GpuEnvironmentBackgroundStatus {
     LegacyFallback(GpuEnvironmentBackgroundFallback),
 }
 
+/// Failure in a strict native visible panorama yaw request.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum GpuEnvironmentBackgroundYawError {
+    /// The authored yaw was not a finite radian angle in [-PI, PI].
+    InvalidYaw,
+    /// The existing native background profile could not be admitted.
+    Background(GpuEnvironmentBackgroundFallback),
+    /// A target, frame or graphics backend error.
+    Gpu(crate::GpuError),
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl std::fmt::Display for GpuEnvironmentBackgroundYawError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidYaw => f.write_str("invalid visible HDR panorama yaw"),
+            Self::Background(reason) => write!(f, "unsupported visible HDR panorama: {reason:?}"),
+            Self::Gpu(error) => std::fmt::Display::fmt(error, f),
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl std::error::Error for GpuEnvironmentBackgroundYawError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Gpu(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
 /// Outcomes for each explicitly requested GPU profile option.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct GpuNativeRenderProfileStatus {
@@ -173,8 +207,8 @@ impl Pipeline {
         queue: &Queue,
         active: BackgroundAdmission<'_>,
         samples: u32,
-        width: u32,
-        height: u32,
+        size: [u32; 2],
+        yaw_turns: f32,
     ) -> Result<bool, Status> {
         let info = active.source_info();
         let upload = slot.as_ref().is_none_or(|s| s.info() != info);
@@ -204,11 +238,11 @@ impl Pipeline {
             }
         }
         let state = slot.as_ref().expect("admitted background pipeline");
-        queue.write_buffer(
-            &state.uniform,
-            0,
-            bytemuck::bytes_of(&active.uniform(width as usize, height as usize)),
-        );
+        // The unused fourth component belongs only to this private backdrop
+        // uniform. Camera, IBL, source revision and binding layout stay intact.
+        let mut uniform = active.uniform(size[0] as usize, size[1] as usize);
+        uniform[3][3] = yaw_turns;
+        queue.write_buffer(&state.uniform, 0, bytemuck::bytes_of(&uniform));
         Ok(upload)
     }
 

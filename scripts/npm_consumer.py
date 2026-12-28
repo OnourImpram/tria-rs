@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1967,6 +1967,106 @@ def check_packed_pcd_geometry(stage, consumer):
             "invalidViewAndDisposedRawCalls":0,"retainedOldReferenceExact":True}
 
 
+def check_packed_part_layer_mask(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r83-part-layer-mask.test.mjs", 8, PACKED_RAW_IMPORTS)
+    assert witness["sourceFixtureSha256"] == "6d485bf14ab28c3368a0cb3015726415913d80f31f46127c3206c15e6eec0410"
+    assert witness["installedFixtureSha256"] == "b28bce5d63418491160ddbab81a5b25e25500510cfdca1b4f4f8d8ed31ba3456"
+    actual = [json.loads(line.removeprefix("# R83_PART_LAYER ")) for line in lines
+              if line.startswith("# R83_PART_LAYER ")]
+    # Full 96x72 analytic RGBA byte digests. Retain the three admitted actual old
+    # single/multipart controls and compare every indexed/denied case separately.
+    digest = {
+        0: "5acce7bbe5ef1df970dec47a0bb0c48206f60635ee785306b45b2171fdb89044",
+        1: "7db060970435320921fc1102450f7346b8b8e6c371819492381052ab54efabf3",
+        2: "1ce6d457784b3907d238c14dafe2658d159276296edef5204fc14b9c808e9de1",
+        3: "ba02a11d178f32da2ca9fe76cdae0bbe252e7f491a84c16102f01c49411d41db",
+        8: "409c7dc2086c60affb46542c027790d5a67310c33e223aa798a293e46eafcd01",
+        9: "c2a25a8fcdd6affb3a58e308e3457441831226d8a645ae0c112322a0f4b30867",
+        12: "978500be3ab7239e1854111be7be22238d717f018d01308611be0d120c157b11",
+        13: "c5ca10619085a72a2e930c64c47e8c27f3bb2b93f1c2bfc526df0998b9d83db6",
+        15: "098eb2aa0c8294e1bc6aeb3b03376546d48730bc439c54c9cea148275693d935",
+    }
+    active = [0xffffffff, 1, 0x80000000, 2, 0, 0x80000003]
+    def row(mask, bits):
+        return dict(active=mask, bits=bits, sha256=digest[bits])
+    def rows(bits):
+        return [row(mask,b) for mask,b in zip(active,bits,strict=True)]
+    single = dict(bytes=27648, rows=rows([9,1,0,8,0,9]))
+    multi = dict(bytes=27648, rows=rows([15,3,0,12,0,15]))
+    exact = dict(completeRgba=True, analytic=True, picks=True, glbParts=True)
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = dict(entry=entry, gold=single)
+        expected.extend([
+            {**common, "case":"single-control", "wholeMask":True, "ownedMasks":True, **exact},
+            {**common, "case":"single-indexed", "rows":rows([9,0,1,8,0,9]),
+             "zero":row(active[0],8), "wholeOtherPart":True, "ownedAndSameNoop":True,
+             **exact, "jsonOmitted":True, "hiddenAncestor":True, "noRender":True},
+            {**common, "case":"denials", "invalidJs":30, "coercions":0, "invalidJsRawCalls":0,
+             "invalidNative":5, "disposedRawCalls":0, "atomic":True, "completeRgba":True},
+        ])
+    common = dict(entry="GPU-capable CPU", gold=multi)
+    expected.extend([
+        {**common, "case":"multi-control", "wholeBothParts":True, "ownedMasks":True,
+         "sharedResourceIds":True, **exact},
+        {**common, "case":"multi-indexed", "rows":rows([15,1,2,12,0,15]),
+         "zero":row(active[0],13), "stablePartAndSibling":True, "sharedResourceIds":True,
+         "sameNoop":True, **exact, "jsonOmitted":True, "hiddenAncestor":True, "noRender":True},
+    ])
+    assert json.dumps(actual,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":actual,"indexedDrawLayerMask":True,"unsignedHighAndZero":True,
+            "stableNodeAttachmentAndResources":True,"atomicDenials":True,
+            "invalidJsRawCalls":0,"retainedOldReferenceExact":True,"noRender":True}
+
+
+def check_packed_authored_cameras(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r83-authored-cameras.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "e76d259fd685c1205a606239393266c87d69ad02fe2ea4474b736d7779284172"
+    assert witness["installedFixtureSha256"] == "cfa173d8b322c9610a4fcf79551d388737ab081a5f7c3ee08dcbf7c4e5ffdd35"
+    rows = [json.loads(line.removeprefix("# R83_CAM_WEB ")) for line in lines
+            if line.startswith("# R83_CAM_WEB ")]
+    expected = [
+        {"case":"healthy-scene","selected":4,"excluded":1,"frameExact":True,"activeCamera":True,
+         "ordinaryExport":True,"baseNotAssets":True,
+         "wire":{"bytes":731,"sha256":"81689579d69564cf33539419c82254ca377e8fc0bd54da9d57e0a5bb7ad66146"},
+         "glb":{"bytes":752,"sha256":"d68758564b4170276eeec0318222b465b3ea8a70f2029e0f24c9bb2ea3f181e6"}},
+        {"case":"healthy-load","resolverCalls":0,"obj":True,"selected":4},
+        {"case":"packet","bytes":242,"rawExact":True,"owned":True,"frameExact":True,"stateExact":True,"mockZeroDistinct":True},
+        {"case":"lifetime","twins":True,"reparent":True,"duplicateUnbound":True,"retiredNull":True,
+         "replacementNotRebound":True,"stale":True,"sceneReplaced":True},
+        {"case":"names","nameBytes":25,"bom":True,"nul":True,"emptyDistinct":True,"signedZero":True,"resolverCalls":0},
+        {"case":"denials","invalidCaps":9,"coercions":0,"nativeCaps":2,"badPackets":21,"stateExact":True},
+        {"case":"retention","recordBoundary":True,"combinedBoundary":True,"nameBoundary":True,"legacyLoadValid":True},
+        {"case":"empty-disposed","empty":True,"cap":True,"disposedRawCalls":0},
+    ]
+    assert json.dumps(rows, sort_keys=True, separators=(",",":")) == json.dumps(expected, sort_keys=True, separators=(",",":"))
+    packets = [json.loads(line.removeprefix("# R83_CAM_WEB_PACKET ")) for line in lines
+               if line.startswith("# R83_CAM_WEB_PACKET ")]
+    assert len(packets) == 1
+    packet = packets[0]
+    assert set(packet) == {"rawIds","wrapperIds","rawHex","mockZero","zeroIds","zeroHex"}
+    assert packet["mockZero"] is True and packet["zeroIds"] == [0, *packet["wrapperIds"][1:]]
+    def literal(ids):
+        assert len(ids) == 5 and ids[4] is None and len(set(ids[:4])) == 4
+        assert all(type(i) is int and 0 <= i <= 0xffffffff for i in ids[:4])
+        definitions = [([0,7,0,9],[.75,.25,1.5,16]),([1,1,9,9],[2,1,0,20]),
+                       ([0,0,18,0],[1,.5,0,0]),([1,1,18,0],[-2,1,-0.,12])]
+        return (struct.pack("<4I",1,4,5,18)
+                + b"".join(struct.pack("<4I4f", *head, *values) for head, values in definitions)
+                + b"".join(struct.pack("<4I", node, camera, int(i is not None), 0 if i is None else i)
+                           for node, camera, i in zip([1,2,3,4,5], [0,0,1,2,0], ids))
+                + b"duplicateduplicate")
+    assert len(literal(packet["wrapperIds"])) == 242
+    assert bytes.fromhex(packet["rawHex"]) == literal(packet["rawIds"])
+    assert bytes.fromhex(packet["zeroHex"]) == literal(packet["zeroIds"])
+    return {**witness,"cases":rows,"packet":packet,"authoredMetadataOnly":True,
+            "sourceBindingGenerationChecked":True,"queryCap":2097152,"recordCap":16384,
+            "nameByteCap":1048576,"baseNotAssets":True,"retainedOldReferenceExact":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -2103,6 +2203,10 @@ def main():
         package_report["normalWorldWitness"]["types"]=packed_types["r82-normal-world.types.ts"]
         package_report["pcdGeometryWitness"]=check_packed_pcd_geometry(stage,consumer)
         package_report["pcdGeometryWitness"]["types"]=packed_types["r82-pcd-geometry.types.ts"]
+        package_report["partLayerMaskWitness"]=check_packed_part_layer_mask(stage,consumer)
+        package_report["partLayerMaskWitness"]["types"]=packed_types["r83-part-layer-mask.types.ts"]
+        package_report["authoredCamerasWitness"]=check_packed_authored_cameras(stage,consumer)
+        package_report["authoredCamerasWitness"]["types"]=packed_types["r83-authored-cameras.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
