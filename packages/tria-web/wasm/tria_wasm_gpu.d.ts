@@ -99,6 +99,27 @@ export class GpuRenderer {
    */
   static create(canvas: HTMLCanvasElement | OffscreenCanvas, backend: string, width: number, height: number, sample_count: number, shadow_size: number): Promise<GpuRenderer>;
   /**
+   * The order that the last frame lacked, once: the direction as three numbers. Empty while
+   * the order is current or on its way.
+   */
+  splat_sort(): Float32Array;
+  /**
+   * The centers of its splats, three numbers each.
+   */
+  splat_centers(): Float32Array;
+  /**
+   * A number for the cloud of the last [`Self::splat_sort`].
+   */
+  splat_sort_cloud(): number;
+  /**
+   * Takes the order for the last [`Self::splat_sort`]. False when it is not wanted any more.
+   */
+  bring_splat_order(order: Uint32Array): boolean;
+  /**
+   * Leaves the sorting of large splat clouds to the page, see [`Self::splat_sort`].
+   */
+  sort_splats_elsewhere(elsewhere: boolean): void;
+  /**
    * Backend and quality tier in words, such as `WebGPU · 4× MSAA`.
    */
   label(): string;
@@ -107,12 +128,42 @@ export class GpuRenderer {
    *
    * Returns `[instances, triangles, draw calls, shadow draw calls, meshes, textures]`,
    * or an empty vector if the frame was skipped.
+   *
+   * `upside_down` draws the first row at the bottom. The page asks for it when it puts the
+   * WebGL canvas itself in the place of the texture that the frame is drawn to.
    */
-  render(engine: TriaEngine): Float64Array;
+  render(engine: TriaEngine, upside_down?: boolean | null): Float64Array;
   /**
    * Resizes the canvas in physical pixels. A zero side pauses drawing.
    */
   resize(width: number, height: number): void;
+  /**
+   * Whether glass shows the scene behind it, see [`tria_wgpu::Renderer::set_glass`].
+   */
+  set_glass(on: boolean): void;
+}
+/**
+ * A glTF file between reading and adding it to the scene.
+ */
+export class OpenGltf {
+  private constructor();
+  free(): void;
+  [Symbol.dispose](): void;
+  /**
+   * Takes the straight pixels of an image, RGBA or `bgra`, once for each of
+   * [`Self::images_elsewhere`]. Does not if they are not as large as the file says, and the engine
+   * then decodes the image itself.
+   */
+  set_pixels(index: number, width: number, height: number, pixels: Uint8Array, bgra: boolean): boolean;
+  /**
+   * The encoded bytes of an image.
+   */
+  image_bytes(index: number): Uint8Array;
+  /**
+   * The images that are worth decoding elsewhere, four numbers each: index, width, height, and
+   * 1 for JPEG or 0 for PNG. A material uses them, and together they stay below 256 MiB.
+   */
+  images_elsewhere(): Uint32Array;
 }
 /**
  * Stateful Rust/WASM 3D engine instance keeping all scene, physics, particle,
@@ -387,7 +438,8 @@ export class TriaEngine {
    * Casts a ray through normalized device coordinates, -1 to 1 with y up.
    *
    * Returns `[node id, distance, x, y, z, u, v, triangle]` of the nearest surface, as drawn
-   * with skins and morph targets, or an empty list.
+   * with skins and morph targets, or an empty list. A ninth number tells which copy it was
+   * of a node with [instances](Self::set_node_instances).
    */
   pick_ndc(ndc_x: number, ndc_y: number): Float64Array;
   /**
@@ -781,9 +833,9 @@ export class TriaEngine {
    */
   set_hdr_environment_pixels(width: number, height: number, data: Float32Array, intensity: number): void;
   /**
-   * Turns cascaded shadows of the sun on.
+   * Turns cascaded shadows of the sun on. No `softness` is 0, sharp edges.
    */
-  set_csm(cascades: number, resolution: number, max_distance: number, lambda: number, depth_bias: number, normal_bias: number): void;
+  set_csm(cascades: number, resolution: number, max_distance: number, lambda: number, depth_bias: number, normal_bias: number, softness?: number | null): void;
   /**
    * Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
    *
@@ -824,6 +876,17 @@ export class TriaEngine {
    * Stops all clips. The model returns to the pose of the file over `fade` seconds.
    */
   stop_clips(id: number, fade: number): void;
+  /**
+   * Copies a model below `parent`, or at the top, and returns the id of the copy.
+   *
+   * `trs` places its root: position, rotation as `[x, y, z, w]` and scale. The copy has its
+   * own nodes, skeleton, morph weights and clock, and shares geometries, materials, textures
+   * and clips, which go with the last model that uses them. It looks like the model does now,
+   * but plays nothing: the pose is that after `stop_clips`. Nodes that were added below the
+   * model are copied as well, other models there and physics are not. With `lights` it also
+   * has the lights that follow a node of the model, without shadows. An error changes nothing.
+   */
+  clone_model(id: number, name: string, parent: number | null | undefined, trs: Float32Array, visible: boolean, lights: boolean): number;
   /**
    * Clip names in the order of the file.
    */
@@ -939,6 +1002,16 @@ export class TriaEngine {
    */
   set_camera(eye_x: number, eye_y: number, eye_z: number, target_x: number, target_y: number, target_z: number, fov_y: number, near: number, far: number): void;
   /**
+   * Takes the cloud out of the picture, shown or projected. It stays loaded.
+   */
+  hide_splats(): void;
+  /**
+   * Shows the loaded cloud for every camera from now on, and each cloud that is loaded after
+   * it. A GPU renderer keeps it in its own memory. With `srgb` the colors are read as sRGB.
+   * Batches of `project_splats_batch` make way. An error changes nothing.
+   */
+  show_splats(position: Float32Array, rotation: Float32Array, scale: Float32Array, srgb: boolean): void;
+  /**
    * Enables exponential-squared atmospheric fog.
    */
   set_fog_exp2(r: number, g: number, b: number, density: number): void;
@@ -947,6 +1020,11 @@ export class TriaEngine {
    * for zero-copy `Uint8ClampedArray` blitting.
    */
   render_cpu_ptr(): number;
+  /**
+   * Whether the planes cut shadows too, and how a cut through a solid looks: nothing, no numbers
+   * for the color of its material, or three for a linear color.
+   */
+  set_clip_style(shadows: boolean, caps?: Float32Array | null): void;
   /**
    * Returns a JSON telemetry snapshot of live engine statistics.
    */
@@ -965,6 +1043,11 @@ export class TriaEngine {
    * Sets the linear RGBA background clear color. Finite values are clamped to `[0, 1]`.
    */
   set_clear_color(r: number, g: number, b: number, a: number): void;
+  /**
+   * Planes that cut the meshes open, four numbers each: the normal, which points to what is
+   * kept, and the constant. None cuts nothing.
+   */
+  set_clip_planes(planes: Float32Array): void;
   /**
    * Loaded spherical-harmonic degree, even for an empty schema. Zero if no cloud.
    */
@@ -1010,6 +1093,13 @@ export class TriaEngine {
    */
   set_camera_with_up(eye: Float32Array, target: Float32Array, up: Float32Array, fov_y: number, near: number, far: number): void;
   /**
+   * Draws the meshes of a node once for each placement, in the space of the node, or moves
+   * those that it has: `each` 10 for position xyz, rotation xyzw and scale xyz, or 16 for a
+   * column-major matrix. Colors stay while the number of copies does. An error changes
+   * nothing.
+   */
+  set_node_instances(id: number, values: Float32Array, each: number): void;
+  /**
    * Sets the local TRS transform of a node by compact node index.
    */
   set_node_transform(node_idx: number, tx: number, ty: number, tz: number, rx: number, ry: number, rz: number, rw: number, sx: number, sy: number, sz: number): void;
@@ -1018,7 +1108,16 @@ export class TriaEngine {
    */
   add_particle_preset(preset: string, x: number, y: number, z: number, seed: bigint): number;
   /**
-   * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
+   * Number of copies, or `undefined` for a node that is drawn once at its own place.
+   */
+  node_instance_count(id: number): number | undefined;
+  /**
+   * Shows a node once at its own place again.
+   */
+  clear_node_instances(id: number): void;
+  /**
+   * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`, a picture for
+   * this camera alone, instead of the cloud of [`Self::show_splats`].
    * A loaded cloud requires perspective; an absent cloud still returns zero.
    */
   project_splats_batch(): number;
@@ -1046,6 +1145,11 @@ export class TriaEngine {
    * nothing. Counts records; the last record for a duplicate live id wins.
    */
   update_transforms_batch(ids: Uint32Array, transforms: Float32Array): number;
+  /**
+   * Gives every copy of a node a linear RGB color from 0 to 1, times that of the material.
+   * None takes them away.
+   */
+  set_node_instance_colors(id: number, colors: Float32Array): void;
   /**
    * Switches between default Reinhard and cinematic (ACES + Bloom + SSAO + FXAA) post-processing.
    */
@@ -1087,6 +1191,18 @@ export class TriaEngine {
    * Disables atmospheric fog.
    */
   clear_fog(): void;
+  /**
+   * Adds an opened file to the scene and returns the id of the model. Images without pixels
+   * are decoded here. The file comes last: a name that is none leaves it with the page.
+   */
+  load_open_gltf(name: string, lights: boolean, file: OpenGltf): number;
+  /**
+   * Reads a binary or JSON glTF file with the other files in `files`, and with one authored
+   * material variant if an ordinal is given. With `lists` the copies of `EXT_mesh_gpu_instancing`
+   * stay a list at their node, without it each becomes a node. With `jpeg` the page may decode
+   * JPEG images too. The scene stays as it is.
+   */
+  open_gltf(bytes: Uint8Array, files: Map<string, Uint8Array>, ordinal: number | null | undefined, lists: boolean, jpeg: boolean): OpenGltf;
 }
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
@@ -1094,6 +1210,7 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
   readonly memory: WebAssembly.Memory;
   readonly __wbg_gpurenderer_free: (a: number, b: number) => void;
+  readonly __wbg_opengltf_free: (a: number, b: number) => void;
   readonly __wbg_triaengine_free: (a: number, b: number) => void;
   readonly bench_bezier3d_in_ptr: () => number;
   readonly bench_bezier3d_out_ptr: () => number;
@@ -1102,10 +1219,19 @@ export interface InitOutput {
   readonly bench_instances_ptr: () => number;
   readonly bezier3d_batch: (a: number, b: number, c: number) => void;
   readonly bezier3d_scratch: (a: number) => void;
+  readonly gpurenderer_bring_splat_order: (a: number, b: number, c: number) => number;
   readonly gpurenderer_create: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
   readonly gpurenderer_label: (a: number, b: number) => void;
-  readonly gpurenderer_render: (a: number, b: number, c: number) => void;
+  readonly gpurenderer_render: (a: number, b: number, c: number, d: number) => void;
   readonly gpurenderer_resize: (a: number, b: number, c: number, d: number) => void;
+  readonly gpurenderer_set_glass: (a: number, b: number) => void;
+  readonly gpurenderer_sort_splats_elsewhere: (a: number, b: number) => void;
+  readonly gpurenderer_splat_centers: (a: number, b: number) => void;
+  readonly gpurenderer_splat_sort: (a: number, b: number) => void;
+  readonly gpurenderer_splat_sort_cloud: (a: number) => number;
+  readonly opengltf_image_bytes: (a: number, b: number, c: number) => void;
+  readonly opengltf_images_elsewhere: (a: number, b: number) => void;
+  readonly opengltf_set_pixels: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
   readonly report_panics: () => void;
   readonly reset_particles_100k: () => void;
   readonly sample_curves_batch: (a: number, b: number, c: number) => void;
@@ -1132,10 +1258,12 @@ export interface InitOutput {
   readonly triaengine_clear_fog: (a: number) => void;
   readonly triaengine_clear_hemisphere: (a: number) => void;
   readonly triaengine_clear_ibl: (a: number) => void;
+  readonly triaengine_clear_node_instances: (a: number, b: number, c: number) => void;
   readonly triaengine_clear_sun: (a: number) => void;
   readonly triaengine_clip_state: (a: number, b: number, c: number) => void;
   readonly triaengine_clone_geometry: (a: number, b: number, c: number) => void;
   readonly triaengine_clone_material: (a: number, b: number, c: number) => void;
+  readonly triaengine_clone_model: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => void;
   readonly triaengine_clone_texture: (a: number, b: number, c: number) => void;
   readonly triaengine_compile_shader_preset: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_create_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => void;
@@ -1164,6 +1292,7 @@ export interface InitOutput {
   readonly triaengine_gltf_material_variant_names: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_gltf_variant_dependency_names: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_height: (a: number) => number;
+  readonly triaengine_hide_splats: (a: number) => void;
   readonly triaengine_import_pcd: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_import_ply: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_import_scene_json: (a: number, b: number, c: number, d: number) => void;
@@ -1181,6 +1310,7 @@ export interface InitOutput {
   readonly triaengine_load_gltf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly triaengine_load_gltf_variant: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_load_obj: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => void;
+  readonly triaengine_load_open_gltf: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_load_splats_packed: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_load_splats_ply: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_load_splats_spz_v3: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -1199,6 +1329,7 @@ export interface InitOutput {
   readonly triaengine_node_children: (a: number, b: number, c: number) => void;
   readonly triaengine_node_draw_layer_masks: (a: number, b: number, c: number) => void;
   readonly triaengine_node_geometries: (a: number, b: number, c: number) => void;
+  readonly triaengine_node_instance_count: (a: number, b: number, c: number) => void;
   readonly triaengine_node_local_normal_to_world: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_node_local_to_world: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_node_materials: (a: number, b: number, c: number) => void;
@@ -1210,6 +1341,7 @@ export interface InitOutput {
   readonly triaengine_node_world: (a: number, b: number, c: number) => void;
   readonly triaengine_node_world_normal_to_local: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_node_world_to_local: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly triaengine_open_gltf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly triaengine_orthographic_camera_bounds_values: (a: number, b: number) => void;
   readonly triaengine_orthographic_camera_values: (a: number, b: number) => void;
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -1242,8 +1374,10 @@ export interface InitOutput {
   readonly triaengine_set_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => void;
   readonly triaengine_set_camera_with_up: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => void;
   readonly triaengine_set_clear_color: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+  readonly triaengine_set_clip_planes: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_set_clip_state: (a: number, b: number, c: number, d: number, e: number) => void;
-  readonly triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+  readonly triaengine_set_clip_style: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_set_fog_exp2: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_set_hdr_environment: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_hdr_environment_pixels: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
@@ -1255,6 +1389,8 @@ export interface InitOutput {
   readonly triaengine_set_node_draw_layer_mask: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_set_node_draw_layer_mask_at: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_node_geometry_at: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly triaengine_set_node_instance_colors: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly triaengine_set_node_instances: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_set_node_material: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_set_node_material_at: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_node_mesh: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -1275,6 +1411,7 @@ export interface InitOutput {
   readonly triaengine_set_texture_color_space: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_texture_sampling: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_set_time: (a: number, b: number, c: number) => void;
+  readonly triaengine_show_splats: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_splat_sh_degree: (a: number) => number;
   readonly triaengine_start_controls: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_step_particles_batch: (a: number, b: number, c: number) => void;
@@ -1300,13 +1437,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_3296: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3287: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1992: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1868: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2385: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2297: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8841: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2444: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2273: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3041: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2951: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3960: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3951: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9605: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

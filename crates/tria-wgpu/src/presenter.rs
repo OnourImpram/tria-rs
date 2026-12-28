@@ -4,7 +4,7 @@ use wgpu::{SurfaceError, TextureFormat};
 
 use crate::{
     GpuError, Options, Renderer, Stats,
-    gpu::{check_extent, request_adapter},
+    gpu::{Target, check_extent, request_adapter},
 };
 
 /// A GPU renderer attached to a native window or browser canvas.
@@ -76,9 +76,11 @@ impl<'window> Presenter<'window> {
             .ok_or(GpuError::UnsupportedSurface)?;
         let caps = surface.get_capabilities(&adapter);
         config.present_mode = wgpu::PresentMode::Fifo;
-        // Prefer a native sRGB target. Plain unorm uses an explicit transfer pass.
-        if let Some(&srgb) = caps.formats.iter().find(|f| f.is_srgb()) {
-            config.format = srgb;
+        // Prefer a native sRGB target. A WebGL canvas has none: for an sRGB surface wgpu draws the
+        // whole picture once more to encode it, which the last pass of the renderer can do itself.
+        let native = !cfg!(target_arch = "wasm32");
+        if let Some(&format) = caps.formats.iter().find(|f| f.is_srgb() == native) {
+            config.format = format;
         }
         if !matches!(
             config.format.remove_srgb_suffix(),
@@ -129,6 +131,11 @@ impl<'window> Presenter<'window> {
             .ok_or(GpuError::UnsupportedSurface)?;
         config.present_mode = wgpu::PresentMode::Fifo;
         config.format = format;
+        // No page shows through: `Target::last_pass()` leaves the opacity at one. With `Opaque`
+        // Chromium draws over the canvas once more to make sure of that, about half a millisecond
+        // of each frame on an NVIDIA card.
+        config.alpha_mode = wgpu::CompositeAlphaMode::PreMultiplied;
+        config.view_formats = vec![format.add_srgb_suffix()];
         let mut presenter = Self {
             surface,
             config,
@@ -182,6 +189,17 @@ impl<'window> Presenter<'window> {
         &self.renderer
     }
 
+    /// The renderer, to change how it works between two frames.
+    pub fn renderer_mut(&mut self) -> &mut Renderer {
+        &mut self.renderer
+    }
+
+    /// Draw the next frames with their first row at the bottom, for a target that counts its rows
+    /// that way, such as the framebuffer of a WebGL canvas.
+    pub fn set_upside_down(&mut self, upside_down: bool) {
+        self.renderer.target_upside_down = upside_down;
+    }
+
     /// Acquire, submit and present. A timeout or minimized window skips the frame.
     /// Lost and outdated surfaces are reconfigured and retried once.
     pub fn render(&mut self, frame: &Frame) -> Result<Option<Stats>, GpuError> {
@@ -201,25 +219,50 @@ impl<'window> Presenter<'window> {
         if self.suspended {
             return Ok(None);
         }
-        let next = match self.surface.get_current_texture() {
-            Err(SurfaceError::Outdated | SurfaceError::Lost) => {
-                self.surface.configure(self.renderer.device(), &self.config);
-                self.surface.get_current_texture()
+        // The canvas of a browser is there whenever it is asked for, so the scene does not wait
+        // for it. Another surface can say that there is no picture now, before anything is drawn.
+        #[cfg(target_arch = "wasm32")]
+        if self.renderer.adapter_info().backend == wgpu::Backend::BrowserWebGpu {
+            let device = self.renderer.device().clone();
+            let mut image = None;
+            let mut ask = |format| {
+                let next = next_image(&self.surface, &device, &self.config);
+                let next = next.map_err(GpuError::Acquire)?;
+                Ok(target_view(&image.insert(next).texture, format))
+            };
+            let drawn = self.renderer.draw_target(
+                frame,
+                Target::Late(&mut ask),
+                self.config.width,
+                self.config.height,
+                reuse_previous_history,
+            );
+            let stats = match drawn {
+                Err(GpuError::Acquire(SurfaceError::Timeout)) => return Ok(None),
+                other => other?,
+            };
+            if let Some(image) = image {
+                let suboptimal = image.suboptimal;
+                image.present();
+                if suboptimal {
+                    self.surface.configure(self.renderer.device(), &self.config);
+                }
             }
-            other => other,
-        };
-        let image = match next {
+            return Ok(Some(stats));
+        }
+        let image = match next_image(&self.surface, self.renderer.device(), &self.config) {
             Ok(image) => image,
             Err(SurfaceError::Timeout) => return Ok(None),
             Err(other) => return Err(GpuError::Acquire(other)),
         };
-        let view = image.texture.create_view(&wgpu::TextureViewDescriptor {
-            format: Some(self.renderer.format()),
-            ..Default::default()
-        });
-        let stats = self.renderer.draw_view(
+        let view = target_view(&image.texture, self.renderer.format());
+        #[cfg(not(target_arch = "wasm32"))]
+        let target = Target::Window(&view);
+        #[cfg(target_arch = "wasm32")]
+        let target = Target::View(&view);
+        let stats = self.renderer.draw_target(
             frame,
-            &view,
+            target,
             self.config.width,
             self.config.height,
             reuse_previous_history,
@@ -231,6 +274,28 @@ impl<'window> Presenter<'window> {
         }
         Ok(Some(stats))
     }
+}
+
+/// A surface that is lost or has another size by now is configured again and asked once more.
+fn next_image(
+    surface: &wgpu::Surface<'_>,
+    device: &wgpu::Device,
+    config: &wgpu::SurfaceConfiguration,
+) -> Result<wgpu::SurfaceTexture, SurfaceError> {
+    match surface.get_current_texture() {
+        Err(SurfaceError::Outdated | SurfaceError::Lost) => {
+            surface.configure(device, config);
+            surface.get_current_texture()
+        }
+        other => other,
+    }
+}
+
+fn target_view(texture: &wgpu::Texture, format: TextureFormat) -> wgpu::TextureView {
+    texture.create_view(&wgpu::TextureViewDescriptor {
+        format: Some(format),
+        ..Default::default()
+    })
 }
 
 /// `navigator.gpu.getPreferredCanvasFormat()`, on a page or in a worker.

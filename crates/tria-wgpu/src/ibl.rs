@@ -48,17 +48,17 @@ fn encode(texels: impl Iterator<Item = [f32; 4]>, hdr: bool) -> Vec<u8> {
 
 /// GPU split-sum IBL texture assets (BRDF LUT + 6-face GGX prefiltered specular cubemap).
 pub(crate) struct IblGpu {
-    pub _brdf_tex: Texture,
+    brdf_tex: Texture,
     pub brdf_view: TextureView,
-    pub _env_tex: Texture,
+    env_tex: Texture,
     pub env_view: TextureView,
     pub sampler: wgpu::Sampler,
     hdr_filterable: bool,
-    last_env_hash: u64,
+    last_env_hash: Option<u64>,
 }
 
 impl IblGpu {
-    pub fn new(device: &Device, queue: &Queue, hdr_filterable: bool) -> Self {
+    pub fn new(device: &Device, hdr_filterable: bool) -> Self {
         let format = if hdr_filterable {
             TextureFormat::Rgba16Float
         } else {
@@ -78,21 +78,6 @@ impl IblGpu {
             usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
             view_formats: &[],
         });
-        // Red scales the reflectance, green is added.
-        let table = split_sum_table(BRDF_LUT_SIZE as usize);
-        queue.write_texture(
-            brdf_tex.as_image_copy(),
-            &encode(
-                table.into_iter().map(|[s, b]| [s, b, 0.0, 1.0]),
-                hdr_filterable,
-            ),
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(BRDF_LUT_SIZE * if hdr_filterable { 8 } else { 4 }),
-                rows_per_image: Some(BRDF_LUT_SIZE),
-            },
-            brdf_tex.size(),
-        );
         let brdf_view = brdf_tex.create_view(&Default::default());
 
         let env_tex = device.create_texture(&wgpu::TextureDescriptor {
@@ -127,18 +112,62 @@ impl IblGpu {
             ..Default::default()
         });
 
-        let mut ibl = Self {
-            _brdf_tex: brdf_tex,
+        // Both are filled by the first frame with an environment. No other reads them.
+        Self {
+            brdf_tex,
             brdf_view,
-            _env_tex: env_tex,
+            env_tex,
             env_view,
             sampler,
             hdr_filterable,
-            last_env_hash: 0,
-        };
-        let default_ibl = IblData::procedural_studio(1.0);
-        ibl.update(queue, Some(&default_ibl));
-        ibl
+            last_env_hash: None,
+        }
+    }
+
+    fn fill_brdf_table(&self, queue: &Queue) {
+        // Red scales the reflectance, green is added.
+        let table = split_sum_table(BRDF_LUT_SIZE as usize);
+        queue.write_texture(
+            self.brdf_tex.as_image_copy(),
+            &encode(
+                table.into_iter().map(|[s, b]| [s, b, 0.0, 1.0]),
+                self.hdr_filterable,
+            ),
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(BRDF_LUT_SIZE * if self.hdr_filterable { 8 } else { 4 }),
+                rows_per_image: Some(BRDF_LUT_SIZE),
+            },
+            self.brdf_tex.size(),
+        );
+    }
+
+    /// Fills both again before the next frame that reads them. After a fault nobody knows what of
+    /// the last writes arrived.
+    pub fn forget(&mut self) {
+        self.last_env_hash = None;
+    }
+
+    /// As if the writes had failed.
+    #[cfg(test)]
+    pub fn blank(&self, queue: &Queue) {
+        let texel = if self.hdr_filterable { 8 } else { 4 };
+        for (texture, levels) in [(&self.brdf_tex, 1), (&self.env_tex, ENV_MIP_COUNT)] {
+            for level in 0..levels {
+                let mut size = texture.size();
+                size.width >>= level;
+                size.height >>= level;
+                let bytes = size.width * size.height * size.depth_or_array_layers * texel;
+                let mut target = texture.as_image_copy();
+                target.mip_level = level;
+                let layout = wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(size.width * texel),
+                    rows_per_image: Some(size.height),
+                };
+                queue.write_texture(target, &vec![0; bytes as usize], layout, size);
+            }
+        }
     }
 
     pub fn update(&mut self, queue: &Queue, env: Option<&IblData>) {
@@ -146,10 +175,13 @@ impl IblGpu {
             return;
         };
         let hash = hash_env(&ibl.map);
-        if hash == self.last_env_hash {
+        if self.last_env_hash == Some(hash) {
             return;
         }
-        self.last_env_hash = hash;
+        if self.last_env_hash.is_none() {
+            self.fill_brdf_table(queue);
+        }
+        self.last_env_hash = Some(hash);
 
         let cube = EnvironmentCube::new(&ibl.map);
         for mip in 0..ENV_MIP_COUNT {
@@ -157,7 +189,7 @@ impl IblGpu {
             let texels = cube.level(mip as usize).iter().copied();
             queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
-                    texture: &self._env_tex,
+                    texture: &self.env_tex,
                     mip_level: mip,
                     origin: wgpu::Origin3d::ZERO,
                     aspect: wgpu::TextureAspect::All,

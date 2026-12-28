@@ -40,7 +40,7 @@ winit = { version = "=0.30.12", default-features = false, features = ["rwh_06", 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "=0.2.105"
 wasm-bindgen-futures = "=0.4.55"
-web-sys = { version = "=0.3.82", features = ["HtmlCanvasElement", "OffscreenCanvas"] }
+web-sys = { version = "=0.3.82", features = ["HtmlCanvasElement", "ImageData", "OffscreenCanvas"] }
 
 [dev-dependencies]
 tria = { path = "../tria" }

@@ -53,9 +53,9 @@ fn r74_obj_native_adopt_matches_direct_cpu_geometry_and_glb() {
     assert!(e.model_durations(m).unwrap().is_empty());
     assert_eq!(e.light_ids(), light_ids);
     let model = e.models.get(m).unwrap();
-    assert_eq!(model.geometries.len(), 3);
-    assert_eq!(model.materials.len(), 2);
-    assert_eq!(model.textures.len(), 3);
+    assert_eq!(model.source.geometries.len(), 3);
+    assert_eq!(model.source.materials.len(), 2);
+    assert_eq!(model.source.textures.len(), 3);
     for (i, name) in NAMES.into_iter().enumerate() {
         let id = find(&e, root, name);
         assert_eq!(e.node_parent(id).unwrap(), Some(root));
@@ -214,7 +214,7 @@ fn r74_obj_native_model_retirement_preserves_external_references() {
     let plate = find(&e, root, "Plate");
     let g = e.node_geometries(plate).unwrap()[0];
     let mat = e.node_materials(plate).unwrap()[0];
-    let ids = e.models.get(m).unwrap().textures.clone();
+    let ids = e.models.get(m).unwrap().source.textures.clone();
     let survivor = e
         .add_node("outside", None, Some(g), Some(mat), &TRS, true)
         .unwrap();

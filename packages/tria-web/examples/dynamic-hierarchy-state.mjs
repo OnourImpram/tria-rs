@@ -60,16 +60,17 @@ export function assertHierarchyCounters(spec,route,stats){
 }
 export function assertHierarchyDraws(spec,route,stats,evidence,deviceId){
   assertHierarchyCounters(spec,route,stats);
-  const n=spec.side**2,g=spec.groups.length,sceneCount=route==='gpu'?1:g;
-  if(!Number.isSafeInteger(deviceId)||deviceId<=0||evidence?.unknown!==0||!Number.isSafeInteger(evidence?.calls)||evidence.calls<2||
-    (route==='gpu'&&evidence.calls!==2)||evidence.counts?.length!==1||evidence.counts[0]!==1||evidence.draws?.length!==sceneCount+1)fail('native observed draw inventory',evidence);
+  // Tria draws this scene to the canvas itself. The reference copies its picture there with one more draw.
+  const n=spec.side**2,g=spec.groups.length,[sceneCount,outputCount]=route==='gpu'?[1,0]:[g,1];
+  if(!Number.isSafeInteger(deviceId)||deviceId<=0||evidence?.unknown!==0||!Number.isSafeInteger(evidence?.calls)||
+    (route==='gpu'?evidence.calls!==1:evidence.calls<2)||evidence.counts?.length!==1||evidence.counts[0]!==1||evidence.draws?.length!==sceneCount+outputCount)fail('native observed draw inventory',evidence);
   const common={first:0,firstInstance:0,topology:'triangle-list',samples:1,deviceId};
   const indexed={method:'drawIndexed',count:12,instances:route==='gpu'?n:16,baseVertex:0,...common};
   const output={method:'draw',count:3,instances:1,...common};
   const exact=(a,b)=>a&&Object.keys(a).length===Object.keys(b).length&&Object.entries(b).every(([k,v])=>a[k]===v);
   for(let i=0;i<sceneCount;i++)if(!exact(evidence.draws[i],indexed))fail('native indexed hierarchy draw',evidence.draws[i]);
-  if(!exact(evidence.draws[sceneCount],output))fail('native fullscreen output draw',evidence.draws[sceneCount]);
-  return {sceneDrawCalls:sceneCount,outputDrawCalls:1,sceneTriangles:4*n,outputTriangles:1};
+  if(outputCount&&!exact(evidence.draws[sceneCount],output))fail('native fullscreen output draw',evidence.draws[sceneCount]);
+  return {sceneDrawCalls:sceneCount,outputDrawCalls:outputCount,sceneTriangles:4*n,outputTriangles:outputCount};
 }
 export function assertFrameTiming(row){
   const [u,s,f,c,t]=['updateMs','submitMs','nativeFenceWaitMs','submitToFenceMs','updateToFenceMs'].map(k=>row?.[k]);

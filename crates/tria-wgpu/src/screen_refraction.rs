@@ -13,13 +13,12 @@ use wgpu::{
 };
 
 use crate::{
-    cache::{Cache, GpuVertex},
-    pipeline::{
-        DEPTH_FORMAT, DRAW_ID_ATTRS, GPU_VERTEX_ATTRS, HDR_FORMAT, Pipelines, create_uniform,
-        sampler_entry, tex2d_entry,
-    },
+    cache::Cache,
+    pbr_variants::whole,
+    pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines, create_uniform, sampler_entry, tex2d_entry},
     scene::Prepared,
     shader_compose::{RenderTier, compose_pbr_wgsl},
+    vertex_streams::{Shaped, ShapedModule, Streams},
 };
 
 /// Why an explicit GPU screen-transmission request used the exact existing renderer.
@@ -193,8 +192,8 @@ fn compose() -> String {
     );
     src = replace_once(
         src,
-        "        if (transmission > 0.0) {\n            let refr = refract(-v, n, 1.0 / ior);",
-        "        if (transmission > 0.0 && !screen_valid) {\n            let refr = refract(-v, n, 1.0 / ior);",
+        "        if (tria_layers && transmission > 0.0) {\n            let refr = refract(-v, n, 1.0 / ior);",
+        "        if (tria_layers && transmission > 0.0 && !screen_valid) {\n            let refr = refract(-v, n, 1.0 / ior);",
     );
     for value in [
         "u_globals.ambient.rgb * albedo * ao",
@@ -222,7 +221,7 @@ fn compose() -> String {
 }
 
 pub(crate) struct Pipeline {
-    pub pipeline: wgpu::RenderPipeline,
+    pub pipeline: Shaped,
     layout: BindGroupLayout,
     pub uniform: Buffer,
 }
@@ -273,56 +272,49 @@ impl Pipeline {
             ],
             push_constant_ranges: &[],
         });
-        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Tria screen glass shader"),
-            source: wgpu::ShaderSource::Wgsl(compose().into()),
-        });
-        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("Tria screen glass cull"),
-            layout: Some(&pipeline_layout),
-            vertex: wgpu::VertexState {
-                module: &shader,
-                entry_point: Some("vs_main"),
-                compilation_options: Default::default(),
-                buffers: &[
-                    wgpu::VertexBufferLayout {
-                        array_stride: size_of::<GpuVertex>() as u64,
-                        step_mode: wgpu::VertexStepMode::Vertex,
-                        attributes: &GPU_VERTEX_ATTRS,
-                    },
-                    wgpu::VertexBufferLayout {
-                        array_stride: size_of::<u32>() as u64,
-                        step_mode: wgpu::VertexStepMode::Instance,
-                        attributes: &DRAW_ID_ATTRS,
-                    },
-                ],
-            },
-            primitive: wgpu::PrimitiveState {
-                topology: wgpu::PrimitiveTopology::TriangleList,
-                front_face: wgpu::FrontFace::Ccw,
-                cull_mode: Some(wgpu::Face::Back),
-                ..Default::default()
-            },
-            depth_stencil: Some(wgpu::DepthStencilState {
-                format: DEPTH_FORMAT,
-                depth_write_enabled: false,
-                depth_compare: wgpu::CompareFunction::Less,
-                stencil: Default::default(),
-                bias: Default::default(),
-            }),
-            multisample: wgpu::MultisampleState::default(),
-            fragment: Some(wgpu::FragmentState {
-                module: &shader,
-                entry_point: Some("fs_screen_refraction"),
-                compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format: HDR_FORMAT,
-                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
-            }),
-            multiview: None,
-            cache: None,
+        let shader = ShapedModule::new(
+            device,
+            "Tria screen glass shader",
+            whole(&compose(), &["vs_main", "fs_screen_refraction"]),
+        );
+        let made_on = device.clone();
+        let pipeline = Shaped::new(Streams::ALL, move |streams| {
+            made_on.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some("Tria screen glass cull"),
+                layout: Some(&pipeline_layout),
+                vertex: wgpu::VertexState {
+                    module: shader.get(streams),
+                    entry_point: Some("vs_main"),
+                    compilation_options: Default::default(),
+                    buffers: &streams.layouts(),
+                },
+                primitive: wgpu::PrimitiveState {
+                    topology: wgpu::PrimitiveTopology::TriangleList,
+                    front_face: wgpu::FrontFace::Ccw,
+                    cull_mode: Some(wgpu::Face::Back),
+                    ..Default::default()
+                },
+                depth_stencil: Some(wgpu::DepthStencilState {
+                    format: DEPTH_FORMAT,
+                    depth_write_enabled: false,
+                    depth_compare: wgpu::CompareFunction::Less,
+                    stencil: Default::default(),
+                    bias: Default::default(),
+                }),
+                multisample: wgpu::MultisampleState::default(),
+                fragment: Some(wgpu::FragmentState {
+                    module: shader.get(streams),
+                    entry_point: Some("fs_screen_refraction"),
+                    compilation_options: Default::default(),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format: HDR_FORMAT,
+                        blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                }),
+                multiview: None,
+                cache: None,
+            })
         });
         Self {
             pipeline,

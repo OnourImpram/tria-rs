@@ -1086,7 +1086,8 @@ export class TriaEngine {
      * Casts a ray through normalized device coordinates, -1 to 1 with y up.
      *
      * Returns `[node id, distance, x, y, z, u, v, triangle]` of the nearest surface, as drawn
-     * with skins and morph targets, or an empty list.
+     * with skins and morph targets, or an empty list. A ninth number tells which copy it was
+     * of a node with [instances](Self::set_node_instances).
      * @param {number} ndc_x
      * @param {number} ndc_y
      * @returns {Float64Array}
@@ -2284,16 +2285,17 @@ export class TriaEngine {
         }
     }
     /**
-     * Turns cascaded shadows of the sun on.
+     * Turns cascaded shadows of the sun on. No `softness` is 0, sharp edges.
      * @param {number} cascades
      * @param {number} resolution
      * @param {number} max_distance
      * @param {number} lambda
      * @param {number} depth_bias
      * @param {number} normal_bias
+     * @param {number | null} [softness]
      */
-    set_csm(cascades, resolution, max_distance, lambda, depth_bias, normal_bias) {
-        const ret = wasm.triaengine_set_csm(this.__wbg_ptr, cascades, resolution, max_distance, lambda, depth_bias, normal_bias);
+    set_csm(cascades, resolution, max_distance, lambda, depth_bias, normal_bias, softness) {
+        const ret = wasm.triaengine_set_csm(this.__wbg_ptr, cascades, resolution, max_distance, lambda, depth_bias, normal_bias, isLikeNone(softness) ? 0x100000001 : Math.fround(softness));
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -2406,6 +2408,33 @@ export class TriaEngine {
         }
     }
     /**
+     * Takes the cloud out of the picture, shown or projected. It stays loaded.
+     */
+    hide_splats() {
+        wasm.triaengine_hide_splats(this.__wbg_ptr);
+    }
+    /**
+     * Shows the loaded cloud for every camera from now on, and each cloud that is loaded after
+     * it. A GPU renderer keeps it in its own memory. With `srgb` the colors are read as sRGB.
+     * Batches of `project_splats_batch` make way. An error changes nothing.
+     * @param {Float32Array} position
+     * @param {Float32Array} rotation
+     * @param {Float32Array} scale
+     * @param {boolean} srgb
+     */
+    show_splats(position, rotation, scale, srgb) {
+        const ptr0 = passArrayF32ToWasm0(position, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(rotation, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passArrayF32ToWasm0(scale, wasm.__wbindgen_malloc);
+        const len2 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_show_splats(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, srgb);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Enables exponential-squared atmospheric fog.
      * @param {number} r
      * @param {number} g
@@ -2429,6 +2458,20 @@ export class TriaEngine {
             throw takeFromExternrefTable0(ret[1]);
         }
         return ret[0] >>> 0;
+    }
+    /**
+     * Whether the planes cut shadows too, and how a cut through a solid looks: nothing, no numbers
+     * for the color of its material, or three for a linear color.
+     * @param {boolean} shadows
+     * @param {Float32Array | null} [caps]
+     */
+    set_clip_style(shadows, caps) {
+        var ptr0 = isLikeNone(caps) ? 0 : passArrayF32ToWasm0(caps, wasm.__wbindgen_malloc);
+        var len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_clip_style(this.__wbg_ptr, shadows, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * Returns a JSON telemetry snapshot of live engine statistics.
@@ -2486,6 +2529,19 @@ export class TriaEngine {
      */
     set_clear_color(r, g, b, a) {
         const ret = wasm.triaengine_set_clear_color(this.__wbg_ptr, r, g, b, a);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Planes that cut the meshes open, four numbers each: the normal, which points to what is
+     * kept, and the constant. None cuts nothing.
+     * @param {Float32Array} planes
+     */
+    set_clip_planes(planes) {
+        const ptr0 = passArrayF32ToWasm0(planes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_clip_planes(this.__wbg_ptr, ptr0, len0);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -2623,6 +2679,23 @@ export class TriaEngine {
         }
     }
     /**
+     * Draws the meshes of a node once for each placement, in the space of the node, or moves
+     * those that it has: `each` 10 for position xyz, rotation xyzw and scale xyz, or 16 for a
+     * column-major matrix. Colors stay while the number of copies does. An error changes
+     * nothing.
+     * @param {number} id
+     * @param {Float32Array} values
+     * @param {number} each
+     */
+    set_node_instances(id, values, each) {
+        const ptr0 = passArrayF32ToWasm0(values, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_node_instances(this.__wbg_ptr, id, ptr0, len0, each);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Sets the local TRS transform of a node by compact node index.
      * @param {number} node_idx
      * @param {number} tx
@@ -2661,7 +2734,30 @@ export class TriaEngine {
         return ret[0] >>> 0;
     }
     /**
-     * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
+     * Number of copies, or `undefined` for a node that is drawn once at its own place.
+     * @param {number} id
+     * @returns {number | undefined}
+     */
+    node_instance_count(id) {
+        const ret = wasm.triaengine_node_instance_count(this.__wbg_ptr, id);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] === 0x100000001 ? undefined : ret[0];
+    }
+    /**
+     * Shows a node once at its own place again.
+     * @param {number} id
+     */
+    clear_node_instances(id) {
+        const ret = wasm.triaengine_clear_node_instances(this.__wbg_ptr, id);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`, a picture for
+     * this camera alone, instead of the cloud of [`Self::show_splats`].
      * A loaded cloud requires perspective; an absent cloud still returns zero.
      * @returns {number}
      */
@@ -2742,6 +2838,20 @@ export class TriaEngine {
             throw takeFromExternrefTable0(ret[1]);
         }
         return ret[0] >>> 0;
+    }
+    /**
+     * Gives every copy of a node a linear RGB color from 0 to 1, times that of the material.
+     * None takes them away.
+     * @param {number} id
+     * @param {Float32Array} colors
+     */
+    set_node_instance_colors(id, colors) {
+        const ptr0 = passArrayF32ToWasm0(colors, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_node_instance_colors(this.__wbg_ptr, id, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * Switches between default Reinhard and cinematic (ACES + Bloom + SSAO + FXAA) post-processing.

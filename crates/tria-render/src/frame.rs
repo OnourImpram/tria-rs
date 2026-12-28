@@ -1,11 +1,13 @@
 //! Compile a mutable scene and typed resources into owned draw records.
 use crate::error::{Span, check};
 use crate::{
-    EnvironmentLighting, FieldIssue, FrameError, Handle, LightingRig, SharedBuffer, Store,
-    SubtreeCloneError, TextureTransform, ToneMapMode, WorldExtractError,
+    ClipCaps, ClipPlane, EnvironmentLighting, FieldIssue, FrameError, Handle, LightingRig,
+    SharedBuffer, Store, SubtreeCloneError, TextureTransform, ToneMapMode, WorldExtractError,
+    world_clip::{self, KeptRay},
 };
 use std::{
     collections::{HashMap, HashSet},
+    ops::Range,
     sync::{Arc, Mutex, PoisonError},
 };
 use tria_geometry::{Aabb, BoundsBvh, MeshBvh, MeshData, MeshHit, Ray, Topology};
@@ -17,7 +19,10 @@ use crate::culling::{
     transparency_bounds_reuse_culling, transparency_pose_bounds,
 };
 use crate::flat::{self, LineStyle, PointStyle, SizeUnit};
+use crate::instances::{InstanceBatch, InstanceSet, tinted};
 use crate::raster::extract_perspective;
+use crate::splat_cloud::SplatCloudBatch;
+use crate::still::{self, Still};
 
 /// UV edge handling per texture axis. Filtering addresses each texel separately.
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
@@ -218,12 +223,12 @@ impl Texture {
             return Err(FrameError::InvalidTexture);
         }
         let alpha = rgba[3];
-        let constant_alpha = rgba
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .all(|p| p[3] == alpha)
-            .then_some(alpha);
+        // Many at a time, as a compiler can compare several at once in a loop without an exit.
+        let alike = |some: &[u8]| {
+            let pixels = some.as_chunks::<4>().0;
+            pixels.iter().fold(0, |other, p| other | (p[3] ^ alpha)) == 0
+        };
+        let constant_alpha = rgba.chunks(4096).all(alike).then_some(alpha);
         Ok(Self {
             width,
             height,
@@ -443,66 +448,44 @@ impl Texture {
         if self.compressed.is_some() {
             return;
         }
-        self.mipmaps.clear();
-        let lut = linear_lut();
-        let mut prev_w = self.width;
-        let mut prev_h = self.height;
-        let mut prev_data = self.rgba.as_slice();
-        while prev_w > 1 || prev_h > 1 {
-            let next_w = (prev_w / 2).max(1);
-            let next_h = (prev_h / 2).max(1);
-            let mut next = vec![0u8; (next_w as usize) * (next_h as usize) * 4];
-            if (prev_w > 1 && !prev_w.is_multiple_of(2))
-                || (prev_h > 1 && !prev_h.is_multiple_of(2))
-            {
+        let mut levels = Vec::new();
+        self.derive_mip_levels(|width, height, data| levels.push((width, height, data.to_vec())));
+        self.mipmaps = levels;
+    }
+    /// Hands each level of the pyramid of [`Self::generate_mipmaps`] below the base to `visit`,
+    /// as width, height and RGBA bytes, without storing it. Only the level before it is kept.
+    pub fn derive_mip_levels(&self, mut visit: impl FnMut(u32, u32, &[u8])) {
+        if self.compressed.is_some() {
+            return;
+        }
+        let [mut width, mut height] = [self.width, self.height];
+        let mut above = std::borrow::Cow::Borrowed(self.rgba.as_slice());
+        while width > 1 || height > 1 {
+            let next = [(width / 2).max(1), (height / 2).max(1)];
+            let odd = |side: u32| side > 1 && !side.is_multiple_of(2);
+            let data = if odd(width) || odd(height) {
+                let mut data = vec![0u8; next[0] as usize * next[1] as usize * 4];
                 area_mip(
-                    [prev_w, prev_h],
-                    [next_w, next_h],
-                    prev_data,
-                    &mut next,
+                    [width, height],
+                    next,
+                    &above,
+                    &mut data,
                     self.color_space,
-                    lut,
+                    linear_lut(),
                     self.constant_alpha,
                 );
+                data
             } else {
-                for y in 0..next_h {
-                    let sy0 = (y * 2).min(prev_h - 1) as usize;
-                    let sy1 = (y * 2 + 1).min(prev_h - 1) as usize;
-                    for x in 0..next_w {
-                        let sx0 = (x * 2).min(prev_w - 1) as usize;
-                        let sx1 = (x * 2 + 1).min(prev_w - 1) as usize;
-                        let coords = [(sx0, sy0), (sx1, sy0), (sx0, sy1), (sx1, sy1)];
-                        let mut sum = [0.0_f32; 4];
-                        for (sx, sy) in coords {
-                            let off = 4 * (sy * prev_w as usize + sx);
-                            for k in 0..3 {
-                                let v = prev_data[off + k];
-                                sum[k] += match self.color_space {
-                                    ColorSpace::Srgb => lut[v as usize],
-                                    ColorSpace::Linear => v as f32 / 255.0,
-                                };
-                            }
-                            sum[3] += prev_data[off + 3] as f32 / 255.0;
-                        }
-                        let dst = 4 * ((y as usize) * (next_w as usize) + (x as usize));
-                        for k in 0..3 {
-                            let avg = sum[k] * 0.25;
-                            next[dst + k] = match self.color_space {
-                                ColorSpace::Srgb => srgb_encode(avg),
-                                ColorSpace::Linear => (avg.clamp(0.0, 1.0) * 255.0).round() as u8,
-                            };
-                        }
-                        next[dst + 3] = self.constant_alpha.unwrap_or_else(|| {
-                            ((sum[3] * 0.25).clamp(0.0, 1.0) * 255.0).round() as u8
-                        });
-                    }
-                }
-            }
-            self.mipmaps.push((next_w, next_h, next));
-            let last = self.mipmaps.last().unwrap();
-            prev_w = last.0;
-            prev_h = last.1;
-            prev_data = &last.2;
+                crate::mip_box::halve(
+                    [width, height],
+                    &above,
+                    self.color_space,
+                    self.constant_alpha,
+                )
+            };
+            visit(next[0], next[1], &data);
+            above = data.into();
+            [width, height] = next;
         }
     }
     /// Builder convenience that populates the full mipmap chain.
@@ -816,7 +799,7 @@ fn area_mip(
     }
 }
 
-fn linear_lut() -> &'static [f32; 256] {
+pub(crate) fn linear_lut() -> &'static [f32; 256] {
     static LUT: std::sync::OnceLock<[f32; 256]> = std::sync::OnceLock::new();
     LUT.get_or_init(|| {
         std::array::from_fn(|i| {
@@ -829,7 +812,7 @@ fn linear_lut() -> &'static [f32; 256] {
         })
     })
 }
-fn srgb_encode(c: f32) -> u8 {
+pub(crate) fn srgb_encode(c: f32) -> u8 {
     let v = if c <= 0.003_130_8 {
         12.92 * c
     } else {
@@ -936,6 +919,54 @@ pub enum ShadingModel {
     Depth,
 }
 
+/// How a surface mixes with what is behind it, with `c` its color, `a` its opacity and `behind`
+/// the color behind it. All of it is linear light, before tone mapping.
+#[derive(Debug, Clone, Copy, Default, Eq, Hash, PartialEq)]
+pub enum Blending {
+    /// Covers what is behind it by its opacity: `c * a + behind * (1 - a)`.
+    #[default]
+    Normal,
+    /// Adds its light to what is behind it: `c * a + behind`, for glows, flames and holograms.
+    Add,
+    /// Filters what is behind it: `behind * (1 - a + c * a)`, for stains, shades and tinted foil.
+    /// White changes nothing. The inline tone curve of a frame without post-processing leaves the
+    /// filter alone.
+    Multiply,
+}
+
+impl Blending {
+    /// The color and opacity of a pixel after a surface of color `src` is drawn over `dst`.
+    #[inline]
+    pub(crate) fn mix(self, src: [f32; 4], dst: [f32; 4]) -> [f32; 4] {
+        let [.., alpha] = src;
+        let keep = 1.0 - alpha;
+        match self {
+            Self::Normal => std::array::from_fn(|k| match k {
+                3 => alpha + dst[3] * keep,
+                _ => src[k] * alpha + dst[k] * keep,
+            }),
+            Self::Add => std::array::from_fn(|k| match k {
+                3 => alpha + dst[3] * keep,
+                _ => src[k] * alpha + dst[k],
+            }),
+            Self::Multiply => std::array::from_fn(|k| match k {
+                3 => dst[3],
+                _ => src[k] * alpha * dst[k] + dst[k] * keep,
+            }),
+        }
+    }
+
+    /// What fog turns the surface into where nothing of it can be seen any more. Light that is
+    /// added fades to none, and a filter to one that lets everything through.
+    pub(crate) fn lost(self, fog: [f32; 3]) -> [f32; 3] {
+        match self {
+            Self::Normal => fog,
+            Self::Add => [0.0; 3],
+            Self::Multiply => [1.0; 3],
+        }
+    }
+}
+
 /// Linear metallic-roughness and physical PBR surface. Colors are straight-alpha.
 #[derive(Debug, Clone)]
 pub struct Material {
@@ -958,6 +989,11 @@ pub struct Material {
     pub alpha_cutoff: Option<f32>,
     /// Enable sorted transparency even for an opaque tint.
     pub blend: bool,
+    /// How it mixes with what is behind it. Other than [`Blending::Normal`] the surface is drawn
+    /// among the transparent ones, as with [`Self::blend`]. A cutoff overrides it, and
+    /// custom shaders mix the normal way. What adds or filters is not glass, so a renderer that
+    /// shows the scene behind [`Self::transmission`] does not here.
+    pub blending: Blending,
     /// Optional tangent-space normal map (expected [`ColorSpace::Linear`]).
     pub normal_texture: Option<Arc<Texture>>,
     /// Finite signed normal map XY scale (default `1.0`).
@@ -1014,6 +1050,17 @@ pub struct Material {
     pub anisotropy_rotation: f32,
     /// Optical transmission factor in `[0.0, 1.0]` (`KHR_materials_transmission`).
     pub transmission: f32,
+    /// How deep the glass below the surface is, in units of the mesh (`>= 0.0`, default `0.0`,
+    /// `KHR_materials_volume`). It bends what is seen through it. A pane of no thickness does not.
+    /// This and the two fields below work where a GPU renderer shows the scene behind glass.
+    pub thickness: f32,
+    /// Linear RGB color that white light has after `attenuation_distance` inside the glass
+    /// (`[0.0, 1.0]`, default white, `KHR_materials_volume`).
+    pub attenuation_color: [f32; 3],
+    /// The way through the glass after which light has `attenuation_color` (`>= 0.0`), in units of
+    /// the scene: a mesh drawn larger is deeper glass, and darker. The default
+    /// `0.0` is glass that swallows nothing.
+    pub attenuation_distance: f32,
     /// Picture of a lit sphere for [`ShadingModel::Matcap`] (expected [`ColorSpace::Srgb`]).
     /// Other shading models ignore it. Without it a matcap surface is a gray ramp that is
     /// bright on top.
@@ -1041,6 +1088,7 @@ impl Default for Material {
             texture: None,
             alpha_cutoff: None,
             blend: false,
+            blending: Blending::Normal,
             normal_texture: None,
             normal_scale: 1.0,
             metallic_roughness_texture: None,
@@ -1066,6 +1114,9 @@ impl Default for Material {
             anisotropy: 0.0,
             anisotropy_rotation: 0.0,
             transmission: 0.0,
+            thickness: 0.0,
+            attenuation_color: [1.0; 3],
+            attenuation_distance: 0.0,
             matcap_texture: None,
             double_sided: false,
             shading_model: ShadingModel::Standard,
@@ -1079,7 +1130,8 @@ impl Material {
     /// Optical transmission alone is not alpha coverage.
     #[must_use]
     pub fn alpha_blended(&self) -> bool {
-        self.alpha_cutoff.is_none() && (self.blend || self.base_color[3] < 1.)
+        self.alpha_cutoff.is_none()
+            && (self.blend || self.base_color[3] < 1. || self.blending != Blending::Normal)
     }
     /// True when draw order can change the final color, including optical transmission.
     pub fn transparent(&self) -> bool {
@@ -1148,6 +1200,7 @@ impl Material {
         let [er, eg, eb] = self.emissive;
         let [sr, sg, sb] = self.sheen_color;
         let [spec_r, spec_g, spec_b] = self.specular_color;
+        let [swallow_r, swallow_g, swallow_b] = self.attenuation_color;
         check(&[
             ("base_color[0]", r, Span::Unit),
             ("base_color[1]", g, Span::Unit),
@@ -1195,6 +1248,15 @@ impl Material {
                 Span::Finite,
             ),
             ("transmission", self.transmission, Span::Unit),
+            ("thickness", self.thickness, Span::NonNegative),
+            ("attenuation_color[0]", swallow_r, Span::Unit),
+            ("attenuation_color[1]", swallow_g, Span::Unit),
+            ("attenuation_color[2]", swallow_b, Span::Unit),
+            (
+                "attenuation_distance",
+                self.attenuation_distance,
+                Span::NonNegative,
+            ),
         ])
         .map_err(FrameError::InvalidMaterial)?;
         for (field, uv) in [
@@ -1874,6 +1936,8 @@ pub struct Draw {
     pub selected: bool,
     /// Whether the object casts and receives shadows.
     pub shadows: NodeShadows,
+    /// Which copy of a node with [instances](crate::InstanceSet) this is.
+    pub instance: Option<u32>,
 }
 impl Draw {
     /// Construct an instance with validated normal transform.
@@ -1900,6 +1964,7 @@ impl Draw {
             layer_mask: u32::MAX,
             selected: false,
             shadows: NodeShadows::default(),
+            instance: None,
         })
     }
     /// Overrides the previous-frame object-to-world matrix used for motion vectors.
@@ -2192,6 +2257,8 @@ pub struct Pick {
     pub distance: f32,
     /// Interpolated texture coordinates.
     pub uv: [f32; 2],
+    /// Which copy of a node with [instances](crate::InstanceSet) was hit.
+    pub instance: Option<u32>,
 }
 /// Geometric primitive selected by [`Frame::pick_pixel`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -2291,6 +2358,9 @@ pub struct Frame {
     /// [`Self::sun`], [`Self::csm`] and [`Self::lights`] as extracted, so change those on
     /// the [`Stage`].
     pub shadow_casters: Vec<Draw>,
+    /// Many copies of one mesh each, from [`Stage::extract_instanced`]. Only the GPU renderer
+    /// draws them as they are, and [`Self::expand_instances`] turns them into ordinary draws.
+    pub instance_batches: Vec<InstanceBatch>,
     /// Box around everything on the stage that can cast a shadow, inside and outside the
     /// camera. [`Stage::extract`] measures it before culling, and [`Self::shadow_bounds`]
     /// reads it, so a shadow map that covers the scene does not depend on culling.
@@ -2301,14 +2371,45 @@ pub struct Frame {
     pub particle_batches: Vec<ParticleBatch>,
     /// Projected or raw 3D Gaussian splat batches.
     pub splat_batches: Vec<SplatBatch>,
+    /// Gaussian clouds that stay on the GPU and need no work when the camera moves.
+    pub splat_clouds: Vec<SplatCloudBatch>,
     /// Snapshotted custom compiled WGSL shaders referenced by [`ShadingModel::CustomShader`].
     pub custom_shaders: HashMap<ShaderHandle, Arc<CustomShaderSource>>,
     /// World-space debug line batches.
     pub debug_lines: Vec<DebugLineBatch>,
     /// Active camera layer bitmask (default `u32::MAX`).
     pub layer_mask: u32,
+    /// World planes that cut the meshes open, at most [`Frame::MAX_CLIP_PLANES`]. What is left of a
+    /// triangle has `normal.dot(point) + constant >= 0` for every plane.
+    ///
+    /// Lines, points and sprites are cut too. Splats, particles, debug lines and materials with a
+    /// shader of their own are not, nor are shadows unless [`Self::clip_shadows`] says so.
+    /// [`Self::pick`] hits what is left and [filled cuts](Self::clip_caps), [`Self::pick_pixel`]
+    /// only what is left. Entry points of the CPU renderer that bind something to single draws
+    /// leave meshes whole. The inside of a mesh is seen where its material is double sided.
+    pub clip_planes: Vec<ClipPlane>,
+    /// The planes cut what the meshes hide from the lights too. Without it they keep the shadow of
+    /// the whole mesh.
+    pub clip_shadows: bool,
+    /// What a cut looks like where it opens a solid. A mesh is a solid if its material is opaque,
+    /// single sided and without a cutoff, so close it. `None` shows nothing there.
+    ///
+    /// The cut is painted where the inside of the mesh would be seen. That is right for solids that
+    /// share no space, as real parts do not. A mesh that stands within the material of another is
+    /// not hidden by the cut through that one. A call of the CPU renderer that names single draws
+    /// cuts them and fills nothing.
+    pub clip_caps: Option<ClipCaps>,
+    /// How wide the sun is, as its width at a distance of one (`>= 0.0`). The edge of a shadow
+    /// in the maps of [`Frame::csm`] gets as wide as this times the distance to what casts it:
+    /// sharp at the foot of a pole, soft at its top. `0.0` (default) keeps every edge sharp, a hazy
+    /// day is about `0.05`, and the sun of a clear one is `0.009`, which needs fine shadow maps to
+    /// show.
+    pub sun_softness: f32,
 }
 impl Frame {
+    /// The most planes that can cut a frame.
+    pub const MAX_CLIP_PLANES: usize = 6;
+
     /// Empty frame with a warm key light and a cool ambient fill.
     pub fn new(view_projection: Mat4, eye: Vec3) -> Self {
         Self {
@@ -2329,12 +2430,18 @@ impl Frame {
             post_process: PostProcessConfig::default(),
             draws: vec![],
             shadow_casters: vec![],
+            instance_batches: Vec::new(),
             caster_bounds: None,
             skin_palettes: Vec::new(),
             particle_batches: Vec::new(),
             splat_batches: Vec::new(),
+            splat_clouds: Vec::new(),
             custom_shaders: HashMap::new(),
             debug_lines: Vec::new(),
+            clip_planes: Vec::new(),
+            clip_shadows: false,
+            clip_caps: None,
+            sun_softness: 0.0,
             layer_mask: u32::MAX,
         }
     }
@@ -2792,14 +2899,28 @@ impl Frame {
                 Aabb::new(low, high)
             })
             .chain(self.caster_bounds)
+            // Nodes that stand still are among the caster bounds already.
+            .chain(self.instance_batches.iter().filter_map(|batch| {
+                let d = &batch.draw;
+                let casts = d.layer_mask & self.layer_mask != 0
+                    && !batch.is_still()
+                    && d.shadows.cast
+                    && casts_shadow(&d.mesh, &d.material);
+                casts.then(|| batch.bounds()).flatten()
+            }))
             .reduce(Aabb::union)
     }
     /// Validate projection, lighting, post-processing, materials, world transforms, and batches.
     pub fn validate(&self) -> Result<(), FrameError> {
         self.validate_globals()?;
+        if !self.instance_batches.iter().all(InstanceBatch::is_sound) {
+            return Err(FrameError::InvalidBatch);
+        }
         // Instances share materials, so check each allocation once.
         let mut checked = CheckedMaterials::default();
-        for d in self.draws.iter().chain(&self.shadow_casters) {
+        let copied = self.instance_batches.iter();
+        let copied = copied.filter(|b| !b.is_hidden()).map(|b| &b.draw);
+        for d in self.draws.iter().chain(&self.shadow_casters).chain(copied) {
             checked.check(&d.material)?;
             if !d.prev_model.is_affine() || d.model.inverse_transpose_affine() != Some(d.normal) {
                 return Err(FrameError::Transform(d.node));
@@ -2852,6 +2973,13 @@ impl Frame {
         if let Some(csm) = &self.csm {
             csm.validate()?;
         }
+        ClipPlane::validate(&self.clip_planes)?;
+        if let Some(ClipCaps::Color(color)) = self.clip_caps {
+            let rows = color.map(|c| ("clip_caps", c, Span::NonNegative));
+            check(&rows).map_err(FrameError::Lighting)?;
+        }
+        check(&[("sun_softness", self.sun_softness, Span::NonNegative)])
+            .map_err(FrameError::Lighting)?;
         if let Some(env) = &self.environment {
             env.validate()?;
         }
@@ -2896,6 +3024,9 @@ impl Frame {
             {
                 return Err(FrameError::InvalidBatch);
             }
+        }
+        if (self.splat_clouds.iter()).any(|c| !c.model.is_affine() || c.model.inverse().is_none()) {
+            return Err(FrameError::InvalidBatch);
         }
         Ok(())
     }
@@ -2975,6 +3106,7 @@ impl Frame {
     }
     /// One-off nearest triangle query in the current morph/skin pose. Ignores
     /// alpha and accepts both windings. Ties prefer the earlier draw, then triangle.
+    /// What [`Self::clip_planes`] cut away is not hit, and a filled cut is, where the ray enters it.
     /// Skips draws whose posed positions cannot be represented; use [`Self::picker`]
     /// to validate the snapshot and report an error instead.
     /// For repeated queries, build a [`FramePicker`] once using [`Self::picker`].
@@ -2994,22 +3126,36 @@ impl Frame {
     /// extraction, or filter individual triangles by hit distance.
     #[must_use]
     pub fn pick_filtered(&self, ray: Ray, include: impl Fn(usize, &Draw) -> bool) -> Option<Pick> {
+        // The indices are those of a frame after `expand_instances`.
+        let Ok(frame) = self.expanded() else {
+            return None;
+        };
+        frame.pick_draws(ray, include)
+    }
+
+    fn pick_draws(&self, ray: Ray, include: impl Fn(usize, &Draw) -> bool) -> Option<Pick> {
         let mut best: Option<Pick> = None;
+        let kept = KeptRay::new(&self.clip_planes, ray);
         for (index, draw) in self.draws.iter().enumerate() {
             if !include(index, draw) {
                 continue;
             }
+            let search = |mesh: &MeshData| {
+                cut_hit(self, draw, ray, kept.as_ref(), mesh, |ray| {
+                    mesh.intersect_world(ray, draw.model)
+                })
+            };
             let hit = if pick_pose(self, draw).is_some() {
                 posed_pick_mesh(self, draw)
                     .ok()
-                    .and_then(|mesh| mesh.intersect_world(ray, draw.model))
+                    .and_then(|mesh| search(&mesh))
             } else {
-                draw.mesh.intersect_world(ray, draw.model)
+                search(&draw.mesh)
             };
             if let Some(hit) = hit
                 && best.is_none_or(|current| hit.distance < current.distance)
             {
-                best = Some(Pick::from_hit(draw.node, index, hit));
+                best = Some(Pick::from_hit(draw, index, hit));
             }
         }
         best
@@ -3096,10 +3242,28 @@ impl Frame {
     }
 }
 
+/// What a ray hits of a mesh that the planes of the frame may have cut.
+fn cut_hit(
+    frame: &Frame,
+    draw: &Draw,
+    ray: Ray,
+    kept: Option<&KeptRay>,
+    mesh: &MeshData,
+    search: impl Fn(Ray) -> Option<MeshHit>,
+) -> Option<MeshHit> {
+    if !world_clip::cuts(frame, draw) {
+        return search(ray);
+    }
+    let kept = kept?;
+    let solid = frame.clip_caps.is_some() && world_clip::is_solid(&draw.material);
+    kept.hit(search(kept.ray)?, solid, mesh, draw.model)
+}
+
 impl Pick {
-    fn from_hit(node: NodeId, draw: usize, hit: MeshHit) -> Self {
+    fn from_hit(source: &Draw, draw: usize, hit: MeshHit) -> Self {
         Self {
-            node,
+            node: source.node,
+            instance: source.instance,
             draw,
             triangle: hit.triangle,
             position: hit.position,
@@ -3182,7 +3346,12 @@ pub struct FramePicker<'a> {
 impl<'a> FramePicker<'a> {
     /// Checks the frame, builds shared triangle trees and indexes world bounds.
     /// Rejects models whose transformed bounds overflow.
+    /// A frame with [`Frame::instance_batches`] has to be
+    /// [expanded](Frame::expand_instances) first.
     pub fn new(frame: &'a Frame) -> Result<Self, FrameError> {
+        if !frame.instance_batches.is_empty() {
+            return Err(FrameError::InvalidBatch);
+        }
         frame.validate()?;
         let mut shared = HashMap::<_, PickTrees>::new();
         let mut meshes = Vec::new();
@@ -3256,6 +3425,7 @@ impl<'a> FramePicker<'a> {
     /// changing the filter requires neither editing nor rebuilding it.
     #[must_use]
     pub fn pick_filtered(&self, ray: Ray, include: impl Fn(usize, &Draw) -> bool) -> Option<Pick> {
+        let kept = KeptRay::new(&self.frame.clip_planes, ray);
         let (_, hit) = self.instances.nearest(ray, |index| {
             let draw = &self.frame.draws[index];
             if !include(index, draw) {
@@ -3264,9 +3434,10 @@ impl<'a> FramePicker<'a> {
             let mesh = &self.meshes[self.mesh_for_draw[index]];
             // Reuse the validated inverse linear basis, but subtract the
             // original model translation before mapping the ray origin.
-            let hit =
-                mesh.intersect_with_world_inverse(ray, draw.model, draw.normal.transpose())?;
-            Some((hit.distance, Pick::from_hit(draw.node, index, hit)))
+            let hit = cut_hit(self.frame, draw, ray, kept.as_ref(), mesh.mesh(), |ray| {
+                mesh.intersect_with_world_inverse(ray, draw.model, draw.normal.transpose())
+            })?;
+            Some((hit.distance, Pick::from_hit(draw, index, hit)))
         })?;
         Some(hit)
     }
@@ -3301,6 +3472,7 @@ impl<'a> FramePicker<'a> {
         include: impl Fn(usize, &Draw) -> bool,
     ) -> Vec<Pick> {
         let mut hits = Vec::new();
+        let kept = KeptRay::new(&self.frame.clip_planes, ray);
         self.instances.search(
             |bounds| ray.intersect_aabb(bounds).is_some(),
             |index| {
@@ -3308,11 +3480,17 @@ impl<'a> FramePicker<'a> {
                 if include(index, draw) {
                     let mesh = &self.meshes[self.mesh_for_draw[index]];
                     if let Some(hit) =
-                        mesh.intersect_with_world_inverse(ray, draw.model, draw.normal.transpose())
+                        cut_hit(self.frame, draw, ray, kept.as_ref(), mesh.mesh(), |ray| {
+                            mesh.intersect_with_world_inverse(
+                                ray,
+                                draw.model,
+                                draw.normal.transpose(),
+                            )
+                        })
                         && hit.distance.is_finite()
                         && hit.distance >= 0.0
                     {
-                        hits.push(Pick::from_hit(draw.node, index, hit));
+                        hits.push(Pick::from_hit(draw, index, hit));
                     }
                 }
                 true
@@ -3332,7 +3510,7 @@ impl<'a> FramePicker<'a> {
 }
 
 /// Primitive attachment linking a scene node to mesh, material, skin, and render layers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct NodeBinding {
     /// Attached geometry handle.
     pub mesh: Handle<MeshData>,
@@ -3371,12 +3549,23 @@ pub struct Stage {
     pub particle_batches: Vec<ParticleBatch>,
     /// Projected or raw 3D Gaussian splat batches.
     pub splat_batches: Vec<SplatBatch>,
+    /// Gaussian clouds that stay on the GPU and need no work when the camera moves.
+    pub splat_clouds: Vec<SplatCloudBatch>,
     /// World-space debug line batches.
     pub debug_lines: Vec<DebugLineBatch>,
     /// Elapsed scene time in seconds propagated to extracted frames.
     pub time: f32,
     /// Active camera layer bitmask used during extraction (default `u32::MAX`).
     pub layer_mask: u32,
+    /// World planes that cut the meshes open, as [`Frame::clip_planes`]. A scene document does not
+    /// keep them.
+    pub clip_planes: Vec<ClipPlane>,
+    /// As [`Frame::clip_shadows`]. A scene document does not keep it.
+    pub clip_shadows: bool,
+    /// As [`Frame::clip_caps`]. A scene document does not keep it.
+    pub clip_caps: Option<ClipCaps>,
+    /// As [`Frame::sun_softness`].
+    pub sun_softness: f32,
     bindings: NodeMap<Vec<NodeBinding>>,
     morph_weights: NodeMap<Vec<f32>>,
     prev_world_matrices: NodeMap<Mat4>,
@@ -3387,6 +3576,8 @@ pub struct Stage {
     selected: NodeMap<()>,
     // Nodes that differ from the default.
     shadows: NodeMap<NodeShadows>,
+    /// Nodes here draw their primitives once for each copy.
+    instances: NodeMap<Arc<InstanceSet>>,
 }
 
 impl Default for Stage {
@@ -3404,9 +3595,14 @@ impl Default for Stage {
             skin_palettes: Vec::new(),
             particle_batches: Vec::new(),
             splat_batches: Vec::new(),
+            splat_clouds: Vec::new(),
             debug_lines: Vec::new(),
             time: 0.0,
             layer_mask: u32::MAX,
+            clip_planes: Vec::new(),
+            clip_shadows: false,
+            clip_caps: None,
+            sun_softness: 0.0,
             bindings: NodeMap::default(),
             morph_weights: NodeMap::default(),
             prev_world_matrices: NodeMap::default(),
@@ -3415,6 +3611,7 @@ impl Default for Stage {
             settled: Mutex::default(),
             selected: NodeMap::default(),
             shadows: NodeMap::default(),
+            instances: NodeMap::default(),
         }
     }
 }
@@ -3486,11 +3683,28 @@ impl Stage {
         source: NodeId,
         destination_parent: Option<NodeId>,
     ) -> Result<Vec<(NodeId, NodeId)>, SubtreeCloneError> {
+        self.duplicate_subtree_with(source, destination_parent, |_| false, |_, _| None)
+    }
+
+    /// Like [`Self::duplicate_unskinned_subtree`], also for skinned primitives.
+    ///
+    /// Leaves out every node for which `skip` holds, with all below it, but never `source`.
+    /// `palette` gets a skinned node and its index in [`Self::skin_palettes`], and returns the
+    /// index for the copy, which needs a palette of its own to move by itself. `None` is
+    /// [`SubtreeCloneError::SkinnedBinding`]. The caller fills the new palettes.
+    pub fn duplicate_subtree_with(
+        &mut self,
+        source: NodeId,
+        destination_parent: Option<NodeId>,
+        skip: impl Fn(NodeId) -> bool,
+        palette: impl Fn(NodeId, u32) -> Option<u32>,
+    ) -> Result<Vec<(NodeId, NodeId)>, SubtreeCloneError> {
         struct CopyState {
             source: NodeId,
             bindings: Vec<NodeBinding>,
             weights: Option<Vec<f32>>,
             shadows: Option<NodeShadows>,
+            instances: Option<Arc<InstanceSet>>,
         }
         let mut pending = vec![source];
         let mut states = Vec::new();
@@ -3502,11 +3716,13 @@ impl Stage {
                 .scene
                 .node(id)
                 .ok_or(SubtreeCloneError::Scene(SceneError::MissingNode))?;
-            pending.extend(node.children().iter().rev().copied());
-            let bindings = self.node_bindings(id);
-            for binding in bindings {
-                if binding.skin_index.is_some() {
-                    return Err(SubtreeCloneError::SkinnedBinding(id));
+            let children = node.children().iter().rev().copied();
+            pending.extend(children.filter(|child| !skip(*child)));
+            let mut bindings = self.node_bindings(id).to_vec();
+            for binding in &mut bindings {
+                if let Some(index) = binding.skin_index {
+                    let own = palette(id, index).ok_or(SubtreeCloneError::SkinnedBinding(id))?;
+                    binding.skin_index = Some(own);
                 }
                 if self.meshes.get(binding.mesh).is_none() {
                     return Err(SubtreeCloneError::StaleResource(id));
@@ -3527,14 +3743,15 @@ impl Stage {
             }
             states.push(CopyState {
                 source: id,
-                bindings: bindings.to_vec(),
+                bindings,
                 weights: weights.cloned(),
                 shadows: self.shadows.get(&id).copied(),
+                instances: self.instances.get(&id).cloned(),
             });
         }
         let mapping = self
             .scene
-            .duplicate_subtree(source, destination_parent)
+            .duplicate_subtree_without(source, destination_parent, skip)
             .map_err(SubtreeCloneError::Scene)?;
         debug_assert_eq!(mapping.len(), states.len());
         for (&(original, copied), state) in mapping.iter().zip(states) {
@@ -3547,6 +3764,9 @@ impl Stage {
             }
             if let Some(shadows) = state.shadows {
                 self.shadows.insert(copied, shadows);
+            }
+            if let Some(instances) = state.instances {
+                self.instances.insert(copied, instances);
             }
         }
         self.edits += 1;
@@ -3667,6 +3887,7 @@ impl Stage {
         node: NodeId,
         shadows: NodeShadows,
     ) -> Result<(), FrameError> {
+        self.edits += 1;
         if shadows == NodeShadows::default() {
             // Allowed for a node that is gone, to forget its setting.
             self.shadows.remove(&node);
@@ -3706,6 +3927,7 @@ impl Stage {
             self.prev_world_matrices.remove(&node);
             self.selected.remove(&node);
             self.shadows.remove(&node);
+            self.instances.remove(&node);
         }
     }
     /// Remove bindings whose source nodes have been deleted.
@@ -3721,6 +3943,41 @@ impl Stage {
             .retain(|node, _| self.scene.node(*node).is_some());
         self.shadows
             .retain(|node, _| self.scene.node(*node).is_some());
+        self.instances
+            .retain(|node, _| self.scene.node(*node).is_some());
+    }
+
+    /// Draws every primitive of `node` once for each placement of `instances`, or once at the
+    /// node again with `None`. Children of the node are not repeated.
+    ///
+    /// [`Self::extract_instanced`] keeps many copies cheap on a GPU.
+    pub fn set_node_instances(
+        &mut self,
+        node: NodeId,
+        instances: Option<InstanceSet>,
+    ) -> Result<(), FrameError> {
+        if self.scene.node(node).is_none() {
+            return Err(FrameError::StaleResource(node));
+        }
+        self.edits += 1;
+        match instances {
+            Some(set) => self.instances.insert(node, Arc::new(set)),
+            None => self.instances.remove(&node),
+        };
+        Ok(())
+    }
+
+    /// The placements given to a node.
+    #[must_use]
+    pub fn node_instances(&self, node: NodeId) -> Option<&InstanceSet> {
+        self.instances.get(&node).map(Arc::as_ref)
+    }
+
+    /// The placements given to a node, to move or color them. Frames that were taken before
+    /// keep what they have.
+    pub fn node_instances_mut(&mut self, node: NodeId) -> Option<&mut InstanceSet> {
+        // No list of settled nodes holds these, so the edit does not count.
+        self.instances.get_mut(&node).map(Arc::make_mut)
     }
     /// Take a scene snapshot, cull bounds and sort draws.
     pub fn frame(&self, vp: Mat4, eye: Vec3) -> Result<Frame, FrameError> {
@@ -3736,6 +3993,30 @@ impl Stage {
         cull: bool,
     ) -> Result<Frame, FrameError> {
         self.snapshot(Frame::new_with_camera(view, projection, eye), cull)
+    }
+    /// [`Self::extract_with_camera`] for the GPU renderer: nodes with
+    /// [many copies](Self::set_node_instances) come as [`Frame::instance_batches`] where the
+    /// picture allows it, instead of one draw for each copy. A batch leaves the frame as a
+    /// whole when the camera sees nothing of it and no shadow of it can matter.
+    ///
+    /// Nodes that share a mesh and a material come as batches too, once at least 32 of them
+    /// have stood still for eight frames, whatever the camera and a few other nodes do. One of those that the
+    /// camera does not see stays in the list and [says so](InstanceBatch::is_hidden), so that
+    /// a renderer can leave its data where it is.
+    ///
+    /// The software renderer draws the copies as well. Calls that name draws by their number,
+    /// and the pickers, want [`Frame::expand_instances`] first and return
+    /// [`FrameError::InvalidBatch`] without it.
+    pub fn extract_instanced(
+        &self,
+        view: Mat4,
+        projection: Mat4,
+        eye: Vec3,
+        cull: bool,
+    ) -> Result<Frame, FrameError> {
+        let frame = Frame::new_with_camera(view, projection, eye);
+        self.snapshot_in_order(frame, cull, false, true)
+            .map(|(frame, _)| frame)
     }
     /// Take a native snapshot and explicitly request bounded perspective
     /// transparent draw-center depth ordering. Equal keys retain authored
@@ -3785,29 +4066,192 @@ impl Stage {
         cull: bool,
         perspective_requested: bool,
     ) -> Result<(Frame, PerspectiveTransparencySortStatus), FrameError> {
+        self.snapshot_in_order(frame, cull, perspective_requested, false)
+    }
+
+    fn snapshot_in_order(
+        &self,
+        mut frame: Frame,
+        cull: bool,
+        perspective_requested: bool,
+        batched: bool,
+    ) -> Result<(Frame, PerspectiveTransparencySortStatus), FrameError> {
+        if !self.instances.is_empty() {
+            let copies = self.copies(&mut frame, cull, batched)?;
+            if !copies.is_empty() {
+                return self.collect(frame, cull, perspective_requested, None, |_, place| {
+                    self.visit_bindings(place)?;
+                    copies.iter().try_for_each(|copy| copy.visit(self, place))
+                });
+            }
+        }
         let Some(settled) = self.settled() else {
-            return self.collect(frame, cull, perspective_requested, |place| {
+            return self.collect(frame, cull, perspective_requested, None, |_, place| {
                 self.visit_bindings(place)
             });
         };
-        self.collect(frame, cull, perspective_requested, |place| {
-            settled.iter().try_for_each(|placed| {
-                let binding = &placed.binding;
-                let resources = self.meshes.get(binding.mesh);
-                let resources = resources.zip(self.materials.get(binding.material));
-                let stale = FrameError::StaleResource(placed.node);
-                let (mesh, material) = resources.ok_or(stale)?;
-                place(SettledItem {
-                    placed,
+        // An outline needs its nodes one by one.
+        let still = (batched && self.selected.is_empty()).then(|| self.still(&settled));
+        let still = still.flatten();
+        let groups = still.as_ref().map(|still| (&**still, &settled[..]));
+        let rest = still.as_ref().map(|still| &still.rest);
+        self.collect(
+            frame,
+            cull,
+            perspective_requested,
+            groups,
+            |single, place| {
+                let beside = rest.map_or(settled.len(), Vec::len);
+                (0..beside + single.len()).try_for_each(|i| {
+                    let i = match rest {
+                        Some(rest) if i < beside => rest[i] as usize,
+                        _ if i < beside => i,
+                        _ => single[i - beside] as usize,
+                    };
+                    let placed = &settled[i];
+                    let binding = &placed.binding;
+                    let resources = self.meshes.get(binding.mesh);
+                    let resources = resources.zip(self.materials.get(binding.material));
+                    let stale = FrameError::StaleResource(placed.node);
+                    let (mesh, material) = resources.ok_or(stale)?;
+                    place(SettledItem {
+                        placed,
+                        mesh,
+                        material,
+                    })
+                })
+            },
+        )
+    }
+
+    /// The groups among a list of settled nodes, once these have been still for a while.
+    fn still(&self, list: &Arc<Vec<Placed>>) -> Option<Arc<Still>> {
+        let mut settled = self.settled.lock().unwrap_or_else(PoisonError::into_inner);
+        let settled = &mut *settled;
+        if !settled.list.as_ref().is_some_and(|l| Arc::ptr_eq(l, list)) {
+            return None;
+        }
+        settled.frames = settled.frames.saturating_add(1);
+        if settled.frames < still::AFTER {
+            return None;
+        }
+        // Those that moved and then rested come back when there are enough of them.
+        let (now, moved) = (settled.now, &mut settled.moved);
+        let check = settled.frames.is_multiple_of(still::REST);
+        if check && let (Some(made), Some(places)) = (&mut settled.still, &settled.places) {
+            // To their own places as long as they are near.
+            let mut returned = Vec::new();
+            moved.retain(|node, last| {
+                let places = places.get(node).cloned().unwrap_or_default();
+                let back = now - *last >= u64::from(still::REST)
+                    && !places.is_empty()
+                    && places
+                        .clone()
+                        .all(|i| made.may_come_back(i as u32, &list[i]));
+                if back {
+                    returned.push(places);
+                }
+                !back
+            });
+            if !returned.is_empty() {
+                Arc::make_mut(made).come_back(returned.into_iter().flatten(), list);
+            }
+        }
+        let rested = |last: &u64| now - last >= u64::from(still::AFTER);
+        if settled.still.is_none()
+            || check
+                && settled.frames >= settled.again
+                && moved.values().filter(|n| rested(n)).count() >= still::MANY
+        {
+            settled.wait = (settled.wait * 4).clamp(*still::WAIT.start(), *still::WAIT.end());
+            settled.again = settled.frames.saturating_add(settled.wait);
+            moved.retain(|_, last| !rested(last));
+            settled.still = Some(Arc::new(Still::new(
+                list,
+                |node| moved.contains_key(&node),
+                |b| self.meshes.get(b.mesh).zip(self.materials.get(b.material)),
+                |node| self.node_shadows(node),
+            )));
+        }
+        let made = settled.still.clone()?;
+        (!made.groups.is_empty()).then_some(made)
+    }
+
+    /// Fills `frame` with the batches of nodes with many copies, and returns the primitives
+    /// whose copies have to be drawn one by one.
+    fn copies(
+        &self,
+        frame: &mut Frame,
+        cull: bool,
+        batched: bool,
+    ) -> Result<Vec<Copies<'_>>, FrameError> {
+        let selected = self.selected_subtrees()?;
+        let view = cull.then(|| ViewVolume::new(frame.view_projection));
+        let shadowed = self.lights.sun.is_some() || !self.lights.shadow_views(16).is_empty();
+        let mut single = Vec::new();
+        let mut nodes: Vec<_> = self.instances.iter().collect();
+        nodes.sort_unstable_by_key(|(node, _)| **node);
+        for (&node, set) in nodes {
+            if set.is_empty() || !self.is_shown(node) {
+                continue;
+            }
+            let world = self
+                .scene
+                .world_matrix(node)
+                .map_err(|source| FrameError::Scene(WorldExtractError::InvalidScene { source }))?;
+            for binding in self.node_bindings(node) {
+                let stale = || FrameError::StaleResource(node);
+                let mesh = self.meshes.get(binding.mesh).ok_or_else(stale)?;
+                let material = self.materials.get(binding.material).ok_or_else(stale)?;
+                if binding.layer_mask & self.layer_mask == 0 || mesh.indices().is_empty() {
+                    continue;
+                }
+                if !world.is_affine() {
+                    return Err(FrameError::Transform(node));
+                }
+                if batched && let Some(normal) = world.inverse_transpose_affine() {
+                    let draw = Draw {
+                        node,
+                        mesh: mesh.clone(),
+                        material: material.clone(),
+                        model: world,
+                        prev_model: *self.prev_world_matrices.get(&node).unwrap_or(&world),
+                        normal,
+                        skin_index: binding.skin_index,
+                        morph_weights: self.node_morph_weights(node).unwrap_or(&[]).to_vec(),
+                        layer_mask: binding.layer_mask,
+                        selected: selected.contains_key(&node),
+                        shadows: self.node_shadows(node),
+                        instance: None,
+                    };
+                    if InstanceBatch::fits(&draw, set) {
+                        let batch = InstanceBatch::new(draw, set.clone());
+                        let casts =
+                            shadowed && batch.draw.shadows.cast && casts_shadow(mesh, material);
+                        let seen = view.as_ref().zip(batch.world_bounds());
+                        if casts || seen.is_none_or(|(view, bounds)| view.may_contain(&bounds)) {
+                            frame.instance_batches.push(batch);
+                        }
+                        continue;
+                    }
+                }
+                single.push(Copies {
+                    node,
+                    world,
+                    binding,
                     mesh,
                     material,
-                })
-            })
-        })
+                    tints: tinted(material, set),
+                    set,
+                });
+            }
+        }
+        Ok(single)
     }
 
     /// Whatever extraction derives from nodes, bindings and meshes alone, once these stay
-    /// the same for a second frame. A stage that moves every frame never pays for the list.
+    /// the same for a second frame, or all but a few nodes do. A stage that moves as a whole
+    /// never pays for the list.
     fn settled(&self) -> Option<Arc<Vec<Placed>>> {
         let state = StageRevision {
             scene: self.scene.revision(),
@@ -3816,33 +4260,116 @@ impl Stage {
             edits: self.edits,
         };
         let mut settled = self.settled.lock().unwrap_or_else(PoisonError::into_inner);
+        settled.now += 1;
         if settled.state != Some(state) {
-            *settled = Settled {
-                state: Some(state),
-                ..Settled::default()
-            };
-            return None;
+            let earlier = settled.state.replace(state);
+            let few = earlier.is_some_and(|earlier| {
+                let same = StageRevision {
+                    scene: state.scene,
+                    ..earlier
+                };
+                let lent = (same == state).then(|| self.scene.lent_since(earlier.scene));
+                lent.flatten()
+                    .is_some_and(|nodes| self.follow(&mut settled, nodes))
+            });
+            if !few {
+                settled.end();
+                settled.list = None;
+                settled.places = None;
+                settled.moved.clear();
+                settled.tried = false;
+                return None;
+            }
         }
         if !settled.tried {
             settled.tried = true;
             let mut list = Vec::with_capacity(self.bindings.len());
             let placed = self.visit_bindings(&mut |item: DrawItem<'_>| {
-                let (normal, prev_model) = item.matrices(self)?;
-                list.push(Placed {
-                    node: item.node,
-                    world: item.world,
-                    prev_model,
-                    normal,
-                    binding: *item.binding,
-                    bounds: item.bounds(self),
-                    morph_weights: item.morph_weights.to_vec(),
-                });
+                list.push(item.placed(self)?);
                 Ok(())
             });
             // A broken stage reports its error for every frame from scratch.
             settled.list = placed.is_ok().then(|| Arc::new(list));
         }
         settled.list.clone()
+    }
+
+    /// Brings the list up to date after an edit of some nodes. Fails if these are many, if
+    /// another part of the list would change too, or if there is an error to report.
+    fn follow(&self, settled: &mut Settled, nodes: &[NodeId]) -> bool {
+        let most = 64 + self.scene.len() / 8;
+        if nodes.len() > most {
+            return false;
+        }
+        let Settled { list, places, .. } = settled;
+        let Some(list) = list.as_mut().and_then(Arc::get_mut) else {
+            // Nothing was listed so far. The next step does that, unless it failed before.
+            return !settled.tried;
+        };
+        let places = places.get_or_insert_with(|| {
+            let mut places = NodeMap::<Range<usize>>::default();
+            for (i, placed) in list.iter().enumerate() {
+                places.entry(placed.node).or_insert(i..i).end = i + 1;
+            }
+            places
+        });
+        let (mut moved, mut visits) = (Vec::new(), 0);
+        // One that is gone would have been another edit.
+        let followed = self.scene.visit_world_from(nodes, |node, _| {
+            visits += 1;
+            let place = places.get(&node.id).cloned().unwrap_or_default();
+            let changed = self.place_again(node, &mut list[place]);
+            if changed == Some(true) {
+                moved.push(node.id);
+            }
+            visits <= most && changed.is_some()
+        });
+        if followed != Ok(true) {
+            return false;
+        }
+        moved.retain(|id| settled.moved.insert(*id, settled.now).is_none());
+        if let Some(still) = settled.still.as_mut().filter(|_| !moved.is_empty()) {
+            let places = moved.iter().filter_map(|id| places.get(id).cloned());
+            Arc::make_mut(still).leave(places.flatten(), list);
+        }
+        true
+    }
+
+    /// Fills the places of a node in the list anew and tells whether it moved. `None` if it now
+    /// has another number of them or is broken.
+    fn place_again(&self, node: WorldNode, places: &mut [Placed]) -> Option<bool> {
+        // See [`Self::copies`].
+        let listed = node.visible && !self.instances.contains_key(&node.id);
+        let bindings = self.bindings.get(&node.id).filter(|_| listed);
+        let bindings = bindings.map_or(&[][..], |bindings| &bindings[..]);
+        if bindings.len() != places.len() {
+            return None;
+        }
+        let mut moved = false;
+        for (placed, binding) in places.iter_mut().zip(bindings) {
+            let item = DrawItem {
+                node: node.id,
+                world: node.world,
+                binding,
+                mesh: self.meshes.get(binding.mesh)?,
+                material: self.materials.get(binding.material)?,
+                morph_weights: self.node_morph_weights(node.id).unwrap_or(&[]),
+                instance: None,
+            };
+            let new = item.placed(self).ok()?;
+            moved |= new.world != placed.world || new.prev_model != placed.prev_model;
+            *placed = new;
+        }
+        Some(moved)
+    }
+
+    /// Whether a node and everything above it is visible.
+    fn is_shown(&self, node: NodeId) -> bool {
+        std::iter::successors(Some(node), |&id| self.scene.node(id)?.parent()).all(|id| {
+            self.scene
+                .node(id)
+                .is_some_and(tria_scene::Node::is_visible)
+        })
     }
 
     /// Calls `visit` for every binding of a visible node, in the order of the hierarchy, up
@@ -3856,6 +4383,10 @@ impl Stage {
             let Some(bindings) = self.bindings.get(&n.id) else {
                 return Ok(());
             };
+            // See [`Self::copies`].
+            if !self.instances.is_empty() && self.instances.contains_key(&n.id) {
+                return Ok(());
+            }
             let morph_weights = if self.morph_weights.is_empty() {
                 &[]
             } else {
@@ -3875,6 +4406,7 @@ impl Stage {
                     mesh,
                     material,
                     morph_weights,
+                    instance: None,
                 })?;
             }
             Ok(())
@@ -3911,7 +4443,12 @@ impl Stage {
         mut frame: Frame,
         cull: bool,
         perspective_requested: bool,
-        visit: impl FnOnce(&mut dyn FnMut(T) -> Result<(), FrameError>) -> Result<(), FrameError>,
+        still: Option<(&Still, &[Placed])>,
+        // Takes places of nodes that are in a group and yet to be drawn one by one.
+        visit: impl FnOnce(
+            &[u32],
+            &mut dyn FnMut(T) -> Result<(), FrameError>,
+        ) -> Result<(), FrameError>,
     ) -> Result<(Frame, PerspectiveTransparencySortStatus), FrameError> {
         use PerspectiveTransparencySortFallback as Fallback;
         use PerspectiveTransparencySortStatus as Status;
@@ -3930,10 +4467,15 @@ impl Stage {
         }
         frame.environment = self.environment.clone();
         frame.csm = self.csm;
+        frame.clip_planes.clone_from(&self.clip_planes);
+        frame.clip_shadows = self.clip_shadows;
+        frame.clip_caps = self.clip_caps;
+        frame.sun_softness = self.sun_softness;
         frame.post_process = self.post_process;
         frame.skin_palettes = self.skin_palettes.clone();
         frame.particle_batches = self.particle_batches.clone();
         frame.splat_batches = self.splat_batches.clone();
+        frame.splat_clouds = self.splat_clouds.clone();
         frame.debug_lines = self.debug_lines.clone();
         frame.layer_mask = self.layer_mask;
 
@@ -3953,6 +4495,7 @@ impl Stage {
         let casters = casters.map(|view| {
             let perspective = extract_perspective(frame.unjittered_projection_matrix());
             let cascades = self.csm.as_ref().filter(|_| perspective.is_some());
+            let cascades = cascades.map(|csm| (csm, self.sun_softness));
             CasterVolume::new(view, vp, eye, frame.sun.direction, cascades)
         });
         let known_slack = casters.as_ref().and_then(|c| c.slack).unwrap_or(f32::MAX);
@@ -3972,6 +4515,62 @@ impl Stage {
         let mut outside: Vec<(T, f32)> = Vec::new();
         let mut checked = CheckedMaterials::default();
         let mut casts_from = [Vec3::ONE * f32::INFINITY, Vec3::ONE * f32::NEG_INFINITY];
+        for batch in &frame.instance_batches {
+            let casts =
+                batch.draw.shadows.cast && casts_shadow(&batch.draw.mesh, &batch.draw.material);
+            if let Some(bounds) = casts.then(|| batch.bounds()).flatten() {
+                casts_from = [
+                    casts_from[0].min(bounds.min()),
+                    casts_from[1].max(bounds.max()),
+                ];
+            }
+        }
+        // Each with the distance by which its shadow misses the view, if it is outside.
+        let list = still.map_or(&[][..], |(still, _)| &still.groups);
+        let mut groups = Vec::with_capacity(list.len());
+        let mut single = Vec::new();
+        let beside = still.map_or(0, |(still, _)| still.beside());
+        for group in list {
+            let parts = self.meshes.get(group.binding.mesh);
+            let parts = parts.zip(self.materials.get(group.binding.material));
+            let batch = |(mesh, material)| group.batch(mesh, material, beside);
+            let mut batch = parts
+                .map(batch)
+                .ok_or(FrameError::StaleResource(group.node()))?;
+            let (mesh, material) = (&batch.draw.mesh, &batch.draw.material);
+            let shown = group.binding.layer_mask & self.layer_mask != 0;
+            let casts = shown && group.shadows.cast && casts_shadow(mesh, material);
+            if casts {
+                let [low, high] = group.corners;
+                casts_from = [casts_from[0].min(low), casts_from[1].max(high)];
+            }
+            let bounds = group.bounds();
+            let seen = shown && view.as_ref().is_none_or(|view| view.may_contain(&bounds));
+            let sees = |view: &ViewVolume, bounds: Option<WorldBounds>| {
+                bounds.is_none_or(|bounds| view.may_contain(&bounds))
+            };
+            if group.is_empty() {
+                batch.set_hidden(true);
+                groups.push((batch, f32::INFINITY));
+                continue;
+            }
+            if seen
+                && let (Some(view), Some((still, placed))) = (&view, still)
+                && let Some(places) = still.singly(group, |i| sees(view, placed[i as usize].bounds))
+            {
+                single.extend(places);
+                batch.set_hidden(true);
+                groups.push((batch, f32::INFINITY));
+                continue;
+            }
+            let gap = if seen || lamps.iter().any(|lamp| lamp.may_contain(&bounds)) {
+                0.0
+            } else {
+                casters.as_ref().map_or(f32::INFINITY, |c| c.gap(&bounds))
+            };
+            batch.set_hidden(!seen && !casts);
+            groups.push((batch, gap));
+        }
         // Local skin bounds depend on a shared mesh and the exact palette,
         // not its instance world matrix. Reuse only adjacent eligible poses
         // within this extraction, never across a public palette edit.
@@ -3981,7 +4580,7 @@ impl Stage {
             .skin_palettes
             .iter()
             .any(|p| p.matrices.len() >= MIN_SHARED_PALETTE);
-        visit(&mut |item: T| {
+        visit(&single, &mut |item: T| {
             let (mesh, material) = item.resources();
             if (item.binding().layer_mask & self.layer_mask) == 0 || mesh.indices().is_empty() {
                 shared_pose = None;
@@ -4131,9 +4730,9 @@ impl Stage {
             }
         }
         // The texels of a map over the whole scene have a size only now.
-        let bias = self.csm.map_or(0.0, |csm| csm.normal_bias);
         let slack = casters.and_then(|c| c.slack);
-        let slack = slack.unwrap_or_else(|| fitted_slack(caster_bounds, bias));
+        let slack = slack
+            .unwrap_or_else(|| fitted_slack(caster_bounds, self.csm.as_ref(), self.sun_softness));
         let mut shadow_casters = Vec::new();
         for (item, gap) in &outside {
             if *gap > slack {
@@ -4142,6 +4741,20 @@ impl Stage {
             checked.check(item.resources().1)?;
             self.push_draw(item, &selected, &frame, &mut shaders, &mut shadow_casters)?;
         }
+        for (batch, gap) in &mut groups {
+            batch.set_hidden(batch.is_hidden() || *gap > slack);
+            // Like a single draw, one that nobody sees may have a broken material.
+            if !batch.is_hidden() {
+                checked.check(&batch.draw.material)?;
+                batch
+                    .draw
+                    .material
+                    .validate_secondary_uv(&batch.draw.mesh)?;
+            }
+        }
+        // Their order stays, so that their rows on the card do as well.
+        let groups = groups.into_iter().map(|(batch, _)| batch);
+        frame.instance_batches.splice(0..0, groups);
         frame.draws = draws;
         frame.shadow_casters = shadow_casters;
         frame.caster_bounds = caster_bounds;
@@ -4187,6 +4800,7 @@ impl Stage {
             layer_mask: item.binding().layer_mask,
             selected: selected.contains_key(&item.node()),
             shadows: self.node_shadows(item.node()),
+            instance: item.instance(),
         });
         Ok(())
     }
@@ -4204,6 +4818,43 @@ trait Item {
     /// Checked normal matrix, `None` for an object that is scaled to nothing, and the world
     /// matrix of the frame before.
     fn matrices(&self, stage: &Stage) -> Result<(Option<Mat4>, Mat4), FrameError>;
+    /// Which copy of the node, with its placement.
+    fn instance(&self) -> Option<u32> {
+        None
+    }
+}
+
+/// A primitive of a node with many copies that are drawn one by one.
+struct Copies<'a> {
+    node: NodeId,
+    world: Mat4,
+    binding: &'a NodeBinding,
+    mesh: &'a Arc<MeshData>,
+    material: &'a Arc<Material>,
+    tints: Option<Vec<Arc<Material>>>,
+    set: &'a InstanceSet,
+}
+
+impl Copies<'_> {
+    fn visit<'a>(
+        &'a self,
+        stage: &'a Stage,
+        place: &mut dyn FnMut(DrawItem<'a>) -> Result<(), FrameError>,
+    ) -> Result<(), FrameError> {
+        let morph_weights = stage.node_morph_weights(self.node).unwrap_or(&[]);
+        for (i, pose) in self.set.poses().enumerate() {
+            place(DrawItem {
+                node: self.node,
+                world: self.world.mul_mat4(pose.model),
+                binding: self.binding,
+                mesh: self.mesh,
+                material: self.tints.as_ref().map_or(self.material, |tints| &tints[i]),
+                morph_weights,
+                instance: Some((i as u32, pose.model)),
+            })?;
+        }
+        Ok(())
+    }
 }
 
 /// One exact local pose result, including an unknown extent (`None`). The
@@ -4269,9 +4920,30 @@ struct DrawItem<'a> {
     mesh: &'a Arc<MeshData>,
     material: &'a Arc<Material>,
     morph_weights: &'a [f32],
+    /// The copy of the node and its placement, which is part of `world`.
+    instance: Option<(u32, Mat4)>,
+}
+
+impl DrawItem<'_> {
+    fn placed(&self, stage: &Stage) -> Result<Placed, FrameError> {
+        debug_assert!(self.instance.is_none());
+        let (normal, prev_model) = self.matrices(stage)?;
+        Ok(Placed {
+            node: self.node,
+            world: self.world,
+            prev_model,
+            normal,
+            binding: *self.binding,
+            bounds: self.bounds(stage),
+            morph_weights: self.morph_weights.to_vec(),
+        })
+    }
 }
 
 impl Item for DrawItem<'_> {
+    fn instance(&self) -> Option<u32> {
+        self.instance.map(|(i, _)| i)
+    }
     fn node(&self) -> NodeId {
         self.node
     }
@@ -4301,7 +4973,11 @@ impl Item for DrawItem<'_> {
             self.world
         } else {
             let known = stage.prev_world_matrices.get(&self.node);
-            known.copied().unwrap_or(self.world)
+            match (known.copied(), self.instance) {
+                (Some(node), Some((_, pose))) => node.mul_mat4(pose),
+                (Some(node), None) => node,
+                (None, _) => self.world,
+            }
         };
         if !self.world.is_affine() || !prev_model.is_affine() {
             return Err(FrameError::Transform(self.node));
@@ -4363,20 +5039,39 @@ struct Settled {
     // Whether the list was made for this state. It stays empty if that failed.
     tried: bool,
     list: Option<Arc<Vec<Placed>>>,
+    /// Where the list has the bindings of a node. Made with the first need.
+    places: Option<NodeMap<Range<usize>>>,
+    /// Calls so far, to tell how long ago something was.
+    now: u64,
+    /// The nodes that are out of every group because they moved, and when they did so last.
+    moved: NodeMap<u64>,
+    /// Frames that asked for [`Stage::still`] for this list.
+    frames: u32,
+    still: Option<Arc<Still>>,
+    /// The groups may be made again from this frame on, and how many later after that.
+    again: u32,
+    wait: u32,
+}
+
+impl Settled {
+    fn end(&mut self) {
+        self.still = None;
+        [self.frames, self.again, self.wait] = [0; 3];
+    }
 }
 
 /// One binding with everything that a frame needs from its node. It holds no resource, so
 /// that a mesh or material leaves memory as soon as it is removed.
-struct Placed {
-    node: NodeId,
-    world: Mat4,
-    prev_model: Mat4,
+pub(crate) struct Placed {
+    pub node: NodeId,
+    pub world: Mat4,
+    pub prev_model: Mat4,
     /// `None` for an object that is scaled to nothing.
-    normal: Option<Mat4>,
-    binding: NodeBinding,
+    pub normal: Option<Mat4>,
+    pub binding: NodeBinding,
     /// Not used with a skin.
-    bounds: Option<WorldBounds>,
-    morph_weights: Vec<f32>,
+    pub bounds: Option<WorldBounds>,
+    pub morph_weights: Vec<f32>,
 }
 
 #[cfg(test)]
@@ -5038,7 +5733,9 @@ mod tests {
                 let known = stage.settled().is_some();
                 let frame = stage.snapshot(camera.clone(), cull).unwrap();
                 let (fresh, _) = stage
-                    .collect(camera, cull, false, |place| stage.visit_bindings(place))
+                    .collect(camera, cull, false, None, |_, place| {
+                        stage.visit_bindings(place)
+                    })
                     .unwrap();
                 assert_eq!(contents(&frame), contents(&fresh), "round {round}");
                 settled += usize::from(known);
@@ -5046,6 +5743,110 @@ mod tests {
             }
         }
         assert!(settled > 1000 && filled > 10_000, "{settled}, {filled}");
+    }
+
+    #[test]
+    fn copies_of_still_nodes_and_moving_nodes_beside_them_are_what_the_scene_says() {
+        let mut state = 0x9E37_79B9_u32;
+        let mut dice = move |sides: usize| {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            (state >> 8) as usize % sides
+        };
+        let mut stage = Stage::default();
+        stage.lights.sun = Some(Sun::default());
+        let mesh = MeshData::cuboid(0.2, 0.2, 0.2).unwrap();
+        let mesh = stage.meshes.insert(mesh);
+        let paint = [Material::default(), Material::default()];
+        let paint = paint.map(|material| stage.materials.insert(material));
+        let mut nodes: Vec<NodeId> = Vec::new();
+        for i in 0..900_usize {
+            let mut node = Node::new("box");
+            let [x, y] = [i % 30, i / 30].map(|v| v as f32 * 0.3 - 4.0);
+            node.transform_mut().set_translation(Vec3::new(x, y, 0.0));
+            // A few have others below them.
+            let node = match i % 9 {
+                8 => stage.scene.add_child(nodes[i / 30 * 9], node),
+                _ => stage.scene.add_root(node),
+            };
+            nodes.push(node.unwrap());
+            stage.attach(nodes[i], mesh, paint[i % 2]).unwrap();
+            if i % 50 == 0 {
+                stage.attach(nodes[i], mesh, paint[1]).unwrap();
+            }
+        }
+        let all = stage.bindings.values().map(Vec::len).sum::<usize>();
+        let content = |frame: &Frame| -> Vec<String> {
+            let draws = frame.draws.iter().chain(&frame.shadow_casters);
+            let mut all: Vec<_> = draws
+                .map(|d| {
+                    let parts = (Arc::as_ptr(&d.mesh), Arc::as_ptr(&d.material));
+                    format!("{:?}", (d.node, d.model, d.prev_model, d.normal, parts))
+                })
+                .collect();
+            all.sort_unstable();
+            all
+        };
+        let (mut both, mut whole, mut lists) = (0, 0, 0);
+        let mut last = std::ptr::null();
+        for round in 0..1500 {
+            // Long times in which the same few move, and now and then something else.
+            let phase = round / 100;
+            for k in 0..phase % 5 * 3 {
+                let id = nodes[(phase * 131 + k * 17) % nodes.len()];
+                let mut node = stage.scene.node_mut(id).unwrap();
+                let z = (round as f32 * 0.1 + k as f32).sin();
+                node.transform_mut()
+                    .set_translation(Vec3::new(k as f32, z, z));
+            }
+            if dice(40) == 0 {
+                let id = nodes[dice(nodes.len())];
+                match dice(6) {
+                    0 | 1 => {
+                        let mut node = stage.scene.node_mut(id).unwrap();
+                        let visible = node.is_visible();
+                        node.set_visible(!visible);
+                    }
+                    2 => {
+                        let _ = stage.scene.reparent(id, Some(nodes[dice(nodes.len())]));
+                    }
+                    3 => stage.record_temporal_history(Mat4::IDENTITY).unwrap(),
+                    4 => stage.set_node_layer_mask(id, u32::MAX),
+                    _ => {
+                        let mut node = stage.scene.node_mut(id).unwrap();
+                        node.transform_mut().set_scale(Vec3::new(1.0, -1.0, 2.0));
+                    }
+                }
+            }
+            let eye = Vec3::new(0.0, 0.0, 12.0);
+            let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+            let projection = Mat4::perspective_rh_zo(0.9, 1.0, 0.1, 50.0).unwrap();
+            let mut frame = stage
+                .extract_instanced(view, projection, eye, false)
+                .unwrap();
+            let camera = Frame::new_with_camera(view, projection, eye);
+            let (fresh, _) = stage
+                .collect(camera, false, false, None, |_, place| {
+                    stage.visit_bindings(place)
+                })
+                .unwrap();
+            assert_eq!(frame.caster_bounds, fresh.caster_bounds, "round {round}");
+            let copies = !frame.instance_batches.is_empty();
+            both += usize::from(copies && !frame.draws.is_empty());
+            whole += usize::from(copies && frame.draws.is_empty());
+            frame.expand_instances().unwrap();
+            assert!(frame.draws.len() <= all);
+            assert_eq!(content(&frame), content(&fresh), "round {round}");
+            let list = stage.settled.lock().unwrap().list.clone();
+            let list = list.map_or(std::ptr::null(), |list| Arc::as_ptr(&list));
+            lists += usize::from(list != last);
+            last = list;
+        }
+        assert!(
+            both > 800 && whole > 0 && lists < 100,
+            "{both} {whole} {lists}"
+        );
     }
 
     #[test]

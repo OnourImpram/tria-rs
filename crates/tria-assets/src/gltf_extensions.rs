@@ -31,6 +31,8 @@ pub struct GltfExtensionReport {
     pub materials_iridescence: bool,
     /// `KHR_materials_transmission` is present.
     pub materials_transmission: bool,
+    /// `KHR_materials_volume` is present.
+    pub materials_volume: bool,
     /// `KHR_materials_emissive_strength` is present.
     pub materials_emissive_strength: bool,
     /// `KHR_materials_specular` is present.
@@ -66,6 +68,7 @@ impl GltfExtensionReport {
                 "KHR_materials_ior" => report.materials_ior = true,
                 "KHR_materials_iridescence" => report.materials_iridescence = true,
                 "KHR_materials_transmission" => report.materials_transmission = true,
+                "KHR_materials_volume" => report.materials_volume = true,
                 "KHR_materials_emissive_strength" => report.materials_emissive_strength = true,
                 "KHR_materials_specular" => report.materials_specular = true,
                 "KHR_materials_anisotropy" => report.materials_anisotropy = true,
@@ -112,6 +115,7 @@ impl GltfExtensionReport {
             + self.materials_ior as usize
             + self.materials_iridescence as usize
             + self.materials_transmission as usize
+            + self.materials_volume as usize
             + self.materials_emissive_strength as usize
             + self.materials_specular as usize
             + self.materials_anisotropy as usize
@@ -179,6 +183,14 @@ pub struct MaterialPbrExtensions {
     pub transmission_factor: f32,
     /// Optional `KHR_materials_transmission` texture index.
     pub transmission_texture: Option<usize>,
+    /// `KHR_materials_volume` thickness in units of the mesh (`>= 0.0`).
+    pub thickness_factor: f32,
+    /// Optional `KHR_materials_volume` thickness texture index.
+    pub thickness_texture: Option<usize>,
+    /// `KHR_materials_volume` linear RGB color of white light after `attenuation_distance`.
+    pub attenuation_color: [f32; 3],
+    /// `KHR_materials_volume` distance to that color (`> 0.0`), `None` for clear glass.
+    pub attenuation_distance: Option<f32>,
     /// `KHR_materials_emissive_strength` multiplier (`>= 0.0`, default `1.0`; never clamped to `<= 1.0`).
     pub emissive_strength: f32,
     /// `KHR_materials_specular` specular factor in `[0, 1]` (default `1.0`).
@@ -218,6 +230,10 @@ impl Default for MaterialPbrExtensions {
             iridescence_thickness_max: 400.0,
             transmission_factor: 0.0,
             transmission_texture: None,
+            thickness_factor: 0.0,
+            thickness_texture: None,
+            attenuation_color: [1.0; 3],
+            attenuation_distance: None,
             emissive_strength: 1.0,
             specular_factor: 1.0,
             specular_color_factor: [1.0; 3],
@@ -310,6 +326,14 @@ impl MaterialPbrExtensions {
             out.transmission_factor = raw.transmission_factor.unwrap_or(0.0);
             out.transmission_texture = check_tex(raw.transmission_texture)?;
         }
+        if let Some(v) = map.get("KHR_materials_volume") {
+            let raw: RawVolume = serde_json::from_value(v.clone())
+                .map_err(|_| AssetError::Invalid("KHR_materials_volume"))?;
+            out.thickness_factor = raw.thickness_factor.unwrap_or(0.0);
+            out.thickness_texture = check_tex(raw.thickness_texture)?;
+            out.attenuation_color = raw.attenuation_color.unwrap_or([1.0; 3]);
+            out.attenuation_distance = raw.attenuation_distance;
+        }
         if let Some(v) = map.get("KHR_materials_emissive_strength") {
             let raw: RawEmissiveStrength = serde_json::from_value(v.clone())
                 .map_err(|_| AssetError::Invalid("KHR_materials_emissive_strength"))?;
@@ -342,6 +366,7 @@ impl MaterialPbrExtensions {
         ]
         .into_iter()
         .chain(out.sheen_color_factor)
+        .chain(out.attenuation_color)
         .all(|v| (0.0..=1.0).contains(&v));
         if !unit_ok
             || !out.anisotropy_rotation.is_finite()
@@ -353,6 +378,11 @@ impl MaterialPbrExtensions {
             || out.iridescence_thickness_min < 0.0
             || !out.iridescence_thickness_max.is_finite()
             || out.iridescence_thickness_max < 0.0
+            || !out.thickness_factor.is_finite()
+            || out.thickness_factor < 0.0
+            || out
+                .attenuation_distance
+                .is_some_and(|v| !v.is_finite() || v <= 0.0)
             || !out.emissive_strength.is_finite()
             || out.emissive_strength < 0.0
             || !out
@@ -487,6 +517,15 @@ struct RawIridescence {
 struct RawTransmission {
     transmission_factor: Option<f32>,
     transmission_texture: Option<TexRef>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawVolume {
+    thickness_factor: Option<f32>,
+    thickness_texture: Option<TexRef>,
+    attenuation_color: Option<[f32; 3]>,
+    attenuation_distance: Option<f32>,
 }
 
 #[derive(Deserialize)]

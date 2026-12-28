@@ -622,7 +622,7 @@ this edge-only topology; this does not imply broader engine parity.
 The importer reads these extensions within the limits above:
 
 - Materials: `KHR_materials_unlit`, `_clearcoat`, `_sheen`, `_ior`, `_iridescence`, `_transmission`,
-  `_emissive_strength`, `_specular`, `_anisotropy` and `_variants` (load-time selection only)
+  `_volume`, `_emissive_strength`, `_specular`, `_anisotropy` and `_variants` (load-time selection only)
 - Geometry: `KHR_mesh_quantization`, `EXT_mesh_gpu_instancing`, `EXT_meshopt_compression`,
   the `KHR_meshopt_compression` **Release Candidate (not ratified)**, and
   `KHR_draco_mesh_compression` with the feature `draco`, which is on by default
@@ -744,6 +744,16 @@ node-wide rest and playback support, not an EXT individual-instance
 attribute, instanced skinning, or automatic EXT animation re-export.
 Ordinary static GLB flattening and native CPU geometry retain the tested
 visible rest pose; original EXT authoring is not reconstructed.
+
+### Copies as a list
+
+By default each copy of `EXT_mesh_gpu_instancing` becomes a node, which can be found, moved and
+hidden. `load_gltf_with_options` with `GltfCopies::List` leaves the mesh at the node of the file and
+gives the copies in `ParsedGltf::copy_lists`. `Imported::from_parsed_gltf` makes them the instances
+of that node, as `Stage::set_node_instances` does: ten thousand copies are one node and one draw.
+Weights, their animation and colors stay as they are in the file, and `GlbExport` writes the list
+again. In the web SDK this is the model option `copies: "list"`. The limits count the copies
+in both ways. The usual reading and its node order do not change.
 
 ### Instance RGB color convention
 
@@ -1072,7 +1082,10 @@ the existing sorted approximation; it does not change alphaMode to BLEND.
 GLB export chooses alphaMode from coverage (explicit mask or blend / factor alpha),
 not from optical transmission. Explicit BLEND and MASK continue to use coverage
 alpha alongside their existing optical approximation; explicit zero BLEND coverage
-remains absent rather than acquiring a minimum optical opacity. Tria does not
+remains absent rather than acquiring a minimum optical opacity.
+The numbers of `KHR_materials_volume` are kept, exported and used where a GPU renderer
+shows the scene behind glass (`Renderer::set_glass`, `glass: "scene"` on the web). Its
+thickness texture is ignored with a warning, and so is that of the transmission. Tria does not
 promise full physical refraction, and flat line/point primitives do not model optical transmission.
 The ratified `KHR_materials_ior` legacy specular-glossiness compatibility mode
 uses an authored IOR of zero (ordinary IOR values are at least one). Tria

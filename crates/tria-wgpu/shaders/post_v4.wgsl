@@ -12,6 +12,7 @@ struct PostUniform {
     texel_x: f32,
     texel_y: f32,
     flags: u32,         // bit0=encode_srgb, bit1=apply_bloom, bit2=apply_ssao, bit3=bloom_first_mip
+                        // bit5=the page behind the canvas is seen where the alpha is below one
     grain_seed: u32,
     film_grain: f32,
     _pad0: u32,
@@ -46,6 +47,23 @@ struct FsIn {
     @location(0) uv: vec2<f32>,
 };
 
+// The framebuffer of a WebGL canvas counts its rows from the bottom.
+override upside_down: bool = false;
+
+// Where the fragment is in the picture, whichever way up the target is.
+fn pixel_of(in: FsIn) -> vec2<f32> {
+    if (upside_down) {
+        return vec2<f32>(in.pos.x, 1.0 / u_post.texel_y - in.pos.y);
+    }
+    return in.pos.xy;
+}
+
+// The pixel of the picture under this fragment. A linear sampler gives the same only if its driver
+// rounds the weights of the neighbours to nothing, and a very bright neighbour shows if it does not.
+fn own_pixel(uv: vec2<f32>) -> vec4<f32> {
+    return textureLoad(t_color, vec2<i32>(uv * vec2<f32>(textureDimensions(t_color))), 0);
+}
+
 @vertex
 fn vs_fullscreen(@builtin(vertex_index) idx: u32) -> FsIn {
     var positions = array<vec2<f32>, 3>(
@@ -55,7 +73,7 @@ fn vs_fullscreen(@builtin(vertex_index) idx: u32) -> FsIn {
     );
     let p = positions[idx];
     var out: FsIn;
-    out.pos = vec4<f32>(p, 0.0, 1.0);
+    out.pos = vec4<f32>(p.x, select(p.y, -p.y, upside_down), 0.0, 1.0);
     out.uv = vec2<f32>(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
     return out;
 }
@@ -317,25 +335,9 @@ fn film_grain(color: vec3<f32>, at: vec2<u32>) -> vec3<f32> {
     return v * v;
 }
 
-// --- Main HDR Post-Process Composite ---
-@fragment
-fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
-    let center = in.uv - vec2<f32>(0.5, 0.5);
-    let ca = center * u_post.chromatic_aberration * 0.012;
-    let base_sample = textureSample(t_color, s_linear, in.uv);
-    let r = textureSample(t_color, s_linear, in.uv + ca).r;
-    let g = base_sample.g;
-    let b = textureSample(t_color, s_linear, in.uv - ca).b;
-    let bloom = textureSample(t_bloom, s_linear, in.uv).rgb;
-    let ao = textureSample(t_ao, s_linear, in.uv).r;
-
-    var col = vec3<f32>(r, g, b);
-    if ((u_post.flags & 4u) != 0u) {
-        col = col * ao;
-    }
-    if ((u_post.flags & 2u) != 0u) {
-        col = col + bloom * max(u_post.bloom_intensity, 0.0);
-    }
+// Exposure, tone map, vignette and grain.
+fn graded(color: vec3<f32>, from_middle: vec2<f32>, at: vec2<u32>) -> vec3<f32> {
+    var col = color;
     col = col * max(u_post.exposure, 0.0);
 
     if (u_post.tone_map_mode == 0u) {
@@ -352,16 +354,63 @@ fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
         col = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));
     }
 
-    let dist_sq = dot(center, center);
+    let dist_sq = dot(from_middle, from_middle);
     let vig = 1.0 - clamp(dist_sq * u_post.vignette * 1.8, 0.0, 0.85);
     col = col * vig;
 
     if (u_post.film_grain > 0.0) {
-        col = film_grain(col, vec2<u32>(in.pos.xy));
+        col = film_grain(col, at);
+    }
+    return col;
+}
+
+// A canvas mixes its colors with those of the page as they are encoded. What covers a part of a
+// pixel is encoded as it would be alone, and a glow that covers nothing is added to the page.
+fn over_the_page(col: vec3<f32>, alpha: f32) -> vec3<f32> {
+    let covered = min(col, vec3<f32>(alpha));
+    return linear_to_srgb(covered / max(alpha, 1.0e-6)) * alpha + linear_to_srgb(col - covered);
+}
+
+// --- Main HDR Post-Process Composite ---
+@fragment
+fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
+    let center = in.uv - vec2<f32>(0.5, 0.5);
+    let base_sample = own_pixel(in.uv);
+    var col = base_sample.rgb;
+    var glow = vec3<f32>(0.0);
+    if (u_post.chromatic_aberration != 0.0) {
+        let ca = center * u_post.chromatic_aberration * 0.012;
+        col.r = textureSample(t_color, s_linear, in.uv + ca).r;
+        col.b = textureSample(t_color, s_linear, in.uv - ca).b;
+    }
+    if ((u_post.flags & 4u) != 0u) {
+        col = col * textureSample(t_ao, s_linear, in.uv).r;
+    }
+    if ((u_post.flags & 2u) != 0u) {
+        glow = textureSample(t_bloom, s_linear, in.uv).rgb * max(u_post.bloom_intensity, 0.0);
+        col = col + glow;
+    }
+    let at = vec2<u32>(pixel_of(in));
+    let see_through = (u_post.flags & 32u) != 0u && base_sample.a < 1.0;
+    if (see_through) {
+        // The glow lies beside what covers the pixel and on top of it.
+        var body = vec3<f32>(0.0);
+        if (base_sample.a > 0.0) {
+            body = graded((col - glow) / base_sample.a + glow, center, at) * base_sample.a;
+        } else {
+            glow = col;
+        }
+        // No grain on the bare page.
+        if (any(glow > vec3<f32>(0.0))) {
+            glow = graded(glow, center, at);
+        }
+        col = body + glow * (1.0 - base_sample.a);
+    } else {
+        col = graded(col, center, at);
     }
     var alpha = base_sample.a;
     if ((u_post.flags & 16u) != 0u) {
-        let cover = textureLoad(t_outline, vec2<i32>(in.pos.xy), 0).rg
+        let cover = textureLoad(t_outline, vec2<i32>(pixel_of(in)), 0).rg
             * vec2<f32>(u_post.outline_color.a, u_post.outline_hidden_color.a);
         col = mix(col, u_post.outline_color.rgb, cover.x);
         col = mix(col, u_post.outline_hidden_color.rgb, cover.y);
@@ -369,7 +418,11 @@ fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
     }
 
     if ((u_post.flags & 1u) != 0u) {
-        col = linear_to_srgb(col);
+        if (see_through) {
+            col = over_the_page(col, alpha);
+        } else {
+            col = linear_to_srgb(col);
+        }
     }
     return vec4<f32>(col, alpha);
 }
@@ -380,13 +433,13 @@ fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
 // Keep the same filter, clamp, transfer function and sampled alpha.
 @fragment
 fn fs_post_linear_plain(in: FsIn) -> @location(0) vec4<f32> {
-    let base = textureSample(t_color, s_linear, in.uv);
+    let base = own_pixel(in.uv);
     return vec4<f32>(clamp(base.rgb, vec3<f32>(0.0), vec3<f32>(1.0)), base.a);
 }
 
 @fragment
 fn fs_post_linear_plain_encode(in: FsIn) -> @location(0) vec4<f32> {
-    let base = textureSample(t_color, s_linear, in.uv);
+    let base = own_pixel(in.uv);
     let col = clamp(base.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
     return vec4<f32>(linear_to_srgb(col), base.a);
 }
@@ -420,19 +473,26 @@ fn fs_fxaa(in: FsIn) -> @location(0) vec4<f32> {
     let rcp_dir = 1.0 / (min(abs(dir.x), abs(dir.y)) + dir_reduce);
     dir = clamp(dir * rcp_dir, vec2<f32>(-8.0), vec2<f32>(8.0)) * d;
 
-    let rgb_a = 0.5 * (
-        textureSample(t_color, s_linear, in.uv + dir * (1.0 / 3.0 - 0.5)).rgb
-        + textureSample(t_color, s_linear, in.uv + dir * (2.0 / 3.0 - 0.5)).rgb
+    let near = 0.5 * (
+        textureSample(t_color, s_linear, in.uv + dir * (1.0 / 3.0 - 0.5))
+        + textureSample(t_color, s_linear, in.uv + dir * (2.0 / 3.0 - 0.5))
     );
-    let rgb_b = rgb_a * 0.5 + 0.25 * (
-        textureSample(t_color, s_linear, in.uv + dir * -0.5).rgb
-        + textureSample(t_color, s_linear, in.uv + dir * 0.5).rgb
+    let far = near * 0.5 + 0.25 * (
+        textureSample(t_color, s_linear, in.uv + dir * -0.5)
+        + textureSample(t_color, s_linear, in.uv + dir * 0.5)
     );
-    let l_b = sqrt(max(luma_rgb(rgb_b), 0.0));
-    let smoothed = select(rgb_b, rgb_a, l_b < l_min || l_b > l_max);
-    var out_rgb = select(c_m.rgb, smoothed, l_range > max(0.0312, l_max * 0.125));
+    let l_b = sqrt(max(luma_rgb(far.rgb), 0.0));
+    let smoothed = select(far, near, l_b < l_min || l_b > l_max);
+    let out = select(c_m, smoothed, l_range > max(0.0312, l_max * 0.125));
+    var out_rgb = out.rgb;
+    // Seen through, the cover of a pixel is smoothed with its color.
+    let alpha = select(c_m.a, out.a, (u_post.flags & 32u) != 0u);
     if ((u_post.flags & 1u) != 0u) {
-        out_rgb = linear_to_srgb(out_rgb);
+        if ((u_post.flags & 32u) != 0u && alpha < 1.0) {
+            out_rgb = over_the_page(out_rgb, alpha);
+        } else {
+            out_rgb = linear_to_srgb(out_rgb);
+        }
     }
-    return vec4<f32>(out_rgb, c_m.a);
+    return vec4<f32>(out_rgb, alpha);
 }

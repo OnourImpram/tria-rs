@@ -112,7 +112,7 @@ impl Renderer {
         })
     }
 
-    fn render_to_rgba_inner<S>(
+    pub(crate) fn render_to_rgba_inner<S>(
         &mut self,
         width: u32,
         height: u32,
@@ -135,7 +135,14 @@ impl Renderer {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
         });
-        let (stats, status) = render(self, &target)?;
+        self.one_shot = true;
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        {
+            self.one_shot = !self.live_readback;
+        }
+        let rendered = render(self, &target);
+        self.one_shot = false;
+        let (stats, status) = rendered?;
         let staging = self.device().create_buffer(&wgpu::BufferDescriptor {
             label: Some("Tria readback"),
             size: length,

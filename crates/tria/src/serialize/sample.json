@@ -132,6 +132,7 @@
     "depth_bias": 0.0015,
     "normal_bias": 0.02
   },
+  "sun_softness": 0.0,
   "materials": [{
     "base_color": [1, 1, 1, 1],
     "metallic": 0,
@@ -140,6 +141,7 @@
     "unlit": false,
     "alpha_cutoff": 0.5,
     "blend": false,
+    "blending": "normal",
     "normal_scale": 1,
     "occlusion_strength": 1,
     "emissive_strength": 1,
@@ -152,6 +154,9 @@
     "iridescence_thickness": 400,
     "ior": 1.5,
     "transmission": 0,
+    "thickness": 0,
+    "attenuation_color": [1, 1, 1],
+    "attenuation_distance": 0,
     "double_sided": false,
     "physical": false,
     "shading": "standard",

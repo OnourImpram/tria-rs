@@ -218,3 +218,18 @@ fn deforming_keeps_topology_and_every_stream() {
     };
     assert!((axis(&after) - axis(&before)).length() < 1e-5);
 }
+
+#[test]
+fn a_skin_moves_to_a_copied_skeleton_with_the_same_binds() {
+    let mut scene = Scene::new();
+    let [a, b, c, d] = [0; 4].map(|_| scene.add_root(Node::new("joint")).unwrap());
+    let binds = [1., 2.].map(|x| Mat4::from_translation(Vec3::X * x));
+    let skin = Skin::new(vec![a, b], binds.to_vec()).unwrap();
+    let copy = skin.with_joints(vec![c, d]).unwrap();
+    assert_eq!(copy.joints(), [c, d]);
+    assert_eq!(copy.inverse_bind_matrices(), binds);
+    assert_eq!(skin.joints(), [a, b]);
+    for joints in [vec![], vec![c], vec![c, c], vec![a, b, c]] {
+        assert_eq!(skin.with_joints(joints), Err(AnimationError::InvalidSkin));
+    }
+}

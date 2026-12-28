@@ -287,6 +287,15 @@ export interface UvTransform {
 }
 
 /**
+ * - `"normal"`: covers what is behind it by its opacity.
+ * - `"add"`: adds its light to it, for glows, flames and holograms. Black adds nothing.
+ * - `"multiply"`: filters it, for stains, shades and tinted foil. White changes nothing.
+ *
+ * All of them fade in fog without a trace of its color.
+ */
+export type Blending = "normal" | "add" | "multiply";
+
+/**
  * How light meets a surface.
  *
  * - `"standard"`: metallic-roughness. `"physical"`: the same with energy-preserving rough diffuse.
@@ -434,6 +443,12 @@ export interface MaterialOptions {
   alphaCutoff?: number | null;
   /** Mix with what is behind, even at full opacity. Below that it happens anyway. Default false. */
   blend?: boolean;
+  /**
+   * How the surface mixes with what is behind it, default `"normal"`. Any other also draws it among
+   * the transparent surfaces, `alphaCutoff` turns it off, and shaders of `shaderGraph` ignore it.
+   * What adds or filters is not glass, so `transmission` then shows no scene behind it.
+   */
+  blending?: Blending;
   /** Tangent-space normal map, linear. */
   normalTexture?: TextureId | null;
   /** Finite signed normal map XY scale, default 1. Negative reverses XY; zero disables. */
@@ -482,6 +497,18 @@ export interface MaterialOptions {
   anisotropyRotation?: number;
   /** Lets light through as glass does, 0 to 1, default 0. */
   transmission?: number;
+  /**
+   * How deep the glass below the surface is, in units of the mesh, default 0. It bends what is
+   * seen through it. This and the two below need `glass: "scene"` of `GpuRenderer.create()`.
+   */
+  thickness?: number;
+  /** Color that white light has after `attenuationDistance` inside the glass, default white. */
+  attenuationColor?: RgbTuple;
+  /**
+   * The way through the glass to that color, in units of the scene: a mesh drawn larger is deeper
+   * glass, and darker. The default 0 is glass that swallows nothing.
+   */
+  attenuationDistance?: number;
   /** Picture of a lit ball for the shading model `"matcap"`. */
   matcapTexture?: TextureId | null;
   /** Draw back faces, default false. */
@@ -652,6 +679,33 @@ export interface SunShadowOptions {
   depthBias?: number;
   /** The same along the normal. Default 0.02. */
   normalBias?: number;
+  /**
+   * How wide the sun is, as its width at a distance of one. The edge of a shadow gets as wide as
+   * this times the distance to what casts it: sharp at the foot of a pole, soft at its top. Default
+   * 0, every edge sharp. 0.05 is a hazy day.
+   */
+  softness?: number;
+}
+
+/** A plane that cuts meshes open, for `engine.setClippingPlanes()`. */
+export interface ClippingPlane {
+  /** Points to the side that is kept. Any length but zero. */
+  normal: Vec3Tuple;
+  /** `dot(normal, point) + constant` is zero on the plane and positive where meshes are kept. */
+  constant: number;
+}
+
+/** How `engine.setClippingPlanes()` cuts. */
+export interface ClippingOptions {
+  /**
+   * Fills the cut where it opens a solid: `true` in the color of its material, or in a linear RGB
+   * color. A mesh is a solid if its material is opaque, single sided and without a cutoff, so its
+   * surface has to be closed. Solids should share no space, as real parts do not: a mesh within the
+   * material of another is not hidden by the fill. Default `false`.
+   */
+  caps?: boolean | Vec3Tuple;
+  /** The planes cut shadows too. By default a mesh keeps the shadow of all of it. */
+  shadows?: boolean;
 }
 
 /** Rotation order of Euler angles, as in three.js. */
@@ -671,6 +725,36 @@ export interface NodeOptions {
   scale?: number | Vec3Tuple;
   /** Default true. */
   visible?: boolean;
+}
+
+/**
+ * Where the copies of a node are, and how they look: `transforms` or `matrices`, not both.
+ * Typed arrays are taken without a conversion.
+ */
+export interface InstanceOptions {
+  /** 10 numbers for each copy: position xyz, rotation quaternion xyzw and scale xyz. */
+  transforms?: Float32Array | readonly number[];
+  /** 16 numbers for each copy: a column-major affine matrix. */
+  matrices?: Float32Array | readonly number[];
+  /**
+   * 3 numbers for each copy: linear red, green and blue from 0 to 1, times the color of the
+   * material. Without it, copies keep the colors that they have while their number stays the
+   * same. `null` takes the colors away.
+   */
+  colors?: Float32Array | readonly number[] | null;
+}
+
+/** Where a Gaussian splat cloud is shown, and what its colors mean. */
+export interface SplatShowOptions extends Partial<Omit<NodeTransform, "scale">> {
+  /** One factor, or one for each axis. */
+  scale?: number | Vec3Tuple;
+  /** Angles in radians in the order XYZ, in place of `rotation`. Many captures need `[Math.PI, 0, 0]`. */
+  euler?: Vec3Tuple;
+  /**
+   * `"srgb"` for clouds trained on photographs, as viewers for such captures show them.
+   * Default `"linear"`, the numbers of the file as they are.
+   */
+  colorSpace?: "linear" | "srgb";
 }
 
 /** Part of a node in shadows. */
@@ -739,9 +823,45 @@ export interface ModelOptions extends NodeOptions {
    */
   materialVariant?: number;
   /**
+   * What becomes of the copies in `EXT_mesh_gpu_instancing`. With `"nodes"`, the default, each is
+   * a node of its own that can be found, moved and hidden. With `"list"` they stay instances of
+   * the one node in the file, as from `setInstances()`: thousands of them load faster, take less
+   * memory and are drawn with one call.
+   */
+  copies?: "nodes" | "list";
+  /**
+   * Who decodes JPEG images. With `"engine"`, the default, a file has the same colors on every
+   * machine. With `"browser"` they are decoded beside the main thread, several times as fast, and a
+   * color may be off by a step of 255. Files that store colors at half size, as most do, differ
+   * more at the edges between strong colors. Only for the calls that return a promise. Where the
+   * browser cannot, the engine does it. PNG images do not need this: theirs are the same either way.
+   */
+  jpeg?: "engine" | "browser";
+  /**
    * Add the file's lights. Its first directional light becomes the sun; removing
    * it restores the previous live sun. An explicit setSun or clearSun overrides
    * imported suns. Default true.
+   */
+  lights?: boolean;
+}
+
+/** Place and choices of a copied model. What is left out is as at the model that is copied. */
+export interface ModelCloneOptions extends NodeOptions {
+  /** Node above the copy, or `null` for the top of the scene. Default: that of the model. */
+  parent?: NodeId | null;
+  /** Default: the position of the model below its parent. */
+  position?: Vec3Tuple;
+  /** Quaternion. Default: the rotation of the model. */
+  rotation?: QuatTuple;
+  /** One number for all axes, or three. Default: the scale of the model. */
+  scale?: number | Vec3Tuple;
+  /** Default: whether the root of the model is visible. */
+  visible?: boolean;
+  /** Name of the root node. Default: the name of the root of the model. */
+  name?: string;
+  /**
+   * Give the copy the lights that follow the nodes of the model, without their shadows. If the
+   * model has the sun, that of the copy takes its place until the copy is removed. Default true.
    */
   lights?: boolean;
 }
@@ -986,6 +1106,8 @@ export interface PickResult {
   uv: readonly [number, number];
   /** Number of the triangle in its mesh. */
   triangle: number;
+  /** Which copy was hit, for a node with instances. */
+  instance?: number;
 }
 
 /** One nearest geometric triangle on a retained draw of `TriaEngine.pickDrawHits()`. */
@@ -1149,7 +1271,10 @@ export type GpuRendererState = "ready" | "lost" | "restoring" | "freed";
 export interface GpuRendererOptions {
   /** `"auto"` tries WebGPU first and then WebGL2. The others force one. Default `"auto"`. */
   backend?: "auto" | GpuBackend;
-  /** Samples per pixel on WebGPU. WebGL2 always draws with 1. Default 4. */
+  /**
+   * Samples per pixel. Default 4. WebGL2 draws with 1 where a processor takes the place of a
+   * graphics card, and in frames with ambient occlusion, depth of field, motion blur or an outline.
+   */
   samples?: 1 | 4;
   /**
    * Side of a shadow map over the whole scene that only the GPU draws, for scenes without
@@ -1157,12 +1282,33 @@ export interface GpuRendererOptions {
    * Positive sizes below 16 use 16 texels, matching the physical GPU map.
    */
   shadowMapSize?: number;
+  /**
+   * What a material with `transmission` shows. `"scene"` is glass as in three.js: the picture
+   * behind it, bent by `thickness` and `ior`, blurred by `roughness` and colored by `baseColor`
+   * and `attenuationColor`. A frame with glass then copies its picture once, and one piece of glass
+   * is not seen through another. `"veil"`, the default, draws a faint surface with reflections over
+   * what is behind it, as `render()` does without a GPU.
+   */
+  glass?: "veil" | "scene";
   /** Bring a lost device back without being asked. Default true. */
   autoRestore?: boolean;
   /** The GPU device or context is gone. Called once per loss. */
   onLost?: (error: Error) => void;
   /** The renderer draws again after a loss. */
   onRestored?: () => void;
+  /**
+   * Where a splat cloud of more than 32768 splats is sorted while the camera turns. `"frame"`, the
+   * default, sorts before the frame is drawn. `"worker"` sorts on another thread, so that the
+   * frame does not wait: the picture then uses an order that is one or two frames old. The first
+   * picture and a cut to another view are always sorted before they are drawn. Where the page
+   * may start no worker, `"frame"` is used.
+   */
+  splatSorting?: "frame" | "worker";
+  /**
+   * Called when a new order of the splats came from the worker. The next `render()` draws with
+   * it, so a page that draws only on changes should draw once more.
+   */
+  onSplatsSorted?: () => void;
 }
 
 /** Work of one frame, returned by `GpuRenderer.render()`. */

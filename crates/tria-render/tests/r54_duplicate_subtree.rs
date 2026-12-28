@@ -388,3 +388,30 @@ fn unsupported_or_stale_subtree_state_is_rejected_before_any_visible_or_hidden_c
         "R54_STAGE_REJECT rows=10 atomic=true skin=true stale=true hidden=true no_resource_leak=true"
     );
 }
+
+#[test]
+fn a_skinned_copy_gets_the_palettes_that_the_caller_names() {
+    let mut s = Stage::default();
+    let root = at(&mut s, None, "root", Vec3::ZERO);
+    let body = at(&mut s, Some(root), "body", Vec3::ZERO);
+    let extra = at(&mut s, Some(root), "extra", Vec3::ZERO);
+    let mesh = s.meshes.insert(MeshData::plane(1., 1.).unwrap());
+    let mat = s.materials.insert(Material::default());
+    s.skin_palettes = vec![SkinPalette::new(vec![Mat4::IDENTITY]); 3];
+    s.attach(body, mesh, mat).unwrap();
+    s.attach_skinned(body, mesh, mat, Some(0)).unwrap();
+    s.attach_skinned(extra, mesh, mat, Some(1)).unwrap();
+    let own = |id, index| ((id, index) == (body, 0)).then_some(2);
+    let (len, revision) = (s.scene.len(), s.scene.revision());
+    let error = s.duplicate_subtree_with(root, None, |_| false, own);
+    assert_eq!(error.unwrap_err().node(), Some(extra));
+    assert_eq!((s.scene.len(), s.scene.revision()), (len, revision));
+
+    let map = s
+        .duplicate_subtree_with(root, None, |id| id == extra, own)
+        .unwrap();
+    assert_eq!(map.iter().map(|x| x.0).collect::<Vec<_>>(), [root, body]);
+    let skins = |id| -> Vec<_> { s.node_bindings(id).iter().map(|b| b.skin_index).collect() };
+    assert_eq!(skins(map[1].1), [None, Some(2)]);
+    assert_eq!(skins(body), [None, Some(0)]);
+}

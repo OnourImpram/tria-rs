@@ -23,8 +23,8 @@ use tria_camera::{OrthographicCamera, PerspectiveCamera};
 use tria_geometry::{MeshData, Topology, Vertex};
 use tria_math::{Color, Mat4, Quat, Vec3};
 use tria_render::{
-    AddressMode, ColorSpace, FrameError, LightingRig, Material, Stage, Texture, TextureFilter,
-    TextureTransform, encode_png,
+    AddressMode, ColorSpace, FrameError, InstanceSet, LightingRig, Material, Stage, Texture,
+    TextureFilter, TextureTransform, encode_png,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform, WorldNode};
 
@@ -155,7 +155,8 @@ struct ExportAssetCameras<'a> {
 /// nodes, particles, splats, debug lines, rectangular lights, shadows, the environment and
 /// image effects, as well as widths and dashes of lines and sizes of points and sprites.
 /// Toon, matcap, normal, depth and custom
-/// shading become the standard model. This is stage authoring, not a lossless source-format
+/// shading become the standard model, and what adds to the picture or filters it covers it by
+/// its alpha. This is stage authoring, not a lossless source-format
 /// converter: arbitrary source metadata, original compression and unavailable image/vertex
 /// streams are not reconstructed.
 ///
@@ -425,7 +426,12 @@ impl<'a> GlbExport<'a> {
                 let _ = write!(json, r#","camera":{camera}"#);
             }
             let skin = self.skins.iter().find(|(n, _)| n == id).map(|(_, s)| *s);
-            if let Some((mesh, targets)) = out.mesh(self.stage, *id, node.name(), skin.is_some())? {
+            let copies = self.stage.node_instances(*id);
+            // An empty list of copies draws nothing.
+            if copies.is_none_or(|set| !set.is_empty())
+                && let Some((mesh, targets)) =
+                    out.mesh(self.stage, *id, node.name(), skin.is_some())?
+            {
                 target_counts.insert(*id, targets);
                 let _ = write!(json, ",\"mesh\":{mesh}");
                 // Like the renderers, take missing weights as 0 and ignore those past the end.
@@ -457,6 +463,14 @@ impl<'a> GlbExport<'a> {
                         pose(mesh, node.name(), &weights, palette.as_ref())?;
                     }
                 }
+            }
+            if let Some(set) = copies.filter(|set| !set.is_empty()) {
+                if skin.is_some() {
+                    let reason = "cannot be combined with a skin in glTF";
+                    return Err(invalid(node.name(), "instances", reason));
+                }
+                let copies = out.instances(set, node.name())?;
+                let _ = write!(json, ",\"extensions\":{{{copies}}}");
             }
             json.push('}');
             out.nodes.push(json);
@@ -740,6 +754,7 @@ struct Writer {
     light_defs: Vec<String>,
     camera_defs: Vec<String>,
     extensions: Vec<&'static str>,
+    required: Vec<&'static str>,
     seen_meshes: HashMap<(usize, usize, bool), String>,
     seen_groups: HashMap<String, usize>,
     zero_morph_accessors: HashMap<usize, usize>,
@@ -807,6 +822,40 @@ impl Writer {
         let bytes = items.iter().flatten().flat_map(|v| v.to_le_bytes());
         let view = self.view(bytes, target);
         self.accessor(view, 5126, items.len(), kind, &more)
+    }
+
+    /// The `EXT_mesh_gpu_instancing` entry of a node with many copies.
+    fn instances(&mut self, set: &InstanceSet, node: &str) -> Result<String, ExportError> {
+        const NAME: &str = "EXT_mesh_gpu_instancing";
+        // Without it a reader would show one copy where the scene has many.
+        self.uses(NAME);
+        self.required = vec![NAME];
+        let mut transforms = Vec::with_capacity(set.len());
+        for (i, pose) in set.poses().enumerate() {
+            transforms.push(pose.transform().ok_or_else(|| {
+                let reason = format!("[{i}] is sheared, glTF takes position, rotation and scale");
+                invalid(node, "instances", reason)
+            })?);
+        }
+        let all = transforms.iter();
+        let place = all.clone().map(|t| t.translation().to_array());
+        let place = self.floats(place, "VEC3", None, false);
+        let turn = all.clone().map(|t| {
+            let q = t.rotation().try_normalize().unwrap_or_default();
+            [q.x, q.y, q.z, q.w]
+        });
+        let turn = self.floats(turn, "VEC4", None, false);
+        let size = self.floats(all.map(|t| t.scale().to_array()), "VEC3", None, false);
+        let mut json = format!(
+            "\"{NAME}\":{{\"attributes\":{{\"TRANSLATION\":{place},\"ROTATION\":{turn},\"SCALE\":{size}"
+        );
+        if let Some(colors) = set.colors() {
+            // The name that Three.js writes and reads.
+            let colors = self.floats(colors.iter().copied(), "VEC3", None, false);
+            let _ = write!(json, ",\"_COLOR_0\":{colors}");
+        }
+        json.push_str("}}");
+        Ok(json)
     }
 
     /// An accessor without a bufferView or sparse data is implicitly zero
@@ -1316,6 +1365,20 @@ impl Writer {
             let text = format!("\"transmissionFactor\":{:?}", m.transmission);
             extra.push(("KHR_materials_transmission", text));
         }
+        if m.thickness > 0.0
+            || m.attenuation_distance > 0.0
+            || m.attenuation_color != base.attenuation_color
+        {
+            let mut text = format!(
+                "\"thicknessFactor\":{:?},\"attenuationColor\":{:?}",
+                m.thickness, m.attenuation_color
+            );
+            // glTF has no number for clear glass and leaves the distance out.
+            if m.attenuation_distance > 0.0 {
+                text += &format!(",\"attenuationDistance\":{:?}", m.attenuation_distance);
+            }
+            extra.push(("KHR_materials_volume", text));
+        }
         if m.specular != base.specular || m.specular_color != base.specular_color {
             let text = format!(
                 "\"specularFactor\":{:?},\"specularColorFactor\":{:?}",
@@ -1752,6 +1815,9 @@ impl Writer {
         let mut json = String::from("{\"asset\":{\"version\":\"2.0\",\"generator\":\"Tria.rs\"}");
         if !self.extensions.is_empty() {
             let _ = write!(json, ",\"extensionsUsed\":{:?}", self.extensions);
+        }
+        if !self.required.is_empty() {
+            let _ = write!(json, ",\"extensionsRequired\":{:?}", self.required);
         }
         if !self.light_defs.is_empty() {
             let _ = write!(

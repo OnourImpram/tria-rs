@@ -137,6 +137,9 @@ fn material(r: &mut Random) -> Material {
         anisotropy: r.pick(&[0.0, 1.0, 0.6]),
         anisotropy_rotation: r.between(-7.0, 7.0),
         transmission: r.pick(&[0.0, 0.0, 0.8]),
+        thickness: r.pick(&[0.0, 0.0, 1.25]),
+        attenuation_color: [r.pick(&[1.0, 0.3]), 1.0, 0.9],
+        attenuation_distance: r.pick(&[0.0, 0.7]),
         double_sided: r.chance(2),
         ..Default::default()
     }
@@ -471,6 +474,7 @@ fn same_material(a: &Material, b: &Material) {
     let glow = |m: &Material| m.emissive.map(|c| c * m.emissive_strength);
     all_near(glow(a), glow(b), "emissive");
     all_near(a.sheen_color, b.sheen_color, "sheen");
+    all_near(a.attenuation_color, b.attenuation_color, "attenuation");
     all_near(a.specular_color, b.specular_color, "specular color");
     let on = |strength: f32, value: f32| if strength > 0.0 { value } else { 0.0 };
     let factors = |m: &Material| {
@@ -488,6 +492,8 @@ fn same_material(a: &Material, b: &Material) {
             m.anisotropy,
             on(m.anisotropy, m.anisotropy_rotation),
             m.transmission,
+            m.thickness,
+            m.attenuation_distance,
             m.alpha_cutoff.unwrap_or(0.0),
         ]
     };

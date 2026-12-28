@@ -3,7 +3,7 @@
 //! The package wraps this in its own `GpuRenderer`, which picks the backend and brings a
 //! lost device back.
 
-use tria_wgpu::{GpuError, Options, Presenter, wgpu};
+use tria_wgpu::{GpuError, Options, Presenter, Renderer, wgpu};
 use wasm_bindgen::prelude::*;
 use web_sys::{HtmlCanvasElement, OffscreenCanvas, WebGl2RenderingContext, js_sys};
 
@@ -44,6 +44,27 @@ fn gpu_err(error: GpuError) -> JsValue {
     coded(code, &error.to_string())
 }
 
+/// Whether the card draws the picture of `renderer` and its depth with that many samples. WebGL2
+/// promises it for neither of the two formats.
+fn takes_samples(gl: &WebGl2RenderingContext, renderer: &Renderer) -> bool {
+    use WebGl2RenderingContext as Gl;
+    let color = match renderer.hdr_format() {
+        wgpu::TextureFormat::Rgba16Float => Gl::RGBA16F,
+        _ => Gl::RGBA8,
+    };
+    [color, Gl::DEPTH_COMPONENT32F].iter().all(|format| {
+        gl.get_internalformat_parameter(Gl::RENDERBUFFER, *format, Gl::SAMPLES)
+            .ok()
+            .and_then(|counts| counts.dyn_into::<js_sys::Int32Array>().ok())
+            .is_some_and(|counts| {
+                counts
+                    .to_vec()
+                    .iter()
+                    .any(|count| *count >= renderer.sample_count() as i32)
+            })
+    })
+}
+
 /// A canvas with the WebGPU or WebGL2 renderer that draws on it.
 #[wasm_bindgen]
 pub struct GpuRenderer {
@@ -51,6 +72,7 @@ pub struct GpuRenderer {
     /// The canvas context, only on WebGL2. WebGPU reports a loss through the presenter.
     webgl: Option<WebGl2RenderingContext>,
     size: (u32, u32),
+    asked: Option<tria_wgpu::SplatSort>,
     temporal_owner: crate::SubmittedTemporalOwner,
 }
 
@@ -88,7 +110,7 @@ impl GpuRenderer {
             shadow_size,
             ..Default::default()
         };
-        let presenter = Presenter::new_with_backends(target, width, height, options, backends)
+        let mut presenter = Presenter::new_with_backends(target, width, height, options, backends)
             .await
             .map_err(gpu_err)?;
         // The presenter has made the context by now, so this returns the same one.
@@ -106,10 +128,17 @@ impl GpuRenderer {
         } else {
             None
         };
+        if let Some(gl) = &webgl
+            && presenter.renderer().sample_count() > 1
+            && !takes_samples(gl, presenter.renderer())
+        {
+            presenter.renderer_mut().keep_one_sample();
+        }
         Ok(Self {
             presenter,
             webgl,
             size: (width, height),
+            asked: None,
             temporal_owner: crate::SubmittedTemporalOwner::default(),
         })
     }
@@ -125,7 +154,16 @@ impl GpuRenderer {
     ///
     /// Returns `[instances, triangles, draw calls, shadow draw calls, meshes, textures]`,
     /// or an empty vector if the frame was skipped.
-    pub fn render(&mut self, engine: &mut TriaEngine) -> Result<Vec<f64>, JsValue> {
+    ///
+    /// `upside_down` draws the first row at the bottom. The page asks for it when it puts the
+    /// WebGL canvas itself in the place of the texture that the frame is drawn to.
+    pub fn render(
+        &mut self,
+        engine: &mut TriaEngine,
+        upside_down: Option<bool>,
+    ) -> Result<Vec<f64>, JsValue> {
+        self.presenter
+            .set_upside_down(upside_down.unwrap_or_default());
         if self.webgl.as_ref().is_some_and(|gl| gl.is_context_lost()) {
             return Err(coded("device_lost", "the browser took the WebGL2 context"));
         }
@@ -143,7 +181,7 @@ impl GpuRenderer {
                 .map_err(gpu_err)?;
         }
         engine.set_viewport(width, height)?;
-        let frame = engine.snapshot()?;
+        let frame = engine.snapshot(true)?;
         let rendered = if self.webgl.is_some() {
             self.presenter.render(&frame)
         } else {
@@ -169,6 +207,48 @@ impl GpuRenderer {
             stats.resident_meshes as f64,
             stats.resident_textures as f64,
         ])
+    }
+
+    /// Whether glass shows the scene behind it, see [`tria_wgpu::Renderer::set_glass`].
+    pub fn set_glass(&mut self, on: bool) {
+        self.presenter.renderer_mut().set_glass(on);
+    }
+
+    /// Leaves the sorting of large splat clouds to the page, see [`Self::splat_sort`].
+    pub fn sort_splats_elsewhere(&mut self, elsewhere: bool) {
+        self.presenter
+            .renderer_mut()
+            .sort_splats_elsewhere(elsewhere);
+    }
+
+    /// The order that the last frame lacked, once: the direction as three numbers. Empty while
+    /// the order is current or on its way.
+    pub fn splat_sort(&mut self) -> Vec<f32> {
+        let Some(sort) = self.presenter.renderer_mut().take_splat_sort() else {
+            // The one on its way still belongs to the last question.
+            return Vec::new();
+        };
+        self.asked = Some(sort);
+        sort.axis.to_vec()
+    }
+
+    /// A number for the cloud of the last [`Self::splat_sort`].
+    #[must_use]
+    pub fn splat_sort_cloud(&self) -> f64 {
+        self.asked.map_or(0.0, |sort| sort.cloud as f64)
+    }
+
+    /// The centers of its splats, three numbers each.
+    #[must_use]
+    pub fn splat_centers(&self) -> Vec<f32> {
+        self.presenter.renderer().splat_centers()
+    }
+
+    /// Takes the order for the last [`Self::splat_sort`]. False when it is not wanted any more.
+    pub fn bring_splat_order(&mut self, order: &[u32]) -> bool {
+        self.asked
+            .take()
+            .is_some_and(|sort| self.presenter.renderer_mut().bring_splat_order(sort, order))
     }
 
     /// Backend and quality tier in words, such as `WebGPU · 4× MSAA`.

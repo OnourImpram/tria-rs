@@ -30,8 +30,8 @@ function refStats(spec){const n=spec.side**2,g=spec.groups.length,delta={calls:2
 function trace(spec,route='three',deviceId=1){
  const common={first:0,firstInstance:0,topology:'triangle-list',samples:1,deviceId};
  const scene={method:'drawIndexed',count:12,instances:route==='gpu'?spec.side**2:16,baseVertex:0,...common};
- const n=route==='gpu'?1:spec.groups.length;
- return {calls:n+1,counts:[1],unknown:0,draws:[...Array.from({length:n},()=>({...scene})),{method:'draw',count:3,instances:1,...common}]};
+ const n=route==='gpu'?1:spec.groups.length,output=route==='gpu'?[]:[{method:'draw',count:3,instances:1,...common}];
+ return {calls:n+output.length,counts:[1],unknown:0,draws:[...Array.from({length:n},()=>({...scene})),...output]};
 }
 test('native hierarchy counts are exact for 16/64 reference groups and single Tria batch; no arithmetic-only acceptance',()=>{
  for(const side of [16,32]){
@@ -40,6 +40,10 @@ test('native hierarchy counts are exact for 16/64 reference groups and single Tr
   assert.doesNotThrow(()=>assertHierarchyDraws(s,'gpu',stats,trace(s,'gpu'),1));assert.doesNotThrow(()=>assertHierarchyDraws(s,'three',refStats(s),trace(s),1));
   for(const change of [x=>x.draws.pop(),x=>x.draws[0].instances=15,x=>x.draws[0].count=36,x=>x.draws[0].deviceId=2,x=>x.unknown=1]){
     const bad=trace(s);change(bad);assert.throws(()=>assertHierarchyDraws(s,'three',refStats(s),bad,1));
+  }
+  // Tria draws to the canvas itself: a second draw is as wrong as none, whatever it draws.
+  for(const change of [x=>x.draws.pop(),x=>x.draws.push(x.draws[0]),x=>x.draws.push(trace(s).draws.at(-1)),x=>x.calls=2,x=>x.draws[0].instances=15]){
+    const bad=trace(s,'gpu');change(bad);assert.throws(()=>assertHierarchyDraws(s,'gpu',stats,bad,1));
   }
   const wrong=refStats(s);wrong.referenceCounters.delta.triangles--;assert.throws(()=>assertHierarchyCounters(s,'three',wrong));
  }

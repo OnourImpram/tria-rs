@@ -63,7 +63,11 @@ pub(crate) struct GraphKey {
     pub width: u32,
     pub height: u32,
     pub sample_count: u32,
+    /// Format of the picture that the scene is drawn to.
     pub hdr_format: TextureFormat,
+    /// That picture is the target itself, whose texture has this format. No other pass is in use
+    /// then.
+    pub shown: Option<TextureFormat>,
     pub screen_refraction: bool,
     pub shadow_res: u32,
     pub shadows_enabled: bool,
@@ -186,7 +190,9 @@ impl FrameGraphPlan {
                 TextureClassDesc::d2(
                     key.width,
                     key.height,
-                    key.hdr_format,
+                    // Its samples go to a view of the target. Where that has another format than the
+                    // texture behind it, SwiftShader encodes them only if theirs is such a view too.
+                    key.shown.unwrap_or(key.hdr_format),
                     key.sample_count,
                     1,
                     false,
@@ -201,7 +207,11 @@ impl FrameGraphPlan {
         if key.screen_refraction {
             full_hdr_desc.usage |= TextureUsages::COPY_SRC;
         }
-        let res_hdr_color = add_transient(&mut graph, "hdr_color", full_hdr_desc)?;
+        let res_hdr_color = if key.shown.is_some() {
+            presentation
+        } else {
+            add_transient(&mut graph, "hdr_color", full_hdr_desc)?
+        };
 
         // Pass 1: 4-Cascade CSM shadow map pass
         let pass_csm = if let Some(shadow_res) = res_shadow_array {
@@ -455,7 +465,9 @@ impl FrameGraphPlan {
         }
 
         // Pass 7c & 7d: Post composite -> optional FXAA -> presentation
-        let (pass_post, pass_fxaa, res_ldr_pre_fxaa) = if key.fxaa_enabled {
+        let (pass_post, pass_fxaa, res_ldr_pre_fxaa) = if key.shown.is_some() {
+            (pass_scene, None, None)
+        } else if key.fxaa_enabled {
             let ldr = add_transient(&mut graph, "ldr_pre_fxaa", full_hdr_desc)?;
             let mut p_post = RenderPass::new("post_composite")
                 .after(last_hdr_pass)
@@ -678,6 +690,9 @@ impl TransientPool {
         let plan = FrameGraphPlan::build(key)?;
         let mut slots = Vec::with_capacity(plan.slot_descs.len());
         for (slot_idx, &desc) in plan.slot_descs.iter().enumerate() {
+            let view_format = (plan.key.shown)
+                .filter(|format| desc.format == *format && *format != plan.key.hdr_format)
+                .map(|_| plan.key.hdr_format);
             let texture = device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(&format!("Tria RG slot {slot_idx}")),
                 size: wgpu::Extent3d {
@@ -690,7 +705,7 @@ impl TransientPool {
                 dimension: desc.dimension,
                 format: desc.format,
                 usage: desc.usage,
-                view_formats: &[],
+                view_formats: view_format.as_slice(),
             });
             let view = match desc.dimension {
                 wgpu::TextureDimension::D3 => texture.create_view(&wgpu::TextureViewDescriptor {
@@ -705,7 +720,10 @@ impl TransientPool {
                         ..Default::default()
                     })
                 }
-                _ => texture.create_view(&Default::default()),
+                _ => texture.create_view(&wgpu::TextureViewDescriptor {
+                    format: view_format,
+                    ..Default::default()
+                }),
             };
             let mut layer_views = Vec::new();
             if desc.dimension == wgpu::TextureDimension::D2 && desc.array_layers > 1 {
@@ -778,6 +796,7 @@ mod tests {
             height: 97,
             sample_count: 1,
             hdr_format: TextureFormat::Rgba16Float,
+            shown: None,
             screen_refraction: true,
             shadow_res: 128,
             shadows_enabled: true,
@@ -893,6 +912,7 @@ mod tests {
             height: 512,
             sample_count: 4,
             hdr_format: TextureFormat::Rgba16Float,
+            shown: None,
             screen_refraction: false,
             shadow_res: 512,
             shadows_enabled: true,

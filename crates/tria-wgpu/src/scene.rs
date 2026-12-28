@@ -6,13 +6,14 @@ use bytemuck::{Pod, Zeroable};
 use tria_geometry::{Aabb, Topology};
 use tria_math::{Mat4, Quat, Vec3};
 use tria_render::{
-    ClusterGrid, ColorSpace, CustomShaderSource, DirectionalLight, Draw, Fog, Frame,
+    ClipCaps, ClusterGrid, ColorSpace, CustomShaderSource, DirectionalLight, Draw, Fog, Frame,
     LightShadowView, LightingRig, Material, PostProcessConfig, RectAreaLight, ShadingModel,
-    ShadowedLight, TextureTransform, ToneMapMode,
+    ShadowedLight, TextureTransform, ToneMapMode, is_solid,
 };
 use tria_shadows::{CsmConfig, compute_cascades_for_camera, extract_perspective_params};
 use tria_splats::{GaussianSplat, SplatCloud};
 
+use crate::instance_rows::{InstanceRows, Places, mat4_cols, pack_instances, stays};
 use crate::{
     GpuError, Stats,
     gpu_types_v4::{GpuLightV4, ParticleCameraV4, PostUniformV4, SsaoUniformV4},
@@ -22,6 +23,7 @@ use crate::{
     },
     gpu_types_v6::{AdvancedPassUniformV6, FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
     ibl::ENV_MIP_COUNT,
+    pbr_variants::Parts,
 };
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -67,7 +69,7 @@ impl BatchKey {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) enum OpaqueFaceCull {
     Ccw,
     Cw,
@@ -93,7 +95,10 @@ pub(crate) struct Batch {
     pub untextured_unlit_opaque: bool,
     /// The same R44-proven group, with every packed record also proving no
     /// active skin, morph or expanded raw vertex stream. Never a grouping key.
+    /// Raw lines and points: nothing deforms them, and no line has a MASK.
     pub static_unlit_opaque: bool,
+    /// Parts of the lit shader that some draw of the batch needs.
+    pub parts: Parts,
     /// The range counts vertices of [`Prepared::flat_vertices`], not instances of a mesh.
     pub flat: bool,
 }
@@ -209,6 +214,7 @@ struct Blended {
     key: BatchKey,
     record: DrawRecordV5,
     material: PhysicalMaterialUniformV5,
+    parts: Parts,
     /// Range in [`Prepared::flat_vertices`] when it is no mesh.
     flat: Option<Range<u32>>,
     #[cfg(not(target_arch = "wasm32"))]
@@ -286,6 +292,10 @@ pub(crate) struct Prepared {
     pub particle_camera_textured: ParticleCameraV4,
     // PBR / Line / Point draws
     pub draw_records: Vec<DrawRecordV5>,
+    /// Large instance sets, behind `draw_records` in the table on the GPU.
+    pub instance_rows: Vec<InstanceRows>,
+    /// What the table holds in all.
+    pub places: Places,
     pub materials: Vec<PhysicalMaterialUniformV5>,
     pub batches: Vec<Batch>,
     pub line_batches: Vec<Batch>,
@@ -356,16 +366,6 @@ fn stable_cluster_query_rows(frame: &Frame, projection: Mat4) -> Option<[[f32; 4
         return None;
     }
     Some([0, 1, 3].map(|row| std::array::from_fn(|col| stable.elements[row + 4 * col])))
-}
-
-fn mat4_cols(m: Mat4) -> [[f32; 4]; 4] {
-    let e = m.elements;
-    [
-        [e[0], e[1], e[2], e[3]],
-        [e[4], e[5], e[6], e[7]],
-        [e[8], e[9], e[10], e[11]],
-        [e[12], e[13], e[14], e[15]],
-    ]
 }
 
 fn pack_draw_record(draw: &Draw, meta: [u32; 4], morph_meta: [u32; 4]) -> DrawRecordV5 {
@@ -520,7 +520,7 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             flags,
             toon_steps,
             u32::from(mask_texture_alpha.is_some()),
-            0,
+            kept_by_glass(m),
         ],
         uv_base: uv_pair(m.base_color_uv),
         uv_normal: uv_pair(m.normal_uv),
@@ -543,9 +543,26 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.anisotropy * lobes,
             m.anisotropy_rotation.cos(),
             m.anisotropy_rotation.sin(),
-            mask_texture_alpha.unwrap_or(0.0),
+            // A material has a mask or is glass, never both.
+            mask_texture_alpha.unwrap_or(m.thickness),
         ],
     }
+}
+
+/// The share of light that glass keeps on its way, as three roots in seven bits each.
+/// WebGL2 reads the word as a number, which is exact up to 24 bits.
+fn kept_by_glass(m: &tria_render::Material) -> u32 {
+    if m.alpha_cutoff.is_some() || m.transmission == 0.0 {
+        return 0;
+    }
+    let way = if m.attenuation_distance > 0.0 {
+        m.thickness / m.attenuation_distance
+    } else {
+        0.0
+    };
+    m.attenuation_color.iter().rev().fold(0, |packed, color| {
+        packed << 7 | (color.powf(way).sqrt() * 127.0).round() as u32
+    })
 }
 
 // Private built-in color-only material proof. The numeric flag is exact in
@@ -898,6 +915,16 @@ pub(crate) fn is_neutral_post(p: &PostProcessConfig) -> bool {
 }
 
 impl Prepared {
+    /// Whether there is more to draw than splats and particles, which fade out at their borders.
+    pub fn has_edges(&self) -> bool {
+        !(self.batches.is_empty()
+            && self.line_batches.is_empty()
+            && self.point_batches.is_empty()
+            && self.flat_batches.is_empty()
+            && self.custom_draws.is_empty()
+            && self.debug_line_batches.is_empty())
+    }
+
     pub fn new(
         frame: &Frame,
         default_shadow_size: u32,
@@ -1162,6 +1189,8 @@ impl Prepared {
             None
         };
         let mut opaque_groups = Vec::<OpaqueGroup<'_>>::new();
+        // The cut through a solid is drawn where its inside is.
+        let shows_cuts = frame.clip_caps.is_some() && !frame.clip_planes.is_empty();
         let mut opaque_map = HashMap::<BatchKey, usize>::new();
         let mut blended = Vec::<Blended>::new();
         let mut flat_batches = Vec::<Batch>::new();
@@ -1173,8 +1202,12 @@ impl Prepared {
             Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
         let mut point_map = HashMap::<BatchKey, usize>::new();
 
-        let mut caster_groups =
-            Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
+        type Casters = (
+            BatchKey,
+            Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>,
+            Parts,
+        );
+        let mut caster_groups = Vec::<Casters>::new();
         let mut caster_map = HashMap::<BatchKey, usize>::new();
         let mut selected = Vec::<(BatchKey, DrawRecordV5, PhysicalMaterialUniformV5)>::new();
         let outlined = |draw: &Draw| frame.post_process.outline_width > 0.0 && frame.outlines(draw);
@@ -1287,7 +1320,8 @@ impl Prepared {
                 ),
                 0,
             ];
-            let key = BatchKey::from_draw(draw);
+            let mut key = BatchKey::from_draw(draw);
+            key.double_sided |= shows_cuts && is_solid(&draw.material);
             // TriangleList has no styled-flat expansion. Keep source
             // references in the ordinary opaque groups and pack their
             // material only when the unchanged group order is flattened.
@@ -1330,19 +1364,23 @@ impl Prepared {
 
             let rec = pack_draw_record(draw, meta, morph_meta);
             let mut mat_gpu = pack_draw_material(draw);
+            let posed = skin_count != 0 || active_morphs != 0;
+            let parts = Parts::of_draw(draw, &key, &mat_gpu, posed);
             if caster_only {
                 if !draw.shadows.cast {
                     continue;
                 }
                 let g = caster_map.entry(key).or_insert_with(|| {
-                    caster_groups.push((key, Vec::new()));
+                    caster_groups.push((key, Vec::new(), Parts::default()));
                     caster_groups.len() - 1
                 });
                 #[cfg(not(target_arch = "wasm32"))]
                 if let Some(proof) = &mut point_shadow_proof {
                     proof.observe(*g, true, draw);
                 }
-                caster_groups[*g].1.push((rec, mat_gpu));
+                let (_, items, needs) = &mut caster_groups[*g];
+                items.push((rec, mat_gpu));
+                *needs = needs.with(parts);
                 continue;
             }
             if outlined(draw) {
@@ -1390,6 +1428,7 @@ impl Prepared {
                         sort_depth,
                         key,
                         record: rec,
+                        parts,
                         material: mat_gpu,
                         flat: Some(range),
                         #[cfg(not(target_arch = "wasm32"))]
@@ -1411,6 +1450,7 @@ impl Prepared {
                         transparent: false,
                         untextured_unlit_opaque: false,
                         static_unlit_opaque: false,
+                        parts: Parts::ALL,
                         flat: true,
                     }),
                 }
@@ -1430,6 +1470,7 @@ impl Prepared {
                         sort_depth,
                         key,
                         record: rec,
+                        parts,
                         material: mat_gpu,
                         flat: None,
                         #[cfg(not(target_arch = "wasm32"))]
@@ -1444,6 +1485,7 @@ impl Prepared {
                         sort_depth,
                         key,
                         record: rec,
+                        parts,
                         material: mat_gpu,
                         flat: None,
                         #[cfg(not(target_arch = "wasm32"))]
@@ -1495,13 +1537,28 @@ impl Prepared {
         // even when the numerical uniforms happen to match.
         let mut draw_records = Vec::with_capacity(stats.instances as usize + 1);
         let mut material_rows = MaterialRows::default();
+        // First those in rows that stay on the GPU, which name them by a number. What else is in
+        // view must not change it.
+        for batch in frame.instance_batches.iter().filter(|b| b.is_still()) {
+            let draw = &batch.draw;
+            material_rows.intern(pack_draw_material(draw), BatchKey::from_draw(draw).textures);
+        }
         let mut material_memo = OpaqueMaterialMemo::new(frame.draws.len());
         // Only a qualifying normal-mapped draw asks for either proof.
         // Reuse the mesh-only proof for each live Arc in this frame rather
         // than scanning its triangles for every transformed instance.
         let mut authored_rear_frame = None;
         let mut authored_rear_meshes = HashMap::<usize, bool>::new();
-        let mut batches = Vec::with_capacity(opaque_groups.len() + blended.len());
+        let mut batches =
+            Vec::with_capacity(opaque_groups.len() + frame.instance_batches.len() + blended.len());
+        draw_records.reserve(
+            frame
+                .instance_batches
+                .iter()
+                .filter(|batch| !stays(batch))
+                .map(|batch| batch.instances.len())
+                .sum(),
+        );
 
         #[cfg(test)]
         R53_OPAQUE_STORAGE.set((
@@ -1514,6 +1571,7 @@ impl Prepared {
             let start = draw_records.len() as u32;
             let mut untextured_unlit_opaque = true;
             let mut static_pose = true;
+            let mut parts = Parts::default();
             let mut color_runs = Vec::new();
             let mut run_start = start;
             let mut previous_cull = None;
@@ -1525,7 +1583,9 @@ impl Prepared {
             } in items
             {
                 let color_cull = if key.double_sided {
-                    if draw.uses_reflected_static_color_culling() {
+                    if draw.uses_reflected_static_color_culling()
+                        && !(shows_cuts && is_solid(&draw.material))
+                    {
                         OpaqueFaceCull::Cw
                     } else {
                         OpaqueFaceCull::Both
@@ -1574,8 +1634,14 @@ impl Prepared {
                 // pipeline eligibility; the authored MASK(0) check remains.
                 untextured_unlit_opaque = untextured_unlit_opaque
                     && untextured_opaque_unlit(draw, key, &material_rows.rows[row as usize]);
-                static_pose =
-                    static_pose && meta[2] == 0 && morph_meta[0] == 0 && morph_meta[3] == 0;
+                let posed = meta[2] != 0 || morph_meta[0] != 0 || morph_meta[3] != 0;
+                static_pose = static_pose && !posed;
+                parts = parts.with(Parts::of_draw(
+                    draw,
+                    &key,
+                    &material_rows.rows[row as usize],
+                    posed,
+                ));
                 let mut record = selected_index.map_or_else(
                     || pack_draw_record(draw, meta, morph_meta),
                     |i| selected[i].1,
@@ -1613,15 +1679,90 @@ impl Prepared {
                 transparent: false,
                 untextured_unlit_opaque,
                 static_unlit_opaque: untextured_unlit_opaque && static_pose,
+                parts,
                 flat: false,
             });
         }
+
+        let mut instance_rows = Vec::new();
+        // Batches that wait for the place of their rows.
+        let mut unplaced = Vec::new();
+        for batch in &frame.instance_batches {
+            let (draw, set) = (&batch.draw, &batch.instances);
+            // Still nodes in no layer of this frame may be in one of the next.
+            let masked = draw.layer_mask & frame.layer_mask == 0;
+            if masked && !batch.is_still()
+                || draw.mesh.indices().is_empty()
+                || draw.material.fully_masked()
+                || set.is_empty()
+            {
+                continue;
+            }
+            let mut key = BatchKey::from_draw(draw);
+            key.double_sided |= shows_cuts && is_solid(&draw.material);
+            let row = material_rows.intern(pack_draw_material(draw), key.textures);
+            if masked || batch.is_hidden() {
+                // Only so that the rows of the others stay where they are.
+                if stays(batch) {
+                    unplaced.push(None);
+                    instance_rows.push(InstanceRows::new(batch, row));
+                }
+                continue;
+            }
+            let mut parts = Parts::of_draw(draw, &key, &material_rows.rows[row as usize], false);
+            if set.colors().is_some() {
+                parts = parts.with(Parts::TINT);
+            }
+            let mut start = draw_records.len() as u32;
+            if !stays(batch) {
+                pack_instances(batch, row, &mut draw_records);
+            } else {
+                start = 0;
+                unplaced.push(Some(batches.len()));
+                instance_rows.push(InstanceRows::new(batch, row));
+            }
+            let end = start
+                .checked_add(u32::try_from(set.len()).unwrap_or(u32::MAX))
+                .ok_or(GpuError::InvalidFrame("instance count exceeds u32"))?;
+            stats.instances += end - start;
+            stats.triangles += draw.mesh.triangle_count() as u64 * u64::from(end - start);
+            // The pipelines that the same draws have one by one, which know no color of a copy.
+            // Nothing deforms a copy.
+            let plain = set.colors().is_none()
+                && untextured_opaque_unlit(draw, key, &material_rows.rows[row as usize]);
+            batches.push(Batch {
+                color_cull: OpaqueCullRuns::Legacy,
+                key,
+                range: start..end,
+                transparent: false,
+                untextured_unlit_opaque: plain,
+                static_unlit_opaque: plain,
+                parts,
+                flat: false,
+            });
+        }
+
         let opaque_batch_count = batches.iter().filter(|b| b.key.casts).count() as u32;
 
         // Stable far-to-near using one metric for the entire blended lane.
         blended.sort_by(|a, b| b.sort_depth.total_cmp(&a.sort_depth));
+        // Nothing deforms the vertices, and no line ends where the alpha of its vertices says so.
+        let still = |rec: &DrawRecordV5, mat: &PhysicalMaterialUniformV5, points: bool| {
+            frame.clip_planes.is_empty()
+                && rec.meta[2] == 0
+                && rec.morph_meta[0] == 0
+                && rec.morph_meta[3] == 0
+                && (points || mat.flags[3] == 0)
+        };
         for item in blended {
             let flat = item.flat.is_some();
+            let still = !flat
+                && item.key.topology != Topology::TriangleList
+                && still(
+                    &item.record,
+                    &item.material,
+                    item.key.topology == Topology::PointList,
+                );
             let range = item.flat.unwrap_or_else(|| {
                 let start = draw_records.len() as u32;
                 material_rows.push_item(
@@ -1642,7 +1783,8 @@ impl Prepared {
                 range,
                 transparent: true,
                 untextured_unlit_opaque: false,
-                static_unlit_opaque: false,
+                static_unlit_opaque: still,
+                parts: item.parts,
                 flat,
             });
         }
@@ -1654,6 +1796,7 @@ impl Prepared {
             // two vertex-buffer modes; do not regroup expanded draws.
             let mut start = draw_records.len() as u32;
             let mut expanded = items.first().is_some_and(|(rec, _)| rec.morph_meta[3] != 0);
+            let all_still = items.iter().all(|(rec, mat)| still(rec, mat, false));
             for (rec, mat) in items {
                 let next_expanded = rec.morph_meta[3] != 0;
                 if expanded != next_expanded {
@@ -1664,7 +1807,8 @@ impl Prepared {
                         range: start..end,
                         transparent: false,
                         untextured_unlit_opaque: false,
-                        static_unlit_opaque: false,
+                        static_unlit_opaque: all_still,
+                        parts: Parts::ALL,
                         flat: false,
                     });
                     start = end;
@@ -1680,7 +1824,8 @@ impl Prepared {
                     range: start..end,
                     transparent: false,
                     untextured_unlit_opaque: false,
-                    static_unlit_opaque: false,
+                    static_unlit_opaque: all_still,
+                    parts: Parts::ALL,
                     flat: false,
                 });
             }
@@ -1689,6 +1834,7 @@ impl Prepared {
         let mut point_batches = Vec::with_capacity(point_groups.len());
         for (key, items) in point_groups {
             let start = draw_records.len() as u32;
+            let all_still = items.iter().all(|(rec, mat)| still(rec, mat, true));
             for (rec, mat) in items {
                 material_rows.push_item(&mut draw_records, rec, mat, key.textures);
             }
@@ -1698,13 +1844,14 @@ impl Prepared {
                 range: start..draw_records.len() as u32,
                 transparent: false,
                 untextured_unlit_opaque: false,
-                static_unlit_opaque: false,
+                static_unlit_opaque: all_still,
+                parts: Parts::ALL,
                 flat: false,
             });
         }
 
         let mut caster_batches = Vec::with_capacity(caster_groups.len());
-        for (key, items) in caster_groups {
+        for (key, items, parts) in caster_groups {
             let start = draw_records.len() as u32;
             for (rec, mat) in items {
                 material_rows.push_item(&mut draw_records, rec, mat, key.textures);
@@ -1716,6 +1863,7 @@ impl Prepared {
                 transparent: false,
                 untextured_unlit_opaque: false,
                 static_unlit_opaque: false,
+                parts,
                 flat: false,
             });
         }
@@ -1732,6 +1880,7 @@ impl Prepared {
                     transparent: false,
                     untextured_unlit_opaque: false,
                     static_unlit_opaque: false,
+                    parts: Parts::ALL,
                     flat: false,
                 }
             })
@@ -1741,12 +1890,34 @@ impl Prepared {
             draw_records.push(DrawRecordV5::zeroed());
             material_rows.rows.push(PhysicalMaterialUniformV5::zeroed());
         }
+        let beside = frame.instance_batches.iter().map(|b| b.draws_beside());
+        // Past this the room is worth more than rows that stay where they are.
+        let beside = beside.max().unwrap_or(0).min(1 << 16);
+        let used = draw_records.len().max(beside);
+        let places = InstanceRows::place(&mut instance_rows, used)
+            .ok_or(GpuError::InvalidFrame("instance count exceeds u32"))?;
+        for (batch, rows) in unplaced.into_iter().zip(&instance_rows) {
+            let Some(batch) = batch else { continue };
+            batches[batch].range = rows.start..rows.start + rows.len();
+        }
 
         // --- Pass 1: 4-Cascade CSM or single tight directional shadow ---
         let (mut csm, cascade_count, mut shadow_res) = build_csm(frame, sun, default_shadow_size)?;
         let local_views = local_shadow_views(frame, default_shadow_size, &mut shadow_res);
         let local_shadow_count = local_views.len() as u32;
         pack_local_shadows(&mut csm, &local_views, cascade_count, shadow_res);
+        csm.local_params[2] = places.copies as f32;
+        for (row, plane) in csm.clip_planes.iter_mut().zip(&frame.clip_planes) {
+            let Vec3 { x, y, z } = plane.normal;
+            *row = [x, y, z, plane.constant];
+        }
+        if shows_cuts && let Some(caps) = frame.clip_caps {
+            csm.clip_cap = match caps {
+                ClipCaps::Material => [0.0, 0.0, 0.0, 2.0],
+                ClipCaps::Color([r, g, b]) => [r, g, b, 1.0],
+            };
+        }
+        csm.clip_shadows[0] = f32::from(u8::from(frame.clip_shadows));
         stats.shadow_draws = if cascade_count + local_shadow_count > 0 {
             (opaque_batch_count + caster_batches.len() as u32)
                 * (cascade_count + local_shadow_count)
@@ -2152,6 +2323,8 @@ impl Prepared {
             particle_camera_plain,
             particle_camera_textured,
             draw_records,
+            instance_rows,
+            places,
             materials: material_rows.rows,
             batches,
             line_batches,
@@ -2217,7 +2390,8 @@ fn pack_local_shadows(csm: &mut CsmUniformV5, views: &[LightShadowView], first: 
         csm.local_vp[i] = mat4_cols(view.view_projection);
         csm.local_info[i] = [view.texel, view.bias, 0.0, 0.0];
     }
-    csm.local_params = [1.0 / res as f32, first as f32, 0.0, 0.0];
+    let [_, _, copies, softness] = csm.local_params;
+    csm.local_params = [1.0 / res as f32, first as f32, copies, softness];
 }
 
 /// Stores the first view of each light, plus one, in `spot_angles.z`.
@@ -2297,6 +2471,7 @@ fn build_csm(
                         actual as f32,
                     ],
                     texel_sizes,
+                    local_params: [0.0, 0.0, 0.0, frame.sun_softness],
                     ..CsmUniformV5::zeroed()
                 },
                 actual as u32,
@@ -2316,6 +2491,7 @@ fn build_csm(
                     split_depths,
                     bias_params: [cfg.depth_bias, cfg.normal_bias, 1.0 / res as f32, 1.0],
                     texel_sizes,
+                    local_params: [0.0, 0.0, 0.0, frame.sun_softness],
                     ..CsmUniformV5::zeroed()
                 },
                 1,
@@ -2401,6 +2577,10 @@ fn pixels_per_unit(vp: Mat4, height: u32) -> f32 {
 #[cfg(not(target_arch = "wasm32"))]
 fn single_sorted_raw_splat_batch(frame: &Frame, is_persp: bool) -> bool {
     if !is_persp || frame.jitter_offset != [0.0; 2] {
+        return false;
+    }
+    // Splats of a cloud beside the batch have to be sorted in between.
+    if frame.splat_clouds.iter().any(|c| !c.splats.is_empty()) {
         return false;
     }
     let mut batches = frame.splat_batches.iter().filter(|b| !b.splats.is_empty());
@@ -2572,6 +2752,20 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
                     },
                 ));
             }
+        }
+    }
+
+    if crate::splat_cloud::resident(frame).is_none() {
+        for cloud in &frame.splat_clouds {
+            let splats = cloud.project(frame.view_projection, frame.eye, [w, h]);
+            combined.extend(splats.into_iter().map(|s| {
+                let instance = SplatInstanceGpu {
+                    ndc_center_radius: [s.ndc[0], s.ndc[1], s.ndc[2], s.radius_px],
+                    conic_opacity: [s.conic[0], s.conic[1], s.conic[2], s.rgba[3]],
+                    color: [s.rgba[0], s.rgba[1], s.rgba[2], 1.0],
+                };
+                (s.sort_depth, instance)
+            }));
         }
     }
 

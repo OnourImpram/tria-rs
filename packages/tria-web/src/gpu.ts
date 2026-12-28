@@ -16,6 +16,9 @@ import { EngineBase, assertEngineLive } from "./engine.ts";
 import { registerRendererOwner, stopRendererLoops } from "./controls.ts";
 import { checkViewportDimensions } from "./options.ts";
 import { Models } from "./models.ts";
+import { placeLargeBuffers } from "./webgl-buffers.ts";
+import { SplatWorker } from "./splat-worker.ts";
+import { drawToCanvas, type CanvasTarget } from "./webgl-canvas.ts";
 import type { GpuBackend, GpuRendererOptions, GpuRendererState, GpuStats } from "./types.ts";
 
 export { FrameLoop, OrbitControls } from "./controls.ts";
@@ -89,7 +92,7 @@ export class TriaEngine extends EngineBase {
 /**
  * An error of the GPU renderer. Branch on `code`, not on the text:
  *
- * - `not_initialized`: `initTria()` was not awaited.
+ * - `not_initialized`: `initTria()` was not called.
  * - `invalid_canvas`, `invalid_options`, `invalid_size`: wrong arguments.
  * - `no_backend`: neither WebGPU nor WebGL2 could start, the message has both reasons.
  * - `adapter_unavailable`, `device_unavailable`, `canvas_unavailable`: the chosen backend
@@ -154,6 +157,7 @@ export class GpuRenderer {
   /** Why WebGPU was not used in the `"auto"` mode, or `null`. */
   readonly fallbackReason: TriaGpuError | null;
 
+  readonly #target: CanvasTarget | null = null;
   #raw: RawRenderer | null;
   #claim: object;
   #label: string;
@@ -164,6 +168,7 @@ export class GpuRenderer {
   #size: [number, number];
   #losses = 0;
   #frames = 0;
+  #splats: SplatWorker | null = null;
 
   private constructor(
     canvas: HTMLCanvasElement | OffscreenCanvas,
@@ -183,6 +188,8 @@ export class GpuRenderer {
     this.#options = options;
     this.#size = size;
     if (backend === "webgl2") {
+      const gl = (canvas as HTMLCanvasElement).getContext("webgl2");
+      if (gl) this.#target = drawToCanvas(gl);
       canvas.addEventListener("webglcontextlost", this.#onContextLost);
       canvas.addEventListener("webglcontextrestored", this.#onContextRestored);
     }
@@ -191,15 +198,15 @@ export class GpuRenderer {
 
   /**
    * Opens the GPU for `canvas` at its current `width` and `height` in physical pixels.
-   * Call and await `initTria()` first. Rejects with a {@link TriaGpuError}.
+   * Call `initTria()` first. This waits for it. Rejects with a {@link TriaGpuError}.
    * The canvas has one live owner; free the first renderer before reopening it.
    */
   static async create(
     canvas: HTMLCanvasElement | OffscreenCanvas,
     options: GpuRendererOptions = {},
   ): Promise<GpuRenderer> {
-    if (!initialized) {
-      throw new TriaGpuError("not_initialized", "await initTria() before GpuRenderer.create()");
+    if (!initialized && !initializing) {
+      throw new TriaGpuError("not_initialized", "call initTria() before GpuRenderer.create()");
     }
     if (typeof (canvas as Partial<HTMLCanvasElement> | null)?.getContext !== "function") {
       throw new TriaGpuError(
@@ -208,6 +215,13 @@ export class GpuRenderer {
       );
     }
     const { backend = "auto" } = options;
+    const { splatSorting = "frame" } = options;
+    if (splatSorting !== "frame" && splatSorting !== "worker") {
+      throw new TriaGpuError(
+        "invalid_options",
+        `unknown splatSorting \`${String(splatSorting)}\`, use frame or worker`,
+      );
+    }
     if (backend !== "auto" && backend !== "webgpu" && backend !== "webgl2") {
       throw new TriaGpuError(
         "invalid_options",
@@ -229,11 +243,17 @@ export class GpuRenderer {
         backend,
         samples: options.samples,
         shadowMapSize: options.shadowMapSize,
+        glass: options.glass,
         autoRestore: options.autoRestore,
         onLost: options.onLost,
         onRestored: options.onRestored,
+        splatSorting: options.splatSorting,
+        onSplatsSorted: options.onSplatsSorted,
       };
       let reason: TriaGpuError | null = null;
+      // The browser is not asked for the GPU any earlier: on a real card that gained nothing for
+      // WebGPU, and WebGL2 started up to 44 ms later, as its context stops the page while it opens.
+      if (initializing) await initializing;
       if (backend !== "webgl2") {
         try {
           const raw = await open(canvas, "webgpu", size, creationOptions);
@@ -332,7 +352,7 @@ export class GpuRenderer {
     if (!this.#raw) return this.#skipOrThrow();
     let stats: Float64Array;
     try {
-      stats = this.#raw.render(raw);
+      stats = this.#draw(this.#raw, raw);
     } catch (error) {
       const known = toGpuError(error);
       if (known.code !== "device_lost") throw known;
@@ -340,6 +360,7 @@ export class GpuRenderer {
       return this.#skipOrThrow();
     }
     if (stats.length === 0) return null;
+    this.#sortSplats();
     this.#frames += 1;
     if (this.#frames === HEALTHY_FRAMES) this.#losses = 0;
     return {
@@ -350,6 +371,33 @@ export class GpuRenderer {
       residentMeshes: stats[4],
       residentTextures: stats[5],
     };
+  }
+
+  /** The canvas is out of the way again when this returns or throws, before any callback runs. */
+  #draw(renderer: RawRenderer, engine: RawEngine): Float64Array {
+    this.#target?.begin();
+    try {
+      return renderer.render(engine, this.#target !== null);
+    } finally {
+      this.#target?.end();
+    }
+  }
+
+  /** Sorts for the next frames on another thread, where that was asked for. */
+  #sortSplats(): void {
+    const raw = this.#raw;
+    if (!raw || this.#options.splatSorting !== "worker") return;
+    if (!this.#splats) {
+      // Without a worker, as where the page forbids it, frames sort their splats as ever.
+      this.#splats = new SplatWorker(() => this.#raw?.sort_splats_elsewhere(false));
+      this.#splats.work(raw);
+    }
+    const axis = raw.splat_sort();
+    if (axis.length === 0) return;
+    this.#splats.sort(raw.splat_sort_cloud(), axis, () => raw.splat_centers(), (order) => {
+      // After a loss the order belongs to nothing any more.
+      if (this.#raw === raw && raw.bring_splat_order(order)) this.#options.onSplatsSorted?.();
+    });
   }
 
   /**
@@ -375,6 +423,7 @@ export class GpuRenderer {
     this.#raw?.free();
     this.#raw = null;
     this.#state = "freed";
+    this.#splats?.end();
     // WebGL2 recovery can touch the shared context before the raw open resolves. Keep
     // its claim until the canceled restoration drains. WebGPU restore is suspended,
     // so it can never configure the replacement owner's canvas (see #open).
@@ -413,6 +462,7 @@ export class GpuRenderer {
       throw known;
     }
     this.#raw = raw;
+    this.#splats?.work(raw);
     this.#label = raw.label();
     this.#state = "ready";
     this.#error = null;
@@ -478,11 +528,11 @@ function contextIsLost(canvas: HTMLCanvasElement | OffscreenCanvas): boolean {
   return gl?.isContextLost() ?? false;
 }
 
-function open(
+async function open(
   canvas: HTMLCanvasElement | OffscreenCanvas,
   backend: GpuBackend,
   [width, height]: [number, number],
-  { samples = 4, shadowMapSize = 0 }: GpuRendererOptions,
+  { samples = 4, shadowMapSize = 0, glass = "veil" }: GpuRendererOptions,
 ): Promise<RawRenderer> {
   if (!Number.isInteger(shadowMapSize) || shadowMapSize < 0 || shadowMapSize > MAX_U32) {
     throw new TriaGpuError(
@@ -493,5 +543,12 @@ function open(
   if (samples !== 1 && samples !== 4) {
     throw new TriaGpuError("invalid_options", "`samples` must be 1 or 4");
   }
-  return RawRenderer.create(canvas, backend, width, height, samples, shadowMapSize);
+  if (glass !== "veil" && glass !== "scene") {
+    throw new TriaGpuError("invalid_options", '`glass` must be "veil" or "scene"');
+  }
+  const raw = await RawRenderer.create(canvas, backend, width, height, samples, shadowMapSize);
+  if (glass === "scene") raw.set_glass(true);
+  // The context exists by now, so this returns the same one.
+  if (backend === "webgl2") placeLargeBuffers((canvas as HTMLCanvasElement).getContext("webgl2"));
+  return raw;
 }

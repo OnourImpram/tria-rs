@@ -52,3 +52,16 @@ inherits = "release"
 opt-level = "s"
 lto = true
 strip = true
+
+# These few small crates walk and pack every object of every frame. Built for speed they
+# do it in about two thirds of the time and leave the download as large as before.
+[profile.gpu.package.tria-math]
+opt-level = 3
+[profile.gpu.package.tria-animation]
+opt-level = 3
+[profile.gpu.package.tria-geometry]
+opt-level = 3
+[profile.gpu.package.tria-scene]
+opt-level = 3
+[profile.gpu.package.tria-render]
+opt-level = 3

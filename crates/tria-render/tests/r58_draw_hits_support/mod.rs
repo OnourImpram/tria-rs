@@ -53,6 +53,7 @@ fn expected(frame: &Frame, draw: usize, x: f32, y: f32, z: f32, t: f32, uv: [f32
         position: Vec3::new(x, y, z),
         distance: t,
         uv,
+        instance: None,
     }
 }
 pub struct Fixture {

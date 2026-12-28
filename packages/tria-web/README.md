@@ -89,12 +89,33 @@ engine.animate((dt, time) => {
 - `GpuRenderer.create(canvas, options)` takes an `HTMLCanvasElement` or an `OffscreenCanvas`.
   It tries WebGPU, then WebGL2. `backend: "webgpu"` or `"webgl2"` forces one, and
   `renderer.fallbackReason` says why WebGPU was not used. Other options are `samples`,
-  `shadowMapSize`, `autoRestore`, `onLost` and `onRestored`.
+  `shadowMapSize`, `autoRestore`, `onLost` and `onRestored`. With `splatSorting: "worker"` large
+  Gaussian splat clouds are sorted on another thread. Such a page needs `worker-src blob:` in its
+  Content-Security-Policy, if it has one, and draws once more in `onSplatsSorted` if it only draws
+  on changes.
+- `glass: "scene"` makes materials with `transmission` show the scene behind them, as in three.js,
+  on WebGPU and WebGL2. `roughness` frosts the glass, `thickness` and `ior` bend the picture, and
+  `attenuationColor` with `attenuationDistance` tints it by the depth of the glass:
+
+  ```js
+  const renderer = await GpuRenderer.create(canvas, { glass: 'scene' });
+  engine.materials.create({ baseColor: [1, 1, 1, 1], transmission: 1, roughness: 0.2, thickness: 0.5 });
+  ```
+
+  Models bring these numbers with `KHR_materials_transmission` and `KHR_materials_volume`. A frame
+  with glass copies its picture once. A frame without glass costs nothing more.
+- `blending: "add"` in a material adds its light to what is behind it, for glows, flames and
+  holograms, and `"multiply"` filters it, for stains and tinted foil. Both work for meshes, lines,
+  points and sprites, on WebGPU, on WebGL2 and in the CPU renderer. In fog, light that is added
+  fades to nothing and a filter to a clear one, so no patch of fog is left where they were.
 - `render(engine)` draws the engine's scene with its camera and returns the numbers of the
   frame, or `null` if none was drawn. The engine takes the size of the canvas, so
   `engine.pick()` fits the picture.
 - `resize(width, height)` takes physical pixels, that is CSS size times `devicePixelRatio`.
 - `free()` releases the GPU. Free the engine with `engine.dispose()`.
+- `engine.setClearColor([0, 0, 0, 0])` shows the page behind the canvas around the scene, like
+  `alpha: true` in three.js. Edges, glass and glow mix with the page. With a solid color, the
+  default, nothing shines through.
 - A canvas keeps its first context type for good, so do not call `getContext` on it yourself.
 
 ### When the browser takes the GPU away
@@ -137,12 +158,12 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
+| `engine.scene` | `addMesh`, `addInstances`, `setInstances`, `instanceCount`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
 | `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportPly`, `exportObj`, `update`, `updatePositionsRange`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
-| `engine.models` | `load`, `loadGlb`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.getAuthoredCameras`, `model.remove` |
+| `engine.models` | `load`, `loadGlb`, `loadGlbAsync`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.clone`, `model.play`, `model.stop`, `model.find`, `model.material`, `model.getAuthoredCameras`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `toScreen`, `fromScreen`, `getViewMatrices`, `get`, `getUp`, `ray`, `rayAt` |
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickRawRay`, `pickRawPointPixel`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
@@ -482,6 +503,19 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   Scene-file and wrapping-only asset loading still use the default filter.
   Asset-enabled glTF model imports preserve the explicit NEAREST/NEAREST pair;
   other unsupported filter pairs retain the existing linear fallback and warning.
+- `engine.setClippingPlanes([{ normal: [-1, 0, 0], constant: 0.5 }])` cuts all meshes open along up to
+  six planes and keeps what lies on the side of the normal, here `x <= 0.5`. The planes are those of
+  three.js. Materials with `doubleSided: true` show their inside at the cut. With
+  `setClippingPlanes(planes, { caps: true })` single sided ones look solid instead: the cut is filled
+  in the color of the material, or in the linear RGB color that `caps` names. Such a mesh has to be
+  closed. Parts should share no space, as real ones do not: a mesh within the material of another is
+  not hidden by the fill. `shadows: true` cuts shadows too.
+  `engine.pick()` hits what is left, and the fill too. `pickPixel()`, lines, points, splats, particles and custom shaders are not
+  cut.
+- `setSunShadow({ softness: 0.05 })` gives the sun a width. An edge of its shadow is then as wide as
+  `softness` times the distance to what casts it: sharp at the foot of a pole, soft at its top. The
+  widest edge is an eighth of the shadow map, with several cascades of the map of each. It costs up to 224 looks into the map for a pixel at an
+  edge and 32 elsewhere, where a sharp shadow costs 4, and is off by default. For the sun only.
 - Up to 4 spot and 2 point lights can have `castShadow`. A light with `node` follows that node.
 - Inspect a regular light with `engine.lights.get(id)`, which returns a
   copied, discriminated `LightValues` snapshot of the current world-resolved
@@ -600,6 +634,78 @@ even hidden ones, are unsupported and rejected without changing the scene.
 Removing an original model preserves resources still used by a copy; explicitly
 release those resources after their last use. This is an authored subtree
 operation, not a skeleton/model/animation clone or a preserve-world move.
+Use `model.clone()` for a loaded model that is animated.
+
+### Decode images beside the page
+
+`loadGlb()` does everything before it returns, and decoding large images is most of it.
+`await engine.models.loadGlbAsync(bytes)` lets the browser decode the PNG images beside the main
+thread, four at a time, so that the page can go on. `load()` and `loadGltf()` do the same. That needs
+`ImageDecoder`, which browsers have on secure pages. The engine asks it once for a few pixels that it
+knows, and decodes the images itself where the answer is not exact. It also keeps images with 16 bits
+a channel, small ones, animated or turned ones, JPEG and WebP to itself, and whatever goes beyond
+256 MiB of pixels in one file. The textures have the same bytes either way. An abort signal ends the
+wait at once, also while the browser is still decoding.
+
+With `{ jpeg: "browser" }` it decodes the JPEG images as well, several times as fast as the engine. Their
+colors are then no longer the same on every machine, so this is a choice and not the default.
+
+### Copy a loaded model
+
+One file can fill a street with people. `model.clone()` adds another model
+that shares geometries, materials and textures with the first, and has nodes,
+a skeleton, morph weights and playback of its own:
+
+```ts
+const file = await fetch("/models/walker.glb");
+const walker = await engine.models.loadGlbAsync(await file.arrayBuffer());
+for (let i = 1; i < 100; i += 1) {
+  const other = walker.clone({ position: [i % 10, 0, -Math.floor(i / 10)] });
+  other.play(0, { time: i * 0.1 });
+}
+```
+
+An option that you leave out is as at the model that is copied. The copy starts
+without a clip, in the pose that `stop()` returns to. It has the lights that
+follow nodes of the model, unless you pass `lights: false`. Another material
+variant needs another load. Remove the models in any order: what they share
+goes with the last one.
+
+### Draw thousands of copies of one mesh
+
+A forest, a crowd of props or a chart of cubes needs no node for each copy.
+`addInstances` adds one node that shows a mesh at many places:
+
+```ts
+const tree = engine.geometries.primitive("box"), bark = engine.materials.create({ baseColor: [0.4, 0.25, 0.1, 1] });
+const count = 5000, transforms = new Float32Array(10 * count); // position, quaternion xyzw, scale
+const colors = new Float32Array(4 * count).fill(1);            // optional, linear RGBA
+for (let i = 0; i < count; i += 1) transforms.set([i % 100, 0, -Math.floor(i / 100), 0, 0, 0, 1, 1, 1, 1], 10 * i);
+const trees = engine.scene.addInstances("trees", tree, bark, { transforms, colors });
+
+transforms[1] = 2;                                 // move one tree
+engine.scene.setInstances(trees, { transforms });  // send the list again
+engine.scene.instanceCount(trees);                 // 5000
+engine.scene.setInstances(trees, null);            // one mesh at the place of the node
+```
+
+`matrices` takes 16 column-major numbers a copy instead of `transforms`, as an
+`InstancedMesh` of three.js holds them. The places count from the node, so the node moves,
+hides and shades all copies. A pick tells which copy it met in `PickResult.instance`.
+
+- Copies of an opaque mesh are one draw call. From 256 copies on, a list that did not change
+  stays on the GPU and costs nothing in the next frames.
+- Copies that are see-through, mirrored, skinned or morphed, or have a custom shader, look right
+  too, but each is drawn on its own.
+- Colors stay as long as the number of copies does. A list with another number of copies has
+  no colors until you give them again.
+- Copies cast and receive shadows. All of them are drawn when one of them can be seen.
+- Ordinary nodes need none of this while they stand still. From 32 nodes of one mesh and one
+  material on, they are drawn like a list by themselves, and one that moves leaves it for a while.
+- `load(url, { copies: "list" })` and the other ways to load a glTF file keep the copies of
+  `EXT_mesh_gpu_instancing` as such a list. Without the option each copy is a node.
+- `exportGlb()` writes the list with `EXT_mesh_gpu_instancing`. `exportSceneJson()` writes each
+  copy as a node of its own, so a scene that was saved and opened again has nodes instead.
 
 ### Edit one shared mesh independently
 
@@ -1444,7 +1550,7 @@ A successful `engine.importSceneJson(json)` replaces the current scene and
 retires the old model and resource handles. Resolve node names and obtain
 new IDs from `scene.find()`, `scene.ids()` and the resource accessors. Runtime
 particle emitters and splat clouds in the previous scene are discarded too;
-the next `particles.stepBatch(dt)` or `splats.project()` cannot revive them.
+the next `particles.stepBatch(dt)` or `splats.show()` cannot revive them.
 Add or load them again if the new scene needs them. A failed import leaves
 the current scene and runtime effects intact, including the active camera.
 A successful import restores the document's perspective camera.
@@ -1905,16 +2011,24 @@ A call between JavaScript and WebAssembly has a fixed cost, so large data crosse
 
 The strict 3DGS PLY loader accepts vertex-only float32 ASCII or binary
 little-endian data with complete degree 0–3 spherical harmonics. It accepts a
-local file's bytes, not an image or an arbitrary model URL. For an initialized
-engine, load and explicitly project:
+local file's bytes, not an image or an arbitrary model URL. Load it and show it once:
 
 ```js
 // `file` is a user-provided standard 3DGS .ply file (not a mesh PLY).
 const bytes = await file.arrayBuffer();
 engine.splats.loadPly(bytes, 250_000); // optional smaller splat-count limit
 engine.camera.lookAt({ eye: [0, 0, 3], target: [0, 0, 0] });
-engine.splats.project(); // repeat after camera movement, before rendering
+engine.splats.show({ colorSpace: "srgb", euler: [Math.PI, 0, 0] }); // once, for every camera
 ```
+
+A GPU renderer keeps a shown cloud in its own memory (32 bytes a splat, and up to 96 more for
+spherical harmonics) and projects it in the vertex shader. Moving the camera costs nothing on the
+CPU, turning it sorts the splats again. While the camera turns, the order of a cloud above 262,144
+splats may be up to a few frames old; it is exact as soon as two frames look the same way.
+Captures trained on photographs hold sRGB colors, hence `colorSpace: "srgb"`; without it the
+numbers of the file count as linear light. `show()` with other options moves the cloud,
+`hide()` takes it away, and the next loaded cloud takes its place. `project()` still draws a cloud
+that the CPU projects for one perspective camera, to be repeated after every movement.
 
 Use `shDegree()` to read the loaded schema degree and `telemetry().splats` for
 its count. A failed load leaves the old cloud and projection intact. Successful
@@ -1929,7 +2043,7 @@ through the same bounded native decoder. Pass local bytes, not a URL:
 ```js
 const metadata = engine.splats.loadSpzV3(await file.arrayBuffer(), 250_000);
 // { count, version: 3, antialiased } — the original source flag is metadata only.
-engine.splats.project(); // with the active perspective camera
+engine.splats.show(); // once, for every camera
 ```
 
 This replaces the resident cloud only after successful decoding and clears old

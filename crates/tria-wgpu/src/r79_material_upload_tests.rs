@@ -13,6 +13,7 @@ use tria_scene::{Node, Scene};
 const SIZE: u32 = 128;
 const GRID: usize = 64;
 const ROW: usize = 240;
+const TABLE_ROW: usize = 2048 * 16;
 const PAL: [[u8; 4]; 4] = [
     [255, 0, 0, 255],
     [0, 255, 0, 255],
@@ -334,6 +335,59 @@ impl Replay {
     }
 }
 
+/// The same for the texture that stands for the table on WebGL2.
+#[derive(Default)]
+struct TableReplay {
+    cap: u64,
+    bytes: Vec<u8>,
+}
+impl TableReplay {
+    fn write(&mut self, calls: &[R79MaterialUpload], cap: u64) {
+        if self.cap != cap {
+            assert_eq!(calls.len(), 1, "a new texture must get all active rows");
+            assert_eq!(calls[0].offset, 0);
+            (self.cap, self.bytes) = (cap, vec![0xcd; cap as usize]);
+        }
+        for call in calls {
+            assert_eq!(call.capacity, cap);
+            let (start, texels) = (call.offset as usize, call.bytes.len() / 16);
+            assert!(start.is_multiple_of(TABLE_ROW));
+            let extent = [texels.min(2048), texels.div_ceil(2048)].map(|v| v as u32);
+            assert_eq!(call.extent, extent);
+            self.bytes[start..start + call.bytes.len()].copy_from_slice(&call.bytes);
+        }
+    }
+}
+
+/// The rectangles of a texture upload, each as it went to the queue, put together to the one run
+/// of texels that they are: whole rows, and what is left of the last one.
+fn joined(calls: &[R79MaterialUpload]) -> Vec<R79MaterialUpload> {
+    let Some(first) = calls.first() else {
+        return Vec::new();
+    };
+    assert!(calls.len() <= 2, "whole rows, and a last one");
+    let (mut bytes, mut lines) = (Vec::new(), 0);
+    for call in calls {
+        let [width, height] = call.extent;
+        assert_eq!(call.bytes.len(), (width * height * 16) as usize);
+        assert_eq!(call.offset, first.offset + bytes.len() as u64, "no gap");
+        assert_eq!(call.capacity, first.capacity);
+        assert!(call.offset.is_multiple_of(TABLE_ROW as u64));
+        lines += height;
+        bytes.extend_from_slice(&call.bytes);
+    }
+    if let [whole, rest] = calls {
+        assert_eq!((whole.extent[0], rest.extent[1]), (2048, 1));
+        assert!(rest.extent[0] < 2048);
+    }
+    vec![R79MaterialUpload {
+        offset: first.offset,
+        capacity: first.capacity,
+        extent: [first.extent[0], lines],
+        bytes,
+    }]
+}
+
 fn row_trace(
     mode: &str,
     phase: Phase,
@@ -404,12 +458,15 @@ fn r79_actual_material_upload_dirty_rows() {
         let mut r = renderer(mode, samples, tier1, "candidate");
         let mut reference = renderer(mode, samples, tier1, "reference");
         let mut sim = Replay::default();
+        let mut table = TableReplay::default();
         let mut edit_one = false;
         let mut scatter = false;
         let mut rotated = false;
         let mut unresolved = 0;
         let mut total_bytes = 0;
         let mut total_calls = 0;
+        // What the queue was given, which for a texture can be two rectangles for one change.
+        let mut queue_calls = [0, 0];
         let mut reference_bytes = 0;
         for phase in PHASES {
             match phase.name {
@@ -444,6 +501,13 @@ fn r79_actual_material_upload_dirty_rows() {
             let (img, calls) = render(&mut r, &f);
             reference.clear_cache();
             let (cold, ref_calls) = render(&mut reference, &f);
+            queue_calls[0] += calls.len();
+            queue_calls[1] += ref_calls.len();
+            let (calls, ref_calls) = if tier1 {
+                (joined(&calls), joined(&ref_calls))
+            } else {
+                (calls, ref_calls)
+            };
             stats(&img, phase.active);
             stats(&cold, phase.active);
             let expected = expected_image(phase.active, edit_one, scatter);
@@ -453,29 +517,27 @@ fn r79_actual_material_upload_dirty_rows() {
             let ref_call = &ref_calls[0];
             let rows = phase.active.max(1);
             exact_table(&ref_call.bytes, &active, tier1, edit_one, scatter);
-            let desired = if tier1 {
-                ref_call.bytes.len()
+            // The WebGL2 table is a texture. The whole texture rows (2048 texels of 16 bytes)
+            // around the changed records are written, so the wanted span is widened to them.
+            let wanted_end = phase.wanted_offset + phase.wanted_rows * ROW;
+            let (desired, desired_offset) = if tier1 {
+                let top = phase.wanted_offset / TABLE_ROW * TABLE_ROW;
+                (
+                    if phase.wanted_rows == 0 {
+                        0
+                    } else {
+                        wanted_end - top
+                    },
+                    top as u64,
+                )
             } else {
-                phase.wanted_rows * ROW
+                (phase.wanted_rows * ROW, phase.wanted_offset as u64)
             };
-            let desired_offset = if tier1 { 0 } else { phase.wanted_offset as u64 };
             let (cap, ref_cap) = if tier1 {
-                assert_eq!(calls.len(), 1);
-                assert_eq!(calls[0].bytes, ref_call.bytes);
-                assert_eq!(calls[0].offset, 0);
-                assert_eq!(calls[0].extent, ref_call.extent);
-                let need = rows * 15;
-                let expected_extent = if need <= 2048 {
-                    [need as u32, 1]
-                } else {
-                    [2048, need.div_ceil(2048) as u32]
-                };
-                assert_eq!(calls[0].extent, expected_extent);
-                assert_eq!(
-                    calls[0].bytes.len(),
-                    (expected_extent[0] * expected_extent[1] * 16) as usize
-                );
-                (calls[0].capacity, ref_call.capacity)
+                assert_eq!((ref_call.offset, ref_call.bytes.len()), (0, rows * ROW));
+                table.write(&calls, ref_call.capacity);
+                assert_eq!(&table.bytes[..rows * ROW], ref_call.bytes);
+                (table.cap, ref_call.capacity)
             } else {
                 let cap = storage_capacity(&r);
                 let ref_cap = storage_capacity(&reference);
@@ -504,6 +566,12 @@ fn r79_actual_material_upload_dirty_rows() {
             let bytes = calls.first().map_or(0, |x| x.bytes.len());
             let off = calls.first().map_or(0, |x| x.offset);
             assert!(calls.len() <= 1);
+            // The texture is written up to the last changed texel, not to the end of its record.
+            let desired = if tier1 && desired != 0 && desired - bytes.min(desired) < ROW {
+                bytes
+            } else {
+                desired
+            };
             let differs = bytes != desired
                 || off != desired_offset
                 || calls.len() != usize::from(desired != 0);
@@ -526,9 +594,12 @@ fn r79_actual_material_upload_dirty_rows() {
         }
         if tier1 {
             assert_eq!(unresolved, 0);
-            assert_eq!(total_bytes, 10_486_000);
-            assert_eq!(total_bytes, reference_bytes);
-            assert_eq!(total_calls, 17);
+            // Before the texture had a mirror, every one of the 17 phases wrote it whole and
+            // padded: 10,486,000 bytes.
+            assert_eq!(total_calls, 10);
+            assert_eq!(reference_bytes, 10_383_600);
+            assert_eq!(total_bytes, 6_254_432);
+            assert_eq!(queue_calls, [14, 24]);
         } else {
             assert_eq!(unresolved, if old { 9 } else { 0 });
             assert_eq!(total_bytes, if old { 10_383_600 } else { 6_205_920 });
@@ -537,7 +608,7 @@ fn r79_actual_material_upload_dirty_rows() {
         }
         all_unresolved += unresolved;
         println!(
-            "R79_MATERIAL_UPLOAD_MODE mode={mode} phases=17 unresolved={unresolved} calls={total_calls} bytes={total_bytes} reference_bytes={reference_bytes} raw=68"
+            "R79_MATERIAL_UPLOAD_MODE mode={mode} phases=17 unresolved={unresolved} calls={total_calls} queue_calls={queue_calls:?} bytes={total_bytes} reference_bytes={reference_bytes} raw=68"
         );
     }
     assert_eq!(raw, 204);

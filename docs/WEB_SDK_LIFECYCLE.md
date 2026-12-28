@@ -9,6 +9,9 @@ Each owns a different WebAssembly module. In each module:
 - `initTriaSync()` succeeds before initialization starts, is a no-op after successful
   initialization, and throws while async initialization is in flight. Await
   `initTria()` instead. Do not directly mix the raw `/wasm` initializer with the SDK.
+- `GpuRenderer.create()` may be called once `initTria()` was, without waiting for it. It claims
+  the canvas at once and goes on when the module is there. When the module does not arrive, it
+  rejects with the error of `initTria()`.
 - A canvas has precisely one pending or live SDK GPU-renderer owner. A second
   `GpuRenderer.create()` on that canvas rejects with `canvas_in_use`, including
   during automatic restoration. Failed creates relinquish ownership.

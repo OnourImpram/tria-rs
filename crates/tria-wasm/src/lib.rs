@@ -33,9 +33,12 @@ use tria::math::{Mat4, Quat, Vec3};
 use tria::particles::{ParticleSystem, presets as particle_presets};
 use tria::physics::{BodyId, JointId, PhysicsWorld};
 use tria::render::{
-    Fog, Frame, Handle, IblData, Material, ParticleBatch, ParticleInstance, PostProcessConfig,
-    ShaderHandle, SharedBuffer, SoftwareFramebuffer, SplatBatch, SplatRecord, Stage, Sun, Texture,
+    ClipCaps, ClipPlane, Fog, Frame, Handle, IblData, InstanceSet, Material, PackedSplats,
+    ParticleBatch, ParticleInstance, PostProcessConfig, ShaderHandle, SharedBuffer,
+    SoftwareFramebuffer, SplatBatch, SplatCloudBatch, SplatRecord, Stage, Sun, Texture,
 };
+#[cfg(feature = "assets")]
+use tria::scene::SceneRevision;
 use tria::scene::{NodeId, NodeMap, Transform};
 use tria::serialize::SceneDocument;
 use tria::shader::presets as shader_presets;
@@ -197,6 +200,8 @@ pub struct TriaEngine {
     free_bodies: Vec<BodyId>,
     particles: Vec<ParticleSystem>,
     splat_cloud: Option<SplatCloud>,
+    /// Placement of the cloud and whether its colors are sRGB, while it is shown.
+    splat_view: Option<(Mat4, bool)>,
     nodes: Ids<NodeId>,
     node_numbers: NodeMap<u32>,
     geometries: Ids<Geometry>,
@@ -211,10 +216,31 @@ pub struct TriaEngine {
     models: Ids<models::Model>,
     #[cfg(feature = "assets")]
     free_palettes: Vec<u32>,
+    /// Scene that the skins were last posed for.
+    #[cfg(feature = "assets")]
+    posed: Option<SceneRevision>,
     shaders: Ids<ShaderHandle>,
     frame_count: u64,
     last_draw_count: u32,
     last_triangle_count: u32,
+}
+
+/// The loaded cloud as the renderers keep it.
+fn packed_cloud(cloud: &SplatCloud, model: Mat4, srgb: bool) -> Result<SplatCloudBatch> {
+    let records = cloud.splats().iter().map(|s| SplatRecord {
+        position: s.position.to_array(),
+        opacity: s.opacity,
+        scale_or_conic: s.scale.to_array(),
+        radius_px: 0.0,
+        rotation: [s.rotation.x, s.rotation.y, s.rotation.z, s.rotation.w],
+        color: [s.color[0], s.color[1], s.color[2], s.opacity],
+    });
+    let splats = PackedSplats::pack(records, cloud.sh_rest(), cloud.sh_degree())?;
+    Ok(SplatCloudBatch {
+        splats,
+        model,
+        srgb,
+    })
 }
 
 #[wasm_bindgen]
@@ -251,6 +277,7 @@ impl TriaEngine {
             free_bodies: Vec::new(),
             particles: Vec::new(),
             splat_cloud: None,
+            splat_view: None,
             nodes: Ids::new("nodeId"),
             node_numbers: NodeMap::default(),
             geometries: Ids::new("geometryId"),
@@ -264,6 +291,8 @@ impl TriaEngine {
             models: Ids::new("modelId"),
             #[cfg(feature = "assets")]
             free_palettes: Vec::new(),
+            #[cfg(feature = "assets")]
+            posed: None,
             shaders: Ids::new("shaderId"),
             frame_count: 0,
             last_draw_count: 0,
@@ -358,6 +387,46 @@ impl TriaEngine {
             b.clamp(0.0, 1.0),
             a.clamp(0.0, 1.0),
         ];
+        Ok(())
+    }
+
+    /// Planes that cut the meshes open, four numbers each: the normal, which points to what is
+    /// kept, and the constant. None cuts nothing.
+    pub fn set_clip_planes(&mut self, planes: &[f32]) -> Result<()> {
+        finite("clipping planes", planes)?;
+        let (rows, rest) = planes.as_chunks::<4>();
+        if !rest.is_empty() || rows.len() > Frame::MAX_CLIP_PLANES {
+            return Err(Failure(
+                "clipping planes: at most 6 of four numbers each".into(),
+            ));
+        }
+        if rows.iter().any(|row| row[..3] == [0.0; 3]) {
+            return Err(Failure("clipping planes: a normal must not be zero".into()));
+        }
+        self.stage.clip_planes = rows
+            .iter()
+            .map(|&[x, y, z, constant]| ClipPlane {
+                normal: Vec3::new(x, y, z),
+                constant,
+            })
+            .collect();
+        Ok(())
+    }
+
+    /// Whether the planes cut shadows too, and how a cut through a solid looks: nothing, no numbers
+    /// for the color of its material, or three for a linear color.
+    pub fn set_clip_style(&mut self, shadows: bool, caps: Option<Vec<f32>>) -> Result<()> {
+        let caps = match caps.as_deref() {
+            None => None,
+            Some([]) => Some(ClipCaps::Material),
+            Some(&[r, g, b]) => {
+                nonnegative("caps", &[r, g, b])?;
+                Some(ClipCaps::Color([r, g, b]))
+            }
+            Some(_) => return Err(Failure("caps: expected three numbers".into())),
+        };
+        self.stage.clip_shadows = shadows;
+        self.stage.clip_caps = caps;
         Ok(())
     }
 
@@ -534,6 +603,59 @@ impl TriaEngine {
         self.commit_transforms(updates)
     }
 
+    /// Draws the meshes of a node once for each placement, in the space of the node, or moves
+    /// those that it has: `each` 10 for position xyz, rotation xyzw and scale xyz, or 16 for a
+    /// column-major matrix. Colors stay while the number of copies does. An error changes
+    /// nothing.
+    pub fn set_node_instances(&mut self, id: u32, values: &[f32], each: u32) -> Result<()> {
+        let node = *self.nodes.get(id)?;
+        if self.stage.node_instances(node).is_none() {
+            let set = InstanceSet::default();
+            self.stage.set_node_instances(node, Some(set))?;
+            let filled = self.fill_instances(node, values, each);
+            if filled.is_err() {
+                self.stage.set_node_instances(node, None)?;
+            }
+            return filled;
+        }
+        self.fill_instances(node, values, each)
+    }
+
+    fn fill_instances(&mut self, node: NodeId, values: &[f32], each: u32) -> Result<()> {
+        let set = self.stage.node_instances_mut(node).ok_or("no instances")?;
+        match each {
+            10 => set.set_transforms(values)?,
+            16 => set.set_matrices(values)?,
+            _ => return Err("an instance takes 10 or 16 values".into()),
+        }
+        Ok(())
+    }
+
+    /// Gives every copy of a node a linear RGB color from 0 to 1, times that of the material.
+    /// None takes them away.
+    pub fn set_node_instance_colors(&mut self, id: u32, colors: &[f32]) -> Result<()> {
+        let node = *self.nodes.get(id)?;
+        let set = self.stage.node_instances_mut(node);
+        let set = set.ok_or_else(|| format!("node {id} has no instances"))?;
+        let (colors, rest) = colors.as_chunks::<3>();
+        if !rest.is_empty() {
+            return Err("a color takes 3 values".into());
+        }
+        set.set_colors((!colors.is_empty()).then_some(colors))?;
+        Ok(())
+    }
+
+    /// Number of copies, or `undefined` for a node that is drawn once at its own place.
+    pub fn node_instance_count(&self, id: u32) -> Result<Option<u32>> {
+        let set = self.stage.node_instances(*self.nodes.get(id)?);
+        Ok(set.map(|set| set.len() as u32))
+    }
+
+    /// Shows a node once at its own place again.
+    pub fn clear_node_instances(&mut self, id: u32) -> Result<()> {
+        Ok(self.stage.set_node_instances(*self.nodes.get(id)?, None)?)
+    }
+
     fn commit_transforms(&mut self, updates: Vec<(NodeId, Transform)>) -> Result<u32> {
         let count = u32::try_from(updates.len()).map_err(|_| "too many transform records")?;
         // Check the scene itself before committing, not only the public id
@@ -627,7 +749,7 @@ impl TriaEngine {
         }
         let cloud = SplatCloud::from_splats(splats);
         let count = cloud.len() as u32;
-        self.splat_cloud = Some(cloud);
+        self.replace_splats(cloud)?;
         Ok(count)
     }
 
@@ -637,7 +759,7 @@ impl TriaEngine {
     pub fn load_splats_ply(&mut self, bytes: &[u8], max_splats: u32) -> Result<u32> {
         let cloud = SplatCloud::parse_3dgs_ply(bytes, max_splats as usize)?;
         let count = cloud.len() as u32;
-        self.splat_cloud = Some(cloud);
+        self.replace_splats(cloud)?;
         self.stage.splat_batches.clear();
         Ok(count)
     }
@@ -653,7 +775,7 @@ impl TriaEngine {
             decoded.version(),
             u32::from(decoded.antialiased()),
         ];
-        self.splat_cloud = Some(decoded.into_cloud());
+        self.replace_splats(decoded.into_cloud())?;
         self.stage.splat_batches.clear();
         Ok(metadata)
     }
@@ -664,7 +786,53 @@ impl TriaEngine {
         self.splat_cloud.as_ref().map_or(0, SplatCloud::sh_degree)
     }
 
-    /// Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
+    /// Shows the loaded cloud for every camera from now on, and each cloud that is loaded after
+    /// it. A GPU renderer keeps it in its own memory. With `srgb` the colors are read as sRGB.
+    /// Batches of `project_splats_batch` make way. An error changes nothing.
+    pub fn show_splats(
+        &mut self,
+        position: &[f32],
+        rotation: &[f32],
+        scale: &[f32],
+        srgb: bool,
+    ) -> Result<()> {
+        let (&[x, y, z], &[rx, ry, rz, rw], &[sx, sy, sz]) = (position, rotation, scale) else {
+            return Err("expected a position, a quaternion and a scale".into());
+        };
+        let (rotation, scale) = (Quat::new(rw, rx, ry, rz), Vec3::new(sx, sy, sz));
+        let placed = node_transform(Vec3::new(x, y, z), rotation, scale)?;
+        let model = placed.matrix().filter(|m| m.inverse().is_some());
+        let model = model.ok_or("the scale of a splat cloud cannot be zero")?;
+        match (&mut self.stage.splat_clouds[..], &self.splat_cloud) {
+            ([shown], _) => (shown.model, shown.srgb) = (model, srgb),
+            (_, Some(cloud)) => {
+                self.stage.splat_clouds = vec![packed_cloud(cloud, model, srgb)?];
+            }
+            (_, None) => {}
+        }
+        self.splat_view = Some((model, srgb));
+        self.stage.splat_batches.clear();
+        Ok(())
+    }
+
+    /// Takes the cloud out of the picture, shown or projected. It stays loaded.
+    pub fn hide_splats(&mut self) {
+        self.splat_view = None;
+        self.stage.splat_clouds.clear();
+        self.stage.splat_batches.clear();
+    }
+
+    /// The new cloud takes the place of the old one, and of its picture while that is shown.
+    fn replace_splats(&mut self, cloud: SplatCloud) -> Result<()> {
+        if let Some((model, srgb)) = self.splat_view {
+            self.stage.splat_clouds = vec![packed_cloud(&cloud, model, srgb)?];
+        }
+        self.splat_cloud = Some(cloud);
+        Ok(())
+    }
+
+    /// Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`, a picture for
+    /// this camera alone, instead of the cloud of [`Self::show_splats`].
     /// A loaded cloud requires perspective; an absent cloud still returns zero.
     pub fn project_splats_batch(&mut self) -> Result<u32> {
         let Some(cloud) = &self.splat_cloud else {
@@ -688,7 +856,7 @@ impl TriaEngine {
                 color: p.rgba,
             })
             .collect();
-        self.stage.splat_batches.clear();
+        self.hide_splats();
         self.stage.splat_batches.push(SplatBatch {
             splats: records,
             projected: true,
@@ -713,12 +881,17 @@ impl TriaEngine {
         Ok(())
     }
 
-    /// Snapshots the stage for the current camera and counts it in the telemetry.
-    fn snapshot(&mut self) -> Result<Frame> {
+    /// Snapshots the stage for the current camera and counts it in the telemetry. With `batches`
+    /// for the GPU renderer, nodes with many copies stay lists.
+    fn snapshot(&mut self, batches: bool) -> Result<Frame> {
         self.pose_skins()?;
         self.move_lights()?;
         let (view, proj, eye) = self.active_camera_matrices()?;
-        let mut frame = self.stage.extract_with_camera(view, proj, eye, true)?;
+        let mut frame = if batches {
+            self.stage.extract_instanced(view, proj, eye, true)?
+        } else {
+            self.stage.extract_with_camera(view, proj, eye, true)?
+        };
         let effects = &frame.post_process;
         if effects.taa_enabled || effects.ssr_enabled || effects.motion_blur_enabled {
             self.stage.record_temporal_history(proj.mul_mat4(view))?;
@@ -730,12 +903,19 @@ impl TriaEngine {
         if let Some(ambient) = self.ambient {
             frame.ambient = ambient;
         }
-        self.last_draw_count = frame.draws.len() as u32;
-        self.last_triangle_count = frame
-            .draws
-            .iter()
-            .map(|d| d.mesh.triangle_count() as u32)
-            .sum();
+        let singles = frame.draws.iter().map(|draw| (draw, 1));
+        let copies = frame.instance_batches.iter().filter(|b| !b.is_hidden());
+        let copies = copies.map(|batch| (&batch.draw, batch.instances.len() as u32));
+        (self.last_draw_count, self.last_triangle_count) =
+            singles
+                .chain(copies)
+                .fold((0, 0_u32), |(draws, triangles), (draw, times)| {
+                    let each = draw.mesh.triangle_count() as u32;
+                    (
+                        draws + times,
+                        triangles.saturating_add(each.saturating_mul(times)),
+                    )
+                });
         Ok(frame)
     }
 
@@ -747,7 +927,7 @@ impl TriaEngine {
     }
 
     fn render_internal(&mut self) -> Result<&SoftwareFramebuffer> {
-        let frame = self.snapshot()?;
+        let frame = self.snapshot(false)?;
         let mut image = match self.framebuffer.take() {
             Some(image) => image,
             None => SoftwareFramebuffer::new(self.width, self.height).ok_or_else(|| {
@@ -851,6 +1031,7 @@ impl TriaEngine {
         // or the next step/project call would resurrect the preceding scene.
         self.particles = Vec::new();
         self.splat_cloud = None;
+        self.splat_view = None;
         self.physics = PhysicsWorld::default();
         self.physics_links.clear();
         self.body_ids.clear();
@@ -1084,7 +1265,9 @@ mod tests {
     fn engine_renders_picks_steps_physics_particles_splats_and_exports_png_json() {
         let mut engine = TriaEngine::new(64, 64).unwrap();
         engine.enable_studio_ibl(0.8).unwrap();
-        engine.set_csm(4, 512, 80.0, 0.65, 0.0015, 0.02).unwrap();
+        engine
+            .set_csm(4, 512, 80.0, 0.65, 0.0015, 0.02, None)
+            .unwrap();
         engine.set_post_process_cinematic(true);
         engine
             .add_light("point", &[2.0, 3.0, 2.0, 1.0, 0.85, 0.6, 8.0, 15.0])

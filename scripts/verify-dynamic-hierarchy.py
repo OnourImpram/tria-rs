@@ -121,14 +121,14 @@ def stats_guard(side,route,stats):
         c=stats["referenceCounters"];assert c["delta"]==required
         assert all(c["after"][k]-c["before"][k]==x and c["before"][k]>=0 for k,x in required.items())
 def draw_guard(side,route,row):
-    n=side*side;count=1 if route=="gpu" else n//16;e=row["sampleEvidence"];device=row["device"]["deviceId"]
-    assert e["unknown"]==0 and e["counts"]==[1] and len(e["draws"])==count+1 and e["calls"]>=2
-    if route=="gpu":assert e["calls"]==2
+    n=side*side;count,output=(1,0) if route=="gpu" else (n//16,1);e=row["sampleEvidence"];device=row["device"]["deviceId"]
+    assert e["unknown"]==0 and e["counts"]==[1] and len(e["draws"])==count+output
+    assert e["calls"]==1 if route=="gpu" else e["calls"]>=2
     common={"first":0,"firstInstance":0,"topology":"triangle-list","samples":1,"deviceId":device}
     scene={"method":"drawIndexed","count":12,"instances":n if route=="gpu" else 16,"baseVertex":0,**common}
     out={"method":"draw","count":3,"instances":1,**common}
-    assert e["draws"]==[scene]*count+[out]
-    assert row["nativeDrawAccounting"]=={"sceneDrawCalls":count,"outputDrawCalls":1,"sceneTriangles":4*n,"outputTriangles":1}
+    assert e["draws"]==[scene]*count+[out]*output
+    assert row["nativeDrawAccounting"]=={"sceneDrawCalls":count,"outputDrawCalls":output,"sceneTriangles":4*n,"outputTriangles":output}
 def timing_guard(row):
     u,s,f,c,t=[row[k] for k in TIMINGS]
     assert all(math.isfinite(x) for x in (u,s,f,c,t)) and min(u,s,f)>=0 and c>0 and t>0 and c+1e-6>=s+f and abs(t-u-c)<=1e-6

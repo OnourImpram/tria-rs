@@ -47,6 +47,7 @@ test("with the module loaded", async (t) => {
     await assert.rejects(GpuRenderer.create(new Canvas(), { shadowMapSize: -1 }), gpuError("invalid_options"));
     await assert.rejects(GpuRenderer.create(new Canvas(), { shadowMapSize: 2 ** 32 }), gpuError("invalid_options"));
     await assert.rejects(GpuRenderer.create(new Canvas(), { samples: 2 ** 32 + 4 }), gpuError("invalid_options"));
+    await assert.rejects(GpuRenderer.create(new Canvas(), { glass: "clear" }), gpuError("invalid_options"));
     const oversized = new Canvas();
     oversized.width = 2 ** 32;
     await assert.rejects(GpuRenderer.create(oversized), gpuError("invalid_size"));
@@ -435,6 +436,26 @@ test("with the module loaded", async (t) => {
       renderer.free();
       canvas.dispatchEvent(new Event("webglcontextlost"));
       assert.equal(renderer.state, "freed");
+    });
+
+    await t.test("a page that hears of a loss finds the WebGL2 context as it is without frames", async () => {
+      const canvas = new Canvas(), blits = [], nothing = () => {};
+      const gl = canvas.contexts.webgl2 = {
+        FRAMEBUFFER: 1, DRAW_FRAMEBUFFER: 2, READ_FRAMEBUFFER: 3, isContextLost: () => canvas.lost, bindFramebuffer: nothing,
+        framebufferTexture2D: nothing, drawBuffers: nothing, deleteTexture: nothing, getFramebufferAttachmentParameter: () => "a picture",
+        blitFramebuffer: (...a) => blits.push(a.slice(0, 4)),
+      };
+      const own = () => {
+        gl.bindFramebuffer(3, "of the page");
+        gl.bindFramebuffer(2, null);
+        gl.blitFramebuffer(0, 1, 2, 3, 0, 0, 2, 2, 1, 2);
+      };
+      const engine = new TriaEngine(4, 4), renderer = await GpuRenderer.create(canvas, { backend: "webgl2", autoRestore: false, onLost: own });
+      Raw.opened[0].next = lost();
+      assert.throws(() => renderer.render(engine), gpuError("device_lost"));
+      own();
+      assert.deepEqual(blits, [[0, 1, 2, 3], [0, 1, 2, 3]], "not turned over");
+      renderer.free();
     });
 
     await t.test("without autoRestore the loss is thrown until restore()", async () => {

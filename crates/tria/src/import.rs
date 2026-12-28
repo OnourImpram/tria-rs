@@ -1,11 +1,11 @@
 use crate::assets::Material as SourceMaterial;
 use crate::{
     assets::{
-        AlphaMode, Asset, AssetError, GltfTextureFilter, ParsedGltf, PunctualLightKind,
-        UvTransform, WrapMode,
+        AlphaMode, Asset, AssetError, GltfCopyList, GltfTextureFilter, ParsedGltf,
+        PunctualLightKind, UvTransform, WrapMode,
     },
     prelude::*,
-    render::TextureTransform,
+    render::{InstanceSet, TextureTransform},
 };
 use std::{collections::HashMap, sync::Arc};
 
@@ -418,6 +418,7 @@ impl Imported {
             crate::assets::Limits::default(),
             max_stage_texture_bytes,
             None,
+            HashMap::new(),
         )
     }
 
@@ -433,6 +434,37 @@ impl Imported {
         )
     }
 
+    /// Like [`Self::from_parsed_gltf`], with images that somebody has decoded before, by their
+    /// index in the file. A browser does that beside the program. All other images are decoded
+    /// here. The pixels have to be those that [`crate::assets::decode_image`] gives.
+    pub fn from_parsed_gltf_with_images(
+        parsed: &ParsedGltf,
+        images: impl IntoIterator<Item = (usize, crate::assets::RgbaImage)>,
+    ) -> Result<Self, ImportError> {
+        let limits = crate::assets::Limits::default();
+        let mut decoded = HashMap::new();
+        for (index, image) in images {
+            if index >= parsed.asset().images.len() {
+                return Err(AssetError::Invalid("image index").into());
+            }
+            let pixels = (image.width as usize).checked_mul(image.height as usize);
+            if image.width.max(image.height) > limits.max_image_dimension
+                || pixels.is_none_or(|n| n > limits.max_image_pixels)
+            {
+                return Err(AssetError::Limit("image pixels").into());
+            }
+            let texture = Texture::new(image.width, image.height, image.pixels)?;
+            decoded.insert((index, false), texture);
+        }
+        Self::from_asset_with_limits(
+            parsed.asset(),
+            limits,
+            DEFAULT_MAX_STAGE_TEXTURE_BYTES,
+            Some(parsed),
+            decoded,
+        )
+    }
+
     fn from_parsed_gltf_with_limits(
         parsed: &ParsedGltf,
         limits: crate::assets::Limits,
@@ -443,6 +475,7 @@ impl Imported {
             limits,
             max_stage_texture_bytes,
             Some(parsed),
+            HashMap::new(),
         )
     }
 
@@ -451,6 +484,7 @@ impl Imported {
         limits: crate::assets::Limits,
         max_stage_texture_bytes: usize,
         texture_sampling: Option<&ParsedGltf>,
+        decoded: HashMap<(usize, bool), Texture>,
     ) -> Result<Self, ImportError> {
         let instance = asset.instantiate()?;
         let mut stage = Stage::new(instance.scene);
@@ -464,7 +498,7 @@ impl Imported {
             asset,
             texture_sampling,
             textures: HashMap::new(),
-            decoded: HashMap::new(),
+            decoded,
             stage: &mut stage,
             bytes: 0,
             max_bytes: max_stage_texture_bytes,
@@ -570,6 +604,7 @@ impl Imported {
         let mut skins = HashMap::new();
         let mut vertices = 0usize;
         let mut bindings = 0usize;
+        let copy_lists = texture_sampling.map_or(&[][..], ParsedGltf::copy_lists);
         for (node, idx) in instance.bindings {
             let mesh = asset
                 .meshes
@@ -599,8 +634,12 @@ impl Imported {
                 .unwrap_or(&mesh.weights)
                 .as_slice()
                 .into();
+            let list = copy_lists.binary_search_by_key(&source, GltfCopyList::node);
+            let list = list.ok().map(|at| &copy_lists[at]);
+            // A list of copies is as much to draw as a node for each.
+            let copies = list.map_or(1, |list| list.transforms().len() / 10);
             for (primitive, p) in mesh.primitives.iter().enumerate() {
-                bindings += 1;
+                bindings = bindings.saturating_add(copies);
                 if bindings > 500_000 {
                     return Err(AssetError::Limit("primitive instances").into());
                 }
@@ -647,6 +686,9 @@ impl Imported {
                         material.iridescence_ior = ext.iridescence_ior;
                         material.iridescence_thickness = ext.iridescence_thickness_max;
                         material.transmission = ext.transmission_factor;
+                        material.thickness = ext.thickness_factor;
+                        material.attenuation_color = ext.attenuation_color;
+                        material.attenuation_distance = ext.attenuation_distance.unwrap_or(0.0);
                         material.specular = ext.specular_factor;
                         material.specular_color = ext.specular_color_factor;
                         material.anisotropy = ext.anisotropy_strength;
@@ -737,6 +779,12 @@ impl Imported {
                         .or_insert_with(|| tex_decoder.stage.meshes.insert(p.mesh.clone()))
                 };
                 tex_decoder.stage.attach(node, handle, material)?;
+            }
+            if let Some(list) = list {
+                let set = InstanceSet::from_transforms(list.transforms())
+                    .and_then(|mut set| set.set_colors(list.colors()).map(|()| set))
+                    .map_err(|_| AssetError::Invalid("instance transform"))?;
+                tex_decoder.stage.set_node_instances(node, Some(set))?;
             }
         }
         drop(tex_decoder);

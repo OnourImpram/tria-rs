@@ -133,6 +133,8 @@ pub struct Scene {
     roots: Vec<NodeId>,
     // Every method that takes `&mut self` and may edit counts up.
     revision: SceneRevision,
+    // The nodes that the last edits lent, one for each, if these edits were nothing else.
+    lent: Vec<NodeId>,
 }
 
 // Only uniqueness needs synchronization. Each scene owns its own nodes.
@@ -161,6 +163,19 @@ impl Scene {
     #[must_use]
     pub const fn revision(&self) -> SceneRevision {
         self.revision
+    }
+
+    /// The nodes that [`Self::node_mut`] lent since an earlier [revision](Self::revision) of this
+    /// scene, some maybe more than once. The hierarchy and all nodes that are neither among them
+    /// nor below one are as they were. `None` if anything else was edited too, or if there were
+    /// more edits than about half the number of nodes.
+    #[must_use]
+    pub fn lent_since(&self, earlier: SceneRevision) -> Option<&[NodeId]> {
+        if earlier.scene != self.revision.scene {
+            return None;
+        }
+        let edits = usize::try_from(self.revision.edits.checked_sub(earlier.edits)?).ok()?;
+        self.lent.get(self.lent.len().checked_sub(edits)?..)
     }
 
     /// Inserts a root. Cloning an existing node copies only its authored properties.
@@ -205,6 +220,17 @@ impl Scene {
         source: NodeId,
         destination_parent: Option<NodeId>,
     ) -> Result<Vec<(NodeId, NodeId)>, SceneError> {
+        self.duplicate_subtree_without(source, destination_parent, |_| false)
+    }
+
+    /// Like [`Self::duplicate_subtree`], but leaves out every node for which `skip` holds,
+    /// with all below it. `source` itself is always copied.
+    pub fn duplicate_subtree_without(
+        &mut self,
+        source: NodeId,
+        destination_parent: Option<NodeId>,
+        skip: impl Fn(NodeId) -> bool,
+    ) -> Result<Vec<(NodeId, NodeId)>, SceneError> {
         struct CopyNode {
             source: NodeId,
             parent: Option<usize>,
@@ -236,6 +262,7 @@ impl Scene {
                 node.children()
                     .iter()
                     .rev()
+                    .filter(|child| !skip(**child))
                     .map(|&child| (child, Some(index))),
             );
             copies.push(CopyNode {
@@ -265,6 +292,7 @@ impl Scene {
 
     fn link(&mut self, id: NodeId, parent: Option<NodeId>) {
         self.revision.edits += 1;
+        self.lent.clear();
         if let Some(parent) = parent {
             self.nodes
                 .get_mut(&parent)
@@ -277,6 +305,7 @@ impl Scene {
 
     fn unlink(&mut self, id: NodeId, parent: Option<NodeId>) {
         self.revision.edits += 1;
+        self.lent.clear();
         if let Some(parent) = parent {
             self.nodes
                 .get_mut(&parent)
@@ -553,6 +582,10 @@ impl Scene {
     /// Mutably accesses authored properties without exposing structural mutation.
     pub fn node_mut(&mut self, id: NodeId) -> Option<NodeMut<'_>> {
         self.revision.edits += 1;
+        if self.lent.len() > self.nodes.len() {
+            self.lent.drain(..self.lent.len().div_ceil(2));
+        }
+        self.lent.push(id);
         self.nodes.get_mut(&id).map(NodeMut)
     }
 
@@ -589,9 +622,65 @@ impl Scene {
     /// Visits all nodes in deterministic depth-first preorder without recursion.
     /// A callback may see a partial traversal if a later transform is invalid.
     pub fn visit_world(&self, mut visit: impl FnMut(WorldNode, &Node)) -> Result<(), SceneError> {
+        self.walk(&self.roots, Mat4::IDENTITY, true, |world, node| {
+            visit(world, node);
+            true
+        })
+        .map(|_| ())
+    }
+
+    /// [`Self::visit_world`] for some nodes and everything below them, until `visit` returns
+    /// `false`. Tells whether it never did. A node that is named after a visit does not get
+    /// another, and one below several named nodes may get some. Nodes that are gone get none.
+    /// What is above the nodes is worked out once.
+    pub fn visit_world_from(
+        &self,
+        nodes: &[NodeId],
+        mut visit: impl FnMut(WorldNode, &Node) -> bool,
+    ) -> Result<bool, SceneError> {
+        let mut known = NodeMap::<(Mat4, bool)>::default();
+        let mut visited = NodeMap::<()>::default();
+        let mut above = Vec::new();
+        for &top in nodes {
+            let Some(node) = self.node(top).filter(|_| !visited.contains_key(&top)) else {
+                continue;
+            };
+            let mut state = (Mat4::IDENTITY, true);
+            let mut cursor = node.parent();
+            while let Some(id) = cursor {
+                if let Some(&found) = known.get(&id) {
+                    state = found;
+                    break;
+                }
+                let node = self.node(id).ok_or(SceneError::MissingNode)?;
+                above.push((id, node));
+                cursor = node.parent();
+            }
+            while let Some((id, node)) = above.pop() {
+                state = (compose(state.0, node)?, state.1 && node.is_visible());
+                known.insert(id, state);
+            }
+            let whole = self.walk(&[top], state.0, state.1, |world, node| {
+                visited.insert(world.id, ());
+                visit(world, node)
+            })?;
+            if !whole {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
+    fn walk(
+        &self,
+        first: &[NodeId],
+        world: Mat4,
+        visible: bool,
+        mut visit: impl FnMut(WorldNode, &Node) -> bool,
+    ) -> Result<bool, SceneError> {
         // Keep one iterator per active depth. A wide, flat forest needs
         // just the root iterator, regardless of how many objects it holds.
-        let mut stack = vec![(self.roots.iter(), Mat4::IDENTITY, true)];
+        let mut stack = vec![(first.iter(), world, visible)];
         while let Some((siblings, parent_world, parent_visible)) = stack.last_mut() {
             let Some(&id) = siblings.next() else {
                 stack.pop();
@@ -600,7 +689,7 @@ impl Scene {
             let node = self.node(id).ok_or(SceneError::MissingNode)?;
             let world = compose(*parent_world, node)?;
             let visible = *parent_visible && node.is_visible();
-            visit(
+            let go_on = visit(
                 WorldNode {
                     id,
                     parent: node.parent(),
@@ -609,11 +698,14 @@ impl Scene {
                 },
                 node,
             );
+            if !go_on {
+                return Ok(false);
+            }
             if !node.children().is_empty() {
                 stack.push((node.children().iter(), world, visible));
             }
         }
-        Ok(())
+        Ok(true)
     }
 
     /// Returns transforms and inherited visibility in depth-first preorder.
@@ -734,6 +826,97 @@ mod tests {
         // Reading does not count, and two scenes never agree.
         assert!(scene.world_nodes().unwrap().is_empty() && !changed(&scene));
         assert_ne!(Scene::new().revision(), Scene::new().revision());
+    }
+
+    #[test]
+    fn a_scene_names_the_nodes_it_lent_and_nothing_after_other_edits() {
+        let mut scene = Scene::new();
+        let [a, b] = ["a", "b"].map(|name| scene.add_root(Node::new(name)).unwrap());
+        let start = scene.revision();
+        assert_eq!(scene.lent_since(start), Some(&[][..]));
+        scene.node_mut(a).unwrap().set_visible(false);
+        let middle = scene.revision();
+        scene.node_mut(b).unwrap().set_visible(false);
+        assert_eq!(scene.lent_since(start), Some(&[a, b][..]));
+        assert_eq!(scene.lent_since(middle), Some(&[b][..]));
+        assert_eq!(scene.lent_since(Scene::new().revision()), None);
+
+        // The list never holds much more than the scene.
+        for _ in 0..10 {
+            scene.node_mut(a).unwrap().set_visible(true);
+            assert!(scene.lent.len() <= scene.len() + 1);
+            // The last edit is always known.
+            assert!(scene.lent.ends_with(&[a]));
+        }
+        assert_eq!(scene.lent_since(middle), None);
+
+        let before = scene.revision();
+        scene.node_mut(a).unwrap().set_visible(true);
+        scene.reparent_preserving_world(b, Some(a)).unwrap();
+        let after = scene.revision();
+        scene.node_mut(b).unwrap().set_visible(true);
+        assert_eq!(scene.lent_since(before), None);
+        assert_eq!(scene.lent_since(after), Some(&[b][..]));
+        scene.remove_subtree(b).unwrap();
+        assert_eq!(scene.lent_since(after), None);
+    }
+
+    #[test]
+    fn a_visit_from_one_node_sees_the_same_as_the_whole_one() {
+        use crate::{NodeId, NodeMap, Transform, WorldNode};
+        use tria_math::{Quat, Vec3};
+        let mut scene = Scene::new();
+        let mut nodes: Vec<NodeId> = Vec::new();
+        for i in 0..40_usize {
+            let mut node = Node::new("node");
+            *node.transform_mut() = Transform::new(
+                Vec3::new(i as f32 * 0.3, 1.0, -0.7),
+                Quat::from_axis_angle(Vec3::new(1.0, 0.2, 0.1), i as f32).unwrap(),
+                Vec3::ONE * 0.9,
+            );
+            node.set_visible(i % 7 != 3);
+            let node = match i % 4 {
+                0 => scene.add_root(node),
+                _ => scene.add_child(nodes[i * 5 / 7], node),
+            };
+            nodes.push(node.unwrap());
+        }
+        let all = scene.world_nodes().unwrap();
+        for &id in &nodes {
+            let mut below = Vec::new();
+            let whole = scene.visit_world_from(&[id], |node, _| {
+                below.push(node);
+                true
+            });
+            assert_eq!(whole, Ok(true));
+            let start = all.iter().position(|node| node.id == id).unwrap();
+            assert_eq!(below, all[start..start + below.len()]);
+            let next = all.get(start + below.len()).and_then(|node| node.parent);
+            assert!(next.is_none_or(|parent| below.iter().all(|node| node.id != parent)));
+            assert_eq!(scene.visit_world_from(&[id], |_, _| false), Ok(false));
+        }
+        // In any order every node gets what the whole visit says.
+        nodes.reverse();
+        for some in [&nodes[..], &nodes[7..19]] {
+            let mut seen = NodeMap::<WorldNode>::default();
+            let whole = scene.visit_world_from(some, |node, _| {
+                seen.insert(node.id, node);
+                true
+            });
+            assert_eq!(whole, Ok(true));
+            assert!(some.iter().all(|id| seen.contains_key(id)));
+            assert!(
+                all.iter()
+                    .all(|node| seen.get(&node.id).is_none_or(|seen| seen == node))
+            );
+        }
+        let gone = scene.remove_subtree(*nodes.last().unwrap()).unwrap()[0];
+        let mut visits = 0;
+        let whole = scene.visit_world_from(&[gone], |_, _| {
+            visits += 1;
+            true
+        });
+        assert_eq!((whole, visits), (Ok(true), 0));
     }
 
     #[test]

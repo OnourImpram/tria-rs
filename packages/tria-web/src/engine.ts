@@ -57,6 +57,8 @@ import type {
   MaterialOptions,
   MaterialValues,
   NodeId,
+  InstanceOptions,
+  SplatShowOptions,
   NodeOptions,
   NodeShadowOptions,
   NodeTransform,
@@ -80,10 +82,13 @@ import type {
   RgbTuple,
   ScreenPoint,
   ShaderPreset,
+  Blending,
   ShadingModel,
   SizeUnit,
   SpotLightOptions,
   SunShadowOptions,
+  ClippingOptions,
+  ClippingPlane,
   TextureId,
   TextureOptions,
   TexturePixelSnapshot,
@@ -1144,6 +1149,7 @@ type FieldKind =
   | "rgb"
   | "rgba"
   | "cutoff"
+  | "blending"
   | "texture"
   | "uv"
   | "model"
@@ -1161,6 +1167,7 @@ const MATERIAL_FIELDS: Readonly<Record<keyof MaterialOptions, FieldKind>> = {
   texture: "texture",
   alphaCutoff: "cutoff",
   blend: "flag",
+  blending: "blending",
   normalTexture: "texture",
   normalScale: "number",
   metallicRoughnessTexture: "texture",
@@ -1185,6 +1192,9 @@ const MATERIAL_FIELDS: Readonly<Record<keyof MaterialOptions, FieldKind>> = {
   anisotropy: "number",
   anisotropyRotation: "number",
   transmission: "number",
+  thickness: "number",
+  attenuationColor: "rgb",
+  attenuationDistance: "number",
   matcapTexture: "texture",
   doubleSided: "flag",
   shadingModel: "model",
@@ -1198,6 +1208,7 @@ const FIELD_SIZE: Readonly<Record<FieldKind, number>> = {
   rgb: 3,
   rgba: 4,
   cutoff: 1,
+  blending: 1,
   texture: 1,
   uv: 5,
   model: 2,
@@ -1223,6 +1234,9 @@ function unitNumber(name: string, unit: SizeUnit): number {
   }
   return index;
 }
+
+/** In the order of their numbers in `crates/tria-wasm/src/materials.rs`. */
+const BLENDINGS: readonly Blending[] = ["normal", "add", "multiply"];
 
 /** In the order of their numbers in `crates/tria-wasm/src/materials.rs`. */
 const MODELS = ["standard", "physical", "unlit", "matcap", "normal", "depth"] as const;
@@ -1265,6 +1279,14 @@ function fieldNumbers(name: string, kind: FieldKind, value: unknown): ArrayLike<
       if (value === null) return [NaN];
       if (Number.isNaN(value)) throw new TypeError(`\`${name}\` is NaN, expected a number or null`);
       return [checkNumber(name, value as number)];
+    case "blending": {
+      const index = BLENDINGS.indexOf(value as Blending);
+      if (index < 0) {
+        const names = BLENDINGS.map((known) => `"${known}"`).join(", ");
+        throw new TypeError(`\`${name}\` is ${JSON.stringify(value)}, use one of ${names}`);
+      }
+      return [index];
+    }
     case "texture":
       return [value === null ? -1 : checkId(name, value as TextureId)];
     case "uv": {
@@ -1326,6 +1348,8 @@ function fieldValue(kind: FieldKind, v: Float64Array): unknown {
       return [...v];
     case "cutoff":
       return Number.isNaN(v[0]) ? null : v[0];
+    case "blending":
+      return BLENDINGS[v[0]];
     case "texture":
       return v[0] < 0 ? null : v[0];
     case "uv":
@@ -1476,6 +1500,7 @@ const RECT_KEYS: Keys<RectLightOptions> = {
   node: true,
 };
 const SHADOW_KEYS: Keys<LightShadowOptions> = { near: true, bias: true };
+const CLIPPING_KEYS: Keys<ClippingOptions> = { caps: true, shadows: true };
 const SUN_SHADOW_KEYS: Keys<SunShadowOptions> = {
   cascades: true,
   resolution: true,
@@ -1483,6 +1508,7 @@ const SUN_SHADOW_KEYS: Keys<SunShadowOptions> = {
   lambda: true,
   depthBias: true,
   normalBias: true,
+  softness: true,
 };
 const HEMISPHERE_KEYS: Keys<HemisphereLightOptions> = { skyColor: true, groundColor: true, intensity: true };
 
@@ -1618,6 +1644,7 @@ export class Lights {
       chosen.lambda ?? 0.65,
       chosen.depthBias ?? 0.0015,
       chosen.normalBias ?? 0.02,
+      chosen.softness ?? 0,
     );
     return this;
   }
@@ -1805,6 +1832,15 @@ export class Lights {
   }
 }
 
+const SPLAT_SHOW_KEYS: Keys<SplatShowOptions> = {
+  position: true,
+  rotation: true,
+  euler: true,
+  scale: true,
+  colorSpace: true,
+};
+const INSTANCE_KEYS: Keys<InstanceOptions> = { transforms: true, matrices: true, colors: true };
+
 /** Names of {@link NodeOptions}. */
 export const NODE_KEYS: Keys<NodeOptions> = {
   parent: true,
@@ -1863,6 +1899,51 @@ export function placement(
   trs.set(scales(scale), 7);
   const above = parent === undefined || parent === null ? undefined : checkId("parent", parent);
   return { parent: above, trs, visible };
+}
+
+interface CheckedInstances {
+  values?: Float32Array;
+  stride: 10 | 16;
+  /** `null` takes the colors away, undefined keeps them. */
+  colors?: Float32Array | null;
+}
+
+function checkInstances(copies: InstanceOptions): CheckedInstances {
+  checkOptions("instances", copies, INSTANCE_KEYS);
+  const { transforms, matrices, colors } = copies;
+  if (transforms !== undefined && matrices !== undefined) {
+    throw new TypeError("pass `transforms` or `matrices`, not both");
+  }
+  const stride = matrices === undefined ? 10 : 16;
+  const values = packedNumbers("transforms", transforms, 10) ?? packedNumbers("matrices", matrices, 16);
+  if (!values && colors === undefined) throw new TypeError("instances need `transforms` or `matrices`");
+  const tints = colors === null ? null : packedNumbers("colors", colors, 3);
+  if (values && tints && tints.length / 3 !== values.length / stride) {
+    throw new RangeError(`${tints.length / 3} colors for ${values.length / stride} instances`);
+  }
+  if (tints && !tints.every((v) => v >= 0 && v <= 1)) {
+    throw new RangeError("`colors` must be numbers from 0 to 1");
+  }
+  return { values, stride, colors: tints };
+}
+
+function packedNumbers(
+  name: string,
+  values: Float32Array | readonly number[] | undefined,
+  each: number,
+): Float32Array | undefined {
+  if (values === undefined) return undefined;
+  const view = localTypedView(values, "Float32Array") as Float32Array | undefined;
+  if (!view && !Array.isArray(values)) {
+    throw new TypeError(`\`${name}\` must be a Float32Array or an array of numbers`);
+  }
+  if (!view && !(values as readonly number[]).every((v) => typeof v === "number")) {
+    throw new TypeError(`\`${name}\` must hold only numbers`);
+  }
+  if (values.length % each !== 0) {
+    throw new RangeError(`\`${name}\` takes ${each} numbers for each instance`);
+  }
+  return view ?? Float32Array.from(values);
 }
 
 function packedBatch(
@@ -2019,6 +2100,59 @@ export class Scene {
   /** Adds a node that shows a geometry with a material. */
   addMesh(name: string, geometryId: GeometryId, materialId: MaterialId, options: NodeOptions = {}): NodeId {
     return this.add(name, checkId("geometryId", geometryId), checkId("materialId", materialId), options);
+  }
+
+  /**
+   * Adds a node that shows a geometry once for each placement in `copies`, such as the trees
+   * of a forest. The node moves, hides and shades all of them at once, and thousands cost
+   * about as much as a few: one draw call, without a node, an id or a sort for each.
+   *
+   * ```ts
+   * const transforms = new Float32Array(10 * 5000); // xyz, quaternion xyzw, scale xyz each
+   * const trees = engine.scene.addInstances("trees", tree, bark, { transforms });
+   * engine.scene.setInstances(trees, { transforms }); // after a change of the numbers
+   * ```
+   *
+   * Copies that are see-through, mirrored, skinned or morphed, or that use a custom shader,
+   * look right too, but are drawn one by one.
+   */
+  addInstances(name: string, geometryId: GeometryId, materialId: MaterialId,
+    copies: InstanceOptions, options: NodeOptions = {}): NodeId {
+    const checked = checkInstances(copies);
+    if (!checked.values) throw new TypeError("instances need `transforms` or `matrices`");
+    const node = this.addMesh(name, geometryId, materialId, options);
+    try {
+      this.applyInstances(node, checked);
+    } catch (error) {
+      this.raw.remove_node(node);
+      throw error;
+    }
+    return node;
+  }
+
+  /**
+   * Shows the meshes of a node once for each placement in `copies`, or moves and colors the
+   * copies that it has. Children of the node are not repeated. Bad numbers throw and change
+   * nothing. `null` shows the node once at its own place again.
+   */
+  setInstances(nodeId: NodeId, copies: InstanceOptions | null): void {
+    const node = checkId("nodeId", nodeId);
+    if (copies === null) this.raw.clear_node_instances(node);
+    else this.applyInstances(node, checkInstances(copies));
+  }
+
+  /** Number of copies of a node, or `null` if it is shown once at its own place. */
+  instanceCount(nodeId: NodeId): number | null {
+    return this.raw.node_instance_count(checkId("nodeId", nodeId)) ?? null;
+  }
+
+  private applyInstances(node: NodeId, { values, stride, colors }: CheckedInstances): void {
+    if (!values && colors?.length === 0) {
+      const count = this.raw.node_instance_count(node) ?? 0;
+      if (count !== 0) throw new RangeError(`0 colors for ${count} instances, use null to take them away`);
+    }
+    if (values) this.raw.set_node_instances(node, values, stride);
+    if (colors !== undefined) this.raw.set_node_instance_colors(node, colors ?? new Float32Array());
   }
 
   /** Adds a built-in shape with the same local placement options as addMesh. */
@@ -2622,7 +2756,7 @@ export class Splats {
   /**
    * Loads a standard vertex-only float32 3DGS PLY (ASCII or binary little-endian)
    * with complete degree 0–3 spherical harmonics. Failed input preserves the current
-   * cloud. A successful load clears the old projection; call project() before drawing.
+   * cloud. A successful load clears the old projection. Call show() once to draw it.
    * Count, input and decoded-storage limits apply. The hard count cap is 2 million.
    */
   loadPly(data: FileData, maxSplats = 2_000_000): number {
@@ -2642,7 +2776,7 @@ export class Splats {
    * Loads one bounded standalone gzip SPZ version 3 cloud from caller bytes.
    * Returns copied count, version and authored antialias metadata; the flag
    * does not select a renderer mode. A rejected load preserves the old cloud
-   * and projection; success clears the projection until project() is called.
+   * and projection; success clears the projection. Call show() once to draw it.
    */
   loadSpzV3(data: FileData, maxSplats = 2_000_000): SpzV3Metadata {
     assertEngineLive(this.raw);
@@ -2662,7 +2796,36 @@ export class Splats {
     return this.raw.splat_sh_degree();
   }
 
-  /** Projects and sorts loaded splats using the active camera. Repeat after moving it. */
+  /**
+   * Shows the loaded cloud from now on, for every camera, and so does each cloud loaded after it.
+   * There is nothing to repeat: with a GPU renderer the splats stay in its memory, are projected
+   * there, and get a new order only when the direction of view changes. Perspective and
+   * orthographic cameras both work. Call it again to move the cloud. An error changes nothing.
+   */
+  show(options: SplatShowOptions = {}): this {
+    assertEngineLive(this.raw);
+    checkOptions("splats", options, SPLAT_SHOW_KEYS);
+    // By name, so that inherited choices count as they do for every other option.
+    const { colorSpace = "linear", position, rotation, euler, scale } = options;
+    if (colorSpace !== "linear" && colorSpace !== "srgb") {
+      throw new TypeError('`colorSpace` must be "linear" or "srgb"');
+    }
+    const { trs } = placement(this.raw, { position, rotation, euler, scale });
+    this.raw.show_splats(trs.subarray(0, 3), trs.subarray(3, 7), trs.subarray(7), colorSpace === "srgb");
+    return this;
+  }
+
+  /** Takes the cloud out of the picture, after {@link show} or {@link project}. It stays loaded. */
+  hide(): this {
+    assertEngineLive(this.raw);
+    this.raw.hide_splats();
+    return this;
+  }
+
+  /**
+   * Projects and sorts loaded splats on the CPU for the active perspective camera, in place of
+   * {@link show}. Repeat after moving the camera.
+   */
   project(): number {
     return this.raw.project_splats_batch();
   }
@@ -2878,9 +3041,39 @@ export abstract class EngineBase {
     return this;
   }
 
-  /** Linear color behind the scene. */
+  /**
+   * Linear color behind the scene. On the canvas of a `GpuRenderer` the page behind it is seen where
+   * the opacity, the last number, is below 1: `[0, 0, 0, 0]` leaves only the scene.
+   */
   setClearColor(rgba: RgbaTuple): this {
     this.raw.set_clear_color(rgba[0], rgba[1], rgba[2], rgba[3]);
+    return this;
+  }
+
+  /**
+   * Cuts the scene open along up to six planes of the world. What has
+   * `dot(normal, point) + constant >= 0` for all of them is kept, as in three.js. An empty list
+   * ends it. The inside is seen where a material is `doubleSided`. Where one is not, `caps` fills
+   * the cut, so that the mesh looks solid.
+   *
+   * ```ts
+   * engine.setClippingPlanes([{ normal: [-1, 0, 0], constant: 0.5 }]); // keeps x <= 0.5
+   * engine.setClippingPlanes(planes, { caps: true, shadows: true });
+   * ```
+   *
+   * Lines, points and sprites are cut too. Splats, particles, debug lines and custom shaders are
+   * not, nor are shadows unless `shadows` says so. `pick()` hits what is left and a filled cut,
+   * `pickPixel()` only what is left.
+   */
+  setClippingPlanes(planes: readonly ClippingPlane[], options: ClippingOptions = {}): this {
+    checkOptions("clipping", options, CLIPPING_KEYS);
+    const { caps = false, shadows = false } = options;
+    if (typeof shadows !== "boolean") throw new TypeError("`shadows` must be true or false");
+    if (typeof caps !== "boolean") checkTuple("caps", caps, 3);
+    this.raw.set_clip_planes(
+      new Float32Array(planes.flatMap(({ normal, constant }) => [...normal, constant])),
+    );
+    this.raw.set_clip_style(shadows, caps === false ? undefined : new Float32Array(caps === true ? [] : caps));
     return this;
   }
 
@@ -2959,13 +3152,15 @@ export abstract class EngineBase {
   pick(ndcX: number, ndcY: number): PickResult | null {
     const hit = this.raw.pick_ndc(ndcX, ndcY);
     if (hit.length === 0) return null;
-    return {
+    const result: PickResult = {
       nodeId: hit[0],
       distance: hit[1],
       position: vec3(hit, 2),
       uv: [hit[5], hit[6]],
       triangle: hit[7],
     };
+    if (hit.length > 8) result.instance = hit[8];
+    return result;
   }
 
   /**
@@ -2984,7 +3179,8 @@ export abstract class EngineBase {
    * draws and distinct attachments of the same node. Ordered by ray distance,
    * then original draw ordinal. The explicit integer limit 1..4096 counts
    * every retained draw, not just hits, and excess rejects rather than
-   * truncating. Visible active layers, current pose and off-camera retained
+   * truncating. Each copy of a node with instances is a draw of its own;
+   * {@link pick} tells which copy it hit. Visible active layers, current pose and off-camera retained
    * geometry participate. Ignores alpha, sidedness and custom displacement.
    * Does not render or advance frame history; results and tuples are owned.
    */

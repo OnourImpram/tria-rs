@@ -22,6 +22,10 @@ fn compile_wgsl_to_glsl_es300(
     let info = Validator::new(ValidationFlags::all(), Capabilities::empty())
         .validate(&module)
         .map_err(|e| format!("naga validation error: {e}"))?;
+    // The shader with every part, as a pipeline without constants gets it.
+    let (module, info) =
+        naga::back::pipeline_constants::process_overrides(&module, &info, &Default::default())
+            .map_err(|e| format!("naga override error: {e}"))?;
     let mut out = String::new();
     let options = Options {
         version: Version::Embedded {
@@ -271,7 +275,7 @@ fn wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets() {
     let splats = fs::read_to_string(dir.join("gaussian_splat_v5.wgsl")).expect("read splats");
     let primitives = fs::read_to_string(dir.join("primitives.wgsl")).expect("read primitives");
 
-    let cases: [(&str, &str, &str, naga::ShaderStage); 24] = [
+    let cases: [(&str, &str, &str, naga::ShaderStage); 25] = [
         ("pbr_tier1", &pbr_t1, "vs_main", naga::ShaderStage::Vertex),
         ("pbr_tier1", &pbr_t1, "fs_main", naga::ShaderStage::Fragment),
         (
@@ -308,6 +312,12 @@ fn wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets() {
             "csm_tier1",
             &csm_t1,
             "vs_csm_depth",
+            naga::ShaderStage::Vertex,
+        ),
+        (
+            "csm_tier1",
+            &csm_t1,
+            "vs_csm_plain",
             naga::ShaderStage::Vertex,
         ),
         (
@@ -469,7 +479,8 @@ fn wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets() {
                 "{name}::{entry} must fetch Tier 1 data textures via texelFetch"
             );
             if entry == "vs_unlit_opaque_untextured_static" {
-                assert_eq!((uniform_count, texture_count, storage_count), (1, 2, 0));
+                // The camera, and where the rows of copies begin in the table of draws.
+                assert_eq!((uniform_count, texture_count, storage_count), (2, 2, 0));
             }
         }
         println!(
@@ -778,7 +789,7 @@ fn r45_plain_post_fragments_have_only_source_texture_and_sampler() {
                 "u_post"
             ]
         );
-        assert_eq!(old_ops, [0, 5, 1]);
+        assert_eq!(old_ops, [0, 4, 2]);
         for fast in ["fs_post_linear_plain", "fs_post_linear_plain_encode"] {
             let selected = if module.entry_points.iter().any(|e| e.name == fast) {
                 fast
@@ -786,7 +797,7 @@ fn r45_plain_post_fragments_have_only_source_texture_and_sampler() {
                 "fs_main"
             };
             let (resources, ops) = metrics(selected);
-            let exact = resources == ["s_linear", "t_color"] && ops == [0, 1, 0];
+            let exact = resources == ["t_color"] && ops == [0, 0, 1];
             if tier == RenderTier::WebGl2Downlevel {
                 compile_wgsl_to_glsl_es300(&source, selected, naga::ShaderStage::Fragment).unwrap();
             }
@@ -915,9 +926,10 @@ fn r46_static_unlit_vertex_flat_tint_entries_have_exact_private_resource_closure
                 "morph_deltas",
                 "morph_weights",
                 "skin_matrices",
+                "u_csm",
                 "u_globals",
             ],
-            ["draw_records", "materials", "u_globals"],
+            ["draw_records", "materials", "u_csm", "u_globals"],
             "materials",
         ),
         (
@@ -927,9 +939,10 @@ fn r46_static_unlit_vertex_flat_tint_entries_have_exact_private_resource_closure
                 "t_morph_deltas",
                 "t_morph_weights",
                 "t_skin_matrices",
+                "u_csm",
                 "u_globals",
             ],
-            ["t_draw_records", "t_materials", "u_globals"],
+            ["t_draw_records", "t_materials", "u_csm", "u_globals"],
             "t_materials",
         ),
     ] {
@@ -961,7 +974,8 @@ fn r46_static_unlit_vertex_flat_tint_entries_have_exact_private_resource_closure
         let (v_old, v_old_ops) = metrics("vs_main", ShaderStage::Vertex);
         let (f_old, f_old_ops) = metrics("fs_unlit_opaque_untextured", ShaderStage::Fragment);
         assert_eq!(v_old, vs_old_resources);
-        assert_eq!(v_old_ops, [0, 0, if t1 { 16 } else { 0 }]);
+        // All vectors of a draw or copy come through one function with one fetch in it.
+        assert_eq!(v_old_ops, [0, 0, if t1 { 7 } else { 0 }]);
         assert_eq!(f_old, [base_resource]);
         assert_eq!(f_old_ops, [0, 0, usize::from(t1)]);
         for (stage, old, fast) in [
@@ -987,7 +1001,7 @@ fn r46_static_unlit_vertex_flat_tint_entries_have_exact_private_resource_closure
             }
             let exact = found.is_some()
                 && if stage == ShaderStage::Vertex {
-                    resources == vs_static_resources && ops == [0, 0, if t1 { 6 } else { 0 }]
+                    resources == vs_static_resources && ops == [0, 0, if t1 { 2 } else { 0 }]
                 } else {
                     resources.is_empty() && ops == [0, 0, 0]
                 };

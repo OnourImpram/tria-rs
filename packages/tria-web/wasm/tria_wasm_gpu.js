@@ -241,6 +241,20 @@ function getArrayU8FromWasm0(ptr, len) {
     return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
 }
 
+let cachedUint8ClampedArrayMemory0 = null;
+
+function getUint8ClampedArrayMemory0() {
+    if (cachedUint8ClampedArrayMemory0 === null || cachedUint8ClampedArrayMemory0.byteLength === 0) {
+        cachedUint8ClampedArrayMemory0 = new Uint8ClampedArray(wasm.memory.buffer);
+    }
+    return cachedUint8ClampedArrayMemory0;
+}
+
+function getClampedArrayU8FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getUint8ClampedArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
+}
+
 const CLOSURE_DTORS = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(state => state.dtor(state.a, state.b));
@@ -600,14 +614,10 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_3296(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3296(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_1992(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_2444(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_1992(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_2444(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -620,12 +630,16 @@ function __wasm_bindgen_func_elem_1992(arg0, arg1, arg2) {
     }
 }
 
-function __wasm_bindgen_func_elem_2385(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2385(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_3041(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3041(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_8841(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8841(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_3960(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3960(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_9605(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_9605(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -728,6 +742,67 @@ export class GpuRenderer {
         return takeObject(ret);
     }
     /**
+     * The order that the last frame lacked, once: the direction as three numbers. Empty while
+     * the order is current or on its way.
+     * @returns {Float32Array}
+     */
+    splat_sort() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.gpurenderer_splat_sort(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayF32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The centers of its splats, three numbers each.
+     * @returns {Float32Array}
+     */
+    splat_centers() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.gpurenderer_splat_centers(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayF32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * A number for the cloud of the last [`Self::splat_sort`].
+     * @returns {number}
+     */
+    splat_sort_cloud() {
+        const ret = wasm.gpurenderer_splat_sort_cloud(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * Takes the order for the last [`Self::splat_sort`]. False when it is not wanted any more.
+     * @param {Uint32Array} order
+     * @returns {boolean}
+     */
+    bring_splat_order(order) {
+        const ptr0 = passArray32ToWasm0(order, wasm.__wbindgen_export);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.gpurenderer_bring_splat_order(this.__wbg_ptr, ptr0, len0);
+        return ret !== 0;
+    }
+    /**
+     * Leaves the sorting of large splat clouds to the page, see [`Self::splat_sort`].
+     * @param {boolean} elsewhere
+     */
+    sort_splats_elsewhere(elsewhere) {
+        wasm.gpurenderer_sort_splats_elsewhere(this.__wbg_ptr, elsewhere);
+    }
+    /**
      * Backend and quality tier in words, such as `WebGPU · 4× MSAA`.
      * @returns {string}
      */
@@ -752,14 +827,18 @@ export class GpuRenderer {
      *
      * Returns `[instances, triangles, draw calls, shadow draw calls, meshes, textures]`,
      * or an empty vector if the frame was skipped.
+     *
+     * `upside_down` draws the first row at the bottom. The page asks for it when it puts the
+     * WebGL canvas itself in the place of the texture that the frame is drawn to.
      * @param {TriaEngine} engine
+     * @param {boolean | null} [upside_down]
      * @returns {Float64Array}
      */
-    render(engine) {
+    render(engine, upside_down) {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             _assertClass(engine, TriaEngine);
-            wasm.gpurenderer_render(retptr, this.__wbg_ptr, engine.__wbg_ptr);
+            wasm.gpurenderer_render(retptr, this.__wbg_ptr, engine.__wbg_ptr, isLikeNone(upside_down) ? 0xFFFFFF : upside_down ? 1 : 0);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -792,8 +871,103 @@ export class GpuRenderer {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
     }
+    /**
+     * Whether glass shows the scene behind it, see [`tria_wgpu::Renderer::set_glass`].
+     * @param {boolean} on
+     */
+    set_glass(on) {
+        wasm.gpurenderer_set_glass(this.__wbg_ptr, on);
+    }
 }
 if (Symbol.dispose) GpuRenderer.prototype[Symbol.dispose] = GpuRenderer.prototype.free;
+
+const OpenGltfFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_opengltf_free(ptr >>> 0, 1));
+/**
+ * A glTF file between reading and adding it to the scene.
+ */
+export class OpenGltf {
+
+    static __wrap(ptr) {
+        ptr = ptr >>> 0;
+        const obj = Object.create(OpenGltf.prototype);
+        obj.__wbg_ptr = ptr;
+        OpenGltfFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        OpenGltfFinalization.unregister(this);
+        return ptr;
+    }
+
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_opengltf_free(ptr, 0);
+    }
+    /**
+     * Takes the straight pixels of an image, RGBA or `bgra`, once for each of
+     * [`Self::images_elsewhere`]. Does not if they are not as large as the file says, and the engine
+     * then decodes the image itself.
+     * @param {number} index
+     * @param {number} width
+     * @param {number} height
+     * @param {Uint8Array} pixels
+     * @param {boolean} bgra
+     * @returns {boolean}
+     */
+    set_pixels(index, width, height, pixels, bgra) {
+        const ptr0 = passArray8ToWasm0(pixels, wasm.__wbindgen_export);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.opengltf_set_pixels(this.__wbg_ptr, index, width, height, ptr0, len0, bgra);
+        return ret !== 0;
+    }
+    /**
+     * The encoded bytes of an image.
+     * @param {number} index
+     * @returns {Uint8Array}
+     */
+    image_bytes(index) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.opengltf_image_bytes(retptr, this.__wbg_ptr, index);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v1 = getArrayU8FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The images that are worth decoding elsewhere, four numbers each: index, width, height, and
+     * 1 for JPEG or 0 for PNG. A material uses them, and together they stay below 256 MiB.
+     * @returns {Uint32Array}
+     */
+    images_elsewhere() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.opengltf_images_elsewhere(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayU32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+}
+if (Symbol.dispose) OpenGltf.prototype[Symbol.dispose] = OpenGltf.prototype.free;
 
 const TriaEngineFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
@@ -1880,7 +2054,8 @@ export class TriaEngine {
      * Casts a ray through normalized device coordinates, -1 to 1 with y up.
      *
      * Returns `[node id, distance, x, y, z, u, v, triangle]` of the nearest surface, as drawn
-     * with skins and morph targets, or an empty list.
+     * with skins and morph targets, or an empty list. A ninth number tells which copy it was
+     * of a node with [instances](Self::set_node_instances).
      * @param {number} ndc_x
      * @param {number} ndc_y
      * @returns {Float64Array}
@@ -3621,18 +3796,19 @@ export class TriaEngine {
         }
     }
     /**
-     * Turns cascaded shadows of the sun on.
+     * Turns cascaded shadows of the sun on. No `softness` is 0, sharp edges.
      * @param {number} cascades
      * @param {number} resolution
      * @param {number} max_distance
      * @param {number} lambda
      * @param {number} depth_bias
      * @param {number} normal_bias
+     * @param {number | null} [softness]
      */
-    set_csm(cascades, resolution, max_distance, lambda, depth_bias, normal_bias) {
+    set_csm(cascades, resolution, max_distance, lambda, depth_bias, normal_bias, softness) {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_set_csm(retptr, this.__wbg_ptr, cascades, resolution, max_distance, lambda, depth_bias, normal_bias);
+            wasm.triaengine_set_csm(retptr, this.__wbg_ptr, cascades, resolution, max_distance, lambda, depth_bias, normal_bias, isLikeNone(softness) ? 0x100000001 : Math.fround(softness));
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             if (r1) {
@@ -3783,6 +3959,42 @@ export class TriaEngine {
             if (r1) {
                 throw takeObject(r0);
             }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Copies a model below `parent`, or at the top, and returns the id of the copy.
+     *
+     * `trs` places its root: position, rotation as `[x, y, z, w]` and scale. The copy has its
+     * own nodes, skeleton, morph weights and clock, and shares geometries, materials, textures
+     * and clips, which go with the last model that uses them. It looks like the model does now,
+     * but plays nothing: the pose is that after `stop_clips`. Nodes that were added below the
+     * model are copied as well, other models there and physics are not. With `lights` it also
+     * has the lights that follow a node of the model, without shadows. An error changes nothing.
+     * @param {number} id
+     * @param {string} name
+     * @param {number | null | undefined} parent
+     * @param {Float32Array} trs
+     * @param {boolean} visible
+     * @param {boolean} lights
+     * @returns {number}
+     */
+    clone_model(id, name, parent, trs, visible, lights) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(trs, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_clone_model(retptr, this.__wbg_ptr, id, ptr0, len0, isLikeNone(parent) ? 0x100000001 : (parent) >>> 0, ptr1, len1, visible, lights);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -4426,6 +4638,40 @@ export class TriaEngine {
         }
     }
     /**
+     * Takes the cloud out of the picture, shown or projected. It stays loaded.
+     */
+    hide_splats() {
+        wasm.triaengine_hide_splats(this.__wbg_ptr);
+    }
+    /**
+     * Shows the loaded cloud for every camera from now on, and each cloud that is loaded after
+     * it. A GPU renderer keeps it in its own memory. With `srgb` the colors are read as sRGB.
+     * Batches of `project_splats_batch` make way. An error changes nothing.
+     * @param {Float32Array} position
+     * @param {Float32Array} rotation
+     * @param {Float32Array} scale
+     * @param {boolean} srgb
+     */
+    show_splats(position, rotation, scale, srgb) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(position, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(rotation, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            const ptr2 = passArrayF32ToWasm0(scale, wasm.__wbindgen_export);
+            const len2 = WASM_VECTOR_LEN;
+            wasm.triaengine_show_splats(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, srgb);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Enables exponential-squared atmospheric fog.
      * @param {number} r
      * @param {number} g
@@ -4461,6 +4707,27 @@ export class TriaEngine {
                 throw takeObject(r1);
             }
             return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Whether the planes cut shadows too, and how a cut through a solid looks: nothing, no numbers
+     * for the color of its material, or three for a linear color.
+     * @param {boolean} shadows
+     * @param {Float32Array | null} [caps]
+     */
+    set_clip_style(shadows, caps) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            var ptr0 = isLikeNone(caps) ? 0 : passArrayF32ToWasm0(caps, wasm.__wbindgen_export);
+            var len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_set_clip_style(retptr, this.__wbg_ptr, shadows, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -4542,6 +4809,26 @@ export class TriaEngine {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             wasm.triaengine_set_clear_color(retptr, this.__wbg_ptr, r, g, b, a);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Planes that cut the meshes open, four numbers each: the normal, which points to what is
+     * kept, and the constant. None cuts nothing.
+     * @param {Float32Array} planes
+     */
+    set_clip_planes(planes) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(planes, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_set_clip_planes(retptr, this.__wbg_ptr, ptr0, len0);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             if (r1) {
@@ -4738,6 +5025,30 @@ export class TriaEngine {
         }
     }
     /**
+     * Draws the meshes of a node once for each placement, in the space of the node, or moves
+     * those that it has: `each` 10 for position xyz, rotation xyzw and scale xyz, or 16 for a
+     * column-major matrix. Colors stay while the number of copies does. An error changes
+     * nothing.
+     * @param {number} id
+     * @param {Float32Array} values
+     * @param {number} each
+     */
+    set_node_instances(id, values, each) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(values, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_set_node_instances(retptr, this.__wbg_ptr, id, ptr0, len0, each);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Sets the local TRS transform of a node by compact node index.
      * @param {number} node_idx
      * @param {number} tx
@@ -4791,7 +5102,45 @@ export class TriaEngine {
         }
     }
     /**
-     * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
+     * Number of copies, or `undefined` for a node that is drawn once at its own place.
+     * @param {number} id
+     * @returns {number | undefined}
+     */
+    node_instance_count(id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_node_instance_count(retptr, this.__wbg_ptr, id);
+            var r0 = getDataViewMemory0().getFloat64(retptr + 8 * 0, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            return r0 === 0x100000001 ? undefined : r0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Shows a node once at its own place again.
+     * @param {number} id
+     */
+    clear_node_instances(id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_clear_node_instances(retptr, this.__wbg_ptr, id);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`, a picture for
+     * this camera alone, instead of the cloud of [`Self::show_splats`].
      * A loaded cloud requires perspective; an absent cloud still returns zero.
      * @returns {number}
      */
@@ -4909,6 +5258,27 @@ export class TriaEngine {
                 throw takeObject(r1);
             }
             return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Gives every copy of a node a linear RGB color from 0 to 1, times that of the material.
+     * None takes them away.
+     * @param {number} id
+     * @param {Float32Array} colors
+     */
+    set_node_instance_colors(id, colors) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(colors, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_set_node_instance_colors(retptr, this.__wbg_ptr, id, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -5048,6 +5418,63 @@ export class TriaEngine {
      */
     clear_fog() {
         wasm.triaengine_clear_fog(this.__wbg_ptr);
+    }
+    /**
+     * Adds an opened file to the scene and returns the id of the model. Images without pixels
+     * are decoded here. The file comes last: a name that is none leaves it with the page.
+     * @param {string} name
+     * @param {boolean} lights
+     * @param {OpenGltf} file
+     * @returns {number}
+     */
+    load_open_gltf(name, lights, file) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            _assertClass(file, OpenGltf);
+            var ptr1 = file.__destroy_into_raw();
+            wasm.triaengine_load_open_gltf(retptr, this.__wbg_ptr, ptr0, len0, lights, ptr1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Reads a binary or JSON glTF file with the other files in `files`, and with one authored
+     * material variant if an ordinal is given. With `lists` the copies of `EXT_mesh_gpu_instancing`
+     * stay a list at their node, without it each becomes a node. With `jpeg` the page may decode
+     * JPEG images too. The scene stays as it is.
+     * @param {Uint8Array} bytes
+     * @param {Map<string, Uint8Array>} files
+     * @param {number | null | undefined} ordinal
+     * @param {boolean} lists
+     * @param {boolean} jpeg
+     * @returns {OpenGltf}
+     */
+    open_gltf(bytes, files, ordinal, lists, jpeg) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_open_gltf(retptr, this.__wbg_ptr, ptr0, len0, addBorrowedObject(files), isLikeNone(ordinal) ? 0x100000001 : (ordinal) >>> 0, lists, jpeg);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return OpenGltf.__wrap(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            heap[stack_pointer++] = undefined;
+        }
     }
 }
 if (Symbol.dispose) TriaEngine.prototype[Symbol.dispose] = TriaEngine.prototype.free;
@@ -5347,6 +5774,9 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_copyBufferSubData_5f31464e190aebd5 = function(arg0, arg1, arg2, arg3, arg4, arg5) {
         getObject(arg0).copyBufferSubData(arg1 >>> 0, arg2 >>> 0, arg3, arg4, arg5);
     };
+    imports.wbg.__wbg_copyExternalImageToTexture_f48edea9b3d70a69 = function() { return handleError(function (arg0, arg1, arg2, arg3) {
+        getObject(arg0).copyExternalImageToTexture(getObject(arg1), getObject(arg2), getObject(arg3));
+    }, arguments) };
     imports.wbg.__wbg_copyTexSubImage2D_45c927b52a99f4b9 = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8) {
         getObject(arg0).copyTexSubImage2D(arg1 >>> 0, arg2, arg3, arg4, arg5, arg6, arg7, arg8);
     };
@@ -5723,6 +6153,10 @@ function __wbg_get_imports() {
         const ret = getObject(arg0).getIndexedParameter(arg1 >>> 0, arg2 >>> 0);
         return addHeapObject(ret);
     }, arguments) };
+    imports.wbg.__wbg_getInternalformatParameter_db42556d1cd28c5a = function() { return handleError(function (arg0, arg1, arg2, arg3) {
+        const ret = getObject(arg0).getInternalformatParameter(arg1 >>> 0, arg2 >>> 0, arg3 >>> 0);
+        return addHeapObject(ret);
+    }, arguments) };
     imports.wbg.__wbg_getMappedRange_86d4a434bceeb7fc = function() { return handleError(function (arg0, arg1, arg2) {
         const ret = getObject(arg0).getMappedRange(arg1, arg2);
         return addHeapObject(ret);
@@ -5846,6 +6280,26 @@ function __wbg_get_imports() {
         const ret = getObject(arg0).has(getStringFromWasm0(arg1, arg2));
         return ret;
     };
+    imports.wbg.__wbg_height_119077665279308c = function(arg0) {
+        const ret = getObject(arg0).height;
+        return ret;
+    };
+    imports.wbg.__wbg_height_67375c629f709b75 = function(arg0) {
+        const ret = getObject(arg0).height;
+        return ret;
+    };
+    imports.wbg.__wbg_height_7c3a642bc2520ee6 = function(arg0) {
+        const ret = getObject(arg0).height;
+        return ret;
+    };
+    imports.wbg.__wbg_height_acc3686b1c1a90c7 = function(arg0) {
+        const ret = getObject(arg0).height;
+        return ret;
+    };
+    imports.wbg.__wbg_height_f9ed1fbdd0fc8b8e = function(arg0) {
+        const ret = getObject(arg0).height;
+        return ret;
+    };
     imports.wbg.__wbg_includes_4d40b6b2a52ed4a4 = function(arg0, arg1, arg2) {
         const ret = getObject(arg0).includes(getObject(arg1), arg2);
         return ret;
@@ -5894,6 +6348,16 @@ function __wbg_get_imports() {
         let result;
         try {
             result = getObject(arg0) instanceof HTMLCanvasElement;
+        } catch (_) {
+            result = false;
+        }
+        const ret = result;
+        return ret;
+    };
+    imports.wbg.__wbg_instanceof_Int32Array_eb7a8bb073075674 = function(arg0) {
+        let result;
+        try {
+            result = getObject(arg0) instanceof Int32Array;
         } catch (_) {
             result = false;
         }
@@ -5967,6 +6431,10 @@ function __wbg_get_imports() {
         const len1 = WASM_VECTOR_LEN;
         getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
         getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
+    };
+    imports.wbg.__wbg_length_40c759d395b54595 = function(arg0) {
+        const ret = getObject(arg0).length;
+        return ret;
     };
     imports.wbg.__wbg_length_69bca3cb64fc8748 = function(arg0) {
         const ret = getObject(arg0).length;
@@ -6132,7 +6600,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8841(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_9605(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -6163,6 +6631,10 @@ function __wbg_get_imports() {
         const ret = new Uint8Array(getObject(arg0), arg1 >>> 0, arg2 >>> 0);
         return addHeapObject(ret);
     };
+    imports.wbg.__wbg_new_with_u8_clamped_array_and_sh_c28712e44e695e6d = function() { return handleError(function (arg0, arg1, arg2, arg3) {
+        const ret = new ImageData(getClampedArrayU8FromWasm0(arg0, arg1), arg2 >>> 0, arg3 >>> 0);
+        return addHeapObject(ret);
+    }, arguments) };
     imports.wbg.__wbg_of_035271b9e67a3bd9 = function(arg0) {
         const ret = Array.of(getObject(arg0));
         return addHeapObject(ret);
@@ -6185,6 +6657,9 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbg_prototypesetcall_2a6620b6922694b2 = function(arg0, arg1, arg2) {
         Uint8Array.prototype.set.call(getArrayU8FromWasm0(arg0, arg1), getObject(arg2));
+    };
+    imports.wbg.__wbg_prototypesetcall_7a07d51bea4eb1e7 = function(arg0, arg1, arg2) {
+        Int32Array.prototype.set.call(getArrayI32FromWasm0(arg0, arg1), getObject(arg2));
     };
     imports.wbg.__wbg_pushErrorScope_362761ef41b4d8f9 = function(arg0, arg1) {
         getObject(arg0).pushErrorScope(__wbindgen_enum_GpuErrorFilter[arg1]);
@@ -6348,6 +6823,9 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_set_array_stride_5ace211a6c31af55 = function(arg0, arg1) {
         getObject(arg0).arrayStride = arg1;
     };
+    imports.wbg.__wbg_set_aspect_c01d5b5b8d0d9b9b = function(arg0, arg1) {
+        getObject(arg0).aspect = __wbindgen_enum_GpuTextureAspect[arg1];
+    };
     imports.wbg.__wbg_set_aspect_e3aa9cad44e6338f = function(arg0, arg1) {
         getObject(arg0).aspect = __wbindgen_enum_GpuTextureAspect[arg1];
     };
@@ -6508,6 +6986,9 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_set_fail_op_fd94b46d0cd7c4f2 = function(arg0, arg1) {
         getObject(arg0).failOp = __wbindgen_enum_GpuStencilOperation[arg1];
     };
+    imports.wbg.__wbg_set_flip_y_c824364488d416c2 = function(arg0, arg1) {
+        getObject(arg0).flipY = arg1 !== 0;
+    };
     imports.wbg.__wbg_set_format_29126ee763612515 = function(arg0, arg1) {
         getObject(arg0).format = __wbindgen_enum_GpuTextureFormat[arg1];
     };
@@ -6637,6 +7118,9 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_set_min_filter_32dc39202a18cd7b = function(arg0, arg1) {
         getObject(arg0).minFilter = __wbindgen_enum_GpuFilterMode[arg1];
     };
+    imports.wbg.__wbg_set_mip_level_4ada5ca671ae4f87 = function(arg0, arg1) {
+        getObject(arg0).mipLevel = arg1 >>> 0;
+    };
     imports.wbg.__wbg_set_mip_level_992f82e991b163b8 = function(arg0, arg1) {
         getObject(arg0).mipLevel = arg1 >>> 0;
     };
@@ -6682,11 +7166,20 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_set_origin_11de57058b4d23fb = function(arg0, arg1) {
         getObject(arg0).origin = getObject(arg1);
     };
+    imports.wbg.__wbg_set_origin_422f42e15b6ed23a = function(arg0, arg1) {
+        getObject(arg0).origin = getObject(arg1);
+    };
+    imports.wbg.__wbg_set_origin_b60c336116473e0b = function(arg0, arg1) {
+        getObject(arg0).origin = getObject(arg1);
+    };
     imports.wbg.__wbg_set_pass_op_238c7cbc20505ae9 = function(arg0, arg1) {
         getObject(arg0).passOp = __wbindgen_enum_GpuStencilOperation[arg1];
     };
     imports.wbg.__wbg_set_power_preference_f4cead100f48bab0 = function(arg0, arg1) {
         getObject(arg0).powerPreference = __wbindgen_enum_GpuPowerPreference[arg1];
+    };
+    imports.wbg.__wbg_set_premultiplied_alpha_51c5972e16f83bc3 = function(arg0, arg1) {
+        getObject(arg0).premultipliedAlpha = arg1 !== 0;
     };
     imports.wbg.__wbg_set_primitive_01150af3e98fb372 = function(arg0, arg1) {
         getObject(arg0).primitive = getObject(arg1);
@@ -6736,6 +7229,9 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_set_size_c167af29ed0f618c = function(arg0, arg1) {
         getObject(arg0).size = getObject(arg1);
     };
+    imports.wbg.__wbg_set_source_294b963fd6ba437b = function(arg0, arg1) {
+        getObject(arg0).source = getObject(arg1);
+    };
     imports.wbg.__wbg_set_src_factor_3bf35cc93f12e8c2 = function(arg0, arg1) {
         getObject(arg0).srcFactor = __wbindgen_enum_GpuBlendFactor[arg1];
     };
@@ -6780,6 +7276,9 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbg_set_targets_0ab03a33d2c15ccd = function(arg0, arg1) {
         getObject(arg0).targets = getObject(arg1);
+    };
+    imports.wbg.__wbg_set_texture_3c4e951a8df5a370 = function(arg0, arg1) {
+        getObject(arg0).texture = getObject(arg1);
     };
     imports.wbg.__wbg_set_texture_72c4d60403590233 = function(arg0, arg1) {
         getObject(arg0).texture = getObject(arg1);
@@ -6850,8 +7349,14 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_set_write_mask_b94f0c67654d5b00 = function(arg0, arg1) {
         getObject(arg0).writeMask = arg1 >>> 0;
     };
+    imports.wbg.__wbg_set_x_4c418a8d36398e74 = function(arg0, arg1) {
+        getObject(arg0).x = arg1 >>> 0;
+    };
     imports.wbg.__wbg_set_x_cb03e4f7e9c6b588 = function(arg0, arg1) {
         getObject(arg0).x = arg1 >>> 0;
+    };
+    imports.wbg.__wbg_set_y_4bd2dd9c05d05dcb = function(arg0, arg1) {
+        getObject(arg0).y = arg1 >>> 0;
     };
     imports.wbg.__wbg_set_y_ca78b7606a8f2c0c = function(arg0, arg1) {
         getObject(arg0).y = arg1 >>> 0;
@@ -7121,11 +7626,39 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_vertexAttribPointer_4c4826c855c381d0 = function(arg0, arg1, arg2, arg3, arg4, arg5, arg6) {
         getObject(arg0).vertexAttribPointer(arg1 >>> 0, arg2, arg3 >>> 0, arg4 !== 0, arg5, arg6);
     };
+    imports.wbg.__wbg_videoHeight_def6cf5c7e9c30d2 = function(arg0) {
+        const ret = getObject(arg0).videoHeight;
+        return ret;
+    };
+    imports.wbg.__wbg_videoWidth_87a99790dd38aca1 = function(arg0) {
+        const ret = getObject(arg0).videoWidth;
+        return ret;
+    };
     imports.wbg.__wbg_viewport_6e8b657130b529c0 = function(arg0, arg1, arg2, arg3, arg4) {
         getObject(arg0).viewport(arg1, arg2, arg3, arg4);
     };
     imports.wbg.__wbg_viewport_774feeb955171e3d = function(arg0, arg1, arg2, arg3, arg4) {
         getObject(arg0).viewport(arg1, arg2, arg3, arg4);
+    };
+    imports.wbg.__wbg_width_090e6b3d1ff9ccc4 = function(arg0) {
+        const ret = getObject(arg0).width;
+        return ret;
+    };
+    imports.wbg.__wbg_width_34efee32730870e4 = function(arg0) {
+        const ret = getObject(arg0).width;
+        return ret;
+    };
+    imports.wbg.__wbg_width_967547139c9b34af = function(arg0) {
+        const ret = getObject(arg0).width;
+        return ret;
+    };
+    imports.wbg.__wbg_width_9ea2df52b5d2c909 = function(arg0) {
+        const ret = getObject(arg0).width;
+        return ret;
+    };
+    imports.wbg.__wbg_width_ea1fd9c96a94fcda = function(arg0) {
+        const ret = getObject(arg0).width;
+        return ret;
     };
     imports.wbg.__wbg_writeBuffer_b3540dd159ff60f1 = function() { return handleError(function (arg0, arg1, arg2, arg3, arg4, arg5) {
         getObject(arg0).writeBuffer(getObject(arg1), arg2, getObject(arg3), arg4, arg5);
@@ -7133,14 +7666,19 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_writeTexture_2f9937d7cf0d5da0 = function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
         getObject(arg0).writeTexture(getObject(arg1), getObject(arg2), getObject(arg3), getObject(arg4));
     }, arguments) };
-    imports.wbg.__wbindgen_cast_12bec3b4732f1bba = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 529, function: Function { arguments: [Externref], shim_idx: 530, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3287, __wasm_bindgen_func_elem_3296);
-        return addHeapObject(ret);
-    };
     imports.wbg.__wbindgen_cast_2241b6af4c4b2941 = function(arg0, arg1) {
         // Cast intrinsic for `Ref(String) -> Externref`.
         const ret = getStringFromWasm0(arg0, arg1);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_cast_2db470a758fc057f = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 60, function: Function { arguments: [Externref], shim_idx: 74, ret: Result(Externref), inner_ret: Some(Result(Externref)) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2273, __wasm_bindgen_func_elem_2444);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_cast_3d295003f458b237 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 598, function: Function { arguments: [Externref], shim_idx: 599, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3951, __wasm_bindgen_func_elem_3960);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {
@@ -7151,11 +7689,6 @@ function __wbg_get_imports() {
     imports.wbg.__wbindgen_cast_9575fb55a66c262b = function(arg0, arg1) {
         // Cast intrinsic for `Ref(Slice(I32)) -> NamedExternref("Int32Array")`.
         const ret = getArrayI32FromWasm0(arg0, arg1);
-        return addHeapObject(ret);
-    };
-    imports.wbg.__wbindgen_cast_b6ed5fe8dd74c9f8 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 57, function: Function { arguments: [Externref], shim_idx: 67, ret: Result(Externref), inner_ret: Some(Result(Externref)) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1868, __wasm_bindgen_func_elem_1992);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_bbb4883c6389f1de = function(arg0, arg1) {
@@ -7178,14 +7711,14 @@ function __wbg_get_imports() {
         const ret = arg0;
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_db48b5e606ffae35 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 137, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 246, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2297, __wasm_bindgen_func_elem_2385);
-        return addHeapObject(ret);
-    };
     imports.wbg.__wbindgen_cast_e47ceb6027f5c92c = function(arg0, arg1) {
         // Cast intrinsic for `Ref(Slice(I16)) -> NamedExternref("Int16Array")`.
         const ret = getArrayI16FromWasm0(arg0, arg1);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_cast_e91d2dde5535ce34 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 200, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 311, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2951, __wasm_bindgen_func_elem_3041);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_feefb5fadd6457fd = function(arg0, arg1) {
@@ -7216,6 +7749,7 @@ function __wbg_finalize_init(instance, module) {
     cachedUint16ArrayMemory0 = null;
     cachedUint32ArrayMemory0 = null;
     cachedUint8ArrayMemory0 = null;
+    cachedUint8ClampedArrayMemory0 = null;
 
 
     wasm.__wbindgen_start();

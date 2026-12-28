@@ -191,7 +191,8 @@ impl fmt::Display for FrameError {
             Self::Lighting(issue) => write!(f, "invalid lighting: {issue}"),
             Self::InvalidBatch => f.write_str(
                 "invalid batch: skin matrices, morph weights, particles, splats and debug lines \
-                 must be finite, and debug lines need an even number of vertices",
+                 must be finite, debug lines need an even number of vertices, and copies in one \
+                 batch have to be opaque triangles without a pose, an outline or a custom shader",
             ),
         }
     }

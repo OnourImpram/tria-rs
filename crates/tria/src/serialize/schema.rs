@@ -292,6 +292,12 @@ const FIELDS: &[Row] = &[
         "Offset along the normal in world units",
         0.0,
     ),
+    min(
+        "sun_softness",
+        "Width of the sun at a distance of one. Shadow edges get wider away from what casts them, 0 \
+         for sharp ones",
+        0.0,
+    ),
     row("materials", "Surfaces that nodes refer to by index"),
     unit(
         "materials[].base_color",
@@ -310,6 +316,11 @@ const FIELDS: &[Row] = &[
         0.0,
     ),
     row("materials[].blend", "Blend by alpha even when it is 1"),
+    row(
+        "materials[].blending",
+        "How it mixes with what is behind it. add adds its light, for glows and flames. multiply \
+         filters what is behind it, for stains and tinted foil",
+    ),
     row(
         "materials[].normal_scale",
         "Signed normal map XY scale, negative reverses XY",
@@ -342,6 +353,20 @@ const FIELDS: &[Row] = &[
     unit(
         "materials[].transmission",
         "Share of light that passes through",
+    ),
+    min(
+        "materials[].thickness",
+        "Depth of the glass below the surface",
+        0.0,
+    ),
+    unit(
+        "materials[].attenuation_color",
+        "Color of white light after attenuation_distance in the glass",
+    ),
+    min(
+        "materials[].attenuation_distance",
+        "Way through the glass to that color, 0 for clear glass",
+        0.0,
     ),
     row("materials[].double_sided", "Draw back faces too"),
     row(
@@ -645,6 +670,7 @@ fn words(path: &str) -> Option<&'static [&'static str]> {
         "materials[].shading" => &[
             "standard", "physical", "unlit", "toon", "matcap", "normal", "depth",
         ],
+        "materials[].blending" => &["normal", "add", "multiply"],
         "materials[].line.units" | "materials[].point.units" => &["pixels", "world"],
         "meshes[].topology" => &["triangles", "lines", "points"],
         "nodes[].primitive" => &PRIMITIVES,
@@ -1003,6 +1029,8 @@ fn write_value(out: &mut String, value: &JsonValue) {
 
 #[cfg(test)]
 mod tests {
+    use tria_render::Blending;
+
     use super::*;
     use crate::serialize::{
         SerializedCamera, SerializedMatcap, SerializedMaterial, SerializedNode, SerializedShading,
@@ -1084,6 +1112,7 @@ mod tests {
             fog,
             post_process: PostProcessConfig::default(),
             csm: Some(CsmSettings::default()),
+            sun_softness: 0.0,
             materials: vec![SerializedMaterial {
                 alpha_cutoff: Some(0.5),
                 line: Some(LineStyle::default()),
@@ -1174,6 +1203,7 @@ mod tests {
         rare.hemisphere.as_mut().unwrap().intensity = 2.0;
         rare.environment.as_mut().unwrap().intensity = 2.0;
         rare.materials[0].physical = true;
+        rare.sun_softness = 0.05;
         rare.post_process = PostProcessConfig {
             dof_enabled: true,
             dof_focus_distance: 5.0,
@@ -1201,6 +1231,10 @@ mod tests {
             specular_color: [0.5; 3],
             anisotropy: 0.5,
             anisotropy_rotation: 0.5,
+            blending: Blending::Add,
+            thickness: 0.5,
+            attenuation_color: [0.5, 1.0, 1.0],
+            attenuation_distance: 2.0,
             base_color_texture: Some(turned("a.png")),
             normal_texture: Some(turned("a.png")),
             metallic_roughness_texture: Some(turned("a.png")),

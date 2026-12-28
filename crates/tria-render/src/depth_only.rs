@@ -89,8 +89,10 @@ fn supported_frame(frame: &Frame) -> bool {
         && !p.fxaa_enabled
         && !frame.has_outline()
         && frame.debug_lines.is_empty()
+        && frame.instance_batches.is_empty()
         && frame.particle_batches.is_empty()
         && frame.splat_batches.is_empty()
+        && frame.splat_clouds.is_empty()
 }
 
 pub(crate) fn prepare(frame: &Frame, requests: &[usize]) -> Result<Vec<usize>, CpuDepthOnlyError> {

@@ -12,17 +12,23 @@ mod display_lut;
 mod display_viewport;
 mod draw_upload;
 mod effects;
+mod glass;
 mod gpu;
 mod ibl;
+mod instance_rows;
 mod material_groups;
 mod opacity_map;
+mod pbr_variants;
 mod pipeline;
 mod post_groups;
 mod presenter;
 mod scene;
 mod screen_refraction;
+mod sent;
 mod shader_compose;
+mod splat_cloud;
 mod transient;
+mod vertex_streams;
 
 #[cfg(feature = "demo")]
 pub mod demo;
@@ -58,6 +64,7 @@ pub use presenter::Presenter;
 #[cfg(not(target_arch = "wasm32"))]
 pub use readback::RenderedImage;
 pub use shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose_post_wgsl};
+pub use splat_cloud::SplatSort;
 pub use wgpu;
 
 pub mod gpu_types_v4;

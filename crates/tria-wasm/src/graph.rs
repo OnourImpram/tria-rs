@@ -547,7 +547,7 @@ impl TriaEngine {
     }
 
     /// `id` and all nodes below it, or all nodes, each before its children.
-    fn subtree(&self, id: Option<u32>) -> Result<Vec<NodeId>> {
+    pub(crate) fn subtree(&self, id: Option<u32>) -> Result<Vec<NodeId>> {
         let mut pending: Vec<NodeId> = match id {
             Some(id) => vec![*self.nodes.get(id)?],
             None => self.stage.scene.roots().iter().rev().copied().collect(),
@@ -766,9 +766,13 @@ impl TriaEngine {
                 continue;
             }
             let world = self.stage.scene.world_matrix(node)?;
+            let copies = self.stage.node_instances(node);
             for part in parts {
                 let mesh = self.stage.meshes.get(part.mesh).ok_or("missing mesh")?;
                 let Some(local) = self.part_bounds(node, part, mesh) else {
+                    continue;
+                };
+                let Some(local) = copies.map_or(Some(local), |set| set.bounds(local)) else {
                     continue;
                 };
                 let part = local
@@ -804,7 +808,8 @@ impl TriaEngine {
     /// Casts a ray through normalized device coordinates, -1 to 1 with y up.
     ///
     /// Returns `[node id, distance, x, y, z, u, v, triangle]` of the nearest surface, as drawn
-    /// with skins and morph targets, or an empty list.
+    /// with skins and morph targets, or an empty list. A ninth number tells which copy it was
+    /// of a node with [instances](Self::set_node_instances).
     pub fn pick_ndc(&mut self, ndc_x: f32, ndc_y: f32) -> Result<Vec<f64>> {
         self.pose_skins()?;
         let ray = self.active_camera_ray(ndc_x, ndc_y)?;
@@ -821,7 +826,7 @@ impl TriaEngine {
         let node = self.node_numbers.get(&hit.node).ok_or("missing node")?;
         let [x, y, z] = hit.position.to_array().map(f64::from);
         let [u, v] = hit.uv.map(f64::from);
-        Ok(vec![
+        let mut out = vec![
             f64::from(*node),
             f64::from(hit.distance),
             x,
@@ -830,7 +835,9 @@ impl TriaEngine {
             u,
             v,
             hit.triangle as f64,
-        ])
+        ];
+        out.extend(hit.instance.map(f64::from));
+        Ok(out)
     }
 
     /// Returns one nearest double-sided geometric triangle hit per retained

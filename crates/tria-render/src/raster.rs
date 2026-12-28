@@ -8,13 +8,13 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
-    CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
-    CpuClearcoatMapError, CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap,
+    Blending, ClipPlane, CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError,
+    CpuBumpMapError, CpuClearcoatMapError, CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap,
     CpuDrawClearcoatMaps, CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawDepthOffset,
     CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawToonGradient, CpuEnvironmentYaw,
     CpuEnvironmentYawError, CpuObjectNormalMapError, CpuOpacityMaskError, CpuToonGradientError,
     CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw,
-    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
+    EnvironmentBackgroundStatus, EnvironmentLighting, FieldIssue, FlatVertex, Frame, FrameError,
     HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
     PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
     SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
@@ -37,7 +37,7 @@ use crate::{
     refraction::{OpaqueSnapshot, ScreenRefractionSettings, ScreenRefractionStatus},
     surface::{Anisotropy, dielectric_f0, grazing_reflectance, toon_band, view_shading},
     toon_gradient::{self, PreparedToonGradient},
-    world_clip,
+    world_clip::{self, SeenPlanes, is_kept},
 };
 
 #[derive(Clone, Copy, Default)]
@@ -295,12 +295,97 @@ struct CpuCascade {
     depth: Vec<f32>,
 }
 
+/// The widest edge of a soft shadow, as a share of its map. The same as in `clustered_pbr_v5.wgsl`,
+/// and so is [`SOFT_SEARCH`].
+pub(crate) const WIDEST_SOFT_EDGE: f32 = 0.125;
+/// How much wider than the sun the search for what casts a soft shadow is.
+pub(crate) const SOFT_SEARCH: f32 = 1.15;
+
+/// Even places in a circle, each a golden angle further.
+fn disk(i: usize, count: usize) -> [f32; 2] {
+    let (sin, cos) = (i as f32 * 2.399_963).sin_cos();
+    let away = ((i as f32 + 0.5) / count as f32).sqrt();
+    [away * cos, away * sin]
+}
+
+impl CpuCascade {
+    /// The four texels around a place with their weights, as a graphics card filters them.
+    fn around(&self, uv: [f32; 2]) -> [(f32, f32); 4] {
+        let size = self.resolution as f32;
+        let [x, y] = uv.map(|at| at * size - 0.5);
+        let (fx, fy) = (x - x.floor(), y - y.floor());
+        let texel = |x: f32, y: f32| {
+            let [x, y] = [x, y].map(|at| at.clamp(0.0, size - 1.0) as usize);
+            self.depth[y * self.resolution as usize + x]
+        };
+        let (x, y) = (x.floor(), y.floor());
+        [
+            (texel(x, y), (1.0 - fx) * (1.0 - fy)),
+            (texel(x + 1.0, y), fx * (1.0 - fy)),
+            (texel(x, y + 1.0), (1.0 - fx) * fy),
+            (texel(x + 1.0, y + 1.0), fx * fy),
+        ]
+    }
+
+    /// The share of a sun with a width that is seen past what casts the shadow, `soft_shadow` in
+    /// `clustered_pbr_v5.wgsl`. That one has to search for the depth that is read here.
+    fn soft(&self, uv: [f32; 2], depth: f32, lit_depth: f32, normal: Vec3, softness: f32) -> f32 {
+        let e = self.light_vp.elements;
+        let [right, up, along] = [0, 1, 2].map(|k| Vec3::new(e[k], e[k + 4], e[k + 8]));
+        let depth_per_unit = along.length();
+        let step = 1.0 / self.resolution as f32;
+        let half_width = 0.5 * softness * step / self.texel_size;
+        // Away from the middle the surface itself is nearer to the sun by its slope, and hides
+        // nothing there. Where it is further away, what lies below this place does not hide the
+        // sun from it.
+        let facing = (normal.dot(along) / along.dot(along)).min(-0.05 / depth_per_unit);
+        let slope = [
+            -2.0 * normal.dot(right) / right.dot(right) / facing,
+            2.0 * normal.dot(up) / up.dot(up) / facing,
+        ];
+        let reach = (depth / depth_per_unit).min(WIDEST_SOFT_EDGE / half_width);
+        let look = |i, count, radius: f32| {
+            let [x, y] = disk(i, count).map(|at| at * radius);
+            let here = lit_depth + (slope[0] * x + slope[1] * y).min(0.0);
+            (here, self.around([uv[0] + x, uv[1] + y]))
+        };
+        let (mut found, mut away) = (0.0, 0.0);
+        for i in 0..32 {
+            // Closer together in the middle, where thin things nearby are. What stands further out
+            // only hides a part of the sun from a distance on, taken a little wider than the sun so
+            // that no edge begins with a step.
+            let out = (i as f32 + 0.5) / 32.0;
+            let near = reach * out * out;
+            let (here, texels) = look(i, 32, SOFT_SEARCH * half_width * near / out.sqrt());
+            for (stored, weight) in texels {
+                let distance = (here - stored) / depth_per_unit;
+                if distance > near {
+                    found += weight;
+                    away += weight * distance.min(reach);
+                }
+            }
+        }
+        if found == 0.0 {
+            return 1.0;
+        }
+        let radius = (half_width * away / found).clamp(1.5 * step, WIDEST_SOFT_EDGE);
+        let mut lit = 0.0;
+        for i in 0..32 {
+            let (here, texels) = look(i, 32, radius);
+            let seen = texels.iter().filter(|(stored, _)| here <= *stored);
+            lit += seen.map(|(_, weight)| weight).sum::<f32>();
+        }
+        lit / 32.0
+    }
+}
+
 struct CpuCsm {
     cascades: Vec<CpuCascade>,
     // Single fallback map covers caster bounds, not a bounded camera slice.
     caster_fit: bool,
     depth_bias: f32,
     normal_bias: f32,
+    softness: f32,
 }
 
 impl CpuCsm {
@@ -524,6 +609,16 @@ impl CpuCsm {
                                         continue;
                                     }
                                 }
+                                if frame.clip_shadows {
+                                    let [a, b, c] = tri.map(|i| world_verts[i as usize]);
+                                    let at = a * w0 + b * w1 + c * w2;
+                                    let cut = |plane: &ClipPlane| {
+                                        plane.normal.dot(at) + plane.constant < 0.0
+                                    };
+                                    if frame.clip_planes.iter().any(cut) {
+                                        continue;
+                                    }
+                                }
                                 let z = (z + push).min(1.0);
                                 let idx = (y as usize) * (res_u as usize) + (x as usize);
                                 if z < cascade.depth[idx] {
@@ -541,6 +636,7 @@ impl CpuCsm {
             caster_fit,
             depth_bias: cfg.depth_bias,
             normal_bias: cfg.normal_bias,
+            softness: frame.sun_softness,
         }
     }
 
@@ -573,6 +669,10 @@ impl CpuCsm {
         // depths occlude it while clear depth 1 remains unoccluded. Keep
         // camera-slice cascades strictly bounded and do not stretch the map.
         let cmp_depth = if ndc.z > 1.0 { 1.0 } else { ndc.z - bias };
+        if self.softness > 0.0 {
+            let uv = [ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5];
+            return c.soft(uv, ndc.z.min(1.0), cmp_depth, normal, self.softness);
+        }
         let mut lit = 0.0_f32;
         for oy in -1..=1 {
             for ox in -1..=1 {
@@ -1622,9 +1722,10 @@ fn shade<
     }
 
     // Atmospheric fog
-    linear = frame.lights.fog.apply(linear, cam_dist);
+    linear = frame.lights.fog.apply_to(linear, cam_dist, m.blending);
 
-    if inline_reinhard {
+    // A filter is a share of the light behind it, not light.
+    if inline_reinhard && m.blending != Blending::Multiply {
         for c in &mut linear {
             *c = *c / (1.0 + *c);
         }
@@ -1904,6 +2005,7 @@ impl SoftwareFramebuffer {
         requests: &[CpuBakedLightmap<'_>],
         workers: usize,
     ) -> Result<(), CpuBakedLightmapError> {
+        let frame = &*frame.expanded_unless_numbered(!requests.is_empty())?;
         frame.validate()?;
         let prepared = baked_lightmap::prepare(frame, requests)?;
         self.render_frame::<true, true, false>(
@@ -1933,6 +2035,7 @@ impl SoftwareFramebuffer {
         requests: &[CpuDrawClipPlane],
         workers: usize,
     ) -> Result<(), CpuWorldClipError> {
+        let frame = &*frame.expanded_unless_numbered(!requests.is_empty())?;
         frame.validate()?;
         let planes = world_clip::prepare(frame, requests)?;
         self.render_frame::<true, true, false>(
@@ -1970,7 +2073,16 @@ impl SoftwareFramebuffer {
             self.render_with_workers(frame, workers)?;
             return Ok(());
         }
+        let frame = &*frame.expanded_unless_numbered(!requests.is_empty())?;
         frame.validate()?;
+        if !frame.clip_planes.is_empty() {
+            return Err(FrameError::Lighting(FieldIssue {
+                field: "clip_planes.len()",
+                value: frame.clip_planes.len() as f32,
+                expected: "no planes of the frame beside volumes of single draws",
+            })
+            .into());
+        }
         let volumes = world_clip::prepare_volumes(frame, requests)?;
         self.render_frame::<true, true, false>(
             frame,
@@ -2002,6 +2114,7 @@ impl SoftwareFramebuffer {
         requests: &[CpuDrawOpacityMask<'_>],
         workers: usize,
     ) -> Result<(), CpuOpacityMaskError> {
+        let frame = &*frame.expanded_unless_numbered(!requests.is_empty())?;
         frame.validate()?;
         let masks = opacity_mask::prepare(frame, requests)?;
         self.render_frame::<true, true, false>(
@@ -2044,6 +2157,7 @@ impl SoftwareFramebuffer {
             self.render_with_workers(frame, workers)?;
             return Ok(());
         }
+        let frame = &*frame.expanded_unless_numbered(!requests.is_empty())?;
         frame.validate()?;
         let prepared = depth_only::prepare(frame, requests)?;
         self.render_frame::<true, true, false>(
@@ -2130,6 +2244,7 @@ impl SoftwareFramebuffer {
             self.render_with_workers(frame, workers)?;
             return Ok(());
         }
+        let frame = &*frame.expanded_unless_numbered(!requests.is_empty())?;
         frame.validate()?;
         let prepared = additive_blend::prepare(frame, requests)?;
         self.render_frame::<true, true, false>(
@@ -2173,6 +2288,7 @@ impl SoftwareFramebuffer {
             self.render_with_workers(frame, workers)?;
             return Ok(());
         }
+        let frame = &*frame.expanded_unless_numbered(!requests.is_empty())?;
         frame.validate()?;
         let prepared = bump_map::prepare(frame, requests)?;
         self.render_frame::<true, true, false>(
@@ -2400,6 +2516,7 @@ impl SoftwareFramebuffer {
         profile: NativeRenderProfile<'_>,
         workers: usize,
     ) -> Result<NativeRenderProfileStatus, FrameError> {
+        let frame = &*frame.expanded()?;
         frame.validate()?;
         let (background, background_status) = match profile.environment_background {
             Some(request) => match background_admission(frame, request, None) {
@@ -2464,6 +2581,7 @@ impl SoftwareFramebuffer {
         frame: &Frame,
         workers: usize,
     ) -> Result<(), FrameError> {
+        let frame = &*frame.expanded()?;
         frame.validate()?;
         self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(
             frame,
@@ -2501,6 +2619,25 @@ impl SoftwareFramebuffer {
             background_yaw,
             lighting_yaw,
         } = bindings;
+        // The planes of the frame cut in every way to draw it. A call with volumes of its own takes
+        // none. The loops for draws that a call names do not fill a cut, so none is filled there.
+        let names_draws = !(baked.is_empty()
+            && clip_planes.is_empty()
+            && opacity_masks.is_empty()
+            && depth_only.is_empty()
+            && depth_offsets.is_empty()
+            && additive_blend.is_empty()
+            && bump_maps.is_empty()
+            && object_normal_maps.is_empty()
+            && toon_gradients.is_empty()
+            && clearcoat_maps.is_empty());
+        let capped = (!names_draws).then(|| world_clip::Capped::new(frame));
+        let capped = capped.flatten();
+        let (frame, clip_caps) = capped
+            .as_ref()
+            .map_or((frame, &[][..]), |capped| (&capped.frame, &capped.caps));
+        let cut = world_clip::of_frame(frame);
+        let clip_volumes = if cut.is_empty() { clip_volumes } else { &cut };
         let workers = workers.max(1);
         let (width, height) = (self.width() as usize, self.height() as usize);
         let len = width * height;
@@ -2604,6 +2741,7 @@ impl SoftwareFramebuffer {
                     .map(|i| baked[i]);
                 let plane = world_clip::for_draw(clip_planes, draw_index);
                 let volume = world_clip::volume_for_draw(clip_volumes, draw_index);
+                let cap = clip_caps.get(draw_index).and_then(Option::as_ref);
                 let opacity = opacity_mask::for_draw(opacity_masks, draw_index);
                 let depth_only = depth_only.binary_search(&draw_index).is_ok();
                 let depth_offset = depth_offset::for_draw(depth_offsets, draw_index);
@@ -2617,6 +2755,7 @@ impl SoftwareFramebuffer {
                     binding,
                     plane,
                     volume,
+                    cap,
                     opacity,
                     depth_only,
                     depth_offset,
@@ -2633,6 +2772,7 @@ impl SoftwareFramebuffer {
                 for (
                     draw,
                     binding,
+                    _,
                     _,
                     _,
                     opacity,
@@ -2668,6 +2808,7 @@ impl SoftwareFramebuffer {
                         binding,
                         plane,
                         volume,
+                        cap,
                         opacity,
                         depth_only,
                         depth_offset,
@@ -2684,6 +2825,7 @@ impl SoftwareFramebuffer {
                                 binding,
                                 plane,
                                 volume,
+                                cap,
                                 opacity,
                                 depth_only,
                                 depth_offset,
@@ -2699,7 +2841,7 @@ impl SoftwareFramebuffer {
                 )
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
-            for (draw, _, _, _, _, _, _, _, _, _, _, _, mesh) in &mut batch {
+            for (draw, _, _, _, _, _, _, _, _, _, _, _, _, mesh) in &mut batch {
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
@@ -2709,6 +2851,7 @@ impl SoftwareFramebuffer {
                     binding,
                     plane,
                     volume,
+                    cap,
                     opacity,
                     depth_only,
                     depth_offset,
@@ -2729,6 +2872,7 @@ impl SoftwareFramebuffer {
                                 baked: *binding,
                                 clip_plane: *plane,
                                 clip_volume: *volume,
+                                cap: *cap,
                                 opacity: *opacity,
                                 depth_only: *depth_only,
                                 depth_offset: *depth_offset,
@@ -2773,6 +2917,7 @@ impl SoftwareFramebuffer {
         }
 
         let overlays = !frame.splat_batches.is_empty()
+            || !frame.splat_clouds.is_empty()
             || !frame.particle_batches.is_empty()
             || !frame.debug_lines.is_empty();
         if overlays {
@@ -3480,6 +3625,9 @@ fn validate_pixel_query(frame: &Frame, [width, height]: [u32; 2]) -> Result<Mat4
     if width == 0 || height == 0 || u64::from(width) * u64::from(height) > 16_777_216 {
         return Err(FrameError::Size);
     }
+    if !frame.instance_batches.is_empty() {
+        return Err(FrameError::InvalidBatch);
+    }
     frame.validate()?;
     let vp = frame.unjittered_view_projection();
     vp.inverse().ok_or(FrameError::InvalidCamera)?;
@@ -3589,6 +3737,7 @@ impl Frame {
         let size = size.map(|v| v as usize);
         let center = pixel.map(|v| i64::from(v) * SUBPIXEL + SUBPIXEL / 2);
         let mut best: Option<(usize, PickPrimitive, PixelSample)> = None;
+        let planes = SeenPlanes::new(&self.clip_planes, vp);
         for (index, draw) in self.draws.iter().enumerate() {
             if !pickable_draw(self, draw) {
                 continue;
@@ -3597,8 +3746,10 @@ impl Frame {
             if !mesh.rows.contains(&(pixel[1] as usize)) {
                 continue;
             }
+            let cut = world_clip::cuts(self, draw);
             visit_pixel_triangles(draw, &mesh, size, |primitive, tri| {
                 if let Some(hit) = tri.sample(center, mesh.flat)
+                    && (!cut || planes.keep(seen_at(pixel, size, hit.depth)))
                     && best
                         .as_ref()
                         .is_none_or(|(_, _, current)| hit.depth < current.depth)
@@ -3655,7 +3806,10 @@ impl Frame {
             for (occurrence, &vertex) in draw.mesh.indices().iter().enumerate() {
                 let corner = mesh.corners[vertex as usize];
                 let [x, y, z, w] = corner.clip;
-                if !(w > 0.0 && corner.distances().iter().all(|&d| d >= 0.0)) {
+                if !(w > 0.0
+                    && corner.distances().iter().all(|&d| d >= 0.0)
+                    && is_kept(&self.clip_planes, corner.world))
+                {
                     continue;
                 }
                 let (x, y, depth) = (x / w, y / w, z / w);
@@ -3686,6 +3840,17 @@ impl Frame {
     pub fn pixel_picker(&self, size: [u32; 2]) -> Result<FramePixelPicker<'_>, FrameError> {
         FramePixelPicker::new(self, size)
     }
+}
+
+/// Where the camera sees the middle of a pixel at this depth.
+fn seen_at(pixel: [u32; 2], [width, height]: [usize; 2], depth: f32) -> [f32; 4] {
+    let across = |at: u32, all: usize| (2.0 * at as f32 + 1.0) / all as f32 - 1.0;
+    [
+        across(pixel[0], width),
+        -across(pixel[1], height),
+        depth,
+        1.0,
+    ]
 }
 
 // Conservative pixel-center bounds after clipping and subpixel snapping.
@@ -3909,6 +4074,8 @@ impl<'a> FramePixelPicker<'a> {
         let cell = &self.cells[(y * self.columns + x) as usize];
         let point = pixel.map(|v| i64::from(v) * SUBPIXEL + SUBPIXEL / 2);
         let mut best: Option<(u32, PixelSample)> = None;
+        let planes = SeenPlanes::new(&self.frame.clip_planes, self.vp);
+        let size = self.size.map(|v| v as usize);
         for &id in cell.iter().chain(&self.fallback) {
             let t = &self.triangles[id as usize];
             if !t.bounds.contains(pixel) {
@@ -3917,6 +4084,8 @@ impl<'a> FramePixelPicker<'a> {
             if let Some(hit) = t
                 .tri
                 .sample(point, matches!(t.primitive, PickPrimitive::FlatTriangle(_)))
+                && (!world_clip::cuts(self.frame, &self.frame.draws[t.draw])
+                    || planes.keep(seen_at(pixel, size, hit.depth)))
                 && best.as_ref().is_none_or(|(earlier, current)| {
                     hit.depth < current.depth || (hit.depth == current.depth && id < *earlier)
                 })
@@ -3962,7 +4131,7 @@ fn textured_particle_center_range(lo: f32, hi: f32, extent: usize) -> std::ops::
 #[derive(Clone, Copy)]
 enum LineDepth {
     MeshOpaque,
-    MeshBlend,
+    MeshBlend(Blending),
     DebugScene,
     DebugOverlay,
 }
@@ -3970,7 +4139,7 @@ enum LineDepth {
 impl LineDepth {
     fn passes(self, candidate: f32, stored: f32) -> bool {
         match self {
-            Self::MeshOpaque | Self::MeshBlend => candidate < stored,
+            Self::MeshOpaque | Self::MeshBlend(_) => candidate < stored,
             Self::DebugScene => candidate <= stored,
             Self::DebugOverlay => true,
         }
@@ -3978,6 +4147,13 @@ impl LineDepth {
 
     fn writes(self) -> bool {
         matches!(self, Self::MeshOpaque)
+    }
+
+    fn blending(self) -> Blending {
+        match self {
+            Self::MeshBlend(blending) => blending,
+            _ => Blending::Normal,
+        }
     }
 }
 
@@ -4083,6 +4259,8 @@ struct TriangleContext<'a> {
     baked: Option<PreparedLightmap<'a>>,
     clip_plane: Option<&'a CpuDrawClipPlane>,
     clip_volume: Option<CpuDrawClipVolume<'a>>,
+    /// What paints the cuts through a solid.
+    cap: Option<&'a Draw>,
     opacity: Option<PreparedOpacityMask<'a>>,
     depth_only: bool,
     depth_offset: f32,
@@ -4181,7 +4359,7 @@ impl Band<'_> {
         // every ordinary default-policy triangle.
         let mip_sampling = draw.mesh.topology() == Topology::TriangleList
             && needs_surface_mip_sampling(&draw.material);
-        let specialize = SPECIALIZE_UNLIT && plain_unlit_triangle(draw);
+        let specialize = SPECIALIZE_UNLIT && context.cap.is_none() && plain_unlit_triangle(draw);
         let orient_authored_backface =
             !specialize && authored_backface_admitted(light, draw, context);
         let clipped = context.clip_plane.is_some();
@@ -4189,6 +4367,7 @@ impl Band<'_> {
         let plain_context = TriangleContext {
             clip_plane: context.clip_plane,
             clip_volume: context.clip_volume,
+            cap: context.cap,
             ..Default::default()
         };
         let mut triangle = |tri| {
@@ -4302,7 +4481,7 @@ impl Band<'_> {
             cutoff,
         });
         let primitive_depth = if m.alpha_blended() {
-            LineDepth::MeshBlend
+            LineDepth::MeshBlend(m.blending)
         } else {
             LineDepth::MeshOpaque
         };
@@ -4332,14 +4511,18 @@ impl Band<'_> {
                     if let Some((mut ca, mut cb)) = clip_segment(a, b) {
                         ca.color = paint(ca.color);
                         cb.color = paint(cb.color);
-                        self.raster_line(ca, cb, primitive_depth, mask);
+                        let planes = &light.frame.clip_planes;
+                        self.raster_line(ca, cb, primitive_depth, mask, planes);
                     }
                 }
             }
             Topology::PointList => {
                 for &idx in draw.mesh.indices() {
                     let c = corners[idx as usize];
-                    if c.clip[3] > 0.0 && c.distances().iter().all(|&d| d >= 0.0) {
+                    if c.clip[3] > 0.0
+                        && c.distances().iter().all(|&d| d >= 0.0)
+                        && is_kept(&light.frame.clip_planes, c.world)
+                    {
                         let mut color = paint(c.color);
                         if let Some(mask) = mask {
                             if mask.rejects(color[3]) {
@@ -4380,7 +4563,7 @@ impl Band<'_> {
                     } else {
                         LineDepth::DebugOverlay
                     };
-                    self.raster_line(ca, cb, depth, None);
+                    self.raster_line(ca, cb, depth, None, &[]);
                 }
             }
         }
@@ -4414,6 +4597,7 @@ impl Band<'_> {
             baked,
             clip_plane,
             clip_volume,
+            cap,
             opacity,
             depth_only: _,
             depth_offset,
@@ -4448,7 +4632,19 @@ impl Band<'_> {
         if rows.is_empty() || columns.is_empty() {
             return;
         }
-        let plane_distances = if WORLD_CLIP {
+        // The loops for what a call binds to a draw find out here whether it is cut as well. For the
+        // ordinary ones it is known before, and both of these are constants.
+        let bound = WORLD_VOLUME
+            || DEPTH_ONLY
+            || ADDITIVE_BLEND
+            || BUMP_MAP
+            || DEPTH_OFFSET
+            || OBJECT_NORMAL_MAP
+            || TOON_GRADIENT
+            || CLEARCOAT_MAPS;
+        let by_plane = WORLD_CLIP || bound && clip_plane.is_some();
+        let by_volume = WORLD_VOLUME || bound && clip_volume.is_some();
+        let plane_distances = if by_plane {
             let Some(distances) = clip_plane
                 .expect("world-clipped triangle has a plane")
                 .distances(tri.map(|v| v.world))
@@ -4459,7 +4655,7 @@ impl Band<'_> {
         } else {
             [0.0; 3]
         };
-        let volume_distances = if WORLD_VOLUME {
+        let volume_distances = if by_volume {
             let Some(distances) = clip_volume
                 .expect("world section-volume triangle has a volume")
                 .distances(tri.map(|v| v.world))
@@ -4575,10 +4771,10 @@ impl Band<'_> {
                 if !sum.is_finite() || sum <= 0.0 {
                     continue;
                 }
-                if WORLD_CLIP && !world_clip::keeps(plane_distances, w) {
+                if by_plane && !world_clip::keeps(plane_distances, w) {
                     continue;
                 }
-                if WORLD_VOLUME
+                if by_volume
                     && !volume_distances
                         .as_ref()
                         .expect("world section-volume distances")
@@ -4630,7 +4826,35 @@ impl Band<'_> {
                 if let Some(alpha) = constant_alpha {
                     vcol[3] = alpha;
                 }
-                let color = if flat {
+                let mut cut = None;
+                if WORLD_VOLUME
+                    && let Some(cap) = cap
+                    && let Some(normal) = n.try_normalize()
+                {
+                    let way = light.frame.eye - pos;
+                    let view = light.orthographic_view;
+                    let distance = view.map_or(way.length(), |_| f32::MAX);
+                    let view = view.or_else(|| way.try_normalize()).unwrap_or(Vec3::Z);
+                    let planes = clip_volume.map_or(&[][..], |volume| volume.planes);
+                    match world_clip::inside(planes, [pos, normal, slope.winding, view], distance) {
+                        world_clip::Inside::No => {}
+                        world_clip::Inside::Uncut => continue,
+                        world_clip::Inside::Cut(at, normal) => cut = Some((cap, at, normal)),
+                    }
+                }
+                let color = if let Some((cap, at, normal)) = cut {
+                    let slope = UvSlope {
+                        u: Vec3::ZERO,
+                        v: Vec3::ZERO,
+                        winding: normal,
+                        static_tangent_inverse_transpose: None,
+                    };
+                    let none = [0.0; 2];
+                    shade::<OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false>(
+                        light, cap, at, normal, [0.0; 4], &slope, none, none, None, [1.0; 4], None,
+                        None, None, None, None, None, None, false,
+                    )
+                } else if flat {
                     flat_color(&draw.material, uv, vcol)
                 } else {
                     let authored_normal = n.try_normalize();
@@ -4686,12 +4910,7 @@ impl Band<'_> {
                     }
                     src[3] = dst[3] + alpha;
                 } else if draw.material.transparent() {
-                    let alpha = src[3];
-                    let dst = self.hdr[i];
-                    for k in 0..3 {
-                        src[k] = src[k] * alpha + dst[k] * (1.0 - alpha);
-                    }
-                    src[3] = alpha + dst[3] * (1.0 - alpha);
+                    src = draw.material.blending.mix(src, self.hdr[i]);
                 } else {
                     // The image of an opaque surface may have holes, the surface has none.
                     src[3] = 1.0;
@@ -4715,20 +4934,23 @@ impl Band<'_> {
         if !depth.passes(ndc_z, self.depth[idx]) {
             return;
         }
-        let a = color[3].clamp(0.0, 1.0);
-        let dst = self.hdr[idx];
-        self.hdr[idx] = [
-            color[0] * a + dst[0] * (1.0 - a),
-            color[1] * a + dst[1] * (1.0 - a),
-            color[2] * a + dst[2] * (1.0 - a),
-            a + dst[3] * (1.0 - a),
-        ];
+        let [r, g, b, a] = color;
+        self.hdr[idx] = depth
+            .blending()
+            .mix([r, g, b, a.clamp(0.0, 1.0)], self.hdr[idx]);
         if depth.writes() {
             self.depth[idx] = ndc_z;
         }
     }
 
-    fn raster_line(&mut self, a: Corner, b: Corner, depth: LineDepth, mask: Option<RawMask>) {
+    fn raster_line(
+        &mut self,
+        a: Corner,
+        b: Corner,
+        depth: LineDepth,
+        mask: Option<RawMask>,
+        planes: &[ClipPlane],
+    ) {
         let (width, height) = (self.width as f32, self.height as f32);
         let ax = (a.clip[0] / a.clip[3] * 0.5 + 0.5) * width;
         let ay = (0.5 - a.clip[1] / a.clip[3] * 0.5) * height;
@@ -4755,6 +4977,13 @@ impl Band<'_> {
             let idx = self.index(px as usize, py as usize);
             if !depth.passes(pz, self.depth[idx]) {
                 continue;
+            }
+            if !planes.is_empty() {
+                let (near, far) = ((1.0 - t) / a.clip[3], t / b.clip[3]);
+                let at = (a.world * near + b.world * far) / (near + far);
+                if !is_kept(planes, at) {
+                    continue;
+                }
             }
             let Some(mut col) = line_color(a, b, t) else {
                 continue;
@@ -4812,14 +5041,10 @@ impl Band<'_> {
             color: col,
             ..
         } = sample;
-        let alpha = col[3].clamp(0.0, 1.0);
-        let dst = self.hdr[idx];
-        self.hdr[idx] = [
-            col[0] * alpha + dst[0] * (1.0 - alpha),
-            col[1] * alpha + dst[1] * (1.0 - alpha),
-            col[2] * alpha + dst[2] * (1.0 - alpha),
-            alpha + dst[3] * (1.0 - alpha),
-        ];
+        let [r, g, b, a] = col;
+        self.hdr[idx] = depth
+            .blending()
+            .mix([r, g, b, a.clamp(0.0, 1.0)], self.hdr[idx]);
         if depth.writes() {
             self.depth[idx] = pz;
         }
@@ -5090,6 +5315,18 @@ fn project_splats(frame: &Frame, width: usize, height: usize) -> Vec<DrawSplat> 
                 });
             }
         }
+    }
+    for cloud in &frame.splat_clouds {
+        let splats = cloud.project(cpu_vp, frame.eye, [w, h]);
+        projected.extend(splats.into_iter().map(|s| DrawSplat {
+            ndc_x: s.ndc[0],
+            ndc_y: s.ndc[1],
+            ndc_z: s.ndc[2],
+            sort_depth: s.sort_depth,
+            conic: [s.conic[0], -s.conic[1], s.conic[2]],
+            radius_px: s.radius_px,
+            rgba: s.rgba,
+        }));
     }
     // Back-to-front sort (farther depth first)
     projected.sort_by(|a, b| b.sort_depth.total_cmp(&a.sort_depth));
@@ -5613,6 +5850,7 @@ mod tests {
             caster_fit: false,
             depth_bias: 0.001,
             normal_bias: 0.0,
+            softness: 0.0,
         };
         let sample = |csm: &CpuCsm, z: f32| csm.sample_cascade(0, Vec3::Z * z, Vec3::Z, 1.0);
         // True perspective/camera-slice bounds remain strict.

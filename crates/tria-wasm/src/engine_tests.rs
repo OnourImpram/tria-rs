@@ -312,7 +312,7 @@ fn legacy_zero_ior_roundtrips_and_invalid_declared_values_are_atomic() {
 }
 
 /// Every option with a value unlike the default, in the form of `set_material`.
-const EVERY_FIELD: [(&str, &[f64]); 36] = [
+const EVERY_FIELD: [(&str, &[f64]); 40] = [
     ("baseColor", &[0.125, 0.25, 0.375, 0.5]),
     ("metallic", &[0.5]),
     ("roughness", &[0.25]),
@@ -322,6 +322,7 @@ const EVERY_FIELD: [(&str, &[f64]); 36] = [
     ("texture", &[0.0]),
     ("alphaCutoff", &[0.5]),
     ("blend", &[1.0]),
+    ("blending", &[2.0]),
     ("normalTexture", &[1.0]),
     ("normalScale", &[0.5]),
     ("metallicRoughnessTexture", &[1.0]),
@@ -346,6 +347,9 @@ const EVERY_FIELD: [(&str, &[f64]); 36] = [
     ("anisotropy", &[0.5]),
     ("anisotropyRotation", &[-1.0]),
     ("transmission", &[0.5]),
+    ("thickness", &[0.25]),
+    ("attenuationColor", &[0.5, 0.75, 1.0]),
+    ("attenuationDistance", &[2.0]),
     ("matcapTexture", &[0.0]),
     ("doubleSided", &[1.0]),
     ("shadingModel", &[6.0, 4.0]),
@@ -407,6 +411,7 @@ fn a_rejected_material_keeps_its_old_values_and_names_the_option() {
         fail("metallic,clearcoatRoughness", &[1.0, 1.5]),
         "invalid material: `clearcoatRoughness` is 1.5, expected a number from 0 to 1"
     );
+    assert!(fail("metallic,blending", &[1.0, 3.0]).starts_with("`blending` is 3"));
     assert!(fail("metallic,shine", &[1.0, 1.0]).contains("unknown material option `shine`"));
     assert!(fail("metallic,shadingModel", &[1.0, 6.0, 0.0]).starts_with("`toon` is 0"));
     assert!(fail("metallic,shadingModel", &[1.0, 7.0, 0.0]).starts_with("`shader` is 0"));
@@ -3560,4 +3565,175 @@ fn r47_attachment_material_edit_preserves_deformation_metadata_and_ownership() {
     e.remove_material(blue).unwrap();
     e.remove_texture(texture).unwrap();
     assert_eq!(e.node_geometries(a).unwrap(), [left, right]);
+}
+
+#[test]
+fn copies_of_a_node_are_drawn_picked_measured_and_exported() {
+    let mut e = engine();
+    let shape = quad(&mut e);
+    let paint = e.set_material(None, "unlit", &[1.0]).unwrap();
+    let node = e
+        .add_node("copies", None, Some(shape), Some(paint), &STILL, true)
+        .unwrap();
+    assert_eq!(e.node_instance_count(node).unwrap(), None);
+    assert!(e.set_node_instance_colors(node, &[1.0; 3]).is_err());
+    assert!(e.set_node_instances(node, &STILL[..9], 10).is_err());
+    assert_eq!(e.node_instance_count(node).unwrap(), None, "still one mesh");
+
+    let small = |x: f32| {
+        let mut place = at([x, 0.0, 0.0]);
+        place[7..].fill(0.25);
+        place
+    };
+    let places = [small(-1.0), small(1.0)].concat();
+    e.set_node_instances(node, &places, 10).unwrap();
+    e.set_node_instance_colors(node, &[1.0, 0.0, 0.0, 0.0, 1.0, 0.0])
+        .unwrap();
+    assert_eq!(e.node_instance_count(node).unwrap(), Some(2));
+    let bounds = e.world_bounds(Some(node)).unwrap();
+    assert_eq!(bounds, [-1.25, -0.25, 0.0, 1.25, 0.25, 0.0]);
+
+    let image = e.render_cpu().unwrap();
+    let pixel = |x: usize| image[(32 * 64 + x) * 4..][..3].to_vec();
+    let edge = (0.9_f32 / 2.0).tan() * 4.0;
+    let column = |x: f32| ((x / edge + 1.0) * 32.0) as usize;
+    let (left, right, middle) = (pixel(column(-1.0)), pixel(column(1.0)), pixel(32));
+    assert!(left[0] > 200 && left[1] < 30, "{left:?}");
+    assert!(right[1] > 200 && right[0] < 30, "{right:?}");
+    assert!(middle[0] < 60 && middle[1] < 60, "{middle:?}");
+
+    let hit = e.pick_ndc(1.0 / edge, 0.0).unwrap();
+    assert_eq!((hit.len(), hit[0], hit[8]), (9, f64::from(node), 1.0));
+    assert!(e.pick_ndc(0.0, 0.0).unwrap().is_empty());
+
+    // A list for the GPU, a draw for each on the CPU, and the same numbers for both.
+    let listed = e.snapshot(true).unwrap();
+    assert_eq!((listed.draws.len(), listed.instance_batches.len()), (0, 1));
+    let counted = (e.last_draw_count, e.last_triangle_count);
+    assert_eq!(e.snapshot(false).unwrap().draws.len(), 2);
+    assert_eq!((e.last_draw_count, e.last_triangle_count), counted);
+    assert_eq!(counted, (2, 4));
+
+    // Moving keeps the colors, and a bad value keeps everything.
+    let mut bad = places.clone();
+    bad[10] = f32::NAN;
+    assert!(e.set_node_instances(node, &bad, 10).is_err());
+    assert!(e.set_node_instances(node, &places, 12).is_err());
+    e.set_node_instances(node, &[small(-0.5), small(0.5)].concat(), 10)
+        .unwrap();
+    assert_eq!(
+        e.render_cpu().unwrap()[(32 * 64 + column(0.5)) * 4 + 1],
+        255
+    );
+
+    let json = e.export_scene_json().unwrap();
+    assert!(json.contains("copies [1]"), "{json}");
+    let glb = e.export_scene_glb(false).unwrap();
+    assert!(String::from_utf8_lossy(&glb).contains("EXT_mesh_gpu_instancing"));
+
+    e.clear_node_instances(node).unwrap();
+    assert_eq!(e.pick_ndc(0.0, 0.0).unwrap().len(), 8);
+}
+
+#[test]
+fn a_shown_cloud_follows_every_camera_and_the_loads_after_it() {
+    let mut e = TriaEngine::new(64, 64).unwrap();
+    e.set_camera(0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 0.8, 0.1, 20.0)
+        .unwrap();
+    let blank = e.render_cpu().unwrap();
+    let splat = |x: f32, red: f32| {
+        [
+            x, 0.0, 0.0, 0.3, 0.3, 0.3, 0.0, 0.0, 0.0, 1.0, red, 0.4, 0.1, 1.0,
+        ]
+    };
+    let still = [[0.0; 3], [1.0; 3]];
+    let turn = [0.0, 0.0, 0.0, 1.0];
+    let at = |image: &[u8], x: usize, y: usize| image[4 * (64 * y + x)];
+    // Shown before there is a cloud, which then appears by itself.
+    e.show_splats(&still[0], &turn, &still[1], false).unwrap();
+    assert_eq!(e.render_cpu().unwrap(), blank);
+    e.load_splats_packed(&splat(0.0, 1.0)).unwrap();
+    let centered = e.render_cpu().unwrap();
+    assert!(at(&centered, 32, 32) > 150 && at(&centered, 5, 32) == at(&blank, 5, 32));
+    // The picture for one camera agrees with it, but for the faint rim that it cuts off.
+    e.project_splats_batch().unwrap();
+    assert!(e.stage.splat_clouds.is_empty());
+    let projected = e.render_cpu().unwrap();
+    assert!(at(&centered, 32, 32).abs_diff(at(&projected, 32, 32)) < 2);
+    let differ = centered.iter().zip(&projected).map(|(a, b)| a.abs_diff(*b));
+    assert!(differ.clone().max().unwrap() < 32 && differ.filter(|d| *d > 3).count() < 900);
+    // Showing it takes that picture away, and a camera needs nothing more.
+    e.show_splats(&still[0], &turn, &still[1], false).unwrap();
+    assert!(e.stage.splat_batches.is_empty());
+    e.set_camera(1.2, 0.0, 4.0, 1.2, 0.0, 0.0, 0.8, 0.1, 20.0)
+        .unwrap();
+    let moved = e.render_cpu().unwrap();
+    assert!(at(&moved, 9, 32) > 150 && at(&moved, 32, 32) < 100);
+    e.set_orthographic_camera(
+        &[0.0, 0.0, 4.0],
+        &[0.0; 3],
+        &[0.0, 1.0, 0.0],
+        2.0,
+        2.0,
+        0.1,
+        9.0,
+    )
+    .unwrap();
+    assert!(at(&e.render_cpu().unwrap(), 32, 32) > 150);
+    // Another place, another cloud, the same place.
+    e.show_splats(&[1.0, 0.0, 0.0], &turn, &still[1], true)
+        .unwrap();
+    assert!(at(&e.render_cpu().unwrap(), 48, 32) > 150);
+    e.load_splats_packed(&splat(-1.0, 0.9)).unwrap();
+    let other = e.render_cpu().unwrap();
+    assert!(at(&other, 32, 32) > 120 && at(&other, 48, 32) < 100);
+    // Errors change nothing, hiding keeps the cloud.
+    assert!(
+        e.show_splats(&[f32::NAN; 3], &turn, &still[1], true)
+            .is_err()
+    );
+    assert!(
+        e.show_splats(&still[0], &[0.0; 4], &still[1], true)
+            .is_err()
+    );
+    assert!(
+        e.show_splats(&still[0], &turn, &[1.0, 0.0, 1.0], true)
+            .is_err()
+    );
+    assert!(
+        e.show_splats(&still[0], &turn[..3], &still[1], true)
+            .is_err()
+    );
+    assert_eq!(e.render_cpu().unwrap(), other);
+    e.hide_splats();
+    assert_eq!(at(&e.render_cpu().unwrap(), 32, 32), at(&blank, 32, 32));
+    e.show_splats(&still[0], &turn, &still[1], false).unwrap();
+    assert!(at(&e.render_cpu().unwrap(), 16, 32) > 150);
+}
+
+#[test]
+fn a_cloud_that_is_too_large_to_show_changes_nothing() {
+    let mut e = TriaEngine::new(32, 32).unwrap();
+    e.set_camera(0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 0.8, 0.1, 20.0)
+        .unwrap();
+    let splat = [
+        0.0, 0.0, 0.0, 0.3, 0.3, 0.3, 0.0, 0.0, 0.0, 1.0, 1.0, 0.4, 0.1, 1.0,
+    ];
+    let still = [[0.0; 3], [1.0; 3]];
+    let turn = [0.0, 0.0, 0.0, 1.0];
+    let blank = e.render_cpu().unwrap();
+    e.load_splats_packed(&splat).unwrap();
+    e.show_splats(&still[0], &turn, &still[1], false).unwrap();
+    let shown = e.render_cpu().unwrap();
+    let large = splat.repeat(PackedSplats::MAX_SPLATS + 1);
+    assert!(e.load_splats_packed(&large).is_err());
+    assert_eq!(e.render_cpu().unwrap(), shown);
+    // Loaded while nothing is shown it stays, and showing it is the error.
+    e.hide_splats();
+    assert_eq!(e.render_cpu().unwrap(), blank);
+    e.load_splats_packed(&large).unwrap();
+    assert!(e.show_splats(&still[0], &turn, &still[1], false).is_err());
+    assert_eq!(e.render_cpu().unwrap(), blank);
+    e.load_splats_packed(&splat).unwrap();
+    assert_eq!(e.render_cpu().unwrap(), blank, "nothing asked for it");
 }

@@ -214,6 +214,8 @@ pub(super) fn load<'a>(
                 ext.specular_texture.or(ext.specular_color_texture),
             ),
             ("KHR_materials_anisotropy", ext.anisotropy_texture),
+            ("KHR_materials_transmission", ext.transmission_texture),
+            ("KHR_materials_volume", ext.thickness_texture),
         ] {
             if used.is_some() {
                 asset.warnings.push(format!(

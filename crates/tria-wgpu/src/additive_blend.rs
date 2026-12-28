@@ -7,14 +7,15 @@ use tria_geometry::Topology;
 #[cfg(not(target_arch = "wasm32"))]
 use tria_render::Draw;
 #[cfg(not(target_arch = "wasm32"))]
-use tria_render::{Frame, ShadingModel, ToneMapMode};
+use tria_render::{Blending, Frame, ShadingModel, ToneMapMode};
 
 use crate::{GpuError, scene::Prepared};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::{
-    cache::GpuVertex,
-    pipeline::{DEPTH_FORMAT, DRAW_ID_ATTRS, GPU_VERTEX_ATTRS, Pipelines},
+    pbr_variants::whole,
+    pipeline::{DEPTH_FORMAT, Pipelines},
     shader_compose::compose_pbr_wgsl,
+    vertex_streams::{Shaped, ShapedModule, Streams},
 };
 
 /// Rejected native additive request or ordinary rendering failure.
@@ -132,6 +133,7 @@ fn eligible(draw: &Draw) -> bool {
         )
         && m.is_unlit()
         && m.alpha_blended()
+        && m.blending == Blending::Normal
         && m.transmission == 0.0
         && !m.double_sided
         && m.texture.is_none()
@@ -258,11 +260,12 @@ impl RecordMap {
 // Identical ordinary transparent-cull vertex/fragment entries, layouts,
 // depth compare/write and sample count. Only the two blend components differ.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn pipeline(device: &wgpu::Device, pipe: &Pipelines) -> wgpu::RenderPipeline {
-    let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some("Tria native straight-alpha additive shader"),
-        source: wgpu::ShaderSource::Wgsl(compose_pbr_wgsl(pipe.tier)),
-    });
+pub(crate) fn pipeline(device: &wgpu::Device, pipe: &Pipelines, samples: u32) -> Shaped {
+    let shader = ShapedModule::new(
+        device,
+        "Tria native straight-alpha additive shader",
+        whole(&compose_pbr_wgsl(pipe.tier), &["vs_main", "fs_main"]),
+    );
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
         label: Some("Tria native additive blend layout"),
         bind_group_layouts: &[
@@ -273,66 +276,57 @@ pub(crate) fn pipeline(device: &wgpu::Device, pipe: &Pipelines) -> wgpu::RenderP
         ],
         push_constant_ranges: &[],
     });
-    let vertex_buffers = [
-        wgpu::VertexBufferLayout {
-            array_stride: size_of::<GpuVertex>() as u64,
-            step_mode: wgpu::VertexStepMode::Vertex,
-            attributes: &GPU_VERTEX_ATTRS,
-        },
-        wgpu::VertexBufferLayout {
-            array_stride: size_of::<u32>() as u64,
-            step_mode: wgpu::VertexStepMode::Instance,
-            attributes: &DRAW_ID_ATTRS,
-        },
-    ];
-    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-        label: Some("Tria native straight-alpha additive mesh"),
-        layout: Some(&layout),
-        vertex: wgpu::VertexState {
-            module: &shader,
-            entry_point: Some("vs_main"),
-            compilation_options: Default::default(),
-            buffers: &vertex_buffers,
-        },
-        primitive: wgpu::PrimitiveState {
-            topology: wgpu::PrimitiveTopology::TriangleList,
-            front_face: wgpu::FrontFace::Ccw,
-            cull_mode: Some(wgpu::Face::Back),
-            ..Default::default()
-        },
-        depth_stencil: Some(wgpu::DepthStencilState {
-            format: DEPTH_FORMAT,
-            depth_write_enabled: false,
-            depth_compare: wgpu::CompareFunction::Less,
-            stencil: Default::default(),
-            bias: Default::default(),
-        }),
-        multisample: wgpu::MultisampleState {
-            count: pipe.samples,
-            ..Default::default()
-        },
-        fragment: Some(wgpu::FragmentState {
-            module: &shader,
-            entry_point: Some("fs_main"),
-            compilation_options: Default::default(),
-            targets: &[Some(wgpu::ColorTargetState {
-                format: pipe.hdr_format,
-                blend: Some(wgpu::BlendState {
-                    color: wgpu::BlendComponent {
-                        src_factor: wgpu::BlendFactor::SrcAlpha,
-                        dst_factor: wgpu::BlendFactor::One,
-                        operation: wgpu::BlendOperation::Add,
-                    },
-                    alpha: wgpu::BlendComponent {
-                        src_factor: wgpu::BlendFactor::One,
-                        dst_factor: wgpu::BlendFactor::One,
-                        operation: wgpu::BlendOperation::Add,
-                    },
-                }),
-                write_mask: wgpu::ColorWrites::ALL,
-            })],
-        }),
-        multiview: None,
-        cache: None,
+    let (device, format) = (device.clone(), pipe.hdr_format);
+    Shaped::new(Streams::ALL, move |streams| {
+        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("Tria native straight-alpha additive mesh"),
+            layout: Some(&layout),
+            vertex: wgpu::VertexState {
+                module: shader.get(streams),
+                entry_point: Some("vs_main"),
+                compilation_options: Default::default(),
+                buffers: &streams.layouts(),
+            },
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleList,
+                front_face: wgpu::FrontFace::Ccw,
+                cull_mode: Some(wgpu::Face::Back),
+                ..Default::default()
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: DEPTH_FORMAT,
+                depth_write_enabled: false,
+                depth_compare: wgpu::CompareFunction::Less,
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
+            multisample: wgpu::MultisampleState {
+                count: samples,
+                ..Default::default()
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: shader.get(streams),
+                entry_point: Some("fs_main"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: Some(wgpu::BlendState {
+                        color: wgpu::BlendComponent {
+                            src_factor: wgpu::BlendFactor::SrcAlpha,
+                            dst_factor: wgpu::BlendFactor::One,
+                            operation: wgpu::BlendOperation::Add,
+                        },
+                        alpha: wgpu::BlendComponent {
+                            src_factor: wgpu::BlendFactor::One,
+                            dst_factor: wgpu::BlendFactor::One,
+                            operation: wgpu::BlendOperation::Add,
+                        },
+                    }),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            multiview: None,
+            cache: None,
+        })
     })
 }

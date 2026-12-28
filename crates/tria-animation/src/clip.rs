@@ -72,7 +72,16 @@ impl std::error::Error for ClipRemapError {}
 pub struct Clip {
     name: String,
     tracks: Vec<Track>,
+    /// The tracks by node and property, so that sampling needs no sort.
+    order: Vec<usize>,
     duration: f32,
+}
+
+/// Indices of the tracks by node and property.
+fn order(tracks: &[Track]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..tracks.len()).collect();
+    order.sort_unstable_by_key(|i| (tracks[*i].target(), tracks[*i].property()));
+    order
 }
 
 impl Clip {
@@ -91,6 +100,7 @@ impl Clip {
         }
         Ok(Self {
             name: name.into(),
+            order: order(&tracks),
             tracks,
             duration,
         })
@@ -162,7 +172,7 @@ impl Clip {
                     .ok_or(ClipRemapError::MissingMapping(track.target()))
             })
             .collect::<Result<Vec<_>, _>>()?;
-        let tracks = self
+        let tracks: Vec<Track> = self
             .tracks
             .iter()
             .cloned()
@@ -171,6 +181,7 @@ impl Clip {
             .collect();
         Ok(Self {
             name: self.name.clone(),
+            order: order(&tracks),
             tracks,
             duration: self.duration,
         })
@@ -212,6 +223,7 @@ impl Clip {
         Ok(Self {
             name: self.name.clone(),
             tracks,
+            order: self.order.clone(),
             duration,
         })
     }
@@ -237,13 +249,11 @@ impl Clip {
     /// Samples the clip without reading or mutating the scene.
     pub fn sample(&self, time: f32, playback: Playback) -> Result<Pose, AnimationError> {
         let time = playback.sample_time(time, self.duration)?;
-        let mut result = Pose::default();
-        for track in &self.tracks {
-            result
-                .channels
-                .insert((track.target(), track.property()), track.sample(time)?);
-        }
-        Ok(result)
+        let tracks = self.order.iter().map(|index| &self.tracks[*index]);
+        let channels = tracks
+            .map(|track| Ok(((track.target(), track.property()), track.sample(time)?)))
+            .collect::<Result<_, AnimationError>>()?;
+        Ok(Pose { channels })
     }
 
     /// Applies the clip atomically, leaving untracked properties unchanged.
@@ -260,21 +270,28 @@ impl Clip {
 /// Sparse, validated animation result, detached from mutable scene access.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Pose {
-    channels: BTreeMap<(NodeId, Property), Sample>,
+    /// Sorted by node and property, each at most once.
+    channels: Vec<((NodeId, Property), Sample)>,
 }
 
 impl Pose {
     /// Sample for one node and local property, if present.
     #[must_use]
     pub fn get(&self, id: NodeId, property: Property) -> Option<Sample> {
-        self.channels.get(&(id, property)).copied()
+        Some(self.channels[self.find(&(id, property))?].1)
+    }
+
+    fn find(&self, key: &(NodeId, Property)) -> Option<usize> {
+        self.channels
+            .binary_search_by_key(key, |(key, _)| *key)
+            .ok()
     }
 
     /// Iterates the sampled channels in node and property order.
     pub fn channels(&self) -> impl ExactSizeIterator<Item = (NodeId, Property, Sample)> + '_ {
         self.channels
             .iter()
-            .map(|(&(id, property), &sample)| (id, property, sample))
+            .map(|&((id, property), sample)| (id, property, sample))
     }
 
     /// Stages and validates all changes first. Missing targets and invalid
@@ -329,18 +346,20 @@ impl Mixer {
     /// Captures only the channels addressed by the supplied clips. Capturing
     /// once avoids drift when blending repeatedly into the same scene.
     pub fn new(scene: &Scene, clips: &[&Clip]) -> Result<Self, AnimationError> {
-        let mut rest = Pose::default();
+        let mut rest = BTreeMap::new();
         for clip in clips {
             for track in clip.tracks() {
                 let key = (track.target(), track.property());
                 let node = scene
                     .node(key.0)
                     .ok_or(AnimationError::MissingTarget(key.0))?;
-                rest.channels
-                    .insert(key, Sample::read(key.1, *node.transform())?);
+                rest.insert(key, Sample::read(key.1, *node.transform())?);
             }
         }
-        Ok(Self { rest })
+        let channels = rest.into_iter().collect();
+        Ok(Self {
+            rest: Pose { channels },
+        })
     }
 
     /// Original captured channels.
@@ -361,37 +380,42 @@ impl Mixer {
                 continue;
             }
             let pose = layer.clip.sample(layer.time, layer.playback)?;
-            if pose
+            // Both are sorted, so one walk along the rest pose meets every channel.
+            let mut rest = self.rest.channels.iter();
+            if !pose
                 .channels
-                .keys()
-                .any(|key| !self.rest.channels.contains_key(key))
+                .iter()
+                .all(|(key, _)| rest.any(|(known, _)| known == key))
             {
                 return Err(AnimationError::UnknownChannel);
             }
             let weight = f64::from(layer.weight);
             total += weight;
-            inputs.push((pose, weight));
+            inputs.push((pose.channels.into_iter().peekable(), weight));
         }
 
         let residual = (1.0 - total).max(0.0);
-        let mut result = Pose::default();
-        for (id, property, base) in self.rest.channels() {
-            let contributions = inputs
-                .iter()
-                .map(|(pose, weight)| (pose.get(id, property).unwrap_or(base), *weight))
-                .chain(core::iter::once((base, residual)));
+        let mut channels = Vec::with_capacity(self.rest.channels.len());
+        let mut contributions = Vec::with_capacity(inputs.len() + 1);
+        for &(key, base) in &self.rest.channels {
+            let property = key.1;
+            contributions.clear();
+            for (pose, weight) in &mut inputs {
+                let own = pose.next_if(|(at, _)| *at == key);
+                contributions.push((own.map_or(base, |own| own.1).components(), *weight));
+            }
+            contributions.push((base.components(), residual));
             let mut reference = base.components();
             let mut maximum = 0.0;
-            for (sample, weight) in contributions.clone() {
+            for &(sample, weight) in &contributions {
                 if weight > maximum {
-                    reference = sample.components();
+                    reference = sample;
                     maximum = weight;
                 }
             }
 
             let mut sum = [0.0; 4];
-            for (sample, weight) in contributions {
-                let v = sample.components();
+            for &(v, weight) in &contributions {
                 let flip = property == Property::Rotation
                     && v.into_iter()
                         .zip(reference)
@@ -404,12 +428,9 @@ impl Mixer {
                 }
             }
             let components = sum.map(|value| (value / total.max(1.0)) as f32);
-            result.channels.insert(
-                (id, property),
-                Sample::from_components(property, components)?,
-            );
+            channels.push((key, Sample::from_components(property, components)?));
         }
-        Ok(result)
+        Ok(Pose { channels })
     }
 
     /// Evaluates the existing override blend, then overlays sparse local TRS
@@ -446,15 +467,10 @@ impl Mixer {
             }
             let pose = layer.clip.sample(layer.time, layer.playback)?;
             for (key, value) in pose.channels {
-                let rest = *self
-                    .rest
-                    .channels
-                    .get(&key)
-                    .ok_or(AnimationError::UnknownChannel)?;
-                let current = result
-                    .channels
-                    .get_mut(&key)
-                    .expect("override result includes captured rest channels");
+                // The override result has exactly the captured rest channels.
+                let at = self.rest.find(&key).ok_or(AnimationError::UnknownChannel)?;
+                let rest = self.rest.channels[at].1;
+                let current = &mut result.channels[at].1;
                 match (rest, value) {
                     (Sample::Rotation(rest), Sample::Rotation(value)) => {
                         let Some(delta) = weighted_local_delta(rest, value, layer.weight)? else {
@@ -498,10 +514,8 @@ impl Mixer {
         // Do not narrow intermediary vector layers. A later overlay can
         // cancel a sum that would not itself be representable as f32.
         for (key, sums) in vectors {
-            let current = result
-                .channels
-                .get_mut(&key)
-                .expect("vector sums address captured channels");
+            let at = result.find(&key).ok_or(AnimationError::UnknownChannel)?;
+            let current = &mut result.channels[at].1;
             let components = [sums[0].finish(), sums[1].finish(), sums[2].finish(), 0.0];
             let value = Sample::from_components(key.1, components)?;
             if value != *current {

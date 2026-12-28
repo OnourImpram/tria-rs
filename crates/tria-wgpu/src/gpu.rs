@@ -25,6 +25,7 @@ use crate::display_capture::{GpuDisplayCapture, GpuDisplayMap};
 use crate::display_viewport::{self, GpuDisplayViewportError};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::opacity_map::{GpuDrawOpacityMask, GpuOpacityMaskError};
+use crate::splat_cloud::{self, CloudRenderer, Sorting, SplatSort};
 
 use crate::{
     additive_blend,
@@ -34,16 +35,19 @@ use crate::{
     depth_only,
     display_capture::{self, GpuDisplayCaptureError},
     effects::{EffectInputs, EffectKey, Effects},
+    glass::Glass,
     gpu_types_v4::PostUniformV4,
     gpu_types_v6::{FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
     ibl::IblGpu,
     opacity_map,
-    pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines},
+    pbr_variants::{LitKind, Parts},
+    pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines, SMOOTH_SAMPLES},
     post_groups::PostBindGroups,
     scene::{CustomInstance, OpaqueFaceCull, ParticleInstanceGpu, Prepared},
     screen_refraction::{self, GpuScreenRefractionStatus},
     shader_compose::RenderTier,
     transient::{FrameGraphPlan, GraphKey, PersistentPingPong, TextureClassDesc, TransientPool},
+    vertex_streams::{Shaped, Streams},
 };
 
 #[path = "static_opaque_bundle.rs"]
@@ -54,7 +58,8 @@ mod static_opaque_bundle;
 pub struct Options {
     /// Request a fallback adapter, for example Mesa lavapipe in a CI environment.
     pub force_fallback_adapter: bool,
-    /// Color and depth sample count. Supported values are 1 and 4.
+    /// Color and depth sample count. Supported values are 1 and 4. The WebGL2 tier draws with one on
+    /// a processor, and in frames whose effects read the depth.
     pub sample_count: u32,
     /// Side in texels of a shadow map that covers the whole scene, for frames without
     /// [`Frame::csm`] (default 0, no such map). Positive sizes below 16 use 16 texels.
@@ -279,6 +284,8 @@ struct R54BundleTrace {
 /// live `tria-shader` pipeline cache, 3D Gaussian Splatting, Particles, and HDR Post-Processing.
 pub struct Renderer {
     device: Device,
+    /// Largest side of a texture. In a browser each question for the limits asks for all of them.
+    side: u32,
     queue: Queue,
     adapter: wgpu::AdapterInfo,
     tier: RenderTier,
@@ -301,9 +308,16 @@ pub struct Renderer {
     taa_history: Option<PersistentPingPong>,
     froxel_history: Option<PersistentPingPong>,
     effects: Option<Effects>,
+    pub(crate) splat_cloud: Option<CloudRenderer>,
+    splats_sorted_elsewhere: bool,
     // Cached dynamic bind groups rebuilt when storage buffers or transient pool recreate
     csm_global_group: Option<wgpu::BindGroup>,
     pbr_global_group: Option<wgpu::BindGroup>,
+    /// The same with the picture behind glass in the place of the split-sum table.
+    glass_group: Option<wgpu::BindGroup>,
+    glass: Option<Glass>,
+    /// Whether glass shows the scene behind it.
+    see_glass: bool,
     pbr_draw_group: Option<wgpu::BindGroup>,
     static_unlit_draw_group: Option<wgpu::BindGroup>,
     static_opaque_bundle: static_opaque_bundle::State,
@@ -313,7 +327,7 @@ pub struct Renderer {
     opacity_mask_pipeline: Option<baked_lightmap::Pipeline>,
     depth_only_pipeline: Option<depth_only::Pipeline>,
     #[cfg(not(target_arch = "wasm32"))]
-    additive_blend_pipeline: Option<wgpu::RenderPipeline>,
+    additive_blend_pipeline: Option<Shaped>,
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) display_lut_pipeline: Option<crate::display_lut::Pipeline>,
     // Unique per native renderer, not a device/cache address or reused ID.
@@ -326,6 +340,29 @@ pub struct Renderer {
     faults: Arc<Mutex<Faults>>,
     // Native test-only observer/selector: never part of the public SDK or
     // production renderer state. The baseline has no specialized pipeline.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    force_full_lit: bool,
+    /// Pictures that are read back are drawn like the frames of a loop.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) live_readback: bool,
+    /// This frame is read back, so nothing of it may be left for the next one.
+    pub(crate) one_shot: bool,
+    /// The last pass draws the first row at the bottom of the target.
+    pub(crate) target_upside_down: bool,
+    /// How many more frames are not drawn to the target itself, after one that could not be.
+    frames_by_picture: u32,
+    /// The pipelines for that are there. They are not made in the middle of a running scene.
+    drew_to_target: bool,
+    /// Draws as for a canvas of a browser.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) on_page: bool,
+    /// Whether frames of WebGL2 get `SMOOTH_SAMPLES`, unless an effect reads their depth.
+    pub(crate) smooth_edges: bool,
+    /// Whether a frame had more to draw than splats and particles, which have no hard edges.
+    saw_edges: bool,
+    /// Pictures that are read back are drawn like those for a window.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    views_are_windows: bool,
     #[cfg(all(test, not(target_arch = "wasm32")))]
     r44_force_general_unlit: bool,
     #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -375,7 +412,113 @@ pub(crate) async fn request_adapter(
         .ok_or(GpuError::AdapterUnavailable)
 }
 
+/// Frames that go by way of a picture after the last one that has to.
+const STAY_BY_PICTURE: u32 = 180;
+
+/// Where the last pass of a frame draws.
+pub(crate) enum Target<'a> {
+    View(&'a wgpu::TextureView),
+    /// Of a native window.
+    #[cfg(not(target_arch = "wasm32"))]
+    Window(&'a wgpu::TextureView),
+    /// Asked for once the scene is submitted, or before a scene that is drawn to it, as a view of
+    /// the given format.
+    #[cfg(target_arch = "wasm32")]
+    Late(&'a mut dyn FnMut(TextureFormat) -> Result<wgpu::TextureView, GpuError>),
+}
+
+/// Bit of the flags of the last pass: a page is seen through the canvas.
+const SEE_THROUGH: u32 = 1 << 5;
+
+fn effect_key(frame: &Frame, data: &Prepared) -> EffectKey {
+    EffectKey {
+        lens: frame.post_process.dof_enabled,
+        motion: frame.post_process.motion_blur_enabled,
+        outline: !data.selected_batches.is_empty(),
+    }
+}
+
+/// The picture of the scene needs nothing but to be encoded, which the target can do itself.
+/// Nothing may be blended: the target forgets how much brighter than white the ground was, and each
+/// layer would add its rounding. For the same reason a sample brighter than white is white before
+/// the four of a pixel become one, so the edges of a lamp are as smooth as those of a white ball.
+fn is_finished(data: &Prepared, post: &tria_render::PostProcessConfig) -> bool {
+    let u = &data.post_uniform;
+    u.tone_map_mode == 3
+        && u.exposure == 1.0
+        && u.chromatic_aberration == 0.0
+        && u.vignette == 0.0
+        && u.film_grain == 0.0
+        && u.flags & !1 == 0
+        && !post.bloom_enabled
+        && !post.ssao_enabled
+        && !post.fxaa_enabled
+        && !post.taa_enabled
+        && !post.ssr_enabled
+        && !post.volumetric_fog_enabled
+        && !post.dof_enabled
+        && !post.motion_blur_enabled
+        && data.custom_draws.is_empty()
+        && data.splat_instances.is_empty()
+        && data.particle_batches.is_empty()
+        && data.debug_line_batches.is_empty()
+        && !data.batches.iter().any(|b| b.transparent)
+}
+
+impl Target<'_> {
+    fn view<'a>(&'a self, _acquired: Option<&'a wgpu::TextureView>) -> &'a wgpu::TextureView {
+        match self {
+            Self::View(view) => view,
+            #[cfg(not(target_arch = "wasm32"))]
+            Self::Window(view) => view,
+            #[cfg(target_arch = "wasm32")]
+            Self::Late(_) => _acquired.expect("the scene was submitted"),
+        }
+    }
+
+    /// A scene may be drawn to it without a pass after that: it encodes the colors it is given, and
+    /// ends up as opaque as on the other way.
+    fn shows(&self, _renderer: &Renderer, _frame: &Frame) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        let encodes = || {
+            _renderer.format.is_srgb()
+                && _renderer.adapter.backend != wgpu::Backend::Gl
+                && !_renderer.target_upside_down
+                && _frame.clear[3] == 1.0
+        };
+        match self {
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            Self::View(_) => _renderer.views_are_windows && encodes(),
+            #[cfg(not(all(test, not(target_arch = "wasm32"))))]
+            Self::View(_) => false,
+            #[cfg(not(target_arch = "wasm32"))]
+            Self::Window(_) => encodes(),
+            #[cfg(target_arch = "wasm32")]
+            Self::Late(_) => _frame.clear[3] == 1.0,
+        }
+    }
+
+    /// Which of the pipelines for the last pass draws here. The one for the canvas of a browser
+    /// leaves the opacity alone, which the pass cleared to one, unless the page is to be seen.
+    fn last_pass(&self, upside_down: bool, _see_through: bool) -> usize {
+        match self {
+            #[cfg(target_arch = "wasm32")]
+            Self::Late(_) if !_see_through => 2,
+            _ => usize::from(upside_down),
+        }
+    }
+}
+
 impl Renderer {
+    /// A canvas of a browser shows the page behind it where the ground is not solid.
+    fn sees_page(&self, frame: &Frame) -> bool {
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        let on_page = self.on_page;
+        #[cfg(not(all(test, not(target_arch = "wasm32"))))]
+        let on_page = cfg!(target_arch = "wasm32");
+        on_page && !self.format.is_srgb() && frame.clear[3] < 1.0
+    }
+
     /// Open a device for sRGB RGBA8 offscreen rendering, without a window.
     pub async fn headless(options: Options) -> Result<Self, GpuError> {
         Self::headless_with_format(options, TextureFormat::Rgba8UnormSrgb).await
@@ -433,6 +576,19 @@ impl Renderer {
             TextureFormat::Rgba8Unorm
         };
 
+        // GLSL ES 3.00 cannot read a depth texture with more than one sample, and effects do. So
+        // WebGL2 has one sample there and more in all other frames. A processor that draws the
+        // picture itself pays for each sample, so it keeps to one.
+        let depth_features = adapter.get_texture_format_features(DEPTH_FORMAT);
+        let smooth_edges = tier == RenderTier::WebGl2Downlevel
+            && options.sample_count == SMOOTH_SAMPLES
+            && adapter_info.device_type != wgpu::DeviceType::Cpu
+            && [
+                adapter.get_texture_format_features(hdr_format),
+                depth_features,
+            ]
+            .iter()
+            .all(|f| f.flags.sample_count_supported(SMOOTH_SAMPLES));
         let effective_samples = if tier == RenderTier::WebGl2Downlevel {
             1
         } else {
@@ -444,6 +600,7 @@ impl Renderer {
             height: 64,
             sample_count: effective_samples,
             hdr_format,
+            shown: None,
             screen_refraction: false,
             shadow_res: options.shadow_size.max(16),
             shadows_enabled: options.shadow_size > 0,
@@ -504,6 +661,7 @@ impl Renderer {
             )
             .await
             .map_err(GpuError::Device)?;
+        let side = device.limits().max_texture_dimension_2d;
         if options.shadow_size > 0 {
             check_extent(&device, options.shadow_size, options.shadow_size)?;
         }
@@ -530,7 +688,7 @@ impl Renderer {
         let pipelines =
             Pipelines::new(&device, &queue, format, hdr_format, effective_samples, tier);
         let cache = Cache::new(&device, &queue, &pipelines, anisotropy_clamp)?;
-        let ibl = IblGpu::new(&device, &queue, hdr_filterable);
+        let ibl = IblGpu::new(&device, hdr_filterable);
         let dummy_shadow_tex = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Tria dummy 4-layer shadow depth"),
             size: wgpu::Extent3d {
@@ -561,6 +719,10 @@ impl Renderer {
             tier,
             hdr_format,
             effective_samples,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            on_page: false,
+            smooth_edges,
+            saw_edges: false,
             supports_first_instance,
             _adapter: adapter,
             _instance: instance,
@@ -577,8 +739,13 @@ impl Renderer {
             taa_history: None,
             froxel_history: None,
             effects: None,
+            splat_cloud: None,
+            splats_sorted_elsewhere: false,
             csm_global_group: None,
             pbr_global_group: None,
+            glass_group: None,
+            glass: None,
+            see_glass: false,
             pbr_draw_group: None,
             static_unlit_draw_group: None,
             static_opaque_bundle: static_opaque_bundle::State::default(),
@@ -600,6 +767,17 @@ impl Renderer {
             faults,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r44_force_general_unlit: false,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            force_full_lit: false,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            live_readback: false,
+            one_shot: false,
+            target_upside_down: false,
+            frames_by_picture: 0,
+            side,
+            drew_to_target: false,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            views_are_windows: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r44_unlit_draws: 0,
             #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -699,7 +877,37 @@ impl Renderer {
     /// Effective MSAA sample count negotiated for the active adapter and tier.
     #[must_use]
     pub fn sample_count(&self) -> u32 {
-        self.effective_samples
+        if self.smooth_edges {
+            SMOOTH_SAMPLES
+        } else {
+            self.effective_samples
+        }
+    }
+
+    /// Whether glass shows the scene behind it. Off by default.
+    ///
+    /// A material with `transmission` is then drawn over what the scene shows so far: bent by its
+    /// `thickness` and `ior`, blurred by its `roughness` and colored by `base_color` and
+    /// `attenuation_color`. Otherwise such a material is a thin veil that reflects, and that is
+    /// what a frame without glass costs: nothing. With glass a frame copies the picture once and
+    /// halves the copy a few times, on every tier.
+    ///
+    /// All glass sees the same copy: what is opaque, and what is transparent and further away than
+    /// the first piece of glass. So a piece of glass does not show another one behind it.
+    /// [`Renderer::render_with_screen_refraction`] is not affected.
+    pub fn set_glass(&mut self, on: bool) {
+        self.see_glass = on;
+        if !on {
+            self.glass = None;
+            self.glass_group = None;
+        }
+    }
+
+    /// WebGL2 draws with one sample from now on. For a page whose card refuses more in the formats
+    /// of the picture, which wgpu does not ask.
+    #[doc(hidden)]
+    pub fn keep_one_sample(&mut self) {
+        self.smooth_edges = false;
     }
 
     /// Human-readable backend and tier label for HUD telemetry and diagnostics.
@@ -714,11 +922,17 @@ impl Renderer {
                 }
             }
             (wgpu::Backend::Gl, _) => {
-                if self.hdr_format == HDR_FORMAT {
-                    "WebGL2 · GLES HDR".to_owned()
+                let hdr = if self.hdr_format == HDR_FORMAT {
+                    " HDR"
                 } else {
-                    "WebGL2 · GLES".to_owned()
-                }
+                    ""
+                };
+                let smooth = if self.smooth_edges {
+                    format!(" · {SMOOTH_SAMPLES}× MSAA")
+                } else {
+                    String::new()
+                };
+                format!("WebGL2 · GLES{hdr}{smooth}")
             }
             (backend, RenderTier::WebGl2Downlevel) => format!("{backend:?} · Tier1"),
             (backend, RenderTier::WebGpuFull) => {
@@ -772,6 +986,8 @@ impl Renderer {
     pub fn clear_cache(&mut self) {
         self.static_opaque_bundle = static_opaque_bundle::State::default();
         self.screen_refraction_pipeline = None;
+        self.glass = None;
+        self.glass_group = None;
         self.background_pipeline = None;
         self.baked_lightmap_pipeline = None;
         self.opacity_mask_pipeline = None;
@@ -782,6 +998,7 @@ impl Renderer {
             self.display_lut_pipeline = None;
         }
         self.cache.clear();
+        self.splat_cloud = None;
         self.post_groups.clear();
         self.pool = None;
         self.taa_history = None;
@@ -793,8 +1010,44 @@ impl Renderer {
         self.static_opaque_bundle = static_opaque_bundle::State::default();
         self.csm_global_group = None;
         self.pbr_global_group = None;
+        self.glass_group = None;
         self.pbr_draw_group = None;
         self.static_unlit_draw_group = None;
+    }
+
+    /// Leaves the sorting of a large Gaussian cloud to the program, so that it can do it on another
+    /// thread while the camera turns. Off at the start.
+    ///
+    /// After each frame the program asks [`Self::take_splat_sort`], sorts the splats and brings
+    /// the result to [`Self::bring_splat_order`]. Until then the last order is drawn. The first
+    /// picture of a cloud, a cut to another view and pictures that are read back are still sorted
+    /// here, and so are small clouds.
+    pub fn sort_splats_elsewhere(&mut self, elsewhere: bool) {
+        self.splats_sorted_elsewhere = elsewhere;
+    }
+
+    /// The drawing order that the last frame would have needed, once. None while the order is
+    /// current, and until the one that was asked for before is there.
+    pub fn take_splat_sort(&mut self) -> Option<SplatSort> {
+        self.splat_cloud.as_mut()?.take_sort()
+    }
+
+    /// Centers of the splats that [`Self::take_splat_sort`] is about, three numbers each.
+    #[must_use]
+    pub fn splat_centers(&self) -> Vec<f32> {
+        self.splat_cloud
+            .as_ref()
+            .map_or_else(Vec::new, CloudRenderer::centers)
+    }
+
+    /// Takes the numbers of the splats, the farthest first, for the next frames.
+    ///
+    /// Returns false, and keeps the order it has, when `sort` is not what it asked for last, or
+    /// when these are not the numbers of the splats.
+    pub fn bring_splat_order(&mut self, sort: SplatSort, order: &[u32]) -> bool {
+        self.splat_cloud
+            .as_mut()
+            .is_some_and(|clouds| clouds.bring_order(&self.queue, sort, order))
     }
 
     /// Report an already observed sticky device loss without consuming a one-shot
@@ -835,6 +1088,9 @@ impl Renderer {
             self.cache.invalidate_material_upload();
             self.invalidate_temporal_history();
             self.static_opaque_bundle = static_opaque_bundle::State::default();
+            self.cache.forget_frame_data();
+            self.splat_cloud = None;
+            self.ibl.forget();
             // A fault can also invalidate a newly created lazy optical pipeline
             // or active snapshot allocation. Release only the opt-in pool here,
             // together with groups that could keep its invalid resources alive.
@@ -1025,7 +1281,7 @@ impl Renderer {
         width: u32,
         height: u32,
     ) -> Result<GpuDisplayCapture, GpuError> {
-        check_extent(&self.device, width, height)?;
+        check_side(self.side, width, height)?;
         let plan = self.admit_display_maps(frame, &[])?;
         if !self.check_frame_errors()? {
             return Err(GpuError::Backend(
@@ -1045,7 +1301,7 @@ impl Renderer {
         let capture = GpuDisplayCapture::new(target, self.display_capture_owner.clone());
         self.draw_view_inner(
             frame,
-            capture.view(),
+            Target::View(capture.view()),
             width,
             height,
             true,
@@ -1080,14 +1336,7 @@ impl Renderer {
         origin: [u32; 2],
         size: [u32; 2],
     ) -> Result<Stats, GpuDisplayViewportError> {
-        display_viewport::admit(
-            self.format,
-            self.device.limits().max_texture_dimension_2d,
-            target,
-            origin,
-            size,
-            frame,
-        )?;
+        display_viewport::admit(self.format, self.side, target, origin, size, frame)?;
         self.check_viewport_boundary()?;
         let [width, height] = size;
         let local_extent = extent(width, height);
@@ -1106,7 +1355,7 @@ impl Renderer {
         // image. Unlike the capture route this has no display-map plan.
         let (stats, _, _) = self.draw_view_inner(
             frame,
-            &view,
+            Target::View(&view),
             width,
             height,
             false,
@@ -1218,7 +1467,7 @@ impl Renderer {
             return Err(E::Gpu(GpuError::InvalidTarget));
         }
         frame.validate().map_err(|e| E::Gpu(GpuError::Frame(e)))?;
-        check_extent(&self.device, target.width(), target.height())?;
+        check_side(self.side, target.width(), target.height())?;
         let plan = opacity_map::RecordMap::admit(frame, requests, &self.device)?;
         self.render_inner_options(
             frame,
@@ -1272,7 +1521,7 @@ impl Renderer {
             return Err(E::Gpu(GpuError::InvalidTarget));
         }
         frame.validate().map_err(|e| E::Gpu(GpuError::Frame(e)))?;
-        check_extent(&self.device, target.width(), target.height())?;
+        check_side(self.side, target.width(), target.height())?;
         let mut plan = depth_only::RecordMap::admit(frame, requests)?;
         if plan.is_empty() {
             return self.render(frame, target).map_err(E::Gpu);
@@ -1428,7 +1677,7 @@ impl Renderer {
         });
         self.draw_view_inner(
             frame,
-            &view,
+            Target::View(&view),
             target.width(),
             target.height(),
             true,
@@ -1444,10 +1693,23 @@ impl Renderer {
         )
     }
 
+    #[cfg(all(test, not(target_arch = "wasm32")))]
     pub(crate) fn draw_view(
         &mut self,
         frame: &Frame,
         target: &wgpu::TextureView,
+        width: u32,
+        height: u32,
+        reuse_previous_history: bool,
+    ) -> Result<Stats, GpuError> {
+        let target = Target::View(target);
+        self.draw_target(frame, target, width, height, reuse_previous_history)
+    }
+
+    pub(crate) fn draw_target(
+        &mut self,
+        frame: &Frame,
+        target: Target<'_>,
         width: u32,
         height: u32,
         reuse_previous_history: bool,
@@ -1475,7 +1737,7 @@ impl Renderer {
     fn draw_view_inner(
         &mut self,
         frame: &Frame,
-        target: &wgpu::TextureView,
+        #[cfg_attr(not(target_arch = "wasm32"), allow(unused_mut))] mut target: Target<'_>,
         width: u32,
         height: u32,
         reuse_previous_history: bool,
@@ -1489,6 +1751,17 @@ impl Renderer {
         background_yaw: Option<f32>,
         mut additive_plan: Option<&mut additive_blend::RecordMap>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
+        let mut projected = None;
+        let side = self.side;
+        let frame = match splat_cloud::resident(frame) {
+            Some(cloud) if !splat_cloud::fits(cloud, side) => {
+                // A batch beside the cloud, even an empty one, sends it the other way.
+                let projected = projected.insert(frame.clone());
+                projected.splat_batches.push(Default::default());
+                projected
+            }
+            _ => frame,
+        };
         let strict_display = display_plan.is_some();
         let strict_opacity = opacity_plan.is_some();
         let strict_depth_only = depth_only_plan.is_some();
@@ -1536,7 +1809,7 @@ impl Renderer {
             self.r55_trace = (0, 0);
             self.r56_background_trace = (0, 0);
         }
-        check_extent(&self.device, width, height)?;
+        check_side(self.side, width, height)?;
 
         let full_tier = self.tier == RenderTier::WebGpuFull;
         let hdr_is_ldr = self.hdr_format == TextureFormat::Rgba8Unorm;
@@ -1657,7 +1930,7 @@ impl Renderer {
         if data.shadow_layers() > 0 {
             // Preserve the authored shadow extent admission even when no
             // submitted caster can write a depth value in this frame.
-            check_extent(&self.device, data.shadow_res, data.shadow_res)?;
+            check_side(self.side, data.shadow_res, data.shadow_res)?;
             omit_empty_shadow_maps(&mut data);
         }
 
@@ -1739,10 +2012,35 @@ impl Renderer {
             self.static_opaque_bundle = static_opaque_bundle::State::default();
         }
 
+        let see_through = self.sees_page(frame);
+        if see_through {
+            data.post_uniform.flags |= SEE_THROUGH;
+        }
+        self.saw_edges |= data.has_edges();
+        let smooth = self.smooth_edges
+            && self.saw_edges
+            && !strict_depth_only
+            && !frame.post_process.ssao_enabled
+            && !effect_key(frame, &data).read_depth();
+        let samples = if smooth {
+            SMOOTH_SAMPLES
+        } else {
+            self.effective_samples
+        };
+
         // Upload meshes, PBR mipmapped textures, storage buffers, and custom shader pipelines
-        let uploaded =
-            self.cache
-                .update(&self.device, &self.queue, &self.pipelines, frame, &mut data);
+        #[cfg(test)]
+        {
+            self.cache.full_points = self.force_full_lit;
+        }
+        let uploaded = self.cache.update(
+            &self.device,
+            &self.queue,
+            &self.pipelines,
+            frame,
+            &mut data,
+            samples,
+        );
         // A failed update can already have replaced some frame-data buffers or
         // views before a later upload reports a typed error. Discard old groups
         // on error, and on successful reallocation *before* a later fallible
@@ -1750,11 +2048,17 @@ impl Renderer {
         if !matches!(&uploaded, Ok(false)) {
             self.invalidate_frame_bind_groups();
         }
+        if uploaded.is_err() {
+            self.cache.forget_frame_data();
+        }
         uploaded?;
         #[cfg(not(target_arch = "wasm32"))]
         if strict_additive && self.additive_blend_pipeline.is_none() {
-            self.additive_blend_pipeline =
-                Some(additive_blend::pipeline(&self.device, &self.pipelines));
+            self.additive_blend_pipeline = Some(additive_blend::pipeline(
+                &self.device,
+                &self.pipelines,
+                self.effective_samples,
+            ));
         }
         if strict_depth_only && self.depth_only_pipeline.is_none() {
             self.depth_only_pipeline =
@@ -1822,15 +2126,18 @@ impl Renderer {
         }
 
         // Write per-frame uniform buffers
-        self.queue.write_buffer(
-            &self.pipelines.globals_buf,
-            0,
-            bytemuck::bytes_of(&data.globals),
-        );
-        self.queue
-            .write_buffer(&self.pipelines.csm_buf, 0, bytemuck::bytes_of(&data.csm));
-        self.queue
-            .write_buffer(&self.pipelines.ibl_buf, 0, bytemuck::bytes_of(&data.ibl));
+        let pipes = &self.pipelines;
+        for (label, buffer, bytes) in [
+            (
+                "globals",
+                &pipes.globals_buf,
+                bytemuck::bytes_of(&data.globals),
+            ),
+            ("csm", &pipes.csm_buf, bytemuck::bytes_of(&data.csm)),
+            ("ibl", &pipes.ibl_buf, bytemuck::bytes_of(&data.ibl)),
+        ] {
+            self.cache.sent.write(&self.queue, label, buffer, bytes);
+        }
         // Pass-private uniforms have no consumer until their prepared draw
         // stream or graph pass is active. Always refresh current values on
         // every active frame; no cross-frame value cache is needed.
@@ -1876,6 +2183,28 @@ impl Renderer {
             self.r48_optional_uniform_writes
                 .push((1, bytemuck::bytes_of(&data.splat_viewport).to_vec()));
         }
+        let resident_cloud = splat_cloud::resident(frame);
+        if let Some(cloud) = resident_cloud {
+            let sorting = if self.one_shot {
+                Sorting::Now
+            } else if self.splats_sorted_elsewhere {
+                Sorting::Elsewhere
+            } else {
+                Sorting::Here
+            };
+            let clouds = self
+                .splat_cloud
+                .get_or_insert_with(|| CloudRenderer::new(&self.device, self.hdr_format, samples));
+            clouds.set_samples(&self.device, samples);
+            clouds.prepare(
+                &self.device,
+                &self.queue,
+                frame,
+                cloud,
+                [width, height],
+                sorting,
+            )?;
+        }
         if force_optional_uniforms || plain_particles {
             self.queue.write_buffer(
                 &self.pipelines.particle_cam_plain_buf,
@@ -1915,11 +2244,7 @@ impl Renderer {
         let volumetric_fog_enabled = allow_advanced && frame.post_process.volumetric_fog_enabled;
         let taa_enabled = allow_advanced && frame.post_process.taa_enabled;
 
-        let effects = EffectKey {
-            lens: frame.post_process.dof_enabled,
-            motion: frame.post_process.motion_blur_enabled,
-            outline: !data.selected_batches.is_empty(),
-        };
+        let effects = effect_key(frame, &data);
         if effects != EffectKey::default() {
             let pipelines = &self.pipelines;
             self.effects
@@ -1935,11 +2260,38 @@ impl Renderer {
                 );
         }
 
+        let shown = target.shows(self, frame)
+            && !smooth
+            && screen.is_none()
+            && background.is_none()
+            && resident_cloud.is_none()
+            && baked_bindings.is_none()
+            && opacity_bindings.is_none()
+            && display_bindings.is_none()
+            && depth_only_plan.is_none()
+            && effects == EffectKey::default()
+            && is_finished(&data, &frame.post_process);
+        // The two ways have textures and pipelines of their own. A piece of glass that comes into
+        // view and leaves it again should not make them anew each time.
+        let shown = if shown {
+            let waited = self.frames_by_picture > 0;
+            self.frames_by_picture = self.frames_by_picture.saturating_sub(1);
+            self.drew_to_target |= !waited && self.pool.is_none();
+            self.frames_by_picture == 0 && self.drew_to_target
+        } else {
+            self.frames_by_picture = STAY_BY_PICTURE;
+            false
+        };
         let graph_key = GraphKey {
             width,
             height,
-            sample_count: self.effective_samples,
-            hdr_format: self.hdr_format,
+            sample_count: samples,
+            hdr_format: if shown {
+                self.format.add_srgb_suffix()
+            } else {
+                self.hdr_format
+            },
+            shown: shown.then_some(self.format),
             screen_refraction: screen.is_some(),
             shadow_res: data.shadow_res.max(16),
             shadows_enabled: data.shadow_layers() > 0,
@@ -1961,7 +2313,26 @@ impl Renderer {
             self.pool = Some(TransientPool::new(&self.device, graph_key).map_err(GpuError::Graph)?);
             pool_rebuilt = true;
         }
-        if pool_rebuilt || self.csm_global_group.is_none() {
+        // The first batch of glass, before which the picture is copied.
+        let first_glass = (self.see_glass && screen.is_none())
+            .then(|| {
+                data.batches
+                    .iter()
+                    .position(|b| b.transparent && b.parts.has(Parts::GLASS))
+            })
+            .flatten();
+        let mut new_levels = false;
+        if first_glass.is_some() {
+            let size = [width, height];
+            new_levels = match &mut self.glass {
+                Some(glass) => glass.fit(&self.device, size),
+                none => {
+                    *none = Some(Glass::new(&self.device, size, self.hdr_format));
+                    true
+                }
+            };
+        }
+        if pool_rebuilt || new_levels || self.csm_global_group.is_none() {
             self.rebuild_frame_bind_groups();
         }
 
@@ -2088,6 +2459,11 @@ impl Renderer {
             false
         };
         let pipe = &self.pipelines;
+        let set = match &pipe.smooth {
+            _ if shown => &pipe.shown,
+            Some(set) if smooth => set,
+            _ => &pipe.scene,
+        };
         let pool = self.pool.as_ref().unwrap();
         let plan = &pool.plan;
         let csm_global_group = self.csm_global_group.as_ref().unwrap();
@@ -2124,7 +2500,7 @@ impl Renderer {
                 &self.device,
                 static_opaque_bundle::Input {
                     cache: &self.cache,
-                    pipelines: pipe,
+                    pipelines: set,
                     batches: &data.batches,
                     globals: pbr_global_group,
                     draws: static_unlit_draw_group,
@@ -2192,14 +2568,14 @@ impl Renderer {
             Some(push_post_uniform(PostUniformV4 {
                 texel_x: 1.0 / width.max(1) as f32,
                 texel_y: 1.0 / height.max(1) as f32,
-                flags: u32::from(!self.format.is_srgb()),
+                flags: u32::from(!self.format.is_srgb()) | (data.post_uniform.flags & SEE_THROUGH),
                 ..data.post_uniform
             }))
         } else {
             None
         };
-        self.queue
-            .write_buffer(&pipe.post_buf, 0, &post_ring[..post_slot_cursor * 256]);
+        let post_slots = &post_ring[..post_slot_cursor * 256];
+        (self.cache.sent).write(&self.queue, "post", &pipe.post_buf, post_slots);
 
         let outline_view = plan
             .effects
@@ -2224,7 +2600,12 @@ impl Renderer {
                 .res_vol_color
                 .or(plan.res_ssr_color)
                 .unwrap_or(plan.res_hdr_color);
-            pool.view(hdr_res)
+            // Nothing reads the picture of a frame that the target shows as it is.
+            if shown {
+                &self.cache.black_view
+            } else {
+                pool.view(hdr_res)
+            }
         };
         let effect_view = plan.effects.color().map_or(scene_view, |r| pool.view(r));
 
@@ -2233,6 +2614,8 @@ impl Renderer {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("Tria multi-pass frame encoder"),
             });
+        #[cfg_attr(not(target_arch = "wasm32"), allow(unused_mut))]
+        let mut acquired: Option<wgpu::TextureView> = None;
 
         // Execute every pass strictly in `CompiledGraph` topological dependency order!
         for &pass_id in plan.compiled.order() {
@@ -2281,7 +2664,6 @@ impl Renderer {
                         {
                             self.r51_shadow_passes += 1;
                         }
-                        pass.set_pipeline(&pipe.csm_depth);
                         pass.set_bind_group(
                             0,
                             csm_global_group,
@@ -2293,6 +2675,7 @@ impl Renderer {
                         // Opaque batches come first in the visible list.
                         let opaque = data.batches.iter().take_while(|b| !b.transparent);
                         let opaque = opaque.filter(|b| b.key.casts);
+                        let mut bound = None;
                         #[cfg(not(target_arch = "wasm32"))]
                         let mut shadow_skips = data
                             .point_shadow_skip_masks
@@ -2309,10 +2692,26 @@ impl Renderer {
                                 continue;
                             }
                             let mesh = self.cache.mesh(batch.key.mesh);
-                            let tex_bg = self.cache.single_tex_group(batch.key.textures[0]);
-                            pass.set_bind_group(1, &mesh.morph_group, &[]);
-                            pass.set_bind_group(2, tex_bg, &[]);
-                            pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                            let cut = frame.clip_shadows && !frame.clip_planes.is_empty();
+                            let plain = !cut && !batch.parts.any(Parts::MASK.with(Parts::POSE));
+                            #[cfg(all(test, not(target_arch = "wasm32")))]
+                            let plain = plain && !self.force_full_lit;
+                            let vertices = mesh.vertices();
+                            let streams =
+                                (!plain).then(|| pipe.csm_depth.reads(vertices.streams()));
+                            if bound != Some(streams) {
+                                pass.set_pipeline(match streams {
+                                    None => &pipe.csm_plain,
+                                    Some(streams) => pipe.csm_depth.get(streams),
+                                });
+                                bound = Some(streams);
+                            }
+                            if !plain {
+                                let tex_bg = self.cache.single_tex_group(batch.key.textures[0]);
+                                pass.set_bind_group(1, &mesh.morph_group, &[]);
+                                pass.set_bind_group(2, tex_bg, &[]);
+                            }
+                            vertices.bind(&mut pass, streams.unwrap_or_default());
                             pass.set_index_buffer(
                                 mesh.indices.slice(..),
                                 wgpu::IndexFormat::Uint32,
@@ -2343,7 +2742,29 @@ impl Renderer {
 
             // --- Passes 2-6: Scene HDR (Clustered PBR + Lines/Points + Custom Shaders + Splats + Particles + DebugLines) ---
             if pass_id == plan.pass_scene {
-                let hdr_view = pool.view(plan.res_hdr_color);
+                // Drawn to the canvas itself, with the format that encodes what it is given.
+                #[cfg(target_arch = "wasm32")]
+                if shown && let Target::Late(ask) = &mut target {
+                    acquired = Some(ask(graph_key.hdr_format)?);
+                }
+                let hdr_view = if shown {
+                    target.view(acquired.as_ref())
+                } else {
+                    pool.view(plan.res_hdr_color)
+                };
+                let clear = wgpu::Color {
+                    a: if shown {
+                        1.0
+                    } else {
+                        f64::from(frame.clear[3])
+                    },
+                    ..clear_color(if see_through {
+                        // A canvas wants colors that are multiplied by their opacity.
+                        frame.clear.map(|c| c * frame.clear[3])
+                    } else {
+                        frame.clear
+                    })
+                };
                 let msaa_view = plan.res_hdr_msaa.map(|r| pool.view(r));
                 let depth_view = pool.view(plan.res_depth);
                 let keep_depth = plan.key.screen_refraction
@@ -2351,15 +2772,19 @@ impl Renderer {
                     || plan.pass_hiz.is_some()
                     || plan.pass_velocity.is_some()
                     || plan.key.effects.read_depth();
+                let behind_glass = first_glass.and(self.glass.as_ref());
 
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Passes 2-6: Scene HDR"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                         view: msaa_view.unwrap_or(hdr_view),
-                        resolve_target: msaa_view.map(|_| hdr_view),
+                        resolve_target: msaa_view.map(|_| match behind_glass {
+                            Some(glass) => glass.whole(),
+                            None => hdr_view,
+                        }),
                         ops: wgpu::Operations {
-                            load: wgpu::LoadOp::Clear(clear_color(frame.clear)),
-                            store: if msaa_view.is_some() {
+                            load: wgpu::LoadOp::Clear(clear),
+                            store: if msaa_view.is_some() && behind_glass.is_none() {
                                 wgpu::StoreOp::Discard
                             } else {
                                 wgpu::StoreOp::Store
@@ -2370,7 +2795,7 @@ impl Renderer {
                         view: depth_view,
                         depth_ops: Some(wgpu::Operations {
                             load: wgpu::LoadOp::Clear(1.0),
-                            store: if keep_depth {
+                            store: if keep_depth || behind_glass.is_some() {
                                 wgpu::StoreOp::Store
                             } else {
                                 wgpu::StoreOp::Discard
@@ -2428,13 +2853,25 @@ impl Renderer {
                             .as_ref()
                             .zip(self.opacity_mask_pipeline.as_ref())
                     });
-                let mut cur_pbr_state: Option<(OpaqueLane, OpaqueFaceCull)> = None;
+                #[cfg(all(test, not(target_arch = "wasm32")))]
+                let full = self.force_full_lit;
+                #[cfg(not(all(test, not(target_arch = "wasm32"))))]
+                let full = false;
+                let frame_parts = Parts::of_frame(&data);
+                #[cfg(all(test, not(target_arch = "wasm32")))]
+                let frame_parts = if self.force_full_lit {
+                    Parts::ALL
+                } else {
+                    frame_parts
+                };
+                let mut cur_pbr_state = None;
                 let mut static_group_bound = false;
                 for batch in &data.batches {
                     if batch.transparent {
                         break;
                     }
-                    let specialized = batch.untextured_unlit_opaque;
+                    let cut = !frame.clip_planes.is_empty();
+                    let specialized = batch.untextured_unlit_opaque && !cut;
                     #[cfg(all(test, not(target_arch = "wasm32")))]
                     let specialized = specialized && !self.r44_force_general_unlit;
                     let static_unlit = specialized && batch.static_unlit_opaque;
@@ -2447,6 +2884,7 @@ impl Renderer {
                     } else {
                         OpaqueLane::General
                     };
+                    let parts = batch.parts.with(frame_parts).settled();
                     // Preserve the old group and packed record order, but
                     // draw each contiguous color-cull run with its own winding.
                     for (range, cull) in batch.color_runs() {
@@ -2458,21 +2896,24 @@ impl Renderer {
                             let mesh = self.cache.mesh(batch.key.mesh);
                             let depth_pipeline = self.depth_only_pipeline.as_ref().unwrap();
                             let ordinary_pipeline = match cull {
-                                OpaqueFaceCull::Ccw => &pipe.static_unlit_opaque_cull,
-                                OpaqueFaceCull::Cw => &pipe.static_unlit_opaque_reflected_cull,
-                                OpaqueFaceCull::Both => &pipe.static_unlit_opaque_double,
+                                OpaqueFaceCull::Ccw => &set.static_unlit_opaque_cull,
+                                OpaqueFaceCull::Cw => &set.static_unlit_opaque_reflected_cull,
+                                OpaqueFaceCull::Both => &set.static_unlit_opaque_double,
                             };
-                            pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                            let vertices = mesh.vertices();
+                            let streams = ordinary_pipeline.reads(vertices.streams());
+                            vertices.bind(&mut pass, streams);
                             pass.set_index_buffer(
                                 mesh.indices.slice(..),
                                 wgpu::IndexFormat::Uint32,
                             );
                             for (span, depth_only) in runs {
-                                pass.set_pipeline(if depth_only {
+                                let selected = if depth_only {
                                     depth_pipeline.pipeline(cull)
                                 } else {
                                     ordinary_pipeline
-                                });
+                                };
+                                pass.set_pipeline(selected.get(streams));
                                 pass.set_bind_group(1, static_unlit_draw_group, &[]);
                                 if self.supports_first_instance {
                                     pass.draw_indexed(0..mesh.count, 0, span);
@@ -2503,20 +2944,31 @@ impl Renderer {
                         {
                             debug_assert!(matches!(lane, OpaqueLane::General));
                             let mesh = self.cache.mesh(batch.key.mesh);
-                            pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                            let vertices = mesh.vertices();
                             pass.set_index_buffer(
                                 mesh.indices.slice(..),
                                 wgpu::IndexFormat::Uint32,
                             );
                             for (span, group) in runs {
+                                let mut streams = vertices.streams();
+                                if group.is_none() {
+                                    streams = parts.reads(streams);
+                                }
+                                vertices.bind(&mut pass, streams);
                                 let (selected, material) = match group {
-                                    Some(group) => (pipeline.pipeline(cull), bindings.group(group)),
+                                    Some(group) => {
+                                        let selected = pipeline.pipeline(cull);
+                                        (selected.get(streams), bindings.group(group))
+                                    }
                                     None => (
-                                        match cull {
-                                            OpaqueFaceCull::Ccw => &pipe.pbr_opaque_cull,
-                                            OpaqueFaceCull::Cw => &pipe.pbr_opaque_reflected_cull,
-                                            OpaqueFaceCull::Both => &pipe.pbr_opaque_double,
-                                        },
+                                        &set.lit.get(
+                                            LitKind {
+                                                cull,
+                                                transparent: false,
+                                                streams,
+                                            },
+                                            parts,
+                                        ),
                                         self.cache.material_group(batch.key.textures),
                                     ),
                                 };
@@ -2564,37 +3016,53 @@ impl Renderer {
                                     u32::from(specialized && display_group.is_none());
                                 self.r46_static_unlit_draws += u32::from(static_unlit);
                             }
-                            let state = (lane, cull);
+                            // A captured picture replaces the base map of any material.
+                            let parts = match (lane, display_group) {
+                                (OpaqueLane::General, None) => parts,
+                                _ => Parts::ALL,
+                            };
+                            let vertices = self.cache.mesh(batch.key.mesh).vertices();
+                            let streams = match lane {
+                                OpaqueLane::General => parts.reads(vertices.streams()),
+                                OpaqueLane::UntexturedUnlit => {
+                                    vertices.streams().and(Streams::UNLIT)
+                                }
+                                OpaqueLane::StaticUnlit => vertices.streams().and(Streams::COLOR),
+                            };
+                            let state = (lane, cull, parts, streams);
                             if cur_pbr_state != Some(state) {
-                                pass.set_pipeline(match state {
-                                    (OpaqueLane::General, OpaqueFaceCull::Ccw) => {
-                                        &pipe.pbr_opaque_cull
-                                    }
-                                    (OpaqueLane::General, OpaqueFaceCull::Cw) => {
-                                        &pipe.pbr_opaque_reflected_cull
-                                    }
-                                    (OpaqueLane::General, OpaqueFaceCull::Both) => {
-                                        &pipe.pbr_opaque_double
-                                    }
+                                let unlit = match (lane, cull) {
+                                    (OpaqueLane::General, _) => None,
                                     (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Ccw) => {
-                                        &pipe.untextured_unlit_opaque_cull
+                                        Some(&set.untextured_unlit_opaque_cull)
                                     }
                                     (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Cw) => {
-                                        &pipe.untextured_unlit_opaque_reflected_cull
+                                        Some(&set.untextured_unlit_opaque_reflected_cull)
                                     }
                                     (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Both) => {
-                                        &pipe.untextured_unlit_opaque_double
+                                        Some(&set.untextured_unlit_opaque_double)
                                     }
                                     (OpaqueLane::StaticUnlit, OpaqueFaceCull::Ccw) => {
-                                        &pipe.static_unlit_opaque_cull
+                                        Some(&set.static_unlit_opaque_cull)
                                     }
                                     (OpaqueLane::StaticUnlit, OpaqueFaceCull::Cw) => {
-                                        &pipe.static_unlit_opaque_reflected_cull
+                                        Some(&set.static_unlit_opaque_reflected_cull)
                                     }
                                     (OpaqueLane::StaticUnlit, OpaqueFaceCull::Both) => {
-                                        &pipe.static_unlit_opaque_double
+                                        Some(&set.static_unlit_opaque_double)
                                     }
-                                });
+                                };
+                                match unlit {
+                                    Some(unlit) => pass.set_pipeline(unlit.get(streams)),
+                                    None => pass.set_pipeline(&set.lit.get(
+                                        LitKind {
+                                            cull,
+                                            transparent: false,
+                                            streams,
+                                        },
+                                        parts,
+                                    )),
+                                }
                                 cur_pbr_state = Some(state);
                             }
                             if static_group_bound != static_unlit {
@@ -2618,7 +3086,7 @@ impl Renderer {
                                 pass.set_bind_group(2, mat_bg, &[]);
                                 pass.set_bind_group(3, &mesh.morph_group, &[]);
                             }
-                            pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                            vertices.bind(&mut pass, streams);
                             pass.set_index_buffer(
                                 mesh.indices.slice(..),
                                 wgpu::IndexFormat::Uint32,
@@ -2638,26 +3106,36 @@ impl Renderer {
                     }
                 }
 
-                // 3b. LineList & PointList mesh draws
-                if !data.line_batches.is_empty() {
-                    pass.set_pipeline(&pipe.pbr_lines);
-                    // The raw opaque paths previously relied on the PBR
-                    // group bound before the triangle loop. Restore it if
-                    // the last triangle had the independent static layout.
-                    if static_group_bound {
-                        pass.set_bind_group(1, pbr_draw_group, &[]);
-                        static_group_bound = false;
+                // 3b. LineList & PointList mesh draws. Those that nothing deforms have the layout
+                // of the static unlit triangles.
+                let records_for = |still: bool| {
+                    if still {
+                        static_unlit_draw_group
+                    } else {
+                        pbr_draw_group
                     }
+                };
+                if !data.line_batches.is_empty() {
                     for batch in &data.line_batches {
+                        let still = batch.static_unlit_opaque && !full;
                         let mesh = self.cache.mesh(batch.key.mesh);
+                        let expanded = batch.uses_raw_mask_lines(&data.draw_records);
+                        let vertices = if expanded {
+                            mesh.raw_mask_lines.as_ref().ok_or(GpuError::InvalidFrame(
+                                "raw MASK line buffer not prepared",
+                            ))?
+                        } else {
+                            mesh.vertices()
+                        };
+                        let pipeline = set.pbr_lines.of(still);
+                        let streams = pipeline.reads(vertices.streams());
+                        pass.set_pipeline(pipeline.get(streams));
+                        vertices.bind(&mut pass, streams);
+                        pass.set_bind_group(1, records_for(still), &[]);
                         let mat_bg = self.cache.material_group(batch.key.textures);
                         pass.set_bind_group(2, mat_bg, &[]);
                         pass.set_bind_group(3, &mesh.morph_group, &[]);
-                        if batch.uses_raw_mask_lines(&data.draw_records) {
-                            let expanded = mesh.raw_mask_lines.as_ref().ok_or(
-                                GpuError::InvalidFrame("raw MASK line buffer not prepared"),
-                            )?;
-                            pass.set_vertex_buffer(0, expanded.slice(..));
+                        if expanded {
                             if self.supports_first_instance {
                                 pass.draw(0..mesh.count, batch.range.clone());
                             } else {
@@ -2667,7 +3145,6 @@ impl Renderer {
                             }
                             continue;
                         }
-                        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
@@ -2683,16 +3160,23 @@ impl Renderer {
                     }
                 }
                 if !data.point_batches.is_empty() {
-                    pass.set_pipeline(&pipe.pbr_points);
-                    if static_group_bound {
-                        pass.set_bind_group(1, pbr_draw_group, &[]);
-                    }
                     for batch in &data.point_batches {
+                        let still = batch.static_unlit_opaque && !full;
                         let mesh = self.cache.mesh(batch.key.mesh);
+                        let pipeline = set.pbr_points.of(still);
+                        if still {
+                            pass.set_pipeline(pipeline.get(Streams::NONE));
+                            pass.set_vertex_buffer(0, mesh.still_points().slice(..));
+                        } else {
+                            let vertices = mesh.vertices();
+                            let streams = pipeline.reads(vertices.streams());
+                            pass.set_pipeline(pipeline.get(streams));
+                            vertices.bind(&mut pass, streams);
+                        }
+                        pass.set_bind_group(1, records_for(still), &[]);
                         let mat_bg = self.cache.material_group(batch.key.textures);
                         pass.set_bind_group(2, mat_bg, &[]);
                         pass.set_bind_group(3, &mesh.morph_group, &[]);
-                        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
@@ -2710,7 +3194,7 @@ impl Renderer {
 
                 // 3b. Wide lines, sized points and sprites
                 if !data.flat_batches.is_empty() {
-                    pass.set_pipeline(&pipe.flat_opaque);
+                    pass.set_pipeline(&set.flat_opaque);
                     pass.set_vertex_buffer(0, self.cache.flat_vertices.slice(..));
                     for batch in &data.flat_batches {
                         let texture = self.cache.single_tex_group(batch.key.textures[0]);
@@ -2731,7 +3215,7 @@ impl Renderer {
                             CustomPipelineState {
                                 transparent: false,
                                 double_sided: item.double_sided,
-                                sample_count: pipe.samples,
+                                sample_count: samples,
                                 format: pipe.hdr_format,
                             },
                         );
@@ -2739,7 +3223,7 @@ impl Renderer {
                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
                         pass.set_pipeline(cpipe);
                         pass.set_bind_group(1, pbg, &[item.params_index * 256]);
-                        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                        mesh.vertices().bind(&mut pass, Streams::NONE);
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(
@@ -2766,24 +3250,98 @@ impl Renderer {
                     if self.supports_first_instance {
                         pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
                     }
-                    let mut cur_t_pipeline: Option<(Topology, bool)> = None;
-                    for batch in data.batches.iter().filter(|b| b.transparent) {
+                    let mut cur_t_pipeline: Option<(Topology, bool, Parts, bool, Streams)> = None;
+                    // Glass reads the picture behind it where others read a table.
+                    let mut bound_glass = None;
+                    for (index, batch) in data.batches.iter().enumerate() {
+                        if !batch.transparent {
+                            continue;
+                        }
+                        if let (true, Some(glass)) = (first_glass == Some(index), behind_glass) {
+                            // Take the picture so far, and go on where it was left.
+                            drop(pass);
+                            let picture = msaa_view.is_none().then_some(hdr_view);
+                            glass.take(&self.device, &mut encoder, picture);
+                            pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                                label: Some("Tria Passes 2-6: glass and what is before it"),
+                                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                                    view: msaa_view.unwrap_or(hdr_view),
+                                    resolve_target: msaa_view.map(|_| hdr_view),
+                                    ops: wgpu::Operations {
+                                        load: wgpu::LoadOp::Load,
+                                        store: if msaa_view.is_some() {
+                                            wgpu::StoreOp::Discard
+                                        } else {
+                                            wgpu::StoreOp::Store
+                                        },
+                                    },
+                                })],
+                                depth_stencil_attachment: Some(
+                                    wgpu::RenderPassDepthStencilAttachment {
+                                        view: depth_view,
+                                        depth_ops: Some(wgpu::Operations {
+                                            load: wgpu::LoadOp::Load,
+                                            store: if keep_depth {
+                                                wgpu::StoreOp::Store
+                                            } else {
+                                                wgpu::StoreOp::Discard
+                                            },
+                                        }),
+                                        stencil_ops: None,
+                                    },
+                                ),
+                                timestamp_writes: None,
+                                occlusion_query_set: None,
+                            });
+                            cur_t_pipeline = None;
+                            bound_glass = None;
+                            if self.supports_first_instance {
+                                pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
+                            }
+                        }
                         if batch.flat {
                             let texture = self.cache.single_tex_group(batch.key.textures[0]);
-                            pass.set_pipeline(&pipe.flat_transparent);
+                            pass.set_pipeline(set.flat(batch.parts));
                             pass.set_bind_group(0, texture, &[]);
                             pass.set_vertex_buffer(0, self.cache.flat_vertices.slice(..));
                             pass.draw(batch.range.clone(), 0..1);
                             cur_t_pipeline = None;
+                            bound_glass = None;
                             continue;
                         }
-                        if cur_t_pipeline.is_none() {
-                            pass.set_bind_group(0, pbr_global_group, &[]);
-                            pass.set_bind_group(1, pbr_draw_group, &[]);
+                        let mesh = self.cache.mesh(batch.key.mesh);
+                        let topology = batch.key.topology;
+                        let parts = batch.parts.with(frame_parts).settled();
+                        let parts = if first_glass.is_some() {
+                            parts
+                        } else {
+                            parts.without(Parts::GLASS)
+                        };
+                        let of_glass =
+                            topology == Topology::TriangleList && parts.has(Parts::GLASS);
+                        if bound_glass != Some(of_glass) {
+                            let globals = if of_glass { &self.glass_group } else { &None };
+                            let globals = globals.as_ref().unwrap_or(pbr_global_group);
+                            pass.set_bind_group(0, globals, &[]);
+                            bound_glass = Some(of_glass);
                         }
+                        let still = batch.static_unlit_opaque && !full;
+                        let still_points = topology == Topology::PointList && still;
+                        let mut streams = if still_points {
+                            Streams::NONE
+                        } else {
+                            let has = mesh.vertices().streams();
+                            match topology {
+                                Topology::TriangleList => parts.reads(has),
+                                _ => set.primitives(topology, parts).of(still).reads(has),
+                            }
+                        };
                         let state = (
-                            batch.key.topology,
-                            batch.key.topology != Topology::TriangleList || batch.key.double_sided,
+                            topology,
+                            topology != Topology::TriangleList || batch.key.double_sided,
+                            parts,
+                            still,
+                            streams,
                         );
                         #[cfg(not(target_arch = "wasm32"))]
                         let additive_pipeline = additive_plan.as_ref().and_then(|map| {
@@ -2791,29 +3349,49 @@ impl Renderer {
                                 .then(|| self.additive_blend_pipeline.as_ref().unwrap())
                         });
                         #[cfg(target_arch = "wasm32")]
-                        let additive_pipeline: Option<
-                            &wgpu::RenderPipeline,
-                        > = None;
+                        let additive_pipeline: Option<&Shaped> = None;
                         if let Some(pipeline) = additive_pipeline {
                             // The verified selected record is one ordinary
                             // transparent triangle batch. Reset the ordinary
                             // pipeline cache so the next unbound record restores it.
-                            pass.set_pipeline(pipeline);
+                            streams = pipeline.reads(mesh.vertices().streams());
+                            pass.set_pipeline(pipeline.get(streams));
+                            pass.set_bind_group(1, records_for(false), &[]);
                             cur_t_pipeline = None;
                         } else if cur_t_pipeline != Some(state) {
+                            let lit;
                             pass.set_pipeline(match state {
-                                (Topology::TriangleList, false) => &pipe.pbr_transparent_cull,
-                                (Topology::TriangleList, true) => &pipe.pbr_transparent_double,
-                                (Topology::LineList, _) => &pipe.pbr_lines_transparent,
-                                (Topology::PointList, _) => &pipe.pbr_points_transparent,
+                                (Topology::TriangleList, double_sided, parts, ..) => {
+                                    let cull = if double_sided {
+                                        OpaqueFaceCull::Both
+                                    } else {
+                                        OpaqueFaceCull::Ccw
+                                    };
+                                    lit = set.lit.get(
+                                        LitKind {
+                                            cull,
+                                            transparent: true,
+                                            streams,
+                                        },
+                                        parts,
+                                    );
+                                    &lit
+                                }
+                                (_, _, parts, ..) => {
+                                    set.primitives(topology, parts).of(still).get(streams)
+                                }
                             });
+                            pass.set_bind_group(1, records_for(state.3), &[]);
                             cur_t_pipeline = Some(state);
                         }
-                        let mesh = self.cache.mesh(batch.key.mesh);
                         let mat_bg = self.cache.material_group(batch.key.textures);
                         pass.set_bind_group(2, mat_bg, &[]);
                         pass.set_bind_group(3, &mesh.morph_group, &[]);
-                        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                        if still_points {
+                            pass.set_vertex_buffer(0, mesh.still_points().slice(..));
+                        } else {
+                            mesh.vertices().bind(&mut pass, streams);
+                        }
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
@@ -2841,7 +3419,7 @@ impl Renderer {
                             CustomPipelineState {
                                 transparent: true,
                                 double_sided: item.double_sided,
-                                sample_count: pipe.samples,
+                                sample_count: samples,
                                 format: pipe.hdr_format,
                             },
                         );
@@ -2849,7 +3427,7 @@ impl Renderer {
                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
                         pass.set_pipeline(cpipe);
                         pass.set_bind_group(1, pbg, &[item.params_index * 256]);
-                        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                        mesh.vertices().bind(&mut pass, Streams::NONE);
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(
@@ -2868,7 +3446,7 @@ impl Renderer {
 
                 // 5. GPU 3D Gaussian Splatting (depth-tested against opaque geometry)
                 if !data.splat_instances.is_empty() {
-                    pass.set_pipeline(&pipe.splats);
+                    pass.set_pipeline(&set.splats);
                     pass.set_bind_group(0, &pipe.splat_vp_group, &[]);
                     pass.set_vertex_buffer(0, self.cache.quad_vertices.slice(..));
                     pass.set_vertex_buffer(1, self.cache.splat_instances.slice(..));
@@ -2877,6 +3455,9 @@ impl Renderer {
                         wgpu::IndexFormat::Uint16,
                     );
                     pass.draw_indexed(0..6, 0, 0..data.splat_instances.len() as u32);
+                }
+                if let (Some(_), Some(clouds)) = (resident_cloud, &self.splat_cloud) {
+                    clouds.draw(&mut pass, &self.cache);
                 }
 
                 // 6. GPU Instanced Billboard Particles (additive & alpha)
@@ -2891,9 +3472,9 @@ impl Renderer {
                     );
                     for pb in &data.particle_batches {
                         pass.set_pipeline(if pb.additive {
-                            &pipe.particles_additive
+                            &set.particles_additive
                         } else {
-                            &pipe.particles_alpha
+                            &set.particles_alpha
                         });
                         pass.set_bind_group(
                             0,
@@ -2922,9 +3503,9 @@ impl Renderer {
                     pass.set_vertex_buffer(0, self.cache.debug_lines.slice(..));
                     for db in &data.debug_line_batches {
                         pass.set_pipeline(if db.depth_test {
-                            &pipe.debug_lines_depth
+                            &set.debug_lines_depth
                         } else {
-                            &pipe.debug_lines_overlay
+                            &set.debug_lines_overlay
                         });
                         pass.draw(db.range.clone(), 0..1);
                     }
@@ -2981,12 +3562,13 @@ impl Renderer {
                     timestamp_writes: None,
                     occlusion_query_set: None,
                 });
-                pass.set_pipeline(&optical.pipeline);
+                let vertices = mesh.vertices();
+                pass.set_pipeline(optical.pipeline.get(vertices.streams()));
+                vertices.bind(&mut pass, vertices.streams());
                 pass.set_bind_group(0, pbr_global_group, &[]);
                 pass.set_bind_group(1, pbr_draw_group, &[]);
                 pass.set_bind_group(2, &material, &[]);
                 pass.set_bind_group(3, &mesh.morph_group, &[]);
-                pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                 pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                 if self.supports_first_instance {
                     pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
@@ -3418,6 +4000,29 @@ impl Renderer {
 
             // --- Pass 7c: HDR Post Composite (Exposure + ACES/AgX/Reinhard/Linear + CA + Vignette) ---
             if pass_id == plan.pass_post {
+                // The card starts with the scene while the rest is written down, and the texture
+                // of the canvas is asked for after that. On an NVIDIA card Chromium said that a
+                // million points were done after 2.0 ms this way, and after 4.2 ms with either
+                // one left out.
+                #[cfg(target_arch = "wasm32")]
+                if self.adapter.backend == wgpu::Backend::BrowserWebGpu {
+                    let next = wgpu::CommandEncoderDescriptor {
+                        label: Some("Tria last passes encoder"),
+                    };
+                    let next = self.device.create_command_encoder(&next);
+                    let scene = std::mem::replace(&mut encoder, next);
+                    self.queue.submit([scene.finish()]);
+                    if let Target::Late(ask) = &mut target {
+                        acquired = match ask(self.format) {
+                            Ok(view) => Some(view),
+                            Err(refused) => {
+                                // The scene was submitted, and what went wrong with it counts.
+                                self.check_frame_errors()?;
+                                return Err(refused);
+                            }
+                        };
+                    }
+                }
                 let bloom_view = plan
                     .res_bloom_mips
                     .first()
@@ -3467,9 +4072,17 @@ impl Renderer {
                 let (dst_view, pipeline) = if let Some(ldr_res) = plan.res_ldr_pre_fxaa {
                     (pool.view(ldr_res), &pipe.post_to_hdr)
                 } else if plain {
-                    (target, &pipe.plain_post_to_target)
+                    (
+                        target.view(acquired.as_ref()),
+                        &pipe.plain_post_to_target
+                            [target.last_pass(self.target_upside_down, see_through)],
+                    )
                 } else {
-                    (target, &pipe.post_to_target)
+                    (
+                        target.view(acquired.as_ref()),
+                        &pipe.post_to_target
+                            [target.last_pass(self.target_upside_down, see_through)],
+                    )
                 };
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Pass 7c: HDR Post Composite"),
@@ -3502,7 +4115,7 @@ impl Renderer {
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Pass 7d: FXAA"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: target,
+                        view: target.view(acquired.as_ref()),
                         resolve_target: None,
                         ops: wgpu::Operations {
                             load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
@@ -3511,7 +4124,9 @@ impl Renderer {
                     })],
                     ..Default::default()
                 });
-                pass.set_pipeline(&pipe.fxaa_to_target);
+                pass.set_pipeline(
+                    &pipe.fxaa_to_target[target.last_pass(self.target_upside_down, see_through)],
+                );
                 pass.set_bind_group(0, &bg, &[fxaa_offset.unwrap()]);
                 pass.draw(0..3, 0..1);
             }
@@ -3550,7 +4165,7 @@ impl Renderer {
             self.cache.commit_material_upload();
             self.static_opaque_bundle = next_bundle;
             self.cache
-                .retain_submitted_custom_pipelines(&self.pipelines, &data);
+                .retain_submitted_custom_pipelines(&self.pipelines, &data, samples);
         } else if strict_display || strict_viewport {
             return Err(GpuError::Backend(
                 if strict_viewport {
@@ -3683,56 +4298,61 @@ impl Renderer {
             ],
         }));
 
-        self.pbr_global_group = Some(self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("Tria PBR global group"),
-            layout: &pipe.pbr_global_layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: pipe.globals_buf.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: pipe.csm_buf.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::TextureView(shadow_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::Sampler(&pipe.shadow_compare_sampler),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 4,
-                    resource: pipe.ibl_buf.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 5,
-                    resource: wgpu::BindingResource::TextureView(&self.ibl.env_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 6,
-                    resource: wgpu::BindingResource::TextureView(&self.ibl.brdf_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 7,
-                    resource: wgpu::BindingResource::Sampler(&self.ibl.sampler),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 8,
-                    resource: r_lights,
-                },
-                wgpu::BindGroupEntry {
-                    binding: 9,
-                    resource: r_cluster_cells,
-                },
-                wgpu::BindGroupEntry {
-                    binding: 10,
-                    resource: r_cluster_indices,
-                },
-            ],
-        }));
+        let globals = |table| {
+            self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("Tria PBR global group"),
+                layout: &pipe.pbr_global_layout,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: pipe.globals_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: pipe.csm_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: wgpu::BindingResource::TextureView(shadow_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 3,
+                        resource: wgpu::BindingResource::Sampler(&pipe.shadow_compare_sampler),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 4,
+                        resource: pipe.ibl_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 5,
+                        resource: wgpu::BindingResource::TextureView(&self.ibl.env_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 6,
+                        resource: wgpu::BindingResource::TextureView(table),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 7,
+                        resource: wgpu::BindingResource::Sampler(&self.ibl.sampler),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 8,
+                        resource: r_lights.clone(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 9,
+                        resource: r_cluster_cells.clone(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 10,
+                        resource: r_cluster_indices.clone(),
+                    },
+                ],
+            })
+        };
+        let glass_group = self.glass.as_ref().map(|glass| globals(&glass.view));
+        self.pbr_global_group = Some(globals(&self.ibl.brdf_view));
+        self.glass_group = glass_group;
 
         self.static_unlit_draw_group =
             Some(self.device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -3796,7 +4416,10 @@ pub(crate) fn extent(width: u32, height: u32) -> wgpu::Extent3d {
 }
 
 pub(crate) fn check_extent(device: &Device, width: u32, height: u32) -> Result<(), GpuError> {
-    let max = device.limits().max_texture_dimension_2d;
+    check_side(device.limits().max_texture_dimension_2d, width, height)
+}
+
+fn check_side(max: u32, width: u32, height: u32) -> Result<(), GpuError> {
     if width == 0 || height == 0 || width > max || height > max {
         return Err(GpuError::Size { width, height, max });
     }
@@ -3990,6 +4613,7 @@ mod tests {
             height: 128,
             sample_count: 1,
             hdr_format: HDR_FORMAT,
+            shown: None,
             screen_refraction: false,
             shadow_res: 256,
             shadows_enabled: false,
@@ -4013,6 +4637,7 @@ mod tests {
             height: 256,
             sample_count: 4,
             hdr_format: HDR_FORMAT,
+            shown: None,
             screen_refraction: false,
             shadow_res: 512,
             shadows_enabled: true,
@@ -4877,12 +5502,12 @@ mod constrained_limit_tests {
             let baseline = gpu.render_to_rgba(&base, 64, 64).unwrap();
             assert!(baseline.rgba.as_chunks::<4>().0.contains(&[0, 255, 0, 255]));
             assert!(baseline.stats.shadow_draws > 0);
-            let mesh = Arc::new(MeshData::uv_sphere(0.25, 64, 32).unwrap());
-            let bytes = mesh.vertices().len() as u64 * size_of::<crate::cache::GpuVertex>() as u64;
+            let mesh = Arc::new(MeshData::uv_sphere(0.25, 128, 64).unwrap());
+            let bytes = mesh.vertices().len() as u64 * 32;
             assert!(bytes > BUFFER_LIMIT);
             // More than the deliberately constrained max-buffer limit, but
             // only a small normal portable mesh, not a giant allocation.
-            assert_eq!(bytes, 205_920);
+            assert_eq!(bytes, 268_320);
             let hidden = masked_upload_draw(mesh);
             for (visible, caster) in [(true, false), (false, true), (true, true)] {
                 let make = |draw: Draw| {
@@ -5183,7 +5808,11 @@ mod constrained_limit_tests {
         (true, 1, RenderTier::WebGl2Downlevel),
     ];
     const R31_RAW_CACHE_SIZE: u32 = 65;
-    const R31_RAW_VERTEX_BYTES: u64 = 96;
+    /// Place, normal and texture coordinates: the largest buffer, which the limit is for.
+    const R31_RAW_VERTEX_BYTES: u64 = 32;
+    /// With colors, and in the lines for masks with the numbers of the vertices.
+    const R31_RAW_ALL_BYTES: u64 = 48;
+    const R31_RAW_LINE_BYTES: u64 = 56;
 
     fn r31_raw_cache_renderer(
         force_tier1: bool,
@@ -5279,9 +5908,9 @@ mod constrained_limit_tests {
     fn r31_raw_buffer_sizes(gpu: &Renderer, key: usize) -> (u64, u64, Option<u64>) {
         let mesh = gpu.cache.mesh(key);
         (
-            mesh.vertices.size(),
+            mesh.vertices().size(),
             mesh.indices.size(),
-            mesh.raw_mask_lines.as_ref().map(wgpu::Buffer::size),
+            mesh.raw_mask_lines.as_ref().map(|lines| lines.size()),
         )
     }
 
@@ -5301,7 +5930,7 @@ mod constrained_limit_tests {
             let anchor_image = r31_render(&mut gpu, &anchor_frame);
             assert_eq!(anchor_image.stats.mesh_uploads, 2);
             assert_eq!(anchor_image.stats.resident_meshes, 1);
-            assert_eq!(r31_raw_buffer_sizes(&gpu, anchor_key), (192, 8, Some(192)));
+            assert_eq!(r31_raw_buffer_sizes(&gpu, anchor_key), (96, 8, Some(112)));
             assert!(
                 anchor_image
                     .rgba
@@ -5336,7 +5965,7 @@ mod constrained_limit_tests {
                 let reference = r31_render(&mut gpu, &ordinary);
                 assert_eq!(reference.stats.mesh_uploads, 1);
                 assert_eq!(reference.stats.resident_meshes, 2);
-                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (192, 8, None));
+                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (96, 8, None));
                 assert_ne!(reference.rgba, anchor_image.rgba);
                 assert!(
                     previous.iter().all(|last| last != &reference.rgba),
@@ -5368,7 +5997,7 @@ mod constrained_limit_tests {
                 assert_eq!(revealed.rgba, reference.rgba);
                 assert_eq!(revealed.stats.mesh_uploads, 1);
                 assert_eq!(revealed.stats.resident_meshes, 2);
-                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (192, 8, Some(192)));
+                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (96, 8, Some(112)));
                 let repeat = r31_render(&mut gpu, &held);
                 assert_eq!(repeat.rgba, reference.rgba);
                 assert_eq!(repeat.stats.mesh_uploads, 0);
@@ -5382,7 +6011,7 @@ mod constrained_limit_tests {
                 assert_eq!(hidden_image.rgba, anchor_image.rgba);
                 assert_eq!(hidden_image.stats.mesh_uploads, 0);
                 assert_eq!(hidden_image.stats.resident_meshes, 2);
-                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (192, 8, Some(192)));
+                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (96, 8, Some(112)));
                 drop(hidden);
 
                 for node in [first, second] {
@@ -5408,12 +6037,12 @@ mod constrained_limit_tests {
                 assert_eq!(retired.rgba, anchor_image.rgba);
                 assert_eq!(retired.stats.resident_meshes, 1);
                 assert_eq!(retired.stats.mesh_uploads, 0);
-                assert_eq!(r31_raw_buffer_sizes(&gpu, anchor_key), (192, 8, Some(192)));
+                assert_eq!(r31_raw_buffer_sizes(&gpu, anchor_key), (96, 8, Some(112)));
                 drop(weak);
                 previous.push(reference.rgba);
                 gpu.check_errors().unwrap();
                 eprintln!(
-                    "R31_RAW_CHURN {tier:?} samples={samples} cycle={cycle} base=1 alternate=1 reuse=0 held=2 retired=1 bytes=192 exact_rgba=true"
+                    "R31_RAW_CHURN {tier:?} samples={samples} cycle={cycle} base=1 alternate=1 reuse=0 held=2 retired=1 bytes=112 exact_rgba=true"
                 );
             }
 
@@ -5441,7 +6070,6 @@ mod constrained_limit_tests {
     fn raw_mask_index_occurrence_bytes_and_constrained_recovery() {
         const OCCURRENCES: usize = 32_768;
         for (force_tier1, samples, tier) in R31_RAW_CACHE_MODES {
-            assert_eq!(std::mem::size_of::<crate::cache::GpuVertex>(), 96);
             let mut gpu = r31_raw_cache_renderer(force_tier1, samples, tier, false);
             let control = r31_single_line_frame(2, false);
             let expected = r31_render(&mut gpu, &control);
@@ -5452,7 +6080,7 @@ mod constrained_limit_tests {
             let expanded = r31_single_line_frame(OCCURRENCES, true);
             let key = Arc::as_ptr(&expanded.draws[0].mesh) as usize;
             let count = OCCURRENCES as u64;
-            let bytes = count * R31_RAW_VERTEX_BYTES;
+            let bytes = count * R31_RAW_LINE_BYTES;
             assert!(bytes <= gpu.device().limits().max_buffer_size);
             let actual = r31_render(&mut gpu, &expanded);
             assert_eq!(actual.rgba, expected.rgba);
@@ -5460,7 +6088,7 @@ mod constrained_limit_tests {
             assert_eq!(actual.stats.resident_meshes, 2);
             assert_eq!(
                 r31_raw_buffer_sizes(&gpu, key),
-                (192, count * 4, Some(bytes))
+                (2 * R31_RAW_ALL_BYTES, count * 4, Some(bytes))
             );
             drop(control);
             let repeat = r31_render(&mut gpu, &expanded);
@@ -5499,7 +6127,7 @@ mod constrained_limit_tests {
             ));
             assert_eq!(
                 r31_raw_buffer_sizes(&limited, rejected_key),
-                (192, rejected_count * 4, None)
+                (2 * R31_RAW_ALL_BYTES, rejected_count * 4, None)
             );
 
             // Reuse the rejected mesh as ordinary LineList on the same
@@ -5522,7 +6150,11 @@ mod constrained_limit_tests {
             assert_eq!(valid.stats.resident_meshes, 2);
             assert_eq!(
                 r31_raw_buffer_sizes(&limited, exact_key),
-                (192, fit * 4, Some(fit * R31_RAW_VERTEX_BYTES))
+                (
+                    2 * R31_RAW_ALL_BYTES,
+                    fit * 4,
+                    Some(fit * R31_RAW_LINE_BYTES)
+                )
             );
             let warm = r31_render(&mut limited, &exact_fit);
             assert_eq!(warm.rgba, expected.rgba);
@@ -5896,6 +6528,14 @@ mod r42_hiz_tests {
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "target_rows_tests.rs"]
+mod target_rows_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "pbr_variants_tests.rs"]
+mod pbr_variants_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r44_unlit_tests.rs"]
 mod r44_unlit_tests;
 
@@ -5942,6 +6582,29 @@ mod r71_shared_texture_view_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r79_material_upload_tests.rs"]
 mod r79_material_upload_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "glass_tests.rs"]
+mod glass_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "blending_tests.rs"]
+mod blending_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "clip_plane_tests.rs"]
+mod clip_plane_tests;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "soft_shadow_tests.rs"]
+mod soft_shadow_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "smooth_edges_tests.rs"]
+mod smooth_edges_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "see_through_tests.rs"]
+mod see_through_tests;
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r83_background_yaw_tests.rs"]

@@ -351,7 +351,8 @@ export class TriaEngine {
    * Casts a ray through normalized device coordinates, -1 to 1 with y up.
    *
    * Returns `[node id, distance, x, y, z, u, v, triangle]` of the nearest surface, as drawn
-   * with skins and morph targets, or an empty list.
+   * with skins and morph targets, or an empty list. A ninth number tells which copy it was
+   * of a node with [instances](Self::set_node_instances).
    */
   pick_ndc(ndc_x: number, ndc_y: number): Float64Array;
   /**
@@ -745,9 +746,9 @@ export class TriaEngine {
    */
   set_hdr_environment_pixels(width: number, height: number, data: Float32Array, intensity: number): void;
   /**
-   * Turns cascaded shadows of the sun on.
+   * Turns cascaded shadows of the sun on. No `softness` is 0, sharp edges.
    */
-  set_csm(cascades: number, resolution: number, max_distance: number, lambda: number, depth_bias: number, normal_bias: number): void;
+  set_csm(cascades: number, resolution: number, max_distance: number, lambda: number, depth_bias: number, normal_bias: number, softness?: number | null): void;
   /**
    * Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
    *
@@ -790,6 +791,16 @@ export class TriaEngine {
    */
   set_camera(eye_x: number, eye_y: number, eye_z: number, target_x: number, target_y: number, target_z: number, fov_y: number, near: number, far: number): void;
   /**
+   * Takes the cloud out of the picture, shown or projected. It stays loaded.
+   */
+  hide_splats(): void;
+  /**
+   * Shows the loaded cloud for every camera from now on, and each cloud that is loaded after
+   * it. A GPU renderer keeps it in its own memory. With `srgb` the colors are read as sRGB.
+   * Batches of `project_splats_batch` make way. An error changes nothing.
+   */
+  show_splats(position: Float32Array, rotation: Float32Array, scale: Float32Array, srgb: boolean): void;
+  /**
    * Enables exponential-squared atmospheric fog.
    */
   set_fog_exp2(r: number, g: number, b: number, density: number): void;
@@ -798,6 +809,11 @@ export class TriaEngine {
    * for zero-copy `Uint8ClampedArray` blitting.
    */
   render_cpu_ptr(): number;
+  /**
+   * Whether the planes cut shadows too, and how a cut through a solid looks: nothing, no numbers
+   * for the color of its material, or three for a linear color.
+   */
+  set_clip_style(shadows: boolean, caps?: Float32Array | null): void;
   /**
    * Returns a JSON telemetry snapshot of live engine statistics.
    */
@@ -816,6 +832,11 @@ export class TriaEngine {
    * Sets the linear RGBA background clear color. Finite values are clamped to `[0, 1]`.
    */
   set_clear_color(r: number, g: number, b: number, a: number): void;
+  /**
+   * Planes that cut the meshes open, four numbers each: the normal, which points to what is
+   * kept, and the constant. None cuts nothing.
+   */
+  set_clip_planes(planes: Float32Array): void;
   /**
    * Loaded spherical-harmonic degree, even for an empty schema. Zero if no cloud.
    */
@@ -861,6 +882,13 @@ export class TriaEngine {
    */
   set_camera_with_up(eye: Float32Array, target: Float32Array, up: Float32Array, fov_y: number, near: number, far: number): void;
   /**
+   * Draws the meshes of a node once for each placement, in the space of the node, or moves
+   * those that it has: `each` 10 for position xyz, rotation xyzw and scale xyz, or 16 for a
+   * column-major matrix. Colors stay while the number of copies does. An error changes
+   * nothing.
+   */
+  set_node_instances(id: number, values: Float32Array, each: number): void;
+  /**
    * Sets the local TRS transform of a node by compact node index.
    */
   set_node_transform(node_idx: number, tx: number, ty: number, tz: number, rx: number, ry: number, rz: number, rw: number, sx: number, sy: number, sz: number): void;
@@ -869,7 +897,16 @@ export class TriaEngine {
    */
   add_particle_preset(preset: string, x: number, y: number, z: number, seed: bigint): number;
   /**
-   * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
+   * Number of copies, or `undefined` for a node that is drawn once at its own place.
+   */
+  node_instance_count(id: number): number | undefined;
+  /**
+   * Shows a node once at its own place again.
+   */
+  clear_node_instances(id: number): void;
+  /**
+   * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`, a picture for
+   * this camera alone, instead of the cloud of [`Self::show_splats`].
    * A loaded cloud requires perspective; an absent cloud still returns zero.
    */
   project_splats_batch(): number;
@@ -897,6 +934,11 @@ export class TriaEngine {
    * nothing. Counts records; the last record for a duplicate live id wins.
    */
   update_transforms_batch(ids: Uint32Array, transforms: Float32Array): number;
+  /**
+   * Gives every copy of a node a linear RGB color from 0 to 1, times that of the material.
+   * None takes them away.
+   */
+  set_node_instance_colors(id: number, colors: Float32Array): void;
   /**
    * Switches between default Reinhard and cinematic (ACES + Bloom + SSAO + FXAA) post-processing.
    */
@@ -973,6 +1015,7 @@ export interface InitOutput {
   readonly triaengine_clear_fog: (a: number) => void;
   readonly triaengine_clear_hemisphere: (a: number) => void;
   readonly triaengine_clear_ibl: (a: number) => void;
+  readonly triaengine_clear_node_instances: (a: number, b: number) => [number, number];
   readonly triaengine_clear_sun: (a: number) => void;
   readonly triaengine_clone_geometry: (a: number, b: number) => [number, number, number];
   readonly triaengine_clone_material: (a: number, b: number) => [number, number, number];
@@ -999,6 +1042,7 @@ export interface InitOutput {
   readonly triaengine_geometry_mesh_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_get_shader_wgsl: (a: number, b: number) => [number, number];
   readonly triaengine_height: (a: number) => number;
+  readonly triaengine_hide_splats: (a: number) => void;
   readonly triaengine_import_pcd: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_import_ply: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_import_scene_json: (a: number, b: number, c: number) => [number, number, number];
@@ -1020,6 +1064,7 @@ export interface InitOutput {
   readonly triaengine_node_children: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_draw_layer_masks: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_geometries: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_node_instance_count: (a: number, b: number) => [number, number, number];
   readonly triaengine_node_local_normal_to_world: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_node_local_to_world: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_node_materials: (a: number, b: number) => [number, number, number, number];
@@ -1061,7 +1106,9 @@ export interface InitOutput {
   readonly triaengine_set_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
   readonly triaengine_set_camera_with_up: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
   readonly triaengine_set_clear_color: (a: number, b: number, c: number, d: number, e: number) => [number, number];
-  readonly triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
+  readonly triaengine_set_clip_planes: (a: number, b: number, c: number) => [number, number];
+  readonly triaengine_set_clip_style: (a: number, b: number, c: number, d: number) => [number, number];
+  readonly triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
   readonly triaengine_set_fog_exp2: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_hdr_environment: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_hdr_environment_pixels: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
@@ -1072,6 +1119,8 @@ export interface InitOutput {
   readonly triaengine_set_node_draw_layer_mask: (a: number, b: number, c: number) => [number, number];
   readonly triaengine_set_node_draw_layer_mask_at: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_node_geometry_at: (a: number, b: number, c: number, d: number) => [number, number];
+  readonly triaengine_set_node_instance_colors: (a: number, b: number, c: number, d: number) => [number, number];
+  readonly triaengine_set_node_instances: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_node_material: (a: number, b: number, c: number) => [number, number];
   readonly triaengine_set_node_material_at: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_node_mesh: (a: number, b: number, c: number, d: number) => [number, number];
@@ -1092,6 +1141,7 @@ export interface InitOutput {
   readonly triaengine_set_texture_color_space: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_texture_sampling: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
   readonly triaengine_set_time: (a: number, b: number) => [number, number];
+  readonly triaengine_show_splats: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
   readonly triaengine_splat_sh_degree: (a: number) => number;
   readonly triaengine_start_controls: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
   readonly triaengine_step_particles_batch: (a: number, b: number) => [number, number, number];

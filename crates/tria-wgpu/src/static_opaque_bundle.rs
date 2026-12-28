@@ -3,16 +3,20 @@
 use std::ops::Range;
 
 use tria_render::Frame;
-use wgpu::{BindGroup, Buffer, Device, RenderBundle, RenderPipeline};
+use wgpu::{BindGroup, Buffer, Device, RenderBundle};
 
 use crate::{
     cache::Cache,
     effects::EffectKey,
-    pipeline::{DEPTH_FORMAT, Pipelines},
+    pipeline::{DEPTH_FORMAT, ScenePipelines},
     scene::{Batch, OpaqueFaceCull, Prepared},
     shader_compose::RenderTier,
     transient::GraphKey,
+    vertex_streams::{Shaped, Streams},
 };
+
+/// What a static unlit vertex reads beside its place.
+const STREAMS: Streams = Streams::COLOR;
 
 const MIN_BATCHES: usize = 128;
 const MAX_BATCHES: usize = 1024;
@@ -31,6 +35,7 @@ pub(super) fn eligible(
         && !graph.screen_refraction
         && (MIN_BATCHES..=MAX_BATCHES).contains(&data.batches.len())
         && frame.environment.is_none()
+        && frame.clip_planes.is_empty()
         && !graph.shadows_enabled
         && !graph.ssao_enabled
         && !graph.ssr_enabled
@@ -44,6 +49,7 @@ pub(super) fn eligible(
         && data.flat_batches.is_empty()
         && data.custom_draws.is_empty()
         && data.splat_instances.is_empty()
+        && frame.splat_clouds.is_empty()
         && data.particle_batches.is_empty()
         && data.debug_line_batches.is_empty()
         && data.caster_batches.is_empty()
@@ -58,7 +64,7 @@ pub(super) fn eligible(
 /// bundle does not allocate or clone a new signature.
 pub(super) struct Input<'a> {
     pub cache: &'a Cache,
-    pub pipelines: &'a Pipelines,
+    pub pipelines: &'a ScenePipelines,
     pub batches: &'a [Batch],
     pub globals: &'a BindGroup,
     pub draws: &'a BindGroup,
@@ -66,7 +72,9 @@ pub(super) struct Input<'a> {
 }
 
 struct Command {
-    vertices: Buffer,
+    /// The vertices, and their colors where the mesh has any.
+    vertices: Vec<Buffer>,
+    streams: Streams,
     indices: Buffer,
     count: u32,
     instances: Range<u32>,
@@ -79,9 +87,9 @@ pub(super) struct Signature {
     draws: BindGroup,
     // A vertex allocation may change without recreating frame bind groups.
     draw_ids: Buffer,
-    cull: RenderPipeline,
-    reflected_cull: RenderPipeline,
-    double: RenderPipeline,
+    cull: Shaped,
+    reflected_cull: Shaped,
+    double: Shaped,
     commands: Vec<Command>,
 }
 
@@ -105,7 +113,12 @@ impl Signature {
             let mesh = input.cache.mesh(batch.key.mesh);
             for (instances, face_cull) in batch.color_runs() {
                 commands.push(Command {
-                    vertices: mesh.vertices.clone(),
+                    streams: STREAMS.and(mesh.vertices().streams()),
+                    vertices: mesh
+                        .vertices()
+                        .slots(STREAMS)
+                        .map(|(_, b)| b.clone())
+                        .collect(),
                     indices: mesh.indices.clone(),
                     count: mesh.count,
                     instances,
@@ -151,7 +164,10 @@ impl Signature {
                 }))
                 .all(|(cmd, (batch, range, face_cull))| {
                     let mesh = input.cache.mesh(batch.key.mesh);
-                    cmd.vertices == mesh.vertices
+                    mesh.vertices()
+                        .slots(STREAMS)
+                        .map(|(_, b)| b)
+                        .eq(&cmd.vertices)
                         && cmd.indices == mesh.indices
                         && cmd.count == mesh.count
                         && cmd.instances == range
@@ -179,17 +195,21 @@ impl Signature {
         encoder.set_bind_group(0, &self.globals, &[]);
         encoder.set_bind_group(1, &self.draws, &[]);
         encoder.set_vertex_buffer(1, self.draw_ids.slice(..));
-        let mut face_cull = None;
+        let mut bound = None;
         for cmd in &self.commands {
-            if face_cull != Some(cmd.face_cull) {
-                encoder.set_pipeline(match cmd.face_cull {
+            if bound != Some((cmd.face_cull, cmd.streams)) {
+                let pipelines = match cmd.face_cull {
                     OpaqueFaceCull::Ccw => &self.cull,
                     OpaqueFaceCull::Cw => &self.reflected_cull,
                     OpaqueFaceCull::Both => &self.double,
-                });
-                face_cull = Some(cmd.face_cull);
+                };
+                encoder.set_pipeline(pipelines.get(cmd.streams));
+                bound = Some((cmd.face_cull, cmd.streams));
             }
-            encoder.set_vertex_buffer(0, cmd.vertices.slice(..));
+            // The numbers of the draws are between them.
+            for (slot, buffer) in [0, 2].into_iter().zip(&cmd.vertices) {
+                encoder.set_vertex_buffer(slot, buffer.slice(..));
+            }
             encoder.set_index_buffer(cmd.indices.slice(..), wgpu::IndexFormat::Uint32);
             encoder.draw_indexed(0..cmd.count, 0, cmd.instances.clone());
             #[cfg(all(test, not(target_arch = "wasm32")))]

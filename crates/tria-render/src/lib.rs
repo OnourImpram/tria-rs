@@ -17,23 +17,29 @@ mod error;
 mod flat;
 mod frame;
 mod ibl;
+mod instances;
+mod mip_box;
 mod png;
 mod shared;
+mod splat_cloud;
+mod still;
 mod store;
 pub use compare::ImageDiff;
 pub use error::{FieldIssue, FrameError, SubtreeCloneError};
 pub use flat::{FlatVertex, LineStyle, PointStyle, SizeUnit};
 pub use frame::{
-    AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
-    DebugLineBatch, DebugLineVertex, Draw, EnvironmentMap, Frame, FramePicker, IblData, Material,
-    NodeBinding, NodeShadows, ParticleBatch, ParticleInstance, PerspectiveTransparencySortFallback,
-    PerspectiveTransparencySortStatus, Pick, PickPrimitive, PixelPick, PostProcessConfig,
-    RawPointPixelPick, ShaderHandle, ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage,
-    Sun, Texture, TextureFilter,
+    AddressMode, Blending, ColorSpace, CompressedFormat, CompressedMip, CsmSettings,
+    CustomShaderSource, DebugLineBatch, DebugLineVertex, Draw, EnvironmentMap, Frame, FramePicker,
+    IblData, Material, NodeBinding, NodeShadows, ParticleBatch, ParticleInstance,
+    PerspectiveTransparencySortFallback, PerspectiveTransparencySortStatus, Pick, PickPrimitive,
+    PixelPick, PostProcessConfig, RawPointPixelPick, ShaderHandle, ShadingModel, SkinPalette,
+    SplatBatch, SplatRecord, Stage, Sun, Texture, TextureFilter,
 };
 pub use ibl::{EnvironmentCube, split_sum_table};
+pub use instances::{InstanceBatch, InstanceError, InstancePose, InstanceSet};
 pub use png::encode_png;
 pub use shared::SharedBuffer;
+pub use splat_cloud::{CloudSplat2D, PackedSplats, SplatCloudBatch, SplatCloudView, SplatSorter};
 pub use store::{Handle, Store};
 mod effects;
 mod post;
@@ -43,8 +49,8 @@ pub use raster::FramePixelPicker;
 pub use raw_ray::{RawRayPick, RawRayPickSettings, RawRayPrimitive};
 mod world_clip;
 pub use world_clip::{
-    CpuClipKeep, CpuDrawClipPlane, CpuDrawClipVolume, CpuWorldClipError, CpuWorldClipPlane,
-    CpuWorldClipVolumeError,
+    ClipCaps, ClipPlane, CpuClipKeep, CpuDrawClipPlane, CpuDrawClipVolume, CpuWorldClipError,
+    CpuWorldClipPlane, CpuWorldClipVolumeError, is_solid,
 };
 mod baked_lightmap;
 #[doc(hidden)]

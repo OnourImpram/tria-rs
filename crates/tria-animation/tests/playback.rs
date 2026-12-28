@@ -248,3 +248,48 @@ fn extended_duration_holds_last_transform_through_longer_morph_channel() {
         Err(AnimationError::InvalidTime)
     );
 }
+
+#[test]
+fn channels_come_in_node_order_whatever_the_order_of_the_tracks() {
+    let mut scene = Scene::new();
+    let [a, b] = [0; 2].map(|_| scene.add_root(Node::new("node")).unwrap());
+    let still = Interpolation::Step;
+    let at = |node, x| Track::translation(node, vec![0.], vec![Vec3::X * x], still).unwrap();
+    let size = |node, x| Track::scale(node, vec![0.], vec![Vec3::ONE * x], still).unwrap();
+    let both = Clip::new("both", vec![size(b, 3.), at(b, 2.), size(a, 4.), at(a, 1.)]).unwrap();
+    let one = Clip::new("one", vec![at(b, 6.)]).unwrap();
+    let pose = both.sample(0., Playback::Once).unwrap();
+    let keys: Vec<_> = pose
+        .channels()
+        .map(|(node, what, _)| (node, what))
+        .collect();
+    let (place, scale) = (Property::Translation, Property::Scale);
+    assert_eq!(keys, [(a, place), (a, scale), (b, place), (b, scale)]);
+    assert_eq!(pose.get(b, place), Some(Sample::Translation(Vec3::X * 2.)));
+    assert_eq!(pose.get(b, Property::Rotation), None);
+
+    let layer = |clip, weight| Layer {
+        clip,
+        time: 0.,
+        playback: Playback::Once,
+        weight,
+    };
+    let mixer = Mixer::new(&scene, &[&one, &both]).unwrap();
+    let mixed = mixer
+        .sample(&[layer(&one, 0.5), layer(&both, 0.5)])
+        .unwrap();
+    assert_eq!(mixed.get(b, place), Some(Sample::Translation(Vec3::X * 4.)));
+    assert_eq!(
+        mixed.get(a, place),
+        Some(Sample::Translation(Vec3::X * 0.5))
+    );
+    assert_eq!(mixed.get(a, scale), Some(Sample::Scale(Vec3::ONE * 2.5)));
+    let small = Mixer::new(&scene, &[&one]).unwrap();
+    let unknown = small.sample(&[layer(&both, 1.)]);
+    assert_eq!(unknown, Err(AnimationError::UnknownChannel));
+    // The copy of a clip sorts by its own nodes.
+    let swapped = both.remap_targets(&[(a, b), (b, a)]).unwrap();
+    let pose = swapped.sample(0., Playback::Once).unwrap();
+    assert_eq!(pose.get(a, scale), Some(Sample::Scale(Vec3::ONE * 3.)));
+    assert_eq!(pose.channels().next().unwrap().0, a);
+}
