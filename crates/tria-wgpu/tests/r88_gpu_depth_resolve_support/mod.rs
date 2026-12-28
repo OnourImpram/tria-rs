@@ -382,3 +382,38 @@ pub fn run(route:Option<Route>){
     frame_denial(&mut r,"tier1","tier","UnsupportedTier",route);
     println!("R88_TERMINAL desired={} charts=14 actual_resolves={} typed_denials={} complementary=32 prior_full1=true prior_rejections=2",route.is_some(),if route.is_some(){28}else{0},if route.is_some(){21}else{0});
 }
+
+// R88 V1 mixed-pixel diagnostic only. This observes ordinary render outputs;
+// it does not call the new capture API, the depth oracle, or admit old proof.
+pub fn observe_palette_only() {
+    let mut r=renderer("diagnostic-full4",4,false);
+    for c in CHARTS {
+        let f=frame(c);
+        let t=target(&r,c.size);
+        let col=ordinary(&mut r,c,&f,&t);
+        raw("diagnostic-full4",c.name,"ordinary","rgba",c.size,&col);
+        let repeat=ordinary(&mut r,c,&f,&t);
+        raw("diagnostic-full4",c.name,"repeat-ordinary","rgba",c.size,&repeat);
+        assert_eq!(col,repeat,"{} ordinary diagnostic repeat",c.name);
+        println!("R88_PALETTE_OBSERVE_CHART name={} w={} h={} ordinary_repeat_exact=true",c.name,c.size[0],c.size[1]);
+    }
+    // Five exactly represented dyadic inputs test the actual same-renderer
+    // HDR16 resolve + neutral final sRGB conversion, independently of edges.
+    // Region and background are authored identically; keep every output byte.
+    for k in 0..=4 {
+        let v=k as f32/4.;
+        let mut f=frame(RED);
+        f.clear=[v,v,v,1.];
+        Arc::make_mut(&mut f.draws[0].material).base_color=[v,v,v,1.];
+        f.validate().unwrap();
+        let t=target(&r,SIZE);
+        let name=format!("calibration-{k}");
+        let col=ordinary(&mut r,RED,&f,&t);
+        raw("diagnostic-full4",&name,"ordinary","rgba",SIZE,&col);
+        let repeat=ordinary(&mut r,RED,&f,&t);
+        raw("diagnostic-full4",&name,"repeat-ordinary","rgba",SIZE,&repeat);
+        assert_eq!(col,repeat,"{name} diagnostic repeat");
+        println!("R88_PALETTE_OBSERVE_CALIBRATION k={k} input={v} w=64 h=64 ordinary_repeat_exact=true");
+    }
+    println!("R88_PALETTE_OBSERVE_TERMINAL charts=14 calibrations=5 real_ordinary_raw=38 no_new_depth=true diagnostic_only=true");
+}
