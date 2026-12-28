@@ -1,0 +1,20 @@
+{
+  "canonical": "d8573f7b834a13e6554901a1245949b29e8a1321",
+  "files": [
+    {
+      "blob": "a5a5affd0dc406116bcef5a9720d3a5a699d3d34",
+      "bytes": 114171,
+      "mode": "100644",
+      "path": "scripts/r86-studio-local-ibl-host/origin.json",
+      "sha256": "e619f25f7f551ede449051ec3bee0ee247fab54448d7abe9fb987fae01f0d00f"
+    },
+    {
+      "blob": "c7d3adcbf42583229136a6b8cf51f2f21dd464f5",
+      "bytes": 8378,
+      "mode": "100644",
+      "path": "scripts/r86-studio-local-ibl-host/verify-old-inputs.py",
+      "sha256": "3c3d3e410fdbb670077e83a39fafa7863eb3f0fcee1e2d6e78ce70d4761b7d23"
+    }
+  ],
+  "schema": "tria-r86-root-helper-files"
+}
