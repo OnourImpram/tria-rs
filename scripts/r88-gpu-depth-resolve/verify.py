@@ -45,7 +45,75 @@ def rec(b):return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
 def encode(x):
  y=12.92*x if x<=.0031308 else 1.055*x**(1/2.4)-.055
  return int(y*255+.5)
-PALETTE=tuple(encode(k/4)for k in range(5))
+IDEAL_PALETTE=tuple(encode(k/4)for k in range(5))
+# Exact measured lookup, not an approximation or tolerance. The ideal formula
+# rounds half to 188; this pinned actual software target returns 187.
+PALETTE=(0,137,187,225,255)
+# Prior genuine diagnostic observed all 38 ordinary/calibration buffers on the
+# exact software target, without a depth route or old admission. Require the
+# complete current bytes, not merely a tuned threshold or same-host heuristic.
+DIAGNOSTIC_ORIGIN={"run":52370922071,"job":161986616892,"artifact":18082550695,"original":{"bytes":111374,"sha256":"be1abac8922c9fe62e9bde6e51e0fef83658818d2212e8bce3e758882501e817"},"log":{"bytes":175645,"sha256":"0c0e226f262dcf01fd5c02b746dcea0f10524ba234e736c10faa6daad87b8702"},"independent":{"bytes":18807,"sha256":"61955dee13828f069ee8d41cf97e1d09a1f1e18d3de61a96539e524455e97191"},"helper":"c4dda5a5998355fec3d13bb5fc6929261b9cfc0a","tree":"e7c6b3de07f1724289021b144869d10f97e7bacc"}
+V1_FAILED_ORIGIN={"run":52366770775,"job":161972335818,"artifact":18078598691,"original":{"bytes":177108,"sha256":"7a1e76cba45f160fb0d074877cd1b36bb41507d57461d1e8778ab56482a33858"},"log":{"bytes":187532,"sha256":"9fd563e23f288a8957a877c9d9f6363ddaec7c52a9177b546a9a1843e5b486bd"},"runtimeExit":101,"guardExit":1,"runnerExit":1,"helper":"246c56639c9040018415219f203e41f2070e6739","tree":"ce868c86fcd32ed695943a3c137b6db44cd3f564"}
+DIAGNOSTIC_ADAPTER='AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }'
+DIAGNOSTIC_RAW={
+ "full4/aligned-red-ordinary.rgba": "fa724d4816084d39c4e1a7c06e8e648bc3b17423a6c9e956e8ddc29318b95a48",
+ "full4/aligned-red-repeat-ordinary.rgba": "fa724d4816084d39c4e1a7c06e8e648bc3b17423a6c9e956e8ddc29318b95a48",
+ "full4/calibration-0-ordinary.rgba": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c",
+ "full4/calibration-0-repeat-ordinary.rgba": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c",
+ "full4/calibration-1-ordinary.rgba": "9df607d181c88247dfb4e15ec4c94b2fca8e608b9a15acbdbd5664ab5b66e034",
+ "full4/calibration-1-repeat-ordinary.rgba": "9df607d181c88247dfb4e15ec4c94b2fca8e608b9a15acbdbd5664ab5b66e034",
+ "full4/calibration-2-ordinary.rgba": "75042827ae0d0c752dad4451d57b764c6932129598b368a37d46a33bf6e6ea6c",
+ "full4/calibration-2-repeat-ordinary.rgba": "75042827ae0d0c752dad4451d57b764c6932129598b368a37d46a33bf6e6ea6c",
+ "full4/calibration-3-ordinary.rgba": "17f026d26d2bfdc5edfbdab1da7433ee6f633e7a4b714c3113cb6da46244da80",
+ "full4/calibration-3-repeat-ordinary.rgba": "17f026d26d2bfdc5edfbdab1da7433ee6f633e7a4b714c3113cb6da46244da80",
+ "full4/calibration-4-ordinary.rgba": "0fbba07a833d4dcfc7024eaf313661a0ba8f80a05c6d29b8801c612e10e60dee",
+ "full4/calibration-4-repeat-ordinary.rgba": "0fbba07a833d4dcfc7024eaf313661a0ba8f80a05c6d29b8801c612e10e60dee",
+ "full4/clear-empty-ordinary.rgba": "3d558540e8c59a9e6915aaa700c8d714c8927167920bf0bcf84c4ece2589f368",
+ "full4/clear-empty-repeat-ordinary.rgba": "3d558540e8c59a9e6915aaa700c8d714c8927167920bf0bcf84c4ece2589f368",
+ "full4/complement-left-ordinary.rgba": "2290c648e747e858d07119f41738986a3055395e2bb0d7efe6690ac667e764d9",
+ "full4/complement-left-repeat-ordinary.rgba": "2290c648e747e858d07119f41738986a3055395e2bb0d7efe6690ac667e764d9",
+ "full4/complement-right-ordinary.rgba": "5f687cb5a87ee6cfbe7106b886610978639dedd6d64d0c7470beea1edd106f36",
+ "full4/complement-right-repeat-ordinary.rgba": "5f687cb5a87ee6cfbe7106b886610978639dedd6d64d0c7470beea1edd106f36",
+ "full4/far-before-near-ordinary.rgba": "3ca231a5451ddaf09fca0bac69292fb7c23345696d2b7198c3e6853497b6c0dc",
+ "full4/far-before-near-repeat-ordinary.rgba": "3ca231a5451ddaf09fca0bac69292fb7c23345696d2b7198c3e6853497b6c0dc",
+ "full4/far-clear-edge-ordinary.rgba": "c5978eee446348eaad85e8766d50a9070dbf21cf62468e164dac8371d09f8bcc",
+ "full4/far-clear-edge-repeat-ordinary.rgba": "c5978eee446348eaad85e8766d50a9070dbf21cf62468e164dac8371d09f8bcc",
+ "full4/far-plane-ordinary.rgba": "3d558540e8c59a9e6915aaa700c8d714c8927167920bf0bcf84c4ece2589f368",
+ "full4/far-plane-repeat-ordinary.rgba": "3d558540e8c59a9e6915aaa700c8d714c8927167920bf0bcf84c4ece2589f368",
+ "full4/hidden-near-ordinary.rgba": "bf4030b07d00afd8d442303a12f940a3581cc5de745c5756a4013e2f35746626",
+ "full4/hidden-near-repeat-ordinary.rgba": "bf4030b07d00afd8d442303a12f940a3581cc5de745c5756a4013e2f35746626",
+ "full4/near-before-far-ordinary.rgba": "3ca231a5451ddaf09fca0bac69292fb7c23345696d2b7198c3e6853497b6c0dc",
+ "full4/near-before-far-repeat-ordinary.rgba": "3ca231a5451ddaf09fca0bac69292fb7c23345696d2b7198c3e6853497b6c0dc",
+ "full4/near-clear-edge-ordinary.rgba": "2024a29337b3abf32e39a4a9567439379e85721ba5c9410b0042e2399a564d0e",
+ "full4/near-clear-edge-repeat-ordinary.rgba": "2024a29337b3abf32e39a4a9567439379e85721ba5c9410b0042e2399a564d0e",
+ "full4/near-plane-ordinary.rgba": "d515a0cfe11341ff1fdaa8de8965bcdec356fc71529d2c01daaf467903272803",
+ "full4/near-plane-repeat-ordinary.rgba": "d515a0cfe11341ff1fdaa8de8965bcdec356fc71529d2c01daaf467903272803",
+ "full4/odd-small-ordinary.rgba": "b84ba4608e0859b61a98b9100313116b25430fed8a0dbd1d37346725d74750c5",
+ "full4/odd-small-repeat-ordinary.rgba": "b84ba4608e0859b61a98b9100313116b25430fed8a0dbd1d37346725d74750c5",
+ "full4/odd-wide-ordinary.rgba": "1221a0b05f682db99c8ebe192c4773c6490ef9c75676d2989bac0424e5e173af",
+ "full4/odd-wide-repeat-ordinary.rgba": "1221a0b05f682db99c8ebe192c4773c6490ef9c75676d2989bac0424e5e173af",
+ "full4/reflected-ordinary.rgba": "d515a0cfe11341ff1fdaa8de8965bcdec356fc71529d2c01daaf467903272803",
+ "full4/reflected-repeat-ordinary.rgba": "d515a0cfe11341ff1fdaa8de8965bcdec356fc71529d2c01daaf467903272803"
+}
+V1_FAILED_RAW={
+ "full1/existing-control-capture-color.rgba": "fa724d4816084d39c4e1a7c06e8e648bc3b17423a6c9e956e8ddc29318b95a48",
+ "full1/existing-control-capture-depth.f32le": "3ac241eddb84d3cef9e645413d898e7973556b1afcdf86652ab0164b8eb36de0",
+ "full1/existing-control-ordinary.rgba": "fa724d4816084d39c4e1a7c06e8e648bc3b17423a6c9e956e8ddc29318b95a48",
+ "full4/aligned-red-ordinary.rgba": "fa724d4816084d39c4e1a7c06e8e648bc3b17423a6c9e956e8ddc29318b95a48",
+ "full4/aligned-red-repeat-ordinary.rgba": "fa724d4816084d39c4e1a7c06e8e648bc3b17423a6c9e956e8ddc29318b95a48",
+ "full4/clear-empty-ordinary.rgba": "3d558540e8c59a9e6915aaa700c8d714c8927167920bf0bcf84c4ece2589f368",
+ "full4/clear-empty-repeat-ordinary.rgba": "3d558540e8c59a9e6915aaa700c8d714c8927167920bf0bcf84c4ece2589f368",
+ "full4/existing-rejection-after.rgba": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00",
+ "full4/existing-rejection-before.rgba": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00",
+ "full4/far-before-near-ordinary.rgba": "3ca231a5451ddaf09fca0bac69292fb7c23345696d2b7198c3e6853497b6c0dc",
+ "full4/far-before-near-repeat-ordinary.rgba": "3ca231a5451ddaf09fca0bac69292fb7c23345696d2b7198c3e6853497b6c0dc",
+ "full4/near-before-far-ordinary.rgba": "3ca231a5451ddaf09fca0bac69292fb7c23345696d2b7198c3e6853497b6c0dc",
+ "full4/near-before-far-repeat-ordinary.rgba": "3ca231a5451ddaf09fca0bac69292fb7c23345696d2b7198c3e6853497b6c0dc"
+}
+
+def check_calibration(k,col,repeat):
+ code=PALETTE[k];want=bytes((code,code,code,255))*(S[0]*S[1])
+ need(col==repeat==want,"independent actual same-run full flat transfer calibration "+str(k))
 def decode(p):
  need(len(p)==4 and p[3]==255,"actual one-hot alpha")
  need(all(x in PALETTE for x in p[:3]),"actual exact sRGB sample lattice")
@@ -92,6 +160,8 @@ def planned(desired):
  for role,kind in (("ordinary","rgba"),("capture-color","rgba"),("capture-depth","f32le")):add("full1","existing-control",role,kind,S)
  for mode in ("full4","tier1"):
   for role in ("before","after"):add(mode,"existing-rejection",role,"rgba",S)
+ for k in range(5):
+  for role in ("ordinary","repeat-ordinary"):add("full4",f"calibration-{k}",role,"rgba",S)
  for c in CHARTS:
   for role in ("ordinary","repeat-ordinary"):add("full4",c[0],role,"rgba",c[1])
   if desired:
@@ -109,10 +179,14 @@ def planned(desired):
   for name,size in (("ownership-a-after-b",S),("ownership-a-after-ordinary",S),("ownership-a-after-clear-resize",S),("ownership-b-after-clear-resize",(65,33))):add("full4",name,"depth","f32le",size)
  return paths
 def synthetic():
- need(PALETTE==(0,137,188,225,255),"independent sRGB formula")
+ need(IDEAL_PALETTE==(0,137,188,225,255) and PALETTE==(0,137,187,225,255),"independent ideal versus exact measured software sRGB codes")
+ need(len(DIAGNOSTIC_RAW)==38 and len(V1_FAILED_RAW)==13 and len(set(DIAGNOSTIC_RAW)&set(V1_FAILED_RAW))==8 and all(DIAGNOSTIC_RAW[n]==V1_FAILED_RAW[n] for n in set(DIAGNOSTIC_RAW)&set(V1_FAILED_RAW)),"complete exact diagnostic and failed V1 prior maps")
+ for k,code in enumerate(PALETTE):
+  b=bytes((code,code,code,255))*(S[0]*S[1]);check_calibration(k,b,b)
  need(2049*2048==4196352 and 2049*2048>4194304 and 2048*2048==4194304,"exact budget above and boundary arithmetic")
  old,new=planned(False),planned(True)
- need(len(old)==83 and len(new)==145 and set(old)<set(new) and len(set(new)-set(old))==62,"complete evidence counts")
+ need(len(old)==93 and len(new)==155 and set(old)<set(new) and len(set(new)-set(old))==62,"original 83/145 plus ten same-run calibration buffers")
+ need(set(DIAGNOSTIC_RAW)|set(V1_FAILED_RAW)<=set(old),"all frozen actual anchor paths")
  need(not any(n.startswith("full4/")and n.endswith(".f32le")for n in old),"never fabricate old Full4 depth raw")
  # Synthetic pure controls of comparator only, NOT graphics.
  def sample(chart,edge):
@@ -129,13 +203,13 @@ def synthetic():
  for chart,rgba in ((CHARTS[4],l),(CHARTS[5],r)):
   z,m=oracle(chart,rgba);need(m==32 and pixel(z,S,32,32)==struct.pack("<f",.125),"synthetic minimum rather than averaged depth")
  bad=0
- for op in (lambda:comp(l,l),lambda:oracle(CHARTS[4],b"\x01"+l[1:]),lambda:oracle(CHARTS[4],l[:-4])):
+ for op in (lambda:comp(l,l),lambda:oracle(CHARTS[4],b"\x01"+l[1:]),lambda:oracle(CHARTS[4],l[:-4]),lambda:decode(bytes((188,0,187,255))),lambda:check_calibration(2,bytes((188,188,188,255))*(S[0]*S[1]),bytes((188,188,188,255))*(S[0]*S[1]))):
   try:op()
   except AssertionError:bad+=1
- need(bad==3,"synthetic negatives")
- return {"schema":"tria-r88-depth-resolve-pure-v1","actualRuntime":"NOT_RUN","oldRaw":len(old),"desiredRaw":len(new),"oldBytes":sum(old.values()),"desiredBytes":sum(new.values()),"desiredOnly":len(set(new)-set(old)),"typedNew":21,"oldPriorDenials":2,"charts":14,"complementRows":32,"syntheticNegatives":bad}
+ need(bad==5,"three original plus two exact calibration negatives")
+ return {"schema":"tria-r88-depth-resolve-pure-v2","actualRuntime":"NOT_RUN","oldRaw":len(old),"desiredRaw":len(new),"originalOldRaw":83,"originalDesiredRaw":145,"sameRunCalibrationRaw":10,"measuredPalette":PALETTE,"idealFormulaPalette":IDEAL_PALETTE,"oldBytes":sum(old.values()),"desiredBytes":sum(new.values()),"desiredOnly":len(set(new)-set(old)),"typedNew":21,"oldPriorDenials":2,"charts":14,"complementRows":32,"syntheticNegatives":bad}
 def read_marks(s):
- pattern=re.compile(r"R88_(?:ADAPTER|EXISTING_FULL1|EXISTING_DENIAL|CHART|COMPLEMENT|DENIAL|BACKEND|RECOVERY|OWNERSHIP|TERMINAL) ")
+ pattern=re.compile(r"R88_(?:ADAPTER|EXISTING_FULL1|EXISTING_DENIAL|PALETTE_CALIBRATION|CHART|COMPLEMENT|DENIAL|BACKEND|RECOVERY|OWNERSHIP|TERMINAL) ")
  return [m.string[m.start():].strip() for l in s.splitlines() if (m:=pattern.search(l))]
 def test_log(s,name):
  need(re.findall(r"(?m)^running (\d+) tests?\s*$",s)==["1"],"exactly one actual test")
@@ -180,6 +254,9 @@ def actual(args):
  chron.append("R88_EXISTING_FULL1 actual_sampled=true whole_exact=true")
  adapter("full4",4);den("full4","existing-rejection",S,("before","after"))
  chron.append("R88_EXISTING_DENIAL mode=full4 typed=UnsupportedSamples unchanged=true")
+ for k,code in enumerate(PALETTE):
+  n=f"calibration-{k}";col=read("full4",n,"ordinary","rgba");repeat=read("full4",n,"repeat-ordinary","rgba")
+  check_calibration(k,col,repeat);chron.append(f"R88_PALETTE_CALIBRATION k={k} code={code} w=64 h=64 whole_exact=true")
  colors={};depths={};metrics={}
  for chart in CHARTS:
   n,size=chart[:2];col=read("full4",n,"ordinary","rgba");repeat=read("full4",n,"repeat-ordinary","rgba")
@@ -209,21 +286,23 @@ def actual(args):
  adapter("tier1",1);den("tier1","existing-rejection",S,("before","after"));chron.append("R88_EXISTING_DENIAL mode=tier1 typed=UnsupportedTier unchanged=true")
  den("tier1","tier",S);chron.append(denial_mark("tier1","tier",S,1,"UnsupportedTier"))
  chron.append(f"R88_TERMINAL desired={str(desired).lower()} charts=14 actual_resolves={28 if desired else 0} typed_denials={21 if desired else 0} complementary=32 prior_full1=true prior_rejections=2")
- need(read_marks(runtime)==chron and len(set(infos))==1,"exact runtime chronology and identical software adapter")
+ need(read_marks(runtime)==chron and len(set(infos))==1 and infos[0]==DIAGNOSTIC_ADAPTER,"exact actual runtime chronology and measured software adapter")
  need(args.graph_exit==0,"actual private ordinary graph exit")
  graph=args.graph_log.read_text();test_log(graph,"gpu::r88_ordinary_full4_depth_graph_tests::r88_ordinary_full4_depth_graph_has_no_export")
  want_graph=f"R88_ORDINARY_GRAPH mode=full4 format=Depth32Float usage=16 samples=4 consumers=false no_export=true adapter={infos[0]}"
  need([l[l.index("R88_ORDINARY_GRAPH "):].strip()for l in graph.splitlines()if "R88_ORDINARY_GRAPH "in l]==[want_graph],"actual ordinary Full4 depth has no export/extra usage")
  need(set(records)==set(inventory),"all exact raw records")
+ need(all(records[n]["sha256"]==h for n,h in DIAGNOSTIC_RAW.items()),"all 38 prior observed actual diagnostic color/calibration bytes, no tolerance")
+ need(all(records[n]["sha256"]==h for n,h in V1_FAILED_RAW.items()),"all 13 prior failed V1 actually recorded attachments literal")
  prior=None
  if desired:
   need(args.prior is not None,"exact earlier admitted old receipt required")
-  p=json.loads(args.prior.read_bytes());need(p["phase"]=="old" and p["actual_raw_members"]==83 and p["sole_missing_api"] and p["adapter"]==infos[0],"exact old actual proof and adapter")
+  p=json.loads(args.prior.read_bytes());need(p["schema"]=="tria-r88-depth-resolve-actual-v2" and p["phase"]=="old" and p["actual_raw_members"]==93 and p["calibration_raw_members"]==10 and p["sole_missing_api"] and p["adapter"]==infos[0],"exact old actual proof and adapter")
   prior_map={n:records[n]for n in planned(False)}
   need(p["raw"]==prior_map,"all old actual raw literal retained, no tolerance")
   prior={"receipt":rec(args.prior.read_bytes()),"literal_retained":len(prior_map),"new_only":len(records)-len(prior_map)}
  else:need(args.prior is None,"old no carry-in")
- print(json.dumps({"schema":"tria-r88-depth-resolve-actual-v1","phase":args.phase,"adapter":infos[0],"sole_missing_api":not desired,"runtime_exit":0,"compile_exit":args.compile_exit,"graph_exit":0,"actual_raw_members":len(records),"actual_raw_bytes":sum(v["bytes"]for v in records.values()),"raw":records,"actual_primary_resolve_charts":14 if desired else 0,"actual_primary_resolve_calls":28 if desired else 0,"typed_new_denials":21 if desired else 0,"prior_existing_typed_denials":2,"full1_actual_sampled":True,"mixed_pixels":metrics,"complement_rows":32,"actual_ordinary_full4_no_export":True,"prior":prior,"actual_runtime_log":rec(args.runtime_log.read_bytes()),"actual_compile_log":rec(args.compile_log.read_bytes()),"actual_graph_log":rec(args.graph_log.read_bytes()),"scope":"Native actual software Vulkan only; old Full4 color and typed existing API rejection, no old Full4 captured depth. New actual complete sampled min depth only, no physical speed/VRAM claim."},sort_keys=True,indent=2))
+ print(json.dumps({"schema":"tria-r88-depth-resolve-actual-v2","phase":args.phase,"adapter":infos[0],"sole_missing_api":not desired,"runtime_exit":0,"compile_exit":args.compile_exit,"graph_exit":0,"actual_raw_members":len(records),"actual_raw_bytes":sum(v["bytes"]for v in records.values()),"original_primary_raw_members":len(records)-10,"calibration_raw_members":10,"calibration_raw_bytes":163840,"measured_palette":PALETTE,"ideal_formula_palette":IDEAL_PALETTE,"diagnostic_origin":DIAGNOSTIC_ORIGIN,"prior_diagnostic_raw_literal":38,"v1_failed_origin":V1_FAILED_ORIGIN,"prior_v1_failed_recorded_raw_literal":13,"raw":records,"actual_primary_resolve_charts":14 if desired else 0,"actual_primary_resolve_calls":28 if desired else 0,"typed_new_denials":21 if desired else 0,"prior_existing_typed_denials":2,"full1_actual_sampled":True,"mixed_pixels":metrics,"complement_rows":32,"actual_ordinary_full4_no_export":True,"prior":prior,"actual_runtime_log":rec(args.runtime_log.read_bytes()),"actual_compile_log":rec(args.compile_log.read_bytes()),"actual_graph_log":rec(args.graph_log.read_bytes()),"scope":"Native actual software Vulkan only; old Full4 color and typed existing API rejection, no old Full4 captured depth. New actual complete sampled min depth only, no physical speed/VRAM claim."},sort_keys=True,indent=2))
 if __name__=="__main__":
  p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");p.add_argument("--phase",choices=("old","corrected"))
  p.add_argument("--raw",type=Path);p.add_argument("--runtime-log",type=Path);p.add_argument("--runtime-exit",type=int)

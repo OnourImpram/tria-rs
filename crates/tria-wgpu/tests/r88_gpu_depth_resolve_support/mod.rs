@@ -9,7 +9,7 @@ use tria_wgpu::{GpuDepthCapture, GpuDepthCaptureError, GpuError, Options, Render
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
 const SIZE: [u32; 2] = [64, 64];
 const SENTINEL: [u8; 4] = [17, 83, 149, 211];
-const SRGB: [u8; 5] = [0, 137, 188, 225, 255];
+const SRGB: [u8; 5] = [0, 137, 187, 225, 255];
 type Rect = [f32; 4]; // screen-space edge coordinates, y downward
 type Route = fn(&mut Renderer, &Frame, &wgpu::Texture) -> Result<(Stats, GpuDepthCapture), &'static str>;
 
@@ -342,13 +342,39 @@ fn lifecycle(r:&mut Renderer,route:Route){
     raw("full4","ownership-b-after-clear-resize","depth","f32le",b.size,&bb);
     println!("R88_OWNERSHIP independent=true cloned_after_drop=true ordinary=true clear_resize=true sampled_words=4");
 }
+// The pinned software Vulkan target's output transfer is measured independently
+// by the actual ordinary Full4 renderer, not inferred from a mixed edge.
+// The ideal analytical sRGB half code rounds to 188; this exact host outputs
+// 187 for a represented flat half. All five literal calibration images must
+// match on each real run before interpreting any mixed coverage.
+fn calibrate_palette(r:&mut Renderer){
+    for (k,&code) in SRGB.iter().enumerate(){
+        let v=k as f32/4.;
+        let mut f=frame(RED);
+        f.clear=[v,v,v,1.];
+        Arc::make_mut(&mut f.draws[0].material).base_color=[v,v,v,1.];
+        f.validate().unwrap();
+        let t=target(r,SIZE);let name=format!("calibration-{k}");
+        let col=ordinary(r,RED,&f,&t);
+        raw("full4",&name,"ordinary","rgba",SIZE,&col);
+        let repeat=ordinary(r,RED,&f,&t);
+        raw("full4",&name,"repeat-ordinary","rgba",SIZE,&repeat);
+        let expect=[code,code,code,255].repeat(length(SIZE)/4);
+        assert_eq!(col,expect,"actual same-run palette calibration {k}");
+        assert_eq!(repeat,col,"actual same-run palette calibration repeat {k}");
+        println!("R88_PALETTE_CALIBRATION k={k} code={code} w=64 h=64 whole_exact=true");
+    }
+}
+
 pub fn run(route:Option<Route>){
     full1_control();
     let mut r=renderer("full4",4,false);existing_denial(&mut r,"full4","UnsupportedSamples");
+    calibrate_palette(&mut r);
     let mut left=Vec::new();let mut right=Vec::new();
     for c in CHARTS{
-        let f=frame(c);let t=target(&r,c.size);let col=ordinary(&mut r,c,&f,&t);let repeat=ordinary(&mut r,c,&f,&t);assert_eq!(repeat,col);
-        let(d,mixed)=oracle(c,&col);raw("full4",c.name,"ordinary","rgba",c.size,&col);raw("full4",c.name,"repeat-ordinary","rgba",c.size,&repeat);
+        let f=frame(c);let t=target(&r,c.size);let col=ordinary(&mut r,c,&f,&t);raw("full4",c.name,"ordinary","rgba",c.size,&col);
+        let repeat=ordinary(&mut r,c,&f,&t);raw("full4",c.name,"repeat-ordinary","rgba",c.size,&repeat);assert_eq!(repeat,col);
+        let(d,mixed)=oracle(c,&col);
         if c.name=="complement-left"{left=col.clone();}
         if c.name=="complement-right"{right=col.clone();}
         if let Some(call)=route{
