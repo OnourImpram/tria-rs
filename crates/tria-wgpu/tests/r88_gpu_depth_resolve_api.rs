@@ -3,6 +3,7 @@
 use tria_render::Frame;
 use tria_wgpu::{GpuDepthCapture, GpuDepthCaptureError, Renderer, Stats, wgpu};
 
+/// Type-check the explicit Full4 minimum-depth capture signature.
 pub fn r88_min_sample_depth_api(
     r: &mut Renderer,
     f: &Frame,
