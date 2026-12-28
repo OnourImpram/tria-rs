@@ -1,0 +1,2295 @@
+{
+  "actualSourceInstalled": {
+    "installed": {
+      "classification": "confirmed_guarded_red",
+      "controls": [
+        {
+          "case": "control",
+          "completeRgba": true,
+          "entry": "CPU",
+          "existingInverse": true,
+          "existingRays": true,
+          "glbJsonExact": true,
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "legacyRows": 5,
+          "noRenderQuery": true,
+          "rawPicks": true
+        },
+        {
+          "case": "control",
+          "completeRgba": true,
+          "entry": "GPU-capable CPU",
+          "existingInverse": true,
+          "existingRays": true,
+          "glbJsonExact": true,
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "legacyRows": 5,
+          "noRenderQuery": true,
+          "rawPicks": true
+        }
+      ],
+      "exitSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "guardedRed": 6,
+      "positive": 2,
+      "rawBytes": 10238,
+      "rawSha256": "46d037ab39b6f49b9881a72784a061889266db5ae50d1480cef8d63ab1a5c47c",
+      "rc": 1,
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests": 8,
+      "witnesses": [
+        {
+          "case": "control",
+          "completeRgba": true,
+          "entry": "CPU",
+          "existingInverse": true,
+          "existingRays": true,
+          "glbJsonExact": true,
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "legacyRows": 5,
+          "noRenderQuery": true,
+          "rawPicks": true
+        },
+        {
+          "case": "perspective-absent",
+          "entry": "CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "ortho-absent",
+          "entry": "CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "denials-absent",
+          "entry": "CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "control",
+          "completeRgba": true,
+          "entry": "GPU-capable CPU",
+          "existingInverse": true,
+          "existingRays": true,
+          "glbJsonExact": true,
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "legacyRows": 5,
+          "noRenderQuery": true,
+          "rawPicks": true
+        },
+        {
+          "case": "perspective-absent",
+          "entry": "GPU-capable CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "ortho-absent",
+          "entry": "GPU-capable CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "denials-absent",
+          "entry": "GPU-capable CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        }
+      ]
+    },
+    "source": {
+      "classification": "confirmed_guarded_red",
+      "controls": [
+        {
+          "case": "control",
+          "completeRgba": true,
+          "entry": "CPU",
+          "existingInverse": true,
+          "existingRays": true,
+          "glbJsonExact": true,
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "legacyRows": 5,
+          "noRenderQuery": true,
+          "rawPicks": true
+        },
+        {
+          "case": "control",
+          "completeRgba": true,
+          "entry": "GPU-capable CPU",
+          "existingInverse": true,
+          "existingRays": true,
+          "glbJsonExact": true,
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "legacyRows": 5,
+          "noRenderQuery": true,
+          "rawPicks": true
+        }
+      ],
+      "exitSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "guardedRed": 6,
+      "positive": 2,
+      "rawBytes": 10127,
+      "rawSha256": "5f8c07012aa5b023b7b89e9074df68ad11ed238f12a2ff6e7e8ae653f8a8064f",
+      "rc": 1,
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests": 8,
+      "witnesses": [
+        {
+          "case": "control",
+          "completeRgba": true,
+          "entry": "CPU",
+          "existingInverse": true,
+          "existingRays": true,
+          "glbJsonExact": true,
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "legacyRows": 5,
+          "noRenderQuery": true,
+          "rawPicks": true
+        },
+        {
+          "case": "perspective-absent",
+          "entry": "CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "ortho-absent",
+          "entry": "CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "denials-absent",
+          "entry": "CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "control",
+          "completeRgba": true,
+          "entry": "GPU-capable CPU",
+          "existingInverse": true,
+          "existingRays": true,
+          "glbJsonExact": true,
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "legacyRows": 5,
+          "noRenderQuery": true,
+          "rawPicks": true
+        },
+        {
+          "case": "perspective-absent",
+          "entry": "GPU-capable CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "ortho-absent",
+          "entry": "GPU-capable CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "denials-absent",
+          "entry": "GPU-capable CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "initial": {
+              "bytes": 27648,
+              "sha256": "f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"
+            },
+            "rows": 5,
+            "wide": {
+              "bytes": 41472,
+              "sha256": "817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        }
+      ]
+    }
+  },
+  "actualStrictFour": {
+    "source-type-Bundler": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "TS2339",
+          "column": 36,
+          "line": 5,
+          "method": "getViewMatrices"
+        },
+        {
+          "code": "TS2339",
+          "column": 38,
+          "line": 6,
+          "method": "getViewMatrices"
+        }
+      ],
+      "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+      "rawBytes": 320,
+      "rawSha256": "b7dc0b1f24d158a341045d5321827ea1032cfda083ed34dcd950d4922b5bcc68",
+      "rc": 2,
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "source-type-NodeNext": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "TS2339",
+          "column": 36,
+          "line": 5,
+          "method": "getViewMatrices"
+        },
+        {
+          "code": "TS2339",
+          "column": 38,
+          "line": 6,
+          "method": "getViewMatrices"
+        }
+      ],
+      "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+      "rawBytes": 320,
+      "rawSha256": "b7dc0b1f24d158a341045d5321827ea1032cfda083ed34dcd950d4922b5bcc68",
+      "rc": 2,
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "type-Bundler": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "TS2339",
+          "column": 36,
+          "line": 5,
+          "method": "getViewMatrices"
+        },
+        {
+          "code": "TS2339",
+          "column": 38,
+          "line": 6,
+          "method": "getViewMatrices"
+        }
+      ],
+      "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+      "rawBytes": 230,
+      "rawSha256": "7cfd102fa07fa060919ad422745c37db8371c36f361a7a0a4e6394bad687d101",
+      "rc": 2,
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "type-NodeNext": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "TS2339",
+          "column": 36,
+          "line": 5,
+          "method": "getViewMatrices"
+        },
+        {
+          "code": "TS2339",
+          "column": 38,
+          "line": 6,
+          "method": "getViewMatrices"
+        }
+      ],
+      "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+      "rawBytes": 230,
+      "rawSha256": "7cfd102fa07fa060919ad422745c37db8371c36f361a7a0a4e6394bad687d101",
+      "rc": 2,
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "healthyLiteralRaw": [
+    "# R84_VIEW_MATRIX {\"entry\":\"CPU\",\"case\":\"control\",\"gold\":{\"initial\":{\"bytes\":27648,\"sha256\":\"f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540\"},\"wide\":{\"bytes\":41472,\"sha256\":\"817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304\"},\"rows\":5},\"legacyRows\":5,\"existingRays\":true,\"existingInverse\":true,\"rawPicks\":true,\"completeRgba\":true,\"glbJsonExact\":true,\"noRenderQuery\":true}",
+    "# R84_VIEW_MATRIX {\"entry\":\"GPU-capable CPU\",\"case\":\"control\",\"gold\":{\"initial\":{\"bytes\":27648,\"sha256\":\"f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540\"},\"wide\":{\"bytes\":41472,\"sha256\":\"817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304\"},\"rows\":5},\"legacyRows\":5,\"existingRays\":true,\"existingInverse\":true,\"rawPicks\":true,\"completeRgba\":true,\"glbJsonExact\":true,\"noRenderQuery\":true}"
+  ],
+  "members": {
+    "checkout-status-after.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fixture-adaptation.json": {
+      "bytes": 807,
+      "sha256": "a2fe6d429e05a02712d91b846845ccc55a45ac3efbf646a50db9285744a32aa8"
+    },
+    "install.command.json": {
+      "bytes": 317,
+      "sha256": "729feb98992adc745f325c8e1bd7800c9d255a20b098f5732396f9464381a582"
+    },
+    "install.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "install.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "install.stdout": {
+      "bytes": 26,
+      "sha256": "77066de9d007867cd92352b297290b5cf7fcb4b1ec4adbf74829e50067c2fe93"
+    },
+    "installed-after.json": {
+      "bytes": 9247,
+      "sha256": "4766fed10e9e34a9250299287ad4922ae64c078d1d5bbeb374e6a7c40e80dfa4"
+    },
+    "installed-before.json": {
+      "bytes": 9247,
+      "sha256": "4766fed10e9e34a9250299287ad4922ae64c078d1d5bbeb374e6a7c40e80dfa4"
+    },
+    "installed-fixture.mjs": {
+      "bytes": 14465,
+      "sha256": "cc3c86eecc9afcd47f3849c99bacd7e3a4c333380e11cce663f2fa2b273e196f"
+    },
+    "installed.command.json": {
+      "bytes": 264,
+      "sha256": "86f5a41e7e84cf2ab83cf8da2704b91cd4b85c9932cd57f7890b406f0c429efb"
+    },
+    "installed.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "installed.receipt.json": {
+      "bytes": 5954,
+      "sha256": "00f056db59448d89d25eaae75f9ebb3bdc34284bd1ddbd771bad68d76a74dcce"
+    },
+    "installed.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "installed.stdout": {
+      "bytes": 10238,
+      "sha256": "46d037ab39b6f49b9881a72784a061889266db5ae50d1480cef8d63ab1a5c47c"
+    },
+    "manifest.json": {
+      "bytes": 8390,
+      "sha256": "fca9e6631e4168781e90d0098bb9c71f6b51ec810b9c86b34b863030df0a3bd4"
+    },
+    "node-version.command.json": {
+      "bytes": 107,
+      "sha256": "843f326f6a108b48ae136fdc0475f533baa08a04f883bb00c9d63bdded969234"
+    },
+    "node-version.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "node-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "node-version.stdout": {
+      "bytes": 9,
+      "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+    },
+    "npm-version.command.json": {
+      "bytes": 106,
+      "sha256": "20d4b02b9f2392283d0425fc38330155aca85915416cb0c4489e017864722227"
+    },
+    "npm-version.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "npm-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-version.stdout": {
+      "bytes": 8,
+      "sha256": "acb90e420303a6e949fec90f74faf64cc372894b3964e310a261689b898f41b0"
+    },
+    "prior-full-origin.json": {
+      "bytes": 1859,
+      "sha256": "9b332a6120e8c636acade695a46324a5f09987920ff6e5c4b2f662f4a14ffcd8"
+    },
+    "prior-package.json": {
+      "bytes": 12889,
+      "sha256": "cf9bb5a297cf3d1cc65f9b94d82e4f7adb415b08c3782c00e0f43914e84c3cf8"
+    },
+    "source-pin.json": {
+      "bytes": 1380,
+      "sha256": "0fb53204805e36cb52ccb455097f201bb4dec7b032cac8be6d5ebe8a3785450a"
+    },
+    "source-type-Bundler.command.json": {
+      "bytes": 334,
+      "sha256": "dc80b1ec2e3a662824092df2997517ca3cb6df888c211d51a7c198292f6faa90"
+    },
+    "source-type-Bundler.exit": {
+      "bytes": 2,
+      "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+    },
+    "source-type-Bundler.json": {
+      "bytes": 639,
+      "sha256": "c6111538dc3707c61eaf9ddd2c6f12a2c825f223c7d4a1a6fe1cfd5f54ec7346"
+    },
+    "source-type-Bundler.receipt.json": {
+      "bytes": 590,
+      "sha256": "93becba29a66699e107d3133277f61d1751cd274c62aff412bc9cb5038ef387b"
+    },
+    "source-type-Bundler.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "source-type-Bundler.stdout": {
+      "bytes": 320,
+      "sha256": "b7dc0b1f24d158a341045d5321827ea1032cfda083ed34dcd950d4922b5bcc68"
+    },
+    "source-type-NodeNext.command.json": {
+      "bytes": 335,
+      "sha256": "98db951b59dca74bd69145d02c7681578d84c8886a3ae63d1d4850517acba5ad"
+    },
+    "source-type-NodeNext.exit": {
+      "bytes": 2,
+      "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+    },
+    "source-type-NodeNext.json": {
+      "bytes": 642,
+      "sha256": "946de5798d5552ea1a2d0738ed124e6e8d1b38609c6f2ebe049ba1adcd547fe2"
+    },
+    "source-type-NodeNext.receipt.json": {
+      "bytes": 590,
+      "sha256": "93becba29a66699e107d3133277f61d1751cd274c62aff412bc9cb5038ef387b"
+    },
+    "source-type-NodeNext.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "source-type-NodeNext.stdout": {
+      "bytes": 320,
+      "sha256": "b7dc0b1f24d158a341045d5321827ea1032cfda083ed34dcd950d4922b5bcc68"
+    },
+    "source.command.json": {
+      "bytes": 229,
+      "sha256": "ec5a2d4057610a91c7963023c3fa4a93f1949234c5d8cbf93df3e23a5dcfbcc7"
+    },
+    "source.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "source.receipt.json": {
+      "bytes": 5954,
+      "sha256": "b996edc04247b671a3081bf34feebeb8ba6994f2dd0b1f24916dcc5d1ec0b8b2"
+    },
+    "source.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "source.stdout": {
+      "bytes": 10127,
+      "sha256": "5f8c07012aa5b023b7b89e9074df68ad11ed238f12a2ff6e7e8ae653f8a8064f"
+    },
+    "summary.json": {
+      "bytes": 88,
+      "sha256": "7296b0c2d902566640345bb980b8b3a4ac579a66fd6324939132ec9b68370eb6"
+    },
+    "type-Bundler.command.json": {
+      "bytes": 327,
+      "sha256": "2236c90de9a1f93da6c4db3fb727ff6540064665dce9cbf03c7189c3982091a4"
+    },
+    "type-Bundler.exit": {
+      "bytes": 2,
+      "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+    },
+    "type-Bundler.json": {
+      "bytes": 366,
+      "sha256": "e05d4fe15de5aee93bd2370eedb62766869f7041146c8d84062bc44c155b8cbc"
+    },
+    "type-Bundler.receipt.json": {
+      "bytes": 590,
+      "sha256": "87cda8f1e51af8108619338e730c14719da2283aa87e352b166c9de8da64e022"
+    },
+    "type-Bundler.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "type-Bundler.stdout": {
+      "bytes": 230,
+      "sha256": "7cfd102fa07fa060919ad422745c37db8371c36f361a7a0a4e6394bad687d101"
+    },
+    "type-NodeNext.command.json": {
+      "bytes": 328,
+      "sha256": "55462f6a8ee0147ecdacd344eb3a8af17f8d804482891ffbf7288c7b01dbd021"
+    },
+    "type-NodeNext.exit": {
+      "bytes": 2,
+      "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+    },
+    "type-NodeNext.json": {
+      "bytes": 369,
+      "sha256": "2cae52bf8e14edf1eccab7af225b3e0e287fe30ac455cf9ebfc718cac004b812"
+    },
+    "type-NodeNext.receipt.json": {
+      "bytes": 590,
+      "sha256": "87cda8f1e51af8108619338e730c14719da2283aa87e352b166c9de8da64e022"
+    },
+    "type-NodeNext.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "type-NodeNext.stdout": {
+      "bytes": 230,
+      "sha256": "7cfd102fa07fa060919ad422745c37db8371c36f361a7a0a4e6394bad687d101"
+    },
+    "typescript-version.command.json": {
+      "bytes": 181,
+      "sha256": "b55e983a4e70c51bb41a92bfdb12b0c0fddeecdaa1fa39b9b3a9ef6b94238a53"
+    },
+    "typescript-version.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "typescript-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "typescript-version.stdout": {
+      "bytes": 14,
+      "sha256": "4a54019cdfd2351fcceab481e44de8fdaf35c5645b9970ee8e4a781ad84dd301"
+    }
+  },
+  "official": {
+    "artifact": 18030945151,
+    "conclusion": "success",
+    "exit": 0,
+    "job": 161567563583,
+    "members": {
+      "SHA256SUMS": {
+        "bytes": 572,
+        "sha256": "cc2e18310626099192fb53c686b60f2ce2a5a4545868584f000bada29b3efffc"
+      },
+      "node-version.txt": {
+        "bytes": 9,
+        "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+      },
+      "oracle-source.mjs": {
+        "bytes": 2786,
+        "sha256": "e9be3e45fd1da2b548bd5eb13634b90595764926ef32fa8e39a427961b911d8c"
+      },
+      "oracle.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "oracle.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "oracle.stdout": {
+        "bytes": 5925,
+        "sha256": "166f7cc8f960d62d418ea7e09b3c743e6a7e8e98ec56589440da105aafea6746"
+      },
+      "receipt.json": {
+        "bytes": 18444,
+        "sha256": "3ea20aa579b2b2ace697160e65d6f536692dec1a7627f0eb93e251a6080bf37c"
+      },
+      "reference-source.json": {
+        "bytes": 1311,
+        "sha256": "1830c7036bf3f1800f754f259a904838f0de682f8f73fa2a7097c93f89d5fa1a"
+      }
+    },
+    "original": {
+      "bytes": 5388,
+      "sha256": "32e71b72d43e673e429d6efef2b13b35eafdfa45549556702b66699e652283f8"
+    },
+    "rawStderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rawStdoutBase64": "eyJzY29wZSI6Ik9mZmljaWFsIFRocmVlLmpzIHIxODggY2FtZXJhIGNsb25lIHBsdXMgc2V0Vmlld09mZnNldCwgV2ViR1BVIGRlcHRoOyBpbmRlcGVuZGVudCBtYXRyaXggYW5kIGVkZ2UgbWF0aCwgbm8gcmVuZGVyZXIgY29tcGFyaXNvbiIsInJldmlzaW9uIjoiMTg4IiwiY29yZVNoYTI1NiI6ImQxYjM5OTA4ODQyMzg2NzcxYmE3NGVhMzI0YWYxZTBlOTc3OGY5YzM2NjdhOTVmYjJlNGJlZjA3MDM4NTE5YTciLCJyb3dzIjpbeyJ3aWR0aCI6OTYsImhlaWdodCI6NzIsInJvbGxlZCI6ZmFsc2UsIm9ydGhvIjpmYWxzZSwiZnVsbCI6eyJ2aWV3IjpbMSwwLDAsMCwwLDEsMCwwLDAsMCwxLDAsMCwwLC04LDFdLCJwcm9qZWN0aW9uIjpbMC43NTAwMDAwMDAwMDAwMDAyLDAsMCwwLDAsMS4wMDAwMDAwMDAwMDAwMDAyLDAsMCwwLDAsLTEuMDYyNSwtMSwwLDAsLTEuMDYyNSwwXSwidmlld1Byb2plY3Rpb24iOlswLjc1MDAwMDAwMDAwMDAwMDIsMCwwLDAsMCwxLjAwMDAwMDAwMDAwMDAwMDIsMCwwLDAsMCwtMS4wNjI1LC0xLDAsMCw3LjQzNzUsOF19LCJjcm9wIjp7InZpZXciOlsxLDAsMCwwLDAsMSwwLDAsMCwwLDEsMCwwLDAsLTgsMV0sInByb2plY3Rpb24iOlsxLjUwMDAwMDAwMDAwMDAwMDQsMCwwLDAsMCwyLjAwMDAwMDAwMDAwMDAwMDQsMCwwLDAsMSwtMS4wNjI1LC0xLDAsMCwtMS4wNjI1LDBdLCJ2aWV3UHJvamVjdGlvbiI6WzEuNTAwMDAwMDAwMDAwMDAwNCwwLDAsMCwwLDIuMDAwMDAwMDAwMDAwMDAwNCwwLDAsMCwxLC0xLjA2MjUsLTEsMCwtOCw3LjQzNzUsOF19LCJwb2ludHMiOlt7IndvcmxkIjpbLTAuNjY2NjY2NjY2NjY2NjY2NiwwLDddLCJmdWxsIjpbLTAuNTAwMDAwMDAwMDAwMDAwMSwwLDBdLCJjcm9wIjpbLTEuMDAwMDAwMDAwMDAwMDAwMiwtMSwwXX0seyJ3b3JsZCI6WzAuNjY2NjY2NjY2NjY2NjY2NiwxLDddLCJmdWxsIjpbMC41MDAwMDAwMDAwMDAwMDAxLDEuMDAwMDAwMDAwMDAwMDAwMiwwXSwiY3JvcCI6WzEuMDAwMDAwMDAwMDAwMDAwMiwxLjAwMDAwMDAwMDAwMDAwMDQsMF19LHsid29ybGQiOlstMTEuMzMzMzMzMzMzMzMzMzM0LDAsLTldLCJmdWxsIjpbLTAuNTAwMDAwMDAwMDAwMDAwMiwwLDFdLCJjcm9wIjpbLTEuMDAwMDAwMDAwMDAwMDAwNCwtMSwxXX0seyJ3b3JsZCI6WzExLjMzMzMzMzMzMzMzMzMzNCwxNywtOV0sImZ1bGwiOlswLjUwMDAwMDAwMDAwMDAwMDIsMS4wMDAwMDAwMDAwMDAwMDAyLDFdLCJjcm9wIjpbMS4wMDAwMDAwMDAwMDAwMDA0LDEuMDAwMDAwMDAwMDAwMDAwNCwxXX1dLCJvcmlnaW5hbFVuY2hhbmdlZCI6dHJ1ZX0seyJ3aWR0aCI6MTQ0LCJoZWlnaHQiOjcyLCJyb2xsZWQiOmZhbHNlLCJvcnRobyI6ZmFsc2UsImZ1bGwiOnsidmlldyI6WzEsMCwwLDAsMCwxLDAsMCwwLDAsMSwwLDAsMCwtOCwxXSwicHJvamVjdGlvbiI6WzAuNTAwMDAwMDAwMDAwMDAwMSwwLDAsMCwwLDEuMDAwMDAwMDAwMDAwMDAwMiwwLDAsMCwwLC0xLjA2MjUsLTEsMCwwLC0xLjA2MjUsMF0sInZpZXdQcm9qZWN0aW9uIjpbMC41MDAwMDAwMDAwMDAwMDAxLDAsMCwwLDAsMS4wMDAwMDAwMDAwMDAwMDAyLDAsMCwwLDAsLTEuMDYyNSwtMSwwLDAsNy40Mzc1LDhdfSwiY3JvcCI6eyJ2aWV3IjpbMSwwLDAsMCwwLDEsMCwwLDAsMCwxLDAsMCwwLC04LDFdLCJwcm9qZWN0aW9uIjpbMS4wMDAwMDAwMDAwMDAwMDAyLDAsMCwwLDAsMi4wMDAwMDAwMDAwMDAwMDA0LDAsMCwtMS4xMTAyMjMwMjQ2MjUxNTY4ZS0xNiwxLC0xLjA2MjUsLTEsMCwwLC0xLjA2MjUsMF0sInZpZXdQcm9qZWN0aW9uIjpbMS4wMDAwMDAwMDAwMDAwMDAyLDAsMCwwLDAsMi4wMDAwMDAwMDAwMDAwMDA0LDAsMCwtMS4xMTAyMjMwMjQ2MjUxNTY4ZS0xNiwxLC0xLjA2MjUsLTEsOC44ODE3ODQxOTcwMDEyNTRlLTE2LC04LDcuNDM3NSw4XX0sInBvaW50cyI6W3sid29ybGQiOlstMSwwLDddLCJmdWxsIjpbLTAuNTAwMDAwMDAwMDAwMDAwMSwwLDBdLCJjcm9wIjpbLTEsLTEsMF19LHsid29ybGQiOlsxLDEsN10sImZ1bGwiOlswLjUwMDAwMDAwMDAwMDAwMDEsMS4wMDAwMDAwMDAwMDAwMDAyLDBdLCJjcm9wIjpbMS4wMDAwMDAwMDAwMDAwMDA0LDEuMDAwMDAwMDAwMDAwMDAwNCwwXX0seyJ3b3JsZCI6Wy0xNywwLC05XSwiZnVsbCI6Wy0wLjUwMDAwMDAwMDAwMDAwMDEsMCwxXSwiY3JvcCI6Wy0xLC0xLDFdfSx7IndvcmxkIjpbMTcsMTcsLTldLCJmdWxsIjpbMC41MDAwMDAwMDAwMDAwMDAxLDEuMDAwMDAwMDAwMDAwMDAwMiwxXSwiY3JvcCI6WzEuMDAwMDAwMDAwMDAwMDAwNCwxLjAwMDAwMDAwMDAwMDAwMDQsMV19XSwib3JpZ2luYWxVbmNoYW5nZWQiOnRydWV9LHsid2lkdGgiOjk2LCJoZWlnaHQiOjcyLCJyb2xsZWQiOnRydWUsIm9ydGhvIjpmYWxzZSwiZnVsbCI6eyJ2aWV3IjpbMi4yMjA0NDYwNDkyNTAzMTNlLTE2LDEsMCwwLC0xLDIuMjIwNDQ2MDQ5MjUwMzEzZS0xNiwwLDAsMCwwLDEsMCwwLDAsLTgsMV0sInByb2plY3Rpb24iOlswLjc1MDAwMDAwMDAwMDAwMDIsMCwwLDAsMCwxLjAwMDAwMDAwMDAwMDAwMDIsMCwwLDAsMCwtMS4wNjI1LC0xLDAsMCwtMS4wNjI1LDBdLCJ2aWV3UHJvamVjdGlvbiI6WzEuNjY1MzM0NTM2OTM3NzM1M2UtMTYsMS4wMDAwMDAwMDAwMDAwMDAyLDAsMCwtMC43NTAwMDAwMDAwMDAwMDAyLDIuMjIwNDQ2MDQ5MjUwMzEzNmUtMTYsMCwwLDAsMCwtMS4wNjI1LC0xLDAsMCw3LjQzNzUsOF19LCJjcm9wIjp7InZpZXciOlsyLjIyMDQ0NjA0OTI1MDMxM2UtMTYsMSwwLDAsLTEsMi4yMjA0NDYwNDkyNTAzMTNlLTE2LDAsMCwwLDAsMSwwLDAsMCwtOCwxXSwicHJvamVjdGlvbiI6WzEuNTAwMDAwMDAwMDAwMDAwNCwwLDAsMCwwLDIuMDAwMDAwMDAwMDAwMDAwNCwwLDAsMCwxLC0xLjA2MjUsLTEsMCwwLC0xLjA2MjUsMF0sInZpZXdQcm9qZWN0aW9uIjpbMy4zMzA2NjkwNzM4NzU0NzA2ZS0xNiwyLjAwMDAwMDAwMDAwMDAwMDQsMCwwLC0xLjUwMDAwMDAwMDAwMDAwMDQsNC40NDA4OTIwOTg1MDA2MjdlLTE2LDAsMCwwLDEsLTEuMDYyNSwtMSwwLC04LDcuNDM3NSw4XX0sInBvaW50cyI6W3sid29ybGQiOlswLDAuNjY2NjY2NjY2NjY2NjY2Niw3XSwiZnVsbCI6Wy0wLjUwMDAwMDAwMDAwMDAwMDEsMS40ODAyOTczNjYxNjY4NzU2ZS0xNiwwXSwiY3JvcCI6Wy0xLjAwMDAwMDAwMDAwMDAwMDIsLTAuOTk5OTk5OTk5OTk5OTk5NywwXX0seyJ3b3JsZCI6WzEsLTAuNjY2NjY2NjY2NjY2NjY2Niw3XSwiZnVsbCI6WzAuNTAwMDAwMDAwMDAwMDAwMywxLDBdLCJjcm9wIjpbMS4wMDAwMDAwMDAwMDAwMDA3LDEsMF19LHsid29ybGQiOlswLDExLjMzMzMzMzMzMzMzMzMzNCwtOV0sImZ1bGwiOlstMC41MDAwMDAwMDAwMDAwMDAyLDEuNDgwMjk3MzY2MTY2ODc1OGUtMTYsMV0sImNyb3AiOlstMS4wMDAwMDAwMDAwMDAwMDA0LC0wLjk5OTk5OTk5OTk5OTk5OTgsMV19LHsid29ybGQiOlsxNywtMTEuMzMzMzMzMzMzMzMzMzM0LC05XSwiZnVsbCI6WzAuNTAwMDAwMDAwMDAwMDAwMywxLDFdLCJjcm9wIjpbMS4wMDAwMDAwMDAwMDAwMDA3LDEsMV19XSwib3JpZ2luYWxVbmNoYW5nZWQiOnRydWV9LHsid2lkdGgiOjk2LCJoZWlnaHQiOjcyLCJyb2xsZWQiOnRydWUsIm9ydGhvIjp0cnVlLCJmdWxsIjp7InZpZXciOlsyLjIyMDQ0NjA0OTI1MDMxM2UtMTYsMSwwLDAsLTEsMi4yMjA0NDYwNDkyNTAzMTNlLTE2LDAsMCwwLDAsMSwwLDAsMCwtOCwxXSwicHJvamVjdGlvbiI6WzAuNSwwLDAsMCwwLDAuNjY2NjY2NjY2NjY2NjY2NiwwLDAsMCwwLC0wLjA2MjUsMCwtMC41LC0wLjY2NjY2NjY2NjY2NjY2NjYsLTAuMDYyNSwxXSwidmlld1Byb2plY3Rpb24iOlsxLjExMDIyMzAyNDYyNTE1NjVlLTE2LDAuNjY2NjY2NjY2NjY2NjY2NiwwLDAsLTAuNSwxLjQ4MDI5NzM2NjE2Njg3NTNlLTE2LDAsMCwwLDAsLTAuMDYyNSwwLC0wLjUsLTAuNjY2NjY2NjY2NjY2NjY2NiwwLjQzNzUsMV19LCJjcm9wIjp7InZpZXciOlsyLjIyMDQ0NjA0OTI1MDMxM2UtMTYsMSwwLDAsLTEsMi4yMjA0NDYwNDkyNTAzMTNlLTE2LDAsMCwwLDAsMSwwLDAsMCwtOCwxXSwicHJvamVjdGlvbiI6WzEsMCwwLDAsMCwxLjMzMzMzMzMzMzMzMzMzMzMsMCwwLDAsMCwtMC4wNjI1LDAsLTEsLTIuMzMzMzMzMzMzMzMzMzMzNSwtMC4wNjI1LDFdLCJ2aWV3UHJvamVjdGlvbiI6WzIuMjIwNDQ2MDQ5MjUwMzEzZS0xNiwxLjMzMzMzMzMzMzMzMzMzMzMsMCwwLC0xLDIuOTYwNTk0NzMyMzMzNzUwNmUtMTYsMCwwLDAsMCwtMC4wNjI1LDAsLTEsLTIuMzMzMzMzMzMzMzMzMzMzNSwwLjQzNzUsMV19LCJwb2ludHMiOlt7IndvcmxkIjpbMSwwLDddLCJmdWxsIjpbLTAuNDk5OTk5OTk5OTk5OTk5OSwwLDBdLCJjcm9wIjpbLTAuOTk5OTk5OTk5OTk5OTk5OCwtMS4wMDAwMDAwMDAwMDAwMDAyLDBdfSx7IndvcmxkIjpbMi41LC0yLDddLCJmdWxsIjpbMC41MDAwMDAwMDAwMDAwMDAyLDAuOTk5OTk5OTk5OTk5OTk5NywwXSwiY3JvcCI6WzEuMDAwMDAwMDAwMDAwMDAwNCwwLjk5OTk5OTk5OTk5OTk5OTEsMF19LHsid29ybGQiOlsxLDAsLTldLCJmdWxsIjpbLTAuNDk5OTk5OTk5OTk5OTk5OSwwLDFdLCJjcm9wIjpbLTAuOTk5OTk5OTk5OTk5OTk5OCwtMS4wMDAwMDAwMDAwMDAwMDAyLDFdfSx7IndvcmxkIjpbMi41LC0yLC05XSwiZnVsbCI6WzAuNTAwMDAwMDAwMDAwMDAwMiwwLjk5OTk5OTk5OTk5OTk5OTcsMV0sImNyb3AiOlsxLjAwMDAwMDAwMDAwMDAwMDQsMC45OTk5OTk5OTk5OTk5OTkxLDFdfV0sIm9yaWdpbmFsVW5jaGFuZ2VkIjp0cnVlfSx7IndpZHRoIjoxNDQsImhlaWdodCI6NzIsInJvbGxlZCI6dHJ1ZSwib3J0aG8iOnRydWUsImZ1bGwiOnsidmlldyI6WzIuMjIwNDQ2MDQ5MjUwMzEzZS0xNiwxLDAsMCwtMSwyLjIyMDQ0NjA0OTI1MDMxM2UtMTYsMCwwLDAsMCwxLDAsMCwwLC04LDFdLCJwcm9qZWN0aW9uIjpbMC41LDAsMCwwLDAsMC42NjY2NjY2NjY2NjY2NjY2LDAsMCwwLDAsLTAuMDYyNSwwLC0wLjUsLTAuNjY2NjY2NjY2NjY2NjY2NiwtMC4wNjI1LDFdLCJ2aWV3UHJvamVjdGlvbiI6WzEuMTEwMjIzMDI0NjI1MTU2NWUtMTYsMC42NjY2NjY2NjY2NjY2NjY2LDAsMCwtMC41LDEuNDgwMjk3MzY2MTY2ODc1M2UtMTYsMCwwLDAsMCwtMC4wNjI1LDAsLTAuNSwtMC42NjY2NjY2NjY2NjY2NjY2LDAuNDM3NSwxXX0sImNyb3AiOnsidmlldyI6WzIuMjIwNDQ2MDQ5MjUwMzEzZS0xNiwxLDAsMCwtMSwyLjIyMDQ0NjA0OTI1MDMxM2UtMTYsMCwwLDAsMCwxLDAsMCwwLC04LDFdLCJwcm9qZWN0aW9uIjpbMSwwLDAsMCwwLDEuMzMzMzMzMzMzMzMzMzMzMywwLDAsMCwwLC0wLjA2MjUsMCwtMSwtMi4zMzMzMzMzMzMzMzMzMzM1LC0wLjA2MjUsMV0sInZpZXdQcm9qZWN0aW9uIjpbMi4yMjA0NDYwNDkyNTAzMTNlLTE2LDEuMzMzMzMzMzMzMzMzMzMzMywwLDAsLTEsMi45NjA1OTQ3MzIzMzM3NTA2ZS0xNiwwLDAsMCwwLC0wLjA2MjUsMCwtMSwtMi4zMzMzMzMzMzMzMzMzMzM1LDAuNDM3NSwxXX0sInBvaW50cyI6W3sid29ybGQiOlsxLDAsN10sImZ1bGwiOlstMC40OTk5OTk5OTk5OTk5OTk5LDAsMF0sImNyb3AiOlstMC45OTk5OTk5OTk5OTk5OTk4LC0xLjAwMDAwMDAwMDAwMDAwMDIsMF19LHsid29ybGQiOlsyLjUsLTIsN10sImZ1bGwiOlswLjUwMDAwMDAwMDAwMDAwMDIsMC45OTk5OTk5OTk5OTk5OTk3LDBdLCJjcm9wIjpbMS4wMDAwMDAwMDAwMDAwMDA0LDAuOTk5OTk5OTk5OTk5OTk5MSwwXX0seyJ3b3JsZCI6WzEsMCwtOV0sImZ1bGwiOlstMC40OTk5OTk5OTk5OTk5OTk5LDAsMV0sImNyb3AiOlstMC45OTk5OTk5OTk5OTk5OTk4LC0xLjAwMDAwMDAwMDAwMDAwMDIsMV19LHsid29ybGQiOlsyLjUsLTIsLTldLCJmdWxsIjpbMC41MDAwMDAwMDAwMDAwMDAyLDAuOTk5OTk5OTk5OTk5OTk5NywxXSwiY3JvcCI6WzEuMDAwMDAwMDAwMDAwMDAwNCwwLjk5OTk5OTk5OTk5OTk5OTEsMV19XSwib3JpZ2luYWxVbmNoYW5nZWQiOnRydWV9XX0K",
+    "receipt": {
+      "classification": "official_camera_view_matrix_reference",
+      "rawBytes": 5925,
+      "rawSha256": "166f7cc8f960d62d418ea7e09b3c743e6a7e8e98ec56589440da105aafea6746",
+      "rc": 0,
+      "witness": {
+        "coreSha256": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7",
+        "revision": "188",
+        "rows": [
+          {
+            "crop": {
+              "projection": [
+                1.5000000000000004,
+                0,
+                0,
+                0,
+                0,
+                2.0000000000000004,
+                0,
+                0,
+                0,
+                1,
+                -1.0625,
+                -1,
+                0,
+                0,
+                -1.0625,
+                0
+              ],
+              "view": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                -8,
+                1
+              ],
+              "viewProjection": [
+                1.5000000000000004,
+                0,
+                0,
+                0,
+                0,
+                2.0000000000000004,
+                0,
+                0,
+                0,
+                1,
+                -1.0625,
+                -1,
+                0,
+                -8,
+                7.4375,
+                8
+              ]
+            },
+            "full": {
+              "projection": [
+                0.7500000000000002,
+                0,
+                0,
+                0,
+                0,
+                1.0000000000000002,
+                0,
+                0,
+                0,
+                0,
+                -1.0625,
+                -1,
+                0,
+                0,
+                -1.0625,
+                0
+              ],
+              "view": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                -8,
+                1
+              ],
+              "viewProjection": [
+                0.7500000000000002,
+                0,
+                0,
+                0,
+                0,
+                1.0000000000000002,
+                0,
+                0,
+                0,
+                0,
+                -1.0625,
+                -1,
+                0,
+                0,
+                7.4375,
+                8
+              ]
+            },
+            "height": 72,
+            "originalUnchanged": true,
+            "ortho": false,
+            "points": [
+              {
+                "crop": [
+                  -1.0000000000000002,
+                  -1,
+                  0
+                ],
+                "full": [
+                  -0.5000000000000001,
+                  0,
+                  0
+                ],
+                "world": [
+                  -0.6666666666666666,
+                  0,
+                  7
+                ]
+              },
+              {
+                "crop": [
+                  1.0000000000000002,
+                  1.0000000000000004,
+                  0
+                ],
+                "full": [
+                  0.5000000000000001,
+                  1.0000000000000002,
+                  0
+                ],
+                "world": [
+                  0.6666666666666666,
+                  1,
+                  7
+                ]
+              },
+              {
+                "crop": [
+                  -1.0000000000000004,
+                  -1,
+                  1
+                ],
+                "full": [
+                  -0.5000000000000002,
+                  0,
+                  1
+                ],
+                "world": [
+                  -11.333333333333334,
+                  0,
+                  -9
+                ]
+              },
+              {
+                "crop": [
+                  1.0000000000000004,
+                  1.0000000000000004,
+                  1
+                ],
+                "full": [
+                  0.5000000000000002,
+                  1.0000000000000002,
+                  1
+                ],
+                "world": [
+                  11.333333333333334,
+                  17,
+                  -9
+                ]
+              }
+            ],
+            "rolled": false,
+            "width": 96
+          },
+          {
+            "crop": {
+              "projection": [
+                1.0000000000000002,
+                0,
+                0,
+                0,
+                0,
+                2.0000000000000004,
+                0,
+                0,
+                -1.1102230246251568e-16,
+                1,
+                -1.0625,
+                -1,
+                0,
+                0,
+                -1.0625,
+                0
+              ],
+              "view": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                -8,
+                1
+              ],
+              "viewProjection": [
+                1.0000000000000002,
+                0,
+                0,
+                0,
+                0,
+                2.0000000000000004,
+                0,
+                0,
+                -1.1102230246251568e-16,
+                1,
+                -1.0625,
+                -1,
+                8.881784197001254e-16,
+                -8,
+                7.4375,
+                8
+              ]
+            },
+            "full": {
+              "projection": [
+                0.5000000000000001,
+                0,
+                0,
+                0,
+                0,
+                1.0000000000000002,
+                0,
+                0,
+                0,
+                0,
+                -1.0625,
+                -1,
+                0,
+                0,
+                -1.0625,
+                0
+              ],
+              "view": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                -8,
+                1
+              ],
+              "viewProjection": [
+                0.5000000000000001,
+                0,
+                0,
+                0,
+                0,
+                1.0000000000000002,
+                0,
+                0,
+                0,
+                0,
+                -1.0625,
+                -1,
+                0,
+                0,
+                7.4375,
+                8
+              ]
+            },
+            "height": 72,
+            "originalUnchanged": true,
+            "ortho": false,
+            "points": [
+              {
+                "crop": [
+                  -1,
+                  -1,
+                  0
+                ],
+                "full": [
+                  -0.5000000000000001,
+                  0,
+                  0
+                ],
+                "world": [
+                  -1,
+                  0,
+                  7
+                ]
+              },
+              {
+                "crop": [
+                  1.0000000000000004,
+                  1.0000000000000004,
+                  0
+                ],
+                "full": [
+                  0.5000000000000001,
+                  1.0000000000000002,
+                  0
+                ],
+                "world": [
+                  1,
+                  1,
+                  7
+                ]
+              },
+              {
+                "crop": [
+                  -1,
+                  -1,
+                  1
+                ],
+                "full": [
+                  -0.5000000000000001,
+                  0,
+                  1
+                ],
+                "world": [
+                  -17,
+                  0,
+                  -9
+                ]
+              },
+              {
+                "crop": [
+                  1.0000000000000004,
+                  1.0000000000000004,
+                  1
+                ],
+                "full": [
+                  0.5000000000000001,
+                  1.0000000000000002,
+                  1
+                ],
+                "world": [
+                  17,
+                  17,
+                  -9
+                ]
+              }
+            ],
+            "rolled": false,
+            "width": 144
+          },
+          {
+            "crop": {
+              "projection": [
+                1.5000000000000004,
+                0,
+                0,
+                0,
+                0,
+                2.0000000000000004,
+                0,
+                0,
+                0,
+                1,
+                -1.0625,
+                -1,
+                0,
+                0,
+                -1.0625,
+                0
+              ],
+              "view": [
+                2.220446049250313e-16,
+                1,
+                0,
+                0,
+                -1,
+                2.220446049250313e-16,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                -8,
+                1
+              ],
+              "viewProjection": [
+                3.3306690738754706e-16,
+                2.0000000000000004,
+                0,
+                0,
+                -1.5000000000000004,
+                4.440892098500627e-16,
+                0,
+                0,
+                0,
+                1,
+                -1.0625,
+                -1,
+                0,
+                -8,
+                7.4375,
+                8
+              ]
+            },
+            "full": {
+              "projection": [
+                0.7500000000000002,
+                0,
+                0,
+                0,
+                0,
+                1.0000000000000002,
+                0,
+                0,
+                0,
+                0,
+                -1.0625,
+                -1,
+                0,
+                0,
+                -1.0625,
+                0
+              ],
+              "view": [
+                2.220446049250313e-16,
+                1,
+                0,
+                0,
+                -1,
+                2.220446049250313e-16,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                -8,
+                1
+              ],
+              "viewProjection": [
+                1.6653345369377353e-16,
+                1.0000000000000002,
+                0,
+                0,
+                -0.7500000000000002,
+                2.2204460492503136e-16,
+                0,
+                0,
+                0,
+                0,
+                -1.0625,
+                -1,
+                0,
+                0,
+                7.4375,
+                8
+              ]
+            },
+            "height": 72,
+            "originalUnchanged": true,
+            "ortho": false,
+            "points": [
+              {
+                "crop": [
+                  -1.0000000000000002,
+                  -0.9999999999999997,
+                  0
+                ],
+                "full": [
+                  -0.5000000000000001,
+                  1.4802973661668756e-16,
+                  0
+                ],
+                "world": [
+                  0,
+                  0.6666666666666666,
+                  7
+                ]
+              },
+              {
+                "crop": [
+                  1.0000000000000007,
+                  1,
+                  0
+                ],
+                "full": [
+                  0.5000000000000003,
+                  1,
+                  0
+                ],
+                "world": [
+                  1,
+                  -0.6666666666666666,
+                  7
+                ]
+              },
+              {
+                "crop": [
+                  -1.0000000000000004,
+                  -0.9999999999999998,
+                  1
+                ],
+                "full": [
+                  -0.5000000000000002,
+                  1.4802973661668758e-16,
+                  1
+                ],
+                "world": [
+                  0,
+                  11.333333333333334,
+                  -9
+                ]
+              },
+              {
+                "crop": [
+                  1.0000000000000007,
+                  1,
+                  1
+                ],
+                "full": [
+                  0.5000000000000003,
+                  1,
+                  1
+                ],
+                "world": [
+                  17,
+                  -11.333333333333334,
+                  -9
+                ]
+              }
+            ],
+            "rolled": true,
+            "width": 96
+          },
+          {
+            "crop": {
+              "projection": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1.3333333333333333,
+                0,
+                0,
+                0,
+                0,
+                -0.0625,
+                0,
+                -1,
+                -2.3333333333333335,
+                -0.0625,
+                1
+              ],
+              "view": [
+                2.220446049250313e-16,
+                1,
+                0,
+                0,
+                -1,
+                2.220446049250313e-16,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                -8,
+                1
+              ],
+              "viewProjection": [
+                2.220446049250313e-16,
+                1.3333333333333333,
+                0,
+                0,
+                -1,
+                2.9605947323337506e-16,
+                0,
+                0,
+                0,
+                0,
+                -0.0625,
+                0,
+                -1,
+                -2.3333333333333335,
+                0.4375,
+                1
+              ]
+            },
+            "full": {
+              "projection": [
+                0.5,
+                0,
+                0,
+                0,
+                0,
+                0.6666666666666666,
+                0,
+                0,
+                0,
+                0,
+                -0.0625,
+                0,
+                -0.5,
+                -0.6666666666666666,
+                -0.0625,
+                1
+              ],
+              "view": [
+                2.220446049250313e-16,
+                1,
+                0,
+                0,
+                -1,
+                2.220446049250313e-16,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                -8,
+                1
+              ],
+              "viewProjection": [
+                1.1102230246251565e-16,
+                0.6666666666666666,
+                0,
+                0,
+                -0.5,
+                1.4802973661668753e-16,
+                0,
+                0,
+                0,
+                0,
+                -0.0625,
+                0,
+                -0.5,
+                -0.6666666666666666,
+                0.4375,
+                1
+              ]
+            },
+            "height": 72,
+            "originalUnchanged": true,
+            "ortho": true,
+            "points": [
+              {
+                "crop": [
+                  -0.9999999999999998,
+                  -1.0000000000000002,
+                  0
+                ],
+                "full": [
+                  -0.4999999999999999,
+                  0,
+                  0
+                ],
+                "world": [
+                  1,
+                  0,
+                  7
+                ]
+              },
+              {
+                "crop": [
+                  1.0000000000000004,
+                  0.9999999999999991,
+                  0
+                ],
+                "full": [
+                  0.5000000000000002,
+                  0.9999999999999997,
+                  0
+                ],
+                "world": [
+                  2.5,
+                  -2,
+                  7
+                ]
+              },
+              {
+                "crop": [
+                  -0.9999999999999998,
+                  -1.0000000000000002,
+                  1
+                ],
+                "full": [
+                  -0.4999999999999999,
+                  0,
+                  1
+                ],
+                "world": [
+                  1,
+                  0,
+                  -9
+                ]
+              },
+              {
+                "crop": [
+                  1.0000000000000004,
+                  0.9999999999999991,
+                  1
+                ],
+                "full": [
+                  0.5000000000000002,
+                  0.9999999999999997,
+                  1
+                ],
+                "world": [
+                  2.5,
+                  -2,
+                  -9
+                ]
+              }
+            ],
+            "rolled": true,
+            "width": 96
+          },
+          {
+            "crop": {
+              "projection": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1.3333333333333333,
+                0,
+                0,
+                0,
+                0,
+                -0.0625,
+                0,
+                -1,
+                -2.3333333333333335,
+                -0.0625,
+                1
+              ],
+              "view": [
+                2.220446049250313e-16,
+                1,
+                0,
+                0,
+                -1,
+                2.220446049250313e-16,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                -8,
+                1
+              ],
+              "viewProjection": [
+                2.220446049250313e-16,
+                1.3333333333333333,
+                0,
+                0,
+                -1,
+                2.9605947323337506e-16,
+                0,
+                0,
+                0,
+                0,
+                -0.0625,
+                0,
+                -1,
+                -2.3333333333333335,
+                0.4375,
+                1
+              ]
+            },
+            "full": {
+              "projection": [
+                0.5,
+                0,
+                0,
+                0,
+                0,
+                0.6666666666666666,
+                0,
+                0,
+                0,
+                0,
+                -0.0625,
+                0,
+                -0.5,
+                -0.6666666666666666,
+                -0.0625,
+                1
+              ],
+              "view": [
+                2.220446049250313e-16,
+                1,
+                0,
+                0,
+                -1,
+                2.220446049250313e-16,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                -8,
+                1
+              ],
+              "viewProjection": [
+                1.1102230246251565e-16,
+                0.6666666666666666,
+                0,
+                0,
+                -0.5,
+                1.4802973661668753e-16,
+                0,
+                0,
+                0,
+                0,
+                -0.0625,
+                0,
+                -0.5,
+                -0.6666666666666666,
+                0.4375,
+                1
+              ]
+            },
+            "height": 72,
+            "originalUnchanged": true,
+            "ortho": true,
+            "points": [
+              {
+                "crop": [
+                  -0.9999999999999998,
+                  -1.0000000000000002,
+                  0
+                ],
+                "full": [
+                  -0.4999999999999999,
+                  0,
+                  0
+                ],
+                "world": [
+                  1,
+                  0,
+                  7
+                ]
+              },
+              {
+                "crop": [
+                  1.0000000000000004,
+                  0.9999999999999991,
+                  0
+                ],
+                "full": [
+                  0.5000000000000002,
+                  0.9999999999999997,
+                  0
+                ],
+                "world": [
+                  2.5,
+                  -2,
+                  7
+                ]
+              },
+              {
+                "crop": [
+                  -0.9999999999999998,
+                  -1.0000000000000002,
+                  1
+                ],
+                "full": [
+                  -0.4999999999999999,
+                  0,
+                  1
+                ],
+                "world": [
+                  1,
+                  0,
+                  -9
+                ]
+              },
+              {
+                "crop": [
+                  1.0000000000000004,
+                  0.9999999999999991,
+                  1
+                ],
+                "full": [
+                  0.5000000000000002,
+                  0.9999999999999997,
+                  1
+                ],
+                "world": [
+                  2.5,
+                  -2,
+                  -9
+                ]
+              }
+            ],
+            "rolled": true,
+            "width": 144
+          }
+        ],
+        "scope": "Official Three.js r188 camera clone plus setViewOffset, WebGPU depth; independent matrix and edge math, no renderer comparison"
+      }
+    },
+    "run": 52246424708,
+    "source": {
+      "members": {
+        "build/three.core.js": {
+          "bytes": 1500994,
+          "sha256": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"
+        },
+        "package.json": {
+          "bytes": 3818,
+          "sha256": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196"
+        },
+        "src/cameras/Camera.js": {
+          "bytes": 3494,
+          "sha256": "394b0ee80b8d4d49a04a6762750f588cc424a3da7bb78e241b94a880d3390049"
+        },
+        "src/cameras/OrthographicCamera.js": {
+          "bytes": 5799,
+          "sha256": "985d0db943a772e313466e7338a95a979cb60e985c0a18c0c7e623e349200080"
+        },
+        "src/cameras/PerspectiveCamera.js": {
+          "bytes": 10660,
+          "sha256": "dfe2ba2707bacf4ef4d24a3805473be26a44ab2fb6ca18d94ebb55012d872e10"
+        },
+        "src/math/Matrix4.js": {
+          "bytes": 34076,
+          "sha256": "895326cfefdfc4e5a48ed3b56b30da3bec8f080be44cbd2a1fa97f13fcbf8380"
+        },
+        "src/math/Vector3.js": {
+          "bytes": 28286,
+          "sha256": "93b692a2f82c7d8cb32afa8c9ecee8ab37b3436718708fad100797bdfcba1ca7"
+        }
+      },
+      "sameSharedTar": true,
+      "scope": "exact package, camera and matrix/vector source members and actual clone/setViewOffset; no renderer",
+      "tar": {
+        "bytes": 4490394,
+        "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+      },
+      "version": "0.188.0"
+    }
+  },
+  "origin": {
+    "artifact": 18028703777,
+    "conclusion": "success",
+    "independentReceipt": {
+      "bytes": 54385,
+      "sha256": "1ff43fdc536b8a3c29c58d8af34d92e636230d5d0d570b35c2947e9ef5ea0ed7"
+    },
+    "job": 161567438201,
+    "original": {
+      "bytes": 36517,
+      "sha256": "570ecd0fad5a8344b6a9f7758dbd7d87d42c25c2fd4665d72da5b0b735171d7b"
+    },
+    "run": 52246424708,
+    "source": {
+      "base": "d47f6d9bacf63c297c522d0e72d538dd67d7a82f",
+      "baseTree": "3275c691c041c48e3860846cf98175831ffd4ded",
+      "fixtures": {
+        "crates/tria-wasm/src/controls.rs": {
+          "bytes": 15662,
+          "sha256": "1621d6eeab54021a77bc35000ab347e3b74354ea2abbfd1458495eeddb6c6a8c"
+        },
+        "crates/tria-wasm/src/controls/r84_view_matrix_controls.rs": {
+          "bytes": 8223,
+          "sha256": "14e2bc1d2ee69ba4205f38493841c07e581873762453f3f2e3cb9b31e4241c3c"
+        },
+        "crates/tria-wasm/src/controls/r84_view_matrix_tests.rs": {
+          "bytes": 3841,
+          "sha256": "9a13eb5af9729a87a6f1959d65e09e665ab2f105f448884cc0c4b26ab9a392ce"
+        },
+        "packages/tria-web/test/r84-camera-view-matrices.test.mjs": {
+          "bytes": 14430,
+          "sha256": "c20db875332d0927b4ffaffe3675ba6920d0165511863f5abf8339e4bef85c6f"
+        },
+        "packages/tria-web/test/r84-camera-view-matrices.types.ts": {
+          "bytes": 854,
+          "sha256": "d828174711d4f209450248cdcfea2346e02cfb829e51282d1c1f685569ad62cf"
+        },
+        "scripts/verify-r84-camera-view-matrices.py": {
+          "bytes": 16866,
+          "sha256": "77e09576f645051749488dabcd74beb978dde22c119ebd16add52d3fcd7b4b39"
+        }
+      },
+      "head": "6c6f65b38b27cff053f2cc9de5e48e0f82725adb",
+      "test": "57328d9d104373bf53cea3f48830eca9db2cde8d",
+      "testTree": "ae159b9e72c07061b1be49dc5975a87134db42ee",
+      "tree": "d390780a1c323b1718f8f584c777a2a0c2769f36"
+    }
+  },
+  "sameOldPackage": {
+    "archive": {
+      "bytes": 3099299,
+      "sha256": "cffba2564993cad65daedecf7c6b5837525f084fc0f5d3dff679cba72544a206"
+    },
+    "directAcceptedSource": "d47f6d9bacf63c297c522d0e72d538dd67d7a82f",
+    "directAcceptedTree": "3275c691c041c48e3860846cf98175831ffd4ded",
+    "emission": {
+      "bytes": 3846,
+      "sha256": "7cd678b9c3b9fc7ad484ec65b825e92b34da25cedc49972a8338cc946cf4a791"
+    },
+    "inventorySha256": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+    "members": [
+      {
+        "bytes": 11358,
+        "path": "LICENSE-APACHE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      {
+        "bytes": 1077,
+        "path": "LICENSE-MIT",
+        "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+      },
+      {
+        "bytes": 98920,
+        "path": "README.md",
+        "sha256": "b9c5d7a56b7d6a0832aaa87f1e535ba6822125f1a1778162c095119385393e08"
+      },
+      {
+        "bytes": 195824,
+        "path": "THIRD_PARTY.txt",
+        "sha256": "e5086056e265f24a36828bde26fba798727fe70befb58d3e9bda284e5fa1cd6a"
+      },
+      {
+        "bytes": 2986,
+        "path": "bench_runner.mjs",
+        "sha256": "01462f5ccd4df6348c40588e220b1316a3a44dd6b6d893bb8e092fdbd44e9584"
+      },
+      {
+        "bytes": 3536,
+        "path": "check-wasm-binding.mjs",
+        "sha256": "9c1c35f2bb9eac663aaf09dc3ed2b40f1f7971365ada260bedf88255334aad19"
+      },
+      {
+        "bytes": 3362,
+        "path": "dist/asset-transport.d.ts",
+        "sha256": "055b9cba1ede7183d5dc96fd5f3a8e08b5bfa9c6a0a10827b64ef4e94525493e"
+      },
+      {
+        "bytes": 17745,
+        "path": "dist/asset-transport.js",
+        "sha256": "a07953be27666a099e7722b7818a6b9e8ad4da10e295245cf85086b94c62d55a"
+      },
+      {
+        "bytes": 14633,
+        "path": "dist/asset-transport.js.map",
+        "sha256": "f7718ecbeffc52d47342f4280183163f47b7aa5b395a9fe6a67d1aa790aba557"
+      },
+      {
+        "bytes": 1927,
+        "path": "dist/controls.d.ts",
+        "sha256": "bb3563580ef24d957d25dcab8c46897ac677a51e989db92f415677146ab5c8cb"
+      },
+      {
+        "bytes": 12079,
+        "path": "dist/controls.js",
+        "sha256": "87d86283baa30f57a645d35089563a062da920da96b8d24f17f6b6d89f8f1deb"
+      },
+      {
+        "bytes": 11114,
+        "path": "dist/controls.js.map",
+        "sha256": "a4e65659c814e7c47c0a993448fdc322ae31f8574a84b7900ed6d4b561b19d23"
+      },
+      {
+        "bytes": 49807,
+        "path": "dist/engine.d.ts",
+        "sha256": "f9e05541ee1b6c3e38ba825bda3653802b7752c824ed30d3000611ff8afb8d36"
+      },
+      {
+        "bytes": 131923,
+        "path": "dist/engine.js",
+        "sha256": "01038965b82d79023a7138712028e95609587d7260114e4b1fef9a7ab4d904cd"
+      },
+      {
+        "bytes": 107709,
+        "path": "dist/engine.js.map",
+        "sha256": "186e24861bd434208fcf65327c4961371ec4fd6d62dead08da1fa33d6870c6e3"
+      },
+      {
+        "bytes": 5038,
+        "path": "dist/gpu.d.ts",
+        "sha256": "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b"
+      },
+      {
+        "bytes": 17247,
+        "path": "dist/gpu.js",
+        "sha256": "e73869b368a5e816083a4bd1094526bed07e0bfca8517dda765980b55777eb76"
+      },
+      {
+        "bytes": 12483,
+        "path": "dist/gpu.js.map",
+        "sha256": "b78f1e62b12339e5280eef561dae0b2ea96f50854c1a405512c5e037967c1220"
+      },
+      {
+        "bytes": 778,
+        "path": "dist/images.d.ts",
+        "sha256": "433e8d6bc5dd5ca7d4c04927593a9a0d2d0f8b714b11f85574a82e5ec780180f"
+      },
+      {
+        "bytes": 5767,
+        "path": "dist/images.js",
+        "sha256": "a9da9b192fc4012da1fb4cacdd00549a32598ed1686d479e49eb027054030e47"
+      },
+      {
+        "bytes": 4888,
+        "path": "dist/images.js.map",
+        "sha256": "a3bf1f7fe1c6260390aad7319cf6fd3d64bc6e9aad3c9d3b60dc14b2f8b51b1b"
+      },
+      {
+        "bytes": 3078,
+        "path": "dist/index.d.ts",
+        "sha256": "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a"
+      },
+      {
+        "bytes": 6330,
+        "path": "dist/index.js",
+        "sha256": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c"
+      },
+      {
+        "bytes": 4195,
+        "path": "dist/index.js.map",
+        "sha256": "17ed30f75163d7688924f4a3272f643fb53d94d2a0cdf16656435aaaf1850930"
+      },
+      {
+        "bytes": 5798,
+        "path": "dist/models.d.ts",
+        "sha256": "014d9fffe733b5f82a07ec8b74e27472565413b54ed1cff67acd0a87d29a941f"
+      },
+      {
+        "bytes": 25904,
+        "path": "dist/models.js",
+        "sha256": "38c701ddcd292f22982c5b99200cd9e5dc6444693b56298ccde8bee49ef3c627"
+      },
+      {
+        "bytes": 23046,
+        "path": "dist/models.js.map",
+        "sha256": "8a7ea6c341c76911333f419ca630119390e7d6fc243c533db1b765d857ffaa81"
+      },
+      {
+        "bytes": 1886,
+        "path": "dist/options.d.ts",
+        "sha256": "c844294bfdf0a185dbf369faa8dba144c372f22cd063216efc1d315c3a391891"
+      },
+      {
+        "bytes": 7135,
+        "path": "dist/options.js",
+        "sha256": "72e0ad8933bc8650134110db99e94a4d14bd27ece81ffdb4514dd7b806ccf884"
+      },
+      {
+        "bytes": 7162,
+        "path": "dist/options.js.map",
+        "sha256": "115803b377bf2532b666d38799409673ebd4ee099252e37c15beb54890e71b08"
+      },
+      {
+        "bytes": 44557,
+        "path": "dist/types.d.ts",
+        "sha256": "c3e824e16a3c4a61aaf580ef26385a6793743e118ac6ec49ede944472c31bbff"
+      },
+      {
+        "bytes": 44,
+        "path": "dist/types.js",
+        "sha256": "01ae2a5b120382f9a648ced7ee8507493a134f216d100fc61600c6c9738235d2"
+      },
+      {
+        "bytes": 102,
+        "path": "dist/types.js.map",
+        "sha256": "a7de897b48fe57bf54d6f84169135ff2e89e2fc95ea0a0a815761cc29a41efee"
+      },
+      {
+        "bytes": 1221,
+        "path": "dist/views.d.ts",
+        "sha256": "f293b8c2020b29f5d9c440f12df38d1fa92ef5c071915129d32ba98db2489c42"
+      },
+      {
+        "bytes": 2091,
+        "path": "dist/views.js",
+        "sha256": "8d04127fbd89ae8d1433aff3912d0f41f57c9e9f897324297fdc1cc4b6a81b81"
+      },
+      {
+        "bytes": 1542,
+        "path": "dist/views.js.map",
+        "sha256": "1affdcc8ba66dd3c425dd6664ca9489b8786d73479adba86fbb64218b93b3b47"
+      },
+      {
+        "bytes": 8260,
+        "path": "examples/dynamic-hierarchy-page.mjs",
+        "sha256": "d1af3e7c9bc09ff8e73cc8797941cde5c35562970e5d3881712a39844598d860"
+      },
+      {
+        "bytes": 5816,
+        "path": "examples/dynamic-hierarchy-state.mjs",
+        "sha256": "90cda61ec970b21eb4d2fd279218f86cee3d788f89246287dd80278e0ca0b539"
+      },
+      {
+        "bytes": 3268,
+        "path": "examples/dynamic-hierarchy-tria.mjs",
+        "sha256": "f4f99744ea7ec5ae8cd8462be645862f571e7c8a85e2993bbd6735ad8668262a"
+      },
+      {
+        "bytes": 629,
+        "path": "examples/dynamic-hierarchy.html",
+        "sha256": "e08c2acc01bb057d3a3f66f825fdebf4b3a991566813c544a485abad2049f459"
+      },
+      {
+        "bytes": 8145,
+        "path": "examples/dynamic-hierarchy.mjs",
+        "sha256": "4f944b653da54f0181b104d39ffff383d1207de8f0cb0b4d54a1e21484c7dea5"
+      },
+      {
+        "bytes": 2473,
+        "path": "examples/first.mjs",
+        "sha256": "9c90182209a29b77732354eeda46b596729e740509c6e35b3fc416371ee71213"
+      },
+      {
+        "bytes": 3463,
+        "path": "examples/gpu.html",
+        "sha256": "6edb9c0742dcafdacc57bfc62bca8131573de04995e046cbcce0f2cdc8854e84"
+      },
+      {
+        "bytes": 4217,
+        "path": "examples/ribbon.html",
+        "sha256": "c35c325386d31d7b026d574f0297d198d267ae07c1f43da399d7f72fa76b6504"
+      },
+      {
+        "bytes": 3306,
+        "path": "examples/ribbon.mjs",
+        "sha256": "ea413862c1b52dbca198429c588f559ee9a8985c5177cb39d7f1bf3e11847440"
+      },
+      {
+        "bytes": 7576,
+        "path": "examples/same-scene-page.mjs",
+        "sha256": "68c5ca3b004de6f576162ace5a2d8316f2ade4b9f2c2c5dad74b311c62a6b77d"
+      },
+      {
+        "bytes": 3081,
+        "path": "examples/same-scene.html",
+        "sha256": "f0874ae7760e30cb797fbd91b6f6fe1b4ae27d2f5f15d4186e01de2444aa00b1"
+      },
+      {
+        "bytes": 8063,
+        "path": "examples/same-scene.mjs",
+        "sha256": "fb287e5f7a2487c0e26d2f9e6635fbff646c1f449017a93acf88251001f98c68"
+      },
+      {
+        "bytes": 725,
+        "path": "examples/wasm-size.mjs",
+        "sha256": "2886542fac98b82fef73b41212a8b2a7e70e86bdb717f8b4d58e1283d27bfeea"
+      },
+      {
+        "bytes": 1455,
+        "path": "package.json",
+        "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+      },
+      {
+        "bytes": 16720,
+        "path": "src/asset-transport.ts",
+        "sha256": "6017f68620b6cea4168b815d16f54c2034ef08edf794334b61616626b644d8a0"
+      },
+      {
+        "bytes": 11997,
+        "path": "src/controls.ts",
+        "sha256": "056288abad7c1a680fcc79683518612a51153fc4844373bcb46a3c49c2d5f98d"
+      },
+      {
+        "bytes": 135051,
+        "path": "src/engine.ts",
+        "sha256": "45f553ce42625e9a52ef7a0bc1c1a46885dbbeab1a7fc5fd19320ee490028bfd"
+      },
+      {
+        "bytes": 17426,
+        "path": "src/gpu.ts",
+        "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+      },
+      {
+        "bytes": 5948,
+        "path": "src/images.ts",
+        "sha256": "27fef1585f853d33e330a0f9e292b0867dc28de82c60aa9f2b0935e0eae9b3be"
+      },
+      {
+        "bytes": 6652,
+        "path": "src/index.ts",
+        "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+      },
+      {
+        "bytes": 26077,
+        "path": "src/models.ts",
+        "sha256": "5cbbd0540fdf72aaa2e7766e8fbf85e2da8b50c4aeb71acba7a23cdc99b5e181"
+      },
+      {
+        "bytes": 7461,
+        "path": "src/options.ts",
+        "sha256": "40b5004b1761b7be7cf851e1a18c145e1043011953b5b17e92d264c1430b44a8"
+      },
+      {
+        "bytes": 43371,
+        "path": "src/types.ts",
+        "sha256": "bb4563d2a84ed146b3b1c612eca633feeab018a6a37ada5c6e67a05102baf24b"
+      },
+      {
+        "bytes": 2585,
+        "path": "src/views.ts",
+        "sha256": "9c89bd490e897d4ebe651fb0ca86b5bb907eb492a7aa834e5568e3dae0555cb2"
+      },
+      {
+        "bytes": 41187,
+        "path": "wasm/BUILD_BINDING.json",
+        "sha256": "a125706754e035ef3627f5f3ecb24ed4690dd30a7ebebf0dbaafda6ae1ba2c38"
+      },
+      {
+        "bytes": 35771,
+        "path": "wasm/SOURCES.sha256",
+        "sha256": "c84e51d72bb3c3525320fc25d0c155ed27aa9d716cc83940f18e12e3e0782879"
+      },
+      {
+        "bytes": 61456,
+        "path": "wasm/tria_wasm.d.ts",
+        "sha256": "19a604db9f54a1c1bebd30d915ff12307cced8ab5d6ee2b18583921c61aca525"
+      },
+      {
+        "bytes": 110643,
+        "path": "wasm/tria_wasm.js",
+        "sha256": "e9e88cb2a4e7ea86fa43987d1bb3af4c2075fbcc9fc8911b0fa2a51ed8c854a4"
+      },
+      {
+        "bytes": 2250643,
+        "path": "wasm/tria_wasm_bg.wasm",
+        "sha256": "98eadc9ee0fd7869512f43faee1866edd936c901a4bb435ffc96df48d271527a"
+      },
+      {
+        "bytes": 19048,
+        "path": "wasm/tria_wasm_bg.wasm.d.ts",
+        "sha256": "6de243b24d9126688e89331504fae7f6c678cdb25d4ff48120da77aafa994d6d"
+      },
+      {
+        "bytes": 70294,
+        "path": "wasm/tria_wasm_gpu.d.ts",
+        "sha256": "bf413ced3e10e3e192e9876ff49fa7a7ee3148e78b62544319cc46e02e15e047"
+      },
+      {
+        "bytes": 318484,
+        "path": "wasm/tria_wasm_gpu.js",
+        "sha256": "5d99e884ee41ae0d93f0e145b16ec6e3cb3359fdcdc7e09c01b80bdf7c41be0c"
+      },
+      {
+        "bytes": 5444596,
+        "path": "wasm/tria_wasm_gpu_bg.wasm",
+        "sha256": "54568286828b431f9c83279aed4f761ce458050c0a1833644dc3c08329ec7b85"
+      },
+      {
+        "bytes": 21789,
+        "path": "wasm/tria_wasm_gpu_bg.wasm.d.ts",
+        "sha256": "75c543385e1be15f9148d1ca9ca5d19a28d005a8884cf993ecdd4150f724a47c"
+      }
+    ],
+    "origin": {
+      "acceptedMainIndependentReceiptSha256": "f94d50e7bf6176c1fabd52bf49170c88fae232c853ce29482ff8f283447e1b24",
+      "acceptedMainQualityRun": "52228767930",
+      "acceptedOrdinaryPrIndependentReceiptSha256": "ab4e850860e41270ba30fd72ed30b6b7f0debb4aa52a5158ac31f685880ff347",
+      "acceptedOrdinaryPrQualityRun": 52180584959,
+      "artifact": 18004735103,
+      "artifactName": "r83-combined-fresh-web-v2-recovery",
+      "compiledWasmOrigin": "Actual R83 V1 CPU/GPU compilation succeeded; shared V1 failed README source suite; exact source-identical V2 recovery reused all ten without new Wasm compilation and passed complete current SDK/package/strict; accepted main ordinary canonical package byte-identical",
+      "job": 161353756426,
+      "newWasmCompileInPriorV2": false,
+      "originalBytes": 6174165,
+      "originalSha256": "478eb10169b800826d47a4e7554b047c23495283b69f7b6dc63feffe6b984c5b",
+      "originalV1Conclusion": "failure",
+      "originalV1Job": 161343301691,
+      "originalV1Run": 52176388837,
+      "run": 52179638493,
+      "strictHostedReceiptSha256": "0b9683e71e36fddc2631016ac15a823bb784bcfbe579b78d74ae3c4a08f9e643",
+      "strictWebScopedReceipt": "success",
+      "wholeProducerHostedConclusion": "success"
+    },
+    "report": {
+      "bytes": 457948,
+      "sha256": "2a942ec7dfb585fbc034c7092d46a7e5fff5a17aef5e99c702a206e6e4ce2293"
+    },
+    "strictReceipt": {
+      "bytes": 7044,
+      "sha256": "0b9683e71e36fddc2631016ac15a823bb784bcfbe579b78d74ae3c4a08f9e643"
+    },
+    "webInputCount": 330,
+    "webInputSha256": "066dd6cc156fc622486f6d3922abb99009c0105a20d3e265a470c028c4b10467",
+    "webOutputCount": 11
+  }
+}

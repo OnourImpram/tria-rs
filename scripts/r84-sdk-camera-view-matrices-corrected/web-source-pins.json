@@ -1,0 +1,182 @@
+{
+  "chain": [
+    [
+      "482d53d408cb14264d4c13002472ff3fbb190a06",
+      "e81ebc4cdd71357f87b2dcc2f0272f2741d2d6d3"
+    ],
+    [
+      "f4789ffef19ba399c284bdb5b9143784939ddf5e",
+      "4d604e0eba06780f1c06c055c326da1ab82c2b73"
+    ],
+    [
+      "57328d9d104373bf53cea3f48830eca9db2cde8d",
+      "ae159b9e72c07061b1be49dc5975a87134db42ee"
+    ],
+    [
+      "d47f6d9bacf63c297c522d0e72d538dd67d7a82f",
+      "3275c691c041c48e3860846cf98175831ffd4ded"
+    ]
+  ],
+  "files": {
+    "crates/tria-camera/src/lib.rs": {
+      "bytes": 10341,
+      "sha256": "1746904dd136f748e80162219ed1ccf55938e89ca865d379449619f20245c065"
+    },
+    "crates/tria-camera/src/multiview.rs": {
+      "bytes": 18813,
+      "sha256": "312131ed00e10f7e8f99fcc8471d872bc0b6f4767abe8506862f4820dba5d5e3"
+    },
+    "crates/tria-wasm/Cargo.lock": {
+      "bytes": 41589,
+      "sha256": "36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6"
+    },
+    "crates/tria-wasm/Cargo.toml": {
+      "bytes": 1430,
+      "sha256": "1af7f9f9aa08ad5ab9ad5d42cc67d35067aa4d00bd3f3d9a0e89249521ac9d95"
+    },
+    "crates/tria-wasm/src/controls.rs": {
+      "bytes": 16914,
+      "sha256": "53700ae6694977ba0209844dbc5d1d5700e0166437423e6bfdb3ef0aa1fe881c"
+    },
+    "crates/tria-wasm/src/controls/r84_view_matrix_controls.rs": {
+      "bytes": 9885,
+      "sha256": "7c0e5f82bf0bb2676d32cd9065c65b56c5561a84db9029789c573e49041f25c8"
+    },
+    "crates/tria-wasm/src/controls/r84_view_matrix_tests.rs": {
+      "bytes": 4372,
+      "sha256": "88f1a046500d29c3ba90d5ae07957b0d4c4eb9c6d7d48c1e2aba4c2989f059ef"
+    },
+    "crates/tria-wasm/src/graph.rs": {
+      "bytes": 46561,
+      "sha256": "f9e81ea7c2d72dc44cbf1c31858ba340a5b2a8ba3c2007301d09d86e470b03ef"
+    },
+    "crates/tria-wasm/src/lib.rs": {
+      "bytes": 46971,
+      "sha256": "196ac7ec8f30d4734665d13e27fcf74c1d04b368963318369e315eb30ec5b6ae"
+    },
+    "docs/THREEJS_REFERENCE.md": {
+      "bytes": 47424,
+      "sha256": "4df7892d9fba45da47be9e6c28c0f757bad47a31893286f0a38d621d24b89284"
+    },
+    "packages/tria-web/README.md": {
+      "bytes": 101118,
+      "sha256": "50dd1d3c52ed6e50a1b1893cc3ab631dcee636f39f1d00e0845c7aa8dfa04751"
+    },
+    "packages/tria-web/package-lock.json": {
+      "bytes": 745,
+      "sha256": "c881cbc10c80e29ab03fa79b421676351de87f8891149668a4290dd7d2ac7037"
+    },
+    "packages/tria-web/package.json": {
+      "bytes": 1455,
+      "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+    },
+    "packages/tria-web/src/engine.ts": {
+      "bytes": 137820,
+      "sha256": "c4cdeca9cd8ff931b1c1628d401d92966358ef5e2d86e42635038fcd2d9e7d9c"
+    },
+    "packages/tria-web/src/gpu.ts": {
+      "bytes": 17426,
+      "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+    },
+    "packages/tria-web/src/index.ts": {
+      "bytes": 6652,
+      "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+    },
+    "packages/tria-web/src/options.ts": {
+      "bytes": 7461,
+      "sha256": "40b5004b1761b7be7cf851e1a18c145e1043011953b5b17e92d264c1430b44a8"
+    },
+    "packages/tria-web/src/types.ts": {
+      "bytes": 44307,
+      "sha256": "83e3e27ad8a9bbfb84145df9f38dc7eb238e2ac96c181e6f8121d1911e334cd0"
+    },
+    "packages/tria-web/src/views.ts": {
+      "bytes": 2585,
+      "sha256": "9c89bd490e897d4ebe651fb0ca86b5bb907eb492a7aa834e5568e3dae0555cb2"
+    },
+    "packages/tria-web/test/r84-camera-view-matrices.test.mjs": {
+      "bytes": 14430,
+      "sha256": "c20db875332d0927b4ffaffe3675ba6920d0165511863f5abf8339e4bef85c6f"
+    },
+    "packages/tria-web/test/r84-camera-view-matrices.types.ts": {
+      "bytes": 854,
+      "sha256": "d828174711d4f209450248cdcfea2346e02cfb829e51282d1c1f685569ad62cf"
+    },
+    "scripts/npm_consumer.py": {
+      "bytes": 160744,
+      "sha256": "91f442acd4ed80ad54c3b97c770657fbbcafbe1255a3ce77f5e5a990ab395dd1"
+    },
+    "scripts/verify-r84-camera-view-matrices.py": {
+      "bytes": 16866,
+      "sha256": "77e09576f645051749488dabcd74beb978dde22c119ebd16add52d3fcd7b4b39"
+    }
+  },
+  "oldNativeIdentity": {
+    "base": "d47f6d9bacf63c297c522d0e72d538dd67d7a82f",
+    "baseTree": "3275c691c041c48e3860846cf98175831ffd4ded",
+    "fixtures": {
+      "crates/tria-wasm/src/controls.rs": {
+        "bytes": 15662,
+        "sha256": "1621d6eeab54021a77bc35000ab347e3b74354ea2abbfd1458495eeddb6c6a8c"
+      },
+      "crates/tria-wasm/src/controls/r84_view_matrix_controls.rs": {
+        "bytes": 8223,
+        "sha256": "14e2bc1d2ee69ba4205f38493841c07e581873762453f3f2e3cb9b31e4241c3c"
+      },
+      "crates/tria-wasm/src/controls/r84_view_matrix_tests.rs": {
+        "bytes": 3841,
+        "sha256": "9a13eb5af9729a87a6f1959d65e09e665ab2f105f448884cc0c4b26ab9a392ce"
+      },
+      "packages/tria-web/test/r84-camera-view-matrices.test.mjs": {
+        "bytes": 14430,
+        "sha256": "c20db875332d0927b4ffaffe3675ba6920d0165511863f5abf8339e4bef85c6f"
+      },
+      "packages/tria-web/test/r84-camera-view-matrices.types.ts": {
+        "bytes": 854,
+        "sha256": "d828174711d4f209450248cdcfea2346e02cfb829e51282d1c1f685569ad62cf"
+      },
+      "scripts/verify-r84-camera-view-matrices.py": {
+        "bytes": 16866,
+        "sha256": "77e09576f645051749488dabcd74beb978dde22c119ebd16add52d3fcd7b4b39"
+      }
+    },
+    "head": "6c6f65b38b27cff053f2cc9de5e48e0f82725adb",
+    "test": "57328d9d104373bf53cea3f48830eca9db2cde8d",
+    "testTree": "ae159b9e72c07061b1be49dc5975a87134db42ee",
+    "tree": "d390780a1c323b1718f8f584c777a2a0c2769f36"
+  },
+  "oldWebIdentity": {
+    "base": "d47f6d9bacf63c297c522d0e72d538dd67d7a82f",
+    "baseTree": "3275c691c041c48e3860846cf98175831ffd4ded",
+    "fixtures": {
+      "crates/tria-wasm/src/controls.rs": {
+        "bytes": 15662,
+        "sha256": "1621d6eeab54021a77bc35000ab347e3b74354ea2abbfd1458495eeddb6c6a8c"
+      },
+      "crates/tria-wasm/src/controls/r84_view_matrix_controls.rs": {
+        "bytes": 8223,
+        "sha256": "14e2bc1d2ee69ba4205f38493841c07e581873762453f3f2e3cb9b31e4241c3c"
+      },
+      "crates/tria-wasm/src/controls/r84_view_matrix_tests.rs": {
+        "bytes": 3841,
+        "sha256": "9a13eb5af9729a87a6f1959d65e09e665ab2f105f448884cc0c4b26ab9a392ce"
+      },
+      "packages/tria-web/test/r84-camera-view-matrices.test.mjs": {
+        "bytes": 14430,
+        "sha256": "c20db875332d0927b4ffaffe3675ba6920d0165511863f5abf8339e4bef85c6f"
+      },
+      "packages/tria-web/test/r84-camera-view-matrices.types.ts": {
+        "bytes": 854,
+        "sha256": "d828174711d4f209450248cdcfea2346e02cfb829e51282d1c1f685569ad62cf"
+      },
+      "scripts/verify-r84-camera-view-matrices.py": {
+        "bytes": 16866,
+        "sha256": "77e09576f645051749488dabcd74beb978dde22c119ebd16add52d3fcd7b4b39"
+      }
+    },
+    "head": "6c6f65b38b27cff053f2cc9de5e48e0f82725adb",
+    "test": "57328d9d104373bf53cea3f48830eca9db2cde8d",
+    "testTree": "ae159b9e72c07061b1be49dc5975a87134db42ee",
+    "tree": "d390780a1c323b1718f8f584c777a2a0c2769f36"
+  }
+}

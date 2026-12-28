@@ -1,0 +1,475 @@
+{
+  "actualGuards": {
+    "native-assets-debug-compile": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "E0599",
+          "column": 61,
+          "file": "src/controls/r84_view_matrix_tests.rs",
+          "line": 5,
+          "message": "no method named `camera_view_matrices` found for reference `&TriaEngine` in the current scope",
+          "method": "camera_view_matrices"
+        }
+      ],
+      "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "primaryColumns": [
+        61,
+        81
+      ],
+      "rc": 101,
+      "stderrBytes": 186,
+      "stderrSha256": "1d741c6686396d5aedd610c985db6ec8dfb3eb1e24c70923f34b017baeba759c",
+      "stdoutBytes": 113481,
+      "stdoutSha256": "5d05d98be2333839de9a8066a6ef362e99b641be5b46d89e7bf8b2702adcd56b"
+    },
+    "native-assets-debug-healthy": {
+      "classification": "old_healthy_control",
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R84_VIEW_MATRIX_NATIVE controls=5 full_crop_exact=true near_far=true rolled=true resize=true complete_rgba=true json_exact=true representation_denial=true no_render_query=true"
+      ],
+      "namedTests": [
+        "r84_view_matrix_native_existing_camera_controls"
+      ],
+      "passed": 1,
+      "rc": 0,
+      "stderrBytes": 348,
+      "stderrSha256": "5cbe62d781dec459d27e225de8e0c22122f9b2b18cd82c83feff85cce6395eac",
+      "stdoutBytes": 601,
+      "stdoutSha256": "be9245a637fe9531c8fa1948c8d66356f91bedf82f4e4b8404091a6f4c5bf273"
+    },
+    "native-assets-release-compile": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "E0599",
+          "column": 61,
+          "file": "src/controls/r84_view_matrix_tests.rs",
+          "line": 5,
+          "message": "no method named `camera_view_matrices` found for reference `&TriaEngine` in the current scope",
+          "method": "camera_view_matrices"
+        }
+      ],
+      "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "primaryColumns": [
+        61,
+        81
+      ],
+      "rc": 101,
+      "stderrBytes": 186,
+      "stderrSha256": "1d741c6686396d5aedd610c985db6ec8dfb3eb1e24c70923f34b017baeba759c",
+      "stdoutBytes": 117749,
+      "stdoutSha256": "6263130573cc81893d3e33c68cb416766b4a33692add46d7e01860b2d0b4484a"
+    },
+    "native-assets-release-healthy": {
+      "classification": "old_healthy_control",
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R84_VIEW_MATRIX_NATIVE controls=5 full_crop_exact=true near_far=true rolled=true resize=true complete_rgba=true json_exact=true representation_denial=true no_render_query=true"
+      ],
+      "namedTests": [
+        "r84_view_matrix_native_existing_camera_controls"
+      ],
+      "passed": 1,
+      "rc": 0,
+      "stderrBytes": 352,
+      "stderrSha256": "c30e24888e89fd4eda0ed2e6f398eb997881ad5e8a317155efbc3f9d51e7304d",
+      "stdoutBytes": 601,
+      "stdoutSha256": "d5d986942563b973cea32a7a0daf839a47157c4b6e31347599bb9fd900573c8e"
+    },
+    "native-base-debug-compile": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "E0599",
+          "column": 61,
+          "file": "src/controls/r84_view_matrix_tests.rs",
+          "line": 5,
+          "message": "no method named `camera_view_matrices` found for reference `&TriaEngine` in the current scope",
+          "method": "camera_view_matrices"
+        }
+      ],
+      "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "primaryColumns": [
+        61,
+        81
+      ],
+      "rc": 101,
+      "stderrBytes": 7478,
+      "stderrSha256": "6d4b10fd7b28cfaf6bfa294b7d8ec1e5bb9756ccaacc2bb079e54fbb3be65f25",
+      "stdoutBytes": 113597,
+      "stdoutSha256": "3b45c10dee2a7f525c441cdfb8e672ec6b2a78b5ab66e457e466f37378170c78"
+    },
+    "native-base-debug-healthy": {
+      "classification": "old_healthy_control",
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R84_VIEW_MATRIX_NATIVE controls=5 full_crop_exact=true near_far=true rolled=true resize=true complete_rgba=true json_exact=true representation_denial=true no_render_query=true"
+      ],
+      "namedTests": [
+        "r84_view_matrix_native_existing_camera_controls"
+      ],
+      "passed": 1,
+      "rc": 0,
+      "stderrBytes": 348,
+      "stderrSha256": "d15fb2773acafd503945d2374dca1577eaef54401e25fe02d29bbfb84eded500",
+      "stdoutBytes": 601,
+      "stdoutSha256": "2580a1dfb38b4f587c0b4058b608839c9da09f64035b55fe1cbf41b83409944b"
+    },
+    "native-base-release-compile": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "E0599",
+          "column": 61,
+          "file": "src/controls/r84_view_matrix_tests.rs",
+          "line": 5,
+          "message": "no method named `camera_view_matrices` found for reference `&TriaEngine` in the current scope",
+          "method": "camera_view_matrices"
+        }
+      ],
+      "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "primaryColumns": [
+        61,
+        81
+      ],
+      "rc": 101,
+      "stderrBytes": 4788,
+      "stderrSha256": "69d20400b5ea84992647f7487881c5bb2be5d861f39f1bb56f3d1fcd36d428e3",
+      "stdoutBytes": 117868,
+      "stdoutSha256": "8acc836698231a2a8f01d8a481265920559a6d99a7517f73f5edb56a6f298f4f"
+    },
+    "native-base-release-healthy": {
+      "classification": "old_healthy_control",
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R84_VIEW_MATRIX_NATIVE controls=5 full_crop_exact=true near_far=true rolled=true resize=true complete_rgba=true json_exact=true representation_denial=true no_render_query=true"
+      ],
+      "namedTests": [
+        "r84_view_matrix_native_existing_camera_controls"
+      ],
+      "passed": 1,
+      "rc": 0,
+      "stderrBytes": 352,
+      "stderrSha256": "8fa3f7e6697d5c9410cebef56b471edb36a25f0e63ffb7ff02ff4735aa2d7d17",
+      "stdoutBytes": 601,
+      "stdoutSha256": "e5c20267b58c9942ff2bd368741e62760edfa731098749d62a240720df026bb4"
+    }
+  },
+  "members": {
+    "cargo.command.json": {
+      "bytes": 108,
+      "sha256": "702e23a6b2f7243ebe4f4885bf733f1daea0631a98b87429cf02725afd99dfe0"
+    },
+    "cargo.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "cargo.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cargo.stdout": {
+      "bytes": 37,
+      "sha256": "bd2b130b42ec14ace9f1fc99d33bd1602a77d7148d1929a519959bc702b42aa3"
+    },
+    "checkout-status-after.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "manifest.json": {
+      "bytes": 8402,
+      "sha256": "bbdfa9edff27ceac549d8f01364539d244864ec0d81e76cf359033a8a151fddd"
+    },
+    "native-assets-debug-compile.command.json": {
+      "bytes": 329,
+      "sha256": "e265cb5064320e22f6b333fe56594b91e055bc376f84494c09c3fbc97db0054e"
+    },
+    "native-assets-debug-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "native-assets-debug-compile.receipt.json": {
+      "bytes": 710,
+      "sha256": "736d366a86b53990ff59b349289ebdb6b1fda91c9f866c188f6475e2a1289970"
+    },
+    "native-assets-debug-compile.stderr": {
+      "bytes": 186,
+      "sha256": "1d741c6686396d5aedd610c985db6ec8dfb3eb1e24c70923f34b017baeba759c"
+    },
+    "native-assets-debug-compile.stdout": {
+      "bytes": 113481,
+      "sha256": "5d05d98be2333839de9a8066a6ef362e99b641be5b46d89e7bf8b2702adcd56b"
+    },
+    "native-assets-debug-healthy.command.json": {
+      "bytes": 392,
+      "sha256": "784c98ce46062e595ee5c7692812cf0f110ba5e9944f8ff8fb4e886d39215d1c"
+    },
+    "native-assets-debug-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "native-assets-debug-healthy.receipt.json": {
+      "bytes": 651,
+      "sha256": "e6fd19ee32466f111cc7e97e6d634461b66e94d72b516fee4666e502164239d1"
+    },
+    "native-assets-debug-healthy.stderr": {
+      "bytes": 348,
+      "sha256": "5cbe62d781dec459d27e225de8e0c22122f9b2b18cd82c83feff85cce6395eac"
+    },
+    "native-assets-debug-healthy.stdout": {
+      "bytes": 601,
+      "sha256": "be9245a637fe9531c8fa1948c8d66356f91bedf82f4e4b8404091a6f4c5bf273"
+    },
+    "native-assets-release-compile.command.json": {
+      "bytes": 346,
+      "sha256": "b62a804450cf299129515e617ba973aebd9968a67bbcc2f667da6bbc7f82db6c"
+    },
+    "native-assets-release-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "native-assets-release-compile.receipt.json": {
+      "bytes": 710,
+      "sha256": "4c852650d6cae6cd2686891c86306069e429298ee10edfa73ce7c26e7a3a61d4"
+    },
+    "native-assets-release-compile.stderr": {
+      "bytes": 186,
+      "sha256": "1d741c6686396d5aedd610c985db6ec8dfb3eb1e24c70923f34b017baeba759c"
+    },
+    "native-assets-release-compile.stdout": {
+      "bytes": 117749,
+      "sha256": "6263130573cc81893d3e33c68cb416766b4a33692add46d7e01860b2d0b4484a"
+    },
+    "native-assets-release-healthy.command.json": {
+      "bytes": 409,
+      "sha256": "866ef45bc9f9d2fe73b96aed13584b4f2975f0e2216a2c70f146dcb74d7d0b53"
+    },
+    "native-assets-release-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "native-assets-release-healthy.receipt.json": {
+      "bytes": 651,
+      "sha256": "ddcd2e89deb5afbdec579ede3c15c1cc9ca7caef2d4441cdf91ec59b636a3891"
+    },
+    "native-assets-release-healthy.stderr": {
+      "bytes": 352,
+      "sha256": "c30e24888e89fd4eda0ed2e6f398eb997881ad5e8a317155efbc3f9d51e7304d"
+    },
+    "native-assets-release-healthy.stdout": {
+      "bytes": 601,
+      "sha256": "d5d986942563b973cea32a7a0daf839a47157c4b6e31347599bb9fd900573c8e"
+    },
+    "native-base-debug-compile.command.json": {
+      "bytes": 297,
+      "sha256": "03b47dc1ae87291031baaea2adfe58d7742b1c73f963ce221fcd060e45cdfaba"
+    },
+    "native-base-debug-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "native-base-debug-compile.receipt.json": {
+      "bytes": 711,
+      "sha256": "9ab072f15b46ba1e41a8633e7760ab61c20ff2d56b6f77f6fcb35a8347f170db"
+    },
+    "native-base-debug-compile.stderr": {
+      "bytes": 7478,
+      "sha256": "6d4b10fd7b28cfaf6bfa294b7d8ec1e5bb9756ccaacc2bb079e54fbb3be65f25"
+    },
+    "native-base-debug-compile.stdout": {
+      "bytes": 113597,
+      "sha256": "3b45c10dee2a7f525c441cdfb8e672ec6b2a78b5ab66e457e466f37378170c78"
+    },
+    "native-base-debug-healthy.command.json": {
+      "bytes": 360,
+      "sha256": "b3d613938df25e5aed2d5cee2247aebe22fc68336c42f039543818a65b3ed148"
+    },
+    "native-base-debug-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "native-base-debug-healthy.receipt.json": {
+      "bytes": 651,
+      "sha256": "7787ad189ba654116fac3202ab6d90a6ee622c21de10b8429e2087c13a981cfc"
+    },
+    "native-base-debug-healthy.stderr": {
+      "bytes": 348,
+      "sha256": "d15fb2773acafd503945d2374dca1577eaef54401e25fe02d29bbfb84eded500"
+    },
+    "native-base-debug-healthy.stdout": {
+      "bytes": 601,
+      "sha256": "2580a1dfb38b4f587c0b4058b608839c9da09f64035b55fe1cbf41b83409944b"
+    },
+    "native-base-release-compile.command.json": {
+      "bytes": 314,
+      "sha256": "44bc2a694d8f71a5253ded50d0ac761abcc40706cd5ad0557da85ab7d2c8b66d"
+    },
+    "native-base-release-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "native-base-release-compile.receipt.json": {
+      "bytes": 711,
+      "sha256": "07fd282e93ccf263bbfb6b88c8cd35af7d254f2ca9b41139ea1a656c4ebb7b49"
+    },
+    "native-base-release-compile.stderr": {
+      "bytes": 4788,
+      "sha256": "69d20400b5ea84992647f7487881c5bb2be5d861f39f1bb56f3d1fcd36d428e3"
+    },
+    "native-base-release-compile.stdout": {
+      "bytes": 117868,
+      "sha256": "8acc836698231a2a8f01d8a481265920559a6d99a7517f73f5edb56a6f298f4f"
+    },
+    "native-base-release-healthy.command.json": {
+      "bytes": 377,
+      "sha256": "cbb528d86369a611cd252339b7d6caa8a0145ff28f42f2c89662b498616984b2"
+    },
+    "native-base-release-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "native-base-release-healthy.receipt.json": {
+      "bytes": 651,
+      "sha256": "5bffad00a2633582f3e6c303816097c68bb5e2b8c8fa3d02d41d85d05e09ef21"
+    },
+    "native-base-release-healthy.stderr": {
+      "bytes": 352,
+      "sha256": "8fa3f7e6697d5c9410cebef56b471edb36a25f0e63ffb7ff02ff4735aa2d7d17"
+    },
+    "native-base-release-healthy.stdout": {
+      "bytes": 601,
+      "sha256": "e5c20267b58c9942ff2bd368741e62760edfa731098749d62a240720df026bb4"
+    },
+    "native-projection-final-status.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native-projection-restored-status.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native-projection-restored.json": {
+      "bytes": 526,
+      "sha256": "ee6f3258667923dbee83f17aded012502a5bbcd2a6989edd77818f82b30b85d7"
+    },
+    "native-projection.json": {
+      "bytes": 888,
+      "sha256": "274219417910267fc429451fcdaaf06fe7b39c29d53d97078349c1cf3679b5ec"
+    },
+    "rustc.command.json": {
+      "bytes": 102,
+      "sha256": "7734d1db41160ce371545ad66f805dfa61fadae6ad44c3a2512699dc1ed16498"
+    },
+    "rustc.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "rustc.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rustc.stdout": {
+      "bytes": 198,
+      "sha256": "e582bc0c85af96820a08c387aa34d86f27326eb54e3679012f364798ec954770"
+    },
+    "source-pin.json": {
+      "bytes": 1380,
+      "sha256": "0fb53204805e36cb52ccb455097f201bb4dec7b032cac8be6d5ebe8a3785450a"
+    },
+    "summary.json": {
+      "bytes": 90,
+      "sha256": "699cbff7ab012243f42ea579cc0f9d3d2c9416761f52a93e4c4d4cff445a19ac"
+    }
+  },
+  "origin": {
+    "artifact": 18031120121,
+    "conclusion": "success",
+    "independentReceipt": {
+      "bytes": 18745,
+      "sha256": "b7df31bd1450ac109d22471854cbd960f9fefaaebbbf86a5277bab1708d05741"
+    },
+    "job": 161567438057,
+    "original": {
+      "bytes": 58700,
+      "sha256": "1bbbe2a95cef33461158f1ed473051fe92349b9aa75505553eb48b92704908af"
+    },
+    "run": 52246424708,
+    "source": {
+      "base": "d47f6d9bacf63c297c522d0e72d538dd67d7a82f",
+      "baseTree": "3275c691c041c48e3860846cf98175831ffd4ded",
+      "fixtures": {
+        "crates/tria-wasm/src/controls.rs": {
+          "bytes": 15662,
+          "sha256": "1621d6eeab54021a77bc35000ab347e3b74354ea2abbfd1458495eeddb6c6a8c"
+        },
+        "crates/tria-wasm/src/controls/r84_view_matrix_controls.rs": {
+          "bytes": 8223,
+          "sha256": "14e2bc1d2ee69ba4205f38493841c07e581873762453f3f2e3cb9b31e4241c3c"
+        },
+        "crates/tria-wasm/src/controls/r84_view_matrix_tests.rs": {
+          "bytes": 3841,
+          "sha256": "9a13eb5af9729a87a6f1959d65e09e665ab2f105f448884cc0c4b26ab9a392ce"
+        },
+        "packages/tria-web/test/r84-camera-view-matrices.test.mjs": {
+          "bytes": 14430,
+          "sha256": "c20db875332d0927b4ffaffe3675ba6920d0165511863f5abf8339e4bef85c6f"
+        },
+        "packages/tria-web/test/r84-camera-view-matrices.types.ts": {
+          "bytes": 854,
+          "sha256": "d828174711d4f209450248cdcfea2346e02cfb829e51282d1c1f685569ad62cf"
+        },
+        "scripts/verify-r84-camera-view-matrices.py": {
+          "bytes": 16866,
+          "sha256": "77e09576f645051749488dabcd74beb978dde22c119ebd16add52d3fcd7b4b39"
+        }
+      },
+      "head": "6c6f65b38b27cff053f2cc9de5e48e0f82725adb",
+      "test": "57328d9d104373bf53cea3f48830eca9db2cde8d",
+      "testTree": "ae159b9e72c07061b1be49dc5975a87134db42ee",
+      "tree": "d390780a1c323b1718f8f584c777a2a0c2769f36"
+    }
+  },
+  "projection": {
+    "base": "d47f6d9bacf63c297c522d0e72d538dd67d7a82f",
+    "desired": {
+      "crates/tria-wasm/src/controls.rs": {
+        "bytes": 15662,
+        "sha256": "1621d6eeab54021a77bc35000ab347e3b74354ea2abbfd1458495eeddb6c6a8c"
+      },
+      "crates/tria-wasm/src/controls/r84_view_matrix_controls.rs": {
+        "bytes": 8223,
+        "sha256": "14e2bc1d2ee69ba4205f38493841c07e581873762453f3f2e3cb9b31e4241c3c"
+      },
+      "crates/tria-wasm/src/controls/r84_view_matrix_tests.rs": {
+        "bytes": 3841,
+        "sha256": "9a13eb5af9729a87a6f1959d65e09e665ab2f105f448884cc0c4b26ab9a392ce"
+      }
+    },
+    "healthyControls": {
+      "bytes": 15622,
+      "sha256": "bfac7f2178ed6b5070261f4162eda02c61fece7102c249c5b40cfbf135569f3f"
+    },
+    "inverseExact": true,
+    "removedDeclarationSha256": "9279c08b047b7b0f11eb642a6ef6b4ae583e3f670ca99351da10e24fad85d30b",
+    "tree": "3275c691c041c48e3860846cf98175831ffd4ded"
+  },
+  "restored": {
+    "controls": {
+      "bytes": 15579,
+      "sha256": "f6d35715b6edbe471be1c3f032e9ea6232e65c9a9ef6bf8940a987e01bc29ca0"
+    },
+    "exact": true,
+    "removedFixturePaths": [
+      "crates/tria-wasm/src/controls/r84_view_matrix_controls.rs",
+      "crates/tria-wasm/src/controls/r84_view_matrix_tests.rs"
+    ],
+    "source": "d47f6d9bacf63c297c522d0e72d538dd67d7a82f",
+    "status": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tree": "3275c691c041c48e3860846cf98175831ffd4ded"
+  }
+}

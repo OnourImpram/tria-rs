@@ -1,0 +1,3493 @@
+{
+  "allPriorWitnessesSha256": "2d3c08b1f0b3d72844a0494d05ac348363cc9e48af5b1e1cbe761b2bcf907242",
+  "archive": {
+    "bytes": 3099299,
+    "sha256": "cffba2564993cad65daedecf7c6b5837525f084fc0f5d3dff679cba72544a206"
+  },
+  "emission": {
+    "bytes": 3846,
+    "sha256": "7cd678b9c3b9fc7ad484ec65b825e92b34da25cedc49972a8338cc946cf4a791"
+  },
+  "inventorySha256": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+  "lessons": [
+    {
+      "archiveSha256": "cffba2564993cad65daedecf7c6b5837525f084fc0f5d3dff679cba72544a206",
+      "inventoryAfter": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "inventoryBefore": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "node": "v24.22.3",
+      "packageMembers": 70,
+      "results": [
+        {
+          "bytes": 1016,
+          "id": "render-and-pick",
+          "sha256": "9d02c48f9effd13052a8890cbb63816bf751f85a36de887d4d1ceb5a8d2671b5",
+          "witness": {
+            "height": 72,
+            "hit": "Ball",
+            "rgba": [
+              255,
+              0,
+              0,
+              255
+            ],
+            "width": 96
+          }
+        },
+        {
+          "bytes": 716,
+          "id": "derive-mesh-edges",
+          "sha256": "650f5c8667f3ac1144cd6b7ceac4e75d2fcf5a52c613fd9ff4d223c74c7d4bf6",
+          "witness": {
+            "bounds": {
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "max": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "min": [
+                -0.5,
+                -0.5,
+                -0.5
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ]
+            },
+            "indices": 24,
+            "vertices": 24
+          }
+        },
+        {
+          "bytes": 918,
+          "id": "parent-and-place",
+          "sha256": "f4a6741db5b81cbb79b1f6f5a932c84bf6c359eeec48a57593f8135c60fdf155",
+          "witness": {
+            "child": "Child",
+            "world": [
+              6,
+              2,
+              3
+            ]
+          }
+        },
+        {
+          "bytes": 887,
+          "id": "batch-node-transforms",
+          "sha256": "ad3d1f45f1c46f5e5472356b7e95d97c4b60c51d7baad59274eb8ca1851caee6",
+          "witness": {
+            "positions": [
+              [
+                -2,
+                1,
+                0
+              ],
+              [
+                3,
+                2,
+                0
+              ]
+            ],
+            "updated": 2
+          }
+        },
+        {
+          "bytes": 1047,
+          "id": "share-and-release",
+          "sha256": "d1ecaa5439e38b3ae9a27acd538021ab9a9bbdcdd415b77c376edc1967384141",
+          "witness": {
+            "referenceProtected": true,
+            "released": true
+          }
+        },
+        {
+          "bytes": 1133,
+          "fixtureSha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+          "id": "sample-a-model-clip",
+          "sha256": "b34383b663474cfa68a1d0ebc805d26d9f4b1c33e9b3d8c69f05f55374ebb920",
+          "witness": {
+            "clip": "Lift and billow",
+            "heights": [
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "scope": "six actual Node CPU learning recipes; separate from SDK unit-test totals"
+    },
+    {
+      "archiveSha256": "cffba2564993cad65daedecf7c6b5837525f084fc0f5d3dff679cba72544a206",
+      "denials": {
+        "alreadyExported": {
+          "error": "EEXIST",
+          "exit": 1,
+          "unchanged": true
+        },
+        "missingInput": {
+          "error": "ENOENT",
+          "exit": 1,
+          "unchanged": true
+        },
+        "occupiedOutput": {
+          "error": "EEXIST",
+          "exit": 1,
+          "unchanged": true
+        },
+        "sameInputAndOutput": {
+          "error": "EEXIST",
+          "exit": 1,
+          "unchanged": true
+        }
+      },
+      "inventoryAfter": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "inventoryBefore": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "nativeNodeVersion": "v24.22.3",
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU retained-animation export/reopen lesson",
+      "scriptBytes": 6463,
+      "scriptSha256": "e297c0aadf0f432dfda6f992e1959ef3c44bc3e3f5b2610acf5a1699acc0ad6b",
+      "witness": {
+        "channels": [
+          {
+            "interpolation": "LINEAR",
+            "node": "Lift",
+            "path": "translation",
+            "times": [
+              0,
+              1
+            ]
+          },
+          {
+            "interpolation": "LINEAR",
+            "node": "Ribbon",
+            "path": "weights",
+            "times": [
+              0,
+              1
+            ]
+          }
+        ],
+        "clip": "Lift and billow",
+        "deterministicExport": true,
+        "outputBytes": 3432,
+        "outputSha256": "7de34de74a233222e2f22c44251d7087fd61a104cf76dac900747831c2dea5d9",
+        "poses": [
+          {
+            "bounds": {
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "max": [
+                1,
+                0.5,
+                0
+              ],
+              "min": [
+                -1,
+                -0.5,
+                0
+              ],
+              "size": [
+                2,
+                1,
+                0
+              ]
+            },
+            "exactReopenedRGBA": true,
+            "height": 0,
+            "rgbaSha256": "076b2aad9402d72ffaa6fcb21304c4f1acfb8e9e2b2ce208639b2f61c3b719ca",
+            "time": 0
+          },
+          {
+            "bounds": {
+              "center": [
+                0,
+                0.25,
+                0.25
+              ],
+              "max": [
+                1,
+                1,
+                0.5
+              ],
+              "min": [
+                -1,
+                -0.5,
+                0
+              ],
+              "size": [
+                2,
+                1.5,
+                0.5
+              ]
+            },
+            "exactReopenedRGBA": true,
+            "height": 0.5,
+            "rgbaSha256": "6d625b8eb70695474c8c9448295508ab585be067f5af1d6cf8354ae48e7dbb97",
+            "time": 0.5
+          },
+          {
+            "bounds": {
+              "center": [
+                0,
+                0.5,
+                0.5
+              ],
+              "max": [
+                1,
+                1.5,
+                1
+              ],
+              "min": [
+                -1,
+                -0.5,
+                0
+              ],
+              "size": [
+                2,
+                2,
+                1
+              ]
+            },
+            "exactReopenedRGBA": true,
+            "height": 1,
+            "rgbaSha256": "0bb68da338a0c15fd7d74ca0bad0c49419b1787704523ab55950af1c12ac5a54",
+            "time": 1
+          }
+        ],
+        "scope": "Original ribbon fixture, Node CPU retained-clip export and reopen",
+        "skinJoints": 2,
+        "sourceBytes": 2664,
+        "sourceSha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+        "staticExportHasAnimations": false,
+        "viewport": [
+          192,
+          144
+        ]
+      }
+    },
+    {
+      "archiveSha256": "cffba2564993cad65daedecf7c6b5837525f084fc0f5d3dff679cba72544a206",
+      "inventoryAfter": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "inventoryBefore": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "nativeNodeVersion": "v24.22.3",
+      "noOutputFiles": true,
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU stored-mesh inspection/edit lesson",
+      "scriptBytes": 7098,
+      "scriptSha256": "a9538c152e43d39fd9388bd4d4b1924325911848bc5b909e7b06d7e4eb5408b1",
+      "witness": {
+        "area": {
+          "callerEdited": 4,
+          "retained": 2,
+          "storedAfter": 4,
+          "storedBefore": 2
+        },
+        "bounds": {
+          "originalLocal": {
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "max": [
+              1,
+              0.5,
+              0
+            ],
+            "min": [
+              -1,
+              -0.5,
+              0
+            ],
+            "size": [
+              2,
+              1,
+              0
+            ]
+          },
+          "originalWorld": {
+            "center": [
+              0.75,
+              0,
+              0
+            ],
+            "max": [
+              1.75,
+              0.5,
+              0
+            ],
+            "min": [
+              -0.25,
+              -0.5,
+              0
+            ],
+            "size": [
+              2,
+              1,
+              0
+            ]
+          },
+          "updatedLocal": {
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "max": [
+              2,
+              0.5,
+              0
+            ],
+            "min": [
+              -2,
+              -0.5,
+              0
+            ],
+            "size": [
+              4,
+              1,
+              0
+            ]
+          },
+          "updatedWorld": {
+            "center": [
+              0.75,
+              0,
+              0
+            ],
+            "max": [
+              2.75,
+              0.5,
+              0
+            ],
+            "min": [
+              -1.25,
+              -0.5,
+              0
+            ],
+            "size": [
+              4,
+              1,
+              0
+            ]
+          }
+        },
+        "geometry": {
+          "indices": 6,
+          "order": [
+            0,
+            1,
+            2,
+            0,
+            2,
+            3
+          ],
+          "translation": [
+            0.75,
+            0,
+            0
+          ],
+          "vertices": 4
+        },
+        "payload": {
+          "accepted": 72,
+          "budgetError": "geometry snapshot exceeds maxBytes (71)",
+          "denied": 71
+        },
+        "pixels": {
+          "before": [
+            {
+              "at": [
+                61,
+                36
+              ],
+              "hit": "original rectangle",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                85,
+                36
+              ],
+              "hit": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "copyOnly": [
+            {
+              "at": [
+                61,
+                36
+              ],
+              "hit": "original rectangle",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                85,
+                36
+              ],
+              "hit": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "reference": [
+            {
+              "at": [
+                61,
+                36
+              ],
+              "hit": "original rectangle",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                85,
+                36
+              ],
+              "hit": "original rectangle",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "updated": [
+            {
+              "at": [
+                61,
+                36
+              ],
+              "hit": "original rectangle",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                85,
+                36
+              ],
+              "hit": "original rectangle",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            }
+          ]
+        },
+        "retainedOwnershipAfterEdit": true,
+        "rgba": {
+          "before": "6bdd28c8fdc2d3a53cd5d4511f2c2bc92b8af9af14289e9a8db727d66362ceb8",
+          "copyOnly": "6bdd28c8fdc2d3a53cd5d4511f2c2bc92b8af9af14289e9a8db727d66362ceb8",
+          "copyOnlyExact": true,
+          "reference": "ebb95e52c2b4658d14f6c92f83be3bbcf530137b26a62b57292c5062a1904676",
+          "updated": "ebb95e52c2b4658d14f6c92f83be3bbcf530137b26a62b57292c5062a1904676",
+          "updatedIndependentReferenceExact": true
+        },
+        "scope": "Stored local mesh, Node CPU owned snapshot and explicit update",
+        "viewport": [
+          96,
+          72
+        ],
+        "wasmSha256": "98eadc9ee0fd7869512f43faee1866edd936c901a4bb435ffc96df48d271527a"
+      }
+    },
+    {
+      "archiveSha256": "cffba2564993cad65daedecf7c6b5837525f084fc0f5d3dff679cba72544a206",
+      "inventoryAfter": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "inventoryBefore": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "nativeNodeVersion": "v24.22.3",
+      "noOutputFiles": true,
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU authored material variant lesson",
+      "scriptBytes": 7235,
+      "scriptSha256": "e442b813dfb7baccce8ba626e85142298f72410decdf74510781c6ff3187f369",
+      "witness": {
+        "captures": [
+          {
+            "bakedGlbSha256": "ac3d2f97a6df132ba2982e136a181006aa8c1e26cf6dbabccd2e449bbb77f4f5",
+            "bakedSha256": "88c5488ee84b35866f604260bc02555633b9bfd25c993f387f5c0bbc76877266",
+            "choice": "core",
+            "colors": [
+              {
+                "at": [
+                  34,
+                  37
+                ],
+                "node": "Selectable",
+                "rgba": [
+                  255,
+                  0,
+                  0,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  61,
+                  37
+                ],
+                "node": "Unmapped",
+                "rgba": [
+                  255,
+                  255,
+                  0,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  0,
+                  0
+                ],
+                "node": null,
+                "rgba": [
+                  0,
+                  0,
+                  0,
+                  255
+                ],
+                "triangle": null
+              }
+            ],
+            "exactBakedRGBA": true,
+            "material": "Core red",
+            "ordinal": null,
+            "rgbaSha256": "88c5488ee84b35866f604260bc02555633b9bfd25c993f387f5c0bbc76877266"
+          },
+          {
+            "bakedGlbSha256": "3e551097c8a5476077d626ff5683aee77fbdc28af05ba7511ac20035b8d5713c",
+            "bakedSha256": "1947d21fec334e21568d94dab73b8b114d32592305f5e501e6b754014f6f7168",
+            "choice": "ordinal0",
+            "colors": [
+              {
+                "at": [
+                  34,
+                  37
+                ],
+                "node": "Selectable",
+                "rgba": [
+                  0,
+                  255,
+                  0,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  61,
+                  37
+                ],
+                "node": "Unmapped",
+                "rgba": [
+                  255,
+                  255,
+                  0,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  0,
+                  0
+                ],
+                "node": null,
+                "rgba": [
+                  0,
+                  0,
+                  0,
+                  255
+                ],
+                "triangle": null
+              }
+            ],
+            "exactBakedRGBA": true,
+            "material": "Alternate green",
+            "ordinal": 0,
+            "rgbaSha256": "1947d21fec334e21568d94dab73b8b114d32592305f5e501e6b754014f6f7168"
+          },
+          {
+            "bakedGlbSha256": "02ecb8a74870682506ba70cacd2b1f985d96d3fcfdb8ae48739266add77fe73f",
+            "bakedSha256": "eebf5f86877e832629e70bc4408a2b03157b1a2f194b2c988202502608b3174e",
+            "choice": "ordinal1",
+            "colors": [
+              {
+                "at": [
+                  34,
+                  37
+                ],
+                "node": "Selectable",
+                "rgba": [
+                  0,
+                  0,
+                  255,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  61,
+                  37
+                ],
+                "node": "Unmapped",
+                "rgba": [
+                  255,
+                  255,
+                  0,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  0,
+                  0
+                ],
+                "node": null,
+                "rgba": [
+                  0,
+                  0,
+                  0,
+                  255
+                ],
+                "triangle": null
+              }
+            ],
+            "exactBakedRGBA": true,
+            "material": "Alternate blue",
+            "ordinal": 1,
+            "rgbaSha256": "eebf5f86877e832629e70bc4408a2b03157b1a2f194b2c988202502608b3174e"
+          },
+          {
+            "bakedGlbSha256": "ac3d2f97a6df132ba2982e136a181006aa8c1e26cf6dbabccd2e449bbb77f4f5",
+            "bakedSha256": "88c5488ee84b35866f604260bc02555633b9bfd25c993f387f5c0bbc76877266",
+            "choice": "ordinal2",
+            "colors": [
+              {
+                "at": [
+                  34,
+                  37
+                ],
+                "node": "Selectable",
+                "rgba": [
+                  255,
+                  0,
+                  0,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  61,
+                  37
+                ],
+                "node": "Unmapped",
+                "rgba": [
+                  255,
+                  255,
+                  0,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  0,
+                  0
+                ],
+                "node": null,
+                "rgba": [
+                  0,
+                  0,
+                  0,
+                  255
+                ],
+                "triangle": null
+              }
+            ],
+            "exactBakedRGBA": true,
+            "material": "Core red",
+            "ordinal": 2,
+            "rgbaSha256": "88c5488ee84b35866f604260bc02555633b9bfd25c993f387f5c0bbc76877266"
+          }
+        ],
+        "defaultEqualsUnmappedOrdinal": true,
+        "denials": [
+          {
+            "message": "invalid asset: material variant selection index",
+            "ordinal": 3,
+            "rgbaUnchanged": true,
+            "sceneUnchanged": true
+          },
+          {
+            "message": "`materialVariant` must be an integer from 0 to 4294967295",
+            "ordinal": 0.5,
+            "rgbaUnchanged": true,
+            "sceneUnchanged": true
+          }
+        ],
+        "distinctMappedColors": true,
+        "loadTimeOnly": true,
+        "metadataOnly": true,
+        "names": [
+          "Finish",
+          "Finish",
+          ""
+        ],
+        "noVariantExportClaim": true,
+        "scope": "Original authored GLB, Node CPU load-time material variant choices",
+        "sourceBytes": 1628,
+        "sourceSha256": "e09b2570c0d483780e560b02653d52509c9497f60f91f5bab21889a4ff05d903",
+        "unmappedPeerUnchanged": true,
+        "viewport": [
+          96,
+          72
+        ],
+        "wasmSha256": "54568286828b431f9c83279aed4f761ce458050c0a1833644dc3c08329ec7b85"
+      }
+    },
+    {
+      "archiveSha256": "cffba2564993cad65daedecf7c6b5837525f084fc0f5d3dff679cba72544a206",
+      "inventoryAfter": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "inventoryBefore": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "nativeNodeVersion": "v24.22.3",
+      "noOutputFiles": true,
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU atomic grouping lesson",
+      "scriptBytes": 9316,
+      "scriptSha256": "9bda419c2db9b7a0414a3a340d1678f2c4184c2cc5c92a2f27ff3a4db5de5123",
+      "witness": {
+        "invalid": {
+          "denials": [
+            {
+              "error": "batch reparent node 20: invalid transform: translation, rotation and scale must be finite and the rotation quaternion must not be zero",
+              "label": "aligned then rotated",
+              "rgbaSha256": "05193d2d95cef0e3f7a1972849289db3c86b730670d0707ad62e84050933ad0a",
+              "serializedSceneIdsOrderTelemetryUnchanged": true,
+              "worldUnchanged": true
+            },
+            {
+              "error": "batch reparent node 20: invalid transform: translation, rotation and scale must be finite and the rotation quaternion must not be zero",
+              "label": "rotated then aligned",
+              "rgbaSha256": "05193d2d95cef0e3f7a1972849289db3c86b730670d0707ad62e84050933ad0a",
+              "serializedSceneIdsOrderTelemetryUnchanged": true,
+              "worldUnchanged": true
+            },
+            {
+              "error": "duplicate selected node 18",
+              "label": "duplicate aligned",
+              "rgbaSha256": "05193d2d95cef0e3f7a1972849289db3c86b730670d0707ad62e84050933ad0a",
+              "serializedSceneIdsOrderTelemetryUnchanged": true,
+              "worldUnchanged": true
+            },
+            {
+              "error": "selected node 19 is a descendant of selected node 18",
+              "label": "ancestor plus child",
+              "rgbaSha256": "05193d2d95cef0e3f7a1972849289db3c86b730670d0707ad62e84050933ad0a",
+              "serializedSceneIdsOrderTelemetryUnchanged": true,
+              "worldUnchanged": true
+            }
+          ],
+          "initialProbes": [
+            {
+              "at": [
+                29,
+                31
+              ],
+              "node": "red tile",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                66,
+                40
+              ],
+              "node": "blue tile",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ]
+            },
+            {
+              "at": [
+                48,
+                36
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "initialRgbaSha256": "05193d2d95cef0e3f7a1972849289db3c86b730670d0707ad62e84050933ad0a",
+          "normalizedShear": 0.6,
+          "scalarControl": {
+            "parentOfAligned": "nonuniform shelf",
+            "parentOfRotated": null,
+            "partialHierarchy": true,
+            "rgbaSha256": "05193d2d95cef0e3f7a1972849289db3c86b730670d0707ad62e84050933ad0a",
+            "worldAndPixelsStable": true
+          }
+        },
+        "noUndoStackClaim": true,
+        "scope": "Authored Node CPU atomic grouping with world pose preservation",
+        "valid": {
+          "destinationChildren": [
+            "existing child",
+            "B",
+            "A"
+          ],
+          "exactFullRgba": true,
+          "idCount": 8,
+          "probes": [
+            {
+              "at": [
+                29,
+                29
+              ],
+              "node": "red tile",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                64,
+                40
+              ],
+              "node": "blue tile",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ]
+            },
+            {
+              "at": [
+                48,
+                36
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "promotedOrder": [
+            "A",
+            "B"
+          ],
+          "rgba": {
+            "grouped": "c338e2085a25ddbb5ad42347b7dc541c280e4dfe11d7f316ba0db2478480a4ad",
+            "original": "c338e2085a25ddbb5ad42347b7dc541c280e4dfe11d7f316ba0db2478480a4ad",
+            "promoted": "c338e2085a25ddbb5ad42347b7dc541c280e4dfe11d7f316ba0db2478480a4ad",
+            "reference": "c338e2085a25ddbb5ad42347b7dc541c280e4dfe11d7f316ba0db2478480a4ad"
+          },
+          "selectionOrder": [
+            "B",
+            "A"
+          ],
+          "sourceGroupsNowEmpty": true,
+          "stableDescendantWorld": true,
+          "stableResources": true
+        },
+        "viewport": [
+          96,
+          72
+        ],
+        "wasmSha256": "98eadc9ee0fd7869512f43faee1866edd936c901a4bb435ffc96df48d271527a",
+        "worldPoseNotVisibilityGuarantee": true
+      }
+    },
+    {
+      "archiveSha256": "cffba2564993cad65daedecf7c6b5837525f084fc0f5d3dff679cba72544a206",
+      "inventoryAfter": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "inventoryBefore": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "nativeNodeVersion": "v24.22.3",
+      "noOutputFiles": true,
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU static geometry uniqueness lesson",
+      "scriptBytes": 9521,
+      "scriptSha256": "4e7c9569e83452ace1f8aa23ce14266dcc6ec252612fa32687442f413f6632a6",
+      "witness": {
+        "captures": {
+          "cloneAttached": "aeeff7b4cfdb500b62c500ef67e3ed7d2ff16778f3f02967c8c8c0cd4f0a066f",
+          "original": "aeeff7b4cfdb500b62c500ef67e3ed7d2ff16778f3f02967c8c8c0cd4f0a066f",
+          "originalReference": "aeeff7b4cfdb500b62c500ef67e3ed7d2ff16778f3f02967c8c8c0cd4f0a066f",
+          "partial": "3658ed60105463ded10d3bfbdaf88d35d859dc29101b4a2a67dfe36ad3b4b58d",
+          "sharedEdit": "7a9e5715b50906b59f286f4c0b1dd7c54de3c8a130db69d1356544226890410c",
+          "sharedReference": "7a9e5715b50906b59f286f4c0b1dd7c54de3c8a130db69d1356544226890410c",
+          "survivor": "257d8c2adc2ee317e0d54a81140dd930b0f45e0886cb69070ba79c2f7d033289",
+          "survivorReference": "257d8c2adc2ee317e0d54a81140dd930b0f45e0886cb69070ba79c2f7d033289",
+          "uniqueEdit": "4310a867bab24a43f97e27c49d607fb0c67638334d15304ea9732d3a535fbb05",
+          "uniqueReference": "4310a867bab24a43f97e27c49d607fb0c67638334d15304ea9732d3a535fbb05"
+        },
+        "controls": {
+          "distinctGeometryIds": true,
+          "identityStable": true,
+          "partialReadbackLosesStreams": true,
+          "retainedSnapshotUnchanged": true,
+          "sharedInitial": true,
+          "sharedMaterialRetained": true,
+          "sharedUpdateChangesBoth": true,
+          "sourceSnapshotUnchanged": true
+        },
+        "denials": [
+          {
+            "error": "geometry 0 is still used by 1 node, so remove or change those first",
+            "exactUnchanged": true,
+            "label": "source geometry"
+          },
+          {
+            "error": "geometry 2 is still used by 1 node, so remove or change those first",
+            "exactUnchanged": true,
+            "label": "clone geometry"
+          },
+          {
+            "error": "material 0 is still used by 2 nodes, so remove or change those first",
+            "exactUnchanged": true,
+            "label": "shared material"
+          },
+          {
+            "error": "texture 0 is still used by 1 material, so remove or change those first",
+            "exactUnchanged": true,
+            "label": "texture retained by material"
+          }
+        ],
+        "geometry": {
+          "cloneArea": 0.5,
+          "cloneBounds": [
+            1,
+            0.5,
+            0
+          ],
+          "indices": 6,
+          "sourceArea": 0.25,
+          "sourceBounds": [
+            0.5,
+            0.5,
+            0
+          ],
+          "vertices": 4
+        },
+        "lastOwnerReleased": true,
+        "noMaterialOrNodeCloneClaim": true,
+        "noPosedOrSkinnedCloneClaim": true,
+        "probes": {
+          "original": [
+            {
+              "at": [
+                31,
+                40
+              ],
+              "node": "left original",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                70,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                23,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                77,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                52,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ],
+          "partial": [
+            {
+              "at": [
+                31,
+                40
+              ],
+              "node": "left original",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                70,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                23,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                77,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                52,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ],
+          "sharedEdit": [
+            {
+              "at": [
+                31,
+                40
+              ],
+              "node": "left original",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                70,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                23,
+                40
+              ],
+              "node": "left original",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                77,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                52,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ],
+          "survivor": [
+            {
+              "at": [
+                31,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                70,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                23,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                77,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                52,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ],
+          "uniqueEdit": [
+            {
+              "at": [
+                31,
+                40
+              ],
+              "node": "left original",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                70,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                23,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                77,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                52,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ]
+        },
+        "scope": "Authored Node CPU static geometry uniqueness and independent edit",
+        "sourceRetiredCloneAlive": true,
+        "stale": {
+          "error": "`geometryId` is 0, but this engine has no such object. It was removed, or the id belongs to another engine or an earlier scene",
+          "unchanged": true
+        },
+        "viewport": [
+          104,
+          80
+        ],
+        "wasmSha256": "98eadc9ee0fd7869512f43faee1866edd936c901a4bb435ffc96df48d271527a"
+      }
+    },
+    {
+      "archiveSha256": "cffba2564993cad65daedecf7c6b5837525f084fc0f5d3dff679cba72544a206",
+      "inventoryAfter": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "inventoryBefore": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "nativeNodeVersion": "v24.22.3",
+      "noOutputFiles": true,
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU stored texture inspection/edit lesson",
+      "scriptBytes": 8571,
+      "scriptSha256": "472c9789593c899cf48da66e20dc6495b36e0fd3e2df9509dd7f7fd65125ac7e",
+      "witness": {
+        "captures": {
+          "after": "c94e49357fbf4e6cce7cfac3f5f6b51f8ef7a96b003291b7a666c1fcaa2cd287",
+          "afterReference": "c94e49357fbf4e6cce7cfac3f5f6b51f8ef7a96b003291b7a666c1fcaa2cd287",
+          "before": "88c928aa3976a9acb02e4161e43b24a4197a81132fa8ae09704320f6a35b067a",
+          "beforeReference": "88c928aa3976a9acb02e4161e43b24a4197a81132fa8ae09704320f6a35b067a",
+          "copyOnly": "88c928aa3976a9acb02e4161e43b24a4197a81132fa8ae09704320f6a35b067a",
+          "survivor": "cd413f3fa105443fc411540f630571823e9e913b9c834981ea0ef5c5aef6f8d6",
+          "survivorReference": "cd413f3fa105443fc411540f630571823e9e913b9c834981ea0ef5c5aef6f8d6"
+        },
+        "controls": {
+          "additionalPeerSnapshot": true,
+          "callerEditUnchanged": true,
+          "inputOwnership": true,
+          "metadataRetained": true,
+          "noGpuReadbackClaim": true,
+          "retainedAfterDispose": true,
+          "retainedAfterUpdateAndRelease": true,
+          "sharedTextureIdRetained": true,
+          "stableSceneNodesAndMaterials": true,
+          "twoIndependentSnapshots": true,
+          "unrelatedPeerUnchanged": true
+        },
+        "denials": {
+          "budget": "texture snapshot exceeds maxBytes (15)",
+          "oneMaterial": "texture 0 is still used by 1 material, so remove or change those first",
+          "stale": "`textureId` is 0, but this engine has no such object. It was removed, or the id belongs to another engine or an earlier scene",
+          "twoMaterials": "texture 0 is still used by 2 materials, so remove or change those first"
+        },
+        "probes": {
+          "after": [
+            {
+              "at": [
+                36,
+                33
+              ],
+              "node": "left upper",
+              "rgba": [
+                255,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.25,
+                0.25
+              ]
+            },
+            {
+              "at": [
+                51,
+                33
+              ],
+              "node": "middle upper",
+              "rgba": [
+                0,
+                255,
+                255,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.25
+              ]
+            },
+            {
+              "at": [
+                36,
+                54
+              ],
+              "node": "left lower",
+              "rgba": [
+                255,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.25,
+                0.75
+              ]
+            },
+            {
+              "at": [
+                51,
+                54
+              ],
+              "node": "middle lower",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.75
+              ]
+            },
+            {
+              "at": [
+                72,
+                44
+              ],
+              "node": "unrelated peer",
+              "rgba": [
+                255,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.5,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ],
+          "before": [
+            {
+              "at": [
+                36,
+                33
+              ],
+              "node": "left upper",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ],
+              "uv": [
+                0.25,
+                0.25
+              ]
+            },
+            {
+              "at": [
+                51,
+                33
+              ],
+              "node": "middle upper",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.25
+              ]
+            },
+            {
+              "at": [
+                36,
+                54
+              ],
+              "node": "left lower",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.25,
+                0.75
+              ]
+            },
+            {
+              "at": [
+                51,
+                54
+              ],
+              "node": "middle lower",
+              "rgba": [
+                255,
+                255,
+                255,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.75
+              ]
+            },
+            {
+              "at": [
+                72,
+                44
+              ],
+              "node": "unrelated peer",
+              "rgba": [
+                255,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.5,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ],
+          "copyOnly": [
+            {
+              "at": [
+                36,
+                33
+              ],
+              "node": "left upper",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ],
+              "uv": [
+                0.25,
+                0.25
+              ]
+            },
+            {
+              "at": [
+                51,
+                33
+              ],
+              "node": "middle upper",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.25
+              ]
+            },
+            {
+              "at": [
+                36,
+                54
+              ],
+              "node": "left lower",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.25,
+                0.75
+              ]
+            },
+            {
+              "at": [
+                51,
+                54
+              ],
+              "node": "middle lower",
+              "rgba": [
+                255,
+                255,
+                255,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.75
+              ]
+            },
+            {
+              "at": [
+                72,
+                44
+              ],
+              "node": "unrelated peer",
+              "rgba": [
+                255,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.5,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ],
+          "survivor": [
+            {
+              "at": [
+                36,
+                33
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                51,
+                33
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                36,
+                54
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                51,
+                54
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                72,
+                44
+              ],
+              "node": "unrelated peer",
+              "rgba": [
+                255,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.5,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ]
+        },
+        "scope": "Authored Node CPU stored decoded texture inspection and explicit edit",
+        "texture": {
+          "budgetAccepted": 16,
+          "budgetDenied": 15,
+          "edited": [
+            255,
+            255,
+            0,
+            255,
+            0,
+            255,
+            255,
+            255,
+            255,
+            0,
+            255,
+            255,
+            0,
+            0,
+            255,
+            255
+          ],
+          "initial": [
+            255,
+            0,
+            0,
+            255,
+            0,
+            255,
+            0,
+            255,
+            0,
+            0,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255
+          ],
+          "metadata": {
+            "colorSpace": "srgb",
+            "filter": "nearest",
+            "height": 2,
+            "linearLevelZero": false,
+            "width": 2,
+            "wrapU": "mirror",
+            "wrapV": "clamp"
+          },
+          "peer": [
+            255,
+            0,
+            255,
+            255
+          ]
+        },
+        "viewport": [
+          112,
+          88
+        ],
+        "wasmSha256": "98eadc9ee0fd7869512f43faee1866edd936c901a4bb435ffc96df48d271527a"
+      }
+    },
+    {
+      "archiveSha256": "cffba2564993cad65daedecf7c6b5837525f084fc0f5d3dff679cba72544a206",
+      "inventoryAfter": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "inventoryBefore": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "nativeNodeVersion": "v24.22.3",
+      "noOutputFiles": true,
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU static scene JSON save/reopen lesson",
+      "scriptBytes": 9757,
+      "scriptSha256": "e6e0780b730c03ac9e5e3e395691d373e802e05b365fcbbda8c53f4160fafa99",
+      "witness": {
+        "captures": {
+          "initial": "41f661518edbf0894b2080b6d2c079a1a0084f3d18d62413ab64d9b47247482d",
+          "initialReference": "41f661518edbf0894b2080b6d2c079a1a0084f3d18d62413ab64d9b47247482d",
+          "moved": "88c9e3395860ada053f509569674af7afd329ca50b94322c6a899a4c217230fc",
+          "movedReference": "88c9e3395860ada053f509569674af7afd329ca50b94322c6a899a4c217230fc",
+          "restored": "88c9e3395860ada053f509569674af7afd329ca50b94322c6a899a4c217230fc",
+          "sentinel": "f8e5d4c5855071d6ff96ae092aa03093fc40c3aa181d2e3f3759649a38bb08cf",
+          "sentinelDenied": "f8e5d4c5855071d6ff96ae092aa03093fc40c3aa181d2e3f3759649a38bb08cf",
+          "textureAfter": "d33e8d37efccdcd4a6e2f990292e52a150f721e36b97eaa894557e6c54eb0371",
+          "textureBefore": "559c26ab8bbc81d697e61c521361feda40c1a79d531b160bdf4a67f949ce2568",
+          "textureWhiteReference": "d33e8d37efccdcd4a6e2f990292e52a150f721e36b97eaa894557e6c54eb0371"
+        },
+        "controls": {
+          "deterministicRepeatedExport": true,
+          "exportBeforeDrawNoFrameAdvance": true,
+          "malformedImportRetainsPreviousSceneResourcesAndPixels": true,
+          "noLosslessOrSessionClaim": true,
+          "resolvedNamesNotReusedIds": true,
+          "sourceUnchangedByDrawing": true,
+          "textureBindingOmitted": true,
+          "validImportRetiresPreviousHandles": true
+        },
+        "denials": {
+          "malformed": "JSON parse error at byte 2: expected '\"'",
+          "staleGeometry": "`geometryId` is 0, but this engine has no such object. It was removed, or the id belongs to another engine or an earlier scene",
+          "staleMaterial": "`materialId` is 0, but this engine has no such object. It was removed, or the id belongs to another engine or an earlier scene",
+          "staleNode": "`nodeId` is 0, but this engine has no such object. It was removed, or the id belongs to another engine or an earlier scene",
+          "staleTexture": "`textureId` is 0, but this engine has no such object. It was removed, or the id belongs to another engine or an earlier scene"
+        },
+        "document": {
+          "bytes": 2230,
+          "deterministic": true,
+          "importCount": 3,
+          "initialSha256": "b1329d19216548602bce4398fd8aaaa0d4ecdecd35effed79add32541cae4d1a",
+          "nodeCount": 3,
+          "sha256": "4ca54f63f8e13766f2b23d6ccc913ac126b1470a92fc6735af47db1ce34e212c"
+        },
+        "pose": {
+          "initial": {
+            "children": [
+              "red tile",
+              "green tile"
+            ],
+            "localPositions": [
+              [
+                -0.75,
+                0.25,
+                0
+              ],
+              [
+                0.75,
+                -0.25,
+                0
+              ]
+            ],
+            "parent": "paint rack",
+            "parentPosition": [
+              -0.25,
+              0,
+              0
+            ],
+            "worldPositions": [
+              [
+                -1,
+                0.25,
+                0
+              ],
+              [
+                0.5,
+                -0.25,
+                0
+              ]
+            ]
+          },
+          "moved": {
+            "children": [
+              "red tile",
+              "green tile"
+            ],
+            "localPositions": [
+              [
+                -0.75,
+                0.25,
+                0
+              ],
+              [
+                0.75,
+                -0.25,
+                0
+              ]
+            ],
+            "parent": "paint rack",
+            "parentPosition": [
+              0.25,
+              0.25,
+              0
+            ],
+            "worldPositions": [
+              [
+                -0.5,
+                0.5,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "restored": {
+            "children": [
+              "red tile",
+              "green tile"
+            ],
+            "localPositions": [
+              [
+                -0.75,
+                0.25,
+                0
+              ],
+              [
+                0.75,
+                -0.25,
+                0
+              ]
+            ],
+            "parent": "paint rack",
+            "parentPosition": [
+              0.25,
+              0.25,
+              0
+            ],
+            "worldPositions": [
+              [
+                -0.5,
+                0.5,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          }
+        },
+        "probes": {
+          "initial": [
+            {
+              "at": [
+                31,
+                37
+              ],
+              "node": "red tile",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                68,
+                50
+              ],
+              "node": "green tile",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                56,
+                44
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "moved": [
+            {
+              "at": [
+                43,
+                31
+              ],
+              "node": "red tile",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                80,
+                44
+              ],
+              "node": "green tile",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                56,
+                44
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "restored": [
+            {
+              "at": [
+                43,
+                31
+              ],
+              "node": "red tile",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                80,
+                44
+              ],
+              "node": "green tile",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                56,
+                44
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "sentinel": [
+            {
+              "at": [
+                56,
+                44
+              ],
+              "node": "old blue tile",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "sentinelDenied": [
+            {
+              "at": [
+                56,
+                44
+              ],
+              "node": "old blue tile",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "textureAfter": [
+            {
+              "at": [
+                56,
+                44
+              ],
+              "node": "textured tile",
+              "rgba": [
+                255,
+                255,
+                255,
+                255
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "textureBefore": [
+            {
+              "at": [
+                56,
+                44
+              ],
+              "node": "textured tile",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ]
+        },
+        "scope": "Authored Node CPU static scene JSON save and reopen",
+        "viewport": [
+          112,
+          88
+        ],
+        "wasmSha256": "98eadc9ee0fd7869512f43faee1866edd936c901a4bb435ffc96df48d271527a"
+      }
+    },
+    {
+      "archiveSha256": "cffba2564993cad65daedecf7c6b5837525f084fc0f5d3dff679cba72544a206",
+      "inventoryAfter": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "inventoryBefore": "f27f0ebf27623924e5c2809a2f110df0271e01c2af266f5cf5d761df93fc0734",
+      "nativeNodeVersion": "v24.22.3",
+      "noOutputFiles": true,
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU stored normal repair lesson",
+      "scriptBytes": 8961,
+      "scriptSha256": "772d664b5134acb2b2826a4842a8b91d29c4cbbd17a0082ec254892df125dfcc",
+      "witness": {
+        "captures": {
+          "corrected": "c83d20d36113ce95074417bed028ea51d5753e4663f6bd4123efcb35a6883a52",
+          "correctedReference": "c83d20d36113ce95074417bed028ea51d5753e4663f6bd4123efcb35a6883a52",
+          "denied": "c83d20d36113ce95074417bed028ea51d5753e4663f6bd4123efcb35a6883a52",
+          "initial": "9df113ab028efeda4627f744aac7f3fadaf1ec56d537b0f764734ed07f724899",
+          "repeat": "c83d20d36113ce95074417bed028ea51d5753e4663f6bd4123efcb35a6883a52",
+          "stale": "23b86552694f040e246b22368847af73cc22df9368670c5e08e955c4997cb47c",
+          "staleReference": "23b86552694f040e246b22368847af73cc22df9368670c5e08e955c4997cb47c"
+        },
+        "controls": {
+          "authoredNormalsInitiallyRetained": true,
+          "idempotent": true,
+          "independentCorrectedReferenceExact": true,
+          "independentStaleReferenceExact": true,
+          "noPosedWeldTangentClaim": true,
+          "ownedSnapshotUnchanged": true,
+          "positiveLightingContrast": true,
+          "sameNodeGeometryMaterial": true,
+          "unchangedOtherStoredStreams": true
+        },
+        "denial": {
+          "message": "index count is incompatible with mesh topology",
+          "unchanged": true
+        },
+        "geometry": {
+          "analyticNormals": [
+            0,
+            0.8944271802902222,
+            0.4472135901451111,
+            0,
+            0.8944271802902222,
+            0.4472135901451111,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "authoredNormals": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1
+          ],
+          "color": [
+            0.875,
+            0.75,
+            0.625,
+            1,
+            0.875,
+            0.75,
+            0.625,
+            1,
+            0.875,
+            0.75,
+            0.625,
+            1,
+            0.875,
+            0.75,
+            0.625,
+            1
+          ],
+          "crossProducts": [
+            [
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              2,
+              0
+            ]
+          ],
+          "expectedExportedNormals": [
+            0,
+            0.8944272398948669,
+            0.44721361994743347,
+            0,
+            0.8944272398948669,
+            0.44721361994743347,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "folded": [
+            -0.5,
+            0,
+            0,
+            0.5,
+            0,
+            0,
+            -0.5,
+            1,
+            0,
+            -0.5,
+            0,
+            2
+          ],
+          "indices": [
+            0,
+            1,
+            2,
+            0,
+            3,
+            1
+          ],
+          "initial": [
+            -0.5,
+            0,
+            0,
+            0.5,
+            0,
+            0,
+            -0.5,
+            1,
+            0,
+            -0.5,
+            -1,
+            0
+          ],
+          "uv": [
+            0.125,
+            0.5,
+            0.875,
+            0.5,
+            0.125,
+            0.875,
+            0.125,
+            0.125
+          ]
+        },
+        "probes": {
+          "corrected": [
+            {
+              "at": [
+                66,
+                49
+              ],
+              "index": 0,
+              "rgba": [
+                148,
+                138,
+                128,
+                255
+              ]
+            },
+            {
+              "at": [
+                58,
+                62
+              ],
+              "index": 1,
+              "rgba": [
+                170,
+                159,
+                147,
+                255
+              ]
+            }
+          ],
+          "initial": [
+            {
+              "at": [
+                66,
+                49
+              ],
+              "index": 0,
+              "rgba": [
+                49,
+                45,
+                41,
+                255
+              ]
+            },
+            {
+              "at": [
+                66,
+                63
+              ],
+              "index": 1,
+              "rgba": [
+                49,
+                45,
+                41,
+                255
+              ]
+            }
+          ],
+          "stale": [
+            {
+              "at": [
+                66,
+                49
+              ],
+              "index": 0,
+              "rgba": [
+                49,
+                45,
+                41,
+                255
+              ]
+            },
+            {
+              "at": [
+                58,
+                62
+              ],
+              "index": 1,
+              "rgba": [
+                49,
+                45,
+                41,
+                255
+              ]
+            }
+          ]
+        },
+        "scope": "Authored Node CPU base normal repair after position edits",
+        "viewport": [
+          128,
+          112
+        ],
+        "wasmSha256": "98eadc9ee0fd7869512f43faee1866edd936c901a4bb435ffc96df48d271527a"
+      }
+    }
+  ],
+  "oldConsumer": {
+    "bytes": 153193,
+    "sha256": "d56514b61512ce8cbf22779af4d032cab0a29ca47d3bc31e21e4e48307cd1f15"
+  },
+  "oldStrictBase64": "ewogICJzY29wZSI6ICJSODMgVjIgcmV1c2VkIGV4YWN0IGFjdHVhbCBWMSBzb3VyY2UtaWRlbnRpY2FsIENQVS9HUFUgV0FTTSwgY3VycmVudCBhY3R1YWwgZnVsbCBzb3VyY2UvaW5zdGFsbGVkIFNESywgYm90aCBvd25lciBmb2N1c2VkIHByb29mcyBhbmQgcmV0YWluZWQgbGVzc29ucyIsCiAgImNoZWNrb3V0IjogIjFlZDg5ZGJiNDlhNmNlZGJlNGYxODg3N2YzYzE2MjliNTg3NjVkMmQiLAogICJpbnB1dENvdW50IjogMzMwLAogICJvdXRwdXRDb3VudCI6IDExLAogICJiaW5kaW5nU2hhMjU2IjogImExMjU3MDY3NTRlMDM1ZWYzNjI3ZjVmM2VjYjI0ZWQ0NjkwZGQzMGE3ZWJlYmYwZGJhYWZkYTZhZTFiYTJjMzgiLAogICJpbnB1dFNoYTI1NiI6ICIwNjZkZDZjYzE1NmZjNjIyNDg2ZjZkMzkyMmFiYjk5MDA5YzAxMDVhMjBkM2UyNjVhNDcwYzAyOGM0YjEwNDY3IiwKICAiaW5wdXROYW1lc1NoYTI1NiI6ICI0NDI4OWVjZDdmODcyNWE2MDY3OTNkZmE1NTdhODQ0ZDhmOTczOTEwNjk0YzQ3MzQ1ZGYyOGYyZjgxMjg3ZmRjIiwKICAiaW5wdXREZWx0YSI6IHsKICAgICJhZGRlZCI6IFsKICAgICAgImNyYXRlcy90cmlhLXJlbmRlci9zcmMvdG9vbl9ncmFkaWVudC5ycyIsCiAgICAgICJjcmF0ZXMvdHJpYS13YXNtL3NyYy9ncmFwaC9yODNfcGFydF9sYXllcl9jb250cm9scy5ycyIsCiAgICAgICJjcmF0ZXMvdHJpYS13YXNtL3NyYy9ncmFwaC9yODNfcGFydF9sYXllcl90ZXN0cy5ycyIsCiAgICAgICJjcmF0ZXMvdHJpYS13YXNtL3NyYy9tb2RlbHMvcjgzX2F1dGhvcmVkX2NhbWVyYXNfY29udHJvbHMucnMiLAogICAgICAiY3JhdGVzL3RyaWEtd2FzbS9zcmMvbW9kZWxzL3I4M19hdXRob3JlZF9jYW1lcmFzX3Rlc3RzLnJzIiwKICAgICAgImNyYXRlcy90cmlhLXdncHUvc3JjL3I4M19iYWNrZ3JvdW5kX3lhd190ZXN0cy5ycyIsCiAgICAgICJjcmF0ZXMvdHJpYS13Z3B1L3Rlc3RzL3I4M19ncHVfYmFja2dyb3VuZF95YXdfc3VwcG9ydC9tb2QucnMiCiAgICBdLAogICAgImNoYW5nZWQiOiBbCiAgICAgICJjcmF0ZXMvdHJpYS1nZW9tZXRyeS9zcmMvYnZoLnJzIiwKICAgICAgImNyYXRlcy90cmlhLXJlbmRlci9zcmMvYnVtcF9tYXAucnMiLAogICAgICAiY3JhdGVzL3RyaWEtcmVuZGVyL3NyYy9saWIucnMiLAogICAgICAiY3JhdGVzL3RyaWEtcmVuZGVyL3NyYy9yYXN0ZXIucnMiLAogICAgICAiY3JhdGVzL3RyaWEtd2FzbS9zcmMvZ3JhcGgucnMiLAogICAgICAiY3JhdGVzL3RyaWEtd2FzbS9zcmMvbW9kZWxzLnJzIiwKICAgICAgImNyYXRlcy90cmlhLXdncHUvc2hhZGVycy9lbnZpcm9ubWVudF9iYWNrZ3JvdW5kLndnc2wiLAogICAgICAiY3JhdGVzL3RyaWEtd2dwdS9zcmMvYmFja2dyb3VuZC5ycyIsCiAgICAgICJjcmF0ZXMvdHJpYS13Z3B1L3NyYy9ncHUucnMiLAogICAgICAiY3JhdGVzL3RyaWEtd2dwdS9zcmMvbGliLnJzIiwKICAgICAgImNyYXRlcy90cmlhL3NyYy9saWIucnMiCiAgICBdLAogICAgInJlbW92ZWQiOiBbXQogIH0sCiAgImdlbmVyYXRlZE1lbWJlcnMiOiAxMCwKICAiY2hhbmdlZEdlbmVyYXRlZCI6IFsKICAgICJwYWNrYWdlcy90cmlhLXdlYi93YXNtL0JVSUxEX0JJTkRJTkcuanNvbiIsCiAgICAicGFja2FnZXMvdHJpYS13ZWIvd2FzbS9TT1VSQ0VTLnNoYTI1NiIsCiAgICAicGFja2FnZXMvdHJpYS13ZWIvd2FzbS90cmlhX3dhc20uZC50cyIsCiAgICAicGFja2FnZXMvdHJpYS13ZWIvd2FzbS90cmlhX3dhc20uanMiLAogICAgInBhY2thZ2VzL3RyaWEtd2ViL3dhc20vdHJpYV93YXNtX2JnLndhc20iLAogICAgInBhY2thZ2VzL3RyaWEtd2ViL3dhc20vdHJpYV93YXNtX2JnLndhc20uZC50cyIsCiAgICAicGFja2FnZXMvdHJpYS13ZWIvd2FzbS90cmlhX3dhc21fZ3B1LmQudHMiLAogICAgInBhY2thZ2VzL3RyaWEtd2ViL3dhc20vdHJpYV93YXNtX2dwdS5qcyIsCiAgICAicGFja2FnZXMvdHJpYS13ZWIvd2FzbS90cmlhX3dhc21fZ3B1X2JnLndhc20iLAogICAgInBhY2thZ2VzL3RyaWEtd2ViL3dhc20vdHJpYV93YXNtX2dwdV9iZy53YXNtLmQudHMiCiAgXSwKICAic2RrVGVzdHMiOiA3NjEsCiAgImluc3RhbGxlZFRlc3RzIjogMzkzLAogICJpbnN0YWxsZWRUYXBCbG9ja3MiOiA1MiwKICAiaW5zdGFsbGVkVHlwZUZpeHR1cmVzIjogNDUsCiAgInJlc29sdXRpb25zIjogWwogICAgIkJ1bmRsZXIiLAogICAgIk5vZGVOZXh0IgogIF0sCiAgInJldGFpbmVkV2l0bmVzc2VzIjogNTIsCiAgInJldGFpbmVkUmF3TWFya2VyR3JvdXBzIjogMzcsCiAgImFsbDU0V2l0bmVzc2VzIjogdHJ1ZSwKICAicmF3UHVibGljRXhwb3J0cyI6IHsKICAgICJ0cmlhX3dhc20iOiB7CiAgICAgICJjb3VudCI6IDE1NiwKICAgICAgInNoYTI1NiI6ICI2NWI1NDYzMjEwNjZhMDMzOGY4NzFmNTJkN2RmN2QzZjVmNzE3ZmQ5M2EzY2Y3NGQ5ZjQ1MmRkMTFhNzY4NmM5IiwKICAgICAgImFkZGVkIjogWwogICAgICAgIFsKICAgICAgICAgICJ0cmlhZW5naW5lX3NldF9ub2RlX2RyYXdfbGF5ZXJfbWFza19hdCIsCiAgICAgICAgICAiZnVuY3Rpb24iCiAgICAgICAgXQogICAgICBdCiAgICB9LAogICAgInRyaWFfd2FzbV9ncHUiOiB7CiAgICAgICJjb3VudCI6IDE4MSwKICAgICAgInNoYTI1NiI6ICI0ODA1MjJjYmJhNDM5MWQ1Njk0YzRiODVlNzA2MjkxOGU0MzJhMGMwNWVmZTA0MGNhYjIwNzIzZDNkNDFkZTEzIiwKICAgICAgImFkZGVkIjogWwogICAgICAgIFsKICAgICAgICAgICJ0cmlhZW5naW5lX3NldF9ub2RlX2RyYXdfbGF5ZXJfbWFza19hdCIsCiAgICAgICAgICAiZnVuY3Rpb24iCiAgICAgICAgXSwKICAgICAgICBbCiAgICAgICAgICAidHJpYWVuZ2luZV9tb2RlbF9hdXRob3JlZF9jYW1lcmFfc25hcHNob3QiLAogICAgICAgICAgImZ1bmN0aW9uIgogICAgICAgIF0KICAgICAgXQogICAgfQogIH0sCiAgImVtaXR0ZWRNZW1iZXJzIjogMzAsCiAgImVtaXNzaW9uU2hhMjU2IjogIjdjZDY3OGI5YzNiOWZjN2FkNDg0ZWM2NWI4MjVlOTJiMzRkYTI1Y2VkYzQ5OTcyYTgzMzhjYzk0NmNmNGE3OTEiLAogICJjaGFuZ2VkUGFja2FnZU1lbWJlcnMiOiBbCiAgICAiUkVBRE1FLm1kIiwKICAgICJkaXN0L2VuZ2luZS5kLnRzIiwKICAgICJkaXN0L2VuZ2luZS5qcyIsCiAgICAiZGlzdC9lbmdpbmUuanMubWFwIiwKICAgICJkaXN0L21vZGVscy5kLnRzIiwKICAgICJkaXN0L21vZGVscy5qcyIsCiAgICAiZGlzdC9tb2RlbHMuanMubWFwIiwKICAgICJkaXN0L3R5cGVzLmQudHMiLAogICAgInNyYy9lbmdpbmUudHMiLAogICAgInNyYy9tb2RlbHMudHMiLAogICAgInNyYy90eXBlcy50cyIsCiAgICAid2FzbS9CVUlMRF9CSU5ESU5HLmpzb24iLAogICAgIndhc20vU09VUkNFUy5zaGEyNTYiLAogICAgIndhc20vdHJpYV93YXNtLmQudHMiLAogICAgIndhc20vdHJpYV93YXNtLmpzIiwKICAgICJ3YXNtL3RyaWFfd2FzbV9iZy53YXNtIiwKICAgICJ3YXNtL3RyaWFfd2FzbV9iZy53YXNtLmQudHMiLAogICAgIndhc20vdHJpYV93YXNtX2dwdS5kLnRzIiwKICAgICJ3YXNtL3RyaWFfd2FzbV9ncHUuanMiLAogICAgIndhc20vdHJpYV93YXNtX2dwdV9iZy53YXNtIiwKICAgICJ3YXNtL3RyaWFfd2FzbV9ncHVfYmcud2FzbS5kLnRzIgogIF0sCiAgImFyY2hpdmVTaGEyNTYiOiAiY2ZmYmEyNTY0OTkzY2FkNjVkYWVkZWNmN2M2YjU4Mzc1MjVmMDg0ZmMwZjVkM2RmZjY3OWNiYTcyNTQ0YTIwNiIsCiAgImFyY2hpdmVCeXRlcyI6IDMwOTkyOTksCiAgInJlcG9ydFNoYTI1NiI6ICIyYTk0MmVjN2RmYjU4NWZiYzAzNGM3MDkyZDQ2YTdlNWZmZjVhMTdhZWY1ZTk5YzcwMmEyMDZlNmU0Y2UyMjkzIiwKICAicGFja2FnZU1lbWJlcnMiOiA3MCwKICAiaW5zdGFsbGVkSW52ZW50b3J5U2hhMjU2IjogImYyN2YwZWJmMjc2MjM5MjRlNWMyODA5YTJmMTEwZGYwMjcxZTAxYzJhZjI2NmY1Y2Y1ZDc2MWRmOTNmYzA3MzQiLAogICJsZXNzb25zIjogWwogICAgewogICAgICAic2NvcGUiOiAic2l4IGFjdHVhbCBOb2RlIENQVSBsZWFybmluZyByZWNpcGVzOyBzZXBhcmF0ZSBmcm9tIFNESyB1bml0LXRlc3QgdG90YWxzIiwKICAgICAgImNhbm9uaWNhbFNoYTI1NiI6ICJjOGZjNjRkMGJiNzEyZTIwZjA3YjU2MWI2MjMyNWFjNTIyYzY2N2QwOTA5OTQ3OWE1NWNjMWQ0YzZkZWZmZGI4IgogICAgfSwKICAgIHsKICAgICAgInNjb3BlIjogIk9uZSBzZXBhcmF0ZSBhY3R1YWwgaW5zdGFsbGVkIE5vZGUgQ1BVIHJldGFpbmVkLWFuaW1hdGlvbiBleHBvcnQvcmVvcGVuIGxlc3NvbiIsCiAgICAgICJjYW5vbmljYWxTaGEyNTYiOiAiMzRmN2YzOWIwZDNjNzUwMWQyZWZkMGFlNTA5NGQwNTRhOTUxNmRhYTQ2ZjdmM2MzYmE5OTUwYzc5NmJmNTJkMSIKICAgIH0sCiAgICB7CiAgICAgICJzY29wZSI6ICJPbmUgc2VwYXJhdGUgYWN0dWFsIGluc3RhbGxlZCBOb2RlIENQVSBzdG9yZWQtbWVzaCBpbnNwZWN0aW9uL2VkaXQgbGVzc29uIiwKICAgICAgImNhbm9uaWNhbFNoYTI1NiI6ICJlNWNhMjY3YTU2ZmQyYjA4YTM0NGEzODJkYzBkMjM1YmJiNjYyM2Q5ZDQ1MjA3MWU2NDhkNDQzODhiY2RhMjE2IgogICAgfSwKICAgIHsKICAgICAgInNjb3BlIjogIk9uZSBzZXBhcmF0ZSBhY3R1YWwgaW5zdGFsbGVkIE5vZGUgQ1BVIGF1dGhvcmVkIG1hdGVyaWFsIHZhcmlhbnQgbGVzc29uIiwKICAgICAgImNhbm9uaWNhbFNoYTI1NiI6ICJkNTI4OTRmYzgzMjhkYWQxYTc5NmRiZGRiZTMxYTA3ZGU2NmJiNzc1OGZjNzU1YmUwOWE3YTMyYzk0ODdlZTUxIgogICAgfSwKICAgIHsKICAgICAgInNjb3BlIjogIk9uZSBzZXBhcmF0ZSBhY3R1YWwgaW5zdGFsbGVkIE5vZGUgQ1BVIGF0b21pYyBncm91cGluZyBsZXNzb24iLAogICAgICAiY2Fub25pY2FsU2hhMjU2IjogIjYzYzVkNDI3ZmJjNDQwYTdkNzYzYWJkZDkxODQxODIxYzM4NmNmNGE0ODU4YjI2ZDBmZTIwM2U2ZTE0MTBjZGMiCiAgICB9LAogICAgewogICAgICAic2NvcGUiOiAiT25lIHNlcGFyYXRlIGFjdHVhbCBpbnN0YWxsZWQgTm9kZSBDUFUgc3RhdGljIGdlb21ldHJ5IHVuaXF1ZW5lc3MgbGVzc29uIiwKICAgICAgImNhbm9uaWNhbFNoYTI1NiI6ICI3ZjEzNzZhNzRiMzQ4MjI0ODhmNTUwOGJjNzExZGE4MTlhYTMwOGM0YzBlZjE0M2Q2OTlmNzc4Yzc0ZGNjMDVjIgogICAgfSwKICAgIHsKICAgICAgInNjb3BlIjogIk9uZSBzZXBhcmF0ZSBhY3R1YWwgaW5zdGFsbGVkIE5vZGUgQ1BVIHN0b3JlZCB0ZXh0dXJlIGluc3BlY3Rpb24vZWRpdCBsZXNzb24iLAogICAgICAiY2Fub25pY2FsU2hhMjU2IjogImJmMTNhZTYyNjRkNTMwODE0OTY2YzI5YjNkN2NlYTY1MTQ1ZDkxN2MxZDM5NGExMTNhYjRhNDFmNzIyMGJjZTAiCiAgICB9LAogICAgewogICAgICAic2NvcGUiOiAiT25lIHNlcGFyYXRlIGFjdHVhbCBpbnN0YWxsZWQgTm9kZSBDUFUgc3RhdGljIHNjZW5lIEpTT04gc2F2ZS9yZW9wZW4gbGVzc29uIiwKICAgICAgImNhbm9uaWNhbFNoYTI1NiI6ICI2NDYyYTg1OTMxMjYwNzAyMTgzYjhmM2E3ZGI3YzgxYjU0MzhiNzIyNmE1NmM4NTk1OTA0MzQ3MzM3YTAzZTlhIgogICAgfSwKICAgIHsKICAgICAgInNjb3BlIjogIk9uZSBzZXBhcmF0ZSBhY3R1YWwgaW5zdGFsbGVkIE5vZGUgQ1BVIHN0b3JlZCBub3JtYWwgcmVwYWlyIGxlc3NvbiIsCiAgICAgICJjYW5vbmljYWxTaGEyNTYiOiAiZDBhNjljNzJmNzY2ZTg5MzkwM2U1MDBhNDM2MTM2MDYxNTAyYWFjNmRiNjYwNWE2NDk2NDQ5MTg0MzJmY2UyMCIKICAgIH0KICBdLAogICJhbGxOaW5lUHJpb3JMZXNzb25TZW1hbnRpY3NFeGFjdCI6IHRydWUsCiAgInByaW9yQWN0dWFsU3RyaWN0UmVjZWlwdCI6IHsKICAgICJieXRlcyI6IDYyNDMsCiAgICAic2hhMjU2IjogImE2OGViNWIwOGFkNTRmODhlOTM0OTg5MWI1MTU3N2U5MGYxN2FkNTY5YjRlMDFlZGFiZDI0MzQ2MjcxZjAyMGUiCiAgfSwKICAicHJpb3JXaG9sZVByb3ZpZGVyQ29uY2x1c2lvbiI6ICJmYWlsdXJlIiwKICAicHJpb3JTY29wZWRQcm9kdWNlckNvbmNsdXNpb24iOiAic3VjY2VzcyIsCiAgInByaW9yU2VwYXJhdGVHcHVEaWFnbm9zdGljUmVjb3ZlcnkiOiB7CiAgICAiY29uY2x1c2lvbiI6ICJzdWNjZXNzIiwKICAgICJydW4iOiA1MjE1Nzc0NzUxNAogIH0sCiAgInByaW9ySGlzdG9yaWNhbFdob2xlUHJvdmlkZXJGYWlsdXJlUmV0YWluZWQiOiB0cnVlLAogICJuZXdPd25lclJlY2VpcHRzIjogewogICAgInBhcnRMYXllck1hc2siOiB7CiAgICAgICJieXRlcyI6IDcxODIwLAogICAgICAic2hhMjU2IjogIjk1YmQ0MzM1YmIzODlmYzQ0YjljZjQ4OTY1MmFkMzViNDZiNjQ5YmIwMzVjNTdmMzM3MDZlOThmZDgyNTIxMzciCiAgICB9LAogICAgImF1dGhvcmVkQ2FtZXJhcyI6IHsKICAgICAgImJ5dGVzIjogMTE3MTksCiAgICAgICJzaGEyNTYiOiAiMzQzNjUwOTFiZGNlZTkxZmM2YjI1NmJhZTNjNGE4NmJkZDUwMWVhOWUzMGIzNWUzOTEwMzMxODI2NGU1YzFhMSIKICAgIH0KICB9LAogICJuZXdXYXNtQ29tcGlsZSI6IGZhbHNlLAogICJwcmlvclI4M1YxT3JpZ2luIjogewogICAgImFydGlmYWN0IjogMTgwMDIyNjM0OTYsCiAgICAiY29uY2x1c2lvbiI6ICJmYWlsdXJlIiwKICAgICJqb2IiOiAxNjEzNDMzMDE2OTEsCiAgICAicnVuIjogNTIxNzYzODg4MzcKICB9LAogICJwcmlvclI4M1YxRmFpbGVkUmV0YWluZWQiOiB0cnVlLAogICJwcmlvclI4M1YxU3RyaWN0Tm90UnVuIjogdHJ1ZSwKICAicHJpb3JSODNWMU93bmVyRm9jdXNlZE5vdFJ1biI6IHRydWUsCiAgIndhc21SZXVzZVJlY2VpcHQiOiB7CiAgICAiYnl0ZXMiOiA0MDAzLAogICAgInNoYTI1NiI6ICJiNWMyYTQ3NzJiYzU5MjU0YmNkOTM0Mjc1MWVkNTY5ZDAyODM1NmMyMDI5MTZjYWY1ZTZjMGZhYzlmOGMxMTFkIgogIH0sCiAgInN0dWRpb1JldXNlUmVjZWlwdCI6IHsKICAgICJieXRlcyI6IDI1MDksCiAgICAic2hhMjU2IjogImEwODk5MmNmYTk4MTQ3MjNhNDE1NjNlOTllOWM5ZmJhMjQxMzkzNzhjZGE2YTMzOTM0YTRiZWJkNWQ4MmE5MzIiCiAgfSwKICAiYWxsQ3VycmVudFBhY2thZ2VFeGNlcHRSZWFkbWVFeGFjdFYxIjogdHJ1ZSwKICAiYWxsRXhhY3QiOiB0cnVlCn0K",
+  "origin": {
+    "acceptedMainIndependentReceipt": {
+      "bytes": 23232,
+      "sha256": "f94d50e7bf6176c1fabd52bf49170c88fae232c853ce29482ff8f283447e1b24"
+    },
+    "acceptedMainQuality": 52228767930,
+    "acceptedMainSource": "d47f6d9bacf63c297c522d0e72d538dd67d7a82f",
+    "acceptedMainTree": "3275c691c041c48e3860846cf98175831ffd4ded",
+    "actualFreshCompile": false,
+    "actualWasmCompilerOrigin": "R83 V1 actual source-identical fresh compiled CPU/GPU bytes; V2 doc-only recovery reused all ten and passed complete SDK, installed package and strict; no new Wasm compile V2",
+    "artifact": 18004735103,
+    "artifactName": "r83-combined-fresh-web-v2-recovery",
+    "independentScopedProducerReceipt": {
+      "bytes": 138610,
+      "sha256": "9bcda96a56c02d5791e4c61ebe05bcabe570291af2c3881d40079c0d6f6a5cef"
+    },
+    "job": 161353756426,
+    "ordinaryPrIndependentReceipt": {
+      "bytes": 22705,
+      "sha256": "ab4e850860e41270ba30fd72ed30b6b7f0debb4aa52a5158ac31f685880ff347"
+    },
+    "original": {
+      "bytes": 6174165,
+      "sha256": "478eb10169b800826d47a4e7554b047c23495283b69f7b6dc63feffe6b984c5b"
+    },
+    "originalV1": {
+      "artifact": 18002263496,
+      "conclusion": "failure",
+      "job": 161343301691,
+      "run": 52176388837
+    },
+    "priorR83V1FailureRetained": true,
+    "run": 52179638493,
+    "scopedProducerConclusion": "success",
+    "successfulScopedStrictReceipt": {
+      "bytes": 7044,
+      "sha256": "0b9683e71e36fddc2631016ac15a823bb784bcfbe579b78d74ae3c4a08f9e643"
+    },
+    "wholeProviderConclusion": "success"
+  },
+  "packageFiles": [
+    {
+      "bytes": 11358,
+      "path": "LICENSE-APACHE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "bytes": 1077,
+      "path": "LICENSE-MIT",
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "bytes": 98920,
+      "path": "README.md",
+      "sha256": "b9c5d7a56b7d6a0832aaa87f1e535ba6822125f1a1778162c095119385393e08"
+    },
+    {
+      "bytes": 195824,
+      "path": "THIRD_PARTY.txt",
+      "sha256": "e5086056e265f24a36828bde26fba798727fe70befb58d3e9bda284e5fa1cd6a"
+    },
+    {
+      "bytes": 2986,
+      "path": "bench_runner.mjs",
+      "sha256": "01462f5ccd4df6348c40588e220b1316a3a44dd6b6d893bb8e092fdbd44e9584"
+    },
+    {
+      "bytes": 3536,
+      "path": "check-wasm-binding.mjs",
+      "sha256": "9c1c35f2bb9eac663aaf09dc3ed2b40f1f7971365ada260bedf88255334aad19"
+    },
+    {
+      "bytes": 3362,
+      "path": "dist/asset-transport.d.ts",
+      "sha256": "055b9cba1ede7183d5dc96fd5f3a8e08b5bfa9c6a0a10827b64ef4e94525493e"
+    },
+    {
+      "bytes": 17745,
+      "path": "dist/asset-transport.js",
+      "sha256": "a07953be27666a099e7722b7818a6b9e8ad4da10e295245cf85086b94c62d55a"
+    },
+    {
+      "bytes": 14633,
+      "path": "dist/asset-transport.js.map",
+      "sha256": "f7718ecbeffc52d47342f4280183163f47b7aa5b395a9fe6a67d1aa790aba557"
+    },
+    {
+      "bytes": 1927,
+      "path": "dist/controls.d.ts",
+      "sha256": "bb3563580ef24d957d25dcab8c46897ac677a51e989db92f415677146ab5c8cb"
+    },
+    {
+      "bytes": 12079,
+      "path": "dist/controls.js",
+      "sha256": "87d86283baa30f57a645d35089563a062da920da96b8d24f17f6b6d89f8f1deb"
+    },
+    {
+      "bytes": 11114,
+      "path": "dist/controls.js.map",
+      "sha256": "a4e65659c814e7c47c0a993448fdc322ae31f8574a84b7900ed6d4b561b19d23"
+    },
+    {
+      "bytes": 49807,
+      "path": "dist/engine.d.ts",
+      "sha256": "f9e05541ee1b6c3e38ba825bda3653802b7752c824ed30d3000611ff8afb8d36"
+    },
+    {
+      "bytes": 131923,
+      "path": "dist/engine.js",
+      "sha256": "01038965b82d79023a7138712028e95609587d7260114e4b1fef9a7ab4d904cd"
+    },
+    {
+      "bytes": 107709,
+      "path": "dist/engine.js.map",
+      "sha256": "186e24861bd434208fcf65327c4961371ec4fd6d62dead08da1fa33d6870c6e3"
+    },
+    {
+      "bytes": 5038,
+      "path": "dist/gpu.d.ts",
+      "sha256": "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b"
+    },
+    {
+      "bytes": 17247,
+      "path": "dist/gpu.js",
+      "sha256": "e73869b368a5e816083a4bd1094526bed07e0bfca8517dda765980b55777eb76"
+    },
+    {
+      "bytes": 12483,
+      "path": "dist/gpu.js.map",
+      "sha256": "b78f1e62b12339e5280eef561dae0b2ea96f50854c1a405512c5e037967c1220"
+    },
+    {
+      "bytes": 778,
+      "path": "dist/images.d.ts",
+      "sha256": "433e8d6bc5dd5ca7d4c04927593a9a0d2d0f8b714b11f85574a82e5ec780180f"
+    },
+    {
+      "bytes": 5767,
+      "path": "dist/images.js",
+      "sha256": "a9da9b192fc4012da1fb4cacdd00549a32598ed1686d479e49eb027054030e47"
+    },
+    {
+      "bytes": 4888,
+      "path": "dist/images.js.map",
+      "sha256": "a3bf1f7fe1c6260390aad7319cf6fd3d64bc6e9aad3c9d3b60dc14b2f8b51b1b"
+    },
+    {
+      "bytes": 3078,
+      "path": "dist/index.d.ts",
+      "sha256": "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a"
+    },
+    {
+      "bytes": 6330,
+      "path": "dist/index.js",
+      "sha256": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c"
+    },
+    {
+      "bytes": 4195,
+      "path": "dist/index.js.map",
+      "sha256": "17ed30f75163d7688924f4a3272f643fb53d94d2a0cdf16656435aaaf1850930"
+    },
+    {
+      "bytes": 5798,
+      "path": "dist/models.d.ts",
+      "sha256": "014d9fffe733b5f82a07ec8b74e27472565413b54ed1cff67acd0a87d29a941f"
+    },
+    {
+      "bytes": 25904,
+      "path": "dist/models.js",
+      "sha256": "38c701ddcd292f22982c5b99200cd9e5dc6444693b56298ccde8bee49ef3c627"
+    },
+    {
+      "bytes": 23046,
+      "path": "dist/models.js.map",
+      "sha256": "8a7ea6c341c76911333f419ca630119390e7d6fc243c533db1b765d857ffaa81"
+    },
+    {
+      "bytes": 1886,
+      "path": "dist/options.d.ts",
+      "sha256": "c844294bfdf0a185dbf369faa8dba144c372f22cd063216efc1d315c3a391891"
+    },
+    {
+      "bytes": 7135,
+      "path": "dist/options.js",
+      "sha256": "72e0ad8933bc8650134110db99e94a4d14bd27ece81ffdb4514dd7b806ccf884"
+    },
+    {
+      "bytes": 7162,
+      "path": "dist/options.js.map",
+      "sha256": "115803b377bf2532b666d38799409673ebd4ee099252e37c15beb54890e71b08"
+    },
+    {
+      "bytes": 44557,
+      "path": "dist/types.d.ts",
+      "sha256": "c3e824e16a3c4a61aaf580ef26385a6793743e118ac6ec49ede944472c31bbff"
+    },
+    {
+      "bytes": 44,
+      "path": "dist/types.js",
+      "sha256": "01ae2a5b120382f9a648ced7ee8507493a134f216d100fc61600c6c9738235d2"
+    },
+    {
+      "bytes": 102,
+      "path": "dist/types.js.map",
+      "sha256": "a7de897b48fe57bf54d6f84169135ff2e89e2fc95ea0a0a815761cc29a41efee"
+    },
+    {
+      "bytes": 1221,
+      "path": "dist/views.d.ts",
+      "sha256": "f293b8c2020b29f5d9c440f12df38d1fa92ef5c071915129d32ba98db2489c42"
+    },
+    {
+      "bytes": 2091,
+      "path": "dist/views.js",
+      "sha256": "8d04127fbd89ae8d1433aff3912d0f41f57c9e9f897324297fdc1cc4b6a81b81"
+    },
+    {
+      "bytes": 1542,
+      "path": "dist/views.js.map",
+      "sha256": "1affdcc8ba66dd3c425dd6664ca9489b8786d73479adba86fbb64218b93b3b47"
+    },
+    {
+      "bytes": 8260,
+      "path": "examples/dynamic-hierarchy-page.mjs",
+      "sha256": "d1af3e7c9bc09ff8e73cc8797941cde5c35562970e5d3881712a39844598d860"
+    },
+    {
+      "bytes": 5816,
+      "path": "examples/dynamic-hierarchy-state.mjs",
+      "sha256": "90cda61ec970b21eb4d2fd279218f86cee3d788f89246287dd80278e0ca0b539"
+    },
+    {
+      "bytes": 3268,
+      "path": "examples/dynamic-hierarchy-tria.mjs",
+      "sha256": "f4f99744ea7ec5ae8cd8462be645862f571e7c8a85e2993bbd6735ad8668262a"
+    },
+    {
+      "bytes": 629,
+      "path": "examples/dynamic-hierarchy.html",
+      "sha256": "e08c2acc01bb057d3a3f66f825fdebf4b3a991566813c544a485abad2049f459"
+    },
+    {
+      "bytes": 8145,
+      "path": "examples/dynamic-hierarchy.mjs",
+      "sha256": "4f944b653da54f0181b104d39ffff383d1207de8f0cb0b4d54a1e21484c7dea5"
+    },
+    {
+      "bytes": 2473,
+      "path": "examples/first.mjs",
+      "sha256": "9c90182209a29b77732354eeda46b596729e740509c6e35b3fc416371ee71213"
+    },
+    {
+      "bytes": 3463,
+      "path": "examples/gpu.html",
+      "sha256": "6edb9c0742dcafdacc57bfc62bca8131573de04995e046cbcce0f2cdc8854e84"
+    },
+    {
+      "bytes": 4217,
+      "path": "examples/ribbon.html",
+      "sha256": "c35c325386d31d7b026d574f0297d198d267ae07c1f43da399d7f72fa76b6504"
+    },
+    {
+      "bytes": 3306,
+      "path": "examples/ribbon.mjs",
+      "sha256": "ea413862c1b52dbca198429c588f559ee9a8985c5177cb39d7f1bf3e11847440"
+    },
+    {
+      "bytes": 7576,
+      "path": "examples/same-scene-page.mjs",
+      "sha256": "68c5ca3b004de6f576162ace5a2d8316f2ade4b9f2c2c5dad74b311c62a6b77d"
+    },
+    {
+      "bytes": 3081,
+      "path": "examples/same-scene.html",
+      "sha256": "f0874ae7760e30cb797fbd91b6f6fe1b4ae27d2f5f15d4186e01de2444aa00b1"
+    },
+    {
+      "bytes": 8063,
+      "path": "examples/same-scene.mjs",
+      "sha256": "fb287e5f7a2487c0e26d2f9e6635fbff646c1f449017a93acf88251001f98c68"
+    },
+    {
+      "bytes": 725,
+      "path": "examples/wasm-size.mjs",
+      "sha256": "2886542fac98b82fef73b41212a8b2a7e70e86bdb717f8b4d58e1283d27bfeea"
+    },
+    {
+      "bytes": 1455,
+      "path": "package.json",
+      "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+    },
+    {
+      "bytes": 16720,
+      "path": "src/asset-transport.ts",
+      "sha256": "6017f68620b6cea4168b815d16f54c2034ef08edf794334b61616626b644d8a0"
+    },
+    {
+      "bytes": 11997,
+      "path": "src/controls.ts",
+      "sha256": "056288abad7c1a680fcc79683518612a51153fc4844373bcb46a3c49c2d5f98d"
+    },
+    {
+      "bytes": 135051,
+      "path": "src/engine.ts",
+      "sha256": "45f553ce42625e9a52ef7a0bc1c1a46885dbbeab1a7fc5fd19320ee490028bfd"
+    },
+    {
+      "bytes": 17426,
+      "path": "src/gpu.ts",
+      "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+    },
+    {
+      "bytes": 5948,
+      "path": "src/images.ts",
+      "sha256": "27fef1585f853d33e330a0f9e292b0867dc28de82c60aa9f2b0935e0eae9b3be"
+    },
+    {
+      "bytes": 6652,
+      "path": "src/index.ts",
+      "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+    },
+    {
+      "bytes": 26077,
+      "path": "src/models.ts",
+      "sha256": "5cbbd0540fdf72aaa2e7766e8fbf85e2da8b50c4aeb71acba7a23cdc99b5e181"
+    },
+    {
+      "bytes": 7461,
+      "path": "src/options.ts",
+      "sha256": "40b5004b1761b7be7cf851e1a18c145e1043011953b5b17e92d264c1430b44a8"
+    },
+    {
+      "bytes": 43371,
+      "path": "src/types.ts",
+      "sha256": "bb4563d2a84ed146b3b1c612eca633feeab018a6a37ada5c6e67a05102baf24b"
+    },
+    {
+      "bytes": 2585,
+      "path": "src/views.ts",
+      "sha256": "9c89bd490e897d4ebe651fb0ca86b5bb907eb492a7aa834e5568e3dae0555cb2"
+    },
+    {
+      "bytes": 41187,
+      "path": "wasm/BUILD_BINDING.json",
+      "sha256": "a125706754e035ef3627f5f3ecb24ed4690dd30a7ebebf0dbaafda6ae1ba2c38"
+    },
+    {
+      "bytes": 35771,
+      "path": "wasm/SOURCES.sha256",
+      "sha256": "c84e51d72bb3c3525320fc25d0c155ed27aa9d716cc83940f18e12e3e0782879"
+    },
+    {
+      "bytes": 61456,
+      "path": "wasm/tria_wasm.d.ts",
+      "sha256": "19a604db9f54a1c1bebd30d915ff12307cced8ab5d6ee2b18583921c61aca525"
+    },
+    {
+      "bytes": 110643,
+      "path": "wasm/tria_wasm.js",
+      "sha256": "e9e88cb2a4e7ea86fa43987d1bb3af4c2075fbcc9fc8911b0fa2a51ed8c854a4"
+    },
+    {
+      "bytes": 2250643,
+      "path": "wasm/tria_wasm_bg.wasm",
+      "sha256": "98eadc9ee0fd7869512f43faee1866edd936c901a4bb435ffc96df48d271527a"
+    },
+    {
+      "bytes": 19048,
+      "path": "wasm/tria_wasm_bg.wasm.d.ts",
+      "sha256": "6de243b24d9126688e89331504fae7f6c678cdb25d4ff48120da77aafa994d6d"
+    },
+    {
+      "bytes": 70294,
+      "path": "wasm/tria_wasm_gpu.d.ts",
+      "sha256": "bf413ced3e10e3e192e9876ff49fa7a7ee3148e78b62544319cc46e02e15e047"
+    },
+    {
+      "bytes": 318484,
+      "path": "wasm/tria_wasm_gpu.js",
+      "sha256": "5d99e884ee41ae0d93f0e145b16ec6e3cb3359fdcdc7e09c01b80bdf7c41be0c"
+    },
+    {
+      "bytes": 5444596,
+      "path": "wasm/tria_wasm_gpu_bg.wasm",
+      "sha256": "54568286828b431f9c83279aed4f761ce458050c0a1833644dc3c08329ec7b85"
+    },
+    {
+      "bytes": 21789,
+      "path": "wasm/tria_wasm_gpu_bg.wasm.d.ts",
+      "sha256": "75c543385e1be15f9148d1ca9ca5d19a28d005a8884cf993ecdd4150f724a47c"
+    }
+  ],
+  "priorBinding": {
+    "bytes": 41187,
+    "sha256": "a125706754e035ef3627f5f3ecb24ed4690dd30a7ebebf0dbaafda6ae1ba2c38"
+  },
+  "priorGenerated": {
+    "packages/tria-web/wasm/BUILD_BINDING.json": {
+      "bytes": 41187,
+      "sha256": "a125706754e035ef3627f5f3ecb24ed4690dd30a7ebebf0dbaafda6ae1ba2c38"
+    },
+    "packages/tria-web/wasm/SOURCES.sha256": {
+      "bytes": 35771,
+      "sha256": "c84e51d72bb3c3525320fc25d0c155ed27aa9d716cc83940f18e12e3e0782879"
+    },
+    "packages/tria-web/wasm/tria_wasm.d.ts": {
+      "bytes": 61456,
+      "sha256": "19a604db9f54a1c1bebd30d915ff12307cced8ab5d6ee2b18583921c61aca525"
+    },
+    "packages/tria-web/wasm/tria_wasm.js": {
+      "bytes": 110643,
+      "sha256": "e9e88cb2a4e7ea86fa43987d1bb3af4c2075fbcc9fc8911b0fa2a51ed8c854a4"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+      "bytes": 2250643,
+      "sha256": "98eadc9ee0fd7869512f43faee1866edd936c901a4bb435ffc96df48d271527a"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+      "bytes": 19048,
+      "sha256": "6de243b24d9126688e89331504fae7f6c678cdb25d4ff48120da77aafa994d6d"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+      "bytes": 70294,
+      "sha256": "bf413ced3e10e3e192e9876ff49fa7a7ee3148e78b62544319cc46e02e15e047"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.js": {
+      "bytes": 318484,
+      "sha256": "5d99e884ee41ae0d93f0e145b16ec6e3cb3359fdcdc7e09c01b80bdf7c41be0c"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 5444596,
+      "sha256": "54568286828b431f9c83279aed4f761ce458050c0a1833644dc3c08329ec7b85"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+      "bytes": 21789,
+      "sha256": "75c543385e1be15f9148d1ca9ca5d19a28d005a8884cf993ecdd4150f724a47c"
+    }
+  },
+  "priorOutputNamesSha256": "8ca08b3373dce1f3226610a05b6a00a4813893a3a86dba6fa9c240b96f1dccbc",
+  "priorTapCounts": [
+    6,
+    8,
+    8,
+    4,
+    10,
+    7,
+    3,
+    10,
+    4,
+    8,
+    9,
+    10,
+    6,
+    5,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    10,
+    12,
+    8,
+    12,
+    8,
+    10,
+    6,
+    8,
+    8,
+    4,
+    6,
+    6,
+    6,
+    6,
+    5,
+    6,
+    5,
+    9,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8
+  ],
+  "priorTypes": [
+    "r43-primitive-placement.types.ts",
+    "r44-light-inspection.types.ts",
+    "r45-node-inspection.types.ts",
+    "r46-texture-sampling.types.ts",
+    "r47-material-attachment.types.ts",
+    "r49-structural-material-options.types.ts",
+    "r52-post-process-structural.types.ts",
+    "r53-export-glb.types.ts",
+    "r54-hdr-environment.types.ts",
+    "r55-subtree-copy.types.ts",
+    "r56-geometry-readback.types.ts",
+    "r57-material-variants.types.ts",
+    "r58-batch-reparent.types.ts",
+    "r59-geometry-clone.types.ts",
+    "r60-texture-readpixels.types.ts",
+    "r62-recompute-smooth-normals.types.ts",
+    "r63-material-clone.types.ts",
+    "r64-transform-snapshot.types.ts",
+    "r65-texture-clone.types.ts",
+    "r66-geometry-merge.types.ts",
+    "r67-geometry-affine.types.ts",
+    "r68-texture-colorspace.types.ts",
+    "r69-stl-geometry.types.ts",
+    "r69-orthographic-camera.types.ts",
+    "r70-raw-ray.types.ts",
+    "r71-draw-layers.types.ts",
+    "r72-local-world.types.ts",
+    "r73-manual-morph.types.ts",
+    "r74-draw-hits.types.ts",
+    "r74-obj-sidecars.types.ts",
+    "r75-geometry-at.types.ts",
+    "r75-ply-geometry.types.ts",
+    "r76-position-range.types.ts",
+    "r76-spz-v3.types.ts",
+    "r77-orthographic-bounds.types.ts",
+    "r77-ply-export.types.ts",
+    "r78-raw-point-pixel.types.ts",
+    "r79-geometry-attributes.types.ts",
+    "r80-texture-region.types.ts",
+    "r81-screen-world.types.ts",
+    "r81-stl-export.types.ts",
+    "r82-normal-world.types.ts",
+    "r82-pcd-geometry.types.ts",
+    "r83-part-layer-mask.types.ts",
+    "r83-authored-cameras.types.ts"
+  ],
+  "priorWebInputCount": 330,
+  "priorWebInputNamesSha256": "44289ecd7f8725a606793dfa557a844d8f973910694c47345df28f2f81287fdc",
+  "priorWebInputSha256": "066dd6cc156fc622486f6d3922abb99009c0105a20d3e265a470c028c4b10467",
+  "priorWitnesses": {
+    "asymmetricOrthographicBoundsWitness": "d5e4ae7e66da4b223b1e48fafcbb49609179fbff97d197c9957e1701a02dc629",
+    "atomicReparentWitness": "25aacc309ef553f018af7a7e535f255ef8519bd8900b440ad187d029cf4f4139",
+    "authoredCamerasWitness": "5bb3db1cbb802945e96d0c8c3008e006c7f0b16d6085cad4a8c23ddb88697c4e",
+    "compatibleGeometryMergeWitness": "1ae365932720817d354ceb71cd8517e14f44c83ad436ffaad449c2d1dec3977f",
+    "drawLayerMasksWitness": "03497387c1ed4ccf8ef9d211a95e1969f34ae2ba1e8faaaa97b57810bc530bfe",
+    "firstCpuWitness": "46de766e47ad4d35cc0b4efa14377e7923007a2eca822009619a1c1bbd30b694",
+    "geometryAffineWitness": "53208d97eb977725ca838b51d48c0202007679aa2b7a5cd45cc655bb525aa1da",
+    "geometryAttributesWitness": "645cf61e9c1775975d8994b4e91cd1a61114671ab9b4c8bb21885956d0a32732",
+    "geometryCloneWitness": "4a05a611d910e85ec99948b5cf8c421752a069a3a8656055c21345303d20b36b",
+    "geometryReadbackWitness": "eaf2f76b24ba7524ae610303d699239404da54348cca07d5aa3821a7ba1f0c0c",
+    "glbExportWitness": "a462686921d0fa7e60cf291ac89c4eb0a96d2d7a82e86a7bda0b4b3cd847a9f1",
+    "hdrEnvironmentWitness": "b0998d9dc998271953bf399aa594c4ad85a33dee62f81e7f24551c80637db0be",
+    "importedAnimationExportWitness": "ddf8b319012109364332d431a17fe1669edc80b9babfcb9a5c5025a57e26d910",
+    "indexSnapshotWitness": "948364e4bd51920a9c7c660e42951e91ffe330e9d0f4b8b6f661236f03e435db",
+    "lightInspectionWitness": "eb4aeaa2c6fe16bbc0158cf1d1c566362f01613e9b277cd2a855b0826e94de54",
+    "localWorldPointsWitness": "6719baffc5ad0577cd0d89a7d5b6fd9ff63ae1e3a10fc518487b1bdf03c337db",
+    "manualMorphWeightsWitness": "6cc403c23f0888a4813c41b1f9da4bd6bb02495faf043b74b6bf7a4a9438d999",
+    "materialAttachmentWitness": "466d6e5478f3b2913a73caa2d5205af48d3ff97e448245ceac549dbc9e30c1e0",
+    "materialCloneWitness": "3d938de28f4d0771133dee09ff74ef0b352a67fa01b39448e803e3f959b6711d",
+    "materialOwnerWitness": "c9bce13fb27986eb66318268c1b9f51f5f9f2b94f89217bfe7ec5637b3f59449",
+    "materialVariantsWitness": "e28a93e7adf865f7b400697cd3571012b99631312d4c7c465d914fca04e45cc3",
+    "modelOwnerWitness": "b3620c7ec34c5a71cd153200af94bd81699a0b7dd967a4db1c3b1cb3176809fb",
+    "mrTextureOwnershipWitness": "4e74042974035931608245794842916ad54514d068dd2db1ec472547068f60aa",
+    "nodeInspectionWitness": "b89528fbd550b56f199f9aa1ac8e70fb6071b180ffe97f1a031b9cbb7b4ac3bd",
+    "normalWorldWitness": "b18e835b9ca1adb6cb46a04e3855e9af36407836aa389d450f438308a25451fd",
+    "objSidecarsWitness": "d02130167afecf0267ebaa23c4135c62b538eb8b8199368fbd2cc582067c70bd",
+    "orderedDrawHitsWitness": "4ac541d1cc452ff3cb2f13a32e486940d3e0a35fd821372fa5671374a24b2428",
+    "orthographicCameraWitness": "5e948b3bff4787804c0eda0925a42b6f714df0568bbff36fe563626818a1568e",
+    "partLayerMaskWitness": "af1c6dbb12423485bfc4038a1760295a4fe02f11a3d4aca26e376ec12e6d7bb9",
+    "pcdGeometryWitness": "9751dcac118057518cdd5238c6627178395a2adb5d944744cfa745d1e4521066",
+    "plyExportWitness": "8f2a76635958d0aca7b44bb598f19ed6df7b995b41c626959e010a1e22b5ca48",
+    "plyGeometryWitness": "d431a0dfbc7a6c12c1cbe22808556ce9ab00219f0e2ac54dc99e2e2beabecca3",
+    "positionRangeWitness": "330da5fd86bbb879908a21ba5b93da0a21871e6e8f95501c7e4748e0b02132bd",
+    "postProcessStructuralWitness": "914bf4e20947c5e8c99405803a1255614bb571bf00399b56959a84f6157a0f53",
+    "primitivePlacementWitness": "961dd807063ece8bb82dbdbeebbae268329bb7ab97e8e552a03862c58a575e0e",
+    "rawPointPixelWitness": "3592ca08380dea5cd930a8881e2c19c8dc6bb567409f9c18bbca8eb569b7e387",
+    "rawRayPickingWitness": "be21cbb3ef95c818ed7c4ec4d3c54858696a774877aa3fd8088224d2c4394391",
+    "recomputeNormalsWitness": "298cae49f01d5f9fa87a995f2f1e6ea1a958d98c2b5750ca09c54b78d779329f",
+    "ribbonWitness": "cf6422d080cbdc72f43372733a458ca7d6153dbdea061dbfd5b287a0b7c13c1a",
+    "screenWorldWitness": "ce77997c63ae67839b5d56b931e6041c6cc2666058db2cf4f442a1b0287580fa",
+    "sharedAbortWitness": "b7732a96d91b88d7068cb1fdd9e9ec0209ffa10f9e86e294bdc3dce6f8d0c275",
+    "spzV3Witness": "10bbfd5794a60d54a0807b40974973a3dceb9b1eafab521e812e854ceab3dda8",
+    "staticGeometryAtWitness": "cd9338644bf32f2fcacbb4c9257c79ae5c40250a01373c52d1f56b12477822f8",
+    "stlExportWitness": "2fa684124d58c7e9a829fa5029c07358dc7b697165050b3d7a86a777c0a916f1",
+    "stlGeometryWitness": "0d4d88b4aa59a4e3a81b547ed031c97ab108d5ac8ea96b414c34266847c87c2a",
+    "structuralMaterialWitness": "f2ce3b8e1aee3565084c7179086834114e39fa62afe818199428d0be64c823db",
+    "subtreeCopyWitness": "01683262a7ea47d51b44f973420240812326c31315cd60514ef4f6f4eb3eca46",
+    "textureCloneWitness": "6498843bd85237c711d90d541c219fc1ad4a6dfe7c696d78b570133e797346ac",
+    "textureColorSpaceWitness": "9a98cf7aa97e3809bcf14d6515d6a60b0360db1c001033263afbf838fd45d0e6",
+    "textureCommitWitness": "1a67d0104cf4bba61a2405af00522eecd58c3c9a5d15fa3bf82d2517ebfaff13",
+    "textureRegionWitness": "9e415c4bbb32d8e5cba46102a19ad636b07c72d3f08886c53e7d7aaa1c0242e5",
+    "textureSamplingWitness": "c596f08905dd0eacbdee45a89aaf46ffebedabe4b6b840ef57f953caa082e813",
+    "textureSnapshotWitness": "1ed243e2b6c6e2819a53204205813b2a3f9513cee09c4d3f1791ebd32e8979b3",
+    "transformSnapshotWitness": "9aee92b35e6f342bcbf4db6f40775bde1e45569f6063f3f4718b34aba31a82b5"
+  },
+  "rawExports": {
+    "tria_wasm": {
+      "added": [
+        [
+          "triaengine_camera_view_matrices",
+          "function"
+        ],
+        [
+          "triaengine_export_geometry_obj",
+          "function"
+        ]
+      ],
+      "newCount": 158,
+      "newSha256": "657778e506b0f3f24c6137d75fe5dfe3dac9febf20503681b0f99298e55400a5",
+      "oldCount": 156,
+      "oldSha256": "65b546321066a0338f871f52d7df7d3f5f717fd93a3cf74d9f452dd11a7686c9"
+    },
+    "tria_wasm_gpu": {
+      "added": [
+        [
+          "triaengine_camera_view_matrices",
+          "function"
+        ],
+        [
+          "triaengine_export_geometry_obj",
+          "function"
+        ]
+      ],
+      "newCount": 183,
+      "newSha256": "06a5103abac83776902045d54192fdcd546c05beec60c77e202d4c78f73abbca",
+      "oldCount": 181,
+      "oldSha256": "480522cbba4391d5694c4b85e7062918e432a0c05efe040cab20723d3d41de13"
+    }
+  },
+  "report": {
+    "bytes": 457948,
+    "sha256": "2a942ec7dfb585fbc034c7092d46a7e5fff5a17aef5e99c702a206e6e4ce2293"
+  },
+  "retainedRawMarkers": {
+    "R54_ANIMATION": {
+      "bytes": 1728,
+      "count": 9,
+      "sha256": "b7efd0829930471cca0d06f80c489cb8d6928b2270f9b9cbd97b461a05a14765"
+    },
+    "R54_HDR_ENVIRONMENT": {
+      "bytes": 4553,
+      "count": 14,
+      "sha256": "1586dcbc6572a094cc07ed137e612fb80ca4d6fbb4e1fa217e7dbde57a9916de"
+    },
+    "R55_SUBTREE_COPY": {
+      "bytes": 3341,
+      "count": 14,
+      "sha256": "7e379f75b434ffdbd4ce3450c5177e23d66580bba2422d64844293609ee6533a"
+    },
+    "R56_READ_MESH": {
+      "bytes": 2323,
+      "count": 10,
+      "sha256": "aab84c0047dbe40bc121041e8f47acb75de5c17e7b4bcf5296d453bece72e6a5"
+    },
+    "R57_MATERIAL_VARIANTS": {
+      "bytes": 2629,
+      "count": 8,
+      "sha256": "708c61fb6ecd021a669217dea80c033baf0541c9dee7f0bbfe3cae2597a812ab"
+    },
+    "R58_ATOMIC_REPARENT": {
+      "bytes": 2409,
+      "count": 8,
+      "sha256": "0cfacc489bc04997fdc7a7998edbde72e2d6b6aa906518588e9cbf9c0d03e6f2"
+    },
+    "R59_GEOMETRY_CLONE": {
+      "bytes": 2747,
+      "count": 8,
+      "sha256": "f05fee3d13a32f586bcc596e9a3a843e4eb30fcc6a13a1954a7987914b9735af"
+    },
+    "R60_TEXTURE_SNAPSHOT": {
+      "bytes": 3160,
+      "count": 10,
+      "sha256": "a58b29507b13be13329e7b6ef35c76f69fbe6849b77e2eb8c281de688b770dfc"
+    },
+    "R61_INDEX_SNAPSHOT": {
+      "bytes": 10671,
+      "count": 12,
+      "sha256": "b5ea4c490e73d7c6e797b959f745d53d61ff106db43f19c79d66c89472ecb328"
+    },
+    "R62_RECOMPUTE_NORMALS": {
+      "bytes": 3461,
+      "count": 8,
+      "sha256": "e767beca11b4b86fc98c42f5bd30875a8f882f0d99dfa19d9d2959fbfe3eed72"
+    },
+    "R63_MATERIAL_CLONE": {
+      "bytes": 7175,
+      "count": 12,
+      "sha256": "bd49b1ea42eb3f15bfc980138dd3b63221f096e263398d242b0a2dcd64a6655b"
+    },
+    "R64_TRANSFORM_SNAPSHOT": {
+      "bytes": 4409,
+      "count": 8,
+      "sha256": "d9a37879f84d8935a4460a18b7ab0cf586767b7cf06d16fc60e6c47f29cea852"
+    },
+    "R65_TEXTURE_CLONE": {
+      "bytes": 10153,
+      "count": 10,
+      "sha256": "6e8472f8286f00b58aad0e5dbd94113f46dfca53b38ee666ce1fa9d0bda2fd2d"
+    },
+    "R66_GEOMETRY_MERGE": {
+      "bytes": 3617,
+      "count": 6,
+      "sha256": "6dae88fdc689c396e26bceebe72cdec97751da82fe0389c17c416ca6e481efc9"
+    },
+    "R67_GEOMETRY_AFFINE": {
+      "bytes": 6169,
+      "count": 8,
+      "sha256": "933d24d833dae3d9f7f9e4766f12857b1fdba6ba2fad4cd4ca32e8eb5d41453a"
+    },
+    "R68_TEXTURE_COLORSPACE": {
+      "bytes": 8595,
+      "count": 8,
+      "sha256": "d7e92cc98de48671d35de700e6c816e949552160660ed1c299f5fdead8f85737"
+    },
+    "R69_ORTHOGRAPHIC": {
+      "bytes": 3721,
+      "count": 6,
+      "sha256": "862ca880da2a4df99301a7873077be0848e35b604bc6ef0ea3857d0b714e6784"
+    },
+    "R69_WEB_STL": {
+      "bytes": 1350,
+      "count": 4,
+      "sha256": "2e27ef18098eecc6a3ef5ae8c46df5492c4880e399a052db751d8180a3165908"
+    },
+    "R70_RAW_RAY": {
+      "bytes": 3741,
+      "count": 6,
+      "sha256": "da2b5cab5c571187198969330edd1d90ee583ce1aeb3a67ba6c271208cf5c8ff"
+    },
+    "R71_DRAW_LAYERS": {
+      "bytes": 4165,
+      "count": 6,
+      "sha256": "bdbf39b1ec84a2e9fa7de051d36112e8da9ff913c8b638146eb848acc180c482"
+    },
+    "R72_LOCAL_WORLD": {
+      "bytes": 3261,
+      "count": 6,
+      "sha256": "1246de29e72c7900cdeee933cc2c3c74ee5d30b7815abf4bc65552849205c60c"
+    },
+    "R73_MANUAL_MORPH": {
+      "bytes": 2055,
+      "count": 5,
+      "sha256": "dad396e253fb38f3a24efe38516bb3214dc4293ee0c2058442a407fd37010a59"
+    },
+    "R74_DRAW_HITS": {
+      "bytes": 3207,
+      "count": 6,
+      "sha256": "716ceee4607979b920660e1a4d4688d57ac9b15bdd2645c2ce267c1ec14093e5"
+    },
+    "R74_OBJ_WEB": {
+      "bytes": 2294,
+      "count": 5,
+      "sha256": "6e35b366f8b1173ce35f230e5e6a333b65ebe6ac7647446e3b4bba04547cd47c"
+    },
+    "R75_GEOMETRY_AT": {
+      "bytes": 3843,
+      "count": 9,
+      "sha256": "06cee506e3b8c717454e44efe1f580892a16662d34024d8643dcddcc3c763f18"
+    },
+    "R75_PLY_WEB": {
+      "bytes": 4881,
+      "count": 8,
+      "sha256": "2ccee4c46b49dad85ec272fd07453e522d52c85ce726dcfd5b03725f78670f0e"
+    },
+    "R76_POSITION_RANGE": {
+      "bytes": 4733,
+      "count": 8,
+      "sha256": "3156f64bc61f59e3978d557a53c5730382c5e54e87a78cfd85405ccf4c813f50"
+    },
+    "R76_SPZ_WEB": {
+      "bytes": 10061,
+      "count": 8,
+      "sha256": "ad24527a2c789e10ca0349bca8819cba4f88a9a8849d5aa6efacac4458d39a8d"
+    },
+    "R77_ORTHO_BOUNDS": {
+      "bytes": 4811,
+      "count": 8,
+      "sha256": "d0e36ecce24973fcb5d699b204efbfc9ee69e613cf0f0f28e256fde129bb2bf6"
+    },
+    "R77_PLY_EXPORT_WEB": {
+      "bytes": 5227,
+      "count": 8,
+      "sha256": "0f484498eda50366772a5d376e0c5de2ba3d074ecf438f1247319ecd887be8b4"
+    },
+    "R78_RAW_POINT_PIXEL": {
+      "bytes": 5117,
+      "count": 8,
+      "sha256": "fe996ed1aac9aa07df462b60d584de93a58eb8f9f0655fe114baa9ebe00385b5"
+    },
+    "R79_GEOMETRY_ATTRIBUTES": {
+      "bytes": 6225,
+      "count": 8,
+      "sha256": "7249aa28657bdc6ad3f83e68dacac95d4662339d646ddd3e9b674a3dc59a8eca"
+    },
+    "R80_TEXTURE_REGION": {
+      "bytes": 8077,
+      "count": 8,
+      "sha256": "776336fc7182955d1c7d982ea1cd66ed1c91e070ee53e3da38c29fd80f68d0d8"
+    },
+    "R81_SCREEN_WORLD": {
+      "bytes": 3419,
+      "count": 8,
+      "sha256": "4247f91a5adbf00366d5e17f8665c76cf5b1d1eebfc624622c8051a2dfc1b163"
+    },
+    "R81_STL_EXPORT_WEB": {
+      "bytes": 5887,
+      "count": 8,
+      "sha256": "39a48885f10106d085781e2e64c8854d62d513b405128182e9fb25ca96973480"
+    },
+    "R82_NORMAL_WORLD": {
+      "bytes": 3515,
+      "count": 8,
+      "sha256": "0dd4bd113b84e6106caa9b0d71450f361c2ac2873d5b91642dfb01820b5222f0"
+    },
+    "R82_PCD_WEB": {
+      "bytes": 7663,
+      "count": 8,
+      "sha256": "735283dd9d5266b5ff6a2cbef23470abbee873c88214e9817add446a203d6cbf"
+    },
+    "R83_CAM_WEB": {
+      "bytes": 1054,
+      "count": 8,
+      "sha256": "d5cb83281813f24b5d80a8fb8fb576d4dee65afc5c90de581b687965c3146e5a"
+    },
+    "R83_CAM_WEB_PACKET": {
+      "bytes": 1087,
+      "count": 1,
+      "sha256": "123cf71efe6b7ab9884a086c16e1a0dc951c47c8eaad09a840b1d68edb575f58"
+    },
+    "R83_PART_LAYER": {
+      "bytes": 8868,
+      "count": 8,
+      "sha256": "848dfef88d39eba9029bb7396f55f7770527112dacd6e7d89e0f15ada696cbb7"
+    }
+  }
+}

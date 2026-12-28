@@ -1,0 +1,704 @@
+{
+  "actual_current_receipt_replay": {
+    "bytes": 21265,
+    "sha256": "892fd7aa3af170af7aa555538a1b909db6832b08ae46ceda4ef20c64cde1f4a1"
+  },
+  "archive_manifest": {
+    "all_members": {
+      "clippy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "clippy.log": {
+        "bytes": 5790,
+        "sha256": "e8fe016286c0a259814c13f0938218b6c7621f8ead2a0ef0ebaa1246cabf815a"
+      },
+      "debug.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "debug.log": {
+        "bytes": 213692,
+        "sha256": "52341afd5e73967a44b0e1de92455863d8595a865f88d136db44074df24e4d20"
+      },
+      "fmt.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "fmt.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "guard.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "guard.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "lineage.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "lineage.json": {
+        "bytes": 5884,
+        "sha256": "9bac2d5c24707b156865795f46ed57dd4035791b95da46cf04c487a07d5b5a13"
+      },
+      "lineage.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "manifest.json": {
+        "bytes": 1954,
+        "sha256": "d84878284923b23045d9f3c681b79842cc7d1a36e1e4ea8a4da42cab935bacd5"
+      },
+      "receipt.json": {
+        "bytes": 21265,
+        "sha256": "892fd7aa3af170af7aa555538a1b909db6832b08ae46ceda4ef20c64cde1f4a1"
+      },
+      "release.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "release.log": {
+        "bytes": 214800,
+        "sha256": "f67eacd12d4f2540f98b0af24b6eef14a0060764b2f5d1e1166ad8c50859344a"
+      },
+      "versions.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "versions.log": {
+        "bytes": 320,
+        "sha256": "3cf869978a8b05409816a8565c005fc259dcc233de33d1a00421c26fd7ec06d9"
+      }
+    },
+    "manifest": {
+      "bytes": 1954,
+      "sha256": "d84878284923b23045d9f3c681b79842cc7d1a36e1e4ea8a4da42cab935bacd5"
+    },
+    "manifest_entries": 16,
+    "members": 17
+  },
+  "classification": "R83_independent_exact_actual_full_native_PASS",
+  "conditional_clippy_diagnostic": null,
+  "no_native_runtime_rerun": true,
+  "no_provider_retrieval": true,
+  "prior_exact_origin": {
+    "actual_helper": "f6778dce6a4d25df8c2e97c5cf4af5181e184fbe",
+    "actual_helper_tree": "09f61ab1c45afdaa780908aaab31f0d09d64ddab",
+    "actual_product": "d8e98d87e031aa6bda0dd77aeb5b15f3f170039d",
+    "actual_tree": "7f6740e95f4bd45ee7795214e17cfb7eaaf7a7fc",
+    "archive_crc_members_independently_admitted": 17,
+    "artifact": 17994841841,
+    "bytes": 105532,
+    "downloaded_members_exact": true,
+    "independent_actual_receipt_bytes": 16350,
+    "independent_actual_receipt_sha256": "398859013763587fc2112b86e81fe4c27af79e76de81585574d471cd91e865dd",
+    "job": 161278459466,
+    "name": "r82-full-native-corrected-proof",
+    "no_engine_rerun": true,
+    "package_qualified_named_sha256": "a95d2239627666ccd8f705c7dd271153540db023ac31207a85e87115d465bbcd",
+    "prior_exits_all_actual_zero": true,
+    "prior_historical_actual": {
+      "accepted_r80_nested_members": 17,
+      "actual_helper": "1325fe5434097309dd5d214e5c2cf7c6b26ca5f8",
+      "actual_helper_tree": "43fd0bdd0d853b42e1cab9af859c4637e5874649",
+      "actual_product": "1fe374a18ba13f3590b6e0ca8857a9f15de38d47",
+      "actual_tree": "44bf13489d9e15454b459cf1d1894efe545d73d0",
+      "artifact": 17985509720,
+      "bytes": 217597,
+      "clippy_sha256": "4513509022bd84bdf0fc5e6c396401a48491408926dbee496c77bb1d91557c18",
+      "debug_sha256": "42285b6a807a7aa0728d77521cc7938beb7daba51c5b9d1a27f77642c9dfe2ec",
+      "downloaded_members_exact": true,
+      "historical_failed_strict_V1": {
+        "actual_helper": "859e2b2ac799da2b59f128d0f4a7f8fcfe9823d9",
+        "actual_helper_tree": "93e6f0f160de81465b21cdceda01d0f4af5aca1b",
+        "archive_bytes": 103272,
+        "archive_sha256": "6ddd955031f50d629a34b81a23b23b7f49c9d198075f0297d53767936ef3fbf5",
+        "artifact": 17974938278,
+        "canonical": "e278b35d9febc7afaf6d5dfa5d99f6c657a2aa5c3b9efa5240682cfb809580a8",
+        "clippy_sha256": "b9c8a316a8d44d0e70568aebb56720bbde56863b917953a6b8c228ba8b1dad85",
+        "debug_sha256": "87bc9ec3180445fb22a6d6f720a63812d423a5ab93ac955c5f4e977491fb29cd",
+        "decoded_log_sha256": "97d7086952e7d09c5a396c65ef1e31306527fd572b2eb6b8a73d04dd1cb9ce11",
+        "downloaded_members_exact": true,
+        "independent_receipt_sha256": "7a4361b5073dd58af7fd0cfbd12dded823e2912b054058a484f45d265383c128",
+        "job": 161120408111,
+        "lineage_sha256": "9b649c54706ade9c78b42597abdd5de15a0c68937902fd91f453d7b873309792",
+        "manifest_files": 16,
+        "manifest_sha256": "f61bb895836225afd467125b362ec9c6cc008e1709d72def655951d26ae89ada",
+        "prior_runtime_both_pass": true,
+        "provider_guard_exit": 1,
+        "receipt_sha256": "b6a182771ee281180ff63541354f06f02b1238027198080c5a8ad82b591e79a9",
+        "release_sha256": "1531752f5efe30a1137cd9486c503a87d650c1b7ecf17fce5eeac16321753021",
+        "run": 52106817825,
+        "strict_clippy_exit": 101,
+        "strict_pass": false
+      },
+      "historical_failed_strict_V2": {
+        "actual_helper": "eb4500d0f1b84c1bcdad2d1f1c21e7d8bdecbec9",
+        "actual_helper_tree": "cfcce2abf428ca534ac4e462c3298fccbb28a5b1",
+        "archive_bytes": 104153,
+        "archive_sha256": "55b8254d73e8182d423f8d7ea43664514bee16ed16490cea50f21c36a58adf1f",
+        "artifact": 17976552586,
+        "canonical": "e278b35d9febc7afaf6d5dfa5d99f6c657a2aa5c3b9efa5240682cfb809580a8",
+        "clippy_sha256": "70b74f0b6e59001665cae58151ee6ea2cf3ea17b65d10c9d6d9f4ad0464e6cd9",
+        "debug_sha256": "f8bfc79330bccf63d3fe0665ab043fbaba7d8b7ed991543367594d2d43629e7f",
+        "decoded_log_sha256": "2f46a13faf364ebd608e57364b2f93d79b9e41bf4bc65928bdf9effec2a6e884",
+        "downloaded_members_exact": true,
+        "independent_receipt_sha256": "4e4e9bf4a63b253ca290db02e4243573400f0b802141dee8e7552355ded2c117",
+        "job": 161127722949,
+        "lineage_sha256": "83bc634c19247289b50bc3fa5c0ba46437602d30b5fb3114ce360c05198a0c2c",
+        "manifest_files": 16,
+        "manifest_sha256": "faac47afe09ee0fbb188aca94d33fb277bea7f9d7d1c311723e7311bfd85f9d7",
+        "prior_runtime_both_pass": true,
+        "provider_guard_exit": 1,
+        "receipt_sha256": "9f262826356691a65778ef90ce6b159de6ef60c783505dd451e2f62909174cb4",
+        "release_sha256": "3f7968a7a8f16b8282db9238e0cf2478ed71e49aaaabab9954d6b23352705a4a",
+        "run": 52109116109,
+        "strict_clippy_exit": 101,
+        "strict_pass": false
+      },
+      "independent_actual_receipt_sha256": "d460883a00f4ae24a1ec8f9b21ea54e34ec74001de71d9850e0ddde38e36884e",
+      "job": 161211552881,
+      "manifest_sha256": "12029fe149311b1421085dd44a3d46f620d5ee2dd46d817c4f41095313676dbd",
+      "name": "r81-full-native-verifier-recovery-proof",
+      "no_gate_waiver": true,
+      "original_failed_artifact": 17985562227,
+      "original_failed_bytes": 100420,
+      "original_failed_guard_log_sha256": "d3ffc33352b0efe6f0e4e4c616654627f382c5fc0d3ffb578fc947b3bf913b97",
+      "original_failed_job": 161203248183,
+      "original_failed_lineage_sha256": "793cb3668c9939fbfbf2b021db30c44bc43a9ecf745ee240b91dad0817024f93",
+      "original_failed_manifest_sha256": "727fb9dbdf491bc4576181cb8854403e9d6066b57191980a4532f6747955a130",
+      "original_failed_nested_members": 16,
+      "original_failed_run": 52132763265,
+      "original_failed_sha256": "7e6ecbfba1de63037633a79e3cf707be614c43f54f90cc2ab8027193bf016580",
+      "original_provider_failure_preserved": true,
+      "original_provider_guard_exit": 1,
+      "original_runtime_and_fmt_clippy_actual_zero": true,
+      "package_qualified_named_sha256": "4f04e8baa6b3cc3cd7f25fad7decb1ef85813127e3bd6901d0407b9e5e25e216",
+      "recovery_helper": "04f9c809dd58680741fda4e3c32a6788f32273e0",
+      "recovery_helper_tree": "adc1a8eab5cb880a4fb9cedd06f7ecf3f54b980b",
+      "recovery_outer_members": 13,
+      "recovery_receipt_sha256": "5e428cdf484b7a51a5d5f3845d6a3c11f4d9819ef075850c682f8118d3bf62b1",
+      "release_sha256": "1f06e11c4e5ed6f88060d2d4da71db0681ce969df85eac020e2cefc0d13488fa",
+      "repaired_guard_receipt_sha256": "9be5f7fb355573799be75ff5f3c920b62844c920b4b17f795c00fb6941e64c13",
+      "repaired_hosted_guard_exit": 0,
+      "run": 52135356316,
+      "sha256": "61f0fe437d4f71ee5f9d91a77b0690c5ef2dcec1cbea2e5c1468e79cc8cd74a2"
+    },
+    "provider_log": {
+      "bytes": 83621,
+      "sha256": "d706349729a68ad5b49b63394df18a8b2412ad873eb80fbd1a2e31fe275a447b"
+    },
+    "run": 52156228436,
+    "sha256": "d777819eff1707c5867865adfaf64e20ef10b55b6d5ac530d54f61edf7b0be82",
+    "strict_original_provider_conclusion": "success"
+  },
+  "profiles": {
+    "debug": {
+      "actual_canonical": "85e171e99de5a01e94a5a21b6bb34ed20337b27b03d586432f823341e2d93b53",
+      "actual_counts": [
+        1694,
+        0,
+        13,
+        369
+      ],
+      "actual_raw": {
+        "bytes": 213692,
+        "sha256": "52341afd5e73967a44b0e1de92455863d8595a865f88d136db44074df24e4d20"
+      },
+      "packages": {
+        "tria": [
+          370,
+          0,
+          1,
+          69
+        ],
+        "tria-animation": [
+          50,
+          0,
+          0,
+          17
+        ],
+        "tria-assets": [
+          215,
+          0,
+          0,
+          30
+        ],
+        "tria-audio": [
+          4,
+          0,
+          0,
+          2
+        ],
+        "tria-camera": [
+          42,
+          0,
+          0,
+          9
+        ],
+        "tria-extras": [
+          9,
+          0,
+          0,
+          2
+        ],
+        "tria-geometry": [
+          254,
+          0,
+          0,
+          44
+        ],
+        "tria-lod": [
+          4,
+          0,
+          0,
+          2
+        ],
+        "tria-math": [
+          21,
+          0,
+          0,
+          3
+        ],
+        "tria-particles": [
+          5,
+          0,
+          0,
+          2
+        ],
+        "tria-physics": [
+          301,
+          0,
+          5,
+          64
+        ],
+        "tria-render": [
+          351,
+          0,
+          7,
+          107
+        ],
+        "tria-scene": [
+          32,
+          0,
+          0,
+          7
+        ],
+        "tria-shader": [
+          7,
+          0,
+          0,
+          2
+        ],
+        "tria-shadows": [
+          3,
+          0,
+          0,
+          2
+        ],
+        "tria-splats": [
+          23,
+          0,
+          0,
+          5
+        ],
+        "tria-text": [
+          3,
+          0,
+          0,
+          2
+        ]
+      },
+      "retention": {
+        "new_groups": [
+          {
+            "names": [
+              "r83_desired_huge_forward",
+              "r83_desired_huge_reverse",
+              "r83_desired_sliver_forward",
+              "r83_desired_sliver_reverse",
+              "r83_desired_tilted_huge_forward",
+              "r83_desired_tilted_huge_reverse",
+              "r83_prior_face_fallback_and_winding",
+              "r83_prior_shading_precedes_fallback",
+              "r83_prior_shared_ties_and_denials"
+            ],
+            "package": "tria-geometry",
+            "source": "tests/r83_ray_hit_face_normal.rs"
+          },
+          {
+            "names": [],
+            "package": "tria-render",
+            "source": "tests/r83_toon_gradient_api.rs"
+          },
+          {
+            "names": [
+              "r83_desired_toon_gradients_and_atomic_admission"
+            ],
+            "package": "tria-render",
+            "source": "tests/r83_toon_gradient_desired.rs"
+          },
+          {
+            "names": [
+              "r83_legacy_toon_gradient_authoring_and_ordinary_controls"
+            ],
+            "package": "tria-render",
+            "source": "tests/r83_toon_gradient_legacy.rs"
+          }
+        ],
+        "retained_canonical_sha256": "a95d2239627666ccd8f705c7dd271153540db023ac31207a85e87115d465bbcd",
+        "verified_doc_anchor_shifts": [
+          {
+            "current_line": 240,
+            "prior_line": 239,
+            "source": "crates/tria/src/lib.rs"
+          },
+          {
+            "current_line": 301,
+            "prior_line": 300,
+            "source": "crates/tria/src/lib.rs"
+          },
+          {
+            "current_line": 460,
+            "prior_line": 430,
+            "source": "crates/tria-geometry/src/bvh.rs"
+          },
+          {
+            "current_line": 3668,
+            "prior_line": 3593,
+            "source": "crates/tria-render/src/raster.rs"
+          },
+          {
+            "current_line": 3680,
+            "prior_line": 3605,
+            "source": "crates/tria-render/src/raster.rs"
+          }
+        ]
+      }
+    },
+    "release": {
+      "actual_canonical": "85e171e99de5a01e94a5a21b6bb34ed20337b27b03d586432f823341e2d93b53",
+      "actual_counts": [
+        1694,
+        0,
+        13,
+        369
+      ],
+      "actual_raw": {
+        "bytes": 214800,
+        "sha256": "f67eacd12d4f2540f98b0af24b6eef14a0060764b2f5d1e1166ad8c50859344a"
+      },
+      "packages": {
+        "tria": [
+          370,
+          0,
+          1,
+          69
+        ],
+        "tria-animation": [
+          50,
+          0,
+          0,
+          17
+        ],
+        "tria-assets": [
+          215,
+          0,
+          0,
+          30
+        ],
+        "tria-audio": [
+          4,
+          0,
+          0,
+          2
+        ],
+        "tria-camera": [
+          42,
+          0,
+          0,
+          9
+        ],
+        "tria-extras": [
+          9,
+          0,
+          0,
+          2
+        ],
+        "tria-geometry": [
+          254,
+          0,
+          0,
+          44
+        ],
+        "tria-lod": [
+          4,
+          0,
+          0,
+          2
+        ],
+        "tria-math": [
+          21,
+          0,
+          0,
+          3
+        ],
+        "tria-particles": [
+          5,
+          0,
+          0,
+          2
+        ],
+        "tria-physics": [
+          301,
+          0,
+          5,
+          64
+        ],
+        "tria-render": [
+          351,
+          0,
+          7,
+          107
+        ],
+        "tria-scene": [
+          32,
+          0,
+          0,
+          7
+        ],
+        "tria-shader": [
+          7,
+          0,
+          0,
+          2
+        ],
+        "tria-shadows": [
+          3,
+          0,
+          0,
+          2
+        ],
+        "tria-splats": [
+          23,
+          0,
+          0,
+          5
+        ],
+        "tria-text": [
+          3,
+          0,
+          0,
+          2
+        ]
+      },
+      "retention": {
+        "new_groups": [
+          {
+            "names": [
+              "r83_desired_huge_forward",
+              "r83_desired_huge_reverse",
+              "r83_desired_sliver_forward",
+              "r83_desired_sliver_reverse",
+              "r83_desired_tilted_huge_forward",
+              "r83_desired_tilted_huge_reverse",
+              "r83_prior_face_fallback_and_winding",
+              "r83_prior_shading_precedes_fallback",
+              "r83_prior_shared_ties_and_denials"
+            ],
+            "package": "tria-geometry",
+            "source": "tests/r83_ray_hit_face_normal.rs"
+          },
+          {
+            "names": [],
+            "package": "tria-render",
+            "source": "tests/r83_toon_gradient_api.rs"
+          },
+          {
+            "names": [
+              "r83_desired_toon_gradients_and_atomic_admission"
+            ],
+            "package": "tria-render",
+            "source": "tests/r83_toon_gradient_desired.rs"
+          },
+          {
+            "names": [
+              "r83_legacy_toon_gradient_authoring_and_ordinary_controls"
+            ],
+            "package": "tria-render",
+            "source": "tests/r83_toon_gradient_legacy.rs"
+          }
+        ],
+        "retained_canonical_sha256": "a95d2239627666ccd8f705c7dd271153540db023ac31207a85e87115d465bbcd",
+        "verified_doc_anchor_shifts": [
+          {
+            "current_line": 240,
+            "prior_line": 239,
+            "source": "crates/tria/src/lib.rs"
+          },
+          {
+            "current_line": 301,
+            "prior_line": 300,
+            "source": "crates/tria/src/lib.rs"
+          },
+          {
+            "current_line": 460,
+            "prior_line": 430,
+            "source": "crates/tria-geometry/src/bvh.rs"
+          },
+          {
+            "current_line": 3668,
+            "prior_line": 3593,
+            "source": "crates/tria-render/src/raster.rs"
+          },
+          {
+            "current_line": 3680,
+            "prior_line": 3605,
+            "source": "crates/tria-render/src/raster.rs"
+          }
+        ]
+      }
+    }
+  },
+  "provider": {
+    "archive": {
+      "bytes": 106516,
+      "sha256": "95f38581656304611fc3b885443aa1272646774299e823e02abfbefbdad5b09f"
+    },
+    "artifact": 18002632744,
+    "conclusion": "success",
+    "job": 161343301780,
+    "log": {
+      "bytes": 85332,
+      "sha256": "e2529187f830cf10909aba319e6d652c66f011ab528109f9140778be828e8e18"
+    },
+    "run": 52176388837
+  },
+  "provider_log": {
+    "actual_full_runner_and_artifact_upload_visible": true,
+    "checkout": "aaca5088892bc1defc6b06cd85e59d40fc5ae402",
+    "global_guard": "R83_ROOT_CORRECTED_EXACT helper=aaca5088892bc1defc6b06cd85e59d40fc5ae402 tree=9bacbd2fcb99f4800330f46db2349fee0ae3290f normalized=624705c0e96131b8117d25a51feb50e0daea99e0 product=f3bffa8812890556fa6767a7c21c59142d52a4ad canonical=058af78723d7b598d5ed876f7de982ce379d6c7d base=db331d60c9483d7e58698197f5a393886e9b0063",
+    "line_count": 820
+  },
+  "source": {
+    "accepted_prior": "db331d60c9483d7e58698197f5a393886e9b0063",
+    "accepted_prior_tree": "29486d0027e82ad7bc3ec615d67f7d008941165d",
+    "actual_formatter_original_sha256": "6a865bee22d1532c48f12615411d9205f23a90bd5e6a9a1ac29689f94d94c2d3",
+    "actual_formatter_rows_sha256": "056945fc9c78b136480c84f9a90505b2e73322378e9927f884a0286fa90b415f",
+    "actual_formatter_scope_rows_sha256": "200945320db8b6c6afd0ff8e618ca1c4bcc683448b39becc487bc8d3176a7552",
+    "actual_helper": "aaca5088892bc1defc6b06cd85e59d40fc5ae402",
+    "actual_helper_tree": "9bacbd2fcb99f4800330f46db2349fee0ae3290f",
+    "current_native_inventory_entries": 623,
+    "current_native_inventory_sha256": "1e6c3846e7e98ce9dbba6a4ef68eded6f61eb919f4f45d3c80fdaac0fafae7e8",
+    "helper_only_delta": [
+      "M\t.github/workflows/ci.yml",
+      "A\tscripts/r83-authored-cameras-corrected/helper-pins.sha256",
+      "A\tscripts/r83-authored-cameras-corrected/old-map.json",
+      "A\tscripts/r83-authored-cameras-corrected/run-r83-cameras-corrected.py",
+      "A\tscripts/r83-authored-cameras-corrected/source-pins.json",
+      "A\tscripts/r83-fresh-host/prior-actual.json",
+      "A\tscripts/r83-fresh-host/prior-source-pins.json",
+      "A\tscripts/r83-fresh-host/source-pins.json",
+      "A\tscripts/r83-fresh-host/strict.py",
+      "A\tscripts/r83-full-native/current-pins.json",
+      "A\tscripts/r83-full-native/helper-pins.sha256",
+      "A\tscripts/r83-full-native/prior-r82-independent.json",
+      "A\tscripts/r83-full-native/run-workspace.sh",
+      "A\tscripts/r83-full-native/verify-workspace.py",
+      "A\tscripts/r83-gpu-background-yaw-corrected/old-members.json",
+      "A\tscripts/r83-gpu-background-yaw-corrected/r82-pair-current-raw.json",
+      "A\tscripts/r83-gpu-background-yaw-corrected/run-corrected.sh",
+      "A\tscripts/r83-gpu-background-yaw-corrected/source-paths.txt",
+      "A\tscripts/r83-gpu-background-yaw-corrected/source.sha256",
+      "A\tscripts/r83-gpu-background-yaw-corrected/verify-retained.py",
+      "A\tscripts/r83-gpu-background-yaw-corrected/verify.py",
+      "A\tscripts/r83-ray-face-normal-corrected/helper-pins.sha256",
+      "A\tscripts/r83-ray-face-normal-corrected/official-r188.mjs",
+      "A\tscripts/r83-ray-face-normal-corrected/old-origin.json",
+      "A\tscripts/r83-ray-face-normal-corrected/oracle.json",
+      "A\tscripts/r83-ray-face-normal-corrected/oracle.py",
+      "A\tscripts/r83-ray-face-normal-corrected/run-corrected.sh",
+      "A\tscripts/r83-ray-face-normal-corrected/source-pins.json",
+      "A\tscripts/r83-ray-face-normal-corrected/verify-old.py",
+      "A\tscripts/r83-ray-face-normal-corrected/verify-raw.py",
+      "A\tscripts/r83-ray-face-normal-corrected/verify-source.py",
+      "A\tscripts/r83-root-corrected/canonical-paths.txt",
+      "A\tscripts/r83-root-corrected/helper-paths.txt",
+      "A\tscripts/r83-root-corrected/helper-pins.sha256",
+      "A\tscripts/r83-root-corrected/normalization-paths.txt",
+      "A\tscripts/r83-root-corrected/product-paths.txt",
+      "A\tscripts/r83-root-corrected/rows.json",
+      "A\tscripts/r83-root-corrected/scope-rows.json",
+      "A\tscripts/r83-root-corrected/source-paths.txt",
+      "A\tscripts/r83-root-corrected/source-pins.sha256",
+      "A\tscripts/r83-root-corrected/verify.sh",
+      "A\tscripts/r83-sdk-part-layer-corrected/old-native-actual.json",
+      "A\tscripts/r83-sdk-part-layer-corrected/old-web-actual.json",
+      "A\tscripts/r83-sdk-part-layer-corrected/run-native.py",
+      "A\tscripts/r83-sdk-part-layer-corrected/run-web.py",
+      "A\tscripts/r83-sdk-part-layer-corrected/web-source-pins.json",
+      "A\tscripts/r83-studio-authored-roughness-corrected-host/old-controls.json",
+      "A\tscripts/r83-studio-authored-roughness-corrected-host/run.sh",
+      "A\tscripts/r83-toon-gradient/admitted-old-raw.json",
+      "A\tscripts/r83-toon-gradient/helper-pins.sha256",
+      "A\tscripts/r83-toon-gradient/official-oracle.json",
+      "A\tscripts/r83-toon-gradient/oracle.py",
+      "A\tscripts/r83-toon-gradient/retained-r82-pins.json",
+      "A\tscripts/r83-toon-gradient/run-r83-toon-gradient.sh",
+      "A\tscripts/r83-toon-gradient/source-pins.sha256",
+      "A\tscripts/r83-toon-gradient/verify-r83-toon-gradient.py"
+    ],
+    "preformat_product": "f3bffa8812890556fa6767a7c21c59142d52a4ad",
+    "preformat_tree": "b80e9ff970b28fef8b74b79becd35b1ca447558f",
+    "prior_native_inventory_entries": 617,
+    "prior_native_inventory_sha256": "2e8294a8de895049cfdad55063dce71a063856031d84c4b95f075bea0794c98e",
+    "product": "624705c0e96131b8117d25a51feb50e0daea99e0",
+    "product_tree": "b26290c5dead8919cee55ffe2a260fe6dbe3e156",
+    "source_chain": [
+      {
+        "commit": "db331d60c9483d7e58698197f5a393886e9b0063",
+        "native_inventory_entries": 617,
+        "native_inventory_sha256": "2e8294a8de895049cfdad55063dce71a063856031d84c4b95f075bea0794c98e",
+        "tree": "29486d0027e82ad7bc3ec615d67f7d008941165d"
+      },
+      {
+        "commit": "058af78723d7b598d5ed876f7de982ce379d6c7d",
+        "native_inventory_entries": 622,
+        "native_inventory_sha256": "1d20fb85f94e310c8b4810d1cfa8f60ae4893164714068796de15de126136b62",
+        "tree": "564061d55ce91c1477032f71eb716df5b9a01478"
+      },
+      {
+        "commit": "f3bffa8812890556fa6767a7c21c59142d52a4ad",
+        "native_inventory_entries": 623,
+        "native_inventory_sha256": "63eae6dd7445e40f11081151f502e96127fa59b3d7e8b65228e15c2468a0f415",
+        "tree": "b80e9ff970b28fef8b74b79becd35b1ca447558f"
+      },
+      {
+        "commit": "624705c0e96131b8117d25a51feb50e0daea99e0",
+        "native_inventory_entries": 623,
+        "native_inventory_sha256": "1e6c3846e7e98ce9dbba6a4ef68eded6f61eb919f4f45d3c80fdaac0fafae7e8",
+        "tree": "b26290c5dead8919cee55ffe2a260fe6dbe3e156"
+      }
+    ],
+    "test_native_inventory_entries": 622,
+    "test_native_inventory_sha256": "1d20fb85f94e310c8b4810d1cfa8f60ae4893164714068796de15de126136b62",
+    "test_only": "058af78723d7b598d5ed876f7de982ce379d6c7d",
+    "test_only_tree": "564061d55ce91c1477032f71eb716df5b9a01478"
+  },
+  "strict": {
+    "clippy": {
+      "bytes": 5790,
+      "exit": 0,
+      "sha256": "e8fe016286c0a259814c13f0938218b6c7621f8ead2a0ef0ebaa1246cabf815a"
+    },
+    "fmt": {
+      "bytes": 0,
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

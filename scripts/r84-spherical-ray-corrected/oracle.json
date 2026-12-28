@@ -1,0 +1,1671 @@
+{
+  "healthy": [
+    "r84_exact_point_overlap_independent_of_ray_origin",
+    "r84_ordinary_entry_tangency_cutoff_and_nonunit_direction",
+    "r84_shape_center_fallback_invalid_inputs_and_positive_height",
+    "r84_true_inside_and_boundary_keep_zero_entry"
+  ],
+  "invalid": [
+    "zero-direction",
+    "nonfinite-direction",
+    "nonfinite-origin",
+    "negative-cutoff",
+    "nonfinite-cutoff"
+  ],
+  "overlap": {
+    "axial-inside/capsule:-1": true,
+    "axial-inside/capsule:1": true,
+    "axial-inside/sphere:-1": true,
+    "axial-inside/sphere:1": true,
+    "axial/capsule:-1": false,
+    "axial/capsule:1": false,
+    "axial/sphere:-1": false,
+    "axial/sphere:1": false,
+    "boundary/capsule:-1": true,
+    "boundary/capsule:1": true,
+    "boundary/sphere:-1": true,
+    "boundary/sphere:1": true,
+    "orthogonal/capsule:-1": false,
+    "orthogonal/capsule:1": false,
+    "orthogonal/sphere:-1": false,
+    "orthogonal/sphere:1": false,
+    "translated/capsule:-1": false,
+    "translated/capsule:1": false,
+    "translated/sphere:-1": false,
+    "translated/sphere:1": false
+  },
+  "red": [
+    "r84_capsule_axial_origin_is_outside",
+    "r84_capsule_orthogonal_origin_is_outside",
+    "r84_capsule_translated_origin_is_outside",
+    "r84_false_zero_does_not_precede_true_plane_contact",
+    "r84_sphere_axial_origin_is_outside",
+    "r84_sphere_orthogonal_origin_is_outside",
+    "r84_sphere_translated_origin_is_outside"
+  ],
+  "reference": [
+    {
+      "category": "represented-residual",
+      "center": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "key": "orthogonal:1/away",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        1.0,
+        9.313225746154785e-10,
+        0.0
+      ],
+      "point": [
+        1.0,
+        9.313225746154785e-10,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "key": "orthogonal:1/sideways",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        1.0,
+        9.313225746154785e-10,
+        0.0
+      ],
+      "point": [
+        1.0,
+        9.313225746154785e-10,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "key": "orthogonal:1/toward",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        1.0,
+        9.313225746154785e-10,
+        0.0
+      ],
+      "point": [
+        1.0,
+        9.313225746154785e-10,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        1048576.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "key": "translated:1/away",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        1048577.0,
+        9.313225746154785e-10,
+        0.0
+      ],
+      "point": [
+        1048577.0,
+        9.313225746154785e-10,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        1048576.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "key": "translated:1/sideways",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        1048577.0,
+        9.313225746154785e-10,
+        0.0
+      ],
+      "point": [
+        1048577.0,
+        9.313225746154785e-10,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        1048576.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "key": "translated:1/toward",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        1048577.0,
+        9.313225746154785e-10,
+        0.0
+      ],
+      "point": [
+        1048577.0,
+        9.313225746154785e-10,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        -8.673617379884035e-19,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "key": "axial:1/away",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "point": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        -8.673617379884035e-19,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "key": "axial:1/sideways",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "point": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        -8.673617379884035e-19,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "key": "axial:1/toward",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "point": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "key": "ordinary:1/entry",
+      "max": 1.0,
+      "origin": [
+        2.0,
+        0.0,
+        0.0
+      ],
+      "point": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "key": "ordinary:1/entry-short",
+      "max": 0.9999999403953552,
+      "origin": [
+        2.0,
+        0.0,
+        0.0
+      ],
+      "point": null
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "key": "ordinary:1/away",
+      "max": 3.0,
+      "origin": [
+        2.0,
+        0.0,
+        0.0
+      ],
+      "point": null
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "key": "ordinary:1/sideways",
+      "max": 3.0,
+      "origin": [
+        2.0,
+        0.0,
+        0.0
+      ],
+      "point": null
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "key": "ordinary:1/tangent",
+      "max": 2.0,
+      "origin": [
+        2.0,
+        1.0,
+        0.0
+      ],
+      "point": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "key": "ordinary:1/tangent-short",
+      "max": 1.0,
+      "origin": [
+        2.0,
+        1.0,
+        0.0
+      ],
+      "point": null
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "key": "ordinary:1/outside-tangent",
+      "max": 3.0,
+      "origin": [
+        2.0,
+        1.0000001192092896,
+        0.0
+      ],
+      "point": null
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "key": "ordinary:1/boundary",
+      "max": 0.0,
+      "origin": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "point": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "key": "orthogonal:-1/away",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        -1.0,
+        9.313225746154785e-10,
+        0.0
+      ],
+      "point": [
+        -1.0,
+        9.313225746154785e-10,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "key": "orthogonal:-1/sideways",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        -1.0,
+        9.313225746154785e-10,
+        0.0
+      ],
+      "point": [
+        -1.0,
+        9.313225746154785e-10,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "key": "orthogonal:-1/toward",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        -1.0,
+        9.313225746154785e-10,
+        0.0
+      ],
+      "point": [
+        -1.0,
+        9.313225746154785e-10,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        -1048576.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "key": "translated:-1/away",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        -1048577.0,
+        9.313225746154785e-10,
+        0.0
+      ],
+      "point": [
+        -1048577.0,
+        9.313225746154785e-10,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        -1048576.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "key": "translated:-1/sideways",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        -1048577.0,
+        9.313225746154785e-10,
+        0.0
+      ],
+      "point": [
+        -1048577.0,
+        9.313225746154785e-10,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        -1048576.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "key": "translated:-1/toward",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        -1048577.0,
+        9.313225746154785e-10,
+        0.0
+      ],
+      "point": [
+        -1048577.0,
+        9.313225746154785e-10,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        8.673617379884035e-19,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "key": "axial:-1/away",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "point": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        8.673617379884035e-19,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "key": "axial:-1/sideways",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "point": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "category": "represented-residual",
+      "center": [
+        8.673617379884035e-19,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "key": "axial:-1/toward",
+      "note": "source-predicted direct r188 false boundary; not a Tria oracle",
+      "origin": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "point": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "key": "ordinary:-1/entry",
+      "max": 1.0,
+      "origin": [
+        -2.0,
+        0.0,
+        0.0
+      ],
+      "point": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "key": "ordinary:-1/entry-short",
+      "max": 0.9999999403953552,
+      "origin": [
+        -2.0,
+        0.0,
+        0.0
+      ],
+      "point": null
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "key": "ordinary:-1/away",
+      "max": 3.0,
+      "origin": [
+        -2.0,
+        0.0,
+        0.0
+      ],
+      "point": null
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "key": "ordinary:-1/sideways",
+      "max": 3.0,
+      "origin": [
+        -2.0,
+        0.0,
+        0.0
+      ],
+      "point": null
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "key": "ordinary:-1/tangent",
+      "max": 2.0,
+      "origin": [
+        -2.0,
+        1.0,
+        0.0
+      ],
+      "point": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "key": "ordinary:-1/tangent-short",
+      "max": 1.0,
+      "origin": [
+        -2.0,
+        1.0,
+        0.0
+      ],
+      "point": null
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "key": "ordinary:-1/outside-tangent",
+      "max": 3.0,
+      "origin": [
+        -2.0,
+        1.0000001192092896,
+        0.0
+      ],
+      "point": null
+    },
+    {
+      "category": "ordinary-compatible",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "key": "ordinary:-1/boundary",
+      "max": 0.0,
+      "origin": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "point": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "residuals": {
+    "axial:-1": {
+      "entry_word": "21800000",
+      "exact": "2305843009213693953/1329227995784915872903807060280344576",
+      "old_f64": 0.0,
+      "relative": [
+        "-1152921504606846977/1152921504606846976",
+        "0",
+        "0"
+      ]
+    },
+    "axial:1": {
+      "entry_word": "21800000",
+      "exact": "2305843009213693953/1329227995784915872903807060280344576",
+      "old_f64": 0.0,
+      "relative": [
+        "1152921504606846977/1152921504606846976",
+        "0",
+        "0"
+      ]
+    },
+    "orthogonal:-1": {
+      "entry_word": "21000000",
+      "exact": "1/1152921504606846976",
+      "old_f64": 0.0,
+      "relative": [
+        "-1",
+        "1/1073741824",
+        "0"
+      ]
+    },
+    "orthogonal:1": {
+      "entry_word": "21000000",
+      "exact": "1/1152921504606846976",
+      "old_f64": 0.0,
+      "relative": [
+        "1",
+        "1/1073741824",
+        "0"
+      ]
+    },
+    "translated:-1": {
+      "entry_word": "21000000",
+      "exact": "1/1152921504606846976",
+      "old_f64": 0.0,
+      "relative": [
+        "-1",
+        "1/1073741824",
+        "0"
+      ]
+    },
+    "translated:1": {
+      "entry_word": "21000000",
+      "exact": "1/1152921504606846976",
+      "old_f64": 0.0,
+      "relative": [
+        "1",
+        "1/1073741824",
+        "0"
+      ]
+    }
+  },
+  "root_bracket": {
+    "half_target_misses": true,
+    "rational_lower_midpoint": "33554431/77371252455336267181195264",
+    "rational_upper_midpoint": "16777217/38685626227668133590597632",
+    "rounds_to": "21000000",
+    "strict_bound": "1/1152921504606846976"
+  },
+  "schema": 1,
+  "tests": {
+    "r84_capsule_axial_origin_is_outside": {
+      "axial/capsule:-1/away": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/capsule:-1/away-zero": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/capsule:-1/sideways": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/capsule:-1/sideways-zero": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/capsule:-1/toward-bound": {
+        "corrected": "0:21800000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/capsule:-1/toward-long": {
+        "corrected": "0:21800000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/capsule:-1/toward-short": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/capsule:-1/toward-zero": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/capsule:1/away": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial/capsule:1/away-zero": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial/capsule:1/sideways": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial/capsule:1/sideways-zero": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial/capsule:1/toward-bound": {
+        "corrected": "0:21800000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial/capsule:1/toward-long": {
+        "corrected": "0:21800000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial/capsule:1/toward-short": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial/capsule:1/toward-zero": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      }
+    },
+    "r84_capsule_orthogonal_origin_is_outside": {
+      "orthogonal/capsule:-1/away": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/capsule:-1/away-zero": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/capsule:-1/sideways": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/capsule:-1/sideways-zero": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/capsule:-1/toward-bound": {
+        "corrected": "0:21000000/bf800000/30800000/00000000/bf800000/30800000/00000000",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/capsule:-1/toward-long": {
+        "corrected": "0:21000000/bf800000/30800000/00000000/bf800000/30800000/00000000",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/capsule:-1/toward-short": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/capsule:-1/toward-zero": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/capsule:1/away": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "orthogonal/capsule:1/away-zero": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "orthogonal/capsule:1/sideways": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "orthogonal/capsule:1/sideways-zero": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "orthogonal/capsule:1/toward-bound": {
+        "corrected": "0:21000000/3f800000/30800000/00000000/3f800000/30800000/00000000",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "orthogonal/capsule:1/toward-long": {
+        "corrected": "0:21000000/3f800000/30800000/00000000/3f800000/30800000/00000000",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "orthogonal/capsule:1/toward-short": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "orthogonal/capsule:1/toward-zero": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      }
+    },
+    "r84_capsule_translated_origin_is_outside": {
+      "translated/capsule:-1/away": {
+        "corrected": "-",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/capsule:-1/away-zero": {
+        "corrected": "-",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/capsule:-1/sideways": {
+        "corrected": "-",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/capsule:-1/sideways-zero": {
+        "corrected": "-",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/capsule:-1/toward-bound": {
+        "corrected": "0:21000000/c9800008/30800000/00000000/bf800000/30800000/00000000",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/capsule:-1/toward-long": {
+        "corrected": "0:21000000/c9800008/30800000/00000000/bf800000/30800000/00000000",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/capsule:-1/toward-short": {
+        "corrected": "-",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/capsule:-1/toward-zero": {
+        "corrected": "-",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/capsule:1/away": {
+        "corrected": "-",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "translated/capsule:1/away-zero": {
+        "corrected": "-",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "translated/capsule:1/sideways": {
+        "corrected": "-",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "translated/capsule:1/sideways-zero": {
+        "corrected": "-",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "translated/capsule:1/toward-bound": {
+        "corrected": "0:21000000/49800008/30800000/00000000/3f800000/30800000/00000000",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "translated/capsule:1/toward-long": {
+        "corrected": "0:21000000/49800008/30800000/00000000/3f800000/30800000/00000000",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "translated/capsule:1/toward-short": {
+        "corrected": "-",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "translated/capsule:1/toward-zero": {
+        "corrected": "-",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      }
+    },
+    "r84_exact_point_overlap_independent_of_ray_origin": {},
+    "r84_false_zero_does_not_precede_true_plane_contact": {
+      "mixed/capsule:-1/away": {
+        "corrected": "1:00000000/bf800000/30800000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000,1:00000000/bf800000/30800000/00000000/3f800000/00000000/00000000"
+      },
+      "mixed/capsule:-1/away-zero": {
+        "corrected": "1:00000000/bf800000/30800000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000,1:00000000/bf800000/30800000/00000000/3f800000/00000000/00000000"
+      },
+      "mixed/capsule:-1/toward-bound": {
+        "corrected": "1:00000000/bf800000/30800000/00000000/bf800000/00000000/00000000,0:21000000/bf800000/30800000/00000000/bf800000/30800000/00000000",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000,1:00000000/bf800000/30800000/00000000/bf800000/00000000/00000000"
+      },
+      "mixed/capsule:-1/toward-zero": {
+        "corrected": "1:00000000/bf800000/30800000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000,1:00000000/bf800000/30800000/00000000/bf800000/00000000/00000000"
+      },
+      "mixed/capsule:1/away": {
+        "corrected": "1:00000000/3f800000/30800000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000,1:00000000/3f800000/30800000/00000000/bf800000/00000000/00000000"
+      },
+      "mixed/capsule:1/away-zero": {
+        "corrected": "1:00000000/3f800000/30800000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000,1:00000000/3f800000/30800000/00000000/bf800000/00000000/00000000"
+      },
+      "mixed/capsule:1/toward-bound": {
+        "corrected": "1:00000000/3f800000/30800000/00000000/3f800000/00000000/00000000,0:21000000/3f800000/30800000/00000000/3f800000/30800000/00000000",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000,1:00000000/3f800000/30800000/00000000/3f800000/00000000/00000000"
+      },
+      "mixed/capsule:1/toward-zero": {
+        "corrected": "1:00000000/3f800000/30800000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000,1:00000000/3f800000/30800000/00000000/3f800000/00000000/00000000"
+      },
+      "mixed/sphere:-1/away": {
+        "corrected": "1:00000000/bf800000/30800000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000,1:00000000/bf800000/30800000/00000000/3f800000/00000000/00000000"
+      },
+      "mixed/sphere:-1/away-zero": {
+        "corrected": "1:00000000/bf800000/30800000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000,1:00000000/bf800000/30800000/00000000/3f800000/00000000/00000000"
+      },
+      "mixed/sphere:-1/toward-bound": {
+        "corrected": "1:00000000/bf800000/30800000/00000000/bf800000/00000000/00000000,0:21000000/bf800000/30800000/00000000/bf800000/30800000/00000000",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000,1:00000000/bf800000/30800000/00000000/bf800000/00000000/00000000"
+      },
+      "mixed/sphere:-1/toward-zero": {
+        "corrected": "1:00000000/bf800000/30800000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000,1:00000000/bf800000/30800000/00000000/bf800000/00000000/00000000"
+      },
+      "mixed/sphere:1/away": {
+        "corrected": "1:00000000/3f800000/30800000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000,1:00000000/3f800000/30800000/00000000/bf800000/00000000/00000000"
+      },
+      "mixed/sphere:1/away-zero": {
+        "corrected": "1:00000000/3f800000/30800000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000,1:00000000/3f800000/30800000/00000000/bf800000/00000000/00000000"
+      },
+      "mixed/sphere:1/toward-bound": {
+        "corrected": "1:00000000/3f800000/30800000/00000000/3f800000/00000000/00000000,0:21000000/3f800000/30800000/00000000/3f800000/30800000/00000000",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000,1:00000000/3f800000/30800000/00000000/3f800000/00000000/00000000"
+      },
+      "mixed/sphere:1/toward-zero": {
+        "corrected": "1:00000000/3f800000/30800000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000,1:00000000/3f800000/30800000/00000000/3f800000/00000000/00000000"
+      }
+    },
+    "r84_ordinary_entry_tangency_cutoff_and_nonunit_direction": {
+      "ordinary/capsule:-1/away": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/capsule:-1/entry": {
+        "corrected": "0:3f800000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:3f800000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "ordinary/capsule:-1/entry-short": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/capsule:-1/outside-tangent": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/capsule:-1/sideways": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/capsule:-1/tangent": {
+        "corrected": "0:40000000/00000000/3f800000/00000000/00000000/3f800000/00000000",
+        "old": "0:40000000/00000000/3f800000/00000000/00000000/3f800000/00000000"
+      },
+      "ordinary/capsule:-1/tangent-short": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/capsule:1/away": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/capsule:1/entry": {
+        "corrected": "0:3f800000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:3f800000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "ordinary/capsule:1/entry-short": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/capsule:1/outside-tangent": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/capsule:1/sideways": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/capsule:1/tangent": {
+        "corrected": "0:40000000/00000000/3f800000/00000000/00000000/3f800000/00000000",
+        "old": "0:40000000/00000000/3f800000/00000000/00000000/3f800000/00000000"
+      },
+      "ordinary/capsule:1/tangent-short": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/sphere:-1/away": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/sphere:-1/entry": {
+        "corrected": "0:3f800000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:3f800000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "ordinary/sphere:-1/entry-short": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/sphere:-1/outside-tangent": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/sphere:-1/sideways": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/sphere:-1/tangent": {
+        "corrected": "0:40000000/00000000/3f800000/00000000/00000000/3f800000/00000000",
+        "old": "0:40000000/00000000/3f800000/00000000/00000000/3f800000/00000000"
+      },
+      "ordinary/sphere:-1/tangent-short": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/sphere:1/away": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/sphere:1/entry": {
+        "corrected": "0:3f800000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:3f800000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "ordinary/sphere:1/entry-short": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/sphere:1/outside-tangent": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/sphere:1/sideways": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "ordinary/sphere:1/tangent": {
+        "corrected": "0:40000000/00000000/3f800000/00000000/00000000/3f800000/00000000",
+        "old": "0:40000000/00000000/3f800000/00000000/00000000/3f800000/00000000"
+      },
+      "ordinary/sphere:1/tangent-short": {
+        "corrected": "-",
+        "old": "-"
+      }
+    },
+    "r84_shape_center_fallback_invalid_inputs_and_positive_height": {
+      "center/capsule:1/center": {
+        "corrected": "0:00000000/00000000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/00000000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "center/sphere:1/center": {
+        "corrected": "0:00000000/00000000/00000000/00000000/00000000/3f800000/00000000",
+        "old": "0:00000000/00000000/00000000/00000000/00000000/3f800000/00000000"
+      },
+      "invalid/capsule:1/rotation": {
+        "corrected": "-",
+        "old": "-"
+      },
+      "positive-height/capsule:1/entry": {
+        "corrected": "0:3f800000/3f800000/3e800000/00000000/3f800000/00000000/00000000",
+        "old": "0:3f800000/3f800000/3e800000/00000000/3f800000/00000000/00000000"
+      }
+    },
+    "r84_sphere_axial_origin_is_outside": {
+      "axial/sphere:-1/away": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/sphere:-1/away-zero": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/sphere:-1/sideways": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/sphere:-1/sideways-zero": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/sphere:-1/toward-bound": {
+        "corrected": "0:21800000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/sphere:-1/toward-long": {
+        "corrected": "0:21800000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/sphere:-1/toward-short": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/sphere:-1/toward-zero": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial/sphere:1/away": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial/sphere:1/away-zero": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial/sphere:1/sideways": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial/sphere:1/sideways-zero": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial/sphere:1/toward-bound": {
+        "corrected": "0:21800000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial/sphere:1/toward-long": {
+        "corrected": "0:21800000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial/sphere:1/toward-short": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial/sphere:1/toward-zero": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      }
+    },
+    "r84_sphere_orthogonal_origin_is_outside": {
+      "orthogonal/sphere:-1/away": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/sphere:-1/away-zero": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/sphere:-1/sideways": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/sphere:-1/sideways-zero": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/sphere:-1/toward-bound": {
+        "corrected": "0:21000000/bf800000/30800000/00000000/bf800000/30800000/00000000",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/sphere:-1/toward-long": {
+        "corrected": "0:21000000/bf800000/30800000/00000000/bf800000/30800000/00000000",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/sphere:-1/toward-short": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/sphere:-1/toward-zero": {
+        "corrected": "-",
+        "old": "0:00000000/bf800000/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "orthogonal/sphere:1/away": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "orthogonal/sphere:1/away-zero": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "orthogonal/sphere:1/sideways": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "orthogonal/sphere:1/sideways-zero": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "orthogonal/sphere:1/toward-bound": {
+        "corrected": "0:21000000/3f800000/30800000/00000000/3f800000/30800000/00000000",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "orthogonal/sphere:1/toward-long": {
+        "corrected": "0:21000000/3f800000/30800000/00000000/3f800000/30800000/00000000",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "orthogonal/sphere:1/toward-short": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "orthogonal/sphere:1/toward-zero": {
+        "corrected": "-",
+        "old": "0:00000000/3f800000/30800000/00000000/3f800000/30800000/00000000"
+      }
+    },
+    "r84_sphere_translated_origin_is_outside": {
+      "translated/sphere:-1/away": {
+        "corrected": "-",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/sphere:-1/away-zero": {
+        "corrected": "-",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/sphere:-1/sideways": {
+        "corrected": "-",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/sphere:-1/sideways-zero": {
+        "corrected": "-",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/sphere:-1/toward-bound": {
+        "corrected": "0:21000000/c9800008/30800000/00000000/bf800000/30800000/00000000",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/sphere:-1/toward-long": {
+        "corrected": "0:21000000/c9800008/30800000/00000000/bf800000/30800000/00000000",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/sphere:-1/toward-short": {
+        "corrected": "-",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/sphere:-1/toward-zero": {
+        "corrected": "-",
+        "old": "0:00000000/c9800008/30800000/00000000/bf800000/30800000/00000000"
+      },
+      "translated/sphere:1/away": {
+        "corrected": "-",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "translated/sphere:1/away-zero": {
+        "corrected": "-",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "translated/sphere:1/sideways": {
+        "corrected": "-",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "translated/sphere:1/sideways-zero": {
+        "corrected": "-",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "translated/sphere:1/toward-bound": {
+        "corrected": "0:21000000/49800008/30800000/00000000/3f800000/30800000/00000000",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "translated/sphere:1/toward-long": {
+        "corrected": "0:21000000/49800008/30800000/00000000/3f800000/30800000/00000000",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "translated/sphere:1/toward-short": {
+        "corrected": "-",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      },
+      "translated/sphere:1/toward-zero": {
+        "corrected": "-",
+        "old": "0:00000000/49800008/30800000/00000000/3f800000/30800000/00000000"
+      }
+    },
+    "r84_true_inside_and_boundary_keep_zero_entry": {
+      "axial-inside/capsule:-1/away": {
+        "corrected": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial-inside/capsule:-1/sideways": {
+        "corrected": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial-inside/capsule:-1/toward": {
+        "corrected": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial-inside/capsule:1/away": {
+        "corrected": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial-inside/capsule:1/sideways": {
+        "corrected": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial-inside/capsule:1/toward": {
+        "corrected": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial-inside/sphere:-1/away": {
+        "corrected": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial-inside/sphere:-1/sideways": {
+        "corrected": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial-inside/sphere:-1/toward": {
+        "corrected": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "axial-inside/sphere:1/away": {
+        "corrected": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial-inside/sphere:1/sideways": {
+        "corrected": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "axial-inside/sphere:1/toward": {
+        "corrected": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "boundary/capsule:-1/away": {
+        "corrected": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "boundary/capsule:-1/sideways": {
+        "corrected": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "boundary/capsule:-1/toward": {
+        "corrected": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "boundary/capsule:1/away": {
+        "corrected": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "boundary/capsule:1/sideways": {
+        "corrected": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "boundary/capsule:1/toward": {
+        "corrected": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "boundary/sphere:-1/away": {
+        "corrected": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "boundary/sphere:-1/sideways": {
+        "corrected": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "boundary/sphere:-1/toward": {
+        "corrected": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf800000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "boundary/sphere:1/away": {
+        "corrected": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "boundary/sphere:1/sideways": {
+        "corrected": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "boundary/sphere:1/toward": {
+        "corrected": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f800000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "ordinary-inside/capsule:-1/away": {
+        "corrected": "0:00000000/bf000000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf000000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "ordinary-inside/capsule:-1/sideways": {
+        "corrected": "0:00000000/bf000000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf000000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "ordinary-inside/capsule:-1/toward": {
+        "corrected": "0:00000000/bf000000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf000000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "ordinary-inside/capsule:1/away": {
+        "corrected": "0:00000000/3f000000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f000000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "ordinary-inside/capsule:1/sideways": {
+        "corrected": "0:00000000/3f000000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f000000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "ordinary-inside/capsule:1/toward": {
+        "corrected": "0:00000000/3f000000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f000000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "ordinary-inside/sphere:-1/away": {
+        "corrected": "0:00000000/bf000000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf000000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "ordinary-inside/sphere:-1/sideways": {
+        "corrected": "0:00000000/bf000000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf000000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "ordinary-inside/sphere:-1/toward": {
+        "corrected": "0:00000000/bf000000/00000000/00000000/bf800000/00000000/00000000",
+        "old": "0:00000000/bf000000/00000000/00000000/bf800000/00000000/00000000"
+      },
+      "ordinary-inside/sphere:1/away": {
+        "corrected": "0:00000000/3f000000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f000000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "ordinary-inside/sphere:1/sideways": {
+        "corrected": "0:00000000/3f000000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f000000/00000000/00000000/3f800000/00000000/00000000"
+      },
+      "ordinary-inside/sphere:1/toward": {
+        "corrected": "0:00000000/3f000000/00000000/00000000/3f800000/00000000/00000000",
+        "old": "0:00000000/3f000000/00000000/00000000/3f800000/00000000/00000000"
+      }
+    }
+  }
+}

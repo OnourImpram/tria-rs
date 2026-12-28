@@ -1,0 +1,45 @@
+{
+  "accepted_prior": "d47f6d9bacf63c297c522d0e72d538dd67d7a82f",
+  "accepted_prior_tree": "3275c691c041c48e3860846cf98175831ffd4ded",
+  "actual_formatter_original_sha256": "a15e9a289b3d261f0e1154fe2ed6ce87dc4076a0278df1d8ccb8d4dcc42af5eb",
+  "actual_formatter_rows_sha256": "d152b31d891132b31bc8519401809c6a9e9cbd771d05e2f6c5ffa0508ad8fb4e",
+  "actual_formatter_scope_rows_sha256": "18e525c6624d73debe5adcb387fcf000e6c438f5fc088cb6215387854b4b26d3",
+  "current_native_inventory_entries": 629,
+  "current_native_inventory_sha256": "488f6e3e0e18729a3a60ad47212142dad95faa5e77b19c011ed7b18ddfad65fd",
+  "preformat_product": "f4789ffef19ba399c284bdb5b9143784939ddf5e",
+  "preformat_tree": "4d604e0eba06780f1c06c055c326da1ab82c2b73",
+  "prior_native_inventory_entries": 623,
+  "prior_native_inventory_sha256": "1e6c3846e7e98ce9dbba6a4ef68eded6f61eb919f4f45d3c80fdaac0fafae7e8",
+  "product": "482d53d408cb14264d4c13002472ff3fbb190a06",
+  "product_tree": "e81ebc4cdd71357f87b2dcc2f0272f2741d2d6d3",
+  "source_chain": [
+    {
+      "commit": "d47f6d9bacf63c297c522d0e72d538dd67d7a82f",
+      "native_inventory_entries": 623,
+      "native_inventory_sha256": "1e6c3846e7e98ce9dbba6a4ef68eded6f61eb919f4f45d3c80fdaac0fafae7e8",
+      "tree": "3275c691c041c48e3860846cf98175831ffd4ded"
+    },
+    {
+      "commit": "57328d9d104373bf53cea3f48830eca9db2cde8d",
+      "native_inventory_entries": 628,
+      "native_inventory_sha256": "9bfa0f92fbcbe0ca747287c7e279ad5e477b82dddc044e8a6fef6289048893ec",
+      "tree": "ae159b9e72c07061b1be49dc5975a87134db42ee"
+    },
+    {
+      "commit": "f4789ffef19ba399c284bdb5b9143784939ddf5e",
+      "native_inventory_entries": 629,
+      "native_inventory_sha256": "bf5743319c5efc3d79018ad9ef8f901cd6f4fe13e94ac23ac52a1678d55c9dbc",
+      "tree": "4d604e0eba06780f1c06c055c326da1ab82c2b73"
+    },
+    {
+      "commit": "482d53d408cb14264d4c13002472ff3fbb190a06",
+      "native_inventory_entries": 629,
+      "native_inventory_sha256": "488f6e3e0e18729a3a60ad47212142dad95faa5e77b19c011ed7b18ddfad65fd",
+      "tree": "e81ebc4cdd71357f87b2dcc2f0272f2741d2d6d3"
+    }
+  ],
+  "test_native_inventory_entries": 628,
+  "test_native_inventory_sha256": "9bfa0f92fbcbe0ca747287c7e279ad5e477b82dddc044e8a6fef6289048893ec",
+  "test_only": "57328d9d104373bf53cea3f48830eca9db2cde8d",
+  "test_only_tree": "ae159b9e72c07061b1be49dc5975a87134db42ee"
+}

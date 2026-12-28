@@ -1,0 +1,85 @@
+{
+  "r12_ray_invariants": [
+    "long_ray_retains_representable_surface_point",
+    "rounded_distance_tie_does_not_hide_truly_nearer_body",
+    "true_hit_past_maximum_distance_is_not_rounded_inside_limit",
+    "mesh_and_primitive_nearest_order_use_true_distance",
+    "nearest_triangle_of_one_mesh_uses_unrounded_ray_parameter",
+    "long_ray_to_small_rotated_translated_mesh_preserves_local_origin",
+    "normal_scale_nonunit_inside_and_cutoff_contract",
+    "equal_precise_body_and_triangle_hits_keep_first_id",
+    "seeded_mixed_shape_precise_nearest_and_cutoff_oracle"
+  ],
+  "r20_spherical_capsule": [
+    "spherical_capsule_uses_sphere_radial_arms_and_real_friction_torque",
+    "spherical_capsule_and_sphere_generate_the_same_discrete_sensor_events",
+    "capsule_with_positive_half_height_retains_non_spherical_contacts",
+    "ordinary_rotated_spherical_capsule_ray_distance_and_point_match_sphere"
+  ],
+  "r20_spherical_capsule_ccd": [
+    "spherical_capsule_uses_same_existing_face_edge_corner_sweep_as_sphere",
+    "spherical_capsule_candidate_bounds_include_swept_radius_in_large_sparse_scene",
+    "positive_height_capsule_keeps_existing_center_path_only_edge_limit",
+    "spherical_capsule_does_not_expand_discrete_sensor_semantics"
+  ],
+  "r40_filtered_raycast": [
+    "filtered_controller_self_exclusion_returns_support",
+    "filtered_body_ties_sensor_and_predicate_roles",
+    "filtered_seeded_mixed_precise_nearest_oracle",
+    "filtered_rotated_mesh_and_two_sided_plane_keep_exact_hit",
+    "filtered_invalid_queries_do_not_invoke_predicate"
+  ],
+  "r40_raycast_legacy_controls": [
+    "legacy_controller_self_hit_and_support_geometry",
+    "legacy_precise_ray_selection_and_cutoff",
+    "legacy_two_sided_surface_and_invalid_queries"
+  ],
+  "r52_exact_tangent_ray": [
+    "rounded_primitive_exact_tangent_hits_respect_ray_contract"
+  ],
+  "r64_primitive_overlap": [
+    "r64_primitive_overlap_exact_closed_volume_and_translated_controls",
+    "r64_primitive_overlap_roles_filters_and_immediate_pose_edits",
+    "r64_primitive_overlap_invalid_domain_and_trigger_state"
+  ],
+  "r64_primitive_overlap_legacy": [
+    "r64_legacy_analytic_closed_primitive_reference_and_aabb_false_positives",
+    "r64_legacy_trigger_snapshot_and_directional_sensor_exclusion"
+  ],
+  "r64_primitive_overlap_wide_exact": [
+    "r64_primitive_overlap_wide_spherical_exact_orthogonal_and_axial_boundary",
+    "r64_primitive_overlap_wide_spherical_exact_combined_radius_residual"
+  ],
+  "r65_ordered_raycast_desired": [
+    "r65_desired_ordered_raycast_ordinary",
+    "r65_desired_ordered_raycast_numeric_ties",
+    "r65_desired_ordered_raycast_long_cutoff",
+    "r65_desired_ordered_raycast_domain_state"
+  ],
+  "r65_ordered_raycast_legacy": [
+    "r65_legacy_ordered_raycast_ordinary",
+    "r65_legacy_ordered_raycast_numeric_ties",
+    "r65_legacy_ordered_raycast_long_cutoff",
+    "r65_legacy_ordered_raycast_domain_state"
+  ],
+  "r68_swept_sphere_desired": [
+    "r68_swept_sphere_closed_geometry_reversal_and_split",
+    "r68_swept_sphere_roles_order_filter_current_poses",
+    "r68_swept_sphere_invalid_and_stepped_state",
+    "r68_swept_sphere_zero_segment_retains_exact_static_wide"
+  ],
+  "r68_swept_sphere_legacy": [
+    "r68_legacy_sweep_reference_and_endpoint_limits",
+    "r68_legacy_snapshot_and_static_ray_controls"
+  ],
+  "r74_mesh_sweep_desired": [
+    "r74_mesh_sweep_closed_exact_features_and_adjacent_cutoffs",
+    "r74_mesh_sweep_current_pose_and_surface_not_solid",
+    "r74_mesh_sweep_roles_filter_order_and_invalid_state",
+    "r74_mesh_sweep_zero_length_matches_static_exactly"
+  ],
+  "r74_mesh_sweep_legacy": [
+    "r74_legacy_exact_endpoint_and_center_ray_limits",
+    "r74_legacy_static_mesh_surface_primitive_and_state"
+  ]
+}

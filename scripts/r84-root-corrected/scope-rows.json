@@ -1,0 +1,272 @@
+[
+  {
+    "changed": false,
+    "newBytes": 85130,
+    "newGitBlob": "14f484c06d1c2c36dd5b326936e169db0632e8f4",
+    "newSha256": "d21bf296fd5e35b4d9403e9107a94e00a3695ba8ac4bfe4bcf4aa1c3e334d8a1",
+    "oldBytes": 85130,
+    "oldGitBlob": "14f484c06d1c2c36dd5b326936e169db0632e8f4",
+    "oldSha256": "d21bf296fd5e35b4d9403e9107a94e00a3695ba8ac4bfe4bcf4aa1c3e334d8a1",
+    "path": "apps/studio/src/lib.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 7892,
+    "newGitBlob": "e6486fb20e66a856a81818b3039dbd9f5e08aefd",
+    "newSha256": "6e4e4d1dd4582403ca7f7ded2f10563a9f6e37cb9c91aff31e59df08a2aaa37e",
+    "oldBytes": 7527,
+    "oldGitBlob": "c9a519fb8d179c65eb542526a94b9804abbe2d25",
+    "oldSha256": "4b9642687db7d4c29f1ccf6749baa12623f3135e6c9ee1814645cc312e92a04d",
+    "path": "apps/studio/src/r84_hierarchy_find_tests.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 87005,
+    "newGitBlob": "a82e77194c599c015854ed4504ee4f8651cdc982",
+    "newSha256": "abb01318734b202bab1a9c7ecc6a5bc44f81d1996b997d7c1ecdc4ffe9e04938",
+    "oldBytes": 87010,
+    "oldGitBlob": "f8bd1d5d589705c64112f087caef8d89db7064f4",
+    "oldSha256": "02cf9b8a1c41faa23acda5e801a3660c7e3791cf06d601229c63c29affefcec8",
+    "path": "crates/tria-geometry/src/formats.rs"
+  },
+  {
+    "changed": false,
+    "newBytes": 1551,
+    "newGitBlob": "bd8a8bb967119a47412e542062017a4caba9f855",
+    "newSha256": "68eb0f7a2260fbf778b9f224f1c09670d40c02d4333f6c94b2bf8570f59e87d1",
+    "oldBytes": 1551,
+    "oldGitBlob": "bd8a8bb967119a47412e542062017a4caba9f855",
+    "oldSha256": "68eb0f7a2260fbf778b9f224f1c09670d40c02d4333f6c94b2bf8570f59e87d1",
+    "path": "crates/tria-geometry/src/lib.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 77825,
+    "newGitBlob": "d0e3517ccc32382f0fa12283fd9bb24d954ae1c9",
+    "newSha256": "574df4d1c47f2acd0a482a887893bdc9f18a521e84edbe48b9fa9b0332c3b83c",
+    "oldBytes": 77759,
+    "oldGitBlob": "d952e1efa86c21b1fbd8c7ff19a851b6f8aea1d4",
+    "oldSha256": "e5bf1977ae189da7c272a1e008000652a56f3258490a4aabccdf9b017fcdc5ed",
+    "path": "crates/tria-physics/src/collision.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 16785,
+    "newGitBlob": "d2bdd383f6c1e10b3245dc5277225b36228c6c6d",
+    "newSha256": "9c384848f0f92f8c730f553c2f3c0f8607027c104cf052f812426a2e811c026d",
+    "oldBytes": 15177,
+    "oldGitBlob": "d5e1cb4c0e92257c2c89bea9cfb4800fc19516cd",
+    "oldSha256": "fe3b85df193b187d8b2e40b300c31dff6b157c354fe8b01938a8abf8c5aee585",
+    "path": "crates/tria-physics/tests/r84_spherical_ray_origin.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 12071,
+    "newGitBlob": "2dd578e7f88a00b3f28a62cbad054e807fd56b70",
+    "newSha256": "319fd81f1542f670ec7769570eec858f0f39758f859f9f829c909984b3cead05",
+    "oldBytes": 11599,
+    "oldGitBlob": "4194653a97c7026bc38c50b99f74540967dbfda3",
+    "oldSha256": "f343cdee53c880c59b912e26cdc817b7f1227225ea70825363e0ce793329ddfd",
+    "path": "crates/tria-render/src/clearcoat_map.rs"
+  },
+  {
+    "changed": false,
+    "newBytes": 3877,
+    "newGitBlob": "89237019806265700919ec611b448f5ec65c8009",
+    "newSha256": "fa29ff0148d8cb45427d249ae18dbd4ea5381fd202541a56a60bc3c410a23f84",
+    "oldBytes": 3877,
+    "oldGitBlob": "89237019806265700919ec611b448f5ec65c8009",
+    "oldSha256": "fa29ff0148d8cb45427d249ae18dbd4ea5381fd202541a56a60bc3c410a23f84",
+    "path": "crates/tria-render/src/lib.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 248473,
+    "newGitBlob": "10dd8b3763aa35b220afa5b83bb0cb14f27ff61d",
+    "newSha256": "5f2bc41467a4f51380c67702182005a8db079a719124d8cb41654c910c0ce700",
+    "oldBytes": 248174,
+    "oldGitBlob": "3c88bb3045de932435a4e87dfe9f7598064c4aaf",
+    "oldSha256": "7e522ca0d96e6637b264f9274636edb32ec01f749354e197f5991110267b0335",
+    "path": "crates/tria-render/src/raster.rs"
+  },
+  {
+    "changed": false,
+    "newBytes": 272,
+    "newGitBlob": "d2e8f1077255c108d334b889c4b39f4562bb5489",
+    "newSha256": "cfa24288b1badd99e865cdacd09714020a9a167c404b8081962757cb0e7848e4",
+    "oldBytes": 272,
+    "oldGitBlob": "d2e8f1077255c108d334b889c4b39f4562bb5489",
+    "oldSha256": "cfa24288b1badd99e865cdacd09714020a9a167c404b8081962757cb0e7848e4",
+    "path": "crates/tria-render/tests/r84_clearcoat_map_api.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 22552,
+    "newGitBlob": "2c835bd6db9f94cecab5abe29ac84b04e4634bc4",
+    "newSha256": "c7db3e217a197fb324b89fd8ba70ae3f44b19047cbbebcd339ff924b8ddddb71",
+    "oldBytes": 17776,
+    "oldGitBlob": "2362c6d68e9896c9e91134ecab90c6cbbd0f924f",
+    "oldSha256": "0fc4c3cbc1cc0d91095913e2c6ff3b57e0a84d85b2a4bb2195b167a6591f9e65",
+    "path": "crates/tria-render/tests/r84_clearcoat_map_desired.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 3163,
+    "newGitBlob": "65749d247748df18048b1d706c1a8e58e800664c",
+    "newSha256": "6ac29289228ab2b2744bd3b16044e8dd94ad4c9f55b20d3440b0f5e9f680faae",
+    "oldBytes": 2718,
+    "oldGitBlob": "afbc0db335d52736f250c4326243ec2c9a515c08",
+    "oldSha256": "c5e6f95ceb91c4ff3499e6357e1b1c9b02abb9cc3edc249e4a14af7c4329ac5a",
+    "path": "crates/tria-render/tests/r84_clearcoat_map_legacy.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 19604,
+    "newGitBlob": "cc320669e713e69bde06ba1344913275bae5b20c",
+    "newSha256": "b72fd4db17ce0fcb0b33d9e769540c49f06525d3b4ebc723a60bc017c0a901cf",
+    "oldBytes": 17062,
+    "oldGitBlob": "24a16011782e504937ed24f22af66c4bfe022061",
+    "oldSha256": "6d7b096c21e22ff5d0b2e8d77be2df4aaf29ae898f9777b96ebe0f71b5f17320",
+    "path": "crates/tria-render/tests/r84_clearcoat_map_support/mod.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 16914,
+    "newGitBlob": "4339cd13e00b02df3664b6e5f59ab050219bc041",
+    "newSha256": "53700ae6694977ba0209844dbc5d1d5700e0166437423e6bfdb3ef0aa1fe881c",
+    "oldBytes": 16843,
+    "oldGitBlob": "bad58a17d826daf71d1c6744733437ce3a9fe387",
+    "oldSha256": "5c146e79d1e86e73819914afa16056e578ef5669aa7a9977ec786190777a9fe9",
+    "path": "crates/tria-wasm/src/controls.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 9885,
+    "newGitBlob": "983261a786c121d40dcb0d5b18ce5cac9865c41f",
+    "newSha256": "7c0e5f82bf0bb2676d32cd9065c65b56c5561a84db9029789c573e49041f25c8",
+    "oldBytes": 8223,
+    "oldGitBlob": "da148906f7104d8cc30d9c69d8775ee464d35c05",
+    "oldSha256": "14e2bc1d2ee69ba4205f38493841c07e581873762453f3f2e3cb9b31e4241c3c",
+    "path": "crates/tria-wasm/src/controls/r84_view_matrix_controls.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 4372,
+    "newGitBlob": "cf442e820aff16fd98b3136f689147334e6a0c5a",
+    "newSha256": "88f1a046500d29c3ba90d5ae07957b0d4c4eb9c6d7d48c1e2aba4c2989f059ef",
+    "oldBytes": 3841,
+    "oldGitBlob": "23f675842cd4ff561ad06fc2212b9f63aeed5735",
+    "oldSha256": "9a13eb5af9729a87a6f1959d65e09e665ab2f105f448884cc0c4b26ab9a392ce",
+    "path": "crates/tria-wasm/src/controls/r84_view_matrix_tests.rs"
+  },
+  {
+    "changed": false,
+    "newBytes": 45535,
+    "newGitBlob": "e4ec1592e7be2d45c98dcca8b2111c0516dca241",
+    "newSha256": "23437a7e477e623af8c5168a5d5a836bdac0e7906e84949a1e02f87085261c8f",
+    "oldBytes": 45535,
+    "oldGitBlob": "e4ec1592e7be2d45c98dcca8b2111c0516dca241",
+    "oldSha256": "23437a7e477e623af8c5168a5d5a836bdac0e7906e84949a1e02f87085261c8f",
+    "path": "crates/tria-wasm/src/geometry.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 7203,
+    "newGitBlob": "c936a4c5758dfecd9bc63fec80705aa7672438c1",
+    "newSha256": "100fdb87c2c52d55c613c37a37194caaa74dccb07d59f306704d852e4dbf58c6",
+    "oldBytes": 6652,
+    "oldGitBlob": "fd5b8158d002376281d293238ead60f0eca841d2",
+    "oldSha256": "cd5e763fae48744b9ef98aebe3228810a7f37a6a1fe7db85bee085406ef910d0",
+    "path": "crates/tria-wasm/src/geometry/r84_obj_export_controls.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 8323,
+    "newGitBlob": "7e17868e0bf0358ae21ba7417b32d543a05d2334",
+    "newSha256": "e9de9d9861937c7c89cc9b28a64e8168f2559d3067a032c06eb262373e431b6d",
+    "oldBytes": 7783,
+    "oldGitBlob": "eb72c340a4660cf2fd61da56c84154d1185529c7",
+    "oldSha256": "7f56b94d693b72edd2ae34f74e2e2c8a213c62f4dc7865ccabe8f845e5794cde",
+    "path": "crates/tria-wasm/src/geometry/r84_obj_export_tests.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 12627,
+    "newGitBlob": "541c7f4faa502cac7124937ad88c50704f6aca15",
+    "newSha256": "f811bb39c89c7265efe61af3e0a778c1c768ed17a53cc97d9c858f462bd79ae9",
+    "oldBytes": 12369,
+    "oldGitBlob": "dafd23c46e2157d7eb6cc494ce0aab12e0fec6e2",
+    "oldSha256": "00f3376690c67c2b1c6ef8f55d8c2c204c84275e5a689d40d4e3985765b08932",
+    "path": "crates/tria-wgpu/src/additive_blend.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 256390,
+    "newGitBlob": "c3a6d468b30de67e36ad1a4fcd9ae05b79a40ba8",
+    "newSha256": "09be950dfcb083709fb04d1358fb82bc02143f8d19f35f52de35f5a68c6a2467",
+    "oldBytes": 256158,
+    "oldGitBlob": "0c584a38685accda4eeb19efa1d1d68986ee3913",
+    "oldSha256": "125ea859f52dc0805494da8b6a56c4fd763d757c7b2687f6f9aa517097927ca4",
+    "path": "crates/tria-wgpu/src/gpu.rs"
+  },
+  {
+    "changed": false,
+    "newBytes": 1938,
+    "newGitBlob": "62352de608e79fcfef22169265464cd8c604f129",
+    "newSha256": "a58fa86ec55bb75cd0c6de8e29ed62c2884b03406ffa5f17b4fae42d269ed171",
+    "oldBytes": 1938,
+    "oldGitBlob": "62352de608e79fcfef22169265464cd8c604f129",
+    "oldSha256": "a58fa86ec55bb75cd0c6de8e29ed62c2884b03406ffa5f17b4fae42d269ed171",
+    "path": "crates/tria-wgpu/src/lib.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 150363,
+    "newGitBlob": "98271f5679e09997b378783779662a1c9b76d7ae",
+    "newSha256": "b8cee47713948f8ca2319aa847c85ba4318d76c5866c22c60b21736391d92d47",
+    "oldBytes": 150340,
+    "oldGitBlob": "79917cfdadd472fc4fa0f412607ae6cf3bc214ca",
+    "oldSha256": "730fd5a6f53e054dae15171fde00277ac7d264718daa5705966351ac087bfaf9",
+    "path": "crates/tria-wgpu/src/scene.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 1652,
+    "newGitBlob": "d328f23b63073cce9f1acb5b3cdd9e29fd96649b",
+    "newSha256": "73826e049249425f7a7ce6621b3f506182f6226702af7d541baccfab7311e16a",
+    "oldBytes": 1570,
+    "oldGitBlob": "b9108ad2a183dd37dbe58708cafeeb35665f255b",
+    "oldSha256": "1b0b6a6d7526c25786a9f65478ace080ff1cd9a5d4542451465f718de157749a",
+    "path": "crates/tria-wgpu/tests/r84_gpu_additive_blend_desired.rs"
+  },
+  {
+    "changed": false,
+    "newBytes": 409,
+    "newGitBlob": "86915a781f5a91025d1d13b125f037a09a6be33a",
+    "newSha256": "7eee12a503366149a703546191cdfa9a117930742530280a42f44444e11b1719",
+    "oldBytes": 409,
+    "oldGitBlob": "86915a781f5a91025d1d13b125f037a09a6be33a",
+    "oldSha256": "7eee12a503366149a703546191cdfa9a117930742530280a42f44444e11b1719",
+    "path": "crates/tria-wgpu/tests/r84_gpu_additive_blend_legacy.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 24908,
+    "newGitBlob": "5ee00aba9bcbf66077f2a3a240a7828a5c1cb230",
+    "newSha256": "8fc0494935ca96f6844ba960c7c786fcb9506b883f8d9d8807923a5796a2d329",
+    "oldBytes": 22425,
+    "oldGitBlob": "398270dbd3ed3dc4a7217f9524a9aae0b8cfd5a9",
+    "oldSha256": "775a0121a348f6df90678b4ec0e3c605919e649f1da20ae4809087d5e4a92eab",
+    "path": "crates/tria-wgpu/tests/r84_gpu_additive_blend_support/mod.rs"
+  },
+  {
+    "changed": true,
+    "newBytes": 6002,
+    "newGitBlob": "2d57d944be667899cbacb414bf82d3ec1912f3f5",
+    "newSha256": "99f7fb1c3df5dfbca323f4341b8aa3c9ee4ef1fbb687586b0ca17beaf5f78d97",
+    "oldBytes": 6014,
+    "oldGitBlob": "24336c21092e4f61aa2affcdf60154ba5217a99e",
+    "oldSha256": "b0ba007b3fd8c6606ce65f2c5356c516af33a7e9be4c7c47f2d16d69f44284d4",
+    "path": "crates/tria/src/lib.rs"
+  }
+]
