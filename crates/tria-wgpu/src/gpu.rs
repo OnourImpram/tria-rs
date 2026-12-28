@@ -840,6 +840,8 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_material_upload();
             #[cfg(not(target_arch = "wasm32"))]
+            self.cache.invalidate_cluster_index_upload();
+            #[cfg(not(target_arch = "wasm32"))]
             self.ibl.invalidate_yaw_trust();
             self.invalidate_temporal_history();
             self.static_opaque_bundle = static_opaque_bundle::State::default();
@@ -3809,6 +3811,7 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             {
                 self.cache.commit_material_upload();
+                self.cache.commit_cluster_index_upload();
                 self.ibl.commit_yaw_upload();
             }
             self.static_opaque_bundle = next_bundle;

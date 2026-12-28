@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+
+### Round 87: mapped anisotropy, BMP24, residual normals, clustered uploads, model actions and Studio visibility
+
+- Add explicitly borrowed [native CPU anisotropy direction and strength maps](docs/CPU_ANISOTROPY_MAPS.md) for admitted opaque static draws using a conditioned authored tangent basis; retain scalar behavior and reject unsupported requests atomically.
+- Admit bounded ordinary Windows 24-bit BI_RGB BMP through the existing native image decoder and caller-owned MTL image sidecar path. Both signed row orientations and exact padded rows are supported; other BMP variants remain unsupported. [Asset scope](docs/ASSETS.md).
+- Recover a narrowly certified represented incident-area residual when the ordinary [smooth-normal accumulation](docs/RECOMPUTED_SMOOTH_NORMALS.md) is zero; retain ordinary nonzero arithmetic and unresolved fallback.
+- On supported native Full GPU routes, skip an unchanged complete cluster-index packet using a bounded host mirror. Tier1 and WASM behavior remain unchanged; no physical GPU speed, FPS or VRAM claim.
+- Asset-capable Web `Model.getAnimationActions(maxActions)` provides owned bounded snapshots of retained imported animation actions, including outgoing fades and stored weights, without changing existing primary getters. Stored weights are not normalized effective influences. [Web package](packages/tria-web/README.md).
+- Studio exposes reversible local visibility on admitted static local GLB nodes, distinguishing authored and inherited visibility while retaining descendant flags, selection, bindings and edit history. Hidden nodes cannot render or capture gizmos.
+
 ### Round 86: sheen maps, sampled depth, exact surface membership, grayscale TGA, SDK proximity and Studio lighting restoration
 
 - Add explicit independent borrowed native CPU [sheen roughness and color maps](docs/CPU_SHEEN_MAPS.md) for admitted opaque static draws, with decoded linear alpha for roughness and decoded RGB for color. Unsupported inputs fail before drawing; ordinary scalar rendering remains independent.

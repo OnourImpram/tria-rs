@@ -1582,6 +1582,80 @@ impl TriaEngine {
         self.commit_pose(id, actions, pose)
     }
 
+    /// Bounded, owned readback of the retained model actions in their stored order.
+    /// Each row has ten f64 words: clip, clock, sample time, duration, speed,
+    /// loop (once=0, repeat=1, pingpong=2), weight, target weight, moving and
+    /// primary. Weights are the stored fade weights, not normalized layer
+    /// influences. No evaluation, clock advance or scene mutation occurs.
+    pub fn model_action_snapshot(&self, id: u32, max_actions: u32) -> Result<Vec<f64>> {
+        const MAX_ACTIONS: u32 = 4096;
+        const WORDS: usize = 10;
+        if max_actions > MAX_ACTIONS {
+            return Err(AssetError::Limit("model action snapshot cap").into());
+        }
+        let model = self.models.get(id)?;
+        let count = model.actions.len();
+        if count > max_actions as usize {
+            return Err(AssetError::Limit("model action snapshot rows").into());
+        }
+
+        // The retained list is authoritative. Validate every row before
+        // allocating the output; neither clip names nor public JS caches
+        // participate in the query. The represented cycle endpoint is allowed
+        // because rem_euclid can round a phase to that endpoint.
+        let mut seen = HashSet::new();
+        seen.try_reserve(count)
+            .map_err(|_| AssetError::Limit("model action snapshot rows"))?;
+        for (index, action) in model.actions.iter().enumerate() {
+            let (clip, _) = model.clips.get(action.clip).ok_or("invalid model action clip")?;
+            let duration = clip.duration;
+            let cycle = f64::from(duration)
+                * if action.playback == Playback::PingPong { 2.0 } else { 1.0 };
+            if u32::try_from(action.clip).is_err()
+                || !seen.insert(action.clip)
+                || !duration.is_finite()
+                || duration < 0.0
+                || !action.time.is_finite()
+                || action.time < 0.0
+                || action.time > cycle
+                || !action.speed.is_finite()
+                || !(0.0..=1.0).contains(&action.weight)
+                || (action.goal != 0.0 && action.goal != 1.0)
+                || (action.goal == 1.0 && index + 1 != count)
+                || !action.rate.is_finite()
+                || action.rate < 0.0
+            {
+                return Err("invalid model action snapshot row".into());
+            }
+        }
+
+        let mut packet = Vec::new();
+        packet
+            .try_reserve_exact(count * WORDS)
+            .map_err(|_| AssetError::Limit("model action snapshot words"))?;
+        for action in &model.actions {
+            let duration = model.clips[action.clip].0.duration;
+            let mode = match action.playback {
+                Playback::Once => 0.0,
+                Playback::Repeat => 1.0,
+                Playback::PingPong => 2.0,
+            };
+            packet.extend_from_slice(&[
+                f64::from(action.clip as u32),
+                action.time,
+                f64::from(action.sample_time(duration)),
+                f64::from(duration),
+                f64::from(action.speed),
+                mode,
+                f64::from(action.weight),
+                f64::from(action.goal),
+                f64::from(u8::from(action.moves(duration))),
+                f64::from(u8::from(action.goal == 1.0)),
+            ]);
+        }
+        Ok(packet)
+    }
+
     /// Clip, time and speed of what was played last, or an empty list.
     pub fn clip_state(&self, id: u32) -> Result<Vec<f64>> {
         let last = self.models.get(id)?.actions.last();

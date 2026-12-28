@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -2277,6 +2277,42 @@ def check_packed_closest_surface_point(stage, consumer):
             "retainedOldReferenceExact": True, "noRenderQuery": True}
 
 
+def check_packed_model_animation_actions(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r87-model-actions.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "9964c65c56c9a3b6e9453d457818a39cca6c6e245b01ef4fc03069da70221e51"
+    assert witness["installedFixtureSha256"] == "ea91ba952fa48f5e03b41507a2a1d1ca597c11c8f070a91db2cc41d7f1f7de93"
+    source = (ROOT / "scripts/verify-r87-model-actions.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "81d07230ea98db0d98b067cd079640c65f869df1106bc75801895362f2eddd08"
+    guard = {"__name__": "r87_model_actions_packed_guard"}
+    exec(compile(source, "verify-r87-model-actions.py", "exec"), guard)
+
+    # Exact complete old actual source AND installed packet controls.
+    # JSON.stringify represents signed zero as the integer 0; the actual
+    # native and JS signed-zero assertions remain separate true markers.
+    red_rows = guard["cases"]("red")
+    paused = next(row for row in red_rows[0]["rows"] if row["name"] == "paused")
+    assert struct.pack(">d", paused["primary"][2]) == bytes.fromhex("8000000000000000")
+    paused["primary"][2] = 0
+    def digest(values):
+        return hashlib.sha256(json.dumps(values, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    assert digest(red_rows) == "fa6d53f4ce328bbbeef6153003edfa9f4fc04c29e00e49dff807a40d55687375"
+    assert digest(red_rows[:2]) == "ad7b2d51879fa62f271b345fd5afc74d4428b4e450bb9e82afc21332bc921508"
+    prior = dict(classification="confirmed_guarded_red", tests=8, positive=2,
+                 guardedRed=6, controls=red_rows[:2], witnesses=red_rows)
+    observed = guard["node"](("\n".join(lines) + "\n").encode(), 0, "green", prior)
+    assert observed["positive"] == 8 and observed["guardedRed"] == 0
+    assert digest(observed["controls"]) == "ad7b2d51879fa62f271b345fd5afc74d4428b4e450bb9e82afc21332bc921508"
+    return {**witness, "cases": observed["witnesses"], "rawPacketWords": 10,
+            "explicitMaxActions": 4096, "assetEntryOnly": True,
+            "storedFadeWeightsNotEffectiveInfluence": True,
+            "retainedActionOrder": True, "ownedRecords": True,
+            "nativeClockAndFoldedSample": True, "oldPrimaryGettersExact": True,
+            "invalidJsRawCalls": 0, "retainedOldReferenceExact": True,
+            "noRenderOrClockAdvance": True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -2426,6 +2462,8 @@ def main():
         package_report["objCrossingWitness"]=check_packed_obj_crossing(stage,consumer)
         package_report["closestSurfacePointWitness"]=check_packed_closest_surface_point(stage,consumer)
         package_report["closestSurfacePointWitness"]["types"]=packed_types["r86-closest-surface.types.ts"]
+        package_report["modelAnimationActionsWitness"]=check_packed_model_animation_actions(stage,consumer)
+        package_report["modelAnimationActionsWitness"]["types"]=packed_types["r87-model-actions.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

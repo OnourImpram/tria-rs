@@ -103,9 +103,11 @@ pub mod prelude {
         math::{Color, Euler, EulerOrder, Mat3, Mat4, Quat, Vec2, Vec3, Vec4},
         render::{
             AddressMode, ColorSpace, CompressedFormat, CompressedMip, CpuAdditiveBlendError,
+            CpuAnisotropyMapError, CpuAnisotropyMapUv,
             CpuBakedLightmap, CpuBakedLightmapError, CpuBakedLightmapUv, CpuBumpMapError,
             CpuBumpMapUv, CpuClearcoatMap, CpuClearcoatMapError, CpuClearcoatMapSlot,
-            CpuClearcoatMapUv, CpuClipKeep, CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap,
+            CpuClearcoatMapUv, CpuClipKeep, CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawAnisotropyMap,
+            CpuDrawBumpMap,
             CpuDrawClearcoatMaps, CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawDepthOffset,
             CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawSheenMaps, CpuDrawSpecularMaps,
             CpuDrawToonGradient, CpuEnvironmentYaw, CpuEnvironmentYawError,

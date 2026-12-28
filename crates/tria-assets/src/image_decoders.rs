@@ -1,5 +1,6 @@
 //! Pure-Rust, zero-`unsafe` bounded decoders for Radiance RGBE (`.hdr`), OpenEXR (`.exr`),
-//! Truevision TGA (`.tga`), ordinary legacy DDS DXT5/BC3, and optional KTX2 GPU-compressed textures.
+//! Truevision TGA (`.tga`), ordinary Windows BMP24, legacy DDS DXT5/BC3,
+//! and optional KTX2 GPU-compressed textures.
 
 use crate::{AssetError, Limits, Result, RgbaImage};
 
@@ -675,6 +676,126 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
         width,
         height,
         pixels: out,
+    })
+}
+
+/// Decode an ordinary Windows 24-bit BI_RGB bitmap into owned, top-left
+/// row-major opaque RGBA8. Only the 14-byte file header and 40-byte
+/// BITMAPINFOHEADER with an immediate, complete padded pixel array are
+/// supported. Check the whole extent and image limits before allocation.
+pub(crate) fn decode_bmp24(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
+    if bytes.len() > limits.max_buffer_bytes {
+        return Err(AssetError::Limit("encoded image bytes"));
+    }
+    const HEADER_BYTES: usize = 54;
+    if bytes.len() < HEADER_BYTES {
+        return Err(AssetError::Decode("truncated BMP header".into()));
+    }
+    if !bytes.starts_with(b"BM") {
+        return Err(AssetError::Decode("invalid BMP magic".into()));
+    }
+    // The complete fixed-size header is present before reading any field.
+    let half = |offset: usize| u16::from_le_bytes([bytes[offset], bytes[offset + 1]]);
+    let word = |offset: usize| {
+        u32::from_le_bytes([
+            bytes[offset],
+            bytes[offset + 1],
+            bytes[offset + 2],
+            bytes[offset + 3],
+        ])
+    };
+    if word(14) != 40 {
+        return Err(AssetError::Unsupported(
+            "BMP DIB header (expected 40-byte BITMAPINFOHEADER)".into(),
+        ));
+    }
+    if usize::try_from(word(2)).ok() != Some(bytes.len()) {
+        return Err(AssetError::Decode("BMP file size mismatch".into()));
+    }
+    if half(6) != 0 || half(8) != 0 {
+        return Err(AssetError::Decode("invalid BMP reserved fields".into()));
+    }
+    if word(10) != HEADER_BYTES as u32 {
+        return Err(AssetError::Unsupported(
+            "BMP pixel offset (expected 54)".into(),
+        ));
+    }
+    let signed_width = i32::from_le_bytes(word(18).to_le_bytes());
+    let signed_height = i32::from_le_bytes(word(22).to_le_bytes());
+    if signed_width <= 0 || signed_height == 0 || signed_height == i32::MIN {
+        return Err(AssetError::Decode("invalid BMP dimensions".into()));
+    }
+    if half(26) != 1 {
+        return Err(AssetError::Decode("invalid BMP plane count".into()));
+    }
+    if half(28) != 24 || word(30) != 0 {
+        return Err(AssetError::Unsupported(
+            "BMP image layout (expected 24-bit BI_RGB)".into(),
+        ));
+    }
+    if word(46) != 0 || word(50) != 0 {
+        return Err(AssetError::Unsupported("BMP palette metadata".into()));
+    }
+    // Pixels-per-meter fields do not affect stored pixel values or row order.
+    let width = signed_width as u32;
+    let height = signed_height.unsigned_abs();
+    if width > limits.max_image_dimension || height > limits.max_image_dimension {
+        return Err(AssetError::Limit("BMP image dimensions"));
+    }
+    let w = width as usize;
+    let h = height as usize;
+    let pixel_count = w
+        .checked_mul(h)
+        .filter(|&count| count <= limits.max_image_pixels)
+        .ok_or(AssetError::Limit("BMP image pixels"))?;
+    let rgba_len = pixel_count
+        .checked_mul(4)
+        .ok_or(AssetError::Limit("BMP output allocation"))?;
+    let row_bytes = w
+        .checked_mul(3)
+        .ok_or(AssetError::Limit("BMP row bytes"))?;
+    let stride = row_bytes
+        .checked_add(3)
+        .map(|n| n & !3)
+        .ok_or(AssetError::Limit("BMP row bytes"))?;
+    let payload_len = stride
+        .checked_mul(h)
+        .ok_or(AssetError::Limit("BMP pixel payload"))?;
+    let declared_image_size = word(34);
+    if declared_image_size != 0
+        && usize::try_from(declared_image_size).ok() != Some(payload_len)
+    {
+        return Err(AssetError::Decode("BMP image size mismatch".into()));
+    }
+    let payload = &bytes[HEADER_BYTES..];
+    if payload.len() != payload_len {
+        return Err(AssetError::Decode("BMP pixel payload length mismatch".into()));
+    }
+
+    let mut pixels = Vec::new();
+    pixels
+        .try_reserve_exact(rgba_len)
+        .map_err(|_| AssetError::Limit("BMP output allocation"))?;
+    pixels.resize(rgba_len, 0);
+    // Nonzero dimensions and checked output size bound every destination row.
+    // Scanline padding, including nonzero padding bytes, is never a texel.
+    let out_stride = w * 4;
+    for (y, row) in payload.chunks_exact(stride).enumerate() {
+        let dst_y = if signed_height < 0 { y } else { h - 1 - y };
+        let dst = &mut pixels[dst_y * out_stride..(dst_y + 1) * out_stride];
+        for (&[blue, green, red], rgba) in row[..row_bytes]
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .zip(dst.as_chunks_mut::<4>().0)
+        {
+            *rgba = [red, green, blue, 255];
+        }
+    }
+    Ok(RgbaImage {
+        width,
+        height,
+        pixels,
     })
 }
 

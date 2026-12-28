@@ -588,6 +588,48 @@ impl CustomPipelineEntry {
     }
 }
 
+// A complete native storage packet, not a range mirror. A changed length
+// (including a common-prefix shrink) must still issue the ordinary full write.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Default)]
+struct ClusterIndexPacketMirror {
+    previous: Vec<u8>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl ClusterIndexPacketMirror {
+    const LIMIT: usize = 2 * 1024 * 1024;
+
+    fn invalidate(&mut self) {
+        self.previous = Vec::new();
+    }
+
+    fn reusable(&self, bytes: &[u8], allocated: u64, max: u64) -> bool {
+        !bytes.is_empty()
+            && bytes.len() as u64 <= allocated
+            && allocated <= max
+            && self.previous.as_slice() == bytes
+    }
+
+    fn remember(&mut self, bytes: &[u8]) {
+        if bytes.is_empty()
+            || bytes.len() > Self::LIMIT
+            || self
+                .previous
+                .try_reserve_exact(bytes.len().saturating_sub(self.previous.len()))
+                .is_err()
+            || self.previous.capacity() > Self::LIMIT
+        {
+            // Exceeding the host mirror bound or allocation failure is only
+            // a missed reuse opportunity, never a change in GPU admission.
+            self.invalidate();
+            return;
+        }
+        self.previous.clear();
+        self.previous.extend_from_slice(bytes);
+    }
+}
+
 pub(crate) struct Cache {
     tier: RenderTier,
     anisotropy_clamp: u16,
@@ -622,6 +664,12 @@ pub(crate) struct Cache {
     material_row_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
     #[cfg(not(target_arch = "wasm32"))]
     material_upload_pending: bool,
+    // Native full-tier cluster indices have independent packet identity and
+    // trust. The light and cell streams still upload on every admitted frame.
+    #[cfg(not(target_arch = "wasm32"))]
+    cluster_index_packet: ClusterIndexPacketMirror,
+    #[cfg(not(target_arch = "wasm32"))]
+    cluster_index_upload_pending: bool,
     pub frame_data: FrameDataStore,
     pub custom_instances: wgpu::Buffer,
     pub custom_params: wgpu::Buffer,
@@ -795,6 +843,10 @@ impl Cache {
             material_row_mirror: DrawRecordMirror::default(),
             #[cfg(not(target_arch = "wasm32"))]
             material_upload_pending: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            cluster_index_packet: ClusterIndexPacketMirror::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            cluster_index_upload_pending: false,
             draw_ids: make_buffer(
                 device,
                 "Tria draw_ids",
@@ -855,6 +907,8 @@ impl Cache {
         self.draw_record_mirror.invalidate();
         #[cfg(not(target_arch = "wasm32"))]
         self.invalidate_material_upload();
+        #[cfg(not(target_arch = "wasm32"))]
+        self.invalidate_cluster_index_upload();
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -866,6 +920,17 @@ impl Cache {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn commit_material_upload(&mut self) {
         self.material_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn invalidate_cluster_index_upload(&mut self) {
+        self.cluster_index_packet.invalidate();
+        self.cluster_index_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn commit_cluster_index_upload(&mut self) {
+        self.cluster_index_upload_pending = false;
     }
 
     /// Discard only groups that reference a retired texture. A video/canvas update
@@ -913,6 +978,10 @@ impl Cache {
         #[cfg(not(target_arch = "wasm32"))]
         if self.material_upload_pending {
             self.invalidate_material_upload();
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.cluster_index_upload_pending {
+            self.invalidate_cluster_index_upload();
         }
 
         // The caller has validated the frame and extent. Drop only pipelines
@@ -1152,14 +1221,45 @@ impl Cache {
                     wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
                     bytemuck::cast_slice(cc.as_ref()),
                 )?;
-                reallocated |= upload_buffer(
-                    device,
-                    queue,
-                    &mut s.cluster_indices,
-                    "Tria cluster_indices",
-                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-                    bytemuck::cast_slice(&prepared.cluster_indices),
-                )?;
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let index_bytes: &[u8] = bytemuck::cast_slice(&prepared.cluster_indices);
+                    if index_bytes.is_empty() {
+                        // Match the ordinary empty upload (no write), and
+                        // forget the packet before any later nonempty frame.
+                        self.cluster_index_packet.invalidate();
+                    } else if !self.cluster_index_packet.reusable(
+                        index_bytes,
+                        s.cluster_indices.size(),
+                        storage_buffer_limit(device),
+                    ) {
+                        // A replacement allocation or any changed packet must
+                        // go through the original checked complete write.
+                        // The next admitted attempt discards this mirror if
+                        // the frame exits before committing submission trust.
+                        self.cluster_index_upload_pending = true;
+                        reallocated |= upload_buffer(
+                            device,
+                            queue,
+                            &mut s.cluster_indices,
+                            "Tria cluster_indices",
+                            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                            index_bytes,
+                        )?;
+                        self.cluster_index_packet.remember(index_bytes);
+                    }
+                }
+                #[cfg(target_arch = "wasm32")]
+                {
+                    reallocated |= upload_buffer(
+                        device,
+                        queue,
+                        &mut s.cluster_indices,
+                        "Tria cluster_indices",
+                        wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                        bytemuck::cast_slice(&prepared.cluster_indices),
+                    )?;
+                }
             }
             FrameDataStore::DataTextures(t) => {
                 let dr = pack_draw_records_texels(&prepared.draw_records);
