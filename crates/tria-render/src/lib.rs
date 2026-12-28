@@ -85,6 +85,11 @@ mod specular_map;
 pub use specular_map::{
     CpuDrawSpecularMaps, CpuSpecularMap, CpuSpecularMapError, CpuSpecularMapSlot, CpuSpecularMapUv,
 };
+mod iridescence_map;
+pub use iridescence_map::{
+    CpuDrawIridescenceMaps, CpuIridescenceMap, CpuIridescenceMapError, CpuIridescenceMapSlot,
+    CpuIridescenceMapUv, CpuIridescenceThicknessMap,
+};
 mod background;
 #[doc(hidden)]
 pub use background::{BackgroundAdmission, BackgroundSourceInfo, background_admission};

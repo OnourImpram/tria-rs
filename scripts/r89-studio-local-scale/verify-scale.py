@@ -140,9 +140,9 @@ def scene_doc(b,scale=None,translation=POS,hidden=()):
  return d
 def delta_doc_glb(before,after,field,old,new,oldscale=BEFORE,oldpos=POS,newscale=AFTER,newpos=POS):
  d=scene_doc(before[2],oldscale,oldpos);e=scene_doc(after[2],newscale,newpos)
- assert d['nodes'][1][field]==old and e['nodes'][1][field]==new;e['nodes'][1][field]=copy.deepcopy(old);exact(d,e)
+ assert vec(d['nodes'][1][field])==old and vec(e['nodes'][1][field])==new;e['nodes'][1][field]=copy.deepcopy(d['nodes'][1][field]);exact(d,e)
  u,ub=glb_meshes(before[3],oldscale,oldpos);v,vb=glb_meshes(after[3],newscale,newpos)
- assert u['nodes'][1][field]==old and v['nodes'][1][field]==new;v['nodes'][1][field]=copy.deepcopy(old);exact(u,v);assert ub==vb
+ assert vec(u['nodes'][1][field])==old and vec(v['nodes'][1][field])==new;v['nodes'][1][field]=copy.deepcopy(u['nodes'][1][field]);exact(u,v);assert ub==vb
 def native(a,d):
  r=a.oracle;raw=(r/'oracle.json').read_bytes();assert H(raw)==a.expected_oracle_sha and pair(raw)==d['oracle'];o=strict(raw)
  ids=[idval(x) for x in o['nodes']];fresh=[idval(x) for x in o['freshNodes']];assert len(ids)==len(fresh)==4 and ids+fresh==sorted(set(ids+fresh))
@@ -331,7 +331,7 @@ def verify(a,d):
   assert math.hypot(points['start']['x']-points['end']['x'],points['start']['y']-points['end']['y'])>4
   equal(gr,gc,False);button(A['gizmoHide'],'gizmo-visible',view);equal(lrest,gh);history_at(gh,False,True);target(gh[0],want,ids[1],BEFORE)
   if want:
-   blank,bd,st,sp,re,dr,en,ap,un,rd,rs=[rows[n] for n in DESIRED_ROWS]
+   blank,bd,st,sp,reselected,dr,en,ap,un,rd,rs=[rows[n] for n in DESIRED_ROWS]
    for v in (blank,bd,st):no_change(gh,v);target(v[0],True,ids[1],BEFORE,draft=True)
    assert blank[0]['controls']['fields'][0]['value']=='' and re_search_invalid(bd[0]['controls']['status']['text'])
    bounds(A['blankField']);button(A['blankApply'],APPLY,view)
@@ -340,12 +340,12 @@ def verify(a,d):
     for r in A[k]:bounds(r)
    assert [float(f['value']) for f in st[0]['controls']['fields']]==AFTER
    picked(A['staleParent'],sp,ids[0],view,0);target(sp[0],True,ids[0],[2,1,1]);equal(gh,sp,False);history_at(sp,False,True)
-   picked(A['reselected'],re,ids[1],view,1);target(re[0],True,ids[1],BEFORE);equal(gh,re);history_at(re,False,True)
-   for q in (dr,en):no_change(re,q);target(q[0],True,ids[1],BEFORE,draft=True);assert [float(f['value']) for f in q[0]['controls']['fields']]==AFTER
+   picked(A['reselected'],reselected,ids[1],view,1);target(reselected[0],True,ids[1],BEFORE);equal(gh,reselected);history_at(reselected,False,True)
+   for q in (dr,en):no_change(reselected,q);target(q[0],True,ids[1],BEFORE,draft=True);assert [float(f['value']) for f in q[0]['controls']['fields']]==AFTER
    assert A['draftEnter']['kind']=='keydown' and A['draftEnter']['id']==IDS[2] and A['draftEnter']['trusted'] is True and A['draftEnter']['key']=='Enter'
-   button(A['apply'],APPLY,view);target(ap[0],True,ids[1],AFTER);stable(re[0],ap[0],history=False,native=False);assert ap[0]['legacy']==re[0]['legacy'];history_at(ap,True,False);assert ap[0]['serial']>en[0]['serial'] and ap[1]!=re[1] and ap[3]!=re[3]
-   delta_doc_glb(re,ap,'scale',BEFORE,AFTER)
-   for k,row,ref,scale,u,r in [('undo',un,re,BEFORE,False,True),('redo',rd,ap,AFTER,True,False),('restore',rs,re,BEFORE,False,True)]:
+   button(A['apply'],APPLY,view);target(ap[0],True,ids[1],AFTER);stable(reselected[0],ap[0],history=False,native=False);assert ap[0]['legacy']==reselected[0]['legacy'];history_at(ap,True,False);assert ap[0]['serial']>en[0]['serial'] and ap[1]!=reselected[1] and ap[3]!=reselected[3]
+   delta_doc_glb(reselected,ap,'scale',BEFORE,AFTER)
+   for k,row,ref,scale,u,r in [('undo',un,reselected,BEFORE,False,True),('redo',rd,ap,AFTER,True,False),('restore',rs,reselected,BEFORE,False,True)]:
     button(A[k],'redo-edit' if u else 'undo-edit',view);target(row[0],True,ids[1],scale);history_at(row,u,r);equal(ref,row)
   fr,fc,gs,gd,gp,gdr,hp,hc,vr,final=[rows[n] for n in ('fresh','fresh-child','grand-selected','grand-hidden','grand-hidden-parent','grand-restored','hidden-parent','hidden-child','visibility-restored','final-child')]
   target(fr[0],want);history_at(fr,False,False);equal(local,fr)

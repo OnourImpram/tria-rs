@@ -1452,6 +1452,98 @@ impl Exhibit {
         Ok(true)
     }
 
+    /// Positive finite authored scale on the exact visible static local target.
+    /// Reflections and singular source scales remain outside this editor.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_static_local_scale(&self) -> Option<(NodeId, Transform)> {
+        if self.physics.is_some() {
+            return None;
+        }
+        let (id, transform) = self.selected_static_local_transform()?;
+        transform
+            .scale()
+            .to_array()
+            .into_iter()
+            .all(|value| value.is_finite() && value > 0.0)
+            .then_some((id, transform))
+    }
+
+    /// Browser readback of the exact selected native ID and authored local scale.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_local_scale_json(&self) -> String {
+        let Some((id, transform)) = self.selected_static_local_scale() else {
+            return "null".to_string();
+        };
+        let [x, y, z] = transform.scale().to_array();
+        format!(r#"{{"nodeId":"{}","scale":[{x},{y},{z}]}}"#, id.get())
+    }
+
+    /// Commit one positive parent-local scale edit without decomposition.
+    /// Check the entire affected subtree, including hidden descendants, before
+    /// touching any authored transform or existing undo/redo history.
+    #[cfg(target_arch = "wasm32")]
+    fn apply_selected_local_scale(
+        &mut self,
+        raw_id: u64,
+        expected: Vec3,
+        scale: Vec3,
+    ) -> Result<bool> {
+        if self.gizmo.is_dragging()
+            || ![expected, scale].into_iter().all(|value| {
+                value
+                    .to_array()
+                    .into_iter()
+                    .all(|axis| axis.is_finite() && axis > 0.0)
+            })
+        {
+            return Ok(false);
+        }
+        let Some((id, before)) = self.selected_static_local_scale() else {
+            return Ok(false);
+        };
+        if id.get() != raw_id || before.scale() != expected || before.scale() == scale {
+            return Ok(false);
+        }
+
+        let mut after = before;
+        after.set_scale(scale);
+        let local = after
+            .matrix()
+            .ok_or("Local scale would produce an invalid world transform")?;
+        let scene = &self.stage.scene;
+        let node = scene.node(id).ok_or("Selected local node no longer exists")?;
+        let world = match node.parent() {
+            Some(parent) => scene.world_matrix(parent)?.mul_mat4(local),
+            None => local,
+        };
+        let mut pending = vec![(id, world)];
+        while let Some((node_id, world)) = pending.pop() {
+            if !world.is_finite() || !world.is_affine() || world.inverse().is_none() {
+                return Err("Local scale would produce a non-finite or non-invertible world subtree".into());
+            }
+            let node = scene.node(node_id).ok_or("Local subtree node no longer exists")?;
+            for &child in node.children() {
+                let child_local = scene
+                    .node(child)
+                    .ok_or("Local subtree child no longer exists")?
+                    .transform()
+                    .matrix()
+                    .ok_or("Invalid local subtree child transform")?;
+                pending.push((child, world.mul_mat4(child_local)));
+            }
+        }
+        self.history.execute(
+            &mut self.stage,
+            EditCommand::SetTransform {
+                node: id,
+                before,
+                after,
+                transaction_id: None,
+            },
+        )?;
+        Ok(true)
+    }
+
     /// Resolve the exact selected visible node of an admitted static local
     /// binary glTF scene. Names are metadata, never selection identifiers.
     #[cfg(target_arch = "wasm32")]

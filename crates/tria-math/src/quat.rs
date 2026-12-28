@@ -148,14 +148,95 @@ impl Quat {
     }
 
     /// Rotates a vector by this quaternion. The quaternion is normalized first.
+    ///
+    /// Preserves the ordinary finite result. If it fails for finite inputs,
+    /// retries only when the represented rotation coefficients, products and
+    /// row sums are certified exact in f64 and the narrowed vector is finite.
     #[must_use]
     pub fn rotate_vec3(self, vector: Vec3) -> Option<Vec3> {
         let quaternion = self.try_normalize()?;
         let axis = Vec3::new(quaternion.x, quaternion.y, quaternion.z);
         let twice_cross = axis.cross(vector) * 2.0;
         let result = vector + twice_cross * quaternion.w + axis.cross(twice_cross);
-        result.is_finite().then_some(result)
+        result
+            .is_finite()
+            .then_some(result)
+            .or_else(|| certified_rotation(quaternion, vector))
     }
+}
+
+fn certified_rotation(quaternion: Quat, vector: Vec3) -> Option<Vec3> {
+    let [w, x, y, z] = [quaternion.w, quaternion.x, quaternion.y, quaternion.z].map(f64::from);
+    if !vector.is_finite() || ![w, x, y, z].into_iter().all(f64::is_finite) {
+        return None;
+    }
+
+    // Expand the existing cross-product expression for the already normalized
+    // represented quaternion. Products of two finite f32 components, including
+    // the factor of two, are exact in f64.
+    let (xx, yy, zz) = (2.0 * x * x, 2.0 * y * y, 2.0 * z * z);
+    let (xy, xz, yz) = (2.0 * x * y, 2.0 * x * z, 2.0 * y * z);
+    let (wx, wy, wz) = (2.0 * w * x, 2.0 * w * y, 2.0 * w * z);
+    let rows = [
+        [
+            certified_rotation_sum([1.0, -yy, -zz])?,
+            certified_rotation_sum([xy, -wz])?,
+            certified_rotation_sum([xz, wy])?,
+        ],
+        [
+            certified_rotation_sum([xy, wz])?,
+            certified_rotation_sum([1.0, -xx, -zz])?,
+            certified_rotation_sum([yz, -wx])?,
+        ],
+        [
+            certified_rotation_sum([xz, -wy])?,
+            certified_rotation_sum([yz, wx])?,
+            certified_rotation_sum([1.0, -xx, -yy])?,
+        ],
+    ];
+    let vector = [vector.x, vector.y, vector.z].map(f64::from);
+    let row = |coefficients: [f64; 3]| {
+        let mut terms = [0.0; 3];
+        for ((term, coefficient), component) in terms.iter_mut().zip(coefficients).zip(vector) {
+            let product = coefficient * component;
+            // The finite represented input exponent range leaves room for
+            // the exact product residual in f64. Reject any lost product.
+            if !product.is_finite() || coefficient.mul_add(component, -product) != 0.0 {
+                return None;
+            }
+            *term = product;
+        }
+        certified_rotation_sum(terms)
+    };
+    let result = Vec3::new(
+        row(rows[0])? as f32,
+        row(rows[1])? as f32,
+        row(rows[2])? as f32,
+    );
+    result.is_finite().then_some(result)
+}
+
+// Error-free TwoSum for the bounded represented products and their residuals.
+fn rotation_two_sum(a: f64, b: f64) -> (f64, f64) {
+    let sum = a + b;
+    let b_virtual = sum - a;
+    let error = (a - (sum - b_virtual)) + (b - b_virtual);
+    (sum, error)
+}
+
+fn certified_rotation_sum<const N: usize>(terms: [f64; N]) -> Option<f64> {
+    let (mut high, mut low) = (0.0, 0.0);
+    for term in terms {
+        let (sum, error) = rotation_two_sum(high, term);
+        let (residual, secondary) = rotation_two_sum(low, error);
+        if secondary != 0.0 {
+            return None;
+        }
+        high = sum;
+        low = residual;
+    }
+    let (sum, remainder) = rotation_two_sum(high, low);
+    (remainder == 0.0 && sum.is_finite()).then_some(sum)
 }
 
 impl Mul for Quat {

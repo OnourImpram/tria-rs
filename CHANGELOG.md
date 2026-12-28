@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Round 89: mapped film factors, bounded PCD output, quaternion recovery, authored visibility, clearcoat factors and local scale
+
+- Add explicitly borrowed [native CPU iridescence factor maps](docs/CPU_IRIDESCENCE_MAPS.md) with independent linear R intensity and G thickness inputs for the admitted direct-light scope. Retain ordinary scalar rendering; no spectral or general texture-material parity claim.
+- Recover narrowly certified finite represented quaternion rotation results only when ordinary arithmetic was unresolved. Ordinary successful finite results and typed denials remain unchanged.
+- Export bounded local ordinary binary PCD through the native geometry API and both Web SDK entries. Scope preserves stored point coordinates and normals and the admitted opaque RGB lattice; no world/sensor pose or scene export.
+- Both [Web SDK entries](packages/tria-web/README.md) expose owned bounded authored hierarchy visibility snapshots with local and inherited visibility, stable preorder and a caller-supplied cap. No frustum/render visibility inference.
+- Explicit native GPU Full packed linear RG clearcoat factors apply to admitted static opaque draw requests, retaining ordinary Full1/Full4 and other material behavior. No WebGPU, physical GPU or VRAM claim.
+- Studio offers explicit numeric positive local scale on eligible selected static local GLB nodes, with stale/no-op checks and finite invertible subtree admission before a single undoable transform edit.
+
+- The [first test-first old proof](https://github.com/OnourImpram/tria-rs/actions/runs/52404577821) preserved all three original job failures. Four product scopes and the pinned official r188 source passed their genuine hosted gates. The PCD native lane executed all twelve commands; its final diagnostic classifier expected a narrower unresolved-import span than the actual complete compiler diagnostic. Independent complete raw replay verified the original native scope using only the exact observed primary span and JSON representation of the receipt.
+- The shared Node job verified its SDK scope but failed to parse two genuine PCD TAP comments split at a 64 KiB reporter boundary. Both original partial source observations were preserved. The [targeted PCD Node V2 proof](https://github.com/OnourImpram/tria-rs/actions/runs/52405780869) passed the exact old source and installed-package tests plus all four strict TypeScript checks after correcting only the reporter transport parser. No prior SDK test or fresh Web build was repeated for this recovery.
+- The original Studio observer ran the native and browser observations but failed in the verifier because of a local-name shadow. The subsequent independent rename-only replay exposed an integer-versus-float normalization mismatch in the selected comparison field. Independent pure replay of all original 236 archive members, including 38 native and 178 browser raw files, preserved the original hosted failure and admitted the exact old evidence. The verifier-only correction retains strict complete unrelated JSON and binary comparison and strengthens target numeric type checks; independent mutated controls were rejected.
+- These are independently admitted scoped old-version observations, not corrected product, physical GPU performance, or general Three.js parity claims.
+
 ### Round 88: clearcoat normals, homogeneous point recovery, BC1, tangent regeneration, minimum depth and clip preview
 
 - Add explicitly borrowed [native CPU clearcoat-layer normal maps](docs/CPU_CLEARCOAT_NORMAL_MAPS.md) for admitted static opaque direct-light draws, with signed RGB direction and independently bounded XY scale, authored tangent frame and explicit sampling chart. Retain ordinary scalar rendering and compatible independent base normal mapping.

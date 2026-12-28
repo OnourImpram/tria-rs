@@ -138,7 +138,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportPly`, `exportObj`, `update`, `updatePositionsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportPly`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -204,7 +204,20 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   arbitrary attributes, organized cloud, network fetch or Gaussian inference.
   Bind a node and material explicitly; malformed or oversized input consumes
   no geometry ID. These are format admission limits, not total process-memory
-  guarantees. No PCD export is provided.
+  guarantees.
+- `engine.geometries.exportPcd(id, maxBytes)` returns an owned ordinary binary
+  PCD v0.7 `Uint8Array` on either CPU-capable Web entry. It copies one stored
+  nonempty local static identity-indexed PointList, up to 250,000 points. The
+  explicit integer budget from 0 to 8 MiB covers the whole file, including its
+  canonical header. Finite represented position and normal F32 words (including
+  signed zero), original point order and optional opaque sRGB8-lattice colors
+  are retained exactly. The RGB word has zero high byte; nonrepresentable
+  linear colors and nonopaque alpha are rejected, not rounded. Primary UVs
+  must be bitwise positive zero; extra UV, tangent, skin and morph streams and
+  omitted/reordered/repeated indices are rejected. No source mutation or new
+  geometry ID, compressed export, sensor/world transform, material, scene,
+  network or automatic download; bytes remain independent after edits,
+  removal or disposal. The byte cap is not a total process-memory guarantee.
 - `engine.geometries.exportPly(id, maxBytes = 8 * 1024 * 1024)` returns an owned
   `Uint8Array` of binary little-endian PLY for one stored local static geometry on
   either CPU-capable entry. For example, `const bytes = engine.geometries.exportPly(id)`
@@ -499,6 +512,24 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   The snapshot does not draw or change the scene. Its matrix is a copied
   `Float32Array`; editing that array cannot move the node. Querying a node
   whose world transform cannot be represented may throw, like `worldMatrix()`.
+- Use `engine.scene.visibilitySnapshot(maxVisited, under?)` to inspect a
+  whole hierarchy or a selected subtree without resolving any matrices. Both
+  entries return owned `NodeVisibility` records in authored root/child
+  preorder, including hidden descendants, off-camera nodes and nodes with
+  masked draws. The local switch is `visible`; `visibleInHierarchy` also
+  includes every authored ancestor (including those outside a selected
+  subtree). Each record carries the actual parent ID or `null` for a root.
+  Give an explicit integer bound from 1 to 16384; it counts every selected
+  node and outside ancestor, not just visible rows. An invalid/stale ID or
+  exhausted bound throws without returning partial data. The snapshot does
+  not render, evaluate pose or change the scene, and it is not a test of
+  camera, layer, material, alpha or occlusion visibility.
+
+  ```ts
+  const visibilityTarget = engine.scene.addGroup("Visibility target");
+  const visibilityRows = engine.scene.visibilitySnapshot(256, visibilityTarget);
+  console.log(visibilityRows[0]?.parent, visibilityRows[0]?.visibleInHierarchy);
+  ```
 - Nodes and resources have separate lifetimes. Removing an ordinary node removes its descendants,
   attached lights and physics bodies, but not the independent geometries, materials or images
   they used. Explicitly remove unused resources, or dispose the engine. Removing a resource

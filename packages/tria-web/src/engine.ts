@@ -58,6 +58,7 @@ import type {
   MaterialOptions,
   MaterialValues,
   NodeId,
+  NodeVisibility,
   NodeOptions,
   NodeShadowOptions,
   NodeTransform,
@@ -804,6 +805,25 @@ export class Geometries {
       throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 8 MiB");
     }
     return this.raw.export_geometry_obj(id, maxBytes);
+  }
+
+  /**
+   * Copies one stored nonempty static local identity-indexed point cloud to an
+   * owned ordinary binary PCD file. The required complete file budget is an
+   * integer from 0 to 8 MiB, with at most 250,000 stored points. Preserves the
+   * represented finite position/normal words and only exactly representable
+   * opaque sRGB8 colors. Primary UVs must be bitwise zero; any extra stream
+   * or lossy index order is rejected. No scene, pose, network or download.
+   */
+  exportPcd(id: GeometryId, maxBytes: number): Uint8Array {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(id) || id < 0 || id > 0xffffffff) {
+      throw new TypeError("`geometryId` must be an unsigned 32-bit integer");
+    }
+    if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > 8 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 8 MiB");
+    }
+    return this.raw.export_geometry_pcd(id, maxBytes);
   }
 
   /**
@@ -2373,6 +2393,76 @@ export class Scene {
   /** Whether the node is switched on, independently of its draw-layer masks. */
   isVisible(nodeId: NodeId): boolean {
     return this.raw.node_visible(checkId("nodeId", nodeId));
+  }
+
+  /**
+   * Owned authored visibility rows in scene tree order, including hidden
+   * descendants, off-camera nodes and masked attachments. With an optional
+   * subtree root, effective visibility still includes its outside ancestors.
+   * The explicit 1..16384 limit counts all selected nodes and those ancestors;
+   * exceeding it or an invalid/stale ID throws without a partial snapshot.
+   * No transforms, pose, materials, camera, draw layers or rendering are evaluated.
+   */
+  visibilitySnapshot(maxVisited: number, under?: NodeId): NodeVisibility[] {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(maxVisited) || maxVisited < 1 || maxVisited > 16384) {
+      throw new TypeError("visibility snapshot limit must be an integer from 1 to 16384");
+    }
+    if (under !== undefined &&
+        (!Number.isInteger(under) || under < 0 || under > 0xffffffff)) {
+      throw new TypeError("`under` must be an unsigned 32-bit integer");
+    }
+    const rawPacket = this.raw.node_visibility_snapshot(maxVisited, under);
+    assertEngineLive(this.raw);
+    const packet = localTypedView(rawPacket, "Uint32Array");
+    const invalid = () => new Error("invalid authored visibility snapshot packet");
+    if (!packet || !arrayBufferBytes(packet.buffer) || packet.length % 5 !== 0 ||
+        packet.length / 5 > maxVisited ||
+        (under !== undefined && (packet.length === 0 || packet[0] !== under))) {
+      throw invalid();
+    }
+    const result: NodeVisibility[] = [];
+    const seen = new Set<NodeId>();
+    const ancestors: NodeVisibility[] = [];
+    let outsideParent: NodeId | undefined;
+    for (let i = 0; i < packet.length; i += 5) {
+      const id = packet[i], hasParent = packet[i + 1], parentWord = packet[i + 2];
+      const local = packet[i + 3], effective = packet[i + 4];
+      if (hasParent > 1 || local > 1 || effective > 1 ||
+          (hasParent === 0 && parentWord !== 0) ||
+          (hasParent === 1 && parentWord === id) ||
+          effective > local || seen.has(id) || id === outsideParent) throw invalid();
+      const parent = hasParent === 1 ? parentWord : null;
+      const visible = local === 1, visibleInHierarchy = effective === 1;
+      if (i === 0) {
+        if (parent === null) {
+          if (visibleInHierarchy !== visible) throw invalid();
+        } else {
+          if (under === undefined || packet.length / 5 + 1 > maxVisited) throw invalid();
+          // The selected root's immediate parent is outside the returned
+          // subtree. Its full ancestry is counted and validated by native.
+          outsideParent = parent;
+        }
+      } else if (parent === null) {
+        if (under !== undefined || visibleInHierarchy !== visible) throw invalid();
+        ancestors.length = 0;
+      } else {
+        // The parent must still be on the current preorder branch. A
+        // previously closed sibling or later node cannot be its parent.
+        while (ancestors.length && ancestors[ancestors.length - 1].id !== parent) {
+          ancestors.pop();
+        }
+        const ancestor = ancestors[ancestors.length - 1];
+        if (!ancestor || visibleInHierarchy !== (ancestor.visibleInHierarchy && visible)) {
+          throw invalid();
+        }
+      }
+      const row: NodeVisibility = { id, parent, visible, visibleInHierarchy };
+      seen.add(id);
+      ancestors.push(row);
+      result.push(row);
+    }
+    return result;
   }
 
   /** Shows or hides a node with everything below it. */

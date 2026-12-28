@@ -311,6 +311,17 @@ impl TriaEngine {
         Ok(tria::geometry::to_obj_bounded(mesh, max_bytes as usize)?)
     }
 
+    /// Copies one stored static local identity-indexed point cloud as owned ordinary
+    /// little-endian binary PCD. Complete file at most max_bytes and 8 MiB, with
+    /// 250,000 stored points. Explicit finite position/normal words, optional
+    /// exactly representable opaque sRGB8 colors, and bitwise zero UVs only.
+    /// No geometry, scene, material, transform, or ID mutation.
+    pub fn export_geometry_pcd(&self, id: u32, max_bytes: u32) -> Result<Vec<u8>> {
+        let handle = self.geometries.get(id)?.handle;
+        let mesh = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        Ok(tria::geometry::to_pcd_bounded(mesh, max_bytes as usize)?)
+    }
+
     /// Adds a mesh from flat lists and returns its id. Missing normals of triangles are
     /// computed, missing indices count up from 0.
     #[allow(clippy::too_many_arguments)]

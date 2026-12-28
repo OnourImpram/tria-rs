@@ -734,6 +734,18 @@ export interface NodeValues {
   readonly materials: readonly MaterialId[];
 }
 
+/** Owned authored visibility record, independent of rendered visibility. */
+export interface NodeVisibility {
+  /** Current node ID. */
+  readonly id: NodeId;
+  /** Actual parent ID (possibly outside the selected subtree), or null for a root. */
+  readonly parent: NodeId | null;
+  /** This node's own visibility switch. */
+  readonly visible: boolean;
+  /** This node and every authored ancestor are switched on. */
+  readonly visibleInHierarchy: boolean;
+}
+
 /** Choices for exporting the current visible authoring scene as a GLB snapshot. */
 export interface GlbExportOptions {
   /** Include the engine's active perspective camera. Default true. */
