@@ -1,8 +1,9 @@
 // node scripts/webgpu-canvas-browser.mjs [--chromium path] [--channel name]
 // The canvas is configured as one that a page could shine through, because the browser then leaves
 // out a pass of its own. This reads its texture back in a real browser and wants every pixel to
-// be opaque, with the colors of the same picture on an opaque ground, for each way a frame ends,
-// and with those of the longer way where a frame takes the short one.
+// be opaque on a solid ground, for each way a frame ends, with the colors of the longer way where a
+// frame takes the short one. On a ground without opacity it wants the page to be seen, beside
+// surfaces that look the same and edges that a browser can mix with the page.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -43,16 +44,20 @@ try {
   await initTria();
   const rows = [];
   for (const look of Object.keys(looks)) {
-    const [clear, solid, other] = [await draw(looks[look], 0), await draw(looks[look], 1), await draw({ vignette: 1e-9, ...looks[look] }, 1)];
-    const through = clear.bytes.filter((v, i) => i % 4 === 3 && v !== 255).length;
-    const changed = clear.bytes.filter((v, i) => v !== solid.bytes[i]).length;
-    // Inside of a surface. At an edge SwiftShader takes the mean of four samples before it decodes them.
+    const [open, solid, other] = [await draw(looks[look], 0), await draw(looks[look], 1), await draw({ vignette: 1e-9, ...looks[look] }, 1)];
+    // Inside of a surface. At an edge Chromium takes the mean of four samples as they are encoded.
     const inside = i => [-256, -4, 4, 256].every(d => (other.bytes[i + d] ?? other.bytes[i]) === other.bytes[i]);
-    const most = where => clear.bytes.reduce((m, v, i) => where(i) ? Math.max(m, Math.abs(v - other.bytes[i])) : m, 0);
+    const through = solid.bytes.filter((v, i) => i % 4 === 3 && v !== 255).length;
+    // Seen through: the page in the corner, solid surfaces as before, no color above its opacity but for a glow.
+    const ground = [...open.bytes.slice(0, 4)], cover = i => open.bytes[i - i % 4 + 3];
+    const surfaces = open.bytes.filter((v, i) => cover(i) === 255).length / 4;
+    const changed = look === 'bloom' ? 0 : open.bytes.filter((v, i) => cover(i) === 255 && Math.abs(v - solid.bytes[i]) > (look === 'fxaa' && !inside(i) ? 255 : 1)).length;
+    const above = look === 'bloom' ? 0 : open.bytes.filter((v, i) => v > cover(i) + 1).length;
+    const most = where => solid.bytes.reduce((m, v, i) => where(i) ? Math.max(m, Math.abs(v - other.bytes[i])) : m, 0);
     const apart = most(inside), edges = most(i => !inside(i));
-    const colors = new Set(new Uint32Array(clear.bytes.buffer, 0, W * H)).size;
-    const ok = through === 0 && changed === 0 && apart <= 1 && colors > 1 && other.passes > 1 && (clear.passes === 1) === look.startsWith('direct');
-    rows.push({ look, alphaMode: clear.alphaMode, passes: clear.passes, through, changed, apart, edges, colors, ok });
+    const colors = new Set(new Uint32Array(solid.bytes.buffer, 0, W * H)).size;
+    const ok = through === 0 && ground[3] === 0 && (look === 'bloom' || Math.max(...ground) === 0) && surfaces > 100 && changed === 0 && above === 0 && open.passes > 1 && apart <= 1 && colors > 1 && other.passes > 1 && (solid.passes === 1) === look.startsWith('direct');
+    rows.push({ look, alphaMode: solid.alphaMode, passes: solid.passes, through, ground, surfaces, changed, above, apart, edges, colors, ok });
   }
   window.result = { rows };
 } catch (error) { window.result = { error: String(error.stack ?? error) }; }

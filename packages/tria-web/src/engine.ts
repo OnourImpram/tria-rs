@@ -2937,7 +2937,10 @@ export abstract class EngineBase {
     return this;
   }
 
-  /** Linear color behind the scene. */
+  /**
+   * Linear color behind the scene. On the canvas of a `GpuRenderer` the page behind it is seen where
+   * the opacity, the last number, is below 1: `[0, 0, 0, 0]` leaves only the scene.
+   */
   setClearColor(rgba: RgbaTuple): this {
     this.raw.set_clear_color(rgba[0], rgba[1], rgba[2], rgba[3]);
     return this;

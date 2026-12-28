@@ -98,6 +98,9 @@ engine.animate((dt, time) => {
   `engine.pick()` fits the picture.
 - `resize(width, height)` takes physical pixels, that is CSS size times `devicePixelRatio`.
 - `free()` releases the GPU. Free the engine with `engine.dispose()`.
+- `engine.setClearColor([0, 0, 0, 0])` shows the page behind the canvas around the scene, like
+  `alpha: true` in three.js. Edges, glass and glow mix with the page. With a solid color, the
+  default, nothing shines through.
 - A canvas keeps its first context type for good, so do not call `getContext` on it yourself.
 
 ### When the browser takes the GPU away

@@ -340,6 +340,9 @@ pub struct Renderer {
     frames_by_picture: u32,
     /// The pipelines for that are there. They are not made in the middle of a running scene.
     drew_to_target: bool,
+    /// Draws as for a canvas of a browser.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) on_page: bool,
     /// Whether frames of WebGL2 get `SMOOTH_SAMPLES`, unless an effect reads their depth.
     pub(crate) smooth_edges: bool,
     /// Whether a frame had more to draw than splats and particles, which have no hard edges.
@@ -411,6 +414,9 @@ pub(crate) enum Target<'a> {
     Late(&'a mut dyn FnMut(TextureFormat) -> Result<wgpu::TextureView, GpuError>),
 }
 
+/// Bit of the flags of the last pass: a page is seen through the canvas.
+const SEE_THROUGH: u32 = 1 << 5;
+
 fn effect_key(frame: &Frame, data: &Prepared) -> EffectKey {
     EffectKey {
         lens: frame.post_process.dof_enabled,
@@ -474,22 +480,31 @@ impl Target<'_> {
             #[cfg(not(target_arch = "wasm32"))]
             Self::Window(_) => encodes(),
             #[cfg(target_arch = "wasm32")]
-            Self::Late(_) => true,
+            Self::Late(_) => _frame.clear[3] == 1.0,
         }
     }
 
     /// Which of the pipelines for the last pass draws here. The one for the canvas of a browser
-    /// leaves the opacity alone, which the pass cleared to one.
-    fn last_pass(&self, upside_down: bool) -> usize {
+    /// leaves the opacity alone, which the pass cleared to one, unless the page is to be seen.
+    fn last_pass(&self, upside_down: bool, _see_through: bool) -> usize {
         match self {
             #[cfg(target_arch = "wasm32")]
-            Self::Late(_) => 2,
+            Self::Late(_) if !_see_through => 2,
             _ => usize::from(upside_down),
         }
     }
 }
 
 impl Renderer {
+    /// A canvas of a browser shows the page behind it where the ground is not solid.
+    fn sees_page(&self, frame: &Frame) -> bool {
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        let on_page = self.on_page;
+        #[cfg(not(all(test, not(target_arch = "wasm32"))))]
+        let on_page = cfg!(target_arch = "wasm32");
+        on_page && !self.format.is_srgb() && frame.clear[3] < 1.0
+    }
+
     /// Open a device for sRGB RGBA8 offscreen rendering, without a window.
     pub async fn headless(options: Options) -> Result<Self, GpuError> {
         Self::headless_with_format(options, TextureFormat::Rgba8UnormSrgb).await
@@ -690,6 +705,8 @@ impl Renderer {
             tier,
             hdr_format,
             effective_samples,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            on_page: false,
             smooth_edges,
             saw_edges: false,
             supports_first_instance,
@@ -1761,6 +1778,10 @@ impl Renderer {
             self.static_opaque_bundle = static_opaque_bundle::State::default();
         }
 
+        let see_through = self.sees_page(frame);
+        if see_through {
+            data.post_uniform.flags |= SEE_THROUGH;
+        }
         self.saw_edges |= data.has_edges();
         let smooth = self.smooth_edges
             && self.saw_edges
@@ -2273,7 +2294,7 @@ impl Renderer {
             Some(push_post_uniform(PostUniformV4 {
                 texel_x: 1.0 / width.max(1) as f32,
                 texel_y: 1.0 / height.max(1) as f32,
-                flags: u32::from(!self.format.is_srgb()),
+                flags: u32::from(!self.format.is_srgb()) | (data.post_uniform.flags & SEE_THROUGH),
                 ..data.post_uniform
             }))
         } else {
@@ -2462,7 +2483,12 @@ impl Renderer {
                     } else {
                         f64::from(frame.clear[3])
                     },
-                    ..clear_color(frame.clear)
+                    ..clear_color(if see_through {
+                        // A canvas wants colors that are multiplied by their opacity.
+                        frame.clear.map(|c| c * frame.clear[3])
+                    } else {
+                        frame.clear
+                    })
                 };
                 let msaa_view = plan.res_hdr_msaa.map(|r| pool.view(r));
                 let depth_view = pool.view(plan.res_depth);
@@ -3703,12 +3729,14 @@ impl Renderer {
                 } else if plain {
                     (
                         target.view(acquired.as_ref()),
-                        &pipe.plain_post_to_target[target.last_pass(self.target_upside_down)],
+                        &pipe.plain_post_to_target
+                            [target.last_pass(self.target_upside_down, see_through)],
                     )
                 } else {
                     (
                         target.view(acquired.as_ref()),
-                        &pipe.post_to_target[target.last_pass(self.target_upside_down)],
+                        &pipe.post_to_target
+                            [target.last_pass(self.target_upside_down, see_through)],
                     )
                 };
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -3751,7 +3779,9 @@ impl Renderer {
                     })],
                     ..Default::default()
                 });
-                pass.set_pipeline(&pipe.fxaa_to_target[target.last_pass(self.target_upside_down)]);
+                pass.set_pipeline(
+                    &pipe.fxaa_to_target[target.last_pass(self.target_upside_down, see_through)],
+                );
                 pass.set_bind_group(0, &bg, &[fxaa_offset.unwrap()]);
                 pass.draw(0..3, 0..1);
             }
@@ -6186,3 +6216,7 @@ mod r79_material_upload_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "smooth_edges_tests.rs"]
 mod smooth_edges_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "see_through_tests.rs"]
+mod see_through_tests;
