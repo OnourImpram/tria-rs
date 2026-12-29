@@ -1,0 +1,56 @@
+{
+  "version": "0.188.0",
+  "revision": "188",
+  "tar": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+  },
+  "modules": {
+    "package/package.json": {
+      "bytes": 3818,
+      "sha256": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196"
+    },
+    "package/src/math/Sphere.js": {
+      "bytes": 9057,
+      "sha256": "b0437ba0912b27106d23b8aa7657993dff5214cdbc6dd40a0c070dd21388ffad"
+    },
+    "package/src/math/Vector3.js": {
+      "bytes": 28286,
+      "sha256": "93b692a2f82c7d8cb32afa8c9ecee8ab37b3436718708fad100797bdfcba1ca7"
+    },
+    "package/src/math/Box3.js": {
+      "bytes": 21586,
+      "sha256": "3e8357b1087b649ebbfbbac4b29ca7e53b76e72e7079202ef98613a2e31f85ec"
+    },
+    "package/src/math/MathUtils.js": {
+      "bytes": 22592,
+      "sha256": "6be813293105cfcd00031d4b89806aaff0a4c844d14ae7b9b928944d2d4d63bf"
+    },
+    "package/src/math/Quaternion.js": {
+      "bytes": 20496,
+      "sha256": "6c18e09a14f2d2fa7813e23bb257b3a9df542c5f7ad605f79ab8a99fa3bd8497"
+    },
+    "package/src/utils.js": {
+      "bytes": 13729,
+      "sha256": "a390dfe0eecc0d52a45a0a2454761204c8ff5f613c3b51e9864367bf4d9d1dfb"
+    },
+    "package/src/constants.js": {
+      "bytes": 33373,
+      "sha256": "d8d2706430328b41afdacf681c1430e875d25c40ca1fab3d308cd1ab83a3ba35"
+    }
+  },
+  "scope": "ordinary exact dyadic geometry only; no extreme, tolerance, validation or precision equivalence",
+  "expectedRows": 10,
+  "expectedNames": [
+    "ordinary_three_four",
+    "ordinary_translated",
+    "ordinary_singleton",
+    "duplicate_zero",
+    "point_ordinary_inside",
+    "point_ordinary_tangent",
+    "point_ordinary_outside",
+    "sphere_ordinary_tangent",
+    "sphere_ordinary_overlap",
+    "sphere_ordinary_disjoint"
+  ]
+}

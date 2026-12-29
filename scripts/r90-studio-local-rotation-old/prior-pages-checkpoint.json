@@ -1,0 +1,208 @@
+{
+  "schema": "R89-main-Pages-independent-complete-actual-PASS-v1",
+  "scope": "Exact current main Pages build and deployment, local TAR join to root sole real HTTPS receipt, all current frozen guards and same-tree prior PR raw; overall platform/distribution/release separate.",
+  "checkout": "3701e887bccf1c54a2c3b54ec864ef1f61241652",
+  "tree": "9ee55b6c62f4e7297ba75f91ece551bf264d0e8d",
+  "parents": [
+    "6ed7ff8397fcfb49ac061867947e83d28545a8fa",
+    "6ee091d47db9a0136b691b50550fc5efdb4ec5ef"
+  ],
+  "provider": {
+    "attempt": 1,
+    "browserArtifact": 18102184346,
+    "build": "success",
+    "deploy": "success",
+    "deployJob": 162166330064,
+    "deployLog": {
+      "bytes": 4349,
+      "sha256": "5c9aa68b3df6c3167d95832adcf1305ff357b4428bab125f885d369232a85f92"
+    },
+    "job": 162159746337,
+    "log": {
+      "bytes": 715183,
+      "sha256": "896fd633f79048aed7b5b441a5fa4c344a615d6edec360f51020660c4d3a0a94"
+    },
+    "previewArtifact": 18102264205,
+    "run": 52421923598,
+    "browser": {
+      "artifact": 18102184346,
+      "bytes": 128953596,
+      "sha256": "6237c37cd5167fe60276202a1a4488607d84a64c7741fbbc5d8746791348bff7"
+    },
+    "deployment": {
+      "artifact": 18102264205,
+      "bytes": 2882501,
+      "sha256": "1013164106f9b2e4fd4a7d52ab217e6fdc7f95479864819a9154064bffd2e22b"
+    },
+    "deploymentTar": {
+      "bytes": 4331520,
+      "sha256": "9577359e871d38e65db05da6c9c1285d02eed17c4736b5e12e7fdaf2a04a58af"
+    }
+  },
+  "actual": {
+    "browserCRC": 3836,
+    "manifestFiles": 25,
+    "manifestRows": 3757,
+    "uncompressedBytes": 1621569422,
+    "allCurrentFrozenGuards": 28,
+    "hostedPure67": 67,
+    "allCurrentGuardReceiptsLiteralReplay": true,
+    "sourceFiles5650": 5650,
+    "sourceChecksums5649": 5649,
+    "priorCompleteRawCompared1905": 1905,
+    "priorCompleteRawLiteral1905": 1905,
+    "priorInheritedScopedRawCompared2881": 2881,
+    "priorInheritedScopedRawLiteral2881": 2881,
+    "newScope488": 488,
+    "newNative38": 38,
+    "newBrowser432": 432,
+    "newRaw470LiteralScopedV2Original": 470,
+    "newTypedDenials64": 64,
+    "newNoJs2": 2,
+    "newGuardLogExact": {
+      "firstLine": 8643,
+      "lines": 146
+    },
+    "priorSameTreePrRawCompared3376": 3376,
+    "priorSameTreePrRawLiteral3376": 3376,
+    "priorSameTreePrRawBytes1587162640": 1587162640,
+    "all28PriorPrGuardNamesAndSourceClosureLiteral": true,
+    "noHistoricalOrSameTreeRawDifferences": true,
+    "all67ActualPngDecoded": true,
+    "previewDeploymentFiles37": 37,
+    "staticSource35Literal": true,
+    "priorPrPreview36Literal": true,
+    "standardDownloads55": 55,
+    "clipboard12": 12,
+    "noJsVisibleScenes10": 10,
+    "allNineActualCanonicalInstalledLessons": true,
+    "all117ScopedSdkOriginalMembers70PackageTenPromotedGeneratedExact": true
+  },
+  "sourceClosures": {
+    "crates": {
+      "count": 965,
+      "sha256": "41e6bf9e6581fd0be890bbdcc5394e4a61b980756cb462005d8bb6d800adfbb2"
+    },
+    "studio": {
+      "count": 279,
+      "sha256": "5f7723a00e7c71d86701c190b971a0290e2096ab48fb2ea99d6a930999bbf75f"
+    },
+    "web": {
+      "count": 364,
+      "sha256": "7b277fff9e95c9e4d521423f6c1e3152d6adfb858912fcbc6a080431f6aad1e7"
+    }
+  },
+  "currentStudio": {
+    "bindingBytes": 33192,
+    "bindingSha256": "004e1e41e75f165a874fa01f484b868c145cc8a16b55e59fdde81eb979f7a9d9",
+    "bytes": 3539021,
+    "embeddedWasmSha256": "f3af3be175e85fae46d0dca4a999eab9a02b2df5dac18716f6caa5917ca04440",
+    "inputCount": 279,
+    "inputSha256": "5f7723a00e7c71d86701c190b971a0290e2096ab48fb2ea99d6a930999bbf75f",
+    "sha256": "d0e1292924718fd1d7beee92bf6beee5bfbc85ef6bc68050e8acbf993d1651cd",
+    "recordedCompiledIntermediateSha256": "0c08ed9579aac95a32ca71ff76fdcfef8da5a9bf5c6804eb5ea40fe1e5c670c4",
+    "rawCompiledIntermediateNotRetained": true,
+    "structuralIndependentGpuOwner": {
+      "prToMain": {
+        "map": "/agent_notes/tria-r89-main-pr57-pages-specific-wrapper-permutation-independent-actual-map.json",
+        "inverseBytes": 59560,
+        "inverseSha256": "761ce582ab4a1f69d966169d3e3bb05a52d0733d9f2e5c5422c64419b2c8e8d7",
+        "provenanceBytes": 12652,
+        "provenanceSha256": "1983796187a5d2964b2e1922a743148ed3e662121053037a49f73a9e76026f76",
+        "movedCasts": 12,
+        "typedWrapperBodies": 12,
+        "tableAndNameReferences": 12,
+        "callbackExportOrder": 4,
+        "twoHoistedJsSwap": true,
+        "fullWasmHtmlBothDirectionsExact": true,
+        "exactBindingInverse": true
+      },
+      "v2ToPr": {
+        "map": "/agent_notes/tria-r89-scoped-v2-pr57-pages-specific-wrapper-permutation-independent-actual-map.json",
+        "inverseBytes": 57810,
+        "inverseSha256": "ee0515e575d48f3cf62cfc7fe141188eed7c33618e99ecadb1b5bf45b58e477c",
+        "provenanceBytes": 12423,
+        "provenanceSha256": "23906e632a8911ac9bfbac3b6b6cf3ec1f69faa674986acfdc5c5608dddc11a5",
+        "movedCasts10": 10,
+        "fullWasmHtmlBothDirectionsExact": true
+      },
+      "pairSpecificOnly": true,
+      "noCausalOrGeneralEquivalence": true
+    }
+  },
+  "live": {
+    "rootSoleDirect": {
+      "local": "tria-r89-main-actual/live-http.actual.json",
+      "bytes": 20690,
+      "sha256": "73f4d2455383eb6c18770afa3628c659e030c7cb24f620d96628f24374b24c02"
+    },
+    "independentLocalTarToHttpsDigestReceipt": true,
+    "all37Http200": true,
+    "totalBytes": 4295730,
+    "noAdditionalNetworkOrBodyReread": true
+  },
+  "corrected": {
+    "originalV1NoProducerFailureRetained": true,
+    "originalV2StudioActualScopedSuccessWholeFailureRetained": true,
+    "v3ActualFreshWebAndStudioReuseNoSecondRuntime": true,
+    "ordinaryMainNewFreshScope": true
+  },
+  "maps": {
+    "stream": {
+      "path": "/agent_notes/tria-r89-main-pages-stream-actual-map.json",
+      "bytes": 2496,
+      "sha256": "c33c86d28122b696bc8866affdff29d9d5d349a1fe22748aedbb1f8e15835ff8",
+      "actual": {
+        "bytes": 3433426,
+        "sha256": "6b88f74f42bf3754c5e98101bb94aeacb1489de16b6294b9af4a69574e68c0db"
+      },
+      "gzip": {
+        "bytes": 196339,
+        "sha256": "176ff931718d4fbf28591d1eb59ee1d7847bb2193a209aea663562fc3f19f2ea"
+      }
+    },
+    "guards": {
+      "path": "/agent_notes/tria-r89-main-pages-guards-actual-map.json",
+      "bytes": 911,
+      "sha256": "471d4d144dc0999930bf8ec406bca7329f569ba6029c98d4b49d9570ea26c241",
+      "actual": {
+        "bytes": 273850,
+        "sha256": "38fcd5443a042351a4228e0a0a5bdb2b785d4ea16c6aafc49079e9720834990d"
+      },
+      "gzip": {
+        "bytes": 39047,
+        "sha256": "19bc3cd766c12822be44d1b6f02ae21b9aeaf7daf5282bc72a602578445aa962"
+      }
+    },
+    "binding": {
+      "path": "/agent_notes/tria-r89-main-pages-binding-actual-map.json",
+      "bytes": 599,
+      "sha256": "9feed7225ad5befa41812d08c155a58e52a8800f73fac84aa607100a7c2209bf",
+      "actual": {
+        "bytes": 33192,
+        "sha256": "004e1e41e75f165a874fa01f484b868c145cc8a16b55e59fdde81eb979f7a9d9"
+      },
+      "gzip": {
+        "bytes": 14540,
+        "sha256": "9061148a69906ad93b8b00cca9dc9ed28e1d834c52992979672ee000994bb6c4"
+      }
+    },
+    "live": {
+      "path": "/agent_notes/tria-r89-main-pages-live-actual-map.json",
+      "bytes": 493,
+      "sha256": "67acd62bd65710bf859c19153fd53c4b09e6eb285903682074232f874e5dadf7",
+      "actual": {
+        "bytes": 19850,
+        "sha256": "191d4cc2f7f961498e977c462fd9e9f58a3069c67d0f92ce98fb23b9c6e80947"
+      },
+      "gzip": {
+        "bytes": 3398,
+        "sha256": "9b45ee4a776d98bced488a84767b66abe74a8a6075a47d5df063c8730ad44e71"
+      }
+    }
+  },
+  "priorPrCheckpoint": "/agent_notes/tria-r89-pr57-pages-independent-actual-checkpoint.json",
+  "mainTemplate": "/agent_notes/tria-r89-main-pages-bound-plan.json",
+  "noProviderRepeatOrNewRuntime": true,
+  "overall": "Current main Pages build/deploy and independent root sole live actual join complete PASS. No claim about unrelated platform/distribution or full release before root admission."
+}
