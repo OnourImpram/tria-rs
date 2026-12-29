@@ -535,6 +535,17 @@ export class TriaEngine {
    */
   geometry_attributes_snapshot(id: number, max_bytes: number): Uint8Array;
   /**
+   * Replaces a contiguous range of an existing stored linear RGBA stream.
+   *
+   * The geometry ID, mesh handle, topology, all other stored streams and
+   * normal update policy are retained. The complete static payload, including
+   * hidden UV0, must fit max_bytes (at most 64 MiB). Transport and rebuild
+   * temporaries are additional. Missing colors, skin/morph streams, empty
+   * or out-of-range edits and nonfinite values are rejected before mutation.
+   * An exact bitwise no-op retains the allocation and primitive cache.
+   */
+  update_geometry_colors_range(id: number, first_vertex: number, rgba: Float32Array, max_bytes: number): void;
+  /**
    * One bounded closest-point query on the stored static indexed triangle surface.
    *
    * Empty `matrix` selects local units; 16 column-major finite affine numbers
@@ -1207,6 +1218,7 @@ export interface InitOutput {
   readonly triaengine_unproject_point: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_update: (a: number, b: number) => [number, number, number];
   readonly triaengine_update_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => [number, number];
+  readonly triaengine_update_geometry_colors_range: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
   readonly triaengine_update_geometry_positions_range: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
   readonly triaengine_update_instances_batch: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_update_texture: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];

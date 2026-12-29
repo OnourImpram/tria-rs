@@ -1592,6 +1592,28 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Replaces a contiguous range of an existing stored linear RGBA stream.
+     *
+     * The geometry ID, mesh handle, topology, all other stored streams and
+     * normal update policy are retained. The complete static payload, including
+     * hidden UV0, must fit max_bytes (at most 64 MiB). Transport and rebuild
+     * temporaries are additional. Missing colors, skin/morph streams, empty
+     * or out-of-range edits and nonfinite values are rejected before mutation.
+     * An exact bitwise no-op retains the allocation and primitive cache.
+     * @param {number} id
+     * @param {number} first_vertex
+     * @param {Float32Array} rgba
+     * @param {number} max_bytes
+     */
+    update_geometry_colors_range(id, first_vertex, rgba, max_bytes) {
+        const ptr0 = passArrayF32ToWasm0(rgba, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_update_geometry_colors_range(this.__wbg_ptr, id, first_vertex, ptr0, len0, max_bytes);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * One bounded closest-point query on the stored static indexed triangle surface.
      *
      * Empty `matrix` selects local units; 16 column-major finite affine numbers

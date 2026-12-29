@@ -240,6 +240,12 @@ impl Mat4 {
     }
 
     /// Multiplies two matrices (`self * rhs`).
+    ///
+    /// Retains every ordinary finite component exactly. If the ordinary
+    /// product is non-finite for finite inputs, retries only the failed
+    /// components whose represented sums are certified exactly in f64.
+    /// Returns the entire ordinary product if any retry cannot be certified
+    /// or narrowed to a finite f32; this is not a general accuracy guarantee.
     #[must_use]
     #[allow(clippy::needless_range_loop)]
     pub fn mul_mat4(self, rhs: Self) -> Self {
@@ -251,6 +257,34 @@ impl Mat4 {
                     + self.elements[8 + row] * rhs.elements[column * 4 + 2]
                     + self.elements[12 + row] * rhs.elements[column * 4 + 3];
             }
+        }
+        let ordinary = Self::from_cols(output);
+        if ordinary.is_finite() || !self.is_finite() || !rhs.is_finite() {
+            return ordinary;
+        }
+
+        // Each product of represented finite f32 operands is exact in f64
+        // across their full exponent range. Reuse the conservative four-term
+        // sum certificate and publish no partial recovery on failure.
+        for (index, component) in output.iter_mut().enumerate() {
+            if component.is_finite() {
+                continue;
+            }
+            let row = index % 4;
+            let column = index / 4 * 4;
+            let Some(sum) = certified_point_sum([
+                f64::from(self.elements[row]) * f64::from(rhs.elements[column]),
+                f64::from(self.elements[row + 4]) * f64::from(rhs.elements[column + 1]),
+                f64::from(self.elements[row + 8]) * f64::from(rhs.elements[column + 2]),
+                f64::from(self.elements[row + 12]) * f64::from(rhs.elements[column + 3]),
+            ]) else {
+                return ordinary;
+            };
+            let narrowed = sum as f32;
+            if !narrowed.is_finite() {
+                return ordinary;
+            }
+            *component = narrowed;
         }
         Self::from_cols(output)
     }

@@ -207,6 +207,9 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #frame-selection-controls button{min-height:44px;min-width:44px;scroll-margin-block:12px}
 #frame-selection-controls button[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #frame-selection-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#frame-group-controls button{min-height:44px;min-width:44px;scroll-margin-block:12px}
+#frame-group-controls button[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+#frame-group-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #node-name,#apply-node-name{min-height:44px;min-width:44px;scroll-margin-block:12px}
 #node-name{width:100%;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
 #node-name-controls label{color:var(--text);font-size:13px}
@@ -661,6 +664,11 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <p id="frame-selection-status" role="status" aria-live="polite" aria-atomic="true">Select a visible direct mesh in a supported local static GLB.</p>
         <button id="frame-selected" type="button" aria-disabled="true" aria-describedby="frame-selection-status">Frame selected</button>
         <button id="return-previous-view" type="button" aria-disabled="true" aria-describedby="frame-selection-status">Return to previous view</button>
+      </section>
+      <section class="card" id="frame-group-controls" role="group" aria-label="Frame hierarchy group" hidden>
+        <div class="card-title"><span>Frame hierarchy group</span></div>
+        <p id="frame-group-status" role="status" aria-live="polite" aria-atomic="true">Select a visible meshless group with visible mesh descendants in a supported local static GLB.</p>
+        <button id="frame-selected-group" type="button" tabindex="-1" aria-disabled="true" aria-describedby="frame-group-status" disabled>Frame selected group</button>
       </section>
       <section class="card" id="local-scale-controls" role="group" aria-label="Local scale" hidden>
         <div class="card-title"><span>Local scale</span></div>
@@ -1560,6 +1568,30 @@ $('apply-local-rotation').onclick = () => {
 // The saved orbit belongs to the one native camera frame operation. Unlike
 // scene history this controls only the camera, never clock/playback or nodes.
 let previousFrameOrbit = null;
+let frameGroupSource = null;
+
+function syncFrameGroupControls(available = !busy && !gizmoDragging()) {
+  if (!studio) return null;
+  const state = JSON.parse(studio.frame_group_selection_state_json());
+  const nodeId = Number(state.nodeId);
+  const eligible = state.nodeId !== null && Number.isSafeInteger(nodeId) &&
+    nodeId >= 0 && String(nodeId) === state.nodeId;
+  const enabled = available && eligible && !state.active;
+  const frame = $('frame-selected-group'), status = $('frame-group-status');
+  frameGroupSource = enabled ? state.nodeId : null;
+  frame.disabled = !enabled;
+  frame.tabIndex = enabled ? 0 : -1;
+  const disabled = String(!enabled);
+  if (frame.getAttribute('aria-disabled') !== disabled) frame.setAttribute('aria-disabled', disabled);
+  const message = busy ? 'Wait for the local asset to finish loading before framing a group.' :
+    gizmoDragging() ? 'Finish the pointer gizmo edit before framing a group.' :
+    state.active ? 'A view is already framed. Return to the previous view or Reset before framing another group.' :
+    eligible ? 'Frame the visible mesh descendants of this group, even if its hierarchy is collapsed. The scene is not edited.' :
+    'Select a visible meshless group with visible mesh descendants in a supported local static GLB.';
+  if (status.textContent !== message) status.textContent = message;
+  $('frame-group-controls').hidden = false;
+  return state;
+}
 
 function syncFrameSelectionControls() {
   if (!studio) return null;
@@ -1580,6 +1612,7 @@ function syncFrameSelectionControls() {
   const status = $('frame-selection-status');
   if (status.textContent !== message) status.textContent = message;
   $('frame-selection-controls').hidden = false;
+  syncFrameGroupControls(available);
   return state;
 }
 
@@ -1590,6 +1623,22 @@ $('frame-selected').onclick = () => {
   const previous = { yaw, pitch, zoom };
   try {
     if (!studio.frame_selected_local_mesh(nodeId)) return;
+    previousFrameOrbit = previous;
+    zoom = 1;
+    dirty = true;
+    syncFrameSelectionControls();
+  } catch (e) { signal(fmtErr(e)); }
+};
+
+$('frame-selected-group').onclick = () => {
+  if (!studio || busy || gizmoDragging() || $('frame-selected-group').disabled) return;
+  const expected = frameGroupSource;
+  const state = syncFrameGroupControls(), nodeId = Number(state.nodeId);
+  if (state.active || expected === null || state.nodeId !== expected ||
+      !Number.isSafeInteger(nodeId) || nodeId < 0 || String(nodeId) !== state.nodeId) return;
+  const previous = { yaw, pitch, zoom };
+  try {
+    if (!studio.frame_selected_local_group(nodeId)) return;
     previousFrameOrbit = previous;
     zoom = 1;
     dirty = true;

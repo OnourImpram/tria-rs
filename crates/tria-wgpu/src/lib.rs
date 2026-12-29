@@ -21,6 +21,8 @@ mod effects;
 mod gpu;
 mod ibl;
 #[cfg(not(target_arch = "wasm32"))]
+mod ibl_occlusion;
+#[cfg(not(target_arch = "wasm32"))]
 mod lighting_yaw;
 mod material_groups;
 mod opacity_map;
@@ -63,6 +65,8 @@ pub use display_capture::GpuDisplayCaptureError;
 #[cfg(not(target_arch = "wasm32"))]
 pub use display_capture::{GpuDisplayCapture, GpuDisplayMap};
 pub use gpu::{GpuError, Options, Renderer, Stats};
+#[cfg(not(target_arch = "wasm32"))]
+pub use ibl_occlusion::GpuIblOcclusionError;
 #[cfg(not(target_arch = "wasm32"))]
 pub use lighting_yaw::GpuEnvironmentLightingYawError;
 #[cfg(not(target_arch = "wasm32"))]
