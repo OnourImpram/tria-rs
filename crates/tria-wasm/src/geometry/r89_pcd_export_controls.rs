@@ -1,6 +1,5 @@
 //! Existing local PCD adoption and geometry ownership controls.
 use super::r82_pcd_import_controls::{allocation, bind, frame, owner, state};
-use super::*;
 use std::fmt::Write as _;
 
 pub(super) const PCD_CAP: u32 = 8 * 1024 * 1024;
