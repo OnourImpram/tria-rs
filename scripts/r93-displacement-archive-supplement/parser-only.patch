@@ -1,0 +1,82 @@
+diff --git a/scripts/r93-displacement-corrected/verify.py b/scripts/r93-displacement-corrected/verify.py
+index 39e69d90..81130a10 100644
+--- a/scripts/r93-displacement-corrected/verify.py
++++ b/scripts/r93-displacement-corrected/verify.py
+@@ -33,8 +33,18 @@
+  need(finished==[True]and not errors and len(targets)==1,'exact API executable and actual successful build')
+  row=targets[0];ws=pathlib.PurePosixPath(ws)
+  need(ws.is_absolute()and '..'not in ws.parts and row['target']['src_path']==str(ws/API)and row['manifest_path']==str(ws/'crates/tria-render/Cargo.toml')and row['target']['kind']==['test'],'exact actual Cargo target source and manifest')
++ # Cargo 1.101.0 emits this integration-test artifact in the target
++ # profile's build/tria-render/<unit>/out directory, not deps. The
++ # runner supplied this exact CARGO_TARGET_DIR under RUNNER_TEMP.
++ temp=pathlib.PurePosixPath(os.environ['RUNNER_TEMP'])
+  exe=pathlib.PurePosixPath(row['executable'])
+- need(exe.is_absolute()and '..'not in exe.parts and exe.name.startswith(TARGET+'-')and exe.parent.name=='deps'and exe.parent.parent.name==profile,'produced actual profile API executable')
++ unit=re.fullmatch(re.escape(TARGET)+r'-([0-9a-f]{16})',exe.name)
++ need(profile in ('debug','release') and temp.is_absolute() and '..' not in temp.parts and unit is not None,'exact Cargo runner root, profile and executable hash')
++ expected=temp/'r93-displacement-corrected-target'/profile/'build'/'tria-render'/unit[1]/'out'/exe.name
++ need(exe==expected and str(exe)==row['executable'] and row['filenames']==[str(exe)],'exact Cargo profile build/out executable and singleton filename')
++ expected_target={'name':TARGET,'kind':['test'],'crate_types':['bin'],'src_path':str(ws/API),'edition':'2024','doc':False,'doctest':False,'test':True}
++ expected_profile={'opt_level':'0' if profile=='debug' else '3','debuginfo':2 if profile=='debug' else 0,'debug_assertions':profile=='debug','overflow_checks':profile=='debug','test':True}
++ need(row['target']==expected_target and row['profile']==expected_profile and row['package_id']=='path+file://'+str(ws/'crates/tria-render')+'#1.0.0' and row['features']==[] and row['fresh'] is False,'exact actual Cargo test target/profile/package metadata')
+  e=stderr.decode()
+  need('Running tests/'not in e and 'test result:'not in e and b'test result:'not in stdout and not re.search(r'(?m)^error(?:\[|:)',e),'compile-only green, not a desired runtime')
+  return {'exit':0,'target':row['target'],'executable':row['executable'],'stdout':pair(stdout),'stderr':pair(stderr)}
+@@ -53,10 +63,15 @@
+  atomic=[f'R93_DISPLACEMENT_DENIAL case={n} typed=exact atomic=exact'for n in oracle.DENIALS]+[f'R93_DISPLACEMENT_ATOMIC workers={w} source_geometry_pixels=exact'for w in(1,4)]
+  need([len(legacy),len(desired),len(atomic)]==[50,52,48],'all frozen own markers')
+  return legacy,desired,atomic
++def synthetic_api_artifact(ws,profile):
++ temp=pathlib.PurePosixPath(os.environ['RUNNER_TEMP'])
++ unit='0123456789abcdef'
++ exe=str(temp/'r93-displacement-corrected-target'/profile/'build'/'tria-render'/unit/'out'/(TARGET+'-'+unit))
++ return {'reason':'compiler-artifact','target':{'name':TARGET,'kind':['test'],'crate_types':['bin'],'src_path':ws+'/'+API,'edition':'2024','doc':False,'doctest':False,'test':True},'manifest_path':ws+'/crates/tria-render/Cargo.toml','package_id':'path+file://'+ws+'/crates/tria-render#1.0.0','profile':{'opt_level':'0' if profile=='debug' else '3','debuginfo':2 if profile=='debug' else 0,'debug_assertions':profile=='debug','overflow_checks':profile=='debug','test':True},'features':[],'fresh':False,'filenames':[exe],'executable':exe}
+ def self_test():
+  ws='/home/runner/work/tria-rs/tria-rs'
+  api=b'pub fn probe(frame: &Frame) { let _ = frame.with_displacement_maps(&[]); }'
+- artifact={'reason':'compiler-artifact','target':{'name':TARGET,'kind':['test'],'src_path':ws+'/'+API},'manifest_path':ws+'/crates/tria-render/Cargo.toml','executable':'/tmp/r93/debug/deps/'+TARGET+'-123'}
++ artifact=synthetic_api_artifact(ws,'debug')
+  done={'reason':'build-finished','success':True}
+  pack=lambda rows:('\n'.join(json.dumps(x)for x in rows)+'\n').encode()
+  compile_green(pack([artifact,done]),b'',b'0\n',api,ws,'debug')
+@@ -88,6 +103,34 @@
+  reject('wrong-filter-count',lambda:nd(d,0))
+  need(len(bad)==13,'all 13 pure parser negatives')
+  print('R93_DISPLACEMENT_CORRECTED_PARSER_PURE_PASS negatives=13 actual_runtime=false')
++def path_repair_self_test():
++ # Additional pure negatives for the exact newly interpreted path grammar.
++ ws='/home/runner/work/tria-rs/tria-rs';api=b'frame.with_displacement_maps(&[])'
++ done={'reason':'build-finished','success':True}
++ pack=lambda a:('\n'.join(json.dumps(x)for x in (a,done))+'\n').encode()
++ for profile in ('debug','release'):
++  compile_green(pack(synthetic_api_artifact(ws,profile)),b'',b'0\n',api,ws,profile)
++ a=synthetic_api_artifact(ws,'debug');exe=a['executable']
++ def change_path(v):return {**a,'executable':v,'filenames':[v]}
++ changes=[
++  ('wrong-target-root',change_path(exe.replace('r93-displacement-corrected-target','other-target'))),
++  ('wrong-profile-path',change_path(exe.replace('/debug/','/release/'))),
++  ('wrong-build-crate',change_path(exe.replace('/build/tria-render/','/build/other/'))),
++  ('wrong-unit',change_path(exe.replace('/0123456789abcdef/','/0123456789abcdef0/'))),
++  ('unit-filename-mismatch',change_path(exe.replace(TARGET+'-0123456789abcdef',TARGET+'-1123456789abcdef'))),
++  ('wrong-output-directory',change_path(exe.replace('/out/','/deps/'))),
++  ('extra-filename',{**a,'filenames':[exe,exe+'.other']}),
++  ('wrong-package',{**a,'package_id':a['package_id'].replace('tria-render','other')}),
++  ('wrong-profile-metadata',{**a,'profile':{**a['profile'],'debug_assertions':False}}),
++  ('wrong-test-metadata',{**a,'target':{**a['target'],'test':False}}),
++ ]
++ rejected=[]
++ for name,bad in changes:
++  try:compile_green(pack(bad),b'',b'0\n',api,ws,'debug')
++  except (AssertionError,KeyError,TypeError,ValueError):rejected.append(name)
++  else:raise AssertionError('malformed executable or metadata accepted '+name)
++ need(len(rejected)==10,'exact ten repair-specific negatives')
++ print('R93_DISPLACEMENT_ARCHIVED_CARGO_PATH_REPAIR_PURE_PASS negatives=10 actual_runtime=false')
+ def main(E):
+  def read(n):return (E/n).read_bytes()
+  def lit(n,b):need(read(n)==b,'literal '+n)
+@@ -149,4 +192,5 @@
+  print(json.dumps({'schema':'tria-r93-cpu-displacement-corrected-actual-v1','source':src,'host':host,'actualApiBothGreenCompileOnly':True,'actualLegacyBothGreen':True,'actualDesiredAndAtomicBothGreen':True,'actualR93LegacyRawLiteral':600,'actualDesiredRaw':324,'actualTypedDenials':92,'actualR92BothLegacyDesiredGreen':True,'actualR92RawLiteral':1520,'actualMarkersPerProfile':532,'priorR93Old':{k:v for k,v in old.items()if k not in ('oldRaw','oldMarkers','oldCaptures')},'priorR93OldCompact':pair(oldb),'priorR92':{k:v for k,v in prior.items()if k not in ('currentRaw','actualMarkers')},'priorR92Compact':pair(priorb),'observed':observed,'compilerGreen':compiler,'markers':markers,'capturePins':{n:pair(read(n))for n in sorted(capture)},'commands':pair(read('commands.txt')),'artifactExpectedMembers':2510},sort_keys=True,indent=2))
+ if __name__=='__main__':
+  if sys.argv[1:]==['--self-test']:self_test()
++ elif sys.argv[1:]==['--path-repair-self-test']:path_repair_self_test()
+  else:main(pathlib.Path(sys.argv[1]))
