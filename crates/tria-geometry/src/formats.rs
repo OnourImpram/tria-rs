@@ -278,6 +278,147 @@ pub fn to_stl_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+// Match the reader's represented levels exactly. The monotone tables use
+// its sRGB transfer, and total_cmp preserves the distinction between zeros.
+fn stl_magics_level(value: f32, levels: &[f32]) -> Option<u8> {
+    levels
+        .binary_search_by(|level| level.total_cmp(&value))
+        .ok()
+        .map(|index| index as u8)
+}
+
+fn stl_magics_rgb(rgb: [f32; 3], levels: &[f32]) -> Option<[u8; 3]> {
+    let [r, g, b] = rgb;
+    Some([
+        stl_magics_level(r, levels)?,
+        stl_magics_level(g, levels)?,
+        stl_magics_level(b, levels)?,
+    ])
+}
+
+/// Writes one owned, bounded local binary STL using the explicit Magics-style
+/// `COLOR=RGBA` convention. This is distinct from the colorless STL writers.
+///
+/// The complete file must fit `max_bytes` (at most 8 MiB), with 1–250,000
+/// stored vertices and nonempty indexed triangles. Each referenced facet
+/// must have bit-identical vertex RGBA, a common exactly representable
+/// linear alpha8, and RGB exactly on the reader's linear sRGB555 lattice
+/// or one shared sRGB8 default RGB. No approximate quantization occurs.
+/// Indexed positions and geometric normals are written in occurrence order;
+/// zero components of the computed normals use positive zero. Primary UVs,
+/// authored normals and unreferenced vertices are not STL fields. Extra
+/// UV/tangent/skin/morph streams, gradients and other colors are rejected.
+/// Size and representability are checked before the fallible output reserve.
+/// No world/pose bake, material, scene, other color convention or network.
+pub fn to_stl_magics_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
+    if max_bytes > 8 * 1024 * 1024 {
+        return bad("STL Magics export maxBytes exceeds 8 MiB");
+    }
+    if !(1..=250_000).contains(&mesh.vertices().len()) {
+        return bad("STL Magics export requires 1 to 250000 stored vertices");
+    }
+    if mesh.topology() != Topology::TriangleList || mesh.indices().is_empty() {
+        return bad("STL Magics export requires nonempty triangles");
+    }
+    let faces = corners(mesh)?;
+    let total = faces
+        .len()
+        .checked_mul(50)
+        .and_then(|n| n.checked_add(84))
+        .filter(|&n| n <= max_bytes)
+        .ok_or_else(|| {
+            MeshFileError::Format(format!("STL Magics export exceeds maxBytes ({max_bytes})"))
+        })?;
+    if mesh.tangents().is_some()
+        || mesh.uv1().is_some()
+        || mesh.source_uv0().is_some()
+        || mesh.joints().is_some()
+        || mesh.weights().is_some()
+        || !mesh.morph_targets().is_empty()
+    {
+        return bad("STL Magics export would omit an extra vertex stream");
+    }
+    let colors = mesh
+        .colors()
+        .ok_or_else(|| MeshFileError::Format("STL Magics export requires a color stream".into()))?;
+    mesh.validate()?;
+
+    let rgb5: [f32; 32] =
+        std::array::from_fn(|i| Color::from_srgb(i as f32 / 31.0, 0.0, 0.0, 1.0).r);
+    let rgb8: [f32; 256] =
+        std::array::from_fn(|i| Color::from_srgb(i as f32 / 255.0, 0.0, 0.0, 1.0).r);
+    let alpha8: [f32; 256] = std::array::from_fn(|i| i as f32 / 255.0);
+    let mut alpha = None;
+    let mut default = None;
+    // Preflight every indexed facet without storing additional per-face data.
+    for face in faces {
+        let color = colors[face[0] as usize];
+        let bits = color.map(f32::to_bits);
+        if face[1..]
+            .iter()
+            .any(|&i| colors[i as usize].map(f32::to_bits) != bits)
+        {
+            return bad("STL Magics export requires bit-identical facet colors");
+        }
+        let [r, g, b, a] = color;
+        let Some(a) = stl_magics_level(a, &alpha8) else {
+            return bad("STL Magics export requires common exactly representable alpha8");
+        };
+        if alpha.is_some_and(|previous| previous != a) {
+            return bad("STL Magics export requires common exactly representable alpha8");
+        }
+        alpha = Some(a);
+        if stl_magics_rgb([r, g, b], &rgb5).is_none() {
+            let Some(rgb) = stl_magics_rgb([r, g, b], &rgb8) else {
+                return bad("STL Magics export requires exactly representable sRGB555 or one sRGB8 default");
+            };
+            if default.is_some_and(|previous| previous != rgb) {
+                return bad("STL Magics export requires exactly representable sRGB555 or one sRGB8 default");
+            }
+            default = Some(rgb);
+        }
+    }
+
+    let Some(alpha) = alpha else {
+        return bad("STL Magics export requires nonempty triangles");
+    };
+    let mut out = Vec::new();
+    out.try_reserve_exact(total)
+        .map_err(|_| MeshFileError::Format("STL Magics export output allocation failed".into()))?;
+    out.extend([0; 80]);
+    out[..14].copy_from_slice(b"Tria.rs binary");
+    out[14..20].copy_from_slice(b"COLOR=");
+    out[20..23].copy_from_slice(&default.unwrap_or([0; 3]));
+    out[23] = alpha;
+    out.extend((faces.len() as u32).to_le_bytes());
+    // Read only the same immutable, preflighted mesh. Prefer an exact RGB555
+    // override whenever possible, otherwise the single admitted default.
+    for face in faces {
+        let p = face.map(|i| mesh.vertices()[i as usize].position);
+        let normal = (p[1] - p[0]).cross(p[2] - p[0]);
+        let normal = normal.try_normalize().unwrap_or(Vec3::ZERO);
+        // Canonicalize computed zero normal components only. The historical
+        // colorless writer and all represented position words remain literal.
+        out.extend(
+            normal
+                .to_array()
+                .map(|v| if v == 0.0 { 0.0 } else { v })
+                .into_iter()
+                .flat_map(f32::to_le_bytes),
+        );
+        for v in p {
+            out.extend(v.to_array().into_iter().flat_map(f32::to_le_bytes));
+        }
+        let [r, g, b, _] = colors[face[0] as usize];
+        let word = stl_magics_rgb([r, g, b], &rgb5).map_or(0x8000_u16, |[r, g, b]| {
+            u16::from(r) | (u16::from(g) << 5) | (u16::from(b) << 10)
+        });
+        out.extend(word.to_le_bytes());
+    }
+    debug_assert_eq!(out.len(), total);
+    Ok(out)
+}
+
 // Share exactly the legacy facet encoding; the bounded caller checks the
 // complete file size and reserves it before this function emits any records.
 fn stl_payload(mesh: &MeshData, faces: &[[u32; 3]], out: &mut Vec<u8>) {

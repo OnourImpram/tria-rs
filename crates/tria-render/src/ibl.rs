@@ -448,6 +448,41 @@ impl<'a> Environment<'a> {
         self.shade_impl::<false>(s)
     }
 
+    // Only the separately preflighted static opaque profile reaches this path.
+    // Keep the existing split-sum, irradiance, Fresnel and reflected direction;
+    // the two already separated indirect contributions receive different visibility.
+    pub(crate) fn shade_occluded(
+        &self,
+        s: &EnvironmentSurface<'_>,
+        visibility: f32,
+    ) -> [f32; 3] {
+        let ao = visibility.clamp(0.0, 1.0);
+        if ao == 0.0 {
+            return [0.0; 3];
+        }
+        if ao == 1.0 {
+            return self.shade(s);
+        }
+        let (n, v) = (s.normal, s.view);
+        let reflected = |n: Vec3| n * (2.0 * n.dot(v)) - v;
+        let nv = n.dot(v).max(0.0001);
+        let grazing = (1.0 - nv.min(1.0)).powi(5);
+        let irradiance = self.irradiance.evaluate_irradiance(self.lookup_direction(n));
+        let mirrored = self.blurred(reflected(s.mirror), s.roughness);
+        let [factor, summand] = split_sum(nv, s.roughness);
+        let spec_visibility =
+            crate::ibl_occlusion::specular_visibility(n.dot(v), ao, s.roughness);
+        std::array::from_fn(|c| {
+            let f0 = s.f0[c];
+            let f = f0 + ((s.f90 * (1.0 - s.roughness)).max(f0) - f0) * grazing;
+            let body = (1.0 - f) * (1.0 - s.metallic);
+            let diffuse = body * irradiance[c] * s.albedo[c];
+            let specular = mirrored[c] * (f * factor + s.f90 * summand);
+            diffuse * crate::ibl_occlusion::multi_bounce(ao, s.albedo[c] * (1.0 - s.metallic))
+                + specular * crate::ibl_occlusion::multi_bounce(spec_visibility, f0)
+        })
+    }
+
     fn shade_impl<const ENVIRONMENT_THROUGH: bool>(&self, s: &EnvironmentSurface<'_>) -> [f32; 3] {
         let (n, v) = (s.normal, s.view);
         let reflected = |n: Vec3| n * (2.0 * n.dot(v)) - v;

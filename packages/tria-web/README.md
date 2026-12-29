@@ -137,8 +137,8 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportPly`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
+| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -249,6 +249,20 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   after edits, removal or disposal. Use `engine.geometries.fromStl(bytes)` for
   explicit reimport. No world/pose bake, scene/material export, implicit fetch,
   render or automatic download; this is a file-byte budget, not peak memory.
+- `engine.geometries.exportStlMagics(id, maxBytes)` explicitly returns an owned
+  Magics-style colored binary STL `Uint8Array` for one stored nonempty static
+  local triangle geometry on either CPU-capable entry. The required complete
+  file cap is an integer from zero to 8 MiB, with at most 250,000 stored vertices
+  and 167,770 facets at the maximum cap. Facet color must be bit-identical at
+  all three corners, with one common exactly representable alpha8 (including
+  zero), exactly representable sRGB555 overrides or one shared exact sRGB8
+  default. No approximate quantization, gradients or additional UV/tangent/
+  skin/morph streams. Indexed positions are preserved in occurrence order,
+  geometric normal zero components are canonical positive zero, and authored
+  normals/primary UVs are not STL fields. Returned bytes are independent of
+  future edits, removal or disposal; no scene transforms, material/blend,
+  fetch or automatic download. Use `fromStl(bytes)` for explicit reimport.
+  The ordinary colorless `exportStl` is unchanged.
 - `engine.geometries.exportObj(id, maxBytes = 8 * 1024 * 1024)` returns an owned
   UTF-8 Wavefront OBJ `Uint8Array` for a stored nonempty static local geometry,
   on either CPU-capable entry. The complete file must fit the integer byte
@@ -1584,6 +1598,21 @@ unsupported deformation/topology and incompatible UVs throw without rebinding.
 It neither renders nor clones, frees or transfers ownership of geometry:
 keep shared users alive and release unused caller-owned geometry explicitly.
 A caller-owned replacement on an imported static node remains caller-owned.
+
+For an atomic change of one static triangular attachment's geometry, material
+and draw mask together, use `scene.replacePart(nodeId, partIndex, geometryId,
+materialId, layerMask, maxParts)`. Both Web entries accept this method; it
+returns the scene for chaining. All arguments are explicit unsigned integer
+values, with `maxParts` from 1 through 4096 for the complete current node
+attachment list. The selected geometry must be a static triangle list before
+and after the change, all current bindings must be live, and skinning or
+morph targets/weights anywhere on the node are rejected. The final material
+must accept the replacement geometry's complementary UVs; it is not tested
+against the intermediate old pair. A fully validated identical tuple is a
+no-op. Invalid requests leave the entire node unchanged. An edit preserves
+visibility, other attached parts and resource ownership, and issues no render.
+Layer mask zero is valid. Existing `setGeometryAt`,
+`setMaterialAt` and `setDrawLayerMaskAt` remain separate operations.
 
 A file material name refers to its original imported material while it
 remains live. If all its users have been replaced or removed and you free it

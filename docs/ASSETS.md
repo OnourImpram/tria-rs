@@ -82,7 +82,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | Input | What is preserved | Boundary |
 |---|---|---|
 | Wavefront OBJ | Polygon faces, explicit polylines and point elements, objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit face normals and smoothing groups | Each `o` or `g` starts a mesh; each material or face/line/point topology change retires a primitive. Generated face smoothing spans UV seams, material and topology batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. Point elements are position-only references. Backslash immediately before LF or CRLF (outside comments) joins a logical statement. No implicit vertex-only point clouds or free-form geometry. |
-| Binary and ASCII STL | Native `parse_stl` and Web `engine.geometries.fromStl(bytes)` retain indexed positions, flat/fallback normals and explicit Magics-style binary facet colors in linear RGBA when the header contains a complete `COLOR=RGBA` marker | Web source bytes limited to 8 MiB, independent static geometry only. Unmarked/partial-marker binary and ASCII files remain colorless. No inferred VisCAM/SolidView convention, automatic material blending or color STL export. |
+| Binary and ASCII STL | Native `parse_stl` and Web `engine.geometries.fromStl(bytes)` retain indexed positions, flat/fallback normals and explicit Magics-style binary facet colors in linear RGBA when the header contains a complete `COLOR=RGBA` marker | Web source bytes limited to 8 MiB, independent static geometry only. Unmarked/partial-marker binary and ASCII files remain colorless. No inferred VisCAM/SolidView convention or automatic material blending; explicit bounded Magics-style export is described below. |
 | Ordinary PCD v0.7 | Native `tria_geometry::parse_pcd(bytes)` reads bounded ASCII, uncompressed little-endian binary or LZF field-major `binary_compressed` ordered points with complete F32 xyz, optional complete F32 normals, and explicit opaque packed U32/F32 `rgb` | Entire file up to 8 MiB, ASCII header up to 16 KiB, 250,000 points, compressed decoded bytes up to 7,000,000 with exact size-prefix and token validation, scalar size 4/count 1, arbitrary admitted field order, WIDTH = POINTS and HEIGHT = 1, omitted or identity VIEWPOINT. No organized grid, nonidentity pose, unknown fields, extra RGB high byte, automatic scene/URL/splat loading. Explicit bounded local PCD export is described below. |
 | Ordinary ASCII and binary PLY | Native `parse_ply`, opt-in `parse_ply_with_limits`, and Web `engine.geometries.fromPly(bytes)` retain supported geometry/topology, authored normals, UVs, linear vertex RGBA and face seams | Fixed Web 8 MiB exact source view plus separate logical header/record/scalar/index/vertex budgets; static geometry only. No automatic materials, texture lookup or Gaussian-splat inference. |
 | Bounded ordinary local binary PLY export | Native `to_ply_bounded(mesh, max_bytes)` and both CPU-capable Web entries' `engine.geometries.exportPly(id, maxBytes)` return owned little-endian file bytes with stored positions, normals, file-oriented primary UV, optional float sRGB RGB/linear alpha, ordered nonempty triangle faces or exact identity-indexed nonempty points | Entire file up to 8 MiB, 250,000 stored vertices and 750,000 index items; checked/fallible file allocation. Reject lines, empty triangles, nonidentity point indices, tangent/extra UV/skin/morph streams and out-of-[0,1] linear RGBA rather than silently dropping/clamping. Historical native `to_ply` behavior stays unchanged. Local geometry only, no scene/material/pose, URL/download or arbitrary PLY round-trip parity. |
@@ -451,6 +451,43 @@ automatically set a material to blend. The native `to_stl` writer remains
 colorless. STL has no standardized color representation; this bounded
 convention does not imply lossless STL conversion, material definitions
 or complete compatibility with other color conventions.
+
+### Bounded Magics-style binary STL export
+
+`tria_geometry::to_stl_magics_bounded(&mesh, max_bytes)` and both CPU-capable
+Web entries' `engine.geometries.exportStlMagics(id, maxBytes)` explicitly copy
+one stored nonempty static local triangle geometry to owned binary STL with
+a Magics-style header. The required complete-file byte budget is 0–8 MiB,
+with at most 250,000 stored vertices (including unused vertices) and at most
+167,770 indexed facet occurrences at the maximum budget. Every referenced
+facet must have bit-identical linear RGBA at all three corners. All facets
+must share one alpha exactly representable as an 8-bit header alpha, including
+zero. Each RGB must be exactly on the native reader's represented linear
+sRGB555 lattice or one common, exactly representable sRGB8 default RGB. No
+approximate color quantization, clamping or arbitrary gradient loss is used.
+
+The deterministic 80-byte header begins with `Tria.rs binary`, followed
+by `COLOR=` and the four RGBA bytes. An exact RGB555 facet always uses the
+low/middle/high five-bit channels with bit 15 clear; one distinct off-RGB555
+default may use bit 15 set. If no such default is needed, header RGB is zero.
+Indexed facet positions are stored in occurrence order with recomputed
+geometric normals; their zero-valued normal components are canonical
+positive zero. Position words are retained. Primary UVs, authored vertex
+normals and unused vertices are not STL records. Additional UV, tangent,
+skin and morph streams, non-triangle or empty geometry, differing facet
+alpha or nonrepresentable color are rejected. File extent and stream/color
+admission precede the fallible output reserve. This is a file-byte cap, not
+a total memory bound.
+
+The existing `to_stl` and bounded `to_stl_bounded` colorless writers, including
+their geometric normal encoding, are unchanged. Explicit reimport uses
+`parse_stl` or `engine.geometries.fromStl(bytes)`; input mesh/scene, IDs
+and renderer state are unaffected by export. No material/blend, scene/world
+or pose bake, ASCII STL, another color convention, fetch or automatic
+download is implied. The pinned r188 STLLoader comparison covers the
+authored Magics binary parser convention and decoded per-facet position,
+normal, RGB and alpha, not an official colored STL exporter or renderer
+parity.
 
 ### Web STL geometry from explicit file bytes
 

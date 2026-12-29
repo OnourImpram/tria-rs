@@ -300,6 +300,16 @@ impl TriaEngine {
         Ok(tria::geometry::to_stl_bounded(mesh, max_bytes as usize)?)
     }
 
+    /// Copies one stored nonempty local triangle geometry to owned Magics-style
+    /// binary STL with exactly representable facet RGB and common alpha8.
+    /// The complete file fits max_bytes, at most 8 MiB, and 250,000 stored vertices.
+    /// No other streams, scene, transform, material, rendering or ID changes.
+    pub fn export_geometry_stl_magics(&self, id: u32, max_bytes: u32) -> Result<Vec<u8>> {
+        let handle = self.geometries.get(id)?.handle;
+        let mesh = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        Ok(tria::geometry::to_stl_magics_bounded(mesh, max_bytes as usize)?)
+    }
+
     /// Copies one stored nonempty static local mesh as owned UTF-8 OBJ.
     /// The whole file fits max_bytes, at most 8 MiB, with 250,000 stored vertices
     /// and 750,000 index items. Ordered triangle, line and point topology uses

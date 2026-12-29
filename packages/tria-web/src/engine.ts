@@ -791,6 +791,24 @@ export class Geometries {
   }
 
   /**
+   * Copies one stored nonempty static local triangle geometry to an owned
+   * Magics-style binary STL file, with explicitly representable flat facet
+   * RGB and one common alpha8. The required complete file budget is an integer
+   * from 0 to 8 MiB and at most 250,000 stored vertices. No other extra streams,
+   * scene transforms, material export, fetch or automatic download.
+   */
+  exportStlMagics(id: GeometryId, maxBytes: number): Uint8Array {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(id) || id < 0 || id > 0xffffffff) {
+      throw new TypeError("`geometryId` must be an unsigned 32-bit integer");
+    }
+    if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > 8 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 8 MiB");
+    }
+    return this.raw.export_geometry_stl_magics(id, maxBytes);
+  }
+
+  /**
    * Copies one nonempty stored static local mesh to owned UTF-8 Wavefront OBJ.
    * The complete file budget is an integer from 0 to 8 MiB (default 8 MiB).
    * Triangle, line and point occurrence order is retained. Applicable UVs and
@@ -2749,6 +2767,34 @@ export class Scene {
       throw new TypeError("`partIndex` must be an integer from 0 to 4294967295");
     }
     this.raw.set_node_geometry_at(node, partIndex, geometry);
+    return this;
+  }
+
+  /**
+   * Atomically replaces one static triangular part's geometry, material and
+   * unsigned draw-layer mask at its original attachment index. Supply the
+   * explicit complete-node part limit (1..4096). Validates every current
+   * attachment and the final geometry/material UV compatibility before
+   * either a no-op or a single edit. Rejects skin/morph bindings anywhere on
+   * this node. Other parts, authored node state and resources stay unchanged.
+   */
+  replacePart(nodeId: NodeId, partIndex: number, geometryId: GeometryId,
+              materialId: MaterialId, layerMask: number, maxParts: number): this {
+    assertEngineLive(this.raw);
+    for (const [name, value] of [
+      ["nodeId", nodeId], ["partIndex", partIndex], ["geometryId", geometryId],
+      ["materialId", materialId], ["layerMask", layerMask],
+    ] as const) {
+      if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+        throw new TypeError("`" + name + "` must be an unsigned 32-bit integer");
+      }
+    }
+    if (!Number.isInteger(maxParts) || maxParts < 1 || maxParts > 4096) {
+      throw new TypeError("part replacement limit must be an integer from 1 to 4096");
+    }
+    this.raw.replace_node_part_binding(nodeId, partIndex, geometryId, materialId,
+      layerMask, maxParts);
+    assertEngineLive(this.raw);
     return this;
   }
 

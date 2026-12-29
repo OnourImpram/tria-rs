@@ -528,6 +528,59 @@ impl Pipeline {
         })
     }
     #[cfg(not(target_arch = "wasm32"))]
+    fn bind_optional_chart_group(
+        &self,
+        device: &Device,
+        cache: &Cache,
+        textures: MaterialTexKey,
+        source: Option<&Arc<Texture>>,
+        uniform: [f32; 8],
+    ) -> wgpu::BindGroup {
+        if let Some(source) = source {
+            return self.bind_group(device, cache, textures, source, uniform);
+        }
+        // No source authored in scalar-only mode. Bind the existing white
+        // fallback to the disabled slot without allocating a texture.
+        let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Tria immutable scalar diffuse binding"),
+            contents: bytemuck::cast_slice(&uniform),
+            usage: wgpu::BufferUsages::UNIFORM,
+        });
+        let mut entries = Vec::with_capacity(13);
+        for (slot, key) in textures.into_iter().enumerate() {
+            let (view, sampler) = cache.tex_view_and_sampler(key, slot == 1);
+            entries.push(wgpu::BindGroupEntry {
+                binding: (slot * 2) as u32,
+                resource: wgpu::BindingResource::TextureView(view),
+            });
+            entries.push(wgpu::BindGroupEntry {
+                binding: (slot * 2 + 1) as u32,
+                resource: wgpu::BindingResource::Sampler(sampler),
+            });
+        }
+        let (view, sampler) = cache.tex_view_and_sampler(0, false);
+        entries.extend([
+            wgpu::BindGroupEntry {
+                binding: 10,
+                resource: wgpu::BindingResource::TextureView(view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 11,
+                resource: wgpu::BindingResource::Sampler(sampler),
+            },
+            wgpu::BindGroupEntry {
+                binding: 12,
+                resource: buffer.as_entire_binding(),
+            },
+        ]);
+        device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("Tria frame-local scalar diffuse group"),
+            layout: &self.layout,
+            entries: &entries,
+        })
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     fn bind_dual_group(
         &self,
         device: &Device,
@@ -594,6 +647,15 @@ struct DualGroupKey {
     textures: MaterialTexKey,
     sources: [Option<usize>; 2],
     uniform: [u32; 16],
+}
+
+/// One actually packed original scalar/optional-chart record.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) struct OptionalChartRecord<'a> {
+    pub(crate) record: u32,
+    pub(crate) textures: MaterialTexKey,
+    pub(crate) source: Option<&'a Arc<Texture>>,
+    pub(crate) uniform: [f32; 8],
 }
 
 /// One actually packed original dual-chart record.
@@ -691,6 +753,45 @@ impl FrameBindings {
                 index
             });
             records.push((record, index));
+        }
+        Ok(Self { groups, records })
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn from_optional_chart_records<'a>(
+        device: &Device,
+        queue: &Queue,
+        pipeline: &Pipeline,
+        cache: &mut Cache,
+        stats: &mut Stats,
+        chart_records: impl ExactSizeIterator<Item = OptionalChartRecord<'a>>,
+    ) -> Result<Self, GpuError> {
+        let mut groups = Vec::new();
+        let mut records = Vec::with_capacity(chart_records.len());
+        let mut keys = HashMap::new();
+        for record in chart_records {
+            if let Some(source) = record.source {
+                cache.ensure_baked_texture(device, queue, source, stats)?;
+            }
+            // Arc addresses are nonzero; zero is the absent source key.
+            // Every scalar/chart bit is part of the frame-local key.
+            let key = GroupKey {
+                textures: record.textures,
+                source: record.source.map_or(0, |source| Arc::as_ptr(source) as usize),
+                uniform: record.uniform.map(f32::to_bits),
+            };
+            let index = *keys.entry(key).or_insert_with(|| {
+                let index = groups.len();
+                groups.push(pipeline.bind_optional_chart_group(
+                    device,
+                    cache,
+                    record.textures,
+                    record.source,
+                    record.uniform,
+                ));
+                index
+            });
+            records.push((record.record, index));
         }
         Ok(Self { groups, records })
     }

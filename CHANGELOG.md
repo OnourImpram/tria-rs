@@ -3,6 +3,18 @@
 ## [Unreleased]
 
 
+### Round 92: native indirect occlusion, diffuse roughness, Mat3 recovery, Magics STL, atomic part replacement and Studio hierarchy disclosure
+
+- Add explicitly selected native CPU indirect-light occlusion, separating multibounce diffuse and view/roughness-dependent specular visibility while retaining ordinary direct, emission and depth behavior.
+- Add a separate explicit native GPU direct diffuse roughness route for bounded static opaque Physical draws, without changing ordinary GGX roughness or the portable material ABI.
+- Recover previously rejected or nonfinite native Mat3 inverses for finite represented inputs through the existing widened affine reciprocal basis, retaining ordinary finite results and singular/unrepresentable denials.
+- Add bounded explicit Magics-style binary STL export to native geometry and both CPU-capable Web entries. Retain legacy colorless writer and exact authored facet color lattice only.
+- Both Web SDK entries expose atomic replacement of one authored static triangular attachment tuple under an explicit part cap; no render, resource ownership transfer or intermediate edit.
+- Studio exposes view-only branch disclosure and visible-row keyboard navigation using live parent identities. Find reveals ancestors without changing authored visibility; the selected-branch toggle is independent of document history.
+
+- The [original test-first old workflow](https://github.com/OnourImpram/tria-rs/actions/runs/52476437054) completed four of eight hosted jobs. Three precise fixture errors affected four jobs: the legacy STL control expected the wrong sign of zero in its second facet normal, the GPU healthy fixture omitted a required near argument, and the desktop Studio Clear control had the already-established 34px height rather than the generic 44px minimum. The original failures and partial observations remain preserved.
+- The [targeted V2 old workflow](https://github.com/OnourImpram/tria-rs/actions/runs/52478970109) passed all five hosted jobs. Independent inspection verified every archived raw observation, including 312 GPU primary and 350 actual adjacent R90 retained outputs, all 160 Studio native/browser observations (76 literal from the earlier partial observation and 84 newly completed), and exact STL native and Web positive and intended missing-API controls. CPU, Mat3 and SDK successful original V1 observations were retained through direct exact execution-source applicability checks, not repeated V2 runtimes. The shared r188 source tar was byte-identical. These establish the scoped old gaps; corrected product, full platform, real browser and distribution proof remain separate.
+
 ### Round 91: explicit diffuse roughness, PLY connectivity, checked look-at recovery, part bindings, GPU absorption and Studio base color
 
 - Add explicitly borrowed native CPU diffuse roughness maps to admitted opaque static Physical direct-light triangle surfaces, with a separate bounded authored scalar and linear red-channel chart. Existing ordinary shading remains separate.

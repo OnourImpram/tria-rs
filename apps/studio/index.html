@@ -136,6 +136,9 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 .stat strong{display:block;margin-top:4px;font:600 13px/1.35 var(--mono);color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #picked{color:var(--amber-hi)}
 .tree-keyboard-help{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+#clear-pick,#toggle-hierarchy-branch{min-height:44px;min-width:44px;scroll-margin-block:12px;white-space:normal;overflow-wrap:anywhere}
+#hierarchy-disclosure-status{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#toggle-hierarchy-branch[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #scene-edit-help{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .scene-edit-buttons{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));gap:7px;min-width:0}
 .scene-edit-buttons button{min-height:44px;min-width:0;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;font-size:12px;font-weight:650;scroll-margin-block:12px}
@@ -160,6 +163,10 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 .tree-item[aria-selected=true]{background:#dca17b22;border-color:#dca17b75;color:var(--amber-hi)}
 .tree-dot{width:6px;height:6px;border-radius:50%;background:var(--dim);flex:none}
 .tree-item[aria-selected=true] .tree-dot{background:var(--amber-hi)}
+.tree-item[aria-expanded] .tree-dot{width:10px;height:12px;background:transparent;border-radius:0;color:var(--muted);font-size:12px;line-height:1;text-align:center}
+.tree-item[aria-expanded=false] .tree-dot::before{content:'▸'}
+.tree-item[aria-expanded=true] .tree-dot::before{content:'▾'}
+.tree-item[aria-selected=true][aria-expanded] .tree-dot{background:transparent;color:var(--amber-hi)}
 #wgsl-code{margin:0;padding:11px;max-height:240px;max-height:min(240px,calc(100dvh - 24px));scroll-margin-block:8px;overflow:auto;background:#111315;border:1px solid var(--line);border-radius:7px;font:11.5px/1.55 var(--mono);color:#e6e1da;white-space:pre;min-width:0}
 #wgsl-code:focus-visible{outline:2px solid var(--amber-hi);outline-offset:-2px}
 #shader-copy-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
@@ -695,7 +702,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
           </div>
         </div>
         <div class="card-title"><span>Scene Hierarchy</span><button id="clear-pick" class="btn-sm">Clear Selection</button></div>
-        <p id="tree-keyboard-help" class="tree-keyboard-help">Up / Down: move focus. Home / End: first / last node. Enter or Space: select the focused node.</p>
+        <p id="tree-keyboard-help" class="tree-keyboard-help">Up / Down: move focus. Left / Right: close, open or move between parent and child. Home / End: first / last visible row. Enter or Space: select the focused node.</p>
         <div id="tree" role="tree" aria-label="Scene graph nodes" aria-describedby="tree-keyboard-help"></div>
       </div>
       <section class="card" id="node-name-controls" role="group" aria-label="Rename selected node" hidden>
@@ -709,6 +716,11 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <div class="card-title"><span>Local visibility</span></div>
         <p id="local-visibility-status" role="status" aria-live="polite" aria-atomic="true">Select a node in a supported local static GLB to hide or show it in place.</p>
         <button id="toggle-local-visibility" type="button" tabindex="-1" aria-disabled="true" aria-describedby="local-visibility-status">Hide in place</button>
+      </section>
+      <section class="card" id="hierarchy-disclosure-controls" role="group" aria-label="Hierarchy disclosure" hidden>
+        <div class="card-title"><span>Hierarchy disclosure</span></div>
+        <p id="hierarchy-disclosure-status" role="status" aria-live="polite" aria-atomic="true">Select a branch to expand or collapse its hierarchy rows. Scene visibility and history stay unchanged.</p>
+        <button id="toggle-hierarchy-branch" type="button" tabindex="-1" aria-disabled="true" aria-describedby="hierarchy-disclosure-status" disabled>Collapse selected branch</button>
       </section>
     </div>
 
@@ -1067,12 +1079,35 @@ function refreshLodPanel() {
   } catch {}
 }
 
-// The visible hierarchy is always expanded, in native scene preorder. Keep
-// keyboard focus separate from the selected/picked native node.
-let treeFocusId = null;
+// Disclosure is a browser-only view of the native hierarchy. Stable IDs keep
+// roving focus, selection, authored visibility and collapsed branches separate.
+let treeFocusId = null, treeSelectedId = null, treeDisclosureReady = false;
+let treeParents = new Map(), treeChildren = new Map(), treeRowsById = new Map();
+const treeCollapsed = new Set();
+function readTreeProjection(nodes) {
+  if (typeof studio.scene_tree_parents_json !== 'function') return null;
+  const links = JSON.parse(studio.scene_tree_parents_json());
+  if (!Array.isArray(links) || links.length !== nodes.length) return null;
+  const parents = new Map(), children = new Map(), levels = new Map();
+  for (let i = 0; i < nodes.length; i++) {
+    const id = String(nodes[i].id), link = links[i];
+    if (!Number.isSafeInteger(nodes[i].id) || nodes[i].id < 0 || !link || link.nodeId !== id || parents.has(id)) return null;
+    const parent = link.parentId;
+    // Each real parent must precede its child in the authoritative preorder.
+    if (parent !== null && (typeof parent !== 'string' || !parents.has(parent))) return null;
+    parents.set(id, parent);
+    children.set(id, []);
+    levels.set(id, parent === null ? 1 : levels.get(parent) + 1);
+    if (parent !== null) children.get(parent).push(id);
+  }
+  return { parents, children, levels };
+}
+function treeBranch(id) {
+  return (treeChildren.get(id)?.length ?? 0) > 0;
+}
 function setTreeTabStop(row, focus = false) {
   const container = $('tree');
-  if (row.parentElement !== container) return;
+  if (row.parentElement !== container || row.hidden) return;
   treeFocusId = row.dataset.nodeId;
   for (const item of container.children) item.tabIndex = item === row ? 0 : -1;
   if (focus) {
@@ -1080,6 +1115,58 @@ function setTreeTabStop(row, focus = false) {
     row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 }
+function syncHierarchyDisclosureControl() {
+  const button = $('toggle-hierarchy-branch'), status = $('hierarchy-disclosure-status');
+  const available = treeDisclosureReady && treeBranch(treeSelectedId);
+  const collapsed = available && treeCollapsed.has(treeSelectedId);
+  button.disabled = !available;
+  button.tabIndex = available ? 0 : -1;
+  button.setAttribute('aria-disabled', String(!available));
+  button.textContent = collapsed ? 'Expand selected branch' : 'Collapse selected branch';
+  if (available) button.setAttribute('aria-expanded', String(!collapsed));
+  else button.removeAttribute('aria-expanded');
+  const message = available
+    ? `${collapsed ? 'Collapsed' : 'Expanded'} selected branch. Only hierarchy rows change; scene visibility and history stay unchanged.`
+    : 'Select a branch to expand or collapse its hierarchy rows. Scene visibility and history stay unchanged.';
+  if (status.textContent !== message) status.textContent = message;
+  $('hierarchy-disclosure-controls').hidden = !treeDisclosureReady;
+}
+function updateTreeDisclosure(restoreFocus = false) {
+  const container = $('tree'), active = document.activeElement;
+  const treeOwnedFocus = active?.parentElement === container;
+  // Native preorder makes inherited disclosure a single forward pass. The
+  // existing local visibility label is independent of this hidden attribute.
+  for (const [id, row] of treeRowsById) {
+    const parent = treeParents.get(id), parentRow = treeRowsById.get(parent);
+    row.hidden = !!parentRow && (parentRow.hidden || treeCollapsed.has(parent));
+    if (treeBranch(id)) row.setAttribute('aria-expanded', String(!treeCollapsed.has(id)));
+    else row.removeAttribute('aria-expanded');
+  }
+  let target = treeRowsById.get(treeFocusId);
+  while (target?.hidden) target = treeRowsById.get(treeParents.get(target.dataset.nodeId));
+  if (!target) target = Array.from(treeRowsById.values()).find(row => !row.hidden);
+  if (target) setTreeTabStop(target, restoreFocus || (treeOwnedFocus && target !== active));
+  else treeFocusId = null;
+  syncHierarchyDisclosureControl();
+}
+function setTreeCollapsed(id, collapsed) {
+  if (!treeDisclosureReady || !treeBranch(id)) return;
+  if (collapsed) treeCollapsed.add(id);
+  else treeCollapsed.delete(id);
+  updateTreeDisclosure();
+}
+function revealTreeAncestors(id) {
+  let changed = false;
+  for (let parent = treeParents.get(id); parent != null; parent = treeParents.get(parent)) {
+    changed = treeCollapsed.delete(parent) || changed;
+  }
+  if (changed) updateTreeDisclosure();
+}
+$('toggle-hierarchy-branch').onclick = () => {
+  const button = $('toggle-hierarchy-branch');
+  if (button.disabled || button.getAttribute('aria-disabled') === 'true') return;
+  setTreeCollapsed(treeSelectedId, !treeCollapsed.has(treeSelectedId));
+};
 
 // Authoritative name/row pairs are replaced with each native hierarchy refresh.
 // Keep the last explicit search jump separate from ordinary roving focus and selection.
@@ -1108,6 +1195,7 @@ function jumpHierarchyFind(step) {
   const row = hierarchyFindMatches[index].row;
   if (row.parentElement !== $('tree')) return;
   hierarchyFindCursor = row.dataset.nodeId;
+  revealTreeAncestors(hierarchyFindCursor);
   setTreeTabStop(row, true);
 }
 
@@ -1118,8 +1206,27 @@ $('hierarchy-find-next').onclick = () => jumpHierarchyFind(1);
 $('tree').addEventListener('keydown', e => {
   const row = e.target.closest('button[role="treeitem"]');
   const container = $('tree');
-  if (!row || row.parentElement !== container || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  const items = Array.from(container.children);
+  if (!row || row.parentElement !== container || row.hidden || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const id = row.dataset.nodeId;
+  if (treeDisclosureReady && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'ArrowLeft') {
+      if (treeBranch(id) && !treeCollapsed.has(id)) setTreeCollapsed(id, true);
+      else {
+        const parent = treeRowsById.get(treeParents.get(id));
+        if (parent) setTreeTabStop(parent, true);
+      }
+    } else if (treeBranch(id)) {
+      if (treeCollapsed.has(id)) setTreeCollapsed(id, false);
+      else {
+        const child = treeRowsById.get(treeChildren.get(id)[0]);
+        if (child) setTreeTabStop(child, true);
+      }
+    }
+    return;
+  }
+  const items = Array.from(container.children).filter(item => !item.hidden);
   const index = items.indexOf(row);
   const next = {
     ArrowUp: Math.max(0, index - 1),
@@ -1788,15 +1895,23 @@ function refreshTree() {
   syncAuthoredBaseColorControls();
   syncClipPreviewControls();
   const container = $('tree');
-  let nodes = [];
+  let nodes = [], projection = null;
   try { nodes = JSON.parse(studio.scene_tree_json()); } catch {
     hierarchyFindRows = [];
     syncHierarchyFind(true);
     return;
   }
+  // A mismatched/unavailable parent projection leaves the legacy rows expanded
+  // rather than inventing ancestry from the display-depth cap.
+  try { projection = readTreeProjection(nodes); } catch {}
+  treeDisclosureReady = projection !== null;
+  treeParents = projection?.parents ?? new Map();
+  treeChildren = projection?.children ?? new Map();
+  for (const id of treeCollapsed) if (!treeBranch(id)) treeCollapsed.delete(id);
   // The scope follows the native selected flag, including a valid zero NodeId.
   // This describes the existing direct-draw policy; it changes no material or focus.
   const selectedNode = nodes.find(n => n.selected === true);
+  treeSelectedId = selectedNode ? String(selectedNode.id) : null;
   syncSceneEditActions(!!selectedNode);
   const scope = $('mat-override-scope');
   const explanation = selectedNode
@@ -1808,30 +1923,30 @@ function refreshTree() {
   const focused = document.activeElement;
   const restoreFocus = focused?.parentElement === container;
   const priorId = restoreFocus ? focused.dataset.nodeId : treeFocusId;
-  const target = nodes.find(n => String(n.id) === priorId) || nodes[0];
-  treeFocusId = target ? String(target.id) : null;
+  treeFocusId = priorId;
   container.replaceChildren();
+  treeRowsById = new Map();
   const frag = document.createDocumentFragment();
   const findRows = [];
-  let tabStop = null;
   for (const n of nodes) {
     const btn = document.createElement('button');
     btn.className = 'tree-item';
     btn.dataset.nodeId = String(n.id);
-    btn.tabIndex = btn.dataset.nodeId === treeFocusId ? 0 : -1;
-    if (btn.tabIndex === 0) tabStop = btn;
+    btn.tabIndex = -1;
     btn.setAttribute('role', 'treeitem');
-    btn.setAttribute('aria-level', String(n.depth + 1));
+    const level = projection?.levels.get(btn.dataset.nodeId) ?? n.depth + 1;
+    btn.setAttribute('aria-level', String(level));
     btn.setAttribute('aria-selected', String(!!n.selected));
-    btn.style.paddingLeft = (6 + Math.min(n.depth, 6) * 12) + 'px';
+    btn.style.paddingLeft = (6 + Math.min(level - 1, 6) * 12) + 'px';
     const dot = document.createElement('span');
     dot.className = 'tree-dot';
+    dot.setAttribute('aria-hidden', 'true');
     const text = document.createElement('span');
     text.textContent = n.name + (n.visible ? '' : ' (culled)');
     btn.append(dot, text);
     btn.addEventListener('focus', () => setTreeTabStop(btn));
     btn.onclick = () => {
-      if (!studio) return;
+      if (!studio || btn.hidden || btn.parentElement !== container) return;
       setTreeTabStop(btn);
       const retiredDrag = dropGizmoOwner(true);
       try {
@@ -1848,13 +1963,14 @@ function refreshTree() {
       }
     };
     frag.appendChild(btn);
+    treeRowsById.set(btn.dataset.nodeId, btn);
     findRows.push({ name: n.name, row: btn });
   }
   container.appendChild(frag);
   hierarchyFindRows = findRows;
   syncHierarchyFind();
   $('hierarchy-find-controls').hidden = false;
-  if (restoreFocus && tabStop) setTreeTabStop(tabStop, true);
+  updateTreeDisclosure(restoreFocus);
 }
 
 function syncPostProcess() {
@@ -1990,6 +2106,7 @@ function syncSceneHeader(i) {
   clearSceneJsonReport();
   mode = i;
   treeFocusId = null; // Newly authored/imported scene, never reuse an old row cursor.
+  treeCollapsed.clear(); // Disclosure belongs to this one scene, never history.
   hierarchyFindRows = [];
   $('hierarchy-find').value = '';
   syncHierarchyFind(true);

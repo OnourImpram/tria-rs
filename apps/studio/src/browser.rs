@@ -699,6 +699,11 @@ impl Studio {
         self.exhibit.scene_tree_json()
     }
 
+    /// Read-only exact live hierarchy parent identities, in native preorder.
+    pub fn scene_tree_parents_json(&self) -> String {
+        self.exhibit.scene_tree_parents_json()
+    }
+
     /// Animation clip list as JSON array.
     pub fn clips_json(&self) -> String {
         self.exhibit.clips_json()

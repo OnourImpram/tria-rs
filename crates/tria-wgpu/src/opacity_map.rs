@@ -152,6 +152,8 @@ pub(crate) struct RecordMap<'a> {
     clearcoat: bool,
     #[cfg(not(target_arch = "wasm32"))]
     specular: Option<Vec<crate::specular_maps::GpuDrawSpecularMaps<'a>>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    diffuse_roughness: Option<Vec<crate::diffuse_roughness::GpuDrawDiffuseRoughness<'a>>>,
 }
 
 impl<'a> RecordMap<'a> {
@@ -236,6 +238,7 @@ impl<'a> RecordMap<'a> {
             records: Vec::with_capacity(requests.len()),
             clearcoat: false,
             specular: None,
+            diffuse_roughness: None,
         })
     }
 
@@ -253,6 +256,7 @@ impl<'a> RecordMap<'a> {
             records,
             clearcoat: true,
             specular: None,
+            diffuse_roughness: None,
         }
     }
 
@@ -275,12 +279,36 @@ impl<'a> RecordMap<'a> {
             records,
             clearcoat: false,
             specular: Some(requests),
+            diffuse_roughness: None,
         }
     }
 
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn is_specular(&self) -> bool {
         self.specular.is_some()
+    }
+
+    // Explicit independent scalar/optional chart uses original immutable
+    // draw linkage but never shares the opacity, clearcoat or specular payload.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn for_diffuse_roughness(
+        requests: Vec<crate::diffuse_roughness::GpuDrawDiffuseRoughness<'a>>,
+        by_draw: HashMap<usize, usize>,
+    ) -> Self {
+        let records = Vec::with_capacity(requests.len());
+        Self {
+            requests: Vec::new(),
+            by_draw,
+            records,
+            clearcoat: false,
+            specular: None,
+            diffuse_roughness: Some(requests),
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn is_diffuse_roughness(&self) -> bool {
+        self.diffuse_roughness.is_some()
     }
 
     pub(crate) fn observe(&mut self, draw: &Draw, index: u32, textures: MaterialTexKey) {
@@ -294,6 +322,19 @@ impl<'a> RecordMap<'a> {
     }
 
     pub(crate) fn complete(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(requests) = &self.diffuse_roughness {
+            return self.records.len() == requests.len()
+                && self.records.windows(2).all(|w| w[0].index < w[1].index)
+                && self.records.iter().all(|r| r.request < requests.len())
+                && self
+                    .records
+                    .iter()
+                    .map(|r| requests[r.request].draw_index)
+                    .collect::<HashSet<_>>()
+                    .len()
+                    == requests.len();
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(requests) = &self.specular {
             return self.records.len() == requests.len()
@@ -346,6 +387,36 @@ impl<'a> RecordMap<'a> {
                         binding.color.map(|m| m.source),
                     ],
                     uniform: crate::specular_maps::uniform(binding),
+                }
+            }),
+        )
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn diffuse_roughness_bindings(
+        &self,
+        device: &Device,
+        queue: &Queue,
+        pipeline: &baked_lightmap::Pipeline,
+        cache: &mut Cache,
+        stats: &mut Stats,
+    ) -> Result<baked_lightmap::FrameBindings, GpuError> {
+        let requests = self.diffuse_roughness.as_ref().ok_or(GpuError::InvalidFrame(
+            "missing prepared diffuse roughness requests",
+        ))?;
+        baked_lightmap::FrameBindings::from_optional_chart_records(
+            device,
+            queue,
+            pipeline,
+            cache,
+            stats,
+            self.records.iter().map(|r| {
+                let request = requests[r.request];
+                baked_lightmap::OptionalChartRecord {
+                    record: r.index,
+                    textures: r.textures,
+                    source: request.map.map(|map| map.source),
+                    uniform: crate::diffuse_roughness::uniform(request),
                 }
             }),
         )

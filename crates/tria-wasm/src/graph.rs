@@ -800,6 +800,97 @@ impl TriaEngine {
         Ok(())
     }
 
+    /// Atomically replaces one zero-based static triangular attachment's
+    /// geometry, material and unsigned draw-layer mask.
+    ///
+    /// The explicit part limit is 1..=4096 and bounds the complete current
+    /// attachment list. Selected meshes must be triangle lists; no attachment
+    /// on this node may carry skinning or morph targets/weights. All current
+    /// handles must be live, and the final material must accept the replacement
+    /// mesh's UVs. A fully validated equal tuple is a no-op.
+    /// No other attachment, node state or resource ownership changes.
+    pub fn replace_node_part_binding(
+        &mut self,
+        id: u32,
+        part_index: u32,
+        geometry: u32,
+        material: u32,
+        mask: u32,
+        max_parts: u32,
+    ) -> Result<()> {
+        if !(1..=4096).contains(&max_parts) {
+            return Err("part replacement limit must be from 1 to 4096".into());
+        }
+        let node = *self.nodes.get(id)?;
+        self.stage.scene.node(node).ok_or("missing node")?;
+        let parts = self.stage.node_bindings(node);
+        if parts.len() > max_parts as usize {
+            return Err("part replacement limit exceeded".into());
+        }
+        let index = part_index as usize;
+        let part = parts.get(index).ok_or_else(|| {
+            Failure(format!(
+                "`partIndex` is {part_index}, node {id} has {} mesh parts",
+                parts.len()
+            ))
+        })?;
+
+        let mesh_handle = self.geometries.get(geometry)?.handle;
+        let material_handle = *self.materials.get(material)?;
+        let mesh = self.stage.meshes.get(mesh_handle).ok_or("missing mesh")?;
+        let material = self
+            .stage
+            .materials
+            .get(material_handle)
+            .ok_or("missing material")?;
+        let is_static = |mesh: &MeshData| {
+            mesh.joints().is_none() && mesh.weights().is_none() && mesh.morph_targets().is_empty()
+        };
+        if mesh.topology() != Topology::TriangleList || !is_static(mesh) {
+            return Err("replacement geometry must be a static triangle list".into());
+        }
+        if self.stage.node_morph_weights(node).is_some() {
+            return Err("part replacement does not support node morph weights".into());
+        }
+
+        // Validate every current attachment, including hidden siblings, before
+        // either the no-op or edit. Do not detach any authored deformation.
+        for binding in parts {
+            let current = self.stage.meshes.get(binding.mesh).ok_or("missing mesh")?;
+            self.stage
+                .materials
+                .get(binding.material)
+                .ok_or("missing material")?;
+            if binding.skin_index.is_some() || !is_static(current) {
+                return Err("part replacement does not support skin or morph bindings".into());
+            }
+        }
+        let current = self.stage.meshes.get(part.mesh).ok_or("missing mesh")?;
+        if current.topology() != Topology::TriangleList {
+            return Err("current geometry must be a static triangle list".into());
+        }
+        material.validate_secondary_uv(mesh)?;
+        let next = NodeBinding {
+            mesh: mesh_handle,
+            material: material_handle,
+            layer_mask: mask,
+            ..*part
+        };
+        if *part == next {
+            return Ok(());
+        }
+
+        // One bounded allocation and one Stage commit; all checks precede it.
+        let mut replacement = Vec::new();
+        replacement
+            .try_reserve_exact(parts.len())
+            .map_err(|_| "could not allocate part replacement")?;
+        replacement.extend_from_slice(parts);
+        replacement[index] = next;
+        self.stage.restore_node_bindings(node, replacement)?;
+        Ok(())
+    }
+
     /// Shows one mesh at a node in place of what it showed, detaching the old
     /// mesh's skin and morph animation bindings (not the node's transform).
     pub fn set_node_mesh(&mut self, id: u32, geometry: u32, material: u32) -> Result<()> {
