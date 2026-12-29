@@ -290,6 +290,16 @@ impl TriaEngine {
         Ok(self.geometries.insert(Geometry::imported(handle)))
     }
 
+    /// Parses one bounded ordinary legacy ASCII or big-endian binary VTK
+    /// indexed triangular POLYDATA file into new independent static geometry.
+    /// Finite represented positions, ordered triangle indices and supported
+    /// authored normals/colors are retained. No node, material or URL is created.
+    pub fn import_vtk(&mut self, bytes: &[u8]) -> Result<u32> {
+        let mesh = tria::geometry::parse_vtk(bytes)?;
+        let handle = self.stage.meshes.insert(mesh);
+        Ok(self.geometries.insert(Geometry::imported(handle)))
+    }
+
     /// Copies one stored ordinary static local mesh as bounded binary little-endian PLY.
     /// The whole file is limited to max_bytes, at most 8 MiB, and the regular
     /// import vertex/index limits. Unsupported topology or streams are rejected.

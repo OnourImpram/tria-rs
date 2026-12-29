@@ -20,6 +20,7 @@ mod ray;
 mod shapes;
 mod tangent;
 mod tools;
+mod vtk;
 mod xyz;
 
 pub use aabb::Aabb;
@@ -45,4 +46,5 @@ pub use ray::{Ray, RayHit, RayTriangleHit};
 pub use shapes::{Solid, disc, polyhedron, ring, rounded_box};
 pub use tangent::compute_tangents;
 pub use tools::convex_hull;
+pub use vtk::parse_vtk;
 pub use xyz::parse_xyz;

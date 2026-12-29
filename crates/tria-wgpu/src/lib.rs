@@ -39,6 +39,8 @@ mod sheen_maps;
 #[cfg(not(target_arch = "wasm32"))]
 mod specular_maps;
 mod transient;
+#[cfg(not(target_arch = "wasm32"))]
+mod view_depth_fog;
 
 #[cfg(feature = "demo")]
 pub mod demo;
@@ -94,6 +96,8 @@ pub use shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose
 pub use sheen_maps::{GpuDrawSheenMaps, GpuSheenMap, GpuSheenMapsError};
 #[cfg(not(target_arch = "wasm32"))]
 pub use specular_maps::{GpuDrawSpecularMaps, GpuSpecularMap, GpuSpecularMapsError};
+#[cfg(not(target_arch = "wasm32"))]
+pub use view_depth_fog::{GpuDrawViewDepthFog, GpuViewDepthFogError, GpuViewDepthFogProfile};
 pub use wgpu;
 
 pub mod gpu_types_v4;

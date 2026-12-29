@@ -788,6 +788,16 @@ export interface NodePartBinding {
   readonly layerMask: number;
 }
 
+/** One owned reverse attachment to a registered geometry or material. */
+export interface NodeResourceUse {
+  /** Current registered node ID. */
+  readonly nodeId: NodeId;
+  /** The zero-based index in that node's authored attachment order. */
+  readonly partIndex: number;
+  /** Authored unsigned 32-bit draw-layer mask, including zero or the high bit. */
+  readonly layerMask: number;
+}
+
 /** Owned authored visibility record, independent of rendered visibility. */
 export interface NodeVisibility {
   /** Current node ID. */

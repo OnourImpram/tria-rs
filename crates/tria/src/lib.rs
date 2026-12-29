@@ -114,7 +114,7 @@ pub mod prelude {
             CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawDepthOffset, CpuDrawDiffuseRoughness,
             CpuDrawDisplacementMap, CpuDrawIridescenceMaps, CpuDrawObjectNormalMap,
             CpuDrawOpacityMask, CpuDrawSheenMaps, CpuDrawSpecularMaps, CpuDrawToonGradient,
-            CpuDrawViewDepthFog, CpuEnvironmentYaw, CpuEnvironmentYawError, CpuIblOcclusionError,
+            CpuDrawViewDepthFog, CpuEnvironmentYaw, CpuEnvironmentYawError, CpuFlatShadingError, CpuIblOcclusionError,
             CpuIridescenceMap, CpuIridescenceMapError, CpuIridescenceMapSlot, CpuIridescenceMapUv,
             CpuIridescenceThicknessMap, CpuObjectNormalMapError, CpuObjectNormalMapUv,
             CpuOpacityMaskError, CpuOpacityMaskUv, CpuSheenMap, CpuSheenMapError, CpuSheenMapSlot,
