@@ -1,0 +1,5 @@
+97bd40eb90fdf989901743ece3a731040596e26829a5db66827b529160d53db2  scripts/r96-gpu-radial-same-host-diagnostic/archived.gzip64
+c07c43f8aeccbcf7fe180411c289e371f480cd52d3eac6e991f41457d5e6a58e  scripts/r96-gpu-radial-same-host-diagnostic/diagnostic-suffix.rs
+0410b3854be6c27ca2a706baa2a59af1728b0d0b562ee304be0aa83a441d9b72  scripts/r96-gpu-radial-same-host-diagnostic/run.sh
+2bcb0e0771a4d1f333d556bbaecd4fdfe5be6da645fd98e819f3ed5a7be515e6  scripts/r96-gpu-radial-same-host-diagnostic/select-icd.py
+65a42d4d189ef1e29c98ebbe88bbb24de6af4d4d8c96dd574f801937fc749985  scripts/r96-gpu-radial-same-host-diagnostic/verify.py
