@@ -1,0 +1,9 @@
+3e77dca5ff24b8c7aad9412da55e9633d59a111ba1a344c2345b1f85578fdb1f  scripts/r96-vtk-import-corrected-v2/helper.sha256
+c9d096f51a1f01852c9b86dd2677dd477ffc363fdd9f96996ec382bd0cb95e2b  scripts/r96-vtk-import-corrected-v2/proof.py
+f6a5db2da46d449e8e96b964c0e62bf6cb88885e01091fcddddcfecc10558d0c  scripts/r96-vtk-import-corrected-v2/source-pins.json
+606001cf7d79d922395d6af69a20d89c1ffb0939eef0778a2f22364a98a2413e  scripts/r96-vtk-import-corrected-v3/proof.py
+a7f6d86261ea78b220a3e097d8e5b3e44b249c98113288df99fb9894a75bddc5  scripts/r96-vtk-import-corrected-v3/source-pins.json
+6d654d8be68cd873da3b5d6bcb7dc521c3569e4e8dd49aa7ee3fa906bef3e80b  scripts/r96-vtk-import-corrected/helper.sha256
+0a90ce3888e1f3f5522afa00c346f96ea30ae1495d663be68c33aeef7e25c6d3  scripts/r96-vtk-import-corrected/prior-old-actual.json
+55be7e25e39a9e741fb8ea60682584700e579f7a017846dd1d843ff2ea146558  scripts/r96-vtk-import-corrected/proof.py
+151512acdb19cc473ed3626a4a43f9f6246a990b0096c9408c663e70595c2084  scripts/r96-vtk-import-corrected/source-pins.json

@@ -1,0 +1,27 @@
+diff --git a/crates/tria-render/tests/r96_flat_shading_support/mod.rs b/crates/tria-render/tests/r96_flat_shading_support/mod.rs
+index 617d5a2e5..d56046e1d 100644
+--- a/crates/tria-render/tests/r96_flat_shading_support/mod.rs
++++ b/crates/tria-render/tests/r96_flat_shading_support/mod.rs
+@@ -103,7 +103,7 @@ fn mesh(case: &str) -> MeshData {
+     });
+     let mut indices = vec![0, 1, 2, 0, 2, 3, 1, 4, 5, 1, 5, 2];
+     if matches!(case, "reverse-culled" | "reverse-double") {
+-        for tri in indices.chunks_exact_mut(3) {
++        for tri in indices.as_chunks_mut::<3>().0 {
+             tri.swap(1, 2);
+         }
+     }
+diff --git a/crates/tria-wasm/src/graph/r96_resource_uses_controls.rs b/crates/tria-wasm/src/graph/r96_resource_uses_controls.rs
+index 076e03cc4..c28058b2e 100644
+--- a/crates/tria-wasm/src/graph/r96_resource_uses_controls.rs
++++ b/crates/tria-wasm/src/graph/r96_resource_uses_controls.rs
+@@ -133,7 +133,8 @@ pub(super) fn legacy(e: &TriaEngine, kind: u32, id: u32) -> Vec<u32> {
+         for row in e
+             .node_part_bindings_snapshot(n, 4096, CAP)
+             .unwrap()
+-            .as_chunks::<4>().0
++            .as_chunks::<4>()
++            .0
+         {
+             if row[1 + kind as usize] == id {
+                 out.extend_from_slice(&[n, row[0], row[3]]);

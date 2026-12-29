@@ -1,0 +1,65 @@
+{
+  "actualFailedWebArchive": {
+    "bytes": 3031966,
+    "sha256": "071161b56d743f6590b0e79f26934cedf8757e54661b24588b728e4540438678"
+  },
+  "actualFailedWebLog": {
+    "bytes": 135197,
+    "sha256": "8ab41e286ba19a46568b985fe618a63eda1151ae6d72f4021297fd1f06351736"
+  },
+  "allTwoTestOnly": true,
+  "allUniqueAndInverse": true,
+  "base": "dff4ae3c450fe720b00cd44704f75eb77713b121",
+  "baseTree": "8620ec05226c11c6ca722bcf8af1b8a7c0b1b76a",
+  "effective": "24c41af59d9b4b22de6a605a435158e8c929c3e5",
+  "effectiveTree": "f75b3a4b3588877c72a9e920d35f3433ff5ae83f",
+  "files": {
+    "crates/tria-render/tests/r96_flat_shading_support/mod.rs": {
+      "after": {
+        "bytes": 14723,
+        "sha256": "eac599a7a46cfaaa35a531ba685f1f23124960b618f82d80c6833837804d745f"
+      },
+      "afterBlob": "d56046e1d0533a9405933b9d7eb2d2944068612b",
+      "before": {
+        "bytes": 14720,
+        "sha256": "e68972426edc171179a748695c966ba858749c40957c1376da6ed6f5fba68f2b"
+      },
+      "beforeBlob": "617d5a2e5cdc200401bc918106a2fe0286ad7b97",
+      "exactInverse": true,
+      "line": 106,
+      "new": "        for tri in indices.as_chunks_mut::<3>().0 {",
+      "old": "        for tri in indices.chunks_exact_mut(3) {",
+      "reason": "prospective equivalent CPU mutable test fixture; not actual V2 failure",
+      "uniqueReplacement": true
+    },
+    "crates/tria-wasm/src/graph/r96_resource_uses_controls.rs": {
+      "after": {
+        "bytes": 6430,
+        "sha256": "df4cb8110fab9743f6db718ce68bb874026948249fa7e1e215686f6d905310bc"
+      },
+      "afterBlob": "c28058b2e4c2bb505a34d89dce00f205cd46e053",
+      "before": {
+        "bytes": 6417,
+        "sha256": "c4c180885800cfb257134fed38b3c6f8a3b054d6e135fdd2a916554bfbf73852"
+      },
+      "beforeBlob": "076e03cc4bc0042b2e0517eacf0ad041402dd626",
+      "exactInverse": true,
+      "line": 136,
+      "new": "            .as_chunks::<4>()\n            .0",
+      "old": "            .as_chunks::<4>().0",
+      "reason": "actual V2 standalone Rustfmt-only layout",
+      "uniqueReplacement": true
+    }
+  },
+  "independentFailedWebPartial": {
+    "bytes": 12323,
+    "sha256": "25a7467dd7e6910f381b87db72b7063785e199ad59c8a5e602592fc41418b7d5"
+  },
+  "observedActualStandaloneFormatterDiffs": 1,
+  "patch": {
+    "bytes": 1310,
+    "sha256": "12a13d2e941c33b27fd83b381e17dbfbea5acab73197eb53055716ae0b175c55"
+  },
+  "prospectiveEquivalentLintControls": 1,
+  "schema": "tria-r96-corrected-web-v3-two-test-fixture-only"
+}

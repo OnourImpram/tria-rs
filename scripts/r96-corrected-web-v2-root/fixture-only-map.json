@@ -1,0 +1,105 @@
+{
+  "actualFailedWebArchive": {
+    "bytes": 3031871,
+    "sha256": "5ac1f5eb9f159caba01304ca35c4c10f96e2c38997e2a668fe647c2e26481c7b"
+  },
+  "actualFailedWebLog": {
+    "bytes": 162275,
+    "sha256": "db74e93a99778ce8cf48fda0cfaf5dcb50a079cc48b6b5f5f033e19e21390085"
+  },
+  "allFourTestOnly": true,
+  "allUniqueAndInverse": true,
+  "base": "b05e8f90a4636aa6d782eca81d97be64c9bf6cf1",
+  "baseTree": "34b96b47441748cd727ce4971a61f3b81d351295",
+  "files": {
+    "crates/tria-geometry/tests/r96_vtk_import_support/mod.rs": {
+      "after": {
+        "bytes": 98277,
+        "sha256": "cd7f50840a6de1adda95af7e6f9f83dcf741eda4cc9e29ee6f602fe0ac007697"
+      },
+      "afterBlob": "61a279f6a5a6c2f6261c1a94112afd31a1baacc1",
+      "before": {
+        "bytes": 98274,
+        "sha256": "c974fbb70f2d4ef25ca306b3eacafc5ea56ff9924786b3f08bf5e39d2c8bb1a9"
+      },
+      "beforeBlob": "9d469ac8297b8205ca4ff4ed0675d7116370f78d",
+      "exactInverse": true,
+      "line": 680,
+      "new": "    for tri in m.indices().as_chunks::<3>().0 {",
+      "old": "    for tri in m.indices().chunks_exact(3) {",
+      "reason": "prospective identical copied VTK fixture, not actual standalone diagnostic",
+      "uniqueReplacement": true
+    },
+    "crates/tria-render/tests/r96_flat_shading_support/mod.rs": {
+      "after": {
+        "bytes": 14720,
+        "sha256": "e68972426edc171179a748695c966ba858749c40957c1376da6ed6f5fba68f2b"
+      },
+      "afterBlob": "617d5a2e5cdc200401bc918106a2fe0286ad7b97",
+      "before": {
+        "bytes": 14710,
+        "sha256": "f5a9005a3ed6daffb2dc04958d297130d4f1ec7aa5e01fb483a9af1172d78ef5"
+      },
+      "beforeBlob": "1f8dc5df6cfc85d2c92fdd1300c5a3a03314cf2d",
+      "exactInverse": true,
+      "line": 266,
+      "new": "        for (tri, ids) in src.indices().as_chunks::<3>().0.iter().enumerate() {",
+      "old": "        for (tri, ids) in src.indices().chunks_exact(3).enumerate() {",
+      "reason": "prospective CPU test fixture owner-confirmed, not actual standalone diagnostic",
+      "uniqueReplacement": true
+    },
+    "crates/tria-wasm/src/geometry/r96_vtk_import_controls.rs": {
+      "after": {
+        "bytes": 100154,
+        "sha256": "1184ddf1363ffd9e92ddecd82dcd28ff075a1e495a68ad8f6e25a79f081188b7"
+      },
+      "afterBlob": "687667454e54e022a30f55df81a74804f291913b",
+      "before": {
+        "bytes": 100151,
+        "sha256": "9797e113af18aedb4d73437eb1e24a7038eb3443192a30b2946fe3eed1173ab7"
+      },
+      "beforeBlob": "2ae9f3c3d2a855a63f60becccf3a86b8c091e436",
+      "exactInverse": true,
+      "line": 680,
+      "new": "    for tri in m.indices().as_chunks::<3>().0 {",
+      "old": "    for tri in m.indices().chunks_exact(3) {",
+      "reason": "actual standalone Clippy failure",
+      "uniqueReplacement": true
+    },
+    "crates/tria-wasm/src/graph/r96_resource_uses_controls.rs": {
+      "after": {
+        "bytes": 6417,
+        "sha256": "c4c180885800cfb257134fed38b3c6f8a3b054d6e135fdd2a916554bfbf73852"
+      },
+      "afterBlob": "076e03cc4bc0042b2e0517eacf0ad041402dd626",
+      "before": {
+        "bytes": 6414,
+        "sha256": "e1c17b8543709c0c9cad0511d5cd1301d377dc9ae7aae6c0d6bdc173cfaabdb4"
+      },
+      "beforeBlob": "926be6f640da00e15a8bc91051c23ed7d4c69861",
+      "exactInverse": true,
+      "line": 136,
+      "new": "            .as_chunks::<4>().0",
+      "old": "            .chunks_exact(4)",
+      "reason": "actual standalone Clippy failure",
+      "uniqueReplacement": true
+    }
+  },
+  "independentFailedWebPartial": {
+    "bytes": 6932,
+    "sha256": "9c0f965fad9593ed3211c7cac59d03f4439c99a11a2967de5e39a747b2e0f602"
+  },
+  "independentNative": {
+    "bytes": 593416,
+    "sha256": "658c0e99ab6b1ca3303a2e84c0d8df391908d3a07ddf04fc00cf94f4d45c9adf"
+  },
+  "localInitialRejection": "First isolated patch builder required four-space CPU line indentation; actual direct source has eight. No source change or manufactured runtime; preserved original isolated first core fixture file.",
+  "observedActualStandaloneClippyErrors": 2,
+  "patch": {
+    "bytes": 2617,
+    "sha256": "bffe5b2c21f30bef8f172aba16d4113322724a71fdf7b5ea6ace05e7175a6ae3"
+  },
+  "prospectiveEquivalentLintControls": 2,
+  "schema": "tria-r96-corrected-web-v2-four-test-fixture-lint-only",
+  "sourceUntouched": true
+}

@@ -1,0 +1,187 @@
+{
+  "actualCanonicalPackSkipped": true,
+  "actualFailedProcessLines": [
+    1731,
+    1749,
+    1777,
+    1833,
+    1853,
+    1872
+  ],
+  "actualGpuStrictExit": 0,
+  "actualOwnerInstalledSkipped": true,
+  "actualOwnerSourceSkipped": true,
+  "actualPriorPreflightSuccess": true,
+  "actualProducerSkipped": {
+    "BUILD": 1768,
+    "DEPENDENCY": 1767,
+    "PACK": 1770,
+    "RESOURCE": 1773,
+    "SDK": 1769,
+    "VTK": 1775,
+    "VTKOLD": 1774
+  },
+  "actualStandaloneClippyDiagnostics": [
+    {
+      "actual": "    for tri in m.indices().chunks_exact(3) {",
+      "column": 28,
+      "line": 680,
+      "lint": "clippy::chunks_exact_to_as_chunks",
+      "path": "crates/tria-wasm/src/geometry/r96_vtk_import_controls.rs",
+      "proposed": "    for tri in m.indices().as_chunks::<3>().0 {"
+    },
+    {
+      "actual": "            .chunks_exact(4)",
+      "column": 14,
+      "line": 136,
+      "lint": "clippy::chunks_exact_to_as_chunks",
+      "path": "crates/tria-wasm/src/graph/r96_resource_uses_controls.rs",
+      "proposed": "            .as_chunks::<4>().0"
+    }
+  ],
+  "actualStandaloneClippyExit": 101,
+  "actualStandaloneFmtExit": 0,
+  "allPartialExact": true,
+  "archiveMembers": 19,
+  "artifact": 18189607672,
+  "helper": "67e0e4b6fa0b278fb00df33acc692b84e36b669f",
+  "helperTree": "2c345ea2a3f81cf00e3609936fe30a008aed2d7a",
+  "job": 162854000096,
+  "log": {
+    "bytes": 162275,
+    "sha256": "db74e93a99778ce8cf48fda0cfaf5dcb50a079cc48b6b5f5f033e19e21390085"
+  },
+  "noFreshGeneratedBytes": true,
+  "noInstalledRun": true,
+  "noNewTsRun": true,
+  "noSourceSdkRun": true,
+  "normalized": "b05e8f90a4636aa6d782eca81d97be64c9bf6cf1",
+  "original": {
+    "bytes": 3031871,
+    "sha256": "5ac1f5eb9f159caba01304ca35c4c10f96e2c38997e2a668fe647c2e26481c7b"
+  },
+  "priorGeneratedAllTenLiteral": {
+    "packages/tria-web/wasm/BUILD_BINDING.json": {
+      "bytes": 49909,
+      "sha256": "345b1477c49b0233b619c6e4cacf9df476c42e0117f79847af0d8bd28c61efb3"
+    },
+    "packages/tria-web/wasm/SOURCES.sha256": {
+      "bytes": 43745,
+      "sha256": "8010670db16bce1732b05e01d995adae70e8ded33c66b0e1cf8751a73d9051f2"
+    },
+    "packages/tria-web/wasm/tria_wasm.d.ts": {
+      "bytes": 72432,
+      "sha256": "a5bcf91bd03ea73d187fc8b2a748070ab7680542763f6dacae292f93a62848e6"
+    },
+    "packages/tria-web/wasm/tria_wasm.js": {
+      "bytes": 126635,
+      "sha256": "ce31402d19b58fdc96c8ec6b1d35ab9ef3a89c5a315279fd3446484982cf17c2"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+      "bytes": 2568553,
+      "sha256": "2e7c4f4d4940ed4f563220a691e35ceead2ce509fb6e3f85bc1be3c6ec3f29b2"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+      "bytes": 21114,
+      "sha256": "e20db7a75973776c48a37ee037bee420430c7f0022fe49df12f3e4cf2add3037"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+      "bytes": 81615,
+      "sha256": "1ce4dd22c9089d1983b7baf913b0361d90ae9b68b2659aa5ff34ede70c26b343"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.js": {
+      "bytes": 342593,
+      "sha256": "6571c63685b4b51ed8f7c60d7043a21dc0bd9f1abbffd4f70ca68bcbd97d0043"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 5687878,
+      "sha256": "0559bb2cbbfec652b059f70f144e6dac2975566a1bdcf3fedfa0c5ea5fb9d0f5"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+      "bytes": 23740,
+      "sha256": "cc32fa30e3e655b65f8983ba1942d44d49364d5d5cc807fc00b57ebed7e37833"
+    }
+  },
+  "rawMembers": {
+    "dist/r96-combined-fresh-web/gpu-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r96-combined-fresh-web/gpu-clippy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r96-combined-fresh-web/gpu-clippy.log": {
+      "bytes": 11697,
+      "sha256": "9a88e90a39ffb2c337f17d6cfd27ea82f65365433d74a96d3d6059ec1869dab2"
+    },
+    "dist/r96-combined-fresh-web/standalone-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r96-combined-fresh-web/standalone-clippy.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "dist/r96-combined-fresh-web/standalone-clippy.log": {
+      "bytes": 5385,
+      "sha256": "5767f00cf3d7a935fc0c46117bad08bc533bf521a35d72934dd632bf5f9f52ac"
+    },
+    "dist/r96-combined-fresh-web/standalone-fmt-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r96-combined-fresh-web/standalone-fmt.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r96-combined-fresh-web/standalone-fmt.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "packages/tria-web/wasm/BUILD_BINDING.json": {
+      "bytes": 49909,
+      "sha256": "345b1477c49b0233b619c6e4cacf9df476c42e0117f79847af0d8bd28c61efb3"
+    },
+    "packages/tria-web/wasm/SOURCES.sha256": {
+      "bytes": 43745,
+      "sha256": "8010670db16bce1732b05e01d995adae70e8ded33c66b0e1cf8751a73d9051f2"
+    },
+    "packages/tria-web/wasm/tria_wasm.d.ts": {
+      "bytes": 72432,
+      "sha256": "a5bcf91bd03ea73d187fc8b2a748070ab7680542763f6dacae292f93a62848e6"
+    },
+    "packages/tria-web/wasm/tria_wasm.js": {
+      "bytes": 126635,
+      "sha256": "ce31402d19b58fdc96c8ec6b1d35ab9ef3a89c5a315279fd3446484982cf17c2"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+      "bytes": 2568553,
+      "sha256": "2e7c4f4d4940ed4f563220a691e35ceead2ce509fb6e3f85bc1be3c6ec3f29b2"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+      "bytes": 21114,
+      "sha256": "e20db7a75973776c48a37ee037bee420430c7f0022fe49df12f3e4cf2add3037"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+      "bytes": 81615,
+      "sha256": "1ce4dd22c9089d1983b7baf913b0361d90ae9b68b2659aa5ff34ede70c26b343"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.js": {
+      "bytes": 342593,
+      "sha256": "6571c63685b4b51ed8f7c60d7043a21dc0bd9f1abbffd4f70ca68bcbd97d0043"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 5687878,
+      "sha256": "0559bb2cbbfec652b059f70f144e6dac2975566a1bdcf3fedfa0c5ea5fb9d0f5"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+      "bytes": 23740,
+      "sha256": "cc32fa30e3e655b65f8983ba1942d44d49364d5d5cc807fc00b57ebed7e37833"
+    }
+  },
+  "recovery": "test-only equivalent as_chunks fixture replacements, rerun first missing current standalone strict and first actual fresh Web pipeline; carry GPU Clippy only if exact GPU compiler closure unchanged",
+  "run": 52626547572,
+  "schema": "tria-r96-sdk-independent-fresh-web-v1-partial",
+  "wholeConclusion": "failure"
+}
