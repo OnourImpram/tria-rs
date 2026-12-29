@@ -1,7 +1,7 @@
-//! Bounded ordinary PCD v0.7 point-cloud import from caller-owned bytes.
+//! Bounded ordinary PCD v0.7 point-cloud import and owned local binary export.
 use tria_math::{Color, Vec3};
 
-use crate::{MeshData, MeshFileError, Vertex};
+use crate::{MeshData, MeshFileError, Topology, Vertex};
 
 const MAX_FILE_BYTES: usize = 8 * 1024 * 1024;
 const MAX_HEADER_BYTES: usize = 16 * 1024;
@@ -571,4 +571,149 @@ pub fn parse_pcd(bytes: &[u8]) -> Result<MeshData> {
     }
     debug_assert_eq!(output.vertices.len(), schema.points);
     output.finish()
+}
+
+// Each exported dimension is a positive decimal point count no greater than
+// MAX_POINTS. These fixed pieces and six stack digits avoid allocating an
+// intermediate header or formatting any vertex before the exact file cap.
+const EXPORT_PLAIN_PREFIX: &[u8] = concat!(
+    "# Tria.rs\nVERSION .7\nFIELDS x y z normal_x normal_y normal_z\n",
+    "SIZE 4 4 4 4 4 4\nTYPE F F F F F F\nCOUNT 1 1 1 1 1 1\nWIDTH ",
+)
+.as_bytes();
+const EXPORT_RGB_PREFIX: &[u8] = concat!(
+    "# Tria.rs\nVERSION .7\nFIELDS x y z normal_x normal_y normal_z rgb\n",
+    "SIZE 4 4 4 4 4 4 4\nTYPE F F F F F F U\nCOUNT 1 1 1 1 1 1 1\nWIDTH ",
+)
+.as_bytes();
+const EXPORT_POINTS: &[u8] = b"\nHEIGHT 1\nVIEWPOINT 0 0 0 1 0 0 0\nPOINTS ";
+const EXPORT_DATA: &[u8] = b"\nDATA binary\n";
+
+// Use the parser's own represented linear values, not a lossy inverse
+// transfer curve or a requantization tolerance. total_cmp distinguishes
+// signed zero. The 256 levels are strictly ordered.
+fn srgb8_lattice() -> [f32; 256] {
+    std::array::from_fn(|i| Color::from_srgb(i as f32 / 255.0, 0.0, 0.0, 1.0).r)
+}
+
+fn exact_rgb8(color: [f32; 4], lattice: &[f32; 256]) -> Option<[u8; 4]> {
+    let [r, g, b, a] = color;
+    if a.to_bits() != 1.0_f32.to_bits() {
+        return None;
+    }
+    let byte = |value: f32| {
+        lattice
+            .binary_search_by(|level| level.total_cmp(&value))
+            .ok()
+            .map(|index| index as u8)
+    };
+    Some([byte(b)?, byte(g)?, byte(r)?, 0])
+}
+
+/// Copies one bounded stored local nonempty point cloud to an owned ordinary
+/// PCD v0.7 little-endian binary file.
+///
+/// The complete file, including its canonical ASCII header, must fit
+/// `max_bytes` (at most 8 MiB). At most 250,000 stored points, in explicit
+/// identity-index order, are admitted. All represented finite F32 positions
+/// and authored normals (including signed zero) are preserved. Optional
+/// linear RGBA must represent exactly the parser's opaque sRGB8 lattice;
+/// no approximate quantization is performed. Primary UVs must be bitwise
+/// positive zero. Extra UV/tangent/skin/morph streams, non-point topology,
+/// reordered or repeated index occurrences and empty clouds are rejected.
+///
+/// The output uses scalar xyz, explicit normal triples and optional U32 RGB
+/// (low 24 bits), HEIGHT 1 and identity VIEWPOINT. No organized metadata,
+/// sensor/world transform, material, scene, network or compressed export.
+/// Size and all representability checks precede the fallible output reserve;
+/// this is a file-byte bound, not a total process-memory guarantee.
+pub fn to_pcd_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
+    if max_bytes > MAX_FILE_BYTES {
+        return bad("export maxBytes exceeds 8 MiB");
+    }
+    let vertices = mesh.vertices();
+    let points = vertices.len();
+    if mesh.topology() != Topology::PointList {
+        return bad("export requires identity-indexed nonempty points");
+    }
+    if !(1..=MAX_POINTS).contains(&points) {
+        return bad("export requires 1 to 250000 stored points");
+    }
+    let indices = mesh.indices();
+    if indices.len() != points || !indices.iter().enumerate().all(|(i, &v)| v as usize == i) {
+        return bad("export requires identity-indexed nonempty points");
+    }
+    if mesh.uv1().is_some()
+        || mesh.source_uv0().is_some()
+        || mesh.tangents().is_some()
+        || mesh.joints().is_some()
+        || mesh.weights().is_some()
+        || !mesh.morph_targets().is_empty()
+    {
+        return bad("export would omit an extra vertex stream");
+    }
+    if vertices.iter().any(|v| v.uv.map(f32::to_bits) != [0; 2]) {
+        return bad("export requires bitwise zero primary UVs");
+    }
+    mesh.validate()?;
+
+    let colors = mesh.colors();
+    let prefix = if colors.is_some() {
+        EXPORT_RGB_PREFIX
+    } else {
+        EXPORT_PLAIN_PREFIX
+    };
+    let stride = if colors.is_some() { 28 } else { 24 };
+    let mut digits = [0_u8; 6];
+    let mut start = digits.len();
+    let mut count = points;
+    while count != 0 {
+        start -= 1;
+        digits[start] = b'0' + (count % 10) as u8;
+        count /= 10;
+    }
+    let decimal = &digits[start..];
+    let header_len = prefix.len() + 2 * decimal.len() + EXPORT_POINTS.len() + EXPORT_DATA.len();
+    let total = points
+        .checked_mul(stride)
+        .and_then(|body| header_len.checked_add(body))
+        .ok_or_else(|| MeshFileError::Format("PCD export length overflow".into()))?;
+    if total > max_bytes {
+        return bad(&format!("export exceeds maxBytes ({max_bytes})"));
+    }
+
+    let lattice = colors.map(|_| srgb8_lattice());
+    let color_data = colors.zip(lattice.as_ref());
+    if let Some((colors, lattice)) = color_data
+        && colors
+            .iter()
+            .any(|&color| exact_rgb8(color, lattice).is_none())
+    {
+        return bad("export requires opaque exactly representable sRGB8 colors");
+    }
+
+    let mut out: Vec<u8> = reserve(total)?;
+    out.extend_from_slice(prefix);
+    out.extend_from_slice(decimal);
+    out.extend_from_slice(EXPORT_POINTS);
+    out.extend_from_slice(decimal);
+    out.extend_from_slice(EXPORT_DATA);
+    for (i, vertex) in vertices.iter().enumerate() {
+        for value in vertex
+            .position
+            .to_array()
+            .into_iter()
+            .chain(vertex.normal.to_array())
+        {
+            out.extend_from_slice(&value.to_le_bytes());
+        }
+        if let Some((colors, lattice)) = color_data {
+            let Some(rgb) = exact_rgb8(colors[i], lattice) else {
+                return bad("export requires opaque exactly representable sRGB8 colors");
+            };
+            out.extend_from_slice(&rgb);
+        }
+    }
+    debug_assert_eq!(out.len(), total);
+    Ok(out)
 }

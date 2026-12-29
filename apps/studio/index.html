@@ -175,6 +175,10 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #local-translation-controls input[type=number]{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
 #local-translation-controls input:disabled,#apply-local-translation[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #local-translation-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#local-scale-controls input[type=number],#apply-local-scale{min-height:44px;min-width:44px;scroll-margin-block:12px}
+#local-scale-controls input[type=number]{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
+#local-scale-controls input:disabled,#apply-local-scale[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+#local-scale-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #clip-preview-controls{display:flex;flex-direction:column;gap:8px;min-width:0}
 #clip-preview-controls p{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 #clip-preview-controls .clip-preview-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -634,6 +638,14 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <p id="frame-selection-status" role="status" aria-live="polite" aria-atomic="true">Select a visible direct mesh in a supported local static GLB.</p>
         <button id="frame-selected" type="button" aria-disabled="true" aria-describedby="frame-selection-status">Frame selected</button>
         <button id="return-previous-view" type="button" aria-disabled="true" aria-describedby="frame-selection-status">Return to previous view</button>
+      </section>
+      <section class="card" id="local-scale-controls" role="group" aria-label="Local scale" hidden>
+        <div class="card-title"><span>Local scale</span></div>
+        <p id="local-scale-status" role="status" aria-live="polite" aria-atomic="true">Select a visible node with positive local scale in a supported static GLB.</p>
+        <div class="row"><label for="local-scale-x">Local scale X</label><input id="local-scale-x" type="number" step="any" inputmode="decimal" aria-describedby="local-scale-status" disabled></div>
+        <div class="row"><label for="local-scale-y">Local scale Y</label><input id="local-scale-y" type="number" step="any" inputmode="decimal" aria-describedby="local-scale-status" disabled></div>
+        <div class="row"><label for="local-scale-z">Local scale Z</label><input id="local-scale-z" type="number" step="any" inputmode="decimal" aria-describedby="local-scale-status" disabled></div>
+        <button id="apply-local-scale" type="button" tabindex="-1" aria-disabled="true" aria-describedby="local-scale-status">Apply local scale</button>
       </section>
     </div>
 
@@ -1268,6 +1280,78 @@ $('apply-local-translation').onclick = () => {
   }
 };
 
+// Positive local scale is a draft bound to the exact native selection and
+// represented prior scale. Apply is the only action which edits the scene.
+const localScaleIds = ['local-scale-x', 'local-scale-y', 'local-scale-z'];
+let localScaleDraftSource = null;
+
+function readLocalScale() {
+  return JSON.parse(studio.selected_local_scale_json());
+}
+
+function sameLocalScale(a, b) {
+  return a === null || b === null ? a === b :
+    a.nodeId === b.nodeId && a.scale.every((value, i) => value === b.scale[i]);
+}
+
+function setLocalScaleStatus(text) {
+  const status = $('local-scale-status');
+  if (status.textContent !== text) status.textContent = text;
+}
+
+function syncLocalScaleControls(resetDraft = false) {
+  if (!studio) return;
+  const next = readLocalScale();
+  if (resetDraft || !sameLocalScale(next, localScaleDraftSource)) {
+    localScaleIds.forEach((id, i) => { $(id).value = next ? String(next.scale[i]) : ''; });
+  }
+  localScaleDraftSource = next;
+  const available = !!next && !busy && !gizmoDragging();
+  localScaleIds.forEach(id => { $(id).disabled = !available; });
+  const button = $('apply-local-scale'), disabled = String(!available);
+  button.tabIndex = available ? 0 : -1;
+  if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
+  setLocalScaleStatus(busy ? 'Wait for the local asset to finish loading.' :
+    gizmoDragging() ? 'Finish the pointer gizmo edit before applying local scale.' :
+    next ? 'Enter a positive X, Y and Z scale in parent-local coordinates, then Apply once. Position and rotation stay unchanged.' :
+    'Select a visible node with positive local scale in a supported local static GLB.');
+  $('local-scale-controls').hidden = false;
+}
+
+$('apply-local-scale').onclick = () => {
+  if (!studio || busy || gizmoDragging() || $('apply-local-scale').getAttribute('aria-disabled') === 'true') return;
+  const current = readLocalScale();
+  if (!current || !sameLocalScale(current, localScaleDraftSource)) {
+    syncLocalScaleControls(true);
+    setLocalScaleStatus('Selection or local scale changed. Review the current values before applying.');
+    return;
+  }
+  const fields = localScaleIds.map(id => $(id));
+  const scale = fields.map(field => field.valueAsNumber);
+  if (fields.some(field => field.value === '' || !field.validity.valid) ||
+      !scale.every(value => Number.isFinite(value) && value > 0 && Number.isFinite(Math.fround(value)) && Math.fround(value) > 0)) {
+    setLocalScaleStatus('Enter three finite positive local scale numbers within the f32 range.');
+    return;
+  }
+  const nodeId = Number(current.nodeId);
+  if (!Number.isSafeInteger(nodeId) || nodeId < 0 || String(nodeId) !== current.nodeId) {
+    setLocalScaleStatus('Invalid local scale target. Reselect a supported node.');
+    return;
+  }
+  try {
+    if (!studio.apply_selected_local_scale(nodeId, ...current.scale, ...scale)) {
+      syncLocalScaleControls(true);
+      setLocalScaleStatus('Local scale unchanged or unavailable; no edit was recorded.');
+      return;
+    }
+    dirty = true;
+    refreshTree();
+    setLocalScaleStatus('Applied local scale. One Undo restores the previous scale.');
+  } catch (e) {
+    setLocalScaleStatus('Local scale was not applied: ' + fmtErr(e));
+  }
+};
+
 // The saved orbit belongs to the one native camera frame operation. Unlike
 // scene history this controls only the camera, never clock/playback or nodes.
 let previousFrameOrbit = null;
@@ -1522,6 +1606,7 @@ function refreshTree() {
   syncStaticGlbExport();
   syncGizmoControls();
   syncLocalTranslationControls();
+  syncLocalScaleControls();
   syncFrameSelectionControls();
   syncLocalNameControls();
   syncLocalVisibilityControls();
@@ -2018,6 +2103,7 @@ function dropGizmoOwner(releaseCapture = false) {
 function syncGizmoGestureControls() {
   syncSceneEditActions();
   syncLocalTranslationControls();
+  syncLocalScaleControls();
   syncFrameSelectionControls();
   syncLocalNameControls();
   syncLocalVisibilityControls();
@@ -2055,6 +2141,7 @@ vp.onpointerdown = e => {
       if (studio.gizmo_pointer_down(ndcX, ndcY)) {
         gizmoDragOwner = e.pointerId;
         syncLocalTranslationControls();
+        syncLocalScaleControls();
         syncFrameSelectionControls();
         syncLocalNameControls();
         syncLocalVisibilityControls();
@@ -2524,6 +2611,7 @@ async function loadAssetFiles(files) {
   busy = true;
   syncStaticGlbExport();
   syncLocalTranslationControls();
+  syncLocalScaleControls();
   syncFrameSelectionControls();
   syncLocalNameControls();
   syncLocalVisibilityControls();
@@ -2567,6 +2655,7 @@ async function loadAssetFiles(files) {
     busy = false;
     syncStaticGlbExport();
     syncLocalTranslationControls();
+    syncLocalScaleControls();
     syncFrameSelectionControls();
     syncLocalNameControls();
     syncLocalVisibilityControls();

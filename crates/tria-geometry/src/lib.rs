@@ -35,7 +35,7 @@ pub use formats::{
 };
 pub use frustum::Frustum;
 pub use mesh::{MeshData, MeshError, MorphTarget, Topology, Vertex};
-pub use pcd::parse_pcd;
+pub use pcd::{parse_pcd, to_pcd_bounded};
 pub use polygon::{extrude_polygon, extrude_shape, shape, triangulate};
 pub use primitives::{CylinderOptions, SphereOptions, cylinder, sphere};
 pub use procedural_v5::{fbm_heightmap, surface_nets_sdf, terrain_from_heightmap};

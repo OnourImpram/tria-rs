@@ -104,6 +104,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r88-studio-clip-preview/clip-preview-browser.cjs",
                          "scripts/r88-studio-clip-preview/verify-clip-preview.py",
                          "apps/studio/src/r88_clip_preview_tests.rs",
+                         "scripts/r89-studio-local-scale/scale-browser.cjs",
+                         "scripts/r89-studio-local-scale/verify-scale.py",
+                         "apps/studio/src/r89_local_scale_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -1955,6 +1958,92 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "clip-preview-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-clip-preview.py"), "--self-test"], text=True)
         self.assertIn("malformed GLBs and uniform CPU buffer rejected; exact native/browser/policy/typed denial inventories", proof)
+
+
+    def test_permanent_studio_local_scale_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio scene-local imported clip preview policies and native reference\n'
+        start = '      - name: Actual Studio positive parent-local scale and native subtree reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Local scale evidence must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        commands = (
+            "capture \"$E/native.stdout\" \"$E/native.stderr\" \"$E/native.exit\" env TRIA_R89_LOCAL_SCALE_NATIVE_OUT=\"$E/native\" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r89_local_scale_tests::r89_native_positive_local_scale_existing_history_and_subtree_reference -- --exact --nocapture --test-threads=1",
+            "capture \"$E/actual.json\" \"$E/actual.stderr\" \"$E/actual.exit\" node scripts/r89-studio-local-scale/scale-browser.cjs \"$ROOT\" \"$ROOT\" \"$P\" \"$B\" \"$E/origin.json\" \"$E/native\" \"$E/raw\"",
+            "capture \"$E/receipt.json\" \"$E/guard.stderr\" \"$E/guard.exit\" python3 -B scripts/r89-studio-local-scale/verify-scale.py --expect desired --raw \"$E/actual.json\" --runner-exit \"$E/actual.exit\" --test-source \"$ROOT\" --build-source \"$ROOT\" --pages \"$P\" --binding \"$B\" --origin \"$E/origin.json\" --expected-origin-sha \"$(sha256sum \"$E/origin.json\" | cut -d ' ' -f 1)\" --expected-host \"$E/expected-host.json\" --oracle \"$E/native\" --native-origin \"$E/native-origin.json\" --expected-oracle-sha \"$(sha256sum \"$E/native/oracle.json\" | cut -d ' ' -f 1)\" --expected-native-origin-sha \"$(sha256sum \"$E/native-origin.json\" | cut -d ' ' -f 1)\" --evidence \"$E/raw\"",
+        )
+        self.assertEqual(len(commands), 3)
+        for command in commands:
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(commands[0]), step.index(commands[1]))
+        self.assertLess(step.index(commands[1]), step.index(commands[2]))
+        for exact in (
+            "E=\"$RUNNER_TEMP/pages-browser-evidence/studio-local-scale\"",
+            "P=\"$ROOT/pages\"; B=\"$RUNNER_TEMP/studio-pages.build.json\"",
+            "if ! (cd \"$E\" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi",
+            "trap finish EXIT",
+            "assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')",
+            "verify_binding(root,names,'studio',record,{STUDIO:studio})",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "origin={'schema':'tria-r89-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},",
+            "test \"$(cat \"$E/native.exit\")\" = 0",
+            "assert len(wanted)==38 and {p.name for p in n.iterdir()}==wanted and all(p.is_file() and not p.is_symlink() for p in n.iterdir())",
+            "assert [x.split('R89_SCALE_NATIVE ',1)[1] for x in ls if 'R89_SCALE_NATIVE ' in x]==list(rows)",
+            "assert [x.split('R89_SCALE_CONTROL ',1)[1].encode() for x in ls if 'R89_SCALE_CONTROL ' in x]==[oracle]",
+            "assert o['rows']==list(rows) and all(o[k] is True for k in ('oneExistingHistoryCommand','nativeReferenceOnly','completeSubtreeEdgeWitnesses','allFourSourceVariantsAdmitted','exactUnrelatedDocumentAndBindings','fullRestoreExact'))",
+            "assert {k:files[f'r89-local-scale-{k}.glb'] for k in wire}==wire",
+            "ori={'schema':'tria-r89-native-local-scale-origin-v1','mode':'fresh_for_observation','source':{'commit':c,'tree':t},'nativeExit':0,'oracle':files['oracle.json'],'files':files,'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}}",
+            "[[ \"$(cat \"$E/actual.exit\")\" = 0 && \"$(cat \"$E/guard.exit\")\" = 0 && ! -s \"$E/actual.stderr\" && ! -s \"$E/guard.stderr\" ]]",
+            "assert r['schema']=='tria-r89-studio-local-scale-receipt-v1' and r['classification']=='observed_positive_parent_local_scale' and r['allExact'] is True and r['actualTargetLanes']==2",
+            "assert r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "assert a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and a['playwright']=='1.62.1' and r['noJs']==2",
+            "n=r['native'];ids=n['freshNodeIds'];assert len(ids)==8 and ids==sorted(set(ids)) and all(type(x) is int and 0<x<2**53 for x in ids)",
+            "assert {k:v for k,v in n.items() if k!='freshNodeIds'}=={'files':38,'completeCpuRgba':11,'completeSceneJson':11,'completeGlb':11,'exactAuthoredWires':4,'nativeReferenceOnly':True,'oneExistingHistoryCommand':True,'completeSubtreeEdgeWitnesses':True,'translationRetained':True,'completeUndoRedoExact':True,'exactUnrelatedDocumentAndBindings':True}",
+            "assert v['nativeIds']==l['ids'] and v['freshIds']==l['freshIds'] and len(v['nativeIds'])==len(v['freshIds'])==4 and v['nativeIds']+v['freshIds']==sorted(set(v['nativeIds']+v['freshIds']))",
+            "assert {k:x for k,x in v.items() if k not in ('nativeIds','freshIds')}=={'view':view,'actualTarget':True,'completeRows':74,'rawFiles':216,'actualTypedDenials':32,'nativeHistoryExact':True,'legacyTranslationGizmoHistoryRetained':True,'actualPointerOwnerCancellationRetained':True,'scaleOnlyFullJsonBinExact':True,'subtreeAndHiddenDescendantDenials':True,'staleDraftReset':True,'inactiveTabOrderRetained':True}",
+            "assert l['want'] is True and len(l['denials'])==32 and l['downloads']==0",
+            "assert r['browserEvidenceFiles']==432",
+            "assert {k:r['source'][k] for k in host}==host and {k:a['source'][k] for k in host}==host and r['studio']==a['source']['built']==origin['studio']",
+            "assert len(native)==38 and len(rawfiles)==432",
+            "assert sum(p.suffix=='.rgba' for p in native)==11",
+            "assert sum(p.suffix=='.json' for p in native)==12",
+            "assert sum(p.suffix=='.glb' for p in native)==15",
+            "assert sum(p.suffix=='.rgba' for p in rawfiles)==148",
+            "assert sum(p.suffix=='.json' for p in rawfiles)==148",
+            "assert sum(p.suffix=='.glb' for p in rawfiles)==136",
+            "assert len(meta)==17 and {p.name for p in e.iterdir() if p.is_file()}==meta",
+            "assert sum(p.is_file() for p in e.rglob('*'))==487",
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host current observations")
+        self.assertNotIn('old-independent-replay', step, "Historical failed guard replay is not current runtime")
+        self.assertIn("- 'scripts/r89-studio-local-scale/**'", workflow)
+        folder = ROOT / "scripts/r89-studio-local-scale"
+        pins = {
+            "scale-browser.cjs": "39f3d6af9f51795ce606b38ab40031268c88fac3dc288068703ba2ac560f8223",
+            "verify-scale.py": "c356e0dbd13aefdccf7401f9254753bfce68fc4a742cb01de934f3e07b23c28d",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native_fixture = ROOT / "apps/studio/src/r89_local_scale_tests.rs"
+        self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
+                         "2c50cdb5bcc2fd367039975063219ac27c921937b8807cdbd808f32a42313b82")
+        subprocess.run(["node", "--check", str(folder / "scale-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-scale.py"), "--self-test"], text=True)
+        self.assertIn("R89 local scale pure fixture edges and fixed evidence inventory: PASS", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

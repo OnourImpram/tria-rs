@@ -42,6 +42,7 @@ export const triaengine_duplicate_unskinned_subtree: (a: number, b: number, c: n
 export const triaengine_enable_studio_ibl: (a: number, b: number) => [number, number];
 export const triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const triaengine_export_geometry_obj: (a: number, b: number, c: number) => [number, number, number, number];
+export const triaengine_export_geometry_pcd: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_export_geometry_ply: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_export_geometry_stl: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_export_png: (a: number) => [number, number, number, number];
@@ -85,6 +86,7 @@ export const triaengine_node_name: (a: number, b: number) => [number, number, nu
 export const triaengine_node_parent: (a: number, b: number) => [number, number, number];
 export const triaengine_node_receives_shadow: (a: number, b: number) => [number, number, number];
 export const triaengine_node_values: (a: number, b: number) => [number, number, number, number];
+export const triaengine_node_visibility_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_node_visible: (a: number, b: number) => [number, number, number];
 export const triaengine_node_world: (a: number, b: number) => [number, number, number, number];
 export const triaengine_node_world_normal_to_local: (a: number, b: number, c: number, d: number) => [number, number, number, number];

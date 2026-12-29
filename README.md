@@ -115,6 +115,9 @@ The [GPU guide](crates/tria-wgpu/README.md) shows how the same `frame` goes to a
 
 [Native CPU clearcoat-layer normal maps](docs/CPU_CLEARCOAT_NORMAL_MAPS.md), [bounded native BC1 decoding](docs/ASSETS.md), and certified recovery of previously unresolved finite homogeneous point conversions extend independent material, asset and math scopes. [Native GPU Full4 minimum-sample depth capture](docs/GPU_OPAQUE_DEPTH_CAPTURE.md) is explicitly separate from ordinary color resolve; the existing Full1 route remains unchanged. Both [Web SDK entries](packages/tria-web/README.md) can regenerate stored base tangents within a caller-supplied payload cap. Studio supports scene-local imported clip preview policies without seeking or editing history.
 
+
+[Borrowed native CPU iridescence factor maps](docs/CPU_IRIDESCENCE_MAPS.md) independently sample strength R and thickness G with explicit charts; the existing scalar lobe is retained. Native GPU Full material rendering can explicitly sample packed linear RG clearcoat factors under the admitted draw, texture and target limits. A narrowly certified quaternion rotation retry handles selected finite represented results when the ordinary arithmetic was unresolved. Both [Web SDK entries](packages/tria-web/README.md) expose bounded local binary PCD export and owned authored hierarchy visibility snapshots. Studio supports explicit undoable positive local scale for eligible selected static local GLB nodes, rejecting nonfinite or noninvertible subtree transforms before editing. These are scoped contracts, not universal Three.js parity.
+
 `LoopRunner` calls a game in fixed steps, whatever the frame rate is:
 
 ```rust
