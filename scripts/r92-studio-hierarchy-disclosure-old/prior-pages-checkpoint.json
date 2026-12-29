@@ -1,0 +1,182 @@
+{
+  "actual": {
+    "all106ScopedSdkOriginalMembers70PackageTenPromotedGeneratedExact": true,
+    "all30PriorPrGuardNamesAndSourceClosureLiteral": true,
+    "all67ActualPngDecoded": true,
+    "allCurrentFrozenGuards": 30,
+    "allCurrentGuardReceiptsLiteralReplay": true,
+    "allNineActualCanonicalInstalledLessons": true,
+    "browserCRC": 4834,
+    "clipboard12": 12,
+    "historicalChangedPngRecordedSeparately": 21,
+    "hostedPure69": 69,
+    "manifestFiles": 27,
+    "manifestRows": 4753,
+    "newBrowser464": 464,
+    "newGuardLogExact": {
+      "firstLine": 9241,
+      "lines": 109
+    },
+    "newNative37": 37,
+    "newNoJs2": 2,
+    "newRaw501LiteralScopedV1Original": 501,
+    "newScope519": 519,
+    "newTypedDenials72": 72,
+    "noHistoricalOrSameTreeRawDifferences": true,
+    "noJsVisibleScenes10": 10,
+    "previewDeploymentFiles37": 37,
+    "priorCompleteRawCompared2519": 2519,
+    "priorCompleteRawLiteral2519": 2519,
+    "priorInheritedScopedRawCompared3812": 3812,
+    "priorInheritedScopedRawLiteral3812": 3812,
+    "priorPrPreview36Literal": true,
+    "priorSameTreePrRawBytes": 1978674959,
+    "priorSameTreePrRawCompared4338": 4338,
+    "priorSameTreePrRawLiteral4338": 4338,
+    "sourceChecksums5698": 5698,
+    "sourceFiles5699": 5699,
+    "standardDownloads55": 55,
+    "staticSource35Literal": true,
+    "uncompressedBytes": 2016123384
+  },
+  "checkout": "c7e8fea3f25f7da723e5d6bace0705e51477e938",
+  "corrected": {
+    "ordinaryMainNewFreshScope": true,
+    "originalV1StudioActualScopedSuccessWholeFailureRetained": true,
+    "v2ActualPureArchivedSupplementAndStudioSourceOnlyReuseNoSecondRuntime": true
+  },
+  "currentStudio": {
+    "bindingBytes": 33796,
+    "bindingSha256": "2961c60aa9875f07313954af7e053ea720069195742184e507b9259dc5d9b404",
+    "bytes": 3562966,
+    "crossBuildHtmlWasmDifferent": true,
+    "embeddedWasmSha256": "b19e49b72b33dc5a3204c460a89f5bf842a5b54cc231b3be42c29edbfb7adecd",
+    "inputCount": 284,
+    "inputSha256": "83ae5c3ef0ca230b1009e2c60be9617c2a92f130d33be6dc31f5eab03ce3b607",
+    "noCausalOrGeneralEquivalence": true,
+    "pairSpecificStructuralForensicSeparate": true,
+    "rawCompiledIntermediateNotRetained": true,
+    "recordedCompiledIntermediateSha256": "eb6a3bb6735c071c6a483ef0bd074a991e25a383fae31f6321cb2677e3d7d8ff",
+    "sha256": "7874bbe44d8fa3b6c3b3ba460e26dac4f2ca07c92a116c3ba1c58b8ee8f4a456"
+  },
+  "live": {
+    "all37Http200": true,
+    "independentLocalTarToHttpsDigestReceipt": true,
+    "noAdditionalNetworkOrBodyReread": true,
+    "rootSoleDirect": {
+      "bytes": 20839,
+      "local": "tria-r91-main-actual/live-https.json",
+      "sha256": "b0d3ccfe806aa03562a91c4ae4d7b243e512f8fc8f9afa4fe7b4c22cdc823283"
+    },
+    "totalBytes": 4319675
+  },
+  "maps": {
+    "binding": {
+      "actual": {
+        "bytes": 33796,
+        "sha256": "2961c60aa9875f07313954af7e053ea720069195742184e507b9259dc5d9b404"
+      },
+      "path": "/agent_notes/tria-r91-main-pages-binding-actual-map.json"
+    },
+    "guards": {
+      "actual": {
+        "bytes": 288693,
+        "sha256": "46249338c7d7c666167ddf4465a8aa0ad20442295685d9f8dabbbd494aba403c"
+      },
+      "path": "/agent_notes/tria-r91-main-pages-guards-actual-map.json"
+    },
+    "live": {
+      "actual": {
+        "bytes": 19850,
+        "sha256": "2cb246b5a6b95646876b155b83ca0ef9c1df51e148a8853ba379119888dac2e6"
+      },
+      "path": "/agent_notes/tria-r91-main-pages-live-actual-map.json"
+    },
+    "stream": {
+      "actual": {
+        "bytes": 4432469,
+        "sha256": "5339b384492e5857325af1348d1fc636816e8480ff87d9e39ac74fc9779630e6"
+      },
+      "path": "/agent_notes/tria-r91-main-pages-stream-actual-map.json"
+    }
+  },
+  "noProviderBrowserCompileByAuditor": true,
+  "parents": [
+    "eee52470ff5aa435c6b93271e918ae0a86987125",
+    "7dfe9a0bd74b144a79edbb3879b4bf93457d2342"
+  ],
+  "priorPR59": {
+    "checkout": "8f7603e629cad3c829e9c50870f1589de1ec23ae",
+    "checkpoint": {
+      "bytes": 4780,
+      "sha256": "277b46169b3d1fbc3566a946eccee3a77ba171b227d87499f9905dee36a25ae7"
+    },
+    "currentStudio": {
+      "bindingBytes": 33796,
+      "bindingSha256": "70fecab24c200d8e47b0c762dc5f845d1b3c278d9bcac4d37741d883aaf5d6d9",
+      "bytes": 3562958,
+      "embeddedWasmSha256": "5efd23761c6f1f303e6b7ebbc5ca0e059cc168b5083973ecd4fcc54826d76f07",
+      "inputCount": 284,
+      "inputSha256": "83ae5c3ef0ca230b1009e2c60be9617c2a92f130d33be6dc31f5eab03ce3b607",
+      "sha256": "b984ca8045e776200b786896e818eac390b24f216059d168787fa9b1168c7620"
+    },
+    "guards": {
+      "bytes": 287801,
+      "sha256": "2117a40b413de03f24ced4650559b275e826033f22e776f9fcc2ddbedf22db8c"
+    },
+    "sameTreeRawLiteral": 4338,
+    "stream": {
+      "bytes": 4431567,
+      "sha256": "bd377e727cdea2daca6f3e35f8fc52cb85d8a51496215dba09a36598d44ad79e"
+    }
+  },
+  "provider": {
+    "attempt": 1,
+    "browser": {
+      "artifact": 18122621538,
+      "bytes": 145809027,
+      "sha256": "e1bce450daa72e1ed26daa9cd2e59411a81c039a459b48cfc5a05191e71f529c"
+    },
+    "browserArtifact": 18122621538,
+    "build": "success",
+    "deploy": "success",
+    "deployJob": 162314737765,
+    "deployLog": {
+      "bytes": 4349,
+      "sha256": "986daace55f90163cb3200d292d1f8341ca431086ad0500b98a346ea1d73a162"
+    },
+    "deployment": {
+      "artifact": 18122437081,
+      "bytes": 2885539,
+      "sha256": "dcb2622cdcbeef4267d8819d61840c416bbe9bb8dcad4dbdba83032ea01e3717"
+    },
+    "deploymentTar": {
+      "bytes": 4362240,
+      "sha256": "1f77701553619db2e6f3f5bfaaf729243a64306dc35ffe8617711ed47ae89b77"
+    },
+    "job": 162305573651,
+    "log": {
+      "bytes": 767849,
+      "sha256": "8cfba46ed410301a015a1b956f1efcdcf6e09aee065072c52eae443da4fec206"
+    },
+    "previewArtifact": 18122437081,
+    "run": 52465861000
+  },
+  "schema": "R91-main-Pages-independent-complete-actual-PASS-v1",
+  "scope": "Exact current main Pages successful build and deployment, local 37-file TAR join to root sole live HTTPS, all30 actual guard replays, same-tree PR59 full raw exact. Overall quality/distribution release separate.",
+  "sourceClosures": {
+    "crates": {
+      "count": 992,
+      "sha256": "062f902935cbaf70695594f439d56d029379440595344f2475fb09a8119c8fdb"
+    },
+    "studio": {
+      "count": 284,
+      "sha256": "83ae5c3ef0ca230b1009e2c60be9617c2a92f130d33be6dc31f5eab03ce3b607"
+    },
+    "web": {
+      "count": 371,
+      "sha256": "c6ff61246a6d20e79ee749a9784c40daade5285c61ade3a670a20dda2a905c1b"
+    }
+  },
+  "tree": "c183a6b1cc7fc305577f00715cd0dd7b9eea922c"
+}

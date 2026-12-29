@@ -1,0 +1,66 @@
+{
+  "files": {
+    "package/src/renderers/shaders/ShaderChunk/aomap_fragment.glsl.js": {
+      "file": {
+        "bytes": 1059,
+        "sha256": "b5ab1d3de57c656aa48a150c008529c07e4eba9feb3194640cdd169ffc062bc3"
+      },
+      "numberedReplay": {
+        "bytes": 1179,
+        "sha256": "da97aa9497c602a2fd57cbe7ac79e53dbb3b68d0253e5640d71e99768454a4f1"
+      },
+      "ranges": [
+        [
+          4,
+          31
+        ]
+      ]
+    },
+    "package/src/renderers/shaders/ShaderChunk/lights_physical_fragment.glsl.js": {
+      "file": {
+        "bytes": 4875,
+        "sha256": "31229a1837d68e03900cd93b3934e5da9b7332e8c5cfe8f8f6cb85449856ff9d"
+      },
+      "numberedReplay": {
+        "bytes": 1736,
+        "sha256": "bc41784d8f4702324a67c2f963fc1c52aa0ebae513dd03064825d2913417a192"
+      },
+      "ranges": [
+        [
+          1,
+          16
+        ],
+        [
+          47,
+          68
+        ]
+      ]
+    },
+    "package/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js": {
+      "file": {
+        "bytes": 25248,
+        "sha256": "758d3750f7012c02162d953d6e74bcef1a1e60c50ddfa4286840a960e4741148"
+      },
+      "numberedReplay": {
+        "bytes": 900,
+        "sha256": "4686057da168906661a85e27bccfffe057c3541436d3eb895608cc9d381ff1a3"
+      },
+      "ranges": [
+        [
+          726,
+          743
+        ]
+      ]
+    }
+  },
+  "schema": "tria-r92-ibl-occlusion-official-source-v1",
+  "sourceReplay": {
+    "bytes": 4035,
+    "sha256": "811c93bfdf1a0f038780a207085d72a679468fb47d9a1606b148b9796aba44fe"
+  },
+  "tar": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9",
+    "version": "0.188.0"
+  }
+}

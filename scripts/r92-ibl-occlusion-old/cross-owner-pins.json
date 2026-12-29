@@ -1,0 +1,17 @@
+{
+  "crates/tria-geometry/tests/r92_stl_magics_export.rs": {
+    "bytes": 6667,
+    "gitBlob": "c5f04912b397626a1b118ae57878085f9699e0c3",
+    "sha256": "c8f37266729081437ac3aa7da5cfdc73fc1889a7f1aaeebeab3ce9893aa51048"
+  },
+  "crates/tria-geometry/tests/r92_stl_magics_export_controls.rs": {
+    "bytes": 1554,
+    "gitBlob": "0fdaee194559686dcf5a3f171043583dcdd3eac2",
+    "sha256": "347af685c2ebea931ff4e8e0a92ab206451ce8764f8e3549f14f85f2c4c9ce89"
+  },
+  "crates/tria-geometry/tests/r92_stl_magics_export_support/mod.rs": {
+    "bytes": 2527,
+    "gitBlob": "2c02f4c5fc55752135486716197af09cb2e7e4e0",
+    "sha256": "679a32bdfcf86ff8337267939af38f5cb82fcfc621955ba6e7f8c07a575e46b9"
+  }
+}

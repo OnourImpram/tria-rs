@@ -1,0 +1,249 @@
+{
+  "acceptedBase": {
+    "commit": "c7e8fea3f25f7da723e5d6bace0705e51477e938",
+    "tree": "c183a6b1cc7fc305577f00715cd0dd7b9eea922c"
+  },
+  "acceptedProductFiles": {
+    "apps/studio/index.html": {
+      "bytes": 149493,
+      "sha256": "6874892efbbcbecb393a8c7dbb72a0124ac9d04edd05c108d38277e3abb81428"
+    },
+    "apps/studio/src/browser.rs": {
+      "bytes": 31624,
+      "sha256": "f6cca528549c75139bfa337f01eaec706d64d397b1303876e336bab2889476d4"
+    },
+    "apps/studio/src/lib.rs": {
+      "bytes": 105084,
+      "sha256": "e8ae01c7c257dfbd9ca87ddf3e04f0041363d999642b5b752505bf85ccba8652"
+    }
+  },
+  "acceptedStudioClosure": {
+    "count": 284,
+    "sha256": "83ae5c3ef0ca230b1009e2c60be9617c2a92f130d33be6dc31f5eab03ce3b607"
+  },
+  "canonical": {
+    "commit": "6fa18a528349902be0112bae40bcda8cfa517d0a",
+    "parent": "c7e8fea3f25f7da723e5d6bace0705e51477e938",
+    "tree": "5efb9162115d33554ab0dbb077ab8cc842a6c008"
+  },
+  "canonicalStudioClosure": {
+    "count": 285,
+    "sha256": "9f69e3e1d7c91178b569b4ecc276bd7ed9b77db71355f12d2aff63148be27277"
+  },
+  "newStudioOrWebWasmBuild": false,
+  "oldBrowserObservationRequired": true,
+  "oldNativeObservationRequired": true,
+  "ownerCanonicalFiles": {
+    "apps/studio/src/lib.rs": {
+      "bytes": 105134,
+      "sha256": "c66400d70286b27f2795f8996a9d82956d6179530fd4c118b628a39ff4027ef9"
+    },
+    "apps/studio/src/r92_hierarchy_disclosure_tests.rs": {
+      "bytes": 10679,
+      "sha256": "b7a3422ba640f21e9c2480bb8b944d23ceaadaed84d9111cc73fa8bead35b21b"
+    },
+    "scripts/r92-studio-hierarchy-disclosure/browser.cjs": {
+      "bytes": 33109,
+      "sha256": "be1f543c26c283b5efc74354cbcb0651cc14007555736b7dbf7264f0dc942a80"
+    },
+    "scripts/r92-studio-hierarchy-disclosure/verify.py": {
+      "bytes": 30531,
+      "sha256": "cc3a478b765379d1edc25644a00841ae4bf00eccb30eb888f252fc72cbf950ab"
+    }
+  },
+  "previousActualScope": "R91 accepted main independent Pages deployment/build/live; reuse prior actual physical Studio, not prior native/browser behavior.",
+  "priorBinding": {
+    "bytes": 33796,
+    "sha256": "2961c60aa9875f07313954af7e053ea720069195742184e507b9259dc5d9b404"
+  },
+  "priorPages": {
+    "all37Members": {
+      ".nojekyll": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "assets/clustered-64-lights.webp": {
+        "bytes": 32134,
+        "sha256": "f4ea6462164ee2895f8ca3c3a2fe83cc50aef9b7b6eea73be53c0115d822a96d"
+      },
+      "assets/csm-shadows.webp": {
+        "bytes": 38142,
+        "sha256": "1b4af78a489b515ffd1bd556209841ce4bbc602e709c7d95a734f1243ac13f4f"
+      },
+      "assets/deterministic-particles.webp": {
+        "bytes": 15936,
+        "sha256": "063057f815f99028725f886e4904c4d8f7e1e6a8ba1604684b729d66d23b8563"
+      },
+      "assets/gaussian-splatting.webp": {
+        "bytes": 18152,
+        "sha256": "28f2da481de6e1bfa7a2bac036e974eebde282974ff5357bd5ed6600a7ff4b61"
+      },
+      "assets/gltf-pbr-gallery.webp": {
+        "bytes": 41568,
+        "sha256": "94bcebed8d8280097e2c8eba1456c485553b74d89ccb97e84e4ec6ef7864c0bb"
+      },
+      "assets/gpu-skin-morph-ik.webp": {
+        "bytes": 12910,
+        "sha256": "5d4d70d4e5db350f9098fa5bcadc0bd7f00f7f3d79be3487729ca7e132a09306"
+      },
+      "assets/hero.webp": {
+        "bytes": 84266,
+        "sha256": "d5b3a0858a7e3aaa87e87c655fd77355a1ad8a21944e1dd6a75fa074451b9c06"
+      },
+      "assets/live-shader-graph.webp": {
+        "bytes": 15596,
+        "sha256": "201a78e7efebca2971c025b19f28890923b9b84ece220847f4963edbf5874a1b"
+      },
+      "assets/physical-pbr-matrix.webp": {
+        "bytes": 32558,
+        "sha256": "395a452ccf70d6c68f6ae5facf45f307a25067b69e7b213bed704fdb8e7e8b31"
+      },
+      "assets/physics-sandbox.webp": {
+        "bytes": 17746,
+        "sha256": "5fe7d2dc70d5bb9f06386b32f44a2164d0740d49cc597fb04f3520d426c34b18"
+      },
+      "assets/studio.webp": {
+        "bytes": 79298,
+        "sha256": "22f2a31f981b5cd295baa6c5f4c1e3b8723d7da59aed7e04afb92be3159cb91e"
+      },
+      "assets/terrain-lod-octree.webp": {
+        "bytes": 85116,
+        "sha256": "63271541137ea47873a232fa9766bc4dc0a0e51e18bdec8fce3aaeeed58c2cc6"
+      },
+      "assets/tria-mark.svg": {
+        "bytes": 287,
+        "sha256": "2b5efae314b16dd6d0679476853d313e4267ff4768a21762d2af57d2eb1edb4a"
+      },
+      "examples/material-study.glb": {
+        "bytes": 2888,
+        "sha256": "4110ce226208c90738ab17a949c8bc3d497defed20c42959efbd2a055cabd3f9"
+      },
+      "index.html": {
+        "bytes": 115744,
+        "sha256": "6b87d9aa205d2e77804c1f45c3146fec055ba2dee5df83a4784fa28821b49e3e"
+      },
+      "landing.css": {
+        "bytes": 62485,
+        "sha256": "65e298c5e9da5db8e37e232bd57892ba3d35bae209a0f00539838b28a3efdeda"
+      },
+      "landing.js": {
+        "bytes": 19286,
+        "sha256": "d64d4fd467851cb0fc5935e1a55c28db11e328d358d828de09d6227bb54fb629"
+      },
+      "migration/LICENSE-MIT.txt": {
+        "bytes": 1077,
+        "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+      },
+      "migration/bridge-import.mjs": {
+        "bytes": 4989,
+        "sha256": "a9ca96415db4c9ab39c70efd697d716a4d39229374f506e07909a4d59e67d622"
+      },
+      "migration/bridge.glb": {
+        "bytes": 1228,
+        "sha256": "61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579"
+      },
+      "recipes/batch-node-transforms.mjs": {
+        "bytes": 887,
+        "sha256": "ad3d1f45f1c46f5e5472356b7e95d97c4b60c51d7baad59274eb8ca1851caee6"
+      },
+      "recipes/derive-mesh-edges.mjs": {
+        "bytes": 716,
+        "sha256": "650f5c8667f3ac1144cd6b7ceac4e75d2fcf5a52c613fd9ff4d223c74c7d4bf6"
+      },
+      "recipes/export-model-clip.mjs": {
+        "bytes": 6463,
+        "sha256": "e297c0aadf0f432dfda6f992e1959ef3c44bc3e3f5b2610acf5a1699acc0ad6b"
+      },
+      "recipes/group-selection-atomically.mjs": {
+        "bytes": 9316,
+        "sha256": "9bda419c2db9b7a0414a3a340d1678f2c4184c2cc5c92a2f27ff3a4db5de5123"
+      },
+      "recipes/inspect-and-edit-mesh.mjs": {
+        "bytes": 7098,
+        "sha256": "a9538c152e43d39fd9388bd4d4b1924325911848bc5b909e7b06d7e4eb5408b1"
+      },
+      "recipes/inspect-and-edit-texture.mjs": {
+        "bytes": 8571,
+        "sha256": "472c9789593c899cf48da66e20dc6495b36e0fd3e2df9509dd7f7fd65125ac7e"
+      },
+      "recipes/make-geometry-unique.mjs": {
+        "bytes": 9521,
+        "sha256": "4e7c9569e83452ace1f8aa23ce14266dcc6ec252612fa32687442f413f6632a6"
+      },
+      "recipes/parent-and-place.mjs": {
+        "bytes": 918,
+        "sha256": "f4a6741db5b81cbb79b1f6f5a932c84bf6c359eeec48a57593f8135c60fdf155"
+      },
+      "recipes/render-and-pick.mjs": {
+        "bytes": 1016,
+        "sha256": "9d02c48f9effd13052a8890cbb63816bf751f85a36de887d4d1ceb5a8d2671b5"
+      },
+      "recipes/repair-mesh-normals.mjs": {
+        "bytes": 8961,
+        "sha256": "772d664b5134acb2b2826a4842a8b91d29c4cbbd17a0082ec254892df125dfcc"
+      },
+      "recipes/ribbon.glb": {
+        "bytes": 2664,
+        "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0"
+      },
+      "recipes/sample-a-model-clip.mjs": {
+        "bytes": 1133,
+        "sha256": "b34383b663474cfa68a1d0ebc805d26d9f4b1c33e9b3d8c69f05f55374ebb920"
+      },
+      "recipes/save-reopen-static-scene.mjs": {
+        "bytes": 9757,
+        "sha256": "e6e0780b730c03ac9e5e3e395691d373e802e05b365fcbbda8c53f4160fafa99"
+      },
+      "recipes/select-material-variant.mjs": {
+        "bytes": 7235,
+        "sha256": "e442b813dfb7baccce8ba626e85142298f72410decdf74510781c6ff3187f369"
+      },
+      "recipes/share-and-release.mjs": {
+        "bytes": 1047,
+        "sha256": "d1ecaa5439e38b3ae9a27acd538021ab9a9bbdcdd415b77c376edc1967384141"
+      },
+      "studio/index.html": {
+        "bytes": 3562966,
+        "sha256": "7874bbe44d8fa3b6c3b3ba460e26dac4f2ca07c92a116c3ba1c58b8ee8f4a456"
+      }
+    },
+    "archive": {
+      "bytes": 2885539,
+      "sha256": "dcb2622cdcbeef4267d8819d61840c416bbe9bb8dcad4dbdba83032ea01e3717"
+    },
+    "artifact": 18122437081,
+    "buildJob": 162305573651,
+    "deployJob": 162314737765,
+    "independentCheckpoint": {
+      "bytes": 6522,
+      "sha256": "6af673a91d68f69fb112e040dd84a82ed557f37797cfc41497004eae9617de13"
+    },
+    "independentGuard": {
+      "bytes": 288693,
+      "sha256": "46249338c7d7c666167ddf4465a8aa0ad20442295685d9f8dabbbd494aba403c"
+    },
+    "independentLiveJoin": {
+      "bytes": 19850,
+      "sha256": "2cb246b5a6b95646876b155b83ca0ef9c1df51e148a8853ba379119888dac2e6"
+    },
+    "run": 52465861000,
+    "tar": {
+      "bytes": 4362240,
+      "sha256": "1f77701553619db2e6f3f5bfaaf729243a64306dc35ffe8617711ed47ae89b77"
+    }
+  },
+  "priorScopeRawMap": {
+    "bytes": 75715,
+    "sha256": "e78f0e4c28f7d1026b5ea9461acd5f49f60257e617cfbc81119caaaedb5714fd"
+  },
+  "priorStudio": {
+    "bindingBytes": 33796,
+    "bindingSha256": "2961c60aa9875f07313954af7e053ea720069195742184e507b9259dc5d9b404",
+    "bytes": 3562966,
+    "embeddedWasmSha256": "b19e49b72b33dc5a3204c460a89f5bf842a5b54cc231b3be42c29edbfb7adecd",
+    "inputCount": 284,
+    "inputSha256": "83ae5c3ef0ca230b1009e2c60be9617c2a92f130d33be6dc31f5eab03ce3b607",
+    "sha256": "7874bbe44d8fa3b6c3b3ba460e26dac4f2ca07c92a116c3ba1c58b8ee8f4a456"
+  },
+  "schema": "tria-r92-studio-old-source-pins-v1"
+}

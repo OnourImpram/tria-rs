@@ -1,0 +1,11 @@
+90bab6293f82330a75f75b49c3f44fde8fbf0c5637a658be7ecb30757f738254  scripts/r92-ibl-occlusion-old/base-source.sha256
+8f2822fdc389133446558c8167e1302bbfc57a6511da2cf8faa7e7d02ea3b3c1  scripts/r92-ibl-occlusion-old/cross-owner-pins.json
+710cb52f78a317576a872e8bd17977058b9958d42e81600a811c32577fec368d  scripts/r92-ibl-occlusion-old/fixture-pins.json
+32f73c0adf70a15ce5600046d9db130a634a92c41c970e6e6c32c469f37a50aa  scripts/r92-ibl-occlusion-old/official-source-replay.b64
+ff24ba29fdd8bfd41e2c4de6237f6f458eaf5f2221c23845b70d859fd3f1a064  scripts/r92-ibl-occlusion-old/official-source.json
+2f52d08ba6429e09414f0cefea5141174d6ceab28865b9c3b60199417effe058  scripts/r92-ibl-occlusion-old/prior-r91.json
+48e89dcf8fc15b05864377d2bf57691224854faed509ba3d3d565c8351f28af7  scripts/r92-ibl-occlusion-old/run.sh
+8100ddc5140ae16eced7f7e064e29331e5d8abb461e3f944e6d75dbae48eaeea  scripts/r92-ibl-occlusion-old/source.sha256
+77c4206980de65fa0bbe9d091d98ec9bcfc7f8c2dc5fd71b5b662de874e7e006  scripts/r92-ibl-occlusion-old/verify-official.py
+b3aa8357949e64c599b63c74e1c83a57a797630f593e4bea531c89c4562c380a  scripts/r92-ibl-occlusion-old/verify-source.py
+c2566acb46377fbcf72614c275d9dee6048b031643d93ef81a0d45e572910d86  scripts/r92-ibl-occlusion-old/verify.py

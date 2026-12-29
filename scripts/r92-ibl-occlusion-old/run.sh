@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+P=scripts/r92-ibl-occlusion-old
+E="$PWD/dist/r92-ibl-occlusion-old-proof"
+[[ ! -e "$E" ]]
+mkdir -p "$E"
+export CARGO_TARGET_DIR="$RUNNER_TEMP/r92-ibl-occlusion-old-target"
+export CARGO_INCREMENTAL=0 CARGO_TERM_COLOR=never RUSTUP_TOOLCHAIN=1.101.0 PYTHONDONTWRITEBYTECODE=1
+official="$1"
+run_capture() {
+  local phase="$1"; shift
+  local rc=0
+  printf '%s\t' "$phase" >> "$E/commands.txt"
+  printf '%s ' "$@" >> "$E/commands.txt"
+  printf '\n' >> "$E/commands.txt"
+  "$@" >"$E/$phase.stdout" 2>"$E/$phase.stderr" || rc=$?
+  echo "$rc" >"$E/$phase.exit"
+}
+collect() {
+  cd "$GITHUB_WORKSPACE"
+  sha256sum --strict -c "$P/helper-pins.sha256" >"$E/helper-check.txt"
+  cp "$P/helper-pins.sha256" "$P/base-source.sha256" "$P/source.sha256" "$P/fixture-pins.json" "$P/cross-owner-pins.json" "$P/official-source.json" "$P/prior-r91.json" "$E/"
+  python3 -B "$P/verify-source.py" >"$E/source-check-before.json"
+  python3 -B "$P/verify-official.py" "$official" >"$E/official-source-replay.txt"
+  python3 -B scripts/r92-ibl-occlusion/oracle.py --self-test >"$E/pure-oracle.json"
+  python3 -B "$P/verify.py" --self-test >"$E/parser-pure.log"
+  python3 -c 'import json,os; print(json.dumps({k:os.environ[k] for k in ("GITHUB_JOB","GITHUB_RUN_ATTEMPT","GITHUB_RUN_ID","GITHUB_SHA","RUNNER_ARCH","RUNNER_OS")},sort_keys=True))' >"$E/host.json"
+  rustc +1.101.0 -Vv >"$E/rustc.txt"
+  cargo +1.101.0 -V >"$E/cargo.txt"
+  : >"$E/commands.txt"
+  run_capture fetch cargo +1.101.0 fetch --locked --manifest-path crates/tria-render/Cargo.toml
+  [[ "$(cat "$E/fetch.exit")" == 0 ]]
+  for profile in debug release; do
+    mkdir -p "$E/$profile" "$E/primary/$profile" "$E/retained-r91/primary/$profile" "$E/retained-r91/desired/$profile"
+    mode=()
+    [[ "$profile" == release ]] && mode+=(--release)
+    run_capture "$profile/api" cargo +1.101.0 test --locked --offline --manifest-path crates/tria-render/Cargo.toml "${mode[@]}" --test r92_ibl_occlusion_api --no-run --message-format=json
+    TRIA_R92_IBL_OCCLUSION_RAW="$E/primary/$profile" run_capture "$profile/legacy" cargo +1.101.0 test --locked --offline --manifest-path crates/tria-render/Cargo.toml "${mode[@]}" --test r92_ibl_occlusion_legacy -- r92_legacy_scalar_ibl_occlusion_and_baked_controls --exact --show-output --test-threads=1
+    TRIA_R91_DIFFUSE_ROUGHNESS_RAW="$E/retained-r91/primary/$profile" run_capture "$profile/r91-legacy" cargo +1.101.0 test --locked --offline --manifest-path crates/tria-render/Cargo.toml "${mode[@]}" --test r91_diffuse_roughness_legacy -- r91_legacy_diffuse_and_independent_baked_controls --exact --show-output --test-threads=1
+    TRIA_R91_DIFFUSE_ROUGHNESS_RAW="$E/retained-r91/desired/$profile" run_capture "$profile/r91-desired" cargo +1.101.0 test --locked --offline --manifest-path crates/tria-render/Cargo.toml "${mode[@]}" --test r91_diffuse_roughness_desired -- r91_desired_diffuse_roughness_and_atomic_admission --exact --show-output --test-threads=1
+  done
+  git status --porcelain --untracked-files=all > "$E/status-after.txt"
+  [[ ! -s "$E/status-after.txt" ]]
+  python3 -B "$P/verify-source.py" >"$E/source-check-after.json"
+  cmp "$E/source-check-before.json" "$E/source-check-after.json"
+}
+# Preserve every actual failure channel. Do not disable collect's errexit via
+# invocation inside an if/|| list, and do not convert expected old compile red.
+export P E official
+export -f run_capture collect
+set +e
+bash -euo pipefail -c collect
+rc=$?
+echo "$rc" >"$E/runner.exit"
+python3 -B "$P/verify.py" "$E" >"$E/verified.json" 2>"$E/verify.stderr"
+verify_rc=$?
+echo "$verify_rc" >"$E/verify.exit"
+set -e
+(cd "$E"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum >SHA256SUMS)
+cat "$E/verified.json"
+[[ "$rc" == 0 && "$verify_rc" == 0 ]]

@@ -1,0 +1,32 @@
+{
+  "crates/tria-render/tests/r92_ibl_occlusion_api.rs": {
+    "bytes": 308,
+    "gitBlob": "d3e4203f31dec4042df00909b0384875959f204e",
+    "sha256": "82a518819d476e8525309950de4135f8298ab55cbe0c0fe0eb62a960f0de3bbf"
+  },
+  "crates/tria-render/tests/r92_ibl_occlusion_desired.rs": {
+    "bytes": 16669,
+    "gitBlob": "77a80465a1496588cbb079f0592bb0b77929b87b",
+    "sha256": "eda3a3b13cbff977fb05f4facb5df84ac1bfa16e0c3630e63fda45d9564a3f0d"
+  },
+  "crates/tria-render/tests/r92_ibl_occlusion_legacy.rs": {
+    "bytes": 2853,
+    "gitBlob": "d03817c0dcb237333530086d05eb7dcbf20f01c0",
+    "sha256": "f75a99baa61ab8a22d363879101fb4ab4356f12965b5622a8c5d8b27cb2bc1bc"
+  },
+  "crates/tria-render/tests/r92_ibl_occlusion_support/mod.rs": {
+    "bytes": 17084,
+    "gitBlob": "8289d38a9ca9f48c16f93cff413c4305ad18bc8f",
+    "sha256": "9f0e83a8704f5399886655bb52c62a4f65e32f0874251316ba5e0b014900b746"
+  },
+  "scripts/r92-ibl-occlusion/expected.json": {
+    "bytes": 12335,
+    "gitBlob": "3c82be88b874703d5b81240fcddeec7f134f128e",
+    "sha256": "4621af365d14356cbee019f8b32a5cc3242097f0712591339ce5582991f53fbf"
+  },
+  "scripts/r92-ibl-occlusion/oracle.py": {
+    "bytes": 11393,
+    "gitBlob": "8e102aea803c9065edafc325ff2b6d2fe303a326",
+    "sha256": "a23cd551be7801411647766606c0e4aa11ac8aa14dad24f30f05c08a36513d7f"
+  }
+}
