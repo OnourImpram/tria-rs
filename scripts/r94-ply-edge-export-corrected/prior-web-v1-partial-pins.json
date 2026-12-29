@@ -1,0 +1,320 @@
+{
+  "actualInstalledStrictTypes": {
+    "fixtureSha256": "8c98bcca7cb10aa907a844f0d0302af61a099b20d8942344073fa3aed3e30033",
+    "resolutions": [
+      "Bundler",
+      "NodeNext"
+    ]
+  },
+  "allCRC": true,
+  "canonicalArchive": {
+    "bytes": 3310429,
+    "sha256": "945656cfda8876cd4c8b51972188dd325ddc98cea21ef3ca318e3ba3a437e3e8"
+  },
+  "canonicalReport": {
+    "bytes": 1772100,
+    "sha256": "f3793ba54d14c9aba0c45661059344ce1e2b9feb67b97ac85752c153f9af0975"
+  },
+  "globalStrictReceiptAbsent": true,
+  "independentReceipt": {
+    "bytes": 195370,
+    "sha256": "a7319b206c80cb0c99c782cd1971f83cd724fa8aee7d435a1076a16efbbb2c33"
+  },
+  "installedTapBlocks": 70,
+  "installedTests": 531,
+  "memberCount": 56,
+  "members": {
+    "dist/r94-combined-fresh-web/build-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/build.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/build.log": {
+      "bytes": 8483,
+      "sha256": "c7974f8622bc1ecdec68dbed917cce005ec09c7cf21d122937b1fa7610fb068e"
+    },
+    "dist/r94-combined-fresh-web/changed.txt": {
+      "bytes": 418,
+      "sha256": "cf3d5184fbe1c37931d9b7caf5f1d4a6d95c0d618a39f3cefbd1445bf1d8068f"
+    },
+    "dist/r94-combined-fresh-web/dependency-commands.txt": {
+      "bytes": 391,
+      "sha256": "fc30cf00c6cae467795fac4a2b57ec090c2646d70222dc3c21e9a4f9c7f56d29"
+    },
+    "dist/r94-combined-fresh-web/dependency-cpu-tree-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/dependency-cpu-tree.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/dependency-cpu-tree.log": {
+      "bytes": 5466,
+      "sha256": "0e823e595435e10dd6bd553069ac0c322fbf7a7a409f9ef3c70fac531ca40afc"
+    },
+    "dist/r94-combined-fresh-web/dependency-fetch-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/dependency-fetch.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/dependency-fetch.log": {
+      "bytes": 1692,
+      "sha256": "625c0b3ef48e3a7ffa6358ce221ff469fe4a17e96b00d2a7a6a20041123cc2b5"
+    },
+    "dist/r94-combined-fresh-web/dependency-gpu-tree-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/dependency-gpu-tree.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/dependency-gpu-tree.log": {
+      "bytes": 7772,
+      "sha256": "d674fa9329c83b7a4e82af6bf038dce7f1185d8c3c3ece0da5f5767a299d7f2e"
+    },
+    "dist/r94-combined-fresh-web/gpu-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/gpu-clippy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/gpu-clippy.log": {
+      "bytes": 11697,
+      "sha256": "ce63e6fd65d82cf4073284653d86f87008e5203b08939a5074cf56c55bb6ae6a"
+    },
+    "dist/r94-combined-fresh-web/notices-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/notices.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/notices.log": {
+      "bytes": 52,
+      "sha256": "6d6bbe9c493af0bf4b5b70cf46a0fa739e0ed14edbe489b608e2b3fc48ec9890"
+    },
+    "dist/r94-combined-fresh-web/npm-consumer-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/npm-consumer.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/npm-consumer.log": {
+      "bytes": 1538962,
+      "sha256": "8fafc480ef26a0d713479c2cdcf5099c9659394251daf242a590f57ab6866ce6"
+    },
+    "dist/r94-combined-fresh-web/npm/tria-rs-web-1.0.0.tgz": {
+      "bytes": 3310429,
+      "sha256": "945656cfda8876cd4c8b51972188dd325ddc98cea21ef3ca318e3ba3a437e3e8"
+    },
+    "dist/r94-combined-fresh-web/npm/web-package-report.json": {
+      "bytes": 1772100,
+      "sha256": "f3793ba54d14c9aba0c45661059344ce1e2b9feb67b97ac85752c153f9af0975"
+    },
+    "dist/r94-combined-fresh-web/ply-edge-export/failure-traceback.txt": {
+      "bytes": 829,
+      "sha256": "daef0c5051b5a51eaf6dc146bf7c0b37867ca460ee1f8692a4822a27b0df28b9"
+    },
+    "dist/r94-combined-fresh-web/ply-edge-export/failure.json": {
+      "bytes": 144,
+      "sha256": "62b591c6451afed0fc581c02418abc9dbf22bbc1bd14e0600b35e8143ee1df00"
+    },
+    "dist/r94-combined-fresh-web/ply-edge-export/manifest.json": {
+      "bytes": 448,
+      "sha256": "d20e1dab99362f2681522aec4d14c3c4b82fa236fc8d22adfc02f564a94cfc30"
+    },
+    "dist/r94-combined-fresh-web/ply-edge-export/source-pin.json": {
+      "bytes": 104314,
+      "sha256": "405621751217adca1f998ecadf3ab6644bb91ef0da4da09e9bb41a6fc5951d3e"
+    },
+    "dist/r94-combined-fresh-web/sdk-emission.json": {
+      "bytes": 3846,
+      "sha256": "c8524b0a62b55808e7e9272ac66f97f403a6a931bfb81cf337970243a9ae7a92"
+    },
+    "dist/r94-combined-fresh-web/sdk-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/sdk.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "dist/r94-combined-fresh-web/sdk.log": {
+      "bytes": 2125073,
+      "sha256": "ab0d9694ba3009f9b175f543ad5b606f525e7cae97640208deb4365556bc07a0"
+    },
+    "dist/r94-combined-fresh-web/standalone-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/standalone-clippy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/standalone-clippy.log": {
+      "bytes": 4427,
+      "sha256": "612b1775bc071355c7eb0171dcc541cb887456699dd13d1555484d91c24d6f20"
+    },
+    "dist/r94-combined-fresh-web/standalone-fmt-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/standalone-fmt.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/standalone-fmt.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "dist/r94-combined-fresh-web/tsc-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/tsc.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/tsc.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "dist/r94-combined-fresh-web/verify-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/verify.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r94-combined-fresh-web/verify.log": {
+      "bytes": 124,
+      "sha256": "f3b0995712a72bb2ab3e648c01738951fc341f79f3ce87ca87b1fad04f1ab9f8"
+    },
+    "dist/r94-combined-fresh-web/wasm.sha256": {
+      "bytes": 848,
+      "sha256": "6328b82d9f7896d6439bb7f3521871b8d239cdb29c2a725244ccd5fdc1a55225"
+    },
+    "packages/tria-web/wasm/BUILD_BINDING.json": {
+      "bytes": 48888,
+      "sha256": "a9a9221894af326ccfa568b527f808ae5b6dff1313b0381268ec992e7e9d6da9"
+    },
+    "packages/tria-web/wasm/SOURCES.sha256": {
+      "bytes": 42812,
+      "sha256": "3210de4113e02a69a9ebe2792bc3e761ab40921d6773a268cbf34e64745dee6a"
+    },
+    "packages/tria-web/wasm/tria_wasm.d.ts": {
+      "bytes": 71303,
+      "sha256": "30746ea3688d4de5956b77bc6677bf40e26f74a06329587b608203a63a4f1f37"
+    },
+    "packages/tria-web/wasm/tria_wasm.js": {
+      "bytes": 124885,
+      "sha256": "d0c8577660e06906afe39247fbf6f6d397d77b4c1f3107ffd349b776be74a611"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+      "bytes": 2536178,
+      "sha256": "197f53e32adf3197e5e04261a88b8fd81b2b5a9f121162ec29ea5f056c3da753"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+      "bytes": 20861,
+      "sha256": "c7c8bab8da2e670b144074f60194ba6135d31b7708438aaebcf07b05bd3959e4"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+      "bytes": 80512,
+      "sha256": "bb8e91b19ba493d553e4e02db914981075a8967ebca3bd76e500ba0fb8d548b7"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.js": {
+      "bytes": 340000,
+      "sha256": "fcf44bc96774a8e7a8cd6166cf68344d1c18b9796d41d12c4453dc9a7134592c"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 5662482,
+      "sha256": "ae1c4dcc17cc6203e457d98150022b8f58173ba83aa179327e8204f54843a773"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+      "bytes": 23513,
+      "sha256": "ae0671bcea7184c4c6d8518739b99c1d248497ff3f331abd47a239ed8a31678c"
+    }
+  },
+  "oldPlyMarkerRowsSha256": "2b9bc02ae2aad9e13560ab113a9ce45e1312dd677a7c7570e8920ab02c05d798",
+  "oldPlyRawMarkerSha256": "ad488c7ad3730be6b075e13e041519099cb66e5ac49510cd19ae93b7b303db51",
+  "origin": {
+    "artifact": 18156010036,
+    "helper": "8df185ea4204d18843762394486e2ca5784a3dd4",
+    "job": 162571055644,
+    "log": {
+      "bytes": 4151437,
+      "sha256": "1b49120a81d7ca2edb183d0cb2288fe5316af5bda48ab348bc9f15b13060df6a"
+    },
+    "original": {
+      "bytes": 6717584,
+      "sha256": "fbfd289d2bc0df4e2e105fefb9f1e88744229521b143c09f1408a294fb7f040e"
+    },
+    "run": 52544644691,
+    "tree": "f24696574c1403f57ccb4617ec4c9e389a0052d2",
+    "wholeJobConclusion": "failure"
+  },
+  "originalWholeFailureRetained": true,
+  "ownerPartial": {
+    "failure-traceback.txt": {
+      "bytes": 829,
+      "sha256": "daef0c5051b5a51eaf6dc146bf7c0b37867ca460ee1f8692a4822a27b0df28b9"
+    },
+    "failure.json": {
+      "bytes": 144,
+      "sha256": "62b591c6451afed0fc581c02418abc9dbf22bbc1bd14e0600b35e8143ee1df00"
+    },
+    "manifest.json": {
+      "bytes": 448,
+      "sha256": "d20e1dab99362f2681522aec4d14c3c4b82fa236fc8d22adfc02f564a94cfc30"
+    },
+    "source-pin.json": {
+      "bytes": 104314,
+      "sha256": "405621751217adca1f998ecadf3ab6644bb91ef0da4da09e9bb41a6fc5951d3e"
+    }
+  },
+  "ownerPartialManifestExact": true,
+  "plyInstalledNamedSuccess": [
+    "CPU: R94 existing PLY edge imports and legacy exports",
+    "CPU: R94 owned bounded PLY edge exact file roundtrip",
+    "CPU: R94 PLY edge exact colored and uncolored caps",
+    "CPU: R94 PLY edge typed loss and hostile primitive denials",
+    "GPU-capable CPU: R94 existing PLY edge imports and legacy exports",
+    "GPU-capable CPU: R94 owned bounded PLY edge exact file roundtrip",
+    "GPU-capable CPU: R94 PLY edge exact colored and uncolored caps",
+    "GPU-capable CPU: R94 PLY edge typed loss and hostile primitive denials"
+  ],
+  "plyOwnerJoinAbsent": true,
+  "plyOwnerSourceStrictNotObserved": true,
+  "plySourceNamedSuccess": [
+    "CPU: R94 existing PLY edge imports and legacy exports",
+    "CPU: R94 owned bounded PLY edge exact file roundtrip",
+    "CPU: R94 PLY edge exact colored and uncolored caps",
+    "CPU: R94 PLY edge typed loss and hostile primitive denials",
+    "GPU-capable CPU: R94 existing PLY edge imports and legacy exports",
+    "GPU-capable CPU: R94 owned bounded PLY edge exact file roundtrip",
+    "GPU-capable CPU: R94 PLY edge exact colored and uncolored caps",
+    "GPU-capable CPU: R94 PLY edge typed loss and hostile primitive denials"
+  ],
+  "sdkEmission": {
+    "bytes": 3846,
+    "sha256": "c8524b0a62b55808e7e9272ac66f97f403a6a931bfb81cf337970243a9ae7a92"
+  },
+  "sourceFailed": 1,
+  "sourceNamedFailure": "the published types have a comment everywhere and no any",
+  "sourcePassed": 898,
+  "sourceTests": 899
+}

@@ -1,0 +1,30 @@
+--- a/scripts/r94-classic-direct-corrected/verify.py
++++ b/scripts/r94-classic-direct-corrected/verify.py
+@@ -108,6 +108,17 @@
+  reject('wrong-filter',lambda:nd(d,0))
+  need(len(bad)==20,'all 20 parser negatives')
+  print('R94_CLASSIC_CORRECTED_PARSER_PURE_PASS negatives=20 actual_runtime=false')
++def old_members_exact(old,prior):
++ m=old['members'];capt=old['oldCaptures'];raw=old['oldRaw'];adjacent=prior['currentRaw']
++ need(isinstance(m,dict) and len(m)==old['crcMembers']==1438 and len(m)-1==old['manifestMembers']==1437,'exact prior old inventory cardinality')
++ phases=('api','legacy','r93-legacy','r93-desired','r93-atomic')
++ captures={f'{p}/{ph}.{ext}'for p in PROFILES for ph in phases for ext in('exit','stderr','stdout')}|{'fetch.'+ext for ext in('exit','stderr','stdout')}
++ metadata=set('SHA256SUMS base-source.sha256 bound-pins.json cargo.txt commands.txt cross-owner-pins.json fixture-pins.json helper-check.txt helper-pins.sha256 host.json official-source-replay.txt official-source.json parser-pure.log prior-r93.json pure-oracle.json raw-pure.log runner.exit rustc.txt source-check-after.json source-check-before.json source.sha256 status-after.txt verified.json verify.exit verify.stderr'.split())
++ need(len(metadata)==25 and len(captures)==33 and set(capt)==captures and set(raw)==raw_guard.names('old') and len(raw)==456 and len(adjacent)==924,'exact prior old capture/raw member sets')
++ need(set(m)==metadata|captures|{'primary/'+n for n in raw}|{'retained-r93/'+n for n in adjacent},'exact complete prior old member keys')
++ need(all(isinstance(v,dict) and set(v)=={'bytes','sha256'} and type(v['bytes'])is int and v['bytes']>=0 and isinstance(v['sha256'],str) and re.fullmatch(r'[0-9a-f]{64}',v['sha256'])is not None for v in m.values()),'exact prior old member pin schema')
++ need(old['manifest']==m['SHA256SUMS']=={'bytes':166494,'sha256':'9c1e51700df63358e2044213fb3e4e13acae34cd9ef6680e7add02cb867b51d3'},'exact prior old original manifest pin')
++ need(all(m[n]==v for n,v in capt.items()) and all(m['primary/'+n]==v for n,v in raw.items()) and all(m['retained-r93/'+n]==v for n,v in adjacent.items()),'exact prior old compact member capture/raw joins')
+ def main(E):
+  def read(n):return (E/n).read_bytes()
+  def lit(n,b):need(read(n)==b,'actual literal '+n)
+@@ -121,7 +132,8 @@
+  oldb=(P/'prior-r94-old.json').read_bytes();priorb=(P/'prior-r93.json').read_bytes();carryb=(P/'carryforward.json').read_bytes()
+  need(pin(oldb)==OLD_PIN and pin(priorb)==PRIOR_PIN and pin(carryb)==CARRY_PIN,'prior exact actual compact and source carryforward')
+  old,prior,carry=map(strict,(oldb,priorb,carryb))
+- need(old['schema']=='tria-r94-classic-direct-old-admitted-compact-v1' and old['actual']['terminal']=='SUCCESS' and (old['actual']['run'],old['actual']['job'],old['actual']['artifact'])==(52535583091,162540266973,18151685078) and old['actual']['original']=={'bytes':465987,'sha256':'e796b0c2a41bae740693454d02cb3b97c2c6ed31a841c4f511ec63752b41c042'} and old['independentReceipt']=={'bytes':648637,'sha256':'306cffdc83dc517a78559dbf0d2e4434d58a5d4b0ccd879ab8f9036c97596f49'} and old['members']==old['crcMembers']==1438 and old['manifestMembers']==1437 and old['actualHardJoin'] and old['actualOldApiBothRed'] and old['actualLegacyBothHealthy'] and old['actualR94DesiredNotRun'] and old['currentRawCount']==456 and old['currentRawBytes']==7471104 and old['priorR93']==PRIOR_PIN and old['sourceCarryforward']==CARRY_PIN,'actual prior old admitted separate, no old desired run')
++ need(old['schema']=='tria-r94-classic-direct-old-admitted-compact-v1' and old['actual']['terminal']=='SUCCESS' and (old['actual']['run'],old['actual']['job'],old['actual']['artifact'])==(52535583091,162540266973,18151685078) and old['actual']['original']=={'bytes':465987,'sha256':'e796b0c2a41bae740693454d02cb3b97c2c6ed31a841c4f511ec63752b41c042'} and old['independentReceipt']=={'bytes':648637,'sha256':'306cffdc83dc517a78559dbf0d2e4434d58a5d4b0ccd879ab8f9036c97596f49'} and isinstance(old['members'],dict) and len(old['members'])==old['crcMembers']==1438 and old['manifestMembers']==1437 and old['actualHardJoin'] and old['actualOldApiBothRed'] and old['actualLegacyBothHealthy'] and old['actualR94DesiredNotRun'] and old['currentRawCount']==456 and old['currentRawBytes']==7471104 and old['priorR93']==PRIOR_PIN and old['sourceCarryforward']==CARRY_PIN,'actual prior old admitted separate, no old desired run')
++ old_members_exact(old,prior)
+  need(set(old['oldCompiler'])==set(PROFILES) and all(c['exit']==101 and c['code']=='E0599'and(c['primarySpan']['byte_start'],c['primarySpan']['byte_end'],c['primarySpan']['line_start'])==(282,317,6)for c in old['oldCompiler'].values()),'both genuine prior exact compiler reds')
+  need(carry['genuineV1Old']['apiBothRed'] and carry['genuineV1Old']['legacyBothHealthy'] and carry['genuineV1Old']['desiredNotRun'] and carry['all373GitBlobModeAndDiskBytesLiteralFourDirectTrees'] and carry['currentFocusRows']==373 and carry['priorIndependentActual']==old['independentReceipt'] and carry['currentFocusManifest']==old['source']['canonicalSource'],'old V1 actual V2 selected-source carry only')
+  need(prior['schema']=='tria-r94-retained-r93-admitted-current-actual-compact-v1' and prior['original']['terminal']=='FAILURE' and (prior['original']['run'],prior['original']['job'],prior['original']['artifact'])==(52507580669,162445144603,18138876655) and prior['originalNativeRunnerExit']==0 and prior['originalHostedVerifierExit']==1 and prior['originalManifestMembers']==2509 and prior['originalCrcMembers']==2510 and prior['supplement']['terminal']=='SUCCESS' and (prior['supplement']['run'],prior['supplement']['job'],prior['supplement']['artifact'])==(52509278621,162450621840,18142610027) and prior['supplement']['noNativeRerun'] and prior['originalIndependentReceipt']=={'bytes':1033537,'sha256':'bdccad7c38f00dd36dc1eff2c8f1b42a82732a8c10470bf9e4a0a95a51fe2ee9'} and prior['supplementIndependentReceipt']=={'bytes':14769,'sha256':'34b3e33ee1079485cb1ea910ef8546997258ff5609291e85d66eb0152add8a36'},'R93 original hosted failure and separate genuine archive-only supplement preserved')

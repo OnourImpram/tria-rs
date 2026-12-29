@@ -1,0 +1,4 @@
+8439d3f7a27550736fd14710dab2f5ae08f0282edd579b48f22cc1ed71f3c7c0  scripts/r94-cpu-archive-supplement/archive-replay.py
+a41855112bfb202d41f861d28a60ea97cfca94bdaa3c6bc9975d60ef5c0750e5  scripts/r94-cpu-archive-supplement/origin.json
+705994aa5c161704b8731f69c3289e38249a28288a49f02f46eecef62f955bd2  scripts/r94-cpu-archive-supplement/repaired-verifier.py
+0e20dd30a4bea4b5f80b15eb59307061353235fe6ceac508c5ba421a479271a4  scripts/r94-cpu-archive-supplement/verifier-only.patch

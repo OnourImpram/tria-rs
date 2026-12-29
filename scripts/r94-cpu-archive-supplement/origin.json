@@ -1,0 +1,125 @@
+{
+  "correctedV2Canonical": {
+    "commit": "9fb36aa71b0a03410a38946e3b7bee393108e24b",
+    "soleParent": "e00163c1a66841b53da345f77080dd4bcaa7f4b2",
+    "tree": "dfed21349c95e31ea68528a1f3d76462adb663b0"
+  },
+  "effectiveCorrectedV2": {
+    "commit": "aa3764b2e4edfe97101aaeddc032ad12443b7c0e",
+    "soleParent": "9fb36aa71b0a03410a38946e3b7bee393108e24b",
+    "tree": "4ededecd8fa3e056465ec9056ee8e883754f4792"
+  },
+  "exactIndependentActualReceipt": {
+    "bytes": 414489,
+    "sha256": "a5b67fc4c2a59255fa390557ba3d121be436800f6d8a664f7ebc18b96b4182fa"
+  },
+  "expectedActual": {
+    "commands": 15,
+    "desiredRaw": 248,
+    "markersPerProfile": 382,
+    "oldRawLiteral": 456,
+    "ownRaw": 704,
+    "retainedR93RawLiteral": 924,
+    "typedDenials": 224
+  },
+  "newRuntime": false,
+  "original": {
+    "artifact": 18154197713,
+    "crcMembers": 1703,
+    "hardTerminalFailure": true,
+    "job": 162571322579,
+    "log": {
+      "bytes": 90346,
+      "sha256": "8a04edb540a0a8df7e884d48d8c64b3e5562c2d562e1876f1f8186d6e7d87983"
+    },
+    "manifest": {
+      "bytes": 195445,
+      "sha256": "44bc8fe0bd03ee19776d66607c5e47de6d8c935c39ba28b45540f42d2efc0ed0"
+    },
+    "manifestMembers": 1702,
+    "run": 52544644691,
+    "runnerExit": 0,
+    "terminal": "FAILURE",
+    "verifierExit": 1,
+    "zip": {
+      "bytes": 586168,
+      "sha256": "9bd66fbb330d709724ba4a29125582ffb56887a9c45df903e0f1af1417e4ab7b"
+    }
+  },
+  "originalEmptyVerified": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "originalFailedVerifier": {
+    "bytes": 1474,
+    "sha256": "bea5c47d645cdc5dc284a7f72e78770dce5c0eec4286c8c4f97ea2e839abffdd"
+  },
+  "originalNormalized": {
+    "commit": "e00163c1a66841b53da345f77080dd4bcaa7f4b2",
+    "object": {
+      "bytes": 261,
+      "sha256": "d7c8f87f63ba1a40f0065db6640a9403e5a0e1e9d2db081319b3d04319e7a031"
+    },
+    "parents": [
+      "0552894606e4dd8cc866a47a5c5e21cd0e2738ab"
+    ],
+    "tree": "11523de2f607d22a468859e495087d206b6a9c2e"
+  },
+  "originalOwnerManifest": {
+    "bytes": 2297,
+    "sha256": "64b65bb06cc8fc2caf2b47fef9507a313cf1449db43cc0caeeda2cee3cc18aa9"
+  },
+  "originalPriorOldActual": {
+    "all1437ManifestLiteral": true,
+    "all1438MemberPinsLiteral": true,
+    "originalActualIndependentReceipt": {
+      "bytes": 648637,
+      "sha256": "306cffdc83dc517a78559dbf0d2e4434d58a5d4b0ccd879ab8f9036c97596f49"
+    },
+    "pin": {
+      "bytes": 465987,
+      "sha256": "e796b0c2a41bae740693454d02cb3b97c2c6ed31a841c4f511ec63752b41c042"
+    }
+  },
+  "originalSourceCheck": {
+    "bytes": 2423,
+    "sha256": "54c313e8a9d0a64a3e30b1cb5a331df431838cba937b013d93f4316fcf253e0c"
+  },
+  "originalSourceHelper": {
+    "commit": "8df185ea4204d18843762394486e2ca5784a3dd4",
+    "object": {
+      "bytes": 296,
+      "sha256": "27bada15cf2b32cb3a3feab905c58230f5f7b178aaf7a6f4c329cb7a1594717b"
+    },
+    "parents": [
+      "e00163c1a66841b53da345f77080dd4bcaa7f4b2"
+    ],
+    "tree": "f24696574c1403f57ccb4617ec4c9e389a0052d2"
+  },
+  "previousR93Compact": {
+    "bytes": 176964,
+    "sha256": "259a7dbee57ac73fee5773d5a1cc33df47005c58e953f0f10c3adcc08900adc4"
+  },
+  "repair": {
+    "nativeRerun": false,
+    "oldMemberDictCorrectionOnly": true,
+    "originalVerifier": {
+      "bytes": 19181,
+      "sha256": "3837b1df63d7f5aa048b717880f85da7af1c73f55411cc67b2858a01171aeda5"
+    },
+    "patch": {
+      "bytes": 6138,
+      "sha256": "0e20dd30a4bea4b5f80b15eb59307061353235fe6ceac508c5ba421a479271a4"
+    },
+    "repairedReceipt": {
+      "bytes": 453865,
+      "sha256": "a3bb4b11d2a438b1028bb3ae6b93502e8669e416afb77c6ed6142ee1f6cdc370"
+    },
+    "repairedVerifier": {
+      "bytes": 21131,
+      "sha256": "705994aa5c161704b8731f69c3289e38249a28288a49f02f46eecef62f955bd2"
+    }
+  },
+  "schema": "tria-r94-cpu-corrected-archive-supplement-origin-v1",
+  "singleOriginalArtifactDownload": true
+}
