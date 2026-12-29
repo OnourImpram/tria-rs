@@ -119,6 +119,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r93-studio-frame-group/browser.cjs",
                          "scripts/r93-studio-frame-group/verify-frame-group.py",
                          "apps/studio/src/r93_frame_group_tests.rs",
+                         "scripts/r94-studio-selected-branch-glb/browser.cjs",
+                         "scripts/r94-studio-selected-branch-glb/verify-selected-branch.py",
+                         "apps/studio/src/r94_selected_branch_glb_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -2427,6 +2430,105 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-frame-group.py"), "--self-test"], text=True)
         self.assertIn("R93 parser-only: CPU buffers, imported IDs, GLB, hierarchy visibility and wrong group camera rejected. No runtime claim.", proof)
+
+
+    def test_permanent_studio_selected_branch_glb_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio selected meshless group camera framing and native visible-bound reference\n'
+        start = '      - name: Actual Studio selected visible branch GLB downloads and native reduced-hierarchy reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Selected branch GLB must reuse the existing bound fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        for exact in (
+            "assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')",
+            "assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "assert run>0 and attempt>0 and job=='build'",
+            "origin={'schema':'tria-r94-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},",
+            'capture "$E/native.stdout" "$E/native.stderr" "$E/native.exit" env TRIA_R94_BRANCH_GLB_NATIVE_OUT="$E/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r94_selected_branch_glb_tests::r94_native_whole_and_independent_selected_branch_glb_reference -- --exact --nocapture --test-threads=1',
+            "assert (c,t)==(host['commit'],host['tree']) and c==os.environ['GITHUB_SHA'] and not g('status','--porcelain','--untracked-files=no')",
+            'assert p.is_file() and not p.is_symlink() and p.resolve()==p,p',
+            "n=e/'native';rows=['whole', 'hidden', 'module', 'module-framed', 'module-returned', 'deep', 'empty', 'module-restored', 'fresh']",
+            "wire={'r94-selected-branch.glb': {'bytes': 2640, 'sha256': 'cc5dab5920fbe841de169e7a3ec0b180432e6143e2701fa143086ef5a6700256'}}",
+            "wanted={f'{k}.{x}' for k in rows for x in ('rgba','json','glb','tree.json')}|{'oracle.json','module-reference.glb','deep-reference.glb','module-all-reference.glb'}|set(wire)",
+            'assert len(wanted)==41 and {p.name for p in n.iterdir()}==wanted and all(p.is_file() and not p.is_symlink() for p in n.iterdir())',
+            "assert read_regular(e/'native.exit')==b'0\\n'",
+            "assert [x.split('R94_BRANCH_GLB_NATIVE ',1)[1] for x in ls if 'R94_BRANCH_GLB_NATIVE ' in x]==rows",
+            "assert [x.split('R94_BRANCH_GLB_CONTROL ',1)[1].encode() for x in ls if 'R94_BRANCH_GLB_CONTROL ' in x]==[oracle]",
+            "assert o['schema']=='tria-r94-native-branch-glb-reference-v1' and o['viewport']==[128,96] and o['rows']==rows",
+            "assert all(o[k] is True for k in ('nativeReferenceOnly','actualWholeIncludesOutside','independentReducedModuleAndLeaf','ancestorShellsWorldPlacement','existingGroupFrameReturn','actualUndoFreshWholeExact','animatedWholeDenied'))",
+            "ids=o['ids']+o['freshIds'];assert len(ids)==20 and ids==sorted(set(ids)) and all(type(x) is int and 0<x<2**53 for x in ids)",
+            "assert sum('test result: ok. 1 passed; 0 failed; 0 ignored;' in x for x in ls)==1",
+            'assert {k:files[k] for k in wire}==wire',
+            "ori={'schema':'tria-r94-native-branch-glb-origin-v1','mode':'fresh_for_observation','source':{'commit':c,'tree':t},'nativeExit':0,'oracle':files['oracle.json'],'files':files,'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}}",
+            'capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r94-studio-selected-branch-glb/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"',
+            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r94-studio-selected-branch-glb/verify-selected-branch.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" --expected-host "$E/expected-host.json" --oracle "$E/native" --native-origin "$E/native-origin.json" --expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" --expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" --evidence "$E/raw"',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "assert set(r)=={'actualTargetLanes','allExact','browserEvidenceFiles','classification','native','noJs','raw','scope','source','studio','views'}",
+            "assert r['classification']=='observed_selected_visible_static_branch_glb' and r['allExact'] is True and r['actualTargetLanes']==2",
+            "assert r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "assert a['schema']=='tria-r94-studio-selected-branch-glb-v1' and a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and a['playwright']=='1.62.1' and r['noJs']==len(a['noJs'])==2",
+            "assert {k:v for k,v in n.items() if k!='freshNodeIds'}=={'files':41,'completeCpuRgba':9,'wholeAndReducedReferences':True,'ancestorShellWorldPlacement':True}",
+            "common=['builtin', 'builtin-selected', 'local', 'hidden-selected', 'hidden', 'module', 'whole-download', 'module-folded', 'module-unfolded', 'module-framed', 'module-returned', 'gizmo-ready', 'gizmo-held', 'gizmo-cancelled', 'gizmo-hidden', 'deep', 'empty', 'peer-selected', 'peer-tombstoned', 'peer-undone', 'module-restored', 'module-redo-hidden', 'fresh', 'fresh-selected', 'animated', 'animated-selected']",
+            "desired=['builtin-denied', 'no-selection-denied', 'hidden-denied', 'stale-denied', 'unknown-denied', 'negative-denied', 'fraction-denied', 'unsafe-denied', 'nan-denied', 'infinite-denied', 'module-download', 'active-drag-denied', 'deep-download', 'empty-denied', 'tombstone-denied', 'restored-download', 'prior-id-denied', 'animated-denied', 'reopened', 'reopened-selected']",
+            "denials=['builtin-denied', 'no-selection-denied', 'hidden-denied', 'stale-denied', 'unknown-denied', 'negative-denied', 'fraction-denied', 'unsafe-denied', 'nan-denied', 'infinite-denied', 'active-drag-denied', 'empty-denied', 'tombstone-denied', 'prior-id-denied', 'animated-denied']",
+            "no_glb=['animated', 'animated-denied', 'animated-selected', 'builtin', 'builtin-denied', 'builtin-selected']",
+            "assert len(r['views'])==len(a['lanes'])==2",
+            "assert {k:x for k,x in v.items() if k not in ('nativeIds','freshIds')}=={'view':view,'actualTarget':True,'wholeDownloadRetained':True,'selectedBranchDownloadExact':True,'selectedReimportExact':True,'noSceneCameraHistoryMutation':True,'actualTypedDenials':15,'rawFiles':182}",
+            "assert l['view']==view and l['want'] is True and set(l['caps'])==set(common+desired) and l['downloadCount']==len(l['downloads'])==4 and l['reopened']['reexportExact'] is True",
+            "assert [d['name'] for d in l['denials']]==denials and len(l['denials'])==15",
+            "all_ids=l['ids']+l['freshIds'];assert len(l['ids'])==len(l['freshIds'])==10 and all_ids==sorted(set(all_ids)) and all(type(x) is int and 0<x<2**53 for x in all_ids) and v['nativeIds']==l['ids'] and v['freshIds']==l['freshIds']",
+            "q=d['action'];assert q['id']=='export-selected-branch-glb' and q['rect']['w']>=44 and q['rect']['h']>=44 and q['event']['trusted'] is True and q['activation']==('keyboard'if view=='desktop'else'touch') and d['exactRepeatedNative'] is True and q['serialBefore']==q['serialAfter']",
+            "assert r['browserEvidenceFiles']==364",
+            "assert {k:r['source'][k] for k in host}==host and {k:a['source'][k] for k in host}==host and r['studio']==a['source']['built']==built",
+            "assert origin['source']=={'commit':host['commit'],'tree':host['tree']} and origin['compileOrigin']=={k:host[k] for k in ('runId','attempt','job')}",
+            "assert c==os.environ['GITHUB_SHA']==host['commit']==host['buildCommit'] and t==host['tree']==host['buildTree'] and not g('status','--porcelain','--untracked-files=no')",
+            "assert (len(sb),hashlib.sha256(sb).hexdigest())==(built['bytes'],built['sha256']) and (len(bb),hashlib.sha256(bb).hexdigest())==(built['bindingBytes'],built['bindingSha256'])",
+            'assert len(native)==41 and len(rawfiles)==364 and len(native)+len(rawfiles)==405',
+            'assert all(p.is_file() and not p.is_symlink() for p in native+rawfiles)',
+            "assert sum(p.suffix=='.rgba' for p in native)==9",
+            "assert sum(p.suffix=='.json' for p in native)==19",
+            "assert sum(p.suffix=='.glb' for p in native)==13",
+            "assert sum(p.suffix=='.rgba' for p in rawfiles)==92",
+            "assert sum(p.suffix=='.json' for p in rawfiles)==184",
+            "assert sum(p.suffix=='.glb' for p in rawfiles)==88",
+            "expected={f'{v}-{k}.{x}'for v in ('desktop','mobile')for k in common+desired for x in ('rgba','json','tree.json')}|{f'{v}-{k}.glb'for v in ('desktop','mobile')for k in common+desired if k not in no_glb}|{f'{v}-{k}.download.glb'for v in ('desktop','mobile')for k in ('whole','module-download','deep-download','restored-download')}",
+            'assert len(expected)==364 and {p.name for p in rawfiles}==expected',
+            "meta={'expected-host.json','origin.json','rustc.txt','cargo.txt','node.txt','npm.txt','native.stdout','native.stderr','native.exit','native-origin.json','pure.log','actual.json','actual.stderr','actual.exit','receipt.json','guard.stderr','guard.exit'}",
+            'assert len(meta)==17 and {p.name for p in e.iterdir() if p.is_file()}==meta',
+            "assert sum(p.is_file() for p in e.rglob('*'))==422",
+            'test -z "$(git status --porcelain --untracked-files=no)"',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host current observations")
+        self.assertNotIn('corrected-host/', step)
+        self.assertIn("- 'scripts/r94-studio-selected-branch-glb/**'", workflow)
+        folder = ROOT / "scripts/r94-studio-selected-branch-glb"
+        pins = {
+            "browser.cjs": "c2d8cb9877d860da8affb4e004e277fb663806af421a7cf15ab98b7282034845",
+            "verify-selected-branch.py": "cf6d2333cbc29f6b3ddaa3d50e6f5d159e74207b23df9b8b624365bdb1d6ae7c",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native_fixture = ROOT / "apps/studio/src/r94_selected_branch_glb_tests.rs"
+        self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
+                         "02bf5fd33b2606377492483a5caa8cf266e00a4baa623471976c15f802ccb1dd")
+        subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-selected-branch.py"), "--self-test"], text=True)
+        self.assertIn("R94 parser-only: malformed GLB, invalid IDs and CPU buffers rejected; scoped ancestor and visibility inventories exact. No runtime claim.", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

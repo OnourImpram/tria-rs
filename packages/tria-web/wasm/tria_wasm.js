@@ -1516,6 +1516,24 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Copies one stored nonempty static local line mesh as owned binary
+     * little-endian edge-only PLY. The complete file fits max_bytes (at most
+     * 8 MiB), 250,000 stored vertices and 750,000 index items. Retains every
+     * ordered pair and all supported vertex attributes without scene mutation.
+     * @param {number} id
+     * @param {number} max_bytes
+     * @returns {Uint8Array}
+     */
+    export_geometry_ply_edges(id, max_bytes) {
+        const ret = wasm.triaengine_export_geometry_ply_edges(this.__wbg_ptr, id, max_bytes);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
      * Copies one stored nonempty local triangle geometry to owned Magics-style
      * binary STL with exactly representable facet RGB and common alpha8.
      * The complete file fits max_bytes, at most 8 MiB, and 250,000 stored vertices.
@@ -2178,6 +2196,27 @@ export class TriaEngine {
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
+    }
+    /**
+     * Returns owned ordered pairs of registered material IDs and authored
+     * texture-slot masks for the live texture view. Bits zero through five
+     * identify base color, normal, metallic-roughness, occlusion, emissive
+     * and matcap slots respectively. The budget admits the complete live
+     * material registry (zero through 65536 entries), not just matches.
+     * This observes material handles, including unbound or hidden users,
+     * without reading texels, rendering or changing the scene.
+     * @param {number} id
+     * @param {number} max_materials
+     * @returns {Uint32Array}
+     */
+    texture_material_uses(id, max_materials) {
+        const ret = wasm.triaengine_texture_material_uses(this.__wbg_ptr, id, max_materials);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
     }
     /**
      * Edits a nonempty top-first RGBA8 rectangle of a live decoded level-zero
