@@ -85,9 +85,15 @@ impl CatmullRomCurve3 {
     }
 
     /// Evaluates the curve at `t` in `[0, 1]`.
+    ///
+    /// Uniform evaluation preserves its ordinary finite result. If a finite
+    /// parameter produces a nonfinite component, a conservative widened retry
+    /// may recover the point without changing any already-finite component.
+    /// Uncertifiable or unrepresentable retries keep the original result.
     #[must_use]
     pub fn point_at(&self, t: f32) -> Vec3 {
         let n = self.points.len();
+        let finite_parameter = t.is_finite();
         let t = t.clamp(0.0, 1.0);
         let segs = if self.closed { n } else { n - 1 };
         let scaled = t * segs as f32;
@@ -122,10 +128,51 @@ impl CatmullRomCurve3 {
         };
 
         match self.curve_type {
-            CatmullRomType::Uniform => catmull_rom_cardinal(p0, p1, p2, p3, local_t, self.tension),
+            CatmullRomType::Uniform => {
+                let old = catmull_rom_cardinal(p0, p1, p2, p3, local_t, self.tension);
+                if old.is_finite() || !finite_parameter || !local_t.is_finite() {
+                    old
+                } else {
+                    self.recover_uniform_point(seg, local_t, old).unwrap_or(old)
+                }
+            }
             CatmullRomType::Centripetal => catmull_rom_barry_goldman(p0, p1, p2, p3, local_t, 0.5),
             CatmullRomType::Chordal => catmull_rom_barry_goldman(p0, p1, p2, p3, local_t, 1.0),
         }
+    }
+
+    fn recover_uniform_point(&self, seg: usize, u: f32, old: Vec3) -> Option<Vec3> {
+        let n = self.points.len();
+        // Use the original authored neighbors, not the rounded or overflowing
+        // f32 endpoint extrapolations used by the ordinary evaluator.
+        let p1 = self.points[seg].to_array().map(f64::from);
+        let p2 = self.points[(seg + 1) % n].to_array().map(f64::from);
+        let prev = if self.closed {
+            Some(self.points[(seg + n - 1) % n])
+        } else {
+            seg.checked_sub(1).map(|i| self.points[i])
+        };
+        let next = if self.closed {
+            Some(self.points[(seg + 2) % n])
+        } else {
+            self.points.get(seg + 2).copied()
+        };
+        let prev = prev.map(|p| p.to_array().map(f64::from));
+        let next = next.map(|p| p.to_array().map(f64::from));
+        let mut result = old.to_array();
+        for (i, component) in result.iter_mut().enumerate() {
+            if !component.is_finite() {
+                *component = certified_cardinal_lane(
+                    prev.map(|p| p[i]),
+                    p1[i],
+                    p2[i],
+                    next.map(|p| p[i]),
+                    f64::from(u),
+                    f64::from(self.tension),
+                )?;
+            }
+        }
+        Some(Vec3::from_array(result))
     }
 
     /// Approximates the unit tangent at `t` using central finite differences.
@@ -177,6 +224,63 @@ fn catmull_rom_cardinal(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, u: f32, tension:
     let u2 = u * u;
     let u3 = u2 * u;
     c0 + c1 * u + c2 * u2 + c3 * u3
+}
+
+// Each recovered scalar starts with exact promoted f32 inputs. Coordinates,
+// tension and local u are multiples of 2^-149; even after one tension
+// product and three Horner products, nonzero residuals are at least 2^-745.
+// The short sums and products also have ample f64 exponent headroom. Require
+// exact individual operations rather than silently dropping uncertain tails.
+fn cardinal_exact_sum(a: f64, b: f64) -> Option<f64> {
+    let (sum, residual) = sphere_two_sum(a, b);
+    (sum.is_finite() && residual == 0.0).then_some(sum)
+}
+
+fn cardinal_exact_product(a: f64, b: f64) -> Option<f64> {
+    let product = a * b;
+    (product.is_finite() && a.mul_add(b, -product) == 0.0).then_some(product)
+}
+
+fn certified_cardinal_lane(
+    p0: Option<f64>,
+    p1: f64,
+    p2: f64,
+    p3: Option<f64>,
+    u: f64,
+    tension: f64,
+) -> Option<f32> {
+    // Exact endpoints do not depend on extrapolated neighbors or tension.
+    if u == 0.0 {
+        return Some(p1 as f32);
+    }
+    if u == 1.0 {
+        return Some(p2 as f32);
+    }
+    let p0 = match p0 {
+        Some(p) => p,
+        None => cardinal_exact_sum(p1, cardinal_exact_sum(p1, -p2)?)?,
+    };
+    let p3 = match p3 {
+        Some(p) => p,
+        None => cardinal_exact_sum(p2, cardinal_exact_sum(p2, -p1)?)?,
+    };
+    let t0 = cardinal_exact_product(cardinal_exact_sum(p2, -p0)?, tension)?;
+    let t1 = cardinal_exact_product(cardinal_exact_sum(p3, -p1)?, tension)?;
+    let c2 = cardinal_exact_sum(
+        cardinal_exact_product(p1, -3.0)?,
+        cardinal_exact_product(p2, 3.0)?,
+    )?;
+    let c2 = cardinal_exact_sum(c2, -cardinal_exact_product(t0, 2.0)?)?;
+    let c2 = cardinal_exact_sum(c2, -t1)?;
+    let c3 = cardinal_exact_sum(
+        cardinal_exact_product(p1, 2.0)?,
+        -cardinal_exact_product(p2, 2.0)?,
+    )?;
+    let c3 = cardinal_exact_sum(cardinal_exact_sum(c3, t0)?, t1)?;
+    let value = cardinal_exact_sum(cardinal_exact_product(c3, u)?, c2)?;
+    let value = cardinal_exact_sum(cardinal_exact_product(value, u)?, t0)?;
+    let value = cardinal_exact_sum(cardinal_exact_product(value, u)?, p1)? as f32;
+    value.is_finite().then_some(value)
 }
 
 fn catmull_rom_barry_goldman(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, u: f32, alpha: f32) -> Vec3 {

@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -2849,6 +2849,97 @@ def check_packed_ply_edge_export(stage, consumer):
             "noEdgeExporterOrRendererParity":True}
 
 
+def check_packed_vertex_attribute_range(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r95-vertex-attribute-range.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "9a9d15f2da23c66580e83a6dc549a1079782cd62a4459fbde4f1920ddb887eec"
+    assert witness["installedFixtureSha256"] == "52adeb51286abfaf4f0777000e8de0afa56aba478845cacdffd3d96f2411af6e"
+    source = (ROOT / "scripts/verify-r95-vertex-attribute-range.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "fb23bafd998fc3a00dd2d1a5bd397c872b9a966376b0024d401e96e41aef821c"
+    guard = {"__name__": "r95_vertex_attribute_range_packed_guard"}
+    exec(compile(source, "verify-r95-vertex-attribute-range.py", "exec"), guard)
+    def digest(value):
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    texts = [line.removeprefix("# R95_VERTEX_RANGE_WEB ") for line in lines
+             if line.startswith("# R95_VERTEX_RANGE_WEB ")]
+    assert len(texts) == 8
+    rows = [guard["L"](text) for text in texts]
+    controls = [row for row in rows if row["case"] == "control"]
+    # Exact two complete healthy controls, plus all eight genuinely archived
+    # old source/installed results; preserve each original gold insertion order.
+    assert digest(controls) == "466b911afb4a3c234d4aeb4145439f1f99c7b9758f3102f2c714cc053c143700"
+    prior_rows = []
+    for row in controls:
+        prior_rows.append(row)
+        for name in ("ranges", "lifetime", "denials"):
+            prior_rows.append(dict(entry=row["entry"],goldDigest=guard["gd"](row["gold"]),
+                                   case=name+"-absent",types=["undefined","undefined"],
+                                   errorClass="TypeError",rawErrorClass="TypeError",unchanged=True))
+    assert digest(prior_rows) == "b6bf77043c20dc07ee39d8a314a29a737ceb19a100846809d9f35316d707cd8f"
+    prior = dict(classification="confirmed_guarded_red",tests=8,positive=2,
+                 guardedRed=6,controls=controls,witnesses=prior_rows)
+    observed = guard["node"](("\n".join(lines)+"\n").encode(),0,"green",prior)
+    assert observed["positive"] == 8 and observed["guardedRed"] == 0
+    assert observed["witnesses"] == rows and observed["controls"] == controls
+    # Frozen independent desired oracle, evaluated from admitted complete old controls.
+    assert digest(rows) == "5e64e57428ad12c518f136dc4d5c02d0eed72f29756268c00a9bf98b8ae60cf2"
+    return {**witness,"markers":rows,"markerRowsSha256":digest(rows),
+            "rawMarkerSha256":hashlib.sha256("\n".join(texts).encode()).hexdigest(),
+            "allEightExact":True,"retainedOldReferenceExact":True,
+            "bothCpuCapableEntries":True,"selectedStoredAttributeOnly":True,
+            "ownedFloat32Bits":True,"explicitPayloadCap":67108864,
+            "optionalAbsentDeniedIncludingEmpty":True,"noWholeMeshCopyOrRendering":True,
+            "noCoercionOrIdConsumption":True,"oneRawCallPerQuery":True}
+
+
+def check_packed_xyz_import(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r95-xyz-import.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "99219a957065840e459ef0ce624b6978a8fc24f5b06ffcdbe85124482c79a821"
+    assert witness["installedFixtureSha256"] == "763b54a82b9f1a2bfb67f1796101c15b9d874b5d8dbe23cb73e0860ebe5ec936"
+    path = ROOT / "scripts/verify-r95-xyz-import.py"
+    source = path.read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "499469f4daa955d350499e90dd07fbd99570fbe030302deded3ac93dd61622dd"
+    guard = {"__name__": "r95_xyz_import_packed_guard", "__file__": str(path)}
+    exec(compile(source, str(path), "exec"), guard)
+    observed = guard["web"]("\n".join(lines) + "\n", "", 0, "corrected", "tap")
+    rows = observed["markers"]
+    assert len(rows) == 8 and observed["passed"] == 8 and observed["failed"] == 0
+    def digest(value):
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    # Exact complete actual old healthy source and installed PCD reference
+    # controls, including full packet, GLB and frame bytes. Reconstruct the
+    # original missing API sentinels, never a new synthetic observed result.
+    controls = [x for x in rows if x["case"] == "healthy"]
+    assert digest(controls) == "e9b61f5e4560e3539af0c9a0b1dd6208a0ef904d7c3da61de89c956277b9a148"
+    assert digest([{k:x[k] for k in ("entry","control")} for x in rows]) == "90c0b671654676cd0d9b690ea39483d486f96e537a694df38e8dbedc82296f01"
+    old_rows = []
+    for control in controls:
+        old_rows.append(control)
+        for case in ("owned", "caps", "denials"):
+            old_rows.append(dict(entry=control["entry"],control=control["control"],
+                                 case=case+"-absent",types=["undefined","undefined"],
+                                 errorClass="TypeError",unchanged=True))
+    assert digest(old_rows) == "db70a7444bb21342fd9eee6bc265dd439850a11a84510754e06309615ebb5ae6"
+    # Independent projected current rows from actual old PCD controls and
+    # frozen exact authored XYZ input, limit and malformed-wire oracle.
+    assert digest(rows) == "87cc00892889a69f63ae618fae22fb8883f46b36980a2132600486f0de491543"
+    texts = [line.removeprefix("# R95_XYZ_WEB ") for line in lines
+             if line.startswith("# R95_XYZ_WEB ")]
+    assert len(texts) == 8
+    return {**witness,"markers":rows,"markerRowsSha256":digest(rows),
+            "rawMarkerSha256":hashlib.sha256("\n".join(texts).encode()).hexdigest(),
+            "allEightExact":True,"retainedOldReferenceExact":True,
+            "bothCpuCapableEntries":True,"ownedLocalXyzPointGeometry":True,
+            "exactOrderedPcdReferenceBytes":True,"all36TypedDenials":True,
+            "allTenCapCases":True,"ordinaryBackingBeforeRawCopy":True,
+            "noCoercionOrIdConsumption":True,"sourceByteLimit":8388608,
+            "physicalLineLimit":4096,"pointCountLimit":250000}
+
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -3022,6 +3113,10 @@ def main():
         package_report["textureMaterialUsesWitness"]["types"]=packed_types["r94-texture-material-uses.types.ts"]
         package_report["plyEdgeExportWitness"]=check_packed_ply_edge_export(stage,consumer)
         package_report["plyEdgeExportWitness"]["types"]=packed_types["r94-ply-edge-export.types.ts"]
+        package_report["vertexAttributeRangeWitness"]=check_packed_vertex_attribute_range(stage,consumer)
+        package_report["vertexAttributeRangeWitness"]["types"]=packed_types["r95-vertex-attribute-range.types.ts"]
+        package_report["xyzImportWitness"]=check_packed_xyz_import(stage,consumer)
+        package_report["xyzImportWitness"]["types"]=packed_types["r95-xyz-import.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

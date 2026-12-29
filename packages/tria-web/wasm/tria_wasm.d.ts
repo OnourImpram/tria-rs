@@ -423,6 +423,13 @@ export class TriaEngine {
    */
   import_stl(bytes: Uint8Array): number;
   /**
+   * Parses one bounded ordinary headerless ASCII XYZ or XYZRGB file into
+   * a new independent static point geometry. Finite represented positions,
+   * point order and optional opaque sRGB-byte colors are retained; no
+   * node, material, URL or Gaussian-splat resource is created.
+   */
+  import_xyz(bytes: Uint8Array): number;
+  /**
    * `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
    * has no vertices.
    */
@@ -499,6 +506,14 @@ export class TriaEngine {
    * (excluding the header) to at most 64 MiB before allocation.
    */
   geometry_mesh_snapshot(id: number, max_bytes: number): Uint8Array;
+  /**
+   * Copies one interval of one represented stored static local vertex stream.
+   * Selectors 0/1/2/3/4/5/6 are positions, normals, primary sampling UVs,
+   * UV1, complementary source UV0, RGBA colors and tangents, respectively.
+   * The explicit cap covers only selected float32 payload bytes, at most 64 MiB.
+   * Absent optional streams fail even for empty intervals. No pose or GPU reads.
+   */
+  geometry_attribute_range(id: number, attribute: number, first_vertex: number, vertex_count: number, max_bytes: number): Float32Array;
   /**
    * Copies one stored nonempty static local line mesh as owned binary
    * little-endian edge-only PLY. The complete file fits max_bytes (at most
@@ -1118,6 +1133,7 @@ export interface InitOutput {
   readonly triaengine_export_scene_json: (a: number) => [number, number, number, number];
   readonly triaengine_find_nodes: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_fit_camera: (a: number, b: number, c: number) => [number, number, number];
+  readonly triaengine_geometry_attribute_range: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
   readonly triaengine_geometry_attributes_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_geometry_closest_surface_point: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
   readonly triaengine_geometry_edges: (a: number, b: number, c: number) => [number, number, number];
@@ -1129,6 +1145,7 @@ export interface InitOutput {
   readonly triaengine_import_ply: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_import_scene_json: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_import_stl: (a: number, b: number, c: number) => [number, number, number];
+  readonly triaengine_import_xyz: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_join_physics_ball: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_join_physics_distance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
   readonly triaengine_join_physics_hinge: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];

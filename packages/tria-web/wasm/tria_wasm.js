@@ -1268,6 +1268,23 @@ export class TriaEngine {
         return ret[0] >>> 0;
     }
     /**
+     * Parses one bounded ordinary headerless ASCII XYZ or XYZRGB file into
+     * a new independent static point geometry. Finite represented positions,
+     * point order and optional opaque sRGB-byte colors are retained; no
+     * node, material, URL or Gaussian-splat resource is created.
+     * @param {Uint8Array} bytes
+     * @returns {number}
+     */
+    import_xyz(bytes) {
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_import_xyz(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
      * `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
      * has no vertices.
      * @param {number} id
@@ -1513,6 +1530,28 @@ export class TriaEngine {
         }
         var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
         wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
+     * Copies one interval of one represented stored static local vertex stream.
+     * Selectors 0/1/2/3/4/5/6 are positions, normals, primary sampling UVs,
+     * UV1, complementary source UV0, RGBA colors and tangents, respectively.
+     * The explicit cap covers only selected float32 payload bytes, at most 64 MiB.
+     * Absent optional streams fail even for empty intervals. No pose or GPU reads.
+     * @param {number} id
+     * @param {number} attribute
+     * @param {number} first_vertex
+     * @param {number} vertex_count
+     * @param {number} max_bytes
+     * @returns {Float32Array}
+     */
+    geometry_attribute_range(id, attribute, first_vertex, vertex_count, max_bytes) {
+        const ret = wasm.triaengine_geometry_attribute_range(this.__wbg_ptr, id, attribute, first_vertex, vertex_count, max_bytes);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
         return v1;
     }
     /**

@@ -76,6 +76,8 @@ mod classic_direct;
 pub use classic_direct::{
     CpuClassicDirectError, CpuClassicDirectProfile, CpuDrawClassicDirectLighting,
 };
+mod view_depth_fog;
+pub use view_depth_fog::{CpuDrawViewDepthFog, CpuViewDepthFogError, CpuViewDepthFogProfile};
 mod clearcoat_map;
 pub use clearcoat_map::{
     CpuClearcoatMap, CpuClearcoatMapError, CpuClearcoatMapSlot, CpuClearcoatMapUv,

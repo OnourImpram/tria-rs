@@ -280,6 +280,16 @@ impl TriaEngine {
         Ok(self.geometries.insert(Geometry::imported(handle)))
     }
 
+    /// Parses one bounded ordinary headerless ASCII XYZ or XYZRGB file into
+    /// a new independent static point geometry. Finite represented positions,
+    /// point order and optional opaque sRGB-byte colors are retained; no
+    /// node, material, URL or Gaussian-splat resource is created.
+    pub fn import_xyz(&mut self, bytes: &[u8]) -> Result<u32> {
+        let mesh = tria::geometry::parse_xyz(bytes)?;
+        let handle = self.stage.meshes.insert(mesh);
+        Ok(self.geometries.insert(Geometry::imported(handle)))
+    }
+
     /// Copies one stored ordinary static local mesh as bounded binary little-endian PLY.
     /// The whole file is limited to max_bytes, at most 8 MiB, and the regular
     /// import vertex/index limits. Unsupported topology or streams are rejected.
@@ -1056,6 +1066,100 @@ impl TriaEngine {
         Ok(packet)
     }
 
+    /// Copies one interval of one represented stored static local vertex stream.
+    /// Selectors 0/1/2/3/4/5/6 are positions, normals, primary sampling UVs,
+    /// UV1, complementary source UV0, RGBA colors and tangents, respectively.
+    /// The explicit cap covers only selected float32 payload bytes, at most 64 MiB.
+    /// Absent optional streams fail even for empty intervals. No pose or GPU reads.
+    pub fn geometry_attribute_range(
+        &self,
+        id: u32,
+        attribute: u32,
+        first_vertex: u32,
+        vertex_count: u32,
+        max_bytes: u32,
+    ) -> Result<Vec<f32>> {
+        fn copy_rows<const N: usize>(
+            rows: impl Iterator<Item = [f32; N]> + Clone,
+            elements: usize,
+        ) -> Result<Vec<f32>> {
+            if !rows.clone().flatten().all(f32::is_finite) {
+                return Err(Failure("non-finite selected geometry attribute".into()));
+            }
+            let mut values = Vec::new();
+            values.try_reserve_exact(elements)?;
+            for row in rows {
+                values.extend_from_slice(&row);
+            }
+            Ok(values)
+        }
+
+        fn copy_optional<const N: usize>(
+            stream: Option<&[[f32; N]]>,
+            vertex_len: usize,
+            range: std::ops::Range<usize>,
+            elements: usize,
+        ) -> Result<Vec<f32>> {
+            let stream = stream.ok_or("geometry attribute is absent")?;
+            if stream.len() != vertex_len {
+                return Err(Failure("invalid geometry attribute stream length".into()));
+            }
+            let selected = stream
+                .get(range)
+                .ok_or("geometry attribute range out of bounds")?;
+            copy_rows(selected.iter().copied(), elements)
+        }
+
+        const MAX_BYTES: u32 = 64 * 1024 * 1024;
+        if max_bytes > MAX_BYTES {
+            return Err(Failure("maxBytes must be at most 64 MiB".into()));
+        }
+        let width = match attribute {
+            0 | 1 => 3,
+            2..=4 => 2,
+            5 | 6 => 4,
+            _ => return Err(Failure("invalid geometry attribute selector".into())),
+        };
+        let end = first_vertex
+            .checked_add(vertex_count)
+            .ok_or("geometry attribute range overflow")?;
+        let elements = (vertex_count as usize)
+            .checked_mul(width)
+            .filter(|&n| {
+                n.checked_mul(std::mem::size_of::<f32>())
+                    .is_some_and(|bytes| bytes <= max_bytes as usize)
+            })
+            .ok_or("geometry attribute range exceeds maxBytes")?;
+        let handle = self.geometries.get(id)?.handle;
+        let mesh = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        if mesh.joints().is_some() || mesh.weights().is_some() || !mesh.morph_targets().is_empty() {
+            return Err(Failure(
+                "cannot read static attributes of geometry with skin or morph streams".into(),
+            ));
+        }
+        let vertices = mesh.vertices();
+        let range = first_vertex as usize..end as usize;
+        let selected = vertices
+            .get(range.clone())
+            .ok_or("geometry attribute range out of bounds")?;
+        match attribute {
+            0 => copy_rows(
+                selected.iter().map(|vertex| vertex.position.to_array()),
+                elements,
+            ),
+            1 => copy_rows(
+                selected.iter().map(|vertex| vertex.normal.to_array()),
+                elements,
+            ),
+            2 => copy_rows(selected.iter().map(|vertex| vertex.uv), elements),
+            3 => copy_optional(mesh.uv1(), vertices.len(), range, elements),
+            4 => copy_optional(mesh.source_uv0(), vertices.len(), range, elements),
+            5 => copy_optional(mesh.colors(), vertices.len(), range, elements),
+            6 => copy_optional(mesh.tangents(), vertices.len(), range, elements),
+            _ => unreachable!("validated attribute selector"),
+        }
+    }
+
     /// One bounded closest-point query on the stored static indexed triangle surface.
     ///
     /// Empty `matrix` selects local units; 16 column-major finite affine numbers
@@ -1474,3 +1578,15 @@ mod r94_ply_edge_export_controls;
 
 #[cfg(test)]
 mod r94_ply_edge_export_tests;
+
+#[cfg(test)]
+mod r95_vertex_attribute_range_controls;
+
+#[cfg(test)]
+mod r95_vertex_attribute_range_tests;
+
+#[cfg(test)]
+mod r95_xyz_import_controls;
+
+#[cfg(test)]
+mod r95_xyz_import_tests;

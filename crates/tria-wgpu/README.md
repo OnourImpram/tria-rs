@@ -65,6 +65,12 @@ async fn capture(frame: &Frame) -> Result<RenderedImage, GpuError> {
 | Temporal smoothing, screen-space reflections, volumetric fog | yes | no. Volumetric fog becomes exponential fog |
 | Everything else in a frame | yes | yes. Bloom needs a 16-bit float target |
 
+### Explicit native anisotropy maps
+
+`Renderer::render_with_anisotropy_maps` accepts borrowed `GpuDrawAnisotropyMap` requests for original draw ordinals, separately from ordinary material rendering. A linear nearest single-level RGBA8 source uses the normalized signed RG8 direction, B times the authored anisotropy strength, and ignores A. An independent primary/complementary chart and bounded transform honor source wrapping; source view metadata is not used. The existing authored handed tangent frame, rotation and direct anisotropic BRDF are retained. Explicit zero or unexpectedly unusable represented basis uses the existing isotropic lobe on the selected fragment, never derivative axes. Empty requests delegate to ordinary rendering, including Tier1.
+
+Nonempty requests require the native Full tier (1 or 4 samples), neutral conventional unjittered orthographic direct-light static opaque Standard/Physical surfaces, well-conditioned positive affine models and per-triangle authored normals/tangents with consistent hand. Unbound ordinary unlit occluders are allowed. No authored texture/normal map, competing lobe, environment, shadows, deformations or extra post effects in this profile. The single-layer single-mip sRGBA8 caller target, 256 requests, 16 MiB unique logical source Arc bytes and 4,194,304 target pixels are bounded. Typed portable denials precede submission; observed native backend completion errors do not promise rollback. This scope tests whole same-profile images on the software Vulkan CPU adapter, with direct scalar-baked reference and unchanged ordinary/retained controls, not physical throughput, VRAM, arbitrary-adapter or complete r188 BRDF parity. No portable material or Web API change.
+
 ## What it draws
 
 - Matrices are column major, and clip depth goes from 0 to 1. Back faces are culled unless the material is `double_sided`.

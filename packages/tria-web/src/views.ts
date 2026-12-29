@@ -39,6 +39,16 @@ export function requiredTypedView<K extends ViewKind>(name: string, value: unkno
   return view;
 }
 
+/** Internal ordinary backing-buffer brand check, without constructing a view. */
+export function isOrdinaryArrayBuffer(value: unknown): boolean {
+  try {
+    arrayBufferByteLength.call(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** A true ArrayBuffer, including an ArrayBuffer created in a different realm. */
 export function arrayBufferBytes(value: unknown): Uint8Array | null {
   try {

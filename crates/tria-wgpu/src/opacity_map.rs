@@ -151,6 +151,8 @@ pub(crate) struct RecordMap<'a> {
     #[cfg(not(target_arch = "wasm32"))]
     clearcoat: bool,
     #[cfg(not(target_arch = "wasm32"))]
+    anisotropy: bool,
+    #[cfg(not(target_arch = "wasm32"))]
     specular: Option<Vec<crate::specular_maps::GpuDrawSpecularMaps<'a>>>,
     #[cfg(not(target_arch = "wasm32"))]
     sheen: Option<Vec<crate::sheen_maps::GpuDrawSheenMaps<'a>>>,
@@ -241,6 +243,7 @@ impl<'a> RecordMap<'a> {
             by_draw,
             records: Vec::with_capacity(requests.len()),
             clearcoat: false,
+            anisotropy: false,
             specular: None,
             sheen: None,
             diffuse_roughness: None,
@@ -261,6 +264,7 @@ impl<'a> RecordMap<'a> {
             by_draw,
             records,
             clearcoat: true,
+            anisotropy: false,
             specular: None,
             sheen: None,
             diffuse_roughness: None,
@@ -271,6 +275,31 @@ impl<'a> RecordMap<'a> {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn is_clearcoat(&self) -> bool {
         self.clearcoat
+    }
+
+    // The native anisotropy admission shares only immutable chart linkage.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn for_anisotropy(
+        requests: Vec<GpuDrawOpacityMask<'a>>,
+        by_draw: HashMap<usize, usize>,
+    ) -> Self {
+        let records = Vec::with_capacity(requests.len());
+        Self {
+            requests,
+            by_draw,
+            records,
+            clearcoat: false,
+            anisotropy: true,
+            specular: None,
+            sheen: None,
+            diffuse_roughness: None,
+            ibl_occlusion: None,
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn is_anisotropy(&self) -> bool {
+        self.anisotropy
     }
 
     /// Independent two-slot specular map admission shares only original
@@ -286,6 +315,7 @@ impl<'a> RecordMap<'a> {
             by_draw,
             records,
             clearcoat: false,
+            anisotropy: false,
             specular: Some(requests),
             sheen: None,
             diffuse_roughness: None,
@@ -311,6 +341,7 @@ impl<'a> RecordMap<'a> {
             by_draw,
             records,
             clearcoat: false,
+            anisotropy: false,
             specular: None,
             sheen: Some(requests),
             diffuse_roughness: None,
@@ -336,6 +367,7 @@ impl<'a> RecordMap<'a> {
             by_draw,
             records,
             clearcoat: false,
+            anisotropy: false,
             specular: None,
             sheen: None,
             diffuse_roughness: Some(requests),
@@ -358,6 +390,7 @@ impl<'a> RecordMap<'a> {
             by_draw,
             records,
             clearcoat: false,
+            anisotropy: false,
             specular: None,
             sheen: None,
             diffuse_roughness: None,

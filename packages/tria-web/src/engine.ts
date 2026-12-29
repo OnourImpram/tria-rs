@@ -3,7 +3,7 @@ import type { TriaEngine as RawEngine } from "../wasm/tria_wasm.js";
 import { FrameLoop, OrbitControls, trackRendererLoop, untrackRendererLoop } from "./controls.ts";
 import { AssetTransfer, sourceFileBytes } from "./asset-transport.ts";
 import { fetchBytes, readPixels } from "./images.ts";
-import { arrayBufferBytes, localTypedView, requiredTypedView } from "./views.ts";
+import { arrayBufferBytes, isOrdinaryArrayBuffer, localTypedView, requiredTypedView } from "./views.ts";
 import {
   checkId,
   checkNumber,
@@ -41,6 +41,7 @@ import type {
   GeometryInfo,
   GeometryMeshSnapshot,
   GeometryAttributeSnapshot,
+  GeometryVertexAttribute,
   GeometryClosestSurfacePoint,
   GeometryOptions,
   GlbExportOptions,
@@ -517,6 +518,26 @@ export class Geometries {
     const bytes = sourceFileBytes(data, 8 * 1024 * 1024);
     assertEngineLive(this.raw);
     return this.raw.import_pcd(bytes);
+  }
+
+  /**
+   * Parses caller-owned ordinary headerless ASCII XYZ or XYZRGB as a new
+   * independent static point geometry on either CPU-capable entry. The
+   * actual ordinary ArrayBuffer or Uint8Array view is capped at 8 MiB before
+   * the WASM copy; the native parser caps lines at 4096 bytes and points at
+   * 250,000. Rows have uniform finite xyz or xyz plus unsigned sRGB bytes.
+   * Point order and signed zero are preserved, with identity indices and
+   * no welding, zero normals/UVs and optional opaque linear RGBA. No
+   * implicit node, material, URL or Gaussian-splat loading is performed.
+   */
+  fromXyz(data: FileData): GeometryId {
+    assertEngineLive(this.raw);
+    const bytes = sourceFileBytes(data, 8 * 1024 * 1024);
+    if (!isOrdinaryArrayBuffer(bytes.buffer)) {
+      throw new TypeError("expected ordinary XYZ bytes backed by an ArrayBuffer");
+    }
+    assertEngineLive(this.raw);
+    return this.raw.import_xyz(bytes);
   }
 
   /** Adds a mesh. Any number of nodes can show it. */
@@ -1105,6 +1126,58 @@ export class Geometries {
       indices[i] = index;
     }
     return { positions, indices, topology, normals, uvs, uvs1, sourceUv0, colors, tangents };
+  }
+
+  /**
+   * Copies one interval of one represented stored static local vertex stream.
+   * The explicit maxBytes limits the selected float32 payload to 0..64 MiB;
+   * temporary transport memory is additional. Optional absent streams fail, even
+   * for empty intervals. No pose/GPU reads, mutation or whole-geometry copy.
+   * Returned values in vertex order are caller-owned, including signed zeros.
+   */
+  readAttributeRange(
+    id: GeometryId,
+    attribute: GeometryVertexAttribute,
+    firstVertex: number,
+    vertexCount: number,
+    maxBytes: number,
+  ): Float32Array {
+    assertEngineLive(this.raw);
+    if (!Number.isSafeInteger(id) || id < 0 || id > 0xffffffff ||
+        !Number.isSafeInteger(firstVertex) || firstVertex < 0 || firstVertex > 0xffffffff ||
+        !Number.isSafeInteger(vertexCount) || vertexCount < 0 || vertexCount > 0xffffffff) {
+      throw new RangeError("geometryId, firstVertex and vertexCount must be unsigned 32-bit integers");
+    }
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
+      throw new RangeError("maxBytes must be a whole number of bytes from 0 to 64 MiB");
+    }
+    let code: number;
+    let width: number;
+    switch (attribute) {
+      case "positions": code = 0; width = 3; break;
+      case "normals": code = 1; width = 3; break;
+      case "uvs": code = 2; width = 2; break;
+      case "uvs1": code = 3; width = 2; break;
+      case "sourceUv0": code = 4; width = 2; break;
+      case "colors": code = 5; width = 4; break;
+      case "tangents": code = 6; width = 4; break;
+      default: throw new TypeError("invalid geometry vertex attribute selector");
+    }
+    // A u32 count and fixed widths keep these arithmetic products exact in JS.
+    const elements = vertexCount * width;
+    if (firstVertex + vertexCount > 0xffffffff || elements * 4 > maxBytes) {
+      throw new RangeError("geometry attribute range exceeds vertex or byte budget");
+    }
+    const rawRange = this.raw.geometry_attribute_range(id, code, firstVertex, vertexCount, maxBytes);
+    assertEngineLive(this.raw);
+    const view = localTypedView(rawRange, "Float32Array");
+    if (!view || view.length !== elements || !arrayBufferBytes(view.buffer)) {
+      throw new Error("invalid geometry attribute range result");
+    }
+    for (const value of view) {
+      if (!Number.isFinite(value)) throw new Error("invalid geometry attribute range value");
+    }
+    return new Float32Array(view);
   }
 
   /** Counts and bounds of a mesh. */
