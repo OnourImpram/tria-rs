@@ -1390,7 +1390,11 @@ pixels. The optional second argument is a payload budget of 0–64 MiB
 For inspection without copying any texels, use `textures.getMetadata(id)`:
 
 ```ts
-const metadata = engine.textures.getMetadata(inspectableTexture);
+const metadataTexture = engine.textures.create(
+  { width: 1, height: 1, data: new Uint8Array([255, 0, 0, 255]) },
+  { filter: "nearest" }
+);
+const metadata = engine.textures.getMetadata(metadataTexture);
 console.log(metadata.width, metadata.height, metadata.storageFormat);
 console.log(metadata.storedMipLevels, metadata.maxMipLevels, metadata.constantAlphaByte);
 ```
