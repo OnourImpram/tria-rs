@@ -178,20 +178,39 @@ impl Mat3 {
         }
     }
 
-    /// Matrix inverse, returning [`MathError::SingularMatrix`] when singular.
+    /// Matrix inverse. Preserves the ordinary finite single-precision result;
+    /// if that path rejects or overflows, retries using the widened affine
+    /// reciprocal basis of [`Mat4::inverse`]. Numerically singular bases and
+    /// non-finite narrowed inverses yield [`MathError::SingularMatrix`].
     pub fn inverse(&self) -> Result<Self, MathError> {
         if !self.is_finite() {
             return Err(MathError::NonFiniteInput {
                 context: "Mat3::inverse",
             });
         }
+        if let Some(inverse) = self.inverse_legacy().filter(Self::is_finite) {
+            return Ok(inverse);
+        }
+
+        // A zero-translation affine embedding has exactly this linear basis.
+        // Reuse the existing relative-volume guard and finite inverse check,
+        // without bringing any other model entries into the normal transform.
+        let [x, y, z] = self.cols;
+        let affine = Mat4::from_cols([
+            x[0], x[1], x[2], 0.0, y[0], y[1], y[2], 0.0, z[0], z[1], z[2], 0.0, 0.0, 0.0, 0.0, 1.0,
+        ]);
+        let inverse = affine.inverse().ok_or(MathError::SingularMatrix)?;
+        Ok(Self::from_mat4(&inverse))
+    }
+
+    fn inverse_legacy(&self) -> Option<Self> {
         let det = self.determinant();
         if !det.is_finite() || det.abs() <= DET_EPSILON {
-            return Err(MathError::SingularMatrix);
+            return None;
         }
         let inv_det = 1.0 / det;
         let c = self.cols;
-        Ok(Self {
+        Some(Self {
             cols: [
                 [
                     (c[1][1] * c[2][2] - c[2][1] * c[1][2]) * inv_det,

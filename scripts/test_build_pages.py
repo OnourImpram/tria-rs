@@ -113,6 +113,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r91-studio-authored-base-color/browser.cjs",
                          "scripts/r91-studio-authored-base-color/verify.py",
                          "apps/studio/src/r91_authored_base_color_tests.rs",
+                         "scripts/r92-studio-hierarchy-disclosure/browser.cjs",
+                         "scripts/r92-studio-hierarchy-disclosure/verify.py",
+                         "apps/studio/src/r92_hierarchy_disclosure_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -2239,6 +2242,93 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify.py"), "--self-test"], text=True)
         self.assertIn("R91 parser-only: strict scalar/vector, raw and IDs; represented boundaries and evidence inventory. No runtime claim.", proof)
+
+
+    def test_permanent_studio_hierarchy_disclosure_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio undoable selected authored base color and native linear reference\n'
+        start = '      - name: Actual Studio view-only hierarchy disclosure and native parent history reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Hierarchy disclosure evidence must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        for exact in (
+            "assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')",
+            "assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "assert run>0 and attempt>0 and job=='build'",
+            "origin={'schema':'tria-r92-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},",
+            'capture "$E/native.stdout" "$E/native.stderr" "$E/native.exit" env TRIA_R92_HIERARCHY_DISCLOSURE_NATIVE_OUT="$E/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r92_hierarchy_disclosure_tests::r92_native_hierarchy_disclosure_existing_parent_and_history_reference -- --exact --nocapture --test-threads=1',
+            "assert (c,t)==(host['commit'],host['tree']) and c==os.environ['GITHUB_SHA'] and not g('status','--porcelain','--untracked-files=no')",
+            'assert p.is_file() and not p.is_symlink() and p.resolve()==p,p',
+            'assert len(wanted)==38 and {p.name for p in n.iterdir()}==wanted and all(p.is_file() and not p.is_symlink() for p in n.iterdir())',
+            "assert read_regular(e/'native.exit')==b'0\\n'",
+            "assert [x.split('R92_HIERARCHY_DISCLOSURE_NATIVE ',1)[1] for x in ls if 'R92_HIERARCHY_DISCLOSURE_NATIVE ' in x]==rows",
+            "assert [x.split('R92_HIERARCHY_DISCLOSURE_CONTROL ',1)[1].encode() for x in ls if 'R92_HIERARCHY_DISCLOSURE_CONTROL ' in x]==[oracle]",
+            "assert o['schema']=='tria-r92-native-hierarchy-disclosure-reference-v1' and o['viewport']==[128,96] and o['rows']==rows",
+            "assert all(o[k] is True for k in ('nativeReferenceOnly','actualParentDepth20','legacyCappedDepth17','selectionExportExact','visibilityAndTombstoneUndoExact','freshSceneExact'))",
+            "assert sum('test result: ok. 1 passed; 0 failed; 0 ignored;' in x for x in ls)==1",
+            'assert {k:files[k] for k in wire}==wire',
+            "ori={'schema':'tria-r92-native-hierarchy-disclosure-origin-v1','mode':'fresh_for_observation','source':{'commit':c,'tree':t},'nativeExit':0,'oracle':files['oracle.json'],'files':files,'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}}",
+            'capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r92-studio-hierarchy-disclosure/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"',
+            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r92-studio-hierarchy-disclosure/verify.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" --expected-host "$E/expected-host.json" --oracle "$E/native" --native-origin "$E/native-origin.json" --expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" --expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" --evidence "$E/raw"',
+            "assert set(r)=={'actualTargetLanes','allExact','browserEvidenceFiles','classification','native','noJs','raw','scope','source','studio','views'}",
+            "assert r['classification']=='observed_view_only_hierarchy_disclosure' and r['allExact'] is True and r['actualTargetLanes']==2",
+            "assert r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "assert a['schema']=='tria-r92-studio-hierarchy-disclosure-v1' and a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and a['playwright']=='1.62.1' and r['noJs']==len(a['noJs'])==2",
+            "assert {k:v for k,v in n.items() if k!='freshNodeIds'}=={'files':38,'completeCpuRgba':9,'nativeReferenceOnly':True,'trueDepth20':True,'legacyDepth17':True,'selectionExportsExact':True,'visibilityAndTombstoneUndoExact':True}",
+            "assert len(r['views'])==len(a['lanes'])==2",
+            "assert {k:x for k,x in v.items() if k not in ('nativeRowIds','freshIds')}=={'view':view,'actualTarget':True,'retainedHealthy':True,'actualDepth20':True,'unfoldedAncestorFind':True,'viewOnlyRgbaDocumentGlbSerialExact':True,'nativeSelectionOnActivationOnly':True,'visibilityAndTombstoneUndoExact':True,'twoIndependentFolds':True,'freshAllExpanded':True,'rawFiles':88}",
+            "assert l['view']==view and l['want'] is True and set(l['caps'])==set(common+desired) and l['downloadCount']==len(l['downloads'])==2",
+            "assert l['actions']['clear']['rect']['height']>=44 and all(l['actions'][k]['rect']['height']>=44 for k in ('fold','unfold','foldAgain'))",
+            "assert r['browserEvidenceFiles']==176",
+            "assert {k:r['source'][k] for k in host}==host and {k:a['source'][k] for k in host}==host and r['studio']==a['source']['built']==built",
+            "assert origin['source']=={'commit':host['commit'],'tree':host['tree']} and origin['compileOrigin']=={k:host[k] for k in ('runId','attempt','job')}",
+            "assert c==os.environ['GITHUB_SHA']==host['commit']==host['buildCommit'] and t==host['tree']==host['buildTree'] and not g('status','--porcelain','--untracked-files=no')",
+            "assert (len(sb),hashlib.sha256(sb).hexdigest())==(built['bytes'],built['sha256']) and (len(bb),hashlib.sha256(bb).hexdigest())==(built['bindingBytes'],built['bindingSha256'])",
+            'assert len(native)==38 and len(rawfiles)==176 and len(native)+len(rawfiles)==214',
+            'assert all(p.is_file() and not p.is_symlink() for p in native+rawfiles)',
+            "assert sum(p.suffix=='.rgba' for p in native)==9",
+            "assert sum(p.suffix=='.json' for p in native)==19",
+            "assert sum(p.suffix=='.glb' for p in native)==10",
+            "assert sum(p.suffix=='.rgba' for p in rawfiles)==58",
+            "assert sum(p.suffix=='.json' for p in rawfiles)==60",
+            "assert sum(p.suffix=='.glb' for p in rawfiles)==58",
+            "expected={f'{v}-{k}.{x}'for v in ('desktop','mobile')for k in common+desired for x in ('rgba','json')}|{f'{v}-{k}.glb'for v in ('desktop','mobile')for k in common+desired if k!='builtin'}|{f'{v}-before-download.{x}'for v in ('desktop','mobile')for x in ('json','glb')}",
+            'assert len(expected)==176 and {p.name for p in rawfiles}==expected',
+            "meta={'expected-host.json','origin.json','rustc.txt','cargo.txt','node.txt','npm.txt','native.stdout','native.stderr','native.exit','native-origin.json','pure.log','actual.json','actual.stderr','actual.exit','receipt.json','guard.stderr','guard.exit'}",
+            'assert len(meta)==17 and {p.name for p in e.iterdir() if p.is_file()}==meta',
+            "assert sum(p.is_file() for p in e.rglob('*'))==231",
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host current observations")
+        self.assertNotIn('corrected-host/', step, "Isolated proof helpers are not permanent runtime")
+        self.assertIn("- 'scripts/r92-studio-hierarchy-disclosure/**'", workflow)
+        folder = ROOT / "scripts/r92-studio-hierarchy-disclosure"
+        pins = {
+            "browser.cjs": "04c9515568f59cec0e3d8f091fc694ada86a929df2cdd38eb1a444781932af13",
+            "verify.py": "806103e9f98031f2dbaacaadade47ea37a094c45aeac60a4f4f03bea53d9c75b",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native_fixture = ROOT / "apps/studio/src/r92_hierarchy_disclosure_tests.rs"
+        self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
+                         "111b2c1f96890c5d3aa24d409d44ff03a7bcae058f0a77ba2383089d4c8f7f33")
+        subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify.py"), "--self-test"], text=True)
+        self.assertIn("R92 pure parser contracts reject malformed buffers/IDs/GLBs/tree/selection and incomplete inventories. No runtime claim.", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

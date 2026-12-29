@@ -322,6 +322,18 @@ export class TriaEngine {
    */
   set_node_draw_layer_mask(id: number, mask: number): void;
   /**
+   * Atomically replaces one zero-based static triangular attachment's
+   * geometry, material and unsigned draw-layer mask.
+   *
+   * The explicit part limit is 1..=4096 and bounds the complete current
+   * attachment list. Selected meshes must be triangle lists; no attachment
+   * on this node may carry skinning or morph targets/weights. All current
+   * handles must be live, and the final material must accept the replacement
+   * mesh's UVs. A fully validated equal tuple is a no-op.
+   * No other attachment, node state or resource ownership changes.
+   */
+  replace_node_part_binding(id: number, part_index: number, geometry: number, material: number, mask: number, max_parts: number): void;
+  /**
    * Converts an authored local normal with the inverse-transpose world linear basis.
    * Returns an owned unit normal; translation is ignored, reflections and shear
    * are preserved. Rejects singular or unrepresentable linear inverses.
@@ -487,6 +499,13 @@ export class TriaEngine {
    * (excluding the header) to at most 64 MiB before allocation.
    */
   geometry_mesh_snapshot(id: number, max_bytes: number): Uint8Array;
+  /**
+   * Copies one stored nonempty local triangle geometry to owned Magics-style
+   * binary STL with exactly representable facet RGB and common alpha8.
+   * The complete file fits max_bytes, at most 8 MiB, and 250,000 stored vertices.
+   * No other streams, scene, transform, material, rendering or ID changes.
+   */
+  export_geometry_stl_magics(id: number, max_bytes: number): Uint8Array;
   /**
    * Merges compatible stored static meshes into a new independent geometry.
    * The explicit limits count stored vertices and indices, and the 64 MiB
@@ -1063,6 +1082,7 @@ export interface InitOutput {
   readonly triaengine_export_geometry_pcd: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_export_geometry_ply: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_export_geometry_stl: (a: number, b: number, c: number) => [number, number, number, number];
+  readonly triaengine_export_geometry_stl_magics: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_export_png: (a: number) => [number, number, number, number];
   readonly triaengine_export_scene_glb: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_export_scene_glb_with_animations: (a: number, b: number) => [number, number, number, number];
@@ -1135,6 +1155,7 @@ export interface InitOutput {
   readonly triaengine_render_cpu: (a: number) => [number, number, number, number];
   readonly triaengine_render_cpu_ptr: (a: number) => [number, number, number];
   readonly triaengine_reparent_many_preserving_world: (a: number, b: number, c: number, d: number) => [number, number];
+  readonly triaengine_replace_node_part_binding: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
   readonly triaengine_resize: (a: number, b: number, c: number) => [number, number];
   readonly triaengine_rotate_controls: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_active_draw_layer_mask: (a: number, b: number) => void;

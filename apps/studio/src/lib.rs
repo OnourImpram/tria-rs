@@ -2227,6 +2227,38 @@ impl Exhibit {
         out
     }
 
+    /// Exact parent identities of the live hierarchy, in native scene preorder.
+    ///
+    /// IDs are strings so the parent projection preserves the full `NodeId`.
+    /// This read-only view is separate from the legacy capped-depth hierarchy.
+    #[must_use]
+    pub fn scene_tree_parents_json(&self) -> String {
+        let Ok(world) = self.stage.scene.world_nodes() else {
+            return "[]".to_string();
+        };
+        let mut out = String::from("[");
+        for wn in &world {
+            if self.history.is_tombstoned(wn.id) || self.stage.scene.node(wn.id).is_none() {
+                continue;
+            }
+            if out.len() > 1 {
+                out.push(',');
+            }
+            if let Some(parent) = wn.parent {
+                let _ = write!(
+                    out,
+                    r#"{{"nodeId":"{}","parentId":"{}"}}"#,
+                    wn.id.get(),
+                    parent.get(),
+                );
+            } else {
+                let _ = write!(out, r#"{{"nodeId":"{}","parentId":null}}"#, wn.id.get());
+            }
+        }
+        out.push(']');
+        out
+    }
+
     /// Return available glTF animation clips as JSON array `[{"index":0,"name":"...","duration":1.0}]`.
     #[must_use]
     pub fn clips_json(&self) -> String {
@@ -2774,3 +2806,6 @@ mod r90_local_rotation_tests;
 
 #[cfg(test)]
 mod r91_authored_base_color_tests;
+
+#[cfg(test)]
+mod r92_hierarchy_disclosure_tests;
