@@ -1,0 +1,527 @@
+{
+  "base": "76c710779c18ab2c6422e6368e3d9e380597da2f",
+  "cases": [
+    {
+      "classification": "recover",
+      "eye": [
+        2130706432,
+        0,
+        0
+      ],
+      "name": "overflow_delta_positive",
+      "ray": false,
+      "target": [
+        4278190080,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        1065353216,
+        0
+      ]
+    },
+    {
+      "classification": "recover",
+      "eye": [
+        4278190080,
+        0,
+        0
+      ],
+      "name": "overflow_delta_negative",
+      "ray": false,
+      "target": [
+        2130706432,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        1065353216,
+        0
+      ]
+    },
+    {
+      "classification": "recover",
+      "eye": [
+        0,
+        0,
+        0
+      ],
+      "name": "near_parallel_unit",
+      "ray": true,
+      "target": [
+        1065353216,
+        1065352192,
+        0
+      ],
+      "up": [
+        1065352192,
+        1065351168,
+        0
+      ]
+    },
+    {
+      "classification": "recover",
+      "eye": [
+        0,
+        0,
+        0
+      ],
+      "name": "near_parallel_reverse",
+      "ray": true,
+      "target": [
+        1065352192,
+        1065351168,
+        0
+      ],
+      "up": [
+        1065353216,
+        1065352192,
+        0
+      ]
+    },
+    {
+      "classification": "recover",
+      "eye": [
+        0,
+        0,
+        0
+      ],
+      "name": "near_parallel_small",
+      "ray": true,
+      "target": [
+        847249408,
+        847248384,
+        0
+      ],
+      "up": [
+        847248384,
+        847247360,
+        0
+      ]
+    },
+    {
+      "classification": "recover",
+      "eye": [
+        0,
+        0,
+        0
+      ],
+      "name": "near_parallel_large",
+      "ray": true,
+      "target": [
+        1518338048,
+        1518337024,
+        0
+      ],
+      "up": [
+        1518337024,
+        1518336000,
+        0
+      ]
+    },
+    {
+      "classification": "recover",
+      "eye": [
+        2136997888,
+        2136997888,
+        2136997888
+      ],
+      "name": "translation_dot_overflow",
+      "ray": false,
+      "target": [
+        2134900736,
+        2134900736,
+        2138046464
+      ],
+      "up": [
+        3221225472,
+        1065353216,
+        3221225472
+      ]
+    },
+    {
+      "classification": "recover",
+      "eye": [
+        4284481536,
+        4284481536,
+        4284481536
+      ],
+      "name": "translation_dot_mirror",
+      "ray": false,
+      "target": [
+        4282384384,
+        4282384384,
+        4285530112
+      ],
+      "up": [
+        1073741824,
+        3212836864,
+        1073741824
+      ]
+    },
+    {
+      "classification": "healthy",
+      "eye": [
+        0,
+        0,
+        1084227584
+      ],
+      "name": "ordinary_z",
+      "ray": true,
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        1065353216,
+        0
+      ]
+    },
+    {
+      "classification": "healthy",
+      "eye": [
+        0,
+        0,
+        1084227584
+      ],
+      "name": "ordinary_roll",
+      "ray": true,
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "up": [
+        1065353216,
+        0,
+        0
+      ]
+    },
+    {
+      "classification": "healthy",
+      "eye": [
+        1073741824,
+        1077936128,
+        1082130432
+      ],
+      "name": "ordinary_x_translated",
+      "ray": true,
+      "target": [
+        1077936128,
+        1077936128,
+        1082130432
+      ],
+      "up": [
+        0,
+        1065353216,
+        0
+      ]
+    },
+    {
+      "classification": "healthy",
+      "eye": [
+        1077936128,
+        1073741824,
+        1065353216
+      ],
+      "name": "ordinary_oblique",
+      "ray": true,
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        1065353216,
+        0
+      ]
+    },
+    {
+      "classification": "healthy",
+      "eye": [
+        0,
+        0,
+        1084227584
+      ],
+      "name": "ordinary_scaled_up",
+      "ray": true,
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        1090519040,
+        0
+      ]
+    },
+    {
+      "classification": "healthy",
+      "eye": [
+        2147483648,
+        0,
+        2147483648
+      ],
+      "name": "ordinary_signed_zero",
+      "ray": true,
+      "target": [
+        2147483648,
+        0,
+        3212836864
+      ],
+      "up": [
+        2147483648,
+        1065353216,
+        2147483648
+      ]
+    },
+    {
+      "classification": "healthy",
+      "eye": [
+        2122317824,
+        0,
+        0
+      ],
+      "name": "large_already_finite",
+      "ray": false,
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        1065353216,
+        0
+      ]
+    },
+    {
+      "classification": "healthy",
+      "eye": [
+        0,
+        0,
+        0
+      ],
+      "name": "near_parallel_already_finite",
+      "ray": true,
+      "target": [
+        1065353216,
+        1065353216,
+        0
+      ],
+      "up": [
+        1065353216,
+        1065361408,
+        0
+      ]
+    },
+    {
+      "classification": "deny",
+      "eye": [
+        1065353216,
+        1073741824,
+        1077936128
+      ],
+      "name": "same_eye_target",
+      "ray": false,
+      "target": [
+        1065353216,
+        1073741824,
+        1077936128
+      ],
+      "up": [
+        0,
+        1065353216,
+        0
+      ]
+    },
+    {
+      "classification": "deny",
+      "eye": [
+        0,
+        0,
+        0
+      ],
+      "name": "zero_up",
+      "ray": false,
+      "target": [
+        0,
+        0,
+        1065353216
+      ],
+      "up": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "classification": "deny",
+      "eye": [
+        0,
+        0,
+        0
+      ],
+      "name": "parallel",
+      "ray": false,
+      "target": [
+        0,
+        1065353216,
+        0
+      ],
+      "up": [
+        0,
+        1065353216,
+        0
+      ]
+    },
+    {
+      "classification": "deny",
+      "eye": [
+        0,
+        0,
+        0
+      ],
+      "name": "antiparallel",
+      "ray": false,
+      "target": [
+        0,
+        1065353216,
+        0
+      ],
+      "up": [
+        0,
+        3212836864,
+        0
+      ]
+    },
+    {
+      "classification": "deny",
+      "eye": [
+        1065353216,
+        1065353216,
+        1065353216
+      ],
+      "name": "prior_exact_parallel",
+      "ray": false,
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "up": [
+        1065353216,
+        1065353216,
+        1065353216
+      ]
+    },
+    {
+      "classification": "deny",
+      "eye": [
+        2143289344,
+        0,
+        0
+      ],
+      "name": "nonfinite_eye",
+      "ray": false,
+      "target": [
+        0,
+        0,
+        1065353216
+      ],
+      "up": [
+        0,
+        1065353216,
+        0
+      ]
+    },
+    {
+      "classification": "deny",
+      "eye": [
+        0,
+        0,
+        0
+      ],
+      "name": "nonfinite_target",
+      "ray": false,
+      "target": [
+        0,
+        0,
+        2139095040
+      ],
+      "up": [
+        0,
+        1065353216,
+        0
+      ]
+    },
+    {
+      "classification": "deny",
+      "eye": [
+        0,
+        0,
+        0
+      ],
+      "name": "nonfinite_up",
+      "ray": false,
+      "target": [
+        0,
+        0,
+        1065353216
+      ],
+      "up": [
+        0,
+        2139095040,
+        0
+      ]
+    },
+    {
+      "classification": "deny",
+      "eye": [
+        2139095039,
+        2139095039,
+        0
+      ],
+      "name": "unrepresentable_translation",
+      "ray": false,
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        0,
+        1065353216
+      ]
+    },
+    {
+      "classification": "deny",
+      "eye": [
+        1065353216,
+        0,
+        0
+      ],
+      "name": "uncertified_difference",
+      "ray": false,
+      "target": [
+        1904214016,
+        1904214016,
+        0
+      ],
+      "up": [
+        1065353216,
+        1065353216,
+        0
+      ]
+    }
+  ],
+  "schema": "tria-r91-look-at-independent-inputs-v1",
+  "tree": "01f1acd021a6e6d751300c27456b980d553e7eff"
+}

@@ -1,0 +1,114 @@
+{
+  "files": {
+    "package/src/materials/MeshPhysicalMaterial.js": {
+      "file": {
+        "bytes": 18323,
+        "sha256": "bcc28371f30daac8529f37c2e7208cde6ce8014782f55e11da69d89cbc98c885"
+      },
+      "numberedReplay": {
+        "bytes": 1009,
+        "sha256": "4f1759a690cf81545bce3dbc4246ae7e0a4196cf53a42ce1427bdc7749efb31f"
+      },
+      "ranges": [
+        [
+          146,
+          155
+        ],
+        [
+          419,
+          441
+        ]
+      ]
+    },
+    "package/src/renderers/shaders/ShaderChunk/lights_physical_fragment.glsl.js": {
+      "file": {
+        "bytes": 4875,
+        "sha256": "31229a1837d68e03900cd93b3934e5da9b7332e8c5cfe8f8f6cb85449856ff9d"
+      },
+      "numberedReplay": {
+        "bytes": 1182,
+        "sha256": "74894805dd2910fb3342aae403fededd688bbb5f3ad8e2fe4a4d94e8b23032c2"
+      },
+      "ranges": [
+        [
+          1,
+          27
+        ]
+      ]
+    },
+    "package/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js": {
+      "file": {
+        "bytes": 25248,
+        "sha256": "758d3750f7012c02162d953d6e74bcef1a1e60c50ddfa4286840a960e4741148"
+      },
+      "numberedReplay": {
+        "bytes": 2369,
+        "sha256": "3618720812d00e198ed9bc13750350b4c25adf1c281cba0f5b69b08c6c963d79"
+      },
+      "ranges": [
+        [
+          83,
+          124
+        ],
+        [
+          612,
+          622
+        ]
+      ]
+    },
+    "package/src/renderers/shaders/ShaderChunk/uv_vertex.glsl.js": {
+      "file": {
+        "bytes": 2899,
+        "sha256": "83a5101d9d7de8bb232ef8c7655783c49841189a97014d0c4ff1558bf8b2ae92"
+      },
+      "numberedReplay": {
+        "bytes": 158,
+        "sha256": "1a706fe1c2bd2e73f1bc33d9b43eda883d6de102bdd5f04e6cf9c1416a202ae7"
+      },
+      "ranges": [
+        [
+          57,
+          60
+        ]
+      ]
+    },
+    "package/src/renderers/webgl/WebGLPrograms.js": {
+      "file": {
+        "bytes": 23555,
+        "sha256": "2d2cdafc5c126be6af3d5bae7ba6bb5227b5449609aec99367267a0029743aca"
+      },
+      "numberedReplay": {
+        "bytes": 928,
+        "sha256": "03e945e8f146108ee774865c77906f34d9c9b3d141c9c81ff7e74e1abd465d96"
+      },
+      "ranges": [
+        [
+          142,
+          155
+        ],
+        [
+          298,
+          298
+        ]
+      ]
+    }
+  },
+  "precedentArtifact": {
+    "bytes": 4489862,
+    "id": 18109590994,
+    "sha256": "920f4a8357e9e37d4eb6dcadcbf218463e19df07c1717936f534dddc45b5a3e5"
+  },
+  "schema": "tria-r91-independent-diffuse-roughness-official-r188-v1",
+  "scope": "Independent scalar/red-channel diffuse roughness, direct EON and Fresnel diffuse share only.",
+  "sourceReplay": {
+    "bytes": 5952,
+    "sha256": "073e92ebaa764f66ff47edfb623fbf84eb6f575bc482d68896d8c175e2613301"
+  },
+  "tar": {
+    "bytes": 4490394,
+    "name": "three-0.188.0.tgz",
+    "package": "three",
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9",
+    "version": "0.188.0"
+  }
+}
