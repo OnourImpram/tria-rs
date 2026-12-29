@@ -1,0 +1,52 @@
+diff --git a/crates/tria-geometry/tests/r96_vtk_import_support/mod.rs b/crates/tria-geometry/tests/r96_vtk_import_support/mod.rs
+index 9d469ac8..61a279f6 100644
+--- a/crates/tria-geometry/tests/r96_vtk_import_support/mod.rs
++++ b/crates/tria-geometry/tests/r96_vtk_import_support/mod.rs
+@@ -677,7 +677,7 @@
+         assert_eq!(v.normal.to_array().map(f32::to_bits), [0; 3]);
+         assert_eq!(v.uv.map(f32::to_bits), [0; 2]);
+     }
+-    for tri in m.indices().chunks_exact(3) {
++    for tri in m.indices().as_chunks::<3>().0 {
+         assert_eq!(tri, &[0, 1, 2]);
+     }
+     m.validate().unwrap();
+diff --git a/crates/tria-render/tests/r96_flat_shading_support/mod.rs b/crates/tria-render/tests/r96_flat_shading_support/mod.rs
+index 1f8dc5df..617d5a2e 100644
+--- a/crates/tria-render/tests/r96_flat_shading_support/mod.rs
++++ b/crates/tria-render/tests/r96_flat_shading_support/mod.rs
+@@ -263,7 +263,7 @@
+         let src = &c.frame.draws[i].mesh;
+         let mut vertices = Vec::with_capacity(src.indices().len());
+         let mut colors = Vec::with_capacity(src.indices().len());
+-        for (tri, ids) in src.indices().chunks_exact(3).enumerate() {
++        for (tri, ids) in src.indices().as_chunks::<3>().0.iter().enumerate() {
+             let normal = Vec3::from_array(local_direction(case, tri / 2).map(|v| v as f32));
+             for &id in ids {
+                 let mut v = src.vertices()[id as usize];
+diff --git a/crates/tria-wasm/src/geometry/r96_vtk_import_controls.rs b/crates/tria-wasm/src/geometry/r96_vtk_import_controls.rs
+index 2ae9f3c3..68766745 100644
+--- a/crates/tria-wasm/src/geometry/r96_vtk_import_controls.rs
++++ b/crates/tria-wasm/src/geometry/r96_vtk_import_controls.rs
+@@ -677,7 +677,7 @@
+         assert_eq!(v.normal.to_array().map(f32::to_bits), [0; 3]);
+         assert_eq!(v.uv.map(f32::to_bits), [0; 2]);
+     }
+-    for tri in m.indices().chunks_exact(3) {
++    for tri in m.indices().as_chunks::<3>().0 {
+         assert_eq!(tri, &[0, 1, 2]);
+     }
+     m.validate().unwrap();
+diff --git a/crates/tria-wasm/src/graph/r96_resource_uses_controls.rs b/crates/tria-wasm/src/graph/r96_resource_uses_controls.rs
+index 926be6f6..076e03cc 100644
+--- a/crates/tria-wasm/src/graph/r96_resource_uses_controls.rs
++++ b/crates/tria-wasm/src/graph/r96_resource_uses_controls.rs
+@@ -133,7 +133,7 @@
+         for row in e
+             .node_part_bindings_snapshot(n, 4096, CAP)
+             .unwrap()
+-            .chunks_exact(4)
++            .as_chunks::<4>().0
+         {
+             if row[1 + kind as usize] == id {
+                 out.extend_from_slice(&[n, row[0], row[3]]);

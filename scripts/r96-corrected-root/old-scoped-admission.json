@@ -1,0 +1,304 @@
+{
+  "acceptedMain": {
+    "commit": "d7da43f150bd43a88bb3b0325ce34152840814c6",
+    "tree": "db55b58e6f302ae1adfcb36ed650deeb72778d31"
+  },
+  "allSixScopedOldProofsAdmitted": true,
+  "canonical": {
+    "commit": "bba91041f6e66e7aeda3653d8ce0d0a5c39e5c79",
+    "soleParent": "d7da43f150bd43a88bb3b0325ce34152840814c6",
+    "tree": "a2e96d9635c45e06477097aca02c879badaf15ec"
+  },
+  "oldSharedOfficial": {
+    "conclusion": "failure",
+    "inner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "job": 162798662635,
+    "log": {
+      "bytes": 105317,
+      "sha256": "e7eba0d28616ff66e25ad7a964f87e434860b142cd3afc18344e8c56c8fb0e6b"
+    },
+    "originalCpuGpu": "skipped",
+    "run": 52610350970,
+    "sdkHardJoin": "success",
+    "source": {
+      "bytes": 4489862,
+      "id": 18182251868,
+      "name": "r96-official-three-188",
+      "sha256": "37461a0c74d76f3b80afd818219e406b97d2f650fc2ac0c86633e6ffd436d650"
+    },
+    "vtkOriginalHosted": "failure",
+    "vtkWarningOnlyPureSupplement": "pass"
+  },
+  "originalCanonicals": [
+    {
+      "commit": "7b95a74b82483605d5a48d68efc9426ca6cbc601",
+      "tree": "2d93a058a61005eedf65e9984d922b32a26387ca"
+    },
+    {
+      "commit": "16052fdee92c183db97ee680232a52a4716eabbf",
+      "tree": "7cce0fec5f1d722b681f9193cdd1e35ce343dfdc"
+    }
+  ],
+  "schema": "tria-r96-old-scoped-admission-v1",
+  "scope": "Actual old missing features and healthy controls admitted per scope; historical failed/skipped whole workflows retained, VTK official warning-only supplement explicitly pure. None of this is corrected product/runtime, release, universal hardware, or performance admission.",
+  "scopes": {
+    "cpu": {
+      "artifact": {
+        "bytes": 375129,
+        "id": 18183717134,
+        "name": "r96-old-flat-shading-proof",
+        "sha256": "1c7ac459fbe8e8e8a55ccd06de180e509d0a62fbe411bd90fb9648bf3a917964"
+      },
+      "conclusion": "success",
+      "independentReceipt": {
+        "bytes": 561647,
+        "sha256": "f33dcdcca665b4d984991c43f13339784fa8b58eaf2dc29d67a7e7595bfcda37"
+      },
+      "job": 162809242846,
+      "log": {
+        "bytes": 345575,
+        "sha256": "a78f6580f3a0adf333798daa3f4c7078d7f70c7f12b80d179e8c87d6dc6733cd"
+      },
+      "primaryRaw": 272,
+      "retainedRaw": 768,
+      "run": 52613423679,
+      "sourceCarryPaths": 390
+    },
+    "gpu": {
+      "actualApiCompileExit": 101,
+      "actualOldRuntimeExit": 0,
+      "actualReferenceMismatches": 0,
+      "actualTypedDenials": 0,
+      "artifact": {
+        "bytes": 727024,
+        "id": 18186144354,
+        "name": "r96-gpu-view-depth-fog-old-v4-proof",
+        "sha256": "80b448e4aa555e4d5cc287ce79c7001eb32a54f9c3657ddb1240c445f3512924"
+      },
+      "conclusion": "success",
+      "full1andFull4GroupC": [
+        78,
+        107,
+        128,
+        255
+      ],
+      "independentPrimaryReceipt": {
+        "bytes": 137830,
+        "sha256": "86c8d9764c5e4d8bc6374e39449d11e9f4452f48b42498ba929b46d4e161ece7"
+      },
+      "independentReceipt": {
+        "bytes": 508499,
+        "sha256": "7c3d802a32f0008df076fa2fa4d0fa7d51f397a80062af691b2b518c74c0ba74"
+      },
+      "independentReciprocalReceipt": {
+        "bytes": 2910,
+        "sha256": "42b6cbff74025b1b9e8d4be375fd4dcfbec07b704a2f4ff2c94cb34afa00aa70"
+      },
+      "job": 162831958204,
+      "log": {
+        "bytes": 1477347,
+        "sha256": "b6e9f08c6b73cb8244416c12499ea22ea7a51e78090489e602f395a96f88f965"
+      },
+      "markers": 171,
+      "oldNoCallPairs": 113,
+      "oldReferenceOnly": true,
+      "originalV2": {
+        "artifact": {
+          "bytes": 537080,
+          "id": 18183003462,
+          "name": "r96-gpu-view-depth-fog-old-proof",
+          "sha256": "64b395c6bd04197a9fa859b82ef6f727709c4f88df06b2465a13840ffe89ae5e"
+        },
+        "conclusion": "failure",
+        "job": 162809243425,
+        "log": {
+          "bytes": 1077751,
+          "sha256": "7f08af75fd75985cc907acb72cf0a3e0bf6beeb50376cec83f28d3484fd22f2d"
+        },
+        "run": 52613423679
+      },
+      "originalV3": {
+        "artifact": {
+          "bytes": 547961,
+          "id": 18185381356,
+          "name": "r96-gpu-view-depth-fog-old-v3-failed",
+          "sha256": "574b8c5fd731a4b66a24ffb4d9ea2dd84ea2a3c3e77082c6a536abce2d6f51a5"
+        },
+        "conclusion": "failure",
+        "full1ChartsPassed": 16,
+        "job": 162821152492,
+        "log": {
+          "bytes": 1079372,
+          "sha256": "419092d078c4ba007beb9394664a4959df4c4e427131d34585fcf51b689d4db7"
+        },
+        "run": 52616900762
+      },
+      "primaryRaw": 370,
+      "retainedR95ActualRaw": 519,
+      "run": 52620047010,
+      "softwareVulkanOnly": true,
+      "v4Scope": "All exact old native observations, no actual new API call. No physical GPU performance claim."
+    },
+    "physics": {
+      "artifact": {
+        "bytes": 68359,
+        "id": 18183395187,
+        "name": "r96-external-force-old-proof",
+        "sha256": "6e08c99a1c53a008d98b4529cfbb4d259e2e5e0acebc37671f19c488fa99cabc"
+      },
+      "conclusion": "success",
+      "healthyAssertions": 10,
+      "independentReceipt": {
+        "bytes": 75572,
+        "sha256": "1baf95038761ee1d1737487138f1c94db8bfa6ee67b765961e20aba1e47a1a56"
+      },
+      "job": 162798662822,
+      "log": {
+        "bytes": 811178,
+        "sha256": "f71867d850c631e891a3044651ec78ed7aa62d67804f7d576e5eb3028cc6caf7"
+      },
+      "oldProfileRaw": 70,
+      "oldRedAssertions": 24,
+      "run": 52610350970,
+      "sourceCarryPaths": 123
+    },
+    "sdk": {
+      "independentReceipt": {
+        "bytes": 892618,
+        "sha256": "16b91deb93a913aae5b44b993890d3dffdda659a6830c5f1346a6f2d3ddda7f7"
+      },
+      "native": {
+        "artifact": {
+          "bytes": 112706,
+          "id": 18182501884,
+          "name": "r96-sdk-resource-uses-old-native",
+          "sha256": "d9f969e5935aeb7ca04a6f611faa68db73fe903913c3b78c845766c32152536a"
+        },
+        "conclusion": "success",
+        "job": 162798663124,
+        "log": {
+          "bytes": 86498,
+          "sha256": "ccd0978df94c1eb43758ae1537d678b0cdac9509234bdfda578e598f20b8d05c"
+        }
+      },
+      "node": {
+        "artifact": {
+          "bytes": 66138,
+          "id": 18181884698,
+          "name": "r96-sdk-resource-uses-old-node",
+          "sha256": "ee44e94e9cefcf559a6de6e40bf207fe3abc998e3f3641168fb7627879ceba12"
+        },
+        "conclusion": "success",
+        "job": 162798662735,
+        "log": {
+          "bytes": 99383,
+          "sha256": "7ed33ba5d3497033f24568a2da35c77ff4dfb5cd51e272ff1e7b92c93fc9ae41"
+        },
+        "setup": {
+          "bytes": 37295,
+          "id": 18183640294,
+          "name": "r96-sdk-old-shared-setup",
+          "sha256": "39b927297163e65a5acf58cd9af6b23a3ce874f7b8876cb8bce2e9331d9021e8"
+        }
+      },
+      "official": {
+        "artifact": {
+          "bytes": 30147,
+          "id": 18180534489,
+          "name": "r96-sdk-resource-uses-official-reference",
+          "sha256": "9a1814e476bea1d53b1874855bbce54d36a3a95d96b140504fc504812dab4caa"
+        },
+        "scopeHardJoin": "success",
+        "sharedOverall": "failure due to VTK"
+      },
+      "run": 52610350970,
+      "sourceCarryPaths": 440
+    },
+    "studio": {
+      "artifact": {
+        "bytes": 400057,
+        "id": 18180449775,
+        "name": "r96-old-studio-import-recovery",
+        "sha256": "9225340333063fff22684d83a4d82d7c11d89d11de30ceaa05043d072f15ce8a"
+      },
+      "conclusion": "success",
+      "independentReceipt": {
+        "bytes": 55519,
+        "sha256": "8549c67e3e7907f33b435b66cf31e9431b0170c6ef5f9835ea1bdbf965c23c6a"
+      },
+      "job": 162798662295,
+      "log": {
+        "bytes": 144038,
+        "sha256": "d42e3c077b0b875db341a14f86a782a1bfa85ade8f279d7a8afcd4fb177704e8"
+      },
+      "ownerFiles": 8,
+      "primaryRaw": 132,
+      "run": 52610350970,
+      "sourceCarryCompilerInputs": 301
+    },
+    "vtk": {
+      "crossHost": "Two midtone packets one represented ULP in first green only; same-host strict full exact.",
+      "independentNativeNode": {
+        "bytes": 75395,
+        "sha256": "383c9ab68b9bf98d3112486b36806d68cb1c6492a58a99dd12be1fea3c98afac"
+      },
+      "independentOfficialPureSupplement": {
+        "bytes": 14719,
+        "sha256": "74372117f5d0b1bba39f2ca99a7661bd9b3b4d344d9dbd49f2057aa432c5cbfc"
+      },
+      "native": {
+        "artifact": {
+          "bytes": 200076,
+          "id": 18183441543,
+          "name": "r96-vtk-import-old-native",
+          "sha256": "5c88611c9379b30ab726fcd870f3693688f2ebd05a800d95dd1e1588024875de"
+        },
+        "conclusion": "success",
+        "job": 162798663013,
+        "log": {
+          "bytes": 86494,
+          "sha256": "04a870065a0defa2944c2b52317e0669115dd4da3ec0a8c66142fc8086c2b0a1"
+        }
+      },
+      "node": {
+        "artifact": {
+          "bytes": 94243,
+          "id": 18183271114,
+          "name": "r96-vtk-import-old-node",
+          "sha256": "4b65168c1bfa48c39aa1057d2ea125c3f1bf4e3a9e4940baa6bb512ad03a9420"
+        },
+        "conclusion": "success",
+        "job": 162798662735,
+        "log": {
+          "bytes": 99383,
+          "sha256": "7ed33ba5d3497033f24568a2da35c77ff4dfb5cd51e272ff1e7b92c93fc9ae41"
+        },
+        "setup": {
+          "bytes": 37295,
+          "id": 18183640294,
+          "name": "r96-sdk-old-shared-setup",
+          "sha256": "39b927297163e65a5acf58cd9af6b23a3ce874f7b8876cb8bce2e9331d9021e8"
+        }
+      },
+      "official": {
+        "bytes": 31472,
+        "id": 18181887371,
+        "name": "r96-vtk-import-official-reference",
+        "sha256": "f170ca2f4d67fbead577373e0977e8b86730a821ffa361afb9fa58c9a1e62104"
+      },
+      "run": 52610350970,
+      "scope": "native + shared Node success, original shared official overall failure; exact pure warning-only supplement; no official runtime replay",
+      "sourceCarryPaths": 513
+    }
+  },
+  "sourceOnlyCarry": {
+    "allNonGpuScopedSourceCarryVerified": true,
+    "cpuFocusedSourceSha256": "714f47becf1973617fa90af66845b12f2c69f3394f386de9c17e36a4fd199c17",
+    "scope": "V1/V3/V4 only two GPU frozen fixture files differ. No new non-GPU runtime or cross-platform binary identity claim. Original source closures independently reverified.",
+    "studioCompilerInputsSha256": "fc6d6f9702337798f67c9b995e96a28f024a24e850b5b31de9cba105a09bb76d"
+  },
+  "status": "all-six-scoped-old-actual-admitted"
+}
