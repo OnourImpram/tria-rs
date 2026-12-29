@@ -1,0 +1,62 @@
+{
+  "newCanonical": {
+    "commit": "16052fdee92c183db97ee680232a52a4716eabbf",
+    "soleParent": "d7da43f150bd43a88bb3b0325ce34152840814c6",
+    "tree": "7cce0fec5f1d722b681f9193cdd1e35ce343dfdc"
+  },
+  "originalCanonical": {
+    "commit": "7b95a74b82483605d5a48d68efc9426ca6cbc601",
+    "tree": "2d93a058a61005eedf65e9984d922b32a26387ca"
+  },
+  "originalV1": {
+    "gpuConclusion": "skipped",
+    "gpuJob": 162799063840,
+    "run": 52610350970,
+    "sharedConclusion": "failure",
+    "sharedJob": 162798662635,
+    "sourceArtifact": 18182251868,
+    "sourceInnerSha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9",
+    "sourceZipBytes": 4489862,
+    "sourceZipSha256": "37461a0c74d76f3b80afd818219e406b97d2f650fc2ac0c86633e6ffd436d650"
+  },
+  "originalV2": {
+    "actualRawMembers": 14,
+    "artifact": 18183003462,
+    "conclusion": "failure",
+    "firstBakedOldColor": [
+      57,
+      57,
+      57,
+      255
+    ],
+    "job": 162809243425,
+    "logBytes": 1077751,
+    "logSha256": "7f08af75fd75985cc907acb72cf0a3e0bf6beeb50376cec83f28d3484fd22f2d",
+    "oldExpected": [
+      56,
+      56,
+      56,
+      255
+    ],
+    "run": 52613423679,
+    "runtimeExit": 101,
+    "zipBytes": 537080,
+    "zipSha256": "64b395c6bd04197a9fa859b82ef6f727709c4f88df06b2465a13840ffe89ae5e"
+  },
+  "rootAcceptedR95": "d7da43f150bd43a88bb3b0325ce34152840814c6",
+  "schema": "tria-r96-gpu-v3-old-scope-origin-v1",
+  "scope": "One affected GPU job only; previous failures preserved, all unrelated results left separate, no product. Fresh complete V3 GPU and immediate R95 same-host controls, original hard gates retained.",
+  "v3": {
+    "actualNotYetObserved": true,
+    "depth": 1.375,
+    "expected": [
+      96,
+      96,
+      96,
+      255
+    ],
+    "independentIdealProjectedCode": 96.03713081413349,
+    "minMargin": 0.2911065885032258,
+    "patchSha256": "47558757aa68f4aa89915e4e6f2754b0c4df06e7be7540fd9dc7bd5ff04932a1"
+  }
+}
