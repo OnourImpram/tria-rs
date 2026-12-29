@@ -1,0 +1,227 @@
+{
+  "schema": "tria-r92-native-gpu-retained-origin-v1",
+  "r90": {
+    "actualTyped": 71,
+    "archive": {
+      "bytes": 365619,
+      "sha256": "75996aea6b3f6236901b1127ebfa9ed642ea3c650056de1305f16a8b5deca3fa"
+    },
+    "crc": 714,
+    "manifestRows": 713,
+    "oldLiteral": 264,
+    "oldPrimary": {
+      "bytes": 50473,
+      "sha256": "a0a88ff2babb5b9a5b4f9828ffae1d635d75d4e6bc0928496409e8ab5ad9b8b3"
+    },
+    "primary": {
+      "bytes": 60768,
+      "sha256": "6291fe39f4519b82fa7dcba3095d35cefc5800d754e803bf9b4e6266e8d8a3a0"
+    },
+    "primaryMarkers": 129,
+    "rawCount": 350,
+    "runtime": {
+      "bytes": 19251,
+      "sha256": "3872da031542b55f4aec144e36eb6a2f4e5caa4d05e1a4896a92a3fe667d3e43"
+    },
+    "source": {
+      "bytes": 867,
+      "sha256": "492ea18c55d2a3d3facc916962d4a07772de47b81e6e10778f87af00e49770d9"
+    },
+    "run": 52436246849,
+    "job": 162208073184,
+    "artifact": 18108383138,
+    "conclusion": "success",
+    "providerLog": {
+      "bytes": 922564,
+      "sha256": "f6fa6f8d7de4a66dcc5d6c2bbc1327f45966797135230a7f339ac7f7a3a8b9d8"
+    },
+    "independentReceipt": {
+      "bytes": 253680,
+      "sha256": "0adaeca706f84267273707ad3e449754aebb664bffa5cc1ae0572bfe8b143d8b"
+    },
+    "scope": "Actual current R90 desired 350 native raw is rerun once on R92 old host, strict guard and literal digests. No old historical runtime."
+  },
+  "r91": {
+    "actualTyped": 28,
+    "archive": {
+      "bytes": 283832,
+      "sha256": "784fda035057d491c7eb7a35a6289ce789c1429c0ff04a94ae154b4ad1e200ad"
+    },
+    "crc": 425,
+    "manifestRows": 424,
+    "oldLiteral": 201,
+    "oldPrimary": {
+      "bytes": 62797,
+      "sha256": "7ef1928988618aa0f91da582f08797de5028f5a175712efcade0306af27bd998"
+    },
+    "primary": {
+      "bytes": 72487,
+      "sha256": "31d871b668c30c50a8b533786dcd13b89f35a7d657b5ce716df3fb574e495653"
+    },
+    "primaryMarkers": 69,
+    "rawCount": 272,
+    "retainedR55": {
+      "bytes": 3801888,
+      "private": 3,
+      "raw": 72
+    },
+    "runtime": {
+      "bytes": 12387,
+      "sha256": "130563847c3880ba776d76fbaa0d587c2b0e842ac38ce6c0722aa7b66210dbd0"
+    },
+    "source": {
+      "bytes": 1115,
+      "sha256": "7ae65199d172d1fe0037566d52d8baad5c0010679da5b34c1e611cc7f03b3429"
+    },
+    "run": 52457578184,
+    "job": 162278576542,
+    "artifact": 18117253777,
+    "conclusion": "success",
+    "providerLog": {
+      "bytes": 489126,
+      "sha256": "ea223b77bb015ab4393e3645fc6603c0672bc7fe24d0e2c0521f9402a474f0cd"
+    },
+    "independentReceipt": {
+      "bytes": 162236,
+      "sha256": "ff47d3b12933c6eae666576100ec70879f35ab48c775b25966a8e4a6d4ce14e5"
+    },
+    "scope": "R91 previous actual 272 primary+72 R55 retained historical only; original archive independently rechecked and immutable receipt retained, no current R91/R55 runtime."
+  },
+  "official": {
+    "priorRun": 52457578184,
+    "priorProducerJob": 162278416796,
+    "priorArtifact": 18117729133,
+    "priorConclusion": "success",
+    "priorOuter": {
+      "bytes": 4489862,
+      "sha256": "0bdd990ce3107f671630aa15e63217a65a99a8b0075ef4c453df38f146c642a3"
+    },
+    "priorProducerLog": {
+      "bytes": 91846,
+      "sha256": "3b1a4e608fcddbc59b86c57494625ad7a311775ea04df07a65cd18330efe0cd2"
+    },
+    "priorInner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "currentSharedProducer": "r188-shared-source",
+    "currentSharedArtifact": "r92-official-three-188-corrected",
+    "innerFilename": "three-0.188.0.tgz"
+  },
+  "noDuplicateProvider": true,
+  "priorR92V1Failure": {
+    "provider": {
+      "archive": {
+        "bytes": 281620,
+        "sha256": "e715dfbdb0d2828ab074522220599097d2e7d466008864a93c2d2506ad4f68c6"
+      },
+      "artifact": 18126520868,
+      "conclusion": "failure",
+      "job": 162340445103,
+      "log": {
+        "bytes": 686730,
+        "sha256": "15bd6850c20af536ff77ea8f75a02eb5bcbcb7773a5b85823514e593d556f1ab"
+      },
+      "run": 52476437054
+    },
+    "canonical": "6fa18a528349902be0112bae40bcda8cfa517d0a",
+    "canonicalTree": "5efb9162115d33554ab0dbb077ab8cc842a6c008",
+    "helper": "b464b6826b63b1f19c767d162246a8854de896ed",
+    "helperTree": "5b6674a83b6d40a07000afb5c79204f9d4d8a54d",
+    "independentPartialReceipt": {
+      "bytes": 138707,
+      "sha256": "a8654402314865d5b2e9109f2231aa26e12c584b073d397330ac1c8eaa5d6a7e"
+    },
+    "primaryRaw": 0,
+    "primaryRequired": 312,
+    "oldApiCompileExit": 101,
+    "healthyCompilerExit": 101,
+    "soleHealthyCompileError": "E0061",
+    "primaryGuardExit": 1,
+    "runnerExit": 1,
+    "adjacentR90ActualRaw": 350,
+    "adjacentR90ActualTyped": 71,
+    "scope": "V1 old provider failure remains failed. V1 genuine old API absence and adjacent R90 actual are retained separately. V2 must independently execute the new R92 healthy old and actual R90 same-host controls; no prior result relabeled."
+  },
+  "v2OfficialTransferFromV1": {
+    "run": 52476437054,
+    "job": 162340209917,
+    "artifact": 18125947541,
+    "conclusion": "success",
+    "archive": {
+      "bytes": 4489862,
+      "sha256": "1b4692f5698235796d2f7c6d60e935ec711ea643099f7fa6141aa5363bfa653b"
+    },
+    "log": {
+      "bytes": 104972,
+      "sha256": "6cf0ba79af3f9c549b6ec2e7300161aa91fcd2758e32407eab0b409e496cb6b1"
+    },
+    "inner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "scope": "Current shared producer transfers exact previously observed inner tar; no second official provider fetch in GPU owner."
+  },
+  "r92OldV2": {
+    "run": 52478970109,
+    "job": 162348715864,
+    "artifact": 18125823714,
+    "conclusion": "success",
+    "archive": {
+      "bytes": 382799,
+      "sha256": "f190bcb58f0f3fd7b7b0952d84926c4fd43c38854e67c5c8e886508f6caa6e4e"
+    },
+    "crc": 745,
+    "manifestRows": 744,
+    "providerLog": {
+      "bytes": 900485,
+      "sha256": "f4060bebffe3a2dd924f215e407a848cfc92b77e981ab75d3a6d3b0da6a2f376"
+    },
+    "canonical": "d6c2759fecc70320cc7bdc379a10a1a08e05f797",
+    "canonicalTree": "0b739c16001e50cd5afcc187ed6bfce886ecacb8",
+    "helper": "bae60b53f01c1d119ab7345e659752534b848c3c",
+    "helperTree": "a18be6a18c85ec7bf95d6bee90bb73d8d054aaaf",
+    "source": {
+      "bytes": 651,
+      "sha256": "63deee850de0f7ed24379ac24aa74ff3505854b5b968f825b493eecc044a5f6e"
+    },
+    "primary": {
+      "bytes": 72186,
+      "sha256": "8c0691c1d92f83d0d719a29c320ba5d7f6b6a4fc600f5cc53b4cdb81ac420866"
+    },
+    "retained": {
+      "bytes": 59056,
+      "sha256": "80c9c0ed98178a9a210378f82ac3b717b87b9bdfefd4814b6ad677a45d1c71e3"
+    },
+    "independentReceipt": {
+      "bytes": 258088,
+      "sha256": "c3a4f2e8a89053814571f1dae559d94ca416a7a80005837f53347b9854c00868"
+    },
+    "raw": 312,
+    "rawBytes": 5390336,
+    "oldNoCallPairs": 59,
+    "actualTyped": 0,
+    "primaryMarkers": 114,
+    "adjacentCurrentR90": 350,
+    "scope": "Actual admitted V2 old run; all 312 primary raw and 350 R90 raw directly reconstructed. This is historical input to corrected actual, no new old runtime; corrected host re-renders R90 desired exactly once."
+  },
+  "v2OfficialActual": {
+    "run": 52478970109,
+    "job": 162348531938,
+    "artifact": 18126089289,
+    "conclusion": "success",
+    "archive": {
+      "bytes": 4489862,
+      "sha256": "56f1eff70c631351955707cc3e0bc3d3710d94adcd8679523714188095ee96cf"
+    },
+    "log": {
+      "bytes": 89905,
+      "sha256": "a8c030860c0e5921c5eede106608fbbf20b304898969fce1e4592af0ee9d9acd"
+    },
+    "inner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "scope": "Identical R92 V2 old exact inner official tar, shared current producer independently attests transfer; no second owner download."
+  }
+}

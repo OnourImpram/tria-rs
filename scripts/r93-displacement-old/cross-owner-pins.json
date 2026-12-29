@@ -1,0 +1,12 @@
+{
+  "crates/tria-geometry/tests/r93_pcd_organized.rs": {
+    "bytes": 8096,
+    "gitBlob": "e4a4ee5ffbb21c192680d6d529b1740aa09f7097",
+    "sha256": "1b8834835b6af7ec23e030d26700b1abd77ef2f42fd84445407f69ed48e720cf"
+  },
+  "crates/tria-geometry/tests/r93_pcd_organized_support/mod.rs": {
+    "bytes": 36656,
+    "gitBlob": "2d8f04b520cdc59448587a0ef8cf8073c1c4c006",
+    "sha256": "f755099143cf76059de0cde6b838293933c49b3feae7e56d88c32b5b26cb111b"
+  }
+}

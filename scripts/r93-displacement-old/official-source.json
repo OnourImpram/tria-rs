@@ -1,0 +1,36 @@
+{
+  "modules": {
+    "package/src/materials/MeshStandardMaterial.js": {
+      "bytes": 14332,
+      "sha256": "4a8bfcf2afdf38c00c013e58bee18d2031b1cb35595a367d33ad0b3691b35b2b"
+    },
+    "package/src/renderers/shaders/ShaderChunk/displacementmap_pars_vertex.glsl.js": {
+      "bytes": 169,
+      "sha256": "2f4c3a4170c9aac018954532689b28bcb608b20b5848d2562df9c9ffd824a399"
+    },
+    "package/src/renderers/shaders/ShaderChunk/displacementmap_vertex.glsl.js": {
+      "bytes": 205,
+      "sha256": "bcb7ce41aca931d9bc13bf34d5d010d07c772a27ec5c779d2d910b1c3b3589ec"
+    },
+    "package/src/renderers/shaders/ShaderChunk/uv_vertex.glsl.js": {
+      "bytes": 2899,
+      "sha256": "83a5101d9d7de8bb232ef8c7655783c49841189a97014d0c4ff1558bf8b2ae92"
+    },
+    "package/src/renderers/shaders/ShaderLib/meshphysical.glsl.js": {
+      "bytes": 5491,
+      "sha256": "f562d3e6cf8b9ea69b0302a6be8af54a70afa890a6bca9a44673844df37d3777"
+    },
+    "package/src/renderers/webgl/WebGLMaterials.js": {
+      "bytes": 14600,
+      "sha256": "149021273d1557a9dd672add990647609ec3fab5d302e752629f3f309a06daae"
+    }
+  },
+  "priorArchive": {
+    "bytes": 4489862,
+    "sha256": "060cff8c644ad1f1eb8470c1214c6d055fd2b1c31263c05dfecf60e00118c44a"
+  },
+  "tar": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+  }
+}

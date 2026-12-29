@@ -1,0 +1,312 @@
+{
+  "actual": {
+    "all112ScopedSdkOriginalMembers70PackageTenPromotedGeneratedExact": true,
+    "all31PriorPrGuardNamesAndSourceClosureLiteral": true,
+    "all67ActualPngDecoded": true,
+    "allCurrentFrozenGuards": 31,
+    "allCurrentGuardReceiptsLiteralReplay": true,
+    "allNineActualCanonicalInstalledLessons": true,
+    "allOtherHistoricalAndScopedRawLiteral": true,
+    "browserCRC": 5066,
+    "clipboard12": 12,
+    "historicalChangedPngRecordedSeparately": 23,
+    "hostedPure70": 70,
+    "manifestFiles": 28,
+    "manifestRows": 4984,
+    "newBrowser176": 176,
+    "newGuardLogExact": {
+      "firstLine": 9516,
+      "lines": 272
+    },
+    "newNative38": 38,
+    "newNoJs2": 2,
+    "newRaw214LiteralScopedOriginal": 214,
+    "newScope232": 232,
+    "noHistoricalOrSameTreeRawDifferences": false,
+    "noJsVisibleScenes10": 10,
+    "onlyExactR65NonGatingHistoricalDiagnostic": {
+      "current": {
+        "bytes": 471120,
+        "sha256": "2eb5063d4382888b667083c0bffd8779519e95abe5187c72e134cf51ca4e93bd"
+      },
+      "currentActualGuardUnchangedRequired": true,
+      "currentMainActual": {
+        "frame": {
+          "backend": "CPU \u00b7 Rust/WASM",
+          "bytes": 471120,
+          "file": "native-interact-narrow.rgba",
+          "height": 390,
+          "name": "glTF PBR Gallery",
+          "scene": 0,
+          "serial": 57,
+          "sha256": "2eb5063d4382888b667083c0bffd8779519e95abe5187c72e134cf51ca4e93bd",
+          "uniqueColors": 29909,
+          "width": 302
+        },
+        "resetState": {
+          "autoDisabled": false,
+          "backend": "CPU \u00b7 Rust/WASM",
+          "engine": "cpu",
+          "gen": 0,
+          "hasGpu": false,
+          "hash": "#cpu",
+          "notice": "GPU unavailable; running real Rust/WASM CPU renderer. R65 controlled long reason 0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABC",
+          "noticeHidden": false,
+          "pitch": 0.28,
+          "playLabel": "Play",
+          "playing": false,
+          "scene": 0,
+          "sceneParam": "gltf-pbr-gallery",
+          "serial": 58,
+          "share": "cpu",
+          "state": "Init",
+          "t": 0,
+          "timeText": "0.00s",
+          "yaw": 0.65,
+          "zoom": 1
+        },
+        "zoomedSerial": 56
+      },
+      "differentFullPixels": 66827,
+      "frozenPrimarySourceSha256": "3d7b36e1cacddad376c0b927ea95209cb3ef5e5b35ce13f30ba496748f2b85b2",
+      "frozenTransitionSourceSha256": "7c5f676f07887ae2cfe86b139ba2da54030fc2548abd6b0551cb7046f36a0554",
+      "fullPixels": 117780,
+      "historicalComparisonExplicitlyNotAPassCriterion": true,
+      "noCausalClaim": true,
+      "noToleranceOrGeneralCrossBuildEquivalence": true,
+      "path": "pages-browser-evidence/studio-notice/native-interact-narrow.rgba",
+      "prior": {
+        "bytes": 471120,
+        "sha256": "ff8318691072f0fc67a5ccdd419aa74f118ef468fa91fb8014f250f7886ae118"
+      },
+      "priorPrActual": {
+        "frame": {
+          "backend": "CPU \u00b7 Rust/WASM",
+          "bytes": 471120,
+          "file": "native-interact-narrow.rgba",
+          "height": 390,
+          "name": "glTF PBR Gallery",
+          "scene": 0,
+          "serial": 55,
+          "sha256": "ff8318691072f0fc67a5ccdd419aa74f118ef468fa91fb8014f250f7886ae118",
+          "uniqueColors": 22808,
+          "width": 302
+        },
+        "resetState": {
+          "autoDisabled": false,
+          "backend": "CPU \u00b7 Rust/WASM",
+          "engine": "cpu",
+          "gen": 0,
+          "hasGpu": false,
+          "hash": "#cpu",
+          "notice": "GPU unavailable; running real Rust/WASM CPU renderer. R65 controlled long reason 0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABC",
+          "noticeHidden": false,
+          "pitch": 0.28,
+          "playLabel": "Play",
+          "playing": false,
+          "scene": 0,
+          "sceneParam": "gltf-pbr-gallery",
+          "serial": 55,
+          "share": "cpu",
+          "state": "Init",
+          "t": 0,
+          "timeText": "0.00s",
+          "yaw": 0.65,
+          "zoom": 1
+        },
+        "zoomedSerial": 54
+      }
+    },
+    "previewDeploymentFiles37": 37,
+    "priorCompleteRawCompared2848": 2848,
+    "priorCompleteRawLiteral2847": 2847,
+    "priorInheritedScopedRawCompared4313": 4313,
+    "priorInheritedScopedRawLiteral4313": 4313,
+    "priorPrPreview36Literal": true,
+    "priorSameTreePrRawBytes": 2053549420,
+    "priorSameTreePrRawCompared4552": 4552,
+    "priorSameTreePrRawLiteral4551": 4551,
+    "priorV1DirectRawCompared4552": 4552,
+    "priorV1DirectRawLiteral4551": 4551,
+    "sourceChecksums5732": 5732,
+    "sourceFiles5733": 5733,
+    "standardDownloads55": 55,
+    "staticSource35Literal": true,
+    "uncompressedBytes": 2092336016
+  },
+  "checkout": "5bfa7b5177bfd65b0f041a8860b88cca199b2974",
+  "corrected": {
+    "allSevenScopedActualAndWholeSharedSuccess": true,
+    "ordinaryMainNewFreshScope": true,
+    "ordinaryV1SixNativeFailuresPreserved": {
+      "allSixPreserved": true,
+      "failureLogs": {
+        "pr-linux-native.log": {
+          "bytes": 33551,
+          "sha256": "c5db7b06dbc36e5064284eba67f09630a21fa8dcb76956edb8d03f1f2c4cd236"
+        },
+        "pr-macos-native.log": {
+          "bytes": 32524,
+          "sha256": "044c7e97bab6a3115540f645e677d933747c4cda3ba126a9f681d1eb4bc047ba"
+        },
+        "pr-windows-native.log": {
+          "bytes": 65567,
+          "sha256": "d32874c8a52e74fbb8649bdd1ac2921970042d550247f3cf6ce3110c111cfaa1"
+        },
+        "push-linux-native.log": {
+          "bytes": 32562,
+          "sha256": "7914dc958fa71addfd6214809ec6d1095833a44e356f4bc603b050957a51597a"
+        },
+        "push-macos-native.log": {
+          "bytes": 31717,
+          "sha256": "bbf43a44d406e112ce17e5ecda923aa276c42fcb049e435fca3694221d93737f"
+        },
+        "push-windows-native.log": {
+          "bytes": 62861,
+          "sha256": "d95e0e0a1b74308fedbabe13d0c0ab31a96a3003bc68b4e669f36e7325219680"
+        }
+      },
+      "newV2SuccessNotClaimed": true,
+      "prRun": 52486708623,
+      "pushRun": 52486674987
+    },
+    "ordinaryV2ActualCurrentSeparate": true,
+    "originalV1OldStudioFailureAndTargetedV2OldPassPreserved": true
+  },
+  "currentStudio": {
+    "bindingBytes": 34284,
+    "bindingSha256": "dde5b046fdf2c3b80914f9298ed6ba9afa9093fda742869e0457e1e07ecfaa77",
+    "bytes": 3573027,
+    "crossBuildHtmlWasmDifferent": true,
+    "embeddedWasmSha256": "9020b848eebae523d937e351b2a5d2a0b40924598257fa6bc63104dd6f6eb085",
+    "inputCount": 288,
+    "inputSha256": "daac89eb5555481497cd1b2af5dce272990e62e85723a3ad3d1580aec031de65",
+    "noCausalOrGeneralEquivalence": true,
+    "pairSpecificStructuralForensicSeparate": true,
+    "rawCompiledIntermediateNotRetained": true,
+    "recordedCompiledIntermediateSha256": "e7b8f8669ebba5d3307982861dc9785d0ab70266610199094ac9f9ac5b247c8d",
+    "sha256": "afcfcfcf9efc4f1661663e7c53b8b79420db5a0d4a9f5978f55f4ec6ee122f8c"
+  },
+  "live": {
+    "all37Http200": true,
+    "independentLocalTarToHttpsDigestReceipt": true,
+    "noAdditionalNetworkOrBodyReread": true,
+    "rootSoleDirect": {
+      "bytes": 20839,
+      "local": "tria-r92-main-actual/live-https.json",
+      "sha256": "cc5773ef0956d5c582e5c69824b3e3fa9a1ffb27ff2368a12c0ff996666e1fb2"
+    },
+    "totalBytes": 4329736
+  },
+  "maps": {
+    "binding": {
+      "actual": {
+        "bytes": 34284,
+        "sha256": "dde5b046fdf2c3b80914f9298ed6ba9afa9093fda742869e0457e1e07ecfaa77"
+      },
+      "path": "/agent_notes/tria-r92-main-pages-binding-independent-actual-map.json"
+    },
+    "guards": {
+      "actual": {
+        "bytes": 306571,
+        "sha256": "1f2b58227134acf60fd87aa55f8a8cbde6f688d54047a25bc3f44a7b371e3947"
+      },
+      "path": "/agent_notes/tria-r92-main-pages-guards-independent-actual-map.json"
+    },
+    "live": {
+      "actual": {
+        "bytes": 19850,
+        "sha256": "ae75de6556fc75e122f9f1307d5bdb1384678a740e4ee598b715197640054395"
+      },
+      "path": "/agent_notes/tria-r92-main-pages-live-independent-actual-map.json"
+    },
+    "stream": {
+      "actual": {
+        "bytes": 4838786,
+        "sha256": "8e2bc5216f499daff77a9ecf3c45beb639e38e698fa9795a6626e0e747635a7e"
+      },
+      "path": "/agent_notes/tria-r92-main-pages-stream-independent-actual-map.json"
+    }
+  },
+  "noProviderBrowserCompileByAuditor": true,
+  "parents": [
+    "c7e8fea3f25f7da723e5d6bace0705e51477e938",
+    "b1bc95a59b5ed1236f87f0302bf8b9237f093f79"
+  ],
+  "priorPR60V2": {
+    "checkout": "7d362b824f120855e1c668b05efd8608306bf11f",
+    "checkpoint": {
+      "bytes": 5664,
+      "sha256": "02d59feb4f77bb641e8a0c41f76dd3b27f92ce1f7f3ea72f00f1fb7e1b8fa656"
+    },
+    "currentStudio": {
+      "bindingBytes": 34284,
+      "bindingSha256": "dbd102c2b577dff745abb3cb08e52a5f73e08485a341aaa89870e9dd72fe4c62",
+      "bytes": 3573035,
+      "embeddedWasmSha256": "8555a404ae4e89d674dec49915e6001e9ee5a342c4617f14058828e7b68615e1",
+      "inputCount": 288,
+      "inputSha256": "daac89eb5555481497cd1b2af5dce272990e62e85723a3ad3d1580aec031de65",
+      "sha256": "f8e7b0cce04a36c3ff94dbac3fcefbefeba0f70256e718b60d0df7b8dbf255d1"
+    },
+    "guards": {
+      "bytes": 300901,
+      "sha256": "f238c43be0c4fd8823061f2e38dca89776c407a40d40d7683a2f7d0c524da4bb"
+    },
+    "preservedExactHistoricalDiagnostic": "pages-browser-evidence/studio-notice/native-interact-narrow.rgba",
+    "sameTreeRawCompared": 4552,
+    "sameTreeRawLiteral": 4551,
+    "stream": {
+      "bytes": 4832701,
+      "sha256": "f8ed452efc68e5a860867503dc587a96f412992aa65921c70896ae7384138309"
+    }
+  },
+  "provider": {
+    "attempt": 1,
+    "browser": {
+      "artifact": 18135385687,
+      "bytes": 147815606,
+      "sha256": "363ce755dd841307224e77696f1f4a2608f90a5a41da71e4b96af9cb0d4ee0d1"
+    },
+    "browserArtifact": 18135385687,
+    "build": "success",
+    "deploy": "success",
+    "deployJob": 162410326837,
+    "deployLog": {
+      "bytes": 4349,
+      "sha256": "1890afcf6c1c42642a29e7b24b299ce5ddda6779cda084a20cc9300f1f8c1fca"
+    },
+    "deployment": {
+      "artifact": 18133698698,
+      "bytes": 2887498,
+      "sha256": "fbce97ea184e6b59275a9f6a4fe0f94ea0e125a4f7ff60826d23dcc38ece9b89"
+    },
+    "deploymentTar": {
+      "bytes": 4372480,
+      "sha256": "51334beb7b9675fd272af61b9131c7f97c642fe853c61c283bb9808fa99dcd5f"
+    },
+    "job": 162401851278,
+    "log": {
+      "bytes": 802341,
+      "sha256": "6c432b155f6815ab212cfba65110d6f1ec1cabb2721bcd4af2214913b336d41c"
+    },
+    "previewArtifact": 18133698698,
+    "run": 52494851226
+  },
+  "schema": "R92-main-Pages-independent-complete-actual-PASS-v1",
+  "scope": "Exact main Pages successful build/deployment, all31 frozen current actual guard replays, 37-file deployed TAR to root sole live HTTPS. 4551/4552 prior same-tree actual raw literal, one precisely preserved R65 historical non-gating diagnostic; no current tolerance. Overall platform/distribution release separately admitted.",
+  "sourceClosures": {
+    "crates": {
+      "count": 1011,
+      "sha256": "01eadccfddf55945a7b67a050613bcc01ae28be82edd1f1deefe08fdce205bd5"
+    },
+    "studio": {
+      "count": 288,
+      "sha256": "daac89eb5555481497cd1b2af5dce272990e62e85723a3ad3d1580aec031de65"
+    },
+    "web": {
+      "count": 378,
+      "sha256": "ec936fb3bdf3686b2e05d167365de3c8444b2f1ef4e7d9760aafb0935670a2c2"
+    }
+  },
+  "tree": "ba5f3385d6c52e75049a7021a6c65dd2a2d8e965"
+}

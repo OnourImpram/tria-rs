@@ -1,0 +1,10 @@
+f85b15e8b23c00c754dd175bcd4f6e7dc5f6d19366ea922bbf6edb3946f528b2  scripts/r93-gpu-ibl-occlusion-old/prior-origin.json
+5ddfae7401779c11eb9a9a6d147f9d42c8e668f0655ea56c01b177e6f6b4c0fb  scripts/r93-gpu-ibl-occlusion-old/r92-current-primary.json
+99bcd0ec92ae6bbe8ec6f09252882b8bfcfa3b026a1a91c57adf00464c0f93f1  scripts/r93-gpu-ibl-occlusion-old/r92-historical-retained.json
+8c0691c1d92f83d0d719a29c320ba5d7f6b6a4fc600f5cc53b4cdb81ac420866  scripts/r93-gpu-ibl-occlusion-old/r92-old-v2-primary.json
+d79e2e066f822904181cd2bdc719f6676f915f70454d0cc2f18dd14b8f659664  scripts/r93-gpu-ibl-occlusion-old/r92-original-prior-origin.json
+c53bf9bd8913c7beb00b6bf391332e017173952ecba7f0a14f6798d1da32704c  scripts/r93-gpu-ibl-occlusion-old/run.sh
+2bcb0e0771a4d1f333d556bbaecd4fdfe5be6da645fd98e819f3ed5a7be515e6  scripts/r93-gpu-ibl-occlusion-old/select-icd.py
+0f8e3aa1e0a7af7a66fb3f5dbb03509387d0fff9af97e14a79e8dc09a0138d9a  scripts/r93-gpu-ibl-occlusion-old/source-pins.json
+166ef62df0deaa54212b6295ca13983255040665fa7b4518c67c89d2afe9a115  scripts/r93-gpu-ibl-occlusion-old/verify-retained.py
+d9f1152812018b39d283284cbfc0d16f2e0d0fa8f715a7e1e34b0477918a24f4  scripts/r93-gpu-ibl-occlusion-old/verify-source.py

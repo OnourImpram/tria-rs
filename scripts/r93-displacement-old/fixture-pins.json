@@ -1,0 +1,22 @@
+{
+  "crates/tria-render/tests/r93_displacement_api.rs": {
+    "bytes": 227,
+    "sha256": "325a54fee153f82a5ba61b7d47fed782cb20e67c1b47fa22f367eceb84e63f69",
+    "gitBlob": "0b9a233f8aa5eabf25f6f6ddad3765e6e019d1d5"
+  },
+  "crates/tria-render/tests/r93_displacement_desired.rs": {
+    "bytes": 10959,
+    "sha256": "1f96fe11eef8f9e274a0aa8eb50a475b37a17a703ea20cee7efd7536280ec34b",
+    "gitBlob": "155a533a0fced3f9dcd87f256275f07998ae6cee"
+  },
+  "crates/tria-render/tests/r93_displacement_legacy.rs": {
+    "bytes": 1287,
+    "sha256": "7e1dce04545bcab0d3a84593d27c07fb5a262b4da5b9b50d506873d727a30d4e",
+    "gitBlob": "6f3e2dd8e7a931f76b101c17ea2cd64d7e18e716"
+  },
+  "crates/tria-render/tests/r93_displacement_support/mod.rs": {
+    "bytes": 15130,
+    "sha256": "ebd15f6f4e1d953fd738956bcf473b4c0731f7d4b441a8aac34fbf9142609538",
+    "gitBlob": "b7fe3af0085d1ab96fa1eedc5a83f0ae474227af"
+  }
+}
