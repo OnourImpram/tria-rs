@@ -454,8 +454,16 @@ impl<'a> RecordMap<'a> {
             "missing prepared view-depth fog requests",
         ))?;
         Ok(baked_lightmap::FrameBindings::from_uniform_records(
-            device, pipeline, cache,
-            self.records.iter().map(|r| (r.index, r.textures, crate::view_depth_fog::uniform(requests[r.request]))),
+            device,
+            pipeline,
+            cache,
+            self.records.iter().map(|r| {
+                (
+                    r.index,
+                    r.textures,
+                    crate::view_depth_fog::uniform(requests[r.request]),
+                )
+            }),
         ))
     }
 
@@ -475,7 +483,13 @@ impl<'a> RecordMap<'a> {
             return self.records.len() == requests.len()
                 && self.records.windows(2).all(|w| w[0].index < w[1].index)
                 && self.records.iter().all(|r| r.request < requests.len())
-                && self.records.iter().map(|r| requests[r.request].draw_index).collect::<HashSet<_>>().len() == requests.len();
+                && self
+                    .records
+                    .iter()
+                    .map(|r| requests[r.request].draw_index)
+                    .collect::<HashSet<_>>()
+                    .len()
+                    == requests.len();
         }
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(requests) = &self.ibl_occlusion {

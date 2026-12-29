@@ -2003,7 +2003,9 @@ impl Renderer {
             || target.dimension() != wgpu::TextureDimension::D2
             || target.depth_or_array_layers() != 1
             || target.mip_level_count() != 1
-            || !target.usage().contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
         {
             return Err(E::Gpu(GpuError::InvalidTarget));
         }
@@ -2017,8 +2019,17 @@ impl Renderer {
         }
         let plan = view_depth_fog::admit(frame, requests)?;
         let result = self.render_inner_options(
-            frame, target, NativeRenderProfile::default(), &[], None, None, Some(plan),
-            None, None, None, None,
+            frame,
+            target,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            Some(plan),
+            None,
+            None,
+            None,
+            None,
         );
         if result.is_err() {
             self.clear_cache();
@@ -2492,7 +2503,9 @@ impl Renderer {
         #[cfg(target_arch = "wasm32")]
         let strict_diffuse = false;
         #[cfg(not(target_arch = "wasm32"))]
-        let strict_view_depth_fog = opacity_plan.as_ref().is_some_and(opacity_map::RecordMap::is_view_depth_fog);
+        let strict_view_depth_fog = opacity_plan
+            .as_ref()
+            .is_some_and(opacity_map::RecordMap::is_view_depth_fog);
         #[cfg(target_arch = "wasm32")]
         let strict_view_depth_fog = false;
         #[cfg(not(target_arch = "wasm32"))]
@@ -2901,7 +2914,9 @@ impl Renderer {
             None
         };
         #[cfg(not(target_arch = "wasm32"))]
-        let opacity_for_charts = opacity_plan.as_ref().filter(|_| !strict_ibl_occlusion && !strict_view_depth_fog);
+        let opacity_for_charts = opacity_plan
+            .as_ref()
+            .filter(|_| !strict_ibl_occlusion && !strict_view_depth_fog);
         #[cfg(target_arch = "wasm32")]
         let opacity_for_charts = opacity_plan.as_ref();
         let opacity_bindings = if let Some(map) = opacity_for_charts {
@@ -3009,15 +3024,24 @@ impl Renderer {
 
         #[cfg(not(target_arch = "wasm32"))]
         let fog_bindings = if strict_view_depth_fog {
-            let map = opacity_plan.as_ref().ok_or(GpuError::InvalidFrame("missing view-depth fog record plan"))?;
+            let map = opacity_plan
+                .as_ref()
+                .ok_or(GpuError::InvalidFrame("missing view-depth fog record plan"))?;
             let pipeline = self.view_depth_fog_pipeline.get_or_insert_with(|| {
                 view_depth_fog::pipeline(&self.device, &self.pipelines, self.effective_samples)
             });
             let bindings = map.view_depth_fog_bindings(&self.device, pipeline, &self.cache)?;
-            data.stats.color_draws = data.stats.color_draws.checked_add(bindings.extra_color_draws(&data))
-                .ok_or(GpuError::InvalidFrame("view-depth fog color draw count overflow"))?;
+            data.stats.color_draws = data
+                .stats
+                .color_draws
+                .checked_add(bindings.extra_color_draws(&data))
+                .ok_or(GpuError::InvalidFrame(
+                    "view-depth fog color draw count overflow",
+                ))?;
             Some(bindings)
-        } else { None };
+        } else {
+            None
+        };
 
         let display_bindings = display_plan.as_ref().filter(|m| !m.is_empty()).map(|map| {
             display_capture::FrameBindings::new(&self.device, &self.pipelines, &self.cache, map)
@@ -3867,27 +3891,64 @@ impl Renderer {
                             let variant = self.view_depth_fog_pipeline.as_ref().unwrap();
                             let mesh = self.cache.mesh(batch.key.mesh);
                             pass.set_vertex_buffer(0, mesh.vertices.slice(..));
-                            pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
+                            pass.set_index_buffer(
+                                mesh.indices.slice(..),
+                                wgpu::IndexFormat::Uint32,
+                            );
                             for (span, group) in runs {
                                 let selected = group.is_some();
-                                let ordinary_lane = if selected { OpaqueLane::General } else { lane };
+                                let ordinary_lane =
+                                    if selected { OpaqueLane::General } else { lane };
                                 let static_span = ordinary_lane == OpaqueLane::StaticUnlit;
                                 let ordinary_pipeline = match (ordinary_lane, cull) {
-                                    (OpaqueLane::General, OpaqueFaceCull::Ccw) => &pipe.pbr_opaque_cull,
-                                    (OpaqueLane::General, OpaqueFaceCull::Cw) => &pipe.pbr_opaque_reflected_cull,
-                                    (OpaqueLane::General, OpaqueFaceCull::Both) => &pipe.pbr_opaque_double,
-                                    (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Ccw) => &pipe.untextured_unlit_opaque_cull,
-                                    (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Cw) => &pipe.untextured_unlit_opaque_reflected_cull,
-                                    (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Both) => &pipe.untextured_unlit_opaque_double,
-                                    (OpaqueLane::StaticUnlit, OpaqueFaceCull::Ccw) => &pipe.static_unlit_opaque_cull,
-                                    (OpaqueLane::StaticUnlit, OpaqueFaceCull::Cw) => &pipe.static_unlit_opaque_reflected_cull,
-                                    (OpaqueLane::StaticUnlit, OpaqueFaceCull::Both) => &pipe.static_unlit_opaque_double,
+                                    (OpaqueLane::General, OpaqueFaceCull::Ccw) => {
+                                        &pipe.pbr_opaque_cull
+                                    }
+                                    (OpaqueLane::General, OpaqueFaceCull::Cw) => {
+                                        &pipe.pbr_opaque_reflected_cull
+                                    }
+                                    (OpaqueLane::General, OpaqueFaceCull::Both) => {
+                                        &pipe.pbr_opaque_double
+                                    }
+                                    (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Ccw) => {
+                                        &pipe.untextured_unlit_opaque_cull
+                                    }
+                                    (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Cw) => {
+                                        &pipe.untextured_unlit_opaque_reflected_cull
+                                    }
+                                    (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Both) => {
+                                        &pipe.untextured_unlit_opaque_double
+                                    }
+                                    (OpaqueLane::StaticUnlit, OpaqueFaceCull::Ccw) => {
+                                        &pipe.static_unlit_opaque_cull
+                                    }
+                                    (OpaqueLane::StaticUnlit, OpaqueFaceCull::Cw) => {
+                                        &pipe.static_unlit_opaque_reflected_cull
+                                    }
+                                    (OpaqueLane::StaticUnlit, OpaqueFaceCull::Both) => {
+                                        &pipe.static_unlit_opaque_double
+                                    }
                                 };
-                                pass.set_pipeline(if selected { variant.pipeline(cull) } else { ordinary_pipeline });
-                                pass.set_bind_group(1, if static_span { static_unlit_draw_group } else { pbr_draw_group }, &[]);
+                                pass.set_pipeline(if selected {
+                                    variant.pipeline(cull)
+                                } else {
+                                    ordinary_pipeline
+                                });
+                                pass.set_bind_group(
+                                    1,
+                                    if static_span {
+                                        static_unlit_draw_group
+                                    } else {
+                                        pbr_draw_group
+                                    },
+                                    &[],
+                                );
                                 static_group_bound = static_span;
                                 if !static_span {
-                                    let material = group.map_or_else(|| self.cache.material_group(batch.key.textures), |g| bindings.group(g));
+                                    let material = group.map_or_else(
+                                        || self.cache.material_group(batch.key.textures),
+                                        |g| bindings.group(g),
+                                    );
                                     pass.set_bind_group(2, material, &[]);
                                     pass.set_bind_group(3, &mesh.morph_group, &[]);
                                 }

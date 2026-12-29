@@ -127,9 +127,17 @@ fn bounded_radiance(rgb: [f32; 3]) -> bool {
 
 fn supported_frame(frame: &Frame) -> bool {
     bump_map::supported_frame(frame)
-        && frame.unjittered_projection_matrix().elements.into_iter().all(bounded)
+        && frame
+            .unjittered_projection_matrix()
+            .elements
+            .into_iter()
+            .all(bounded)
         && frame.view.elements.into_iter().all(bounded)
-        && frame.unjittered_view_projection().elements.into_iter().all(bounded)
+        && frame
+            .unjittered_view_projection()
+            .elements
+            .into_iter()
+            .all(bounded)
         && bounded_vec(frame.eye)
         && frame.clear[3] == 1.0
         && frame.shadow_casters.is_empty()
@@ -141,7 +149,11 @@ fn supported_frame(frame: &Frame) -> bool {
         && frame.lights.spots.is_empty()
         && frame.lights.rects.is_empty()
         && frame.lights.directionals.len() <= 4
-        && frame.lights.directionals.iter().all(|light| bounded_radiance(light.radiance()))
+        && frame
+            .lights
+            .directionals
+            .iter()
+            .all(|light| bounded_radiance(light.radiance()))
         && (frame.lights.sun.is_none() || bounded_radiance(frame.sun.color))
 }
 
@@ -149,7 +161,10 @@ fn supported_surface(draw: &Draw) -> bool {
     let m = &draw.material;
     draw.mesh.topology() == Topology::TriangleList
         && !m.unlit
-        && matches!(m.shading_model, ShadingModel::Standard | ShadingModel::Normal)
+        && matches!(
+            m.shading_model,
+            ShadingModel::Standard | ShadingModel::Normal
+        )
         && !m.transparent()
         && m.base_color[3] == 1.0
         && m.alpha_cutoff.is_none()
@@ -159,7 +174,9 @@ fn supported_surface(draw: &Draw) -> bool {
         && m.sheen_color == [0.0; 3]
         && m.iridescence == 0.0
         && m.effective_ior() <= 4.0
-        && m.specular_color.into_iter().all(|v| (0.0..=1.0).contains(&v))
+        && m.specular_color
+            .into_iter()
+            .all(|v| (0.0..=1.0).contains(&v))
         && bounded_radiance(m.emissive.map(|v| v * m.emissive_strength))
         && m.normal_texture.is_none()
         && m.metallic_roughness_texture.is_none()
@@ -174,7 +191,9 @@ fn supported_surface(draw: &Draw) -> bool {
         && draw.morph_weights.is_empty()
         && draw.mesh.morph_targets().is_empty()
         && draw.mesh.colors().is_none_or(|colors| {
-            colors.iter().all(|c| c[3] == 1.0 && c[..3].iter().all(|v| (0.0..=1.0).contains(v)))
+            colors
+                .iter()
+                .all(|c| c[3] == 1.0 && c[..3].iter().all(|v| (0.0..=1.0).contains(v)))
         })
         && bump_map::positive_static_model(draw)
         && draw.model.elements.into_iter().all(bounded)
@@ -182,13 +201,16 @@ fn supported_surface(draw: &Draw) -> bool {
 }
 
 fn bounded_transform(transform: TextureTransform) -> bool {
-    transform.scale.into_iter().chain(transform.offset).chain([transform.rotation]).all(bounded)
+    transform
+        .scale
+        .into_iter()
+        .chain(transform.offset)
+        .chain([transform.rotation])
+        .all(bounded)
 }
 
 fn direction(frame: &Frame, p: [[f64; 3]; 3], orthographic: Option<Vec3>) -> Option<Vec3> {
-    let edge = |i: usize| -> [f64; 3] {
-        std::array::from_fn(|k| p[i][k] - p[0][k])
-    };
+    let edge = |i: usize| -> [f64; 3] { std::array::from_fn(|k| p[i][k] - p[0][k]) };
     let a = edge(1);
     let b = edge(2);
     let pairs = [(1, 2), (2, 0), (0, 1)];
@@ -214,7 +236,11 @@ fn direction(frame: &Frame, p: [[f64; 3]; 3], orthographic: Option<Vec3>) -> Opt
     );
     let terms = std::array::from_fn::<_, 3, _>(|k| cross[k] * toward_eye[k]);
     let facing = terms.into_iter().sum::<f64>();
-    let uncertainty = error.into_iter().zip(toward_eye).map(|(e, v)| e * v.abs()).sum::<f64>()
+    let uncertainty = error
+        .into_iter()
+        .zip(toward_eye)
+        .map(|(e, v)| e * v.abs())
+        .sum::<f64>()
         + 8.0 * f64::EPSILON * terms.into_iter().map(f64::abs).sum::<f64>();
     if facing.abs() <= uncertainty {
         return None;
@@ -257,9 +283,14 @@ fn prepare_draw(
     let view = frame.view.elements;
     let row = [view[2], view[6], view[10], view[14]].map(|v| -f64::from(v));
     let mut world = Vec::new();
-    world.try_reserve_exact(vertices.len()).map_err(|_| FrameError::Size)?;
+    world
+        .try_reserve_exact(vertices.len())
+        .map_err(|_| FrameError::Size)?;
     for (vertex_index, v) in vertices.iter().enumerate() {
-        let invalid = Error::InvalidVertex { draw_index, vertex_index };
+        let invalid = Error::InvalidVertex {
+            draw_index,
+            vertex_index,
+        };
         if !bounded_vec(v.position)
             || !bounded_vec(v.normal)
             || !bounded_vec(draw.normal.transform_vector(v.normal))
@@ -275,7 +306,9 @@ fn prepare_draw(
             }
         }
         if !v.uv.into_iter().all(bounded)
-            || !transforms.into_iter().all(|t| t.apply(v.uv).into_iter().all(bounded))
+            || !transforms
+                .into_iter()
+                .all(|t| t.apply(v.uv).into_iter().all(bounded))
         {
             return Err(Error::InvalidTransform { draw_index });
         }
@@ -299,13 +332,22 @@ fn prepare_draw(
         world.push(wide);
     }
     let mut normals = Vec::new();
-    normals.try_reserve_exact(draw.mesh.indices().len() / 3).map_err(|_| FrameError::Size)?;
+    normals
+        .try_reserve_exact(draw.mesh.indices().len() / 3)
+        .map_err(|_| FrameError::Size)?;
     for (triangle_index, ids) in draw.mesh.indices().as_chunks::<3>().0.iter().enumerate() {
-        let normal = direction(frame, ids.map(|id| world[id as usize]), orthographic)
-            .ok_or(Error::InvalidTriangle { draw_index, triangle_index })?;
+        let normal = direction(frame, ids.map(|id| world[id as usize]), orthographic).ok_or(
+            Error::InvalidTriangle {
+                draw_index,
+                triangle_index,
+            },
+        )?;
         normals.push(normal);
     }
-    Ok(PreparedFlatShading { draw_index, normals })
+    Ok(PreparedFlatShading {
+        draw_index,
+        normals,
+    })
 }
 
 pub(crate) fn prepare(
@@ -314,7 +356,9 @@ pub(crate) fn prepare(
 ) -> Result<Vec<PreparedFlatShading>, CpuFlatShadingError> {
     use CpuFlatShadingError as Error;
     if requests.len() > MAX_REQUESTS {
-        return Err(Error::TooManyDraws { count: requests.len() });
+        return Err(Error::TooManyDraws {
+            count: requests.len(),
+        });
     }
     if !supported_frame(frame) {
         return Err(Error::UnsupportedFrame);
@@ -327,13 +371,20 @@ pub(crate) fn prepare(
     let mut vertices = 0_usize;
     let mut indices = 0_usize;
     for (i, &draw_index) in requests.iter().enumerate() {
-        let draw = frame.draws.get(draw_index).ok_or(Error::InvalidDraw { draw_index })?;
+        let draw = frame
+            .draws
+            .get(draw_index)
+            .ok_or(Error::InvalidDraw { draw_index })?;
         if original[..i].contains(&draw_index) {
             return Err(Error::DuplicateDraw { draw_index });
         }
         original[i] = draw_index;
-        vertices = vertices.checked_add(draw.mesh.vertices().len()).ok_or(FrameError::Size)?;
-        indices = indices.checked_add(draw.mesh.indices().len()).ok_or(FrameError::Size)?;
+        vertices = vertices
+            .checked_add(draw.mesh.vertices().len())
+            .ok_or(FrameError::Size)?;
+        indices = indices
+            .checked_add(draw.mesh.indices().len())
+            .ok_or(FrameError::Size)?;
     }
     if vertices > MAX_VERTICES {
         return Err(Error::TooManyVertices { count: vertices });
@@ -343,18 +394,24 @@ pub(crate) fn prepare(
     }
     let orthographic = frame.orthographic_mesh_view_direction();
     let mut prepared = Vec::new();
-    prepared.try_reserve_exact(requests.len()).map_err(|_| FrameError::Size)?;
+    prepared
+        .try_reserve_exact(requests.len())
+        .map_err(|_| FrameError::Size)?;
     for &draw_index in requests {
-        prepared.push(prepare_draw(frame, &frame.draws[draw_index], draw_index, orthographic)?);
+        prepared.push(prepare_draw(
+            frame,
+            &frame.draws[draw_index],
+            draw_index,
+            orthographic,
+        )?);
     }
     prepared.sort_unstable_by_key(|binding| binding.draw_index);
     Ok(prepared)
 }
 
-pub(crate) fn for_draw(
-    prepared: &[PreparedFlatShading],
-    draw_index: usize,
-) -> Option<&[Vec3]> {
-    prepared.binary_search_by_key(&draw_index, |binding| binding.draw_index).ok()
+pub(crate) fn for_draw(prepared: &[PreparedFlatShading], draw_index: usize) -> Option<&[Vec3]> {
+    prepared
+        .binary_search_by_key(&draw_index, |binding| binding.draw_index)
+        .ok()
         .map(|i| prepared[i].normals.as_slice())
 }

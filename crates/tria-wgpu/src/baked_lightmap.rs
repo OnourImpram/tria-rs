@@ -409,7 +409,15 @@ impl Pipeline {
             },
             count: None,
         });
-        Self::with_entries(device, pipe, samples, source, fragment_entry, labels, &entries)
+        Self::with_entries(
+            device,
+            pipe,
+            samples,
+            source,
+            fragment_entry,
+            labels,
+            &entries,
+        )
     }
 
     fn with_entries(
@@ -635,7 +643,10 @@ impl Pipeline {
                 resource: wgpu::BindingResource::Sampler(sampler),
             });
         }
-        entries.push(wgpu::BindGroupEntry { binding: 10, resource: buffer.as_entire_binding() });
+        entries.push(wgpu::BindGroupEntry {
+            binding: 10,
+            resource: buffer.as_entire_binding(),
+        });
         device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("Tria frame-local view-depth fog uniform group"),
             layout: &self.layout,

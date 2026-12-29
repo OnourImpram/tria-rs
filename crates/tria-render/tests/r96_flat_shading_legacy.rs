@@ -13,7 +13,11 @@ fn r96_legacy_indexed_flat_shading_reference_panels() {
             s::check(case, &old, &[]);
             s::check(case, &reference, &c.requests);
             s::assert_depth(&old, &reference);
-            assert_eq!(old.pixels() != reference.pixels(), s::changed(case), "{case}");
+            assert_eq!(
+                old.pixels() != reference.pixels(),
+                s::changed(case),
+                "{case}"
+            );
             s::exact(&old, &s::ordinary(&c.frame, 1));
             s::exact(&reference, &s::ordinary(&reference_frame, 1));
             s::record(&format!("old-{case}"), w, &old);

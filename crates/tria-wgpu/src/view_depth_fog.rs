@@ -89,8 +89,13 @@ impl std::fmt::Display for GpuViewDepthFogError {
             Self::InvalidRange(i) => write!(f, "invalid view-depth fog range for draw {i}"),
             Self::InvalidDensity(i) => write!(f, "invalid view-depth fog density for draw {i}"),
             Self::UnsupportedSurface(i) => write!(f, "unsupported view-depth fog surface {i}"),
-            Self::InvalidDepth { draw_index, vertex_index } =>
-                write!(f, "invalid view-depth fog depth for draw {draw_index}, vertex {vertex_index}"),
+            Self::InvalidDepth {
+                draw_index,
+                vertex_index,
+            } => write!(
+                f,
+                "invalid view-depth fog depth for draw {draw_index}, vertex {vertex_index}"
+            ),
             Self::Gpu(e) => write!(f, "native view-depth fog: {e}"),
         }
     }
@@ -106,7 +111,9 @@ impl std::error::Error for GpuViewDepthFogError {
 }
 
 impl From<GpuError> for GpuViewDepthFogError {
-    fn from(e: GpuError) -> Self { Self::Gpu(e) }
+    fn from(e: GpuError) -> Self {
+        Self::Gpu(e)
+    }
 }
 
 const MAX_REQUESTS: usize = 256;
@@ -131,8 +138,7 @@ fn limits_eligible(l: &Limits) -> bool {
 }
 
 pub(crate) fn supported_gpu(adapter: &Adapter, device: &Device, samples: u32) -> bool {
-    limits_eligible(&device.limits())
-        && lighting_yaw::supported_gpu(adapter, device, samples)
+    limits_eligible(&device.limits()) && lighting_yaw::supported_gpu(adapter, device, samples)
 }
 
 fn unit_color(rgb: [f32; 3]) -> bool {
@@ -145,37 +151,55 @@ fn valid_range(near: f32, far: f32) -> bool {
     n >= 0.0 && f <= MAX_COORD && f - n > (F32_MARGIN * (n + f)).max(1.0 / 1_048_576.0)
 }
 
-fn valid_density(density: f32) -> bool { (0.0..=16.0).contains(&density) }
+fn valid_density(density: f32) -> bool {
+    (0.0..=16.0).contains(&density)
+}
 
 fn valid_global_fog(fog: Fog) -> bool {
     match fog {
         Fog::None => true,
         Fog::Linear { color, near, far } => unit_color(color) && valid_range(near, far),
-        Fog::Exp { color, density } | Fog::Exp2 { color, density } =>
-            unit_color(color) && valid_density(density),
+        Fog::Exp { color, density } | Fog::Exp2 { color, density } => {
+            unit_color(color) && valid_density(density)
+        }
     }
 }
 
-fn bounded(v: f32) -> bool { f64::from(v).abs() <= MAX_WORLD }
+fn bounded(v: f32) -> bool {
+    f64::from(v).abs() <= MAX_WORLD
+}
 
-fn bounded_vec(v: Vec3) -> bool { [v.x, v.y, v.z].into_iter().all(bounded) }
+fn bounded_vec(v: Vec3) -> bool {
+    [v.x, v.y, v.z].into_iter().all(bounded)
+}
 
 fn bounded_matrix(m: Mat4) -> bool {
     m.elements.into_iter().all(bounded)
 }
 
 fn bounded_basis(m: Mat4) -> bool {
-    bounded_matrix(m) && [0, 1, 2, 4, 5, 6, 8, 9, 10].into_iter().all(|i| m.elements[i].abs() <= MAX_BASIS)
+    bounded_matrix(m)
+        && [0, 1, 2, 4, 5, 6, 8, 9, 10]
+            .into_iter()
+            .all(|i| m.elements[i].abs() <= MAX_BASIS)
 }
 
 fn positive_model(m: Mat4) -> bool {
-    if !m.is_affine() || !bounded_basis(m) { return false; }
+    if !m.is_affine() || !bounded_basis(m) {
+        return false;
+    }
     let legacy = crate::scene::upper3_det(m);
-    if !legacy.is_finite() || legacy <= 0.0 { return false; }
+    if !legacy.is_finite() || legacy <= 0.0 {
+        return false;
+    }
     let e = m.elements.map(f64::from);
     let terms = [
-        e[0] * e[5] * e[10], e[4] * e[9] * e[2], e[8] * e[1] * e[6],
-        -e[8] * e[5] * e[2], -e[4] * e[1] * e[10], -e[0] * e[9] * e[6],
+        e[0] * e[5] * e[10],
+        e[4] * e[9] * e[2],
+        e[8] * e[1] * e[6],
+        -e[8] * e[5] * e[2],
+        -e[4] * e[1] * e[10],
+        -e[0] * e[9] * e[6],
     ];
     let d: f64 = terms.iter().sum();
     let a: f64 = terms.iter().map(|x| x.abs()).sum();
@@ -225,14 +249,20 @@ pub(crate) fn supported_frame(frame: &Frame) -> bool {
         && frame.custom_shaders.is_empty()
         && frame.skin_palettes.is_empty()
         && valid_global_fog(frame.lights.fog))
-    { return false; }
+    {
+        return false;
+    }
     // Bound the sum actually illuminating the ordinary direct GGX lobe,
     // rather than just bounding each authored light individually.
     let mut sum = [0.0_f64; 3];
     for light in &frame.lights.directionals {
-        if light.direction.try_normalize().is_none() { return false; }
+        if light.direction.try_normalize().is_none() {
+            return false;
+        }
         for (s, r) in sum.iter_mut().zip(light.radiance()) {
-            if !(0.0..=64.0).contains(&r) { return false; }
+            if !(0.0..=64.0).contains(&r) {
+                return false;
+            }
             *s += f64::from(r);
         }
     }
@@ -244,8 +274,14 @@ fn supported_draw(draw: &Draw) -> bool {
     draw.mesh.topology() == Topology::TriangleList
         && positive_model(draw.model)
         && bounded_basis(draw.normal)
-        && matches!(m.shading_model, ShadingModel::Standard | ShadingModel::Unlit)
-        && matches!(m.effective_shading_model(), ShadingModel::Standard | ShadingModel::Unlit)
+        && matches!(
+            m.shading_model,
+            ShadingModel::Standard | ShadingModel::Unlit
+        )
+        && matches!(
+            m.effective_shading_model(),
+            ShadingModel::Standard | ShadingModel::Unlit
+        )
         && m.base_color[3] == 1.0
         && m.base_color[..3].iter().all(|v| (0.0..=1.0).contains(v))
         && m.alpha_cutoff.is_none()
@@ -260,7 +296,10 @@ fn supported_draw(draw: &Draw) -> bool {
         && (1.0..=4.0).contains(&m.ior)
         && (m.is_unlit() || (0.25..=1.0).contains(&m.roughness))
         && unit_color(m.specular_color)
-        && m.emissive.map(|v| v * m.emissive_strength).into_iter().all(|v| (0.0..=64.0).contains(&v))
+        && m.emissive
+            .map(|v| v * m.emissive_strength)
+            .into_iter()
+            .all(|v| (0.0..=64.0).contains(&v))
         && m.texture.is_none()
         && m.normal_texture.is_none()
         && m.metallic_roughness_texture.is_none()
@@ -274,12 +313,26 @@ fn supported_draw(draw: &Draw) -> bool {
         && draw.mesh.weights().is_none()
         && draw.morph_weights.is_empty()
         && draw.mesh.morph_targets().is_empty()
-        && draw.mesh.colors().is_none_or(|colors| colors.iter().all(|c|
-            c[3] == 1.0 && c[..3].iter().all(|v| (0.0..=1.0).contains(v))))
-        && clearcoat_factors::primary_uv_max(draw).is_some_and(|max| [
-            m.base_color_uv, m.normal_uv, m.metallic_roughness_uv, m.occlusion_uv, m.emissive_uv,
-        ].into_iter().all(|t| clearcoat_factors::bounded_transform(t, max)))
-        && draw.mesh.secondary_sampling_uv().is_none_or(|uv| clearcoat_factors::uv_max(uv.iter().copied()).is_some())
+        && draw.mesh.colors().is_none_or(|colors| {
+            colors
+                .iter()
+                .all(|c| c[3] == 1.0 && c[..3].iter().all(|v| (0.0..=1.0).contains(v)))
+        })
+        && clearcoat_factors::primary_uv_max(draw).is_some_and(|max| {
+            [
+                m.base_color_uv,
+                m.normal_uv,
+                m.metallic_roughness_uv,
+                m.occlusion_uv,
+                m.emissive_uv,
+            ]
+            .into_iter()
+            .all(|t| clearcoat_factors::bounded_transform(t, max))
+        })
+        && draw
+            .mesh
+            .secondary_sampling_uv()
+            .is_none_or(|uv| clearcoat_factors::uv_max(uv.iter().copied()).is_some())
 }
 
 // Conservative widened witness of the same column-major represented
@@ -304,35 +357,59 @@ fn widened(m: Mat4, v: [f64; 4], e: [f64; 4]) -> ([f64; 4], [f64; 4]) {
 }
 
 fn bounded_witness(v: [f64; 4], e: [f64; 4], bound: f64) -> bool {
-    v.into_iter().zip(e).all(|(x, er)| x.is_finite() && er.is_finite() && x.abs() + er <= bound)
+    v.into_iter()
+        .zip(e)
+        .all(|(x, er)| x.is_finite() && er.is_finite() && x.abs() + er <= bound)
 }
 
-fn vertex_position(frame: &Frame, draw: &Draw, position: Vec3, draw_index: usize, vertex_index: usize) -> Result<(), GpuViewDepthFogError> {
+fn vertex_position(
+    frame: &Frame,
+    draw: &Draw,
+    position: Vec3,
+    draw_index: usize,
+    vertex_index: usize,
+) -> Result<(), GpuViewDepthFogError> {
     use GpuViewDepthFogError as E;
-    if !bounded_vec(position) { return Err(E::UnsupportedSurface(draw_index)); }
+    if !bounded_vec(position) {
+        return Err(E::UnsupportedSurface(draw_index));
+    }
     let p = [position.x, position.y, position.z, 1.0];
     let (world, world_err) = widened(draw.model, p.map(f64::from), [0.0; 4]);
     let w32 = draw.model.transform_vec4(p);
     if !bounded_witness(world, world_err, MAX_WORLD)
-        || !w32.into_iter().all(bounded) || w32[3] != 1.0
-    { return Err(E::UnsupportedSurface(draw_index)); }
+        || !w32.into_iter().all(bounded)
+        || w32[3] != 1.0
+    {
+        return Err(E::UnsupportedSurface(draw_index));
+    }
     let (view, view_err) = widened(frame.view, world, world_err);
     let (clip, clip_err) = widened(frame.view_projection, world, world_err);
     let v32 = frame.view.transform_vec4(w32);
     let c32 = frame.view_projection.transform_vec4(w32);
     let depth = -view[2];
     let d32 = -v32[2];
-    let invalid = E::InvalidDepth { draw_index, vertex_index };
+    let invalid = E::InvalidDepth {
+        draw_index,
+        vertex_index,
+    };
     if !bounded_witness(view, view_err, MAX_COORD)
         || !bounded_witness(clip, clip_err, MAX_COORD)
         || !(depth > view_err[2] + 1.0e-6 && depth + view_err[2] <= MAX_COORD)
         || !(clip[3] > clip_err[3] + 1.0e-6
             && clip[2] > clip_err[2]
             && clip[2] + clip_err[2] < clip[3] - clip_err[3])
-        || !v32.into_iter().chain(c32).all(|v| f64::from(v).abs() <= MAX_COORD)
-        || !(d32 > 1.0e-6 && f64::from(d32) <= MAX_COORD
-            && c32[3] > 1.0e-6 && c32[2] > 0.0 && c32[2] < c32[3])
-    { return Err(invalid); }
+        || !v32
+            .into_iter()
+            .chain(c32)
+            .all(|v| f64::from(v).abs() <= MAX_COORD)
+        || !(d32 > 1.0e-6
+            && f64::from(d32) <= MAX_COORD
+            && c32[3] > 1.0e-6
+            && c32[2] > 0.0
+            && c32[2] < c32[3])
+    {
+        return Err(invalid);
+    }
     Ok(())
 }
 
@@ -343,9 +420,17 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
 }
 
 fn normal_axis(draw: &Draw, n: Vec3) -> Option<Axis> {
-    if !bounded_vec(n) { return None; }
-    let (v, e) = widened(draw.normal, [f64::from(n.x), f64::from(n.y), f64::from(n.z), 0.0], [0.0; 4]);
-    if !bounded_witness(v, e, MAX_WORLD) || !bounded_vec(draw.normal.transform_vector(n)) { return None; }
+    if !bounded_vec(n) {
+        return None;
+    }
+    let (v, e) = widened(
+        draw.normal,
+        [f64::from(n.x), f64::from(n.y), f64::from(n.z), 0.0],
+        [0.0; 4],
+    );
+    if !bounded_witness(v, e, MAX_WORLD) || !bounded_vec(draw.normal.transform_vector(n)) {
+        return None;
+    }
     let value = [v[0], v[1], v[2]];
     let length = dot(value, value).sqrt();
     let error = e[0] + e[1] + e[2];
@@ -356,10 +441,14 @@ fn normal_axis(draw: &Draw, n: Vec3) -> Option<Axis> {
 fn common_normal(a: [Axis; 3]) -> bool {
     let mut sum = [0.0; 3];
     for (v, len, _) in a {
-        for (s, x) in sum.iter_mut().zip(v) { *s += x / len; }
+        for (s, x) in sum.iter_mut().zip(v) {
+            *s += x / len;
+        }
     }
     let length = dot(sum, sum).sqrt();
-    if !length.is_finite() || length <= 0.0 { return false; }
+    if !length.is_finite() || length <= 0.0 {
+        return false;
+    }
     let witness = sum.map(|x| x / length);
     a.into_iter().all(|(v, len, e)| {
         let p = dot(v, witness);
@@ -367,31 +456,44 @@ fn common_normal(a: [Axis; 3]) -> bool {
     })
 }
 
-fn validate_geometry(frame: &Frame, draw: &Draw, draw_index: usize) -> Result<(), GpuViewDepthFogError> {
+fn validate_geometry(
+    frame: &Frame,
+    draw: &Draw,
+    draw_index: usize,
+) -> Result<(), GpuViewDepthFogError> {
     use GpuViewDepthFogError as E;
     let vertices = draw.mesh.vertices();
     let lit = !draw.material.is_unlit();
     for (vertex_index, v) in vertices.iter().enumerate() {
-        if !bounded_vec(v.normal) || !bounded_vec(draw.normal.transform_vector(v.normal))
+        if !bounded_vec(v.normal)
+            || !bounded_vec(draw.normal.transform_vector(v.normal))
             || (lit && normal_axis(draw, v.normal).is_none())
-        { return Err(E::UnsupportedSurface(draw_index)); }
+        {
+            return Err(E::UnsupportedSurface(draw_index));
+        }
         if let Some(tangents) = draw.mesh.tangents() {
             let t = tangents[vertex_index];
             if !t.into_iter().all(bounded)
                 || !bounded_vec(draw.model.transform_vector(Vec3::new(t[0], t[1], t[2])))
-            { return Err(E::UnsupportedSurface(draw_index)); }
+            {
+                return Err(E::UnsupportedSurface(draw_index));
+            }
         }
         vertex_position(frame, draw, v.position, draw_index, vertex_index)?;
     }
     if lit {
         for tri in draw.mesh.indices().as_chunks::<3>().0 {
-            let [Some(a), Some(b), Some(c)] = tri.map(|i| normal_axis(draw, vertices[i as usize].normal)) else {
+            let [Some(a), Some(b), Some(c)] =
+                tri.map(|i| normal_axis(draw, vertices[i as usize].normal))
+            else {
                 return Err(E::UnsupportedSurface(draw_index));
             };
             // Perspective-correct weights are positive on the covered
             // triangle; the shared positive projection certifies no
             // supported interpolation can cancel into the geometric fallback.
-            if !common_normal([a, b, c]) { return Err(E::UnsupportedSurface(draw_index)); }
+            if !common_normal([a, b, c]) {
+                return Err(E::UnsupportedSurface(draw_index));
+            }
         }
     }
     Ok(())
@@ -402,25 +504,44 @@ fn validate_profile(q: GpuDrawViewDepthFog) -> Result<(), GpuViewDepthFogError> 
     let i = q.draw_index;
     match q.profile {
         GpuViewDepthFogProfile::Smoothstep { color, near, far } => {
-            if !unit_color(color) { return Err(E::InvalidColor(i)); }
-            if !valid_range(near, far) { return Err(E::InvalidRange(i)); }
+            if !unit_color(color) {
+                return Err(E::InvalidColor(i));
+            }
+            if !valid_range(near, far) {
+                return Err(E::InvalidRange(i));
+            }
         }
         GpuViewDepthFogProfile::Exp2 { color, density } => {
-            if !unit_color(color) { return Err(E::InvalidColor(i)); }
-            if !valid_density(density) { return Err(E::InvalidDensity(i)); }
+            if !unit_color(color) {
+                return Err(E::InvalidColor(i));
+            }
+            if !valid_density(density) {
+                return Err(E::InvalidDensity(i));
+            }
         }
     }
     Ok(())
 }
 
-pub(crate) fn admit<'a>(frame: &Frame, requests: &[GpuDrawViewDepthFog]) -> Result<opacity_map::RecordMap<'a>, GpuViewDepthFogError> {
+pub(crate) fn admit<'a>(
+    frame: &Frame,
+    requests: &[GpuDrawViewDepthFog],
+) -> Result<opacity_map::RecordMap<'a>, GpuViewDepthFogError> {
     use GpuViewDepthFogError as E;
-    if requests.len() > MAX_REQUESTS { return Err(E::ResourceBudget); }
+    if requests.len() > MAX_REQUESTS {
+        return Err(E::ResourceBudget);
+    }
     let mut by_draw = HashMap::with_capacity(requests.len());
     for (i, &q) in requests.iter().enumerate() {
-        let draw = frame.draws.get(q.draw_index).filter(|d| {
-            d.layer_mask & frame.layer_mask != 0 && !d.mesh.indices().is_empty() && !d.material.fully_masked()
-        }).ok_or(E::InvalidDraw(q.draw_index))?;
+        let draw = frame
+            .draws
+            .get(q.draw_index)
+            .filter(|d| {
+                d.layer_mask & frame.layer_mask != 0
+                    && !d.mesh.indices().is_empty()
+                    && !d.material.fully_masked()
+            })
+            .ok_or(E::InvalidDraw(q.draw_index))?;
         if by_draw.insert(draw as *const Draw as usize, i).is_some() {
             return Err(E::DuplicateDraw(q.draw_index));
         }
@@ -431,23 +552,39 @@ pub(crate) fn admit<'a>(frame: &Frame, requests: &[GpuDrawViewDepthFog]) -> Resu
     let mut vertices = 0_usize;
     let mut indices = 0_usize;
     for d in &frame.draws {
-        vertices = vertices.checked_add(d.mesh.vertices().len()).ok_or(E::ResourceBudget)?;
-        indices = indices.checked_add(d.mesh.indices().len()).ok_or(E::ResourceBudget)?;
-        if vertices > MAX_VERTICES || indices > MAX_INDICES { return Err(E::ResourceBudget); }
+        vertices = vertices
+            .checked_add(d.mesh.vertices().len())
+            .ok_or(E::ResourceBudget)?;
+        indices = indices
+            .checked_add(d.mesh.indices().len())
+            .ok_or(E::ResourceBudget)?;
+        if vertices > MAX_VERTICES || indices > MAX_INDICES {
+            return Err(E::ResourceBudget);
+        }
     }
     for (i, draw) in frame.draws.iter().enumerate() {
-        if !supported_draw(draw) { return Err(E::UnsupportedSurface(i)); }
+        if !supported_draw(draw) {
+            return Err(E::UnsupportedSurface(i));
+        }
         validate_geometry(frame, draw, i)?;
     }
-    Ok(opacity_map::RecordMap::for_view_depth_fog(requests.to_vec(), by_draw))
+    Ok(opacity_map::RecordMap::for_view_depth_fog(
+        requests.to_vec(),
+        by_draw,
+    ))
 }
 
 pub(crate) fn uniform(q: GpuDrawViewDepthFog) -> [f32; 8] {
     match q.profile {
-        GpuViewDepthFogProfile::Smoothstep { color: [r, g, b], near, far } =>
-            [r, g, b, 1.0, near, far, 0.0, 0.0],
-        GpuViewDepthFogProfile::Exp2 { color: [r, g, b], density } =>
-            [r, g, b, 2.0, 0.0, 0.0, density, 0.0],
+        GpuViewDepthFogProfile::Smoothstep {
+            color: [r, g, b],
+            near,
+            far,
+        } => [r, g, b, 1.0, near, far, 0.0, 0.0],
+        GpuViewDepthFogProfile::Exp2 {
+            color: [r, g, b],
+            density,
+        } => [r, g, b, 2.0, 0.0, 0.0, density, 0.0],
     }
 }
 
@@ -456,18 +593,50 @@ fn compose() -> String {
     let entry = "fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool)";
     let unlit = "return vec4<f32>(base.rgb, final_alpha);";
     let atmospheric = "linear = apply_fog(linear, cam_dist);";
-    for seam in [entry, unlit, atmospheric] { assert_eq!(source.matches(seam).count(), 1, "view-depth fog shader seam changed"); }
-    source = source.replacen(entry, "fn fs_view_depth_fog(p: VertexOut, @builtin(front_facing) front_facing: bool)", 1);
-    source = source.replacen(unlit, "return vec4<f32>(independent_view_depth_fog(base.rgb, p.view_depth), final_alpha);", 1);
-    source = source.replacen(atmospheric, "linear = independent_view_depth_fog(linear, p.view_depth);", 1);
+    for seam in [entry, unlit, atmospheric] {
+        assert_eq!(
+            source.matches(seam).count(),
+            1,
+            "view-depth fog shader seam changed"
+        );
+    }
+    source = source.replacen(
+        entry,
+        "fn fs_view_depth_fog(p: VertexOut, @builtin(front_facing) front_facing: bool)",
+        1,
+    );
+    source = source.replacen(
+        unlit,
+        "return vec4<f32>(independent_view_depth_fog(base.rgb, p.view_depth), final_alpha);",
+        1,
+    );
+    source = source.replacen(
+        atmospheric,
+        "linear = independent_view_depth_fog(linear, p.view_depth);",
+        1,
+    );
     source.push_str(include_str!("../shaders/view_depth_fog.wgsl"));
     source
 }
 
-pub(crate) fn pipeline(device: &Device, pipe: &Pipelines, samples: u32) -> baked_lightmap::Pipeline {
-    baked_lightmap::Pipeline::new_uniform_variant(device, pipe, samples, compose(), "fs_view_depth_fog",
-        ["Tria private view-depth fog material", "Tria native view-depth fog layout",
-         "Tria native view-depth fog shader", "Tria opaque view-depth fog"])
+pub(crate) fn pipeline(
+    device: &Device,
+    pipe: &Pipelines,
+    samples: u32,
+) -> baked_lightmap::Pipeline {
+    baked_lightmap::Pipeline::new_uniform_variant(
+        device,
+        pipe,
+        samples,
+        compose(),
+        "fs_view_depth_fog",
+        [
+            "Tria private view-depth fog material",
+            "Tria native view-depth fog layout",
+            "Tria native view-depth fog shader",
+            "Tria opaque view-depth fog",
+        ],
+    )
 }
 
 #[cfg(test)]
@@ -481,19 +650,30 @@ mod tests {
         let info = naga::valid::Validator::new(
             naga::valid::ValidationFlags::all(),
             naga::valid::Capabilities::all(),
-        ).validate(&module).unwrap();
-        let private: Vec<_> = module.global_variables.iter().filter_map(|(h, v)| {
-            let b = v.binding.as_ref()?;
-            (b.group == 2 && b.binding >= 10).then_some((h, b.binding))
-        }).collect();
+        )
+        .validate(&module)
+        .unwrap();
+        let private: Vec<_> = module
+            .global_variables
+            .iter()
+            .filter_map(|(h, v)| {
+                let b = v.binding.as_ref()?;
+                (b.group == 2 && b.binding >= 10).then_some((h, b.binding))
+            })
+            .collect();
         assert_eq!(private.len(), 1);
         assert_eq!(private[0].1, 10);
         for (i, ep) in module.entry_points.iter().enumerate() {
-            assert_eq!(!info.get_entry_point(i)[private[0].0].is_empty(), ep.name == "fs_view_depth_fog");
+            assert_eq!(
+                !info.get_entry_point(i)[private[0].0].is_empty(),
+                ep.name == "fs_view_depth_fog"
+            );
         }
         assert_eq!(source.matches("independent_view_depth_fog(").count(), 3);
         assert!(source.contains("out.view_depth = max(-view_pos.z, 0.0);"));
-        assert!(source.contains("return vec4<f32>(independent_view_depth_fog(base.rgb, p.view_depth), final_alpha);"));
+        assert!(source.contains(
+            "return vec4<f32>(independent_view_depth_fog(base.rgb, p.view_depth), final_alpha);"
+        ));
         assert!(source.contains("linear = independent_view_depth_fog(linear, p.view_depth);"));
     }
 
@@ -511,21 +691,47 @@ mod tests {
             ..Limits::downlevel_defaults()
         };
         assert!(limits_eligible(&needed));
-        assert!(!limits_eligible(&Limits { max_bindings_per_bind_group: 10, ..needed.clone() }));
-        assert!(!limits_eligible(&Limits { max_uniform_buffer_binding_size: 31, ..needed }));
+        assert!(!limits_eligible(&Limits {
+            max_bindings_per_bind_group: 10,
+            ..needed.clone()
+        }));
+        assert!(!limits_eligible(&Limits {
+            max_uniform_buffer_binding_size: 31,
+            ..needed
+        }));
         assert!(valid_range(0.0, 3.0));
         assert!(!valid_range(1.0, f32::from_bits(1.0_f32.to_bits() + 1)));
         assert!(!valid_range(0.0, f32::INFINITY));
         assert!(valid_density(-0.0) && valid_density(16.0));
         assert!(!valid_density(f32::NAN) && !valid_density(17.0));
-        let q = GpuDrawViewDepthFog { draw_index: 3, profile: GpuViewDepthFogProfile::Exp2 { color: [0.25, 0.5, 0.75], density: -0.0 } };
+        let q = GpuDrawViewDepthFog {
+            draw_index: 3,
+            profile: GpuViewDepthFogProfile::Exp2 {
+                color: [0.25, 0.5, 0.75],
+                density: -0.0,
+            },
+        };
         assert_eq!(uniform(q)[6].to_bits(), (-0.0_f32).to_bits());
         assert!(validate_profile(q).is_ok());
         assert!(positive_model(Mat4::IDENTITY));
         assert!(!positive_model(Mat4::from_scale(Vec3::new(-1.0, 1.0, 1.0))));
         let uncertain = Mat4::from_cols([
-            1.0, 1.0, 0.0, 0.0, 1.0, 1.0 + 1.0 / 1_048_576.0, 0.0, 0.0,
-            0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0 + 1.0 / 1_048_576.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
         ]);
         assert!(!positive_model(uncertain));
         let n = ([0.0, 0.0, 1.0], 1.0, 1.0e-6);

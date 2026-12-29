@@ -95,7 +95,9 @@ fn unsigned(word: &str, error: &str) -> Result<u64> {
 }
 
 fn fields<'a, const N: usize>(line: Option<&'a str>, error: &str) -> Result<[&'a str; N]> {
-    let mut words = line.ok_or_else(|| format_error(error))?.split_ascii_whitespace();
+    let mut words = line
+        .ok_or_else(|| format_error(error))?
+        .split_ascii_whitespace();
     let mut a = [""; N];
     for item in &mut a {
         *item = words.next().ok_or_else(|| format_error(error))?;
@@ -247,8 +249,13 @@ impl<'a> Cursor<'a> {
     }
 
     fn binary(&mut self, count: usize, stride: usize, body: &str) -> Result<&'a [u8]> {
-        let len = count.checked_mul(stride).ok_or_else(|| format_error(body))?;
-        let data = self.remaining().get(..len).ok_or_else(|| format_error(body))?;
+        let len = count
+            .checked_mul(stride)
+            .ok_or_else(|| format_error(body))?;
+        let data = self
+            .remaining()
+            .get(..len)
+            .ok_or_else(|| format_error(body))?;
         self.pos += len;
         self.line_only_space = false;
         Ok(data)
@@ -338,10 +345,8 @@ fn triangles(
                 }
                 let mut row = [0; 3];
                 for index in &mut row {
-                    *index = vertex_index(
-                        unsigned(c.token(POLYGON_BODY)?, INDEX_ERROR)?,
-                        vertex_count,
-                    )?;
+                    *index =
+                        vertex_index(unsigned(c.token(POLYGON_BODY)?, INDEX_ERROR)?, vertex_count)?;
                 }
                 emit(row);
             }
@@ -485,7 +490,9 @@ fn scan(bytes: &[u8], mut out: Option<&mut Output>) -> Result<Shape> {
         return bad("VTK triangle count exceeds 250000");
     }
     if unsigned(words, WORD_COUNT_ERROR)?
-        != count.checked_mul(4).ok_or_else(|| format_error(WORD_COUNT_ERROR))?
+        != count
+            .checked_mul(4)
+            .ok_or_else(|| format_error(WORD_COUNT_ERROR))?
     {
         return bad(WORD_COUNT_ERROR);
     }
@@ -537,8 +544,7 @@ fn scan(bytes: &[u8], mut out: Option<&mut Output>) -> Result<Shape> {
                 "COLOR_SCALARS" if !shape.colors && data_type == "3" => {
                     shape.colors = true;
                     colors(&mut c, encoding, vertex_count, |rgb| {
-                        if let Some(colors) =
-                            out.as_deref_mut().and_then(|out| out.colors.as_mut())
+                        if let Some(colors) = out.as_deref_mut().and_then(|out| out.colors.as_mut())
                         {
                             let c = Color::from_srgb(rgb[0], rgb[1], rgb[2], 1.);
                             colors.push([c.r, c.g, c.b, c.a]);
