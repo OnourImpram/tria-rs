@@ -760,9 +760,13 @@ impl Studio {
         raw_id: f64,
     ) -> std::result::Result<Vec<u8>, JsValue> {
         if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
-            return Err(js("Selected branch node ID must be a non-negative safe integer"));
+            return Err(js(
+                "Selected branch node ID must be a non-negative safe integer",
+            ));
         }
-        self.exhibit.export_selected_static_branch_glb(raw_id as u64).map_err(js)
+        self.exhibit
+            .export_selected_static_branch_glb(raw_id as u64)
+            .map_err(js)
     }
 
     /// Return structured JSON telemetry covering GPU/CPU counts and all subsystems.

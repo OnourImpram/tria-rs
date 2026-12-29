@@ -375,14 +375,21 @@ impl<'a> GlbExport<'a> {
     pub fn visible_branch(stage: &'a Stage, root: NodeId) -> Result<Vec<u8>, ExportError> {
         let scene = &stage.scene;
         let unavailable = || invalid("selected branch", "node", "must be visible in the scene");
-        let node = scene.node(root).filter(|n| n.is_visible()).ok_or_else(unavailable)?;
+        let node = scene
+            .node(root)
+            .filter(|n| n.is_visible())
+            .ok_or_else(unavailable)?;
         let mut parent = node.parent();
         let mut shells = HashSet::new();
         while let Some(id) = parent {
             if id == root || !shells.insert(id) {
                 return Err(unavailable());
             }
-            parent = scene.node(id).filter(|n| n.is_visible()).ok_or_else(unavailable)?.parent();
+            parent = scene
+                .node(id)
+                .filter(|n| n.is_visible())
+                .ok_or_else(unavailable)?
+                .parent();
         }
         Self::new(stage).write_bytes(Some((root, &shells)))
     }
@@ -413,7 +420,12 @@ impl<'a> GlbExport<'a> {
                     world: placed,
                     visible: true,
                 });
-                pending.extend(node.children().iter().rev().map(|c| (*c, placed, in_branch)));
+                pending.extend(
+                    node.children()
+                        .iter()
+                        .rev()
+                        .map(|c| (*c, placed, in_branch)),
+                );
             }
         }
         let index: HashMap<NodeId, usize> = order.iter().copied().zip(0..).collect();
@@ -515,7 +527,11 @@ impl<'a> GlbExport<'a> {
         if branch.is_none() {
             out.lights(self.lighting_rig.unwrap_or(&self.stage.lights))?;
         } else if target_counts.is_empty() {
-            return Err(invalid("selected branch", "meshes", "must include visible geometry"));
+            return Err(invalid(
+                "selected branch",
+                "meshes",
+                "must include visible geometry",
+            ));
         }
         if let Some(camera) = self.camera {
             out.camera(camera)?;

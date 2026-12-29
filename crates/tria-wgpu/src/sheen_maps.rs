@@ -7,8 +7,8 @@ use std::{
 
 use tria_geometry::Topology;
 use tria_render::{
-    ColorSpace, CpuSheenMapSlot, CpuSheenMapUv, Draw, Frame, ShadingModel, Texture,
-    TextureFilter, TextureTransform,
+    ColorSpace, CpuSheenMapSlot, CpuSheenMapUv, Draw, Frame, ShadingModel, Texture, TextureFilter,
+    TextureTransform,
 };
 use wgpu::{Adapter, Device, Limits, TextureFormat, TextureFormatFeatureFlags, TextureUsages};
 
@@ -425,16 +425,15 @@ mod tests {
                 );
             }
         }
-        assert!(source.contains(
-            "textureSampleLevel(t_sheen_roughness, s_sheen_roughness, coord, 0.0).a"
-        ));
+        assert!(
+            source
+                .contains("textureSampleLevel(t_sheen_roughness, s_sheen_roughness, coord, 0.0).a")
+        );
         assert!(
             source.contains("textureSampleLevel(t_sheen_color, s_sheen_color, coord, 0.0).rgb")
         );
         assert!(source.contains("mat.sheen_color_rough.w * independent_sheen_roughness(p.uv)"));
-        assert!(source.contains(
-            "mat.sheen_color_rough.xyz * independent_sheen_color(p.uv)"
-        ));
+        assert!(source.contains("mat.sheen_color_rough.xyz * independent_sheen_color(p.uv)"));
         assert!(source.contains("mat.flags.x & ~8u"));
         for context in [
             "let sheen_inv_r = 1.0 / clamp(mat.sheen_color_rough.w, 0.04, 1.0);",
@@ -443,7 +442,9 @@ mod tests {
             assert_eq!(source.matches(context).count(), 1);
         }
         assert_eq!(
-            source.matches("clamp(mat.sheen_color_rough.w, 0.04, 1.0)").count(),
+            source
+                .matches("clamp(mat.sheen_color_rough.w, 0.04, 1.0)")
+                .count(),
             2
         );
     }

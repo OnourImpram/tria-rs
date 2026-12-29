@@ -479,7 +479,10 @@ impl TriaEngine {
             .into_iter()
             .enumerate()
             {
-                if slot.as_ref().is_some_and(|image| Arc::ptr_eq(image, texture)) {
+                if slot
+                    .as_ref()
+                    .is_some_and(|image| Arc::ptr_eq(image, texture))
+                {
                     mask |= 1 << bit;
                 }
             }

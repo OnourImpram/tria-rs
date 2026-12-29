@@ -292,7 +292,10 @@ fn sources(c: Case) -> (Option<Arc<Texture>>, Option<Arc<Texture>>) {
         assert_eq!(t.rgba().len(), 16 * 1024 * 1024);
         return (Some(t.clone()), Some(t));
     }
-    let decoy = matches!(c.name, "decoy-channels-view" | "roughness-decoy" | "color-decoy");
+    let decoy = matches!(
+        c.name,
+        "decoy-channels-view" | "roughness-decoy" | "color-decoy"
+    );
     let address = match c.name {
         "independent-transforms" => AddressMode::Repeat,
         "mirror" => AddressMode::MirrorRepeat,
@@ -871,7 +874,11 @@ fn observe_chart(r: &mut Renderer, mode: &str, c: Case, route: Option<Route>) {
     );
 }
 fn empty_control(r: &mut Renderer, mode: &str, route: Option<Route>) {
-    let c = Case { tint: [0.0; 3], base_lit: true, ..BASE };
+    let c = Case {
+        tint: [0.0; 3],
+        base_lit: true,
+        ..BASE
+    };
     let f = frame(c, false);
     let t = color_target(r, DIM);
     let a = ordinary(r, c, &f, &t, false);
@@ -879,7 +886,10 @@ fn empty_control(r: &mut Renderer, mode: &str, route: Option<Route>) {
     let b = ordinary(r, c, &f, &t, false);
     raw(mode, "empty", "ordinary-repeat", &b);
     assert_eq!(a, b);
-    assert_ne!(&a[(24 * SIZE as usize + 24) * 4..(24 * SIZE as usize + 24) * 4 + 3], &[0; 3]);
+    assert_ne!(
+        &a[(24 * SIZE as usize + 24) * 4..(24 * SIZE as usize + 24) * 4 + 3],
+        &[0; 3]
+    );
     if let Some(call) = route {
         for role in ["mapped-empty", "mapped-empty-repeat"] {
             stats(call(r, &f, &t, &[]).unwrap(), c, false, false);
@@ -999,10 +1009,19 @@ fn observe_denial(r: &mut Renderer, mode: &str, name: &str, route: Option<Route>
     let mut mip_count = 1;
     let cpu_mip = Arc::new(good.as_ref().clone().with_cpu_mip_sampling(true));
     let over_size = (name == "source-size").then(|| {
-        let width = r.device().limits().max_texture_dimension_2d.checked_add(1).unwrap();
+        let width = r
+            .device()
+            .limits()
+            .max_texture_dimension_2d
+            .checked_add(1)
+            .unwrap();
         assert!(u64::from(width) * 4 <= 16 * 1024 * 1024);
-        Arc::new(Texture::new(width, 1, vec![255; width as usize * 4]).unwrap()
-            .with_color_space(ColorSpace::Linear).with_filter(TextureFilter::Nearest))
+        Arc::new(
+            Texture::new(width, 1, vec![255; width as usize * 4])
+                .unwrap()
+                .with_color_space(ColorSpace::Linear)
+                .with_filter(TextureFilter::Nearest),
+        )
     });
     let expected = match name {
         "ordinal" => {
@@ -1047,7 +1066,10 @@ fn observe_denial(r: &mut Renderer, mode: &str, name: &str, route: Option<Route>
         }
         "source-size" => {
             let over = over_size.as_ref().unwrap();
-            assert_eq!(over.width(), r.device().limits().max_texture_dimension_2d + 1);
+            assert_eq!(
+                over.width(),
+                r.device().limits().max_texture_dimension_2d + 1
+            );
             assert_eq!(over.height(), 1);
             q.roughness.as_mut().unwrap().source = over;
             error("Size", None)
@@ -1083,7 +1105,9 @@ fn observe_denial(r: &mut Renderer, mode: &str, name: &str, route: Option<Route>
         "primary-domain" => {
             let m = &f.draws[0].mesh;
             let mut v = m.vertices().to_vec();
-            for p in &mut v { p.uv = [f32::MAX, 0.25]; }
+            for p in &mut v {
+                p.uv = [f32::MAX, 0.25];
+            }
             f.draws[0].mesh = Arc::new(MeshData::from_vertices(v, m.indices().to_vec()).unwrap());
             error("UnsupportedSurface", Some(0))
         }
@@ -1310,7 +1334,6 @@ fn calibration(r: &mut Renderer, mode: &str) {
     println!("R94_CALIBRATION mode={mode} codes=0,137,187,225,255 ideal_mid=188 exact=true");
 }
 
-
 fn lifecycle(r: &mut Renderer, mode: &str, route: Option<Route>) {
     let a = Case {
         roughness: Some([64; 4]),
@@ -1390,14 +1413,26 @@ fn lifecycle(r: &mut Renderer, mode: &str, route: Option<Route>) {
         raw(mode, "life", "resize-mapped", &out);
         assert_eq!(out, rb);
     }
-    println!("R94_LIFECYCLE mode={mode} desired={} sources=aba clear=true resize=65x33 exact=true uploads={}", route.is_some(), if route.is_some() { "2,2,0,0,2" } else { "not-called" });
+    println!(
+        "R94_LIFECYCLE mode={mode} desired={} sources=aba clear=true resize=65x33 exact=true uploads={}",
+        route.is_some(),
+        if route.is_some() {
+            "2,2,0,0,2"
+        } else {
+            "not-called"
+        }
+    );
 }
 // Multisampled color targets cannot be directly copied. This actual denial
 // compares complete resolved before/after images, not hidden per-sample values.
 fn msaa_denial(r: &mut Renderer, mode: &str, route: Option<Route>) {
     let t = r.device().create_texture(&wgpu::TextureDescriptor {
         label: Some("R94 actual MSAA color rejection"),
-        size: wgpu::Extent3d { width: SIZE, height: SIZE, depth_or_array_layers: 1 },
+        size: wgpu::Extent3d {
+            width: SIZE,
+            height: SIZE,
+            depth_or_array_layers: 1,
+        },
         mip_level_count: 1,
         sample_count: 4,
         dimension: wgpu::TextureDimension::D2,
@@ -1409,14 +1444,19 @@ fn msaa_denial(r: &mut Renderer, mode: &str, route: Option<Route>) {
     let tv = t.create_view(&wgpu::TextureViewDescriptor::default());
     let rv = resolved.create_view(&wgpu::TextureViewDescriptor::default());
     let resolve = |r: &Renderer, load: wgpu::LoadOp<wgpu::Color>| {
-        let mut e = r.device().create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
+        let mut e = r
+            .device()
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
         {
             let _pass = e.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: None,
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                     view: &tv,
                     resolve_target: Some(&rv),
-                    ops: wgpu::Operations { load, store: wgpu::StoreOp::Store },
+                    ops: wgpu::Operations {
+                        load,
+                        store: wgpu::StoreOp::Store,
+                    },
                 })],
                 depth_stencil_attachment: None,
                 occlusion_query_set: None,
@@ -1425,7 +1465,15 @@ fn msaa_denial(r: &mut Renderer, mode: &str, route: Option<Route>) {
         }
         r.queue().submit([e.finish()]);
     };
-    resolve(r, wgpu::LoadOp::Clear(wgpu::Color { r: 1.0, g: 0.0, b: 1.0, a: 1.0 }));
+    resolve(
+        r,
+        wgpu::LoadOp::Clear(wgpu::Color {
+            r: 1.0,
+            g: 0.0,
+            b: 1.0,
+            a: 1.0,
+        }),
+    );
     let before = read(r, &resolved);
     raw(mode, "msaa-target", "deny-before", &before);
     assert_eq!(before, [255, 0, 255, 255].repeat((SIZE * SIZE) as usize));
@@ -1437,9 +1485,14 @@ fn msaa_denial(r: &mut Renderer, mode: &str, route: Option<Route>) {
     let after = read(r, &resolved);
     raw(mode, "msaa-target", "deny-after", &after);
     assert_eq!(before, after);
-    if let Some(e) = observed { assert_eq!(e, error("InvalidTarget", None)); }
-    println!("R94_DENIAL mode={mode} name=msaa-target expected=InvalidTarget ordinal=none slot=none observed={} bytes={} unchanged=true",
-        observed.map_or("not-called", |e| e.kind), before.len());
+    if let Some(e) = observed {
+        assert_eq!(e, error("InvalidTarget", None));
+    }
+    println!(
+        "R94_DENIAL mode={mode} name=msaa-target expected=InvalidTarget ordinal=none slot=none observed={} bytes={} unchanged=true",
+        observed.map_or("not-called", |e| e.kind),
+        before.len()
+    );
 }
 fn recovery(r: &mut Renderer, mode: &str, route: Option<Route>) {
     // Immediately after the genuine consumed fault denial, no cache clear.
@@ -1462,7 +1515,10 @@ fn recovery(r: &mut Renderer, mode: &str, route: Option<Route>) {
         raw(mode, "recovery", "mapped", &out);
         assert_eq!(out, baked);
     }
-    println!("R94_RECOVERY mode={mode} actual_mapped={} ordinary_baked_gap=768 no_clear=true", route.is_some());
+    println!(
+        "R94_RECOVERY mode={mode} actual_mapped={} ordinary_baked_gap=768 no_clear=true",
+        route.is_some()
+    );
 }
 /// Execute the same genuine legacy observations first in each native phase.
 /// Old sentinels are no-call controls, not corrected typed errors.

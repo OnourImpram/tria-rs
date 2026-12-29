@@ -9,18 +9,19 @@ use tria_math::{Mat4, Quat, Vec3};
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     CpuAdditiveBlendError, CpuAnisotropyMapError, CpuBakedLightmap, CpuBakedLightmapError,
-    CpuBumpMapError, CpuClassicDirectError, CpuClearcoatMapError, CpuClearcoatNormalMapError, CpuDepthOffsetError,
-    CpuDepthOnlyError, CpuDiffuseRoughnessError, CpuDrawAnisotropyMap, CpuDrawBumpMap,
-    CpuDrawClassicDirectLighting, CpuDrawClearcoatMaps, CpuDrawClearcoatNormalMap, CpuDrawClipPlane, CpuDrawClipVolume,
-    CpuDrawDepthOffset, CpuDrawDiffuseRoughness, CpuDrawIridescenceMaps, CpuDrawObjectNormalMap,
-    CpuDrawOpacityMask, CpuDrawSheenMaps, CpuDrawSpecularMaps, CpuDrawToonGradient,
-    CpuEnvironmentYaw, CpuEnvironmentYawError, CpuIblOcclusionError, CpuIridescenceMapError,
-    CpuObjectNormalMapError, CpuOpacityMaskError, CpuSheenMapError, CpuSpecularMapError,
-    CpuToonGradientError, CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings,
-    DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame,
-    FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
-    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
-    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
+    CpuBumpMapError, CpuClassicDirectError, CpuClearcoatMapError, CpuClearcoatNormalMapError,
+    CpuDepthOffsetError, CpuDepthOnlyError, CpuDiffuseRoughnessError, CpuDrawAnisotropyMap,
+    CpuDrawBumpMap, CpuDrawClassicDirectLighting, CpuDrawClearcoatMaps, CpuDrawClearcoatNormalMap,
+    CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawDepthOffset, CpuDrawDiffuseRoughness,
+    CpuDrawIridescenceMaps, CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawSheenMaps,
+    CpuDrawSpecularMaps, CpuDrawToonGradient, CpuEnvironmentYaw, CpuEnvironmentYawError,
+    CpuIblOcclusionError, CpuIridescenceMapError, CpuObjectNormalMapError, CpuOpacityMaskError,
+    CpuSheenMapError, CpuSpecularMapError, CpuToonGradientError, CpuWorldClipError,
+    CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus,
+    EnvironmentLighting, FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material,
+    NativeRenderProfile, NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig,
+    RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+    additive_blend,
     anisotropy_map::{self, PreparedAnisotropyMap},
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
@@ -1247,17 +1248,19 @@ fn shade<
     // but replaces the selected surface's direct GGX equation. The other
     // specializations compile out this branch.
     if CLASSIC_DIRECT && let Some(binding) = classic_direct {
-        return Some(binding.shade(
-            base,
-            n,
-            view,
-            frame
-                .lights
-                .sun
-                .is_some()
-                .then_some((sun_dir, frame.sun.color)),
-            directionals,
-        ));
+        return Some(
+            binding.shade(
+                base,
+                n,
+                view,
+                frame
+                    .lights
+                    .sun
+                    .is_some()
+                    .then_some((sun_dir, frame.sun.color)),
+                directionals,
+            ),
+        );
     }
 
     // A validated standalone Toon ramp uses the same face-oriented normal,
@@ -3306,7 +3309,8 @@ impl SoftwareFramebuffer {
                 )
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
-            for (draw, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, mesh) in &mut batch {
+            for (draw, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, mesh) in &mut batch
+            {
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);

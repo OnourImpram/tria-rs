@@ -2528,10 +2528,9 @@ impl Exhibit {
     /// Exact process-local selection readback; no export or scene mutation.
     #[cfg(target_arch = "wasm32")]
     fn selected_branch_export_state_json(&self) -> String {
-        let node = self.selected_static_branch_export().map_or_else(
-            || "null".to_string(),
-            |id| format!(r#""{}""#, id.get()),
-        );
+        let node = self
+            .selected_static_branch_export()
+            .map_or_else(|| "null".to_string(), |id| format!(r#""{}""#, id.get()));
         format!(r#"{{"nodeId":{node}}}"#)
     }
 
@@ -2540,8 +2539,14 @@ impl Exhibit {
     /// stale caller or an active gizmo edit before serialization. Neither this
     /// action nor its size cap modifies scene, selection, camera or history.
     pub fn export_selected_static_branch_glb(&self, raw_id: u64) -> Result<Vec<u8>> {
-        let Some(id) = self.selected_static_branch_export().filter(|id| id.get() == raw_id) else {
-            return Err("Select a visible branch in a supported local static GLB, with no active drag.".into());
+        let Some(id) = self
+            .selected_static_branch_export()
+            .filter(|id| id.get() == raw_id)
+        else {
+            return Err(
+                "Select a visible branch in a supported local static GLB, with no active drag."
+                    .into(),
+            );
         };
         let bytes = tria::export::GlbExport::visible_branch(&self.stage, id)?;
         // The same result-size cap as whole export, not an allocation bound.

@@ -192,7 +192,12 @@ impl PreparedClassicDirect {
         for &(direction, radiance) in directionals {
             add_light(direction, radiance);
         }
-        [linear[0] as f32, linear[1] as f32, linear[2] as f32, base[3]]
+        [
+            linear[0] as f32,
+            linear[1] as f32,
+            linear[2] as f32,
+            base[3],
+        ]
     }
 }
 
@@ -269,20 +274,31 @@ fn represented_normal(draw: &Draw, source: Vec3) -> Option<Vec3> {
     n.try_normalize()
 }
 
-fn validate_chart(frame: &Frame, draw: &Draw, draw_index: usize) -> Result<(), CpuClassicDirectError> {
+fn validate_chart(
+    frame: &Frame,
+    draw: &Draw,
+    draw_index: usize,
+) -> Result<(), CpuClassicDirectError> {
     use CpuClassicDirectError as Error;
     let vertices = draw.mesh.vertices();
     let vp = frame.unjittered_view_projection();
     for (vertex_index, v) in vertices.iter().enumerate() {
         if represented_normal(draw, v.normal).is_none() {
-            return Err(Error::InvalidNormal { draw_index, vertex_index });
+            return Err(Error::InvalidNormal {
+                draw_index,
+                vertex_index,
+            });
         }
         // Preflight exactly the represented static world/clip values used
         // by ScreenMesh, including hidden and unreferenced vertices.
         let Some(p) = draw.model.transform_point(v.position) else {
             return Err(Error::UnsupportedSurface { draw_index });
         };
-        if !vp.transform_vec4([p.x, p.y, p.z, 1.0]).into_iter().all(f32::is_finite) {
+        if !vp
+            .transform_vec4([p.x, p.y, p.z, 1.0])
+            .into_iter()
+            .all(f32::is_finite)
+        {
             return Err(Error::UnsupportedSurface { draw_index });
         }
     }
@@ -311,18 +327,25 @@ pub(crate) fn prepare(
 ) -> Result<Vec<PreparedClassicDirect>, CpuClassicDirectError> {
     use CpuClassicDirectError as Error;
     if requests.len() > 256 {
-        return Err(Error::TooManyDraws { count: requests.len() });
+        return Err(Error::TooManyDraws {
+            count: requests.len(),
+        });
     }
     if !supported_frame(frame) {
         return Err(Error::UnsupportedFrame);
     }
     let mut prepared = Vec::new();
-    prepared.try_reserve_exact(requests.len()).map_err(|_| FrameError::Size)?;
+    prepared
+        .try_reserve_exact(requests.len())
+        .map_err(|_| FrameError::Size)?;
     // Validate each original ordinal even if layer-filtered, or its specular
     // strength is signed zero. Never mutate the caller's frame or material.
     for &request in requests {
         let draw_index = request.draw_index;
-        let draw = frame.draws.get(draw_index).ok_or(Error::InvalidDraw { draw_index })?;
+        let draw = frame
+            .draws
+            .get(draw_index)
+            .ok_or(Error::InvalidDraw { draw_index })?;
         if let CpuClassicDirectProfile::BlinnPhong {
             specular_color,
             shininess,
@@ -346,8 +369,13 @@ pub(crate) fn prepare(
         prepared.push(PreparedClassicDirect(request));
     }
     prepared.sort_unstable_by_key(|binding| binding.draw_index());
-    if let Some(pair) = prepared.windows(2).find(|p| p[0].draw_index() == p[1].draw_index()) {
-        return Err(Error::DuplicateDraw { draw_index: pair[0].draw_index() });
+    if let Some(pair) = prepared
+        .windows(2)
+        .find(|p| p[0].draw_index() == p[1].draw_index())
+    {
+        return Err(Error::DuplicateDraw {
+            draw_index: pair[0].draw_index(),
+        });
     }
     Ok(prepared)
 }

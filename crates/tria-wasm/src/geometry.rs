@@ -297,7 +297,10 @@ impl TriaEngine {
     pub fn export_geometry_ply_edges(&self, id: u32, max_bytes: u32) -> Result<Vec<u8>> {
         let handle = self.geometries.get(id)?.handle;
         let mesh = self.stage.meshes.get(handle).ok_or("missing mesh")?;
-        Ok(tria::geometry::to_ply_edges_bounded(mesh, max_bytes as usize)?)
+        Ok(tria::geometry::to_ply_edges_bounded(
+            mesh,
+            max_bytes as usize,
+        )?)
     }
 
     /// Copies one stored nonempty static local triangle mesh as owned binary STL.
