@@ -1,0 +1,76 @@
+{
+  "archive": {
+    "bytes": 604128,
+    "sha256": "357a64599dee754abb86f7e6bf50fb9f4eedc7cfeda79629e97f5c601cb93510"
+  },
+  "artifact": 18149129277,
+  "canonical": "d3a90af81661d5ac10ca9b97020cd17813b21905",
+  "canonicalTree": "2d1863b594547b0ccc7e087f597107ce52704a9c",
+  "carryforward": {
+    "bytes": 9409,
+    "sha256": "228c627c5f8f3c6f17ee87051a4d346632bc67fb80bb039ec7b36dbbf4c81c6b"
+  },
+  "conclusion": "success",
+  "crc": 903,
+  "effectiveCanonical": "47822bead80a53b0fcc87c689fd6da8e2aef0507",
+  "effectiveCanonicalTree": "007f6346ba5d4c6b2ab2ddf7257ea3159bd61ff2",
+  "helper": "2ed0851f086b6244fce3dbefab9ddbe9a65bbe33",
+  "helperTree": "ad44865967da05d7140455ae8ad9968d3deb127c",
+  "independent": {
+    "bytes": 425523,
+    "sha256": "4a6b5d18062c1f33af6f64f770f492027a109e64bb960fc515b4c895fcf918b3"
+  },
+  "independentGzip": {
+    "bytes": 33162,
+    "sha256": "32753b0d234fd4aac9af5947a754a9d3cc843c2ec53299331d7f868d4fb02884"
+  },
+  "job": 162540266883,
+  "log": {
+    "bytes": 993307,
+    "sha256": "89ecca1365d2993d8d4ee7416ea66db3fb16d36347c5a1c654d97710f750b9e6"
+  },
+  "manifest": {
+    "bytes": 99609,
+    "sha256": "0d5072be10ebe5a9e7245ef9052f1a62cb13b5d55840d2467e9d702cf728bf50"
+  },
+  "manifestRows": 902,
+  "official": {
+    "currentSharedArtifact": "r94-official-three-188-corrected",
+    "currentSharedProducer": "r188-shared-source",
+    "priorArtifact": 18150591956,
+    "priorConclusion": "success",
+    "priorInner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "priorLog": {
+      "bytes": 104966,
+      "sha256": "543cab57552947aae22916d6e403fde73bcdcad3daf278a567ca5c30affb03a3"
+    },
+    "priorOuter": {
+      "bytes": 4489862,
+      "sha256": "e2dc55eb98099ae8a442ed21383065e8a232803d88272d6b11a0a2d042bbcc77"
+    },
+    "priorProducerJob": 162539901274,
+    "priorRun": 52535583091
+  },
+  "primary": {
+    "bytes": 125257,
+    "sha256": "95e54cb4226ce839afd2eb87588f9701decd15fa9438790cba2a9512bc271c06"
+  },
+  "r93ActualCurrent": {
+    "bytes": 120320,
+    "sha256": "f0779d1bfc82e1e61196da587f21bd0969fc95a5f24d4c7952f1cc90458ba679"
+  },
+  "retained": {
+    "bytes": 77864,
+    "sha256": "270afa06010d2a5cdbbf1942f327c1530487d04a6674e1c9074a6e010316e009"
+  },
+  "run": 52535583091,
+  "schema": "tria-r94-gpu-sheen-maps-old-origin-v1",
+  "scope": "Original hosted V1 actual scope preserved, source carryforward independently proved to exact V2. Archived previous primary only; no old native rerun. Genuine same-host current R93 retained desired separately verified. Software Vulkan only.",
+  "source": {
+    "bytes": 867,
+    "sha256": "78bc090f566bcad543287d1e9081a7afbd9b7b7c770f5125c4aa706e7bd5adea"
+  }
+}

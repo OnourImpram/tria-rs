@@ -1,0 +1,106 @@
+{
+  "schema": "tria-r94-native-gpu-retained-origin-v1",
+  "acceptedMain": "3b525c95b7b272b73f0997abf4ec4d05ad6b2012",
+  "acceptedTree": "cf855da086c16c0bd4e1155e61cb7d9a460918e1",
+  "evidenceTier": "Previous exact independently admitted hosted original digests and complete raw receipt; historical original not locally reread after cloud reset. Current R93 adjacent genuine runtime remains mandatory.",
+  "r93": {
+    "run": 52507580669,
+    "job": 162445144615,
+    "artifact": 18139735317,
+    "conclusion": "success",
+    "archive": {
+      "bytes": 529540,
+      "sha256": "478d72a6b67421284d4d57648ec43b52170429dbb67468fd84bfb273e2973c7b"
+    },
+    "log": {
+      "bytes": 863280,
+      "sha256": "617caa8fd914748d5e387e6b0c83b9eef97cd09a14342c34b5b3fba779d2c6a7"
+    },
+    "crc": 971,
+    "manifestRows": 970,
+    "manifest": {
+      "bytes": 105871,
+      "sha256": "55ecdccdfc9ccaf53693d60c00966f66533255f4236504f489b996a43fdf49bb"
+    },
+    "helper": "0aa3a94d5da6ee08b0080fe04f8872b22152246b",
+    "helperTree": "aacf8c2cea5d39516aaab2123ce5f357cf4bda41",
+    "normalized": "08f95888fa998e71b53ec1f8126ebb83161a8c0d",
+    "normalizedTree": "c11579e969636ab19bb39c03b2a3ba5d9b100351",
+    "priorIndependent": {
+      "bytes": 396699,
+      "sha256": "3f22d9bce80369a9d766afb1314091cbd808872ffb07c81955fee72f6e5e5fbe"
+    },
+    "priorIndependentGzip": {
+      "bytes": 35068,
+      "sha256": "49d794330f8d4f18859b06ff7d552b2ea8f777cb06e802927e408fc58825e86b"
+    },
+    "currentPrimary": {
+      "bytes": 120320,
+      "sha256": "ba500646cab27603a4a0a12fc44018de37127eabae12995ca0eaf139dad42ec2"
+    },
+    "oldPrimary": {
+      "bytes": 104401,
+      "sha256": "db16cacab70fbd941f0264367c9cbd5df1a7c94e357c22e62452d8c3b0883a4b"
+    },
+    "oldPrimaryTransportGzip": {
+      "bytes": 7912,
+      "sha256": "c5618668dfc4d8fdedf6e2eaa3f599a6ccd842cb8b96c6366cdffda97dae69d6"
+    },
+    "oldPrimaryPreviousHelperPayload": {
+      "bytes": 564488,
+      "sha256": "140a8d24eb35b29f464120e32e28388a622ff4f18aab78925da60b392f15f3b7"
+    },
+    "oldPrimaryPreviousHelperPayloadGzip": {
+      "bytes": 56243,
+      "sha256": "61d462a9042cd30c985b523b3a776bd6a215bb41089c91db66f75a68d595b3dd"
+    },
+    "retained": {
+      "bytes": 68266,
+      "sha256": "a4dc9d227b0674230034b5c54fcc5345a8acba5fd154eb65d53e5fbb0821878e"
+    },
+    "currentJoin": {
+      "bytes": 1192,
+      "sha256": "29db0a2cdb31cb9bdda3af8a8b230582a3eba50b9a3f62667c0a3ed6984d82d6"
+    },
+    "rawCount": 461,
+    "rawBytes": 74664216,
+    "oldLiteral": 348,
+    "newRaw": 113,
+    "actualTyped": 67,
+    "markerCount": 130,
+    "privateTest": "ibl_occlusion::tests::r93_ibl_occlusion_private_binding_endpoints_selection",
+    "retainedR92": {
+      "raw": 409,
+      "bytes": 7077888,
+      "typed": 59,
+      "markers": 114,
+      "private": "diffuse_roughness::tests::r92_diffuse_roughness_private_binding_scalar_limits"
+    },
+    "historical": {
+      "r90Raw": 350,
+      "r91Raw": 272,
+      "r55Raw": 72,
+      "r55Private": 3
+    }
+  },
+  "official": {
+    "priorRun": 52507580669,
+    "priorProducerJob": 162444886947,
+    "priorArtifact": 18138467961,
+    "priorConclusion": "success",
+    "priorOuter": {
+      "bytes": 4489862,
+      "sha256": "0dafad3a568dfac67ac4693a1db0d8d6b6b71aaca515122a5e661eca1bee6896"
+    },
+    "priorLog": {
+      "bytes": 94387,
+      "sha256": "72fe0520365a87a041fbb93e7b9d2cb7f6088d7f0ddab8ab0179b220cd548234"
+    },
+    "priorInner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "currentSharedArtifact": "r94-official-three-188",
+    "currentSharedProducer": "r188-shared-source"
+  }
+}

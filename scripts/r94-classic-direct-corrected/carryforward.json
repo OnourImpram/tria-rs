@@ -1,0 +1,223 @@
+{
+  "actualV1": {
+    "artifact": 18151685078,
+    "job": 162540266973,
+    "log": {
+      "bytes": 404247,
+      "sha256": "63de371a79d0c076aa73e0d9d577c27e0de84cbbc0316b3b62e69100d4d5ea49"
+    },
+    "original": {
+      "bytes": 465987,
+      "sha256": "e796b0c2a41bae740693454d02cb3b97c2c6ed31a841c4f511ec63752b41c042"
+    },
+    "run": 52535583091,
+    "terminal": "SUCCESS"
+  },
+  "all366HistoricalSourceBytesLiteralThreeDirectTrees": true,
+  "all373GitBlobModeAndDiskBytesLiteralFourDirectTrees": true,
+  "canonicalV1ToV2Only": {
+    "crates/tria-wasm/src/textures/r94_texture_material_uses_tests.rs": {
+      "after": {
+        "bytes": 7210,
+        "gitBlob": "bc51218bdaeba027834ca1c968f4dbe54a19b6da",
+        "sha256": "68c1b6c7fd3eecd71e5397cbbf64c0708f0d40198b23ab4ed5ff70f63e71e510"
+      },
+      "before": {
+        "bytes": 7081,
+        "gitBlob": "c8617127f6b8adcbbe02d851c650dd3c98f67b5f",
+        "sha256": "12c9a7dda9dfb27eea920b23d746c0ad08db76647d54cac9b970b9bdd6cdcf0b"
+      },
+      "inverseExact": true
+    },
+    "scripts/r94-studio-selected-branch-glb/verify-selected-branch.py": {
+      "after": {
+        "bytes": 29215,
+        "gitBlob": "24016a88489d98e9208e0caf98d73884e84d6f18",
+        "sha256": "cf6d2333cbc29f6b3ddaa3d50e6f5d159e74207b23df9b8b624365bdb1d6ae7c"
+      },
+      "before": {
+        "bytes": 29217,
+        "gitBlob": "1e5b49e2e88ba054e21425970342a4fc7c953284",
+        "sha256": "32fe6985f53d42e5914f132aaed7137bfa5e4debc47aabf99d089f38d5a7720b"
+      },
+      "inverseExact": true
+    }
+  },
+  "currentFocusBytes": 4033002,
+  "currentFocusManifest": {
+    "bytes": 42108,
+    "sha256": "4a519658983a414bc5947e08de5b555a0ab0919d8ae72a9cb271ba17b8590aff"
+  },
+  "currentFocusRows": 373,
+  "currentFourFixtures": {
+    "crates/tria-render/tests/r94_classic_direct_api.rs": {
+      "bytes": 336,
+      "gitBlob": "ec8748d1d0fa7e99a733e94d194ccd129df3aea6",
+      "sha256": "fbd301be98f8ba95204b2096858712a650a24d8cb127cce4d6c4c7eacd28f00f"
+    },
+    "crates/tria-render/tests/r94_classic_direct_desired.rs": {
+      "bytes": 11492,
+      "gitBlob": "9d21f9dceaa530fd53ce0e8bcd029016e89f4193",
+      "sha256": "3f8623aba5c4f0e767360908ad027191a6e8e8e71060d356cb4b416690333c6a"
+    },
+    "crates/tria-render/tests/r94_classic_direct_legacy.rs": {
+      "bytes": 1099,
+      "gitBlob": "2fd2cadf559d976b80efbe2909b91f1aebca6c02",
+      "sha256": "04ff5f889e15d437be8a9e844ba007c52e28f7224a24bae04f3784367a91fa36"
+    },
+    "crates/tria-render/tests/r94_classic_direct_support/mod.rs": {
+      "bytes": 13189,
+      "gitBlob": "d1c8bed94bf0fc70995947aa4bb60e3e5fe71fb7",
+      "sha256": "bd854c2554f8cb52d4fee4918652fd8c808cef75b0e03f67fdac8bfb3143765d"
+    }
+  },
+  "genuineV1Old": {
+    "apiBothRed": true,
+    "desiredNotRun": true,
+    "hardJoin": true,
+    "legacyBothHealthy": true,
+    "markerCountPerProfile": 208,
+    "priorRaw": 924,
+    "raw": 456
+  },
+  "historicalCurrentSourceChain": [
+    {
+      "commit": "3b525c95b7b272b73f0997abf4ec4d05ad6b2012",
+      "object": {
+        "bytes": 1258,
+        "sha256": "8d8ab79a5ef4bacd3ab8f682407e37577d9f6526c9152de1ed201246e10746c8"
+      },
+      "parents": [
+        "5bfa7b5177bfd65b0f041a8860b88cca199b2974",
+        "aa903e4343b900a142ff1ce402ca76859b259e49"
+      ],
+      "tree": "cf855da086c16c0bd4e1155e61cb7d9a460918e1"
+    },
+    {
+      "commit": "08f95888fa998e71b53ec1f8126ebb83161a8c0d",
+      "object": {
+        "bytes": 267,
+        "sha256": "17938a72a7002bcdd7a77170755047a93ceaef5bff58c547666377576af31b0b"
+      },
+      "parents": [
+        "3072031c3a5fe9d6f51536fbb5ae01f523f7ac5b"
+      ],
+      "tree": "c11579e969636ab19bb39c03b2a3ba5d9b100351"
+    },
+    {
+      "commit": "0aa3a94d5da6ee08b0080fe04f8872b22152246b",
+      "object": {
+        "bytes": 264,
+        "sha256": "b4859f28e79abbd92394dacb4e8dd455a1efc4060e84c69be2128f8ca9c85e2e"
+      },
+      "parents": [
+        "08f95888fa998e71b53ec1f8126ebb83161a8c0d"
+      ],
+      "tree": "aacf8c2cea5d39516aaab2123ce5f357cf4bda41"
+    }
+  ],
+  "limits": "V1 actual originals identity rehashed, complete V1 actual receipt joined. V2 only source applicability; no new native execution, provider retrieval or whole V2 runtime/admission claim.",
+  "priorIndependentActual": {
+    "bytes": 648637,
+    "sha256": "306cffdc83dc517a78559dbf0d2e4434d58a5d4b0ccd879ab8f9036c97596f49"
+  },
+  "retainedSourceManifest": {
+    "bytes": 41256,
+    "sha256": "37c6849dc1f148191690b4382774647dc699dde0ece6423960259382e68408b6"
+  },
+  "retainedSourceRows": 366,
+  "schema": "tria-r94-cpu-v1-v2-selected-source-carryforward-v1",
+  "selectedActualCommands": [
+    "fetch\tcargo +1.101.0 fetch --locked --manifest-path crates/tria-render/Cargo.toml ",
+    "debug/api\tcargo +1.101.0 test --locked --offline --manifest-path crates/tria-render/Cargo.toml --test r94_classic_direct_api --no-run --message-format=json ",
+    "debug/legacy\tcargo +1.101.0 test --locked --offline --manifest-path crates/tria-render/Cargo.toml --test r94_classic_direct_legacy -- r94_legacy_existing_classic_reference_panels --exact --show-output --test-threads=1 ",
+    "debug/r93-legacy\tcargo +1.101.0 test --locked --offline --manifest-path crates/tria-render/Cargo.toml --test r93_displacement_legacy -- r93_legacy_independent_authored_displacement --exact --show-output --test-threads=1 ",
+    "debug/r93-desired\tcargo +1.101.0 test --locked --offline --manifest-path crates/tria-render/Cargo.toml --test r93_displacement_desired -- r93_desired_displaced_snapshot_and_queries --exact --show-output --test-threads=1 ",
+    "debug/r93-atomic\tcargo +1.101.0 test --locked --offline --manifest-path crates/tria-render/Cargo.toml --test r93_displacement_desired -- r93_desired_displacement_atomic_denials --exact --show-output --test-threads=1 ",
+    "release/api\tcargo +1.101.0 test --locked --offline --manifest-path crates/tria-render/Cargo.toml --release --test r94_classic_direct_api --no-run --message-format=json ",
+    "release/legacy\tcargo +1.101.0 test --locked --offline --manifest-path crates/tria-render/Cargo.toml --release --test r94_classic_direct_legacy -- r94_legacy_existing_classic_reference_panels --exact --show-output --test-threads=1 ",
+    "release/r93-legacy\tcargo +1.101.0 test --locked --offline --manifest-path crates/tria-render/Cargo.toml --release --test r93_displacement_legacy -- r93_legacy_independent_authored_displacement --exact --show-output --test-threads=1 ",
+    "release/r93-desired\tcargo +1.101.0 test --locked --offline --manifest-path crates/tria-render/Cargo.toml --release --test r93_displacement_desired -- r93_desired_displaced_snapshot_and_queries --exact --show-output --test-threads=1 ",
+    "release/r93-atomic\tcargo +1.101.0 test --locked --offline --manifest-path crates/tria-render/Cargo.toml --release --test r93_displacement_desired -- r93_desired_displacement_atomic_denials --exact --show-output --test-threads=1 "
+  ],
+  "selectedActualCommandsPin": {
+    "bytes": 2213,
+    "sha256": "efe7238706834616a7f56e3b7c6f44857c72631e78b6b3e677943dcfcc3f814a"
+  },
+  "sourceChain": [
+    {
+      "commit": "d3a90af81661d5ac10ca9b97020cd17813b21905",
+      "object": {
+        "bytes": 290,
+        "sha256": "a285a97f9c81e0603b9de44e651f9680a55a14f655be01765ca90cd815c29064"
+      },
+      "parents": [
+        "3b525c95b7b272b73f0997abf4ec4d05ad6b2012"
+      ],
+      "tree": "2d1863b594547b0ccc7e087f597107ce52704a9c"
+    },
+    {
+      "commit": "2ed0851f086b6244fce3dbefab9ddbe9a65bbe33",
+      "object": {
+        "bytes": 297,
+        "sha256": "14a6670710c96afa7f91cc1fd0f855435863171b84b2026f9d7a7ce3b28da77e"
+      },
+      "parents": [
+        "d3a90af81661d5ac10ca9b97020cd17813b21905"
+      ],
+      "tree": "ad44865967da05d7140455ae8ad9968d3deb127c"
+    },
+    {
+      "commit": "47822bead80a53b0fcc87c689fd6da8e2aef0507",
+      "object": {
+        "bytes": 310,
+        "sha256": "402f942a328956d6c4ad8648e0b145e11dc51cd6a702f66d63a832e34d883ca6"
+      },
+      "parents": [
+        "d3a90af81661d5ac10ca9b97020cd17813b21905"
+      ],
+      "tree": "007f6346ba5d4c6b2ab2ddf7257ea3159bd61ff2"
+    },
+    {
+      "commit": "c7fa74f547561ffe374492d1af94459e6081290e",
+      "object": {
+        "bytes": 291,
+        "sha256": "14b1c6bbc440d2c1f5f275c2883ebaa6d7acc2de038af696292d1fe7dd89e7e8"
+      },
+      "parents": [
+        "47822bead80a53b0fcc87c689fd6da8e2aef0507"
+      ],
+      "tree": "fd1f89a54a89d3f88d7565b1e16631c1029a2cd4"
+    }
+  ],
+  "targetedV2WrapperDelta": {
+    ".github/workflows/ci.yml": "M",
+    "scripts/r94-old-v2-root/canonical-path-map.json": "A",
+    "scripts/r94-old-v2-root/helper-pins.sha256": "A",
+    "scripts/r94-old-v2-root/verify.sh": "A",
+    "scripts/r94-sdk-texture-material-uses-old-v2/common.py": "A",
+    "scripts/r94-sdk-texture-material-uses-old-v2/hard-join.py": "A",
+    "scripts/r94-sdk-texture-material-uses-old-v2/prior-r93-main-sdk-independent.json": "A",
+    "scripts/r94-sdk-texture-material-uses-old-v2/prior-r93-scoped-pins.json": "A",
+    "scripts/r94-sdk-texture-material-uses-old-v2/prior-v1-partial-independent.json": "A",
+    "scripts/r94-sdk-texture-material-uses-old-v2/prior_source.py": "A",
+    "scripts/r94-sdk-texture-material-uses-old-v2/run-native.py": "A",
+    "scripts/r94-sdk-texture-material-uses-old-v2/run-node.py": "A",
+    "scripts/r94-sdk-texture-material-uses-old-v2/shared-setup.py": "A",
+    "scripts/r94-sdk-texture-material-uses-old-v2/source-pins.json": "A",
+    "scripts/r94-sdk-texture-material-uses-old-v2/tap_transport.py": "A",
+    "scripts/r94-sdk-texture-material-uses-old-v2/verify_prior_fresh.py": "A",
+    "scripts/r94-studio-old-archive-supplement/expected-pure-replay.json": "A",
+    "scripts/r94-studio-old-archive-supplement/independent-local-supplement.actual.json": "A",
+    "scripts/r94-studio-old-archive-supplement/original-partial.actual.json": "A",
+    "scripts/r94-studio-old-archive-supplement/run.sh": "A",
+    "scripts/r94-studio-old-archive-supplement/verify.py": "A"
+  },
+  "workspacePackageDependencyClosure": [
+    "tria-camera",
+    "tria-geometry",
+    "tria-math",
+    "tria-render",
+    "tria-scene"
+  ]
+}

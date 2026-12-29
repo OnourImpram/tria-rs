@@ -1,0 +1,1147 @@
+{
+  "ctor": [
+    {
+      "exactOffset": "-171904348539121874180393856230615941120",
+      "legacy": {
+        "plane": [
+          1058262330,
+          1058262330,
+          3205745978,
+          4286578688
+        ]
+      },
+      "name": "constructor_positive",
+      "normal": [
+        1065353216,
+        1065353216,
+        3212836864
+      ],
+      "point": [
+        2136997888,
+        2136997888,
+        2136997888
+      ],
+      "red": true,
+      "required": {
+        "plane": [
+          1058262330,
+          1058262330,
+          3205745978,
+          4278277011
+        ]
+      }
+    },
+    {
+      "exactOffset": "171904348539121874180393856230615941120",
+      "legacy": {
+        "plane": [
+          1058262330,
+          1058262330,
+          3205745978,
+          2139095040
+        ]
+      },
+      "name": "constructor_negative",
+      "normal": [
+        1065353216,
+        1065353216,
+        3212836864
+      ],
+      "point": [
+        4284481536,
+        4284481536,
+        4284481536
+      ],
+      "red": true,
+      "required": {
+        "plane": [
+          1058262330,
+          1058262330,
+          3205745978,
+          2130793363
+        ]
+      }
+    },
+    {
+      "exactOffset": "-515713045617365622541181568691847823360",
+      "legacy": {
+        "plane": [
+          1058262330,
+          1058262330,
+          3205745978,
+          4286578688
+        ]
+      },
+      "name": "constructor_positive_out_of_range",
+      "normal": [
+        1065353216,
+        1065353216,
+        3212836864
+      ],
+      "point": [
+        2136997888,
+        2136997888,
+        4284481536
+      ],
+      "red": true,
+      "required": {
+        "context": "Plane::from_point_normal",
+        "error": "InvalidRange"
+      }
+    },
+    {
+      "exactOffset": "515713045617365622541181568691847823360",
+      "legacy": {
+        "plane": [
+          1058262330,
+          1058262330,
+          3205745978,
+          2139095040
+        ]
+      },
+      "name": "constructor_negative_out_of_range",
+      "normal": [
+        1065353216,
+        1065353216,
+        3212836864
+      ],
+      "point": [
+        4284481536,
+        4284481536,
+        2136997888
+      ],
+      "red": true,
+      "required": {
+        "context": "Plane::from_point_normal",
+        "error": "InvalidRange"
+      }
+    },
+    {
+      "exactOffset": "-3",
+      "legacy": {
+        "plane": [
+          0,
+          0,
+          1065353216,
+          3225419776
+        ]
+      },
+      "name": "constructor_ordinary_point",
+      "normal": [
+        0,
+        0,
+        1073741824
+      ],
+      "point": [
+        1065353216,
+        1073741824,
+        1077936128
+      ],
+      "red": false,
+      "required": {
+        "plane": [
+          0,
+          0,
+          1065353216,
+          3225419776
+        ]
+      }
+    },
+    {
+      "exactOffset": "3",
+      "legacy": {
+        "plane": [
+          0,
+          0,
+          3212836864,
+          1077936128
+        ]
+      },
+      "name": "constructor_negative_axis",
+      "normal": [
+        0,
+        0,
+        3221225472
+      ],
+      "point": [
+        1065353216,
+        1073741824,
+        1077936128
+      ],
+      "red": false,
+      "required": {
+        "plane": [
+          0,
+          0,
+          3212836864,
+          1077936128
+        ]
+      }
+    },
+    {
+      "exactOffset": "0",
+      "legacy": {
+        "plane": [
+          1065353216,
+          0,
+          0,
+          2147483648
+        ]
+      },
+      "name": "constructor_signed_zero",
+      "normal": [
+        1065353216,
+        0,
+        0
+      ],
+      "point": [
+        0,
+        0,
+        0
+      ],
+      "red": false,
+      "required": {
+        "plane": [
+          1065353216,
+          0,
+          0,
+          2147483648
+        ]
+      }
+    },
+    {
+      "exactOffset": null,
+      "legacy": {
+        "context": "Plane::from_point_normal",
+        "error": "NonFiniteInput"
+      },
+      "name": "constructor_nonfinite_point",
+      "normal": [
+        1065353216,
+        0,
+        0
+      ],
+      "point": [
+        2139095040,
+        0,
+        0
+      ],
+      "red": false,
+      "required": {
+        "context": "Plane::from_point_normal",
+        "error": "NonFiniteInput"
+      }
+    },
+    {
+      "exactOffset": null,
+      "legacy": {
+        "context": "Plane::from_point_normal",
+        "error": "NonFiniteInput"
+      },
+      "name": "constructor_nonfinite_normal",
+      "normal": [
+        2143289344,
+        0,
+        0
+      ],
+      "point": [
+        0,
+        0,
+        0
+      ],
+      "red": false,
+      "required": {
+        "context": "Plane::from_point_normal",
+        "error": "NonFiniteInput"
+      }
+    },
+    {
+      "exactOffset": null,
+      "legacy": {
+        "context": "Plane::from_point_normal",
+        "error": "DegenerateInput"
+      },
+      "name": "constructor_zero_normal",
+      "normal": [
+        0,
+        0,
+        0
+      ],
+      "point": [
+        0,
+        0,
+        0
+      ],
+      "red": false,
+      "required": {
+        "context": "Plane::from_point_normal",
+        "error": "DegenerateInput"
+      }
+    }
+  ],
+  "distance": [
+    {
+      "certified": true,
+      "d": 0,
+      "exact": "171904348539121874180393856230615941120",
+      "legacy": 2139095040,
+      "name": "distance_positive",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "point": [
+        2136997888,
+        2136997888,
+        2136997888
+      ],
+      "red": true,
+      "required": 2130793363
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "exact": "-171904348539121874180393856230615941120",
+      "legacy": 4286578688,
+      "name": "distance_negative",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "point": [
+        4284481536,
+        4284481536,
+        4284481536
+      ],
+      "red": true,
+      "required": 4278277011
+    },
+    {
+      "certified": true,
+      "d": 4284481536,
+      "exact": "46061626022422592830334930958434697216",
+      "legacy": 2139095040,
+      "name": "distance_offset_positive",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "point": [
+        2136997888,
+        2136997888,
+        0
+      ],
+      "red": true,
+      "required": 2114624662
+    },
+    {
+      "certified": true,
+      "d": 2136997888,
+      "exact": "-46061626022422592830334930958434697216",
+      "legacy": 4286578688,
+      "name": "distance_offset_negative",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "point": [
+        4284481536,
+        4284481536,
+        0
+      ],
+      "red": true,
+      "required": 4262108310
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "exact": "515713045617365622541181568691847823360",
+      "legacy": 2139095040,
+      "name": "distance_true_overflow",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "point": [
+        2136997888,
+        2136997888,
+        4284481536
+      ],
+      "red": false,
+      "required": 2139095040
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "exact": "-515713045617365622541181568691847823360",
+      "legacy": 4286578688,
+      "name": "distance_true_negative_overflow",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "point": [
+        4284481536,
+        4284481536,
+        2136997888
+      ],
+      "red": false,
+      "required": 4286578688
+    },
+    {
+      "certified": false,
+      "d": 1,
+      "exact": "122675042409291420039381068352100431208352383655692799261034910280056004612131389441/713623846352979940529142984724747568191373312",
+      "legacy": 2139095040,
+      "name": "distance_uncertified_tiny_tail",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "point": [
+        2136997888,
+        2136997888,
+        2136997888
+      ],
+      "red": false,
+      "required": 2139095040
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "exact": "4843165/8388608",
+      "legacy": 0,
+      "name": "distance_finite_cancellation_retained",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "point": [
+        1904214016,
+        1065353216,
+        1904214016
+      ],
+      "red": false,
+      "required": 0
+    },
+    {
+      "certified": true,
+      "d": 2147483648,
+      "exact": "0",
+      "legacy": 2147483648,
+      "name": "distance_signed_zero",
+      "normal": [
+        3212836864,
+        0,
+        0
+      ],
+      "point": [
+        0,
+        2147483648,
+        2147483648
+      ],
+      "red": false,
+      "required": 2147483648
+    },
+    {
+      "certified": true,
+      "d": 3229614080,
+      "exact": "2",
+      "legacy": 1073741824,
+      "name": "distance_ordinary_positive",
+      "normal": [
+        0,
+        0,
+        1065353216
+      ],
+      "point": [
+        0,
+        0,
+        1086324736
+      ],
+      "red": false,
+      "required": 1073741824
+    },
+    {
+      "certified": true,
+      "d": 3229614080,
+      "exact": "-4",
+      "legacy": 3229614080,
+      "name": "distance_ordinary_negative",
+      "normal": [
+        0,
+        0,
+        1065353216
+      ],
+      "point": [
+        0,
+        0,
+        0
+      ],
+      "red": false,
+      "required": 3229614080
+    },
+    {
+      "certified": false,
+      "d": 0,
+      "exact": null,
+      "legacy": 2143289344,
+      "name": "distance_invalid_public_normal",
+      "normal": [
+        2143289344,
+        0,
+        0
+      ],
+      "point": [
+        0,
+        0,
+        0
+      ],
+      "red": false,
+      "required": 2143289344
+    },
+    {
+      "certified": false,
+      "d": 0,
+      "exact": null,
+      "legacy": 2139095040,
+      "name": "distance_invalid_point",
+      "normal": [
+        1065353216,
+        0,
+        0
+      ],
+      "point": [
+        2139095040,
+        0,
+        0
+      ],
+      "red": false,
+      "required": 2139095040
+    },
+    {
+      "certified": true,
+      "d": 4284481536,
+      "exact": "-297747071055821155530452781502797185024",
+      "legacy": 4284481536,
+      "name": "distance_zero_public_normal",
+      "normal": [
+        0,
+        0,
+        0
+      ],
+      "point": [
+        2136997888,
+        2136997888,
+        2136997888
+      ],
+      "red": false,
+      "required": 4284481536
+    }
+  ],
+  "new": [
+    {
+      "d": 3229614080,
+      "legacy": {
+        "plane": [
+          0,
+          0,
+          1065353216,
+          3229614080
+        ]
+      },
+      "name": "new_offset_with_scaled_normal",
+      "normal": [
+        0,
+        0,
+        1073741824
+      ],
+      "red": false,
+      "required": {
+        "plane": [
+          0,
+          0,
+          1065353216,
+          3229614080
+        ]
+      }
+    },
+    {
+      "d": 2147483648,
+      "legacy": {
+        "plane": [
+          1065353216,
+          0,
+          0,
+          2147483648
+        ]
+      },
+      "name": "new_signed_zero",
+      "normal": [
+        1065353216,
+        0,
+        0
+      ],
+      "red": false,
+      "required": {
+        "plane": [
+          1065353216,
+          0,
+          0,
+          2147483648
+        ]
+      }
+    },
+    {
+      "d": 2143289344,
+      "legacy": {
+        "context": "Plane::new",
+        "error": "NonFiniteInput"
+      },
+      "name": "new_nonfinite_offset",
+      "normal": [
+        1065353216,
+        0,
+        0
+      ],
+      "red": false,
+      "required": {
+        "context": "Plane::new",
+        "error": "NonFiniteInput"
+      }
+    },
+    {
+      "d": 0,
+      "legacy": {
+        "context": "Plane::new",
+        "error": "DegenerateInput"
+      },
+      "name": "new_zero_normal",
+      "normal": [
+        0,
+        0,
+        0
+      ],
+      "red": false,
+      "required": {
+        "context": "Plane::new",
+        "error": "DegenerateInput"
+      }
+    },
+    {
+      "d": 0,
+      "legacy": {
+        "context": "Plane::new",
+        "error": "NonFiniteInput"
+      },
+      "name": "new_nonfinite_normal",
+      "normal": [
+        2139095040,
+        0,
+        0
+      ],
+      "red": false,
+      "required": {
+        "context": "Plane::new",
+        "error": "NonFiniteInput"
+      }
+    }
+  ],
+  "ray": [
+    {
+      "certified": true,
+      "d": 0,
+      "direction": [
+        3212836864,
+        0,
+        0
+      ],
+      "exactNumerator": "171904348539121874180393856230615941120",
+      "exactParameter": "297747071055821155530452781502797185024",
+      "legacy": null,
+      "legacyDenominator": 3205745978,
+      "legacyNumerator": 2139095040,
+      "name": "ray_positive",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "origin": [
+        2136997888,
+        2136997888,
+        2136997888
+      ],
+      "red": true,
+      "required": 2136997888
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "direction": [
+        1065353216,
+        0,
+        0
+      ],
+      "exactNumerator": "-171904348539121874180393856230615941120",
+      "exactParameter": "297747071055821155530452781502797185024",
+      "legacy": null,
+      "legacyDenominator": 1058262330,
+      "legacyNumerator": 4286578688,
+      "name": "ray_negative",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "origin": [
+        4284481536,
+        4284481536,
+        4284481536
+      ],
+      "red": true,
+      "required": 2136997888
+    },
+    {
+      "certified": true,
+      "d": 4284481536,
+      "direction": [
+        3212836864,
+        0,
+        0
+      ],
+      "exactNumerator": "46061626022422592830334930958434697216",
+      "exactParameter": "386392924544702341597290244517372968543715328/4843165",
+      "legacy": null,
+      "legacyDenominator": 3205745978,
+      "legacyNumerator": 2139095040,
+      "name": "ray_offset",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "origin": [
+        2136997888,
+        2136997888,
+        0
+      ],
+      "red": true,
+      "required": 2121274651
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "direction": [
+        1065353216,
+        0,
+        0
+      ],
+      "exactNumerator": "171904348539121874180393856230615941120",
+      "exactParameter": "-297747071055821155530452781502797185024",
+      "legacy": null,
+      "legacyDenominator": 1058262330,
+      "legacyNumerator": 2139095040,
+      "name": "ray_behind",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "origin": [
+        2136997888,
+        2136997888,
+        2136997888
+      ],
+      "red": false,
+      "required": null
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "direction": [
+        3196059648,
+        0,
+        0
+      ],
+      "exactNumerator": "171904348539121874180393856230615941120",
+      "exactParameter": "1190988284223284622121811126011188740096",
+      "legacy": null,
+      "legacyDenominator": 3188968762,
+      "legacyNumerator": 2139095040,
+      "name": "ray_true_range",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "origin": [
+        2136997888,
+        2136997888,
+        2136997888
+      ],
+      "red": false,
+      "required": null
+    },
+    {
+      "certified": false,
+      "d": 1,
+      "direction": [
+        3212836864,
+        0,
+        0
+      ],
+      "exactNumerator": "122675042409291420039381068352100431208352383655692799261034910280056004612131389441/713623846352979940529142984724747568191373312",
+      "exactParameter": "122675042409291420039381068352100431208352383655692799261034910280056004612131389441/412010912397161733349898670150569922459074560",
+      "legacy": null,
+      "legacyDenominator": 3205745978,
+      "legacyNumerator": 2139095040,
+      "name": "ray_uncertified",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "origin": [
+        2136997888,
+        2136997888,
+        2136997888
+      ],
+      "red": false,
+      "required": null
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "direction": [
+        0,
+        1065353216,
+        0
+      ],
+      "exactNumerator": "-1",
+      "exactParameter": null,
+      "legacy": null,
+      "legacyDenominator": 0,
+      "legacyNumerator": 3212836864,
+      "name": "ray_parallel",
+      "normal": [
+        1065353216,
+        0,
+        0
+      ],
+      "origin": [
+        3212836864,
+        0,
+        0
+      ],
+      "red": false,
+      "required": null
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "direction": [
+        897988541,
+        0,
+        0
+      ],
+      "exactNumerator": "-1",
+      "exactParameter": "8796093022208/8796093",
+      "legacy": null,
+      "legacyDenominator": 897988541,
+      "legacyNumerator": 3212836864,
+      "name": "ray_epsilon",
+      "normal": [
+        1065353216,
+        0,
+        0
+      ],
+      "origin": [
+        3212836864,
+        0,
+        0
+      ],
+      "red": false,
+      "required": null
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "direction": [
+        897988542,
+        0,
+        0
+      ],
+      "exactNumerator": "-1",
+      "exactParameter": "4398046511104/4398047",
+      "legacy": 1232348158,
+      "legacyDenominator": 897988542,
+      "legacyNumerator": 3212836864,
+      "name": "ray_just_above_epsilon",
+      "normal": [
+        1065353216,
+        0,
+        0
+      ],
+      "origin": [
+        3212836864,
+        0,
+        0
+      ],
+      "red": false,
+      "required": 1232348158
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "direction": [
+        3045472189,
+        0,
+        0
+      ],
+      "exactNumerator": "1",
+      "exactParameter": "8796093022208/8796093",
+      "legacy": null,
+      "legacyDenominator": 3045472189,
+      "legacyNumerator": 1065353216,
+      "name": "ray_negative_epsilon",
+      "normal": [
+        1065353216,
+        0,
+        0
+      ],
+      "origin": [
+        1065353216,
+        0,
+        0
+      ],
+      "red": false,
+      "required": null
+    },
+    {
+      "certified": true,
+      "d": 3229614080,
+      "direction": [
+        0,
+        0,
+        3212836864
+      ],
+      "exactNumerator": "4",
+      "exactParameter": "4",
+      "legacy": 1082130432,
+      "legacyDenominator": 3212836864,
+      "legacyNumerator": 1082130432,
+      "name": "ray_ordinary",
+      "normal": [
+        0,
+        0,
+        1065353216
+      ],
+      "origin": [
+        0,
+        0,
+        1090519040
+      ],
+      "red": false,
+      "required": 1082130432
+    },
+    {
+      "certified": true,
+      "d": 3229614080,
+      "direction": [
+        0,
+        0,
+        3221225472
+      ],
+      "exactNumerator": "4",
+      "exactParameter": "2",
+      "legacy": 1073741824,
+      "legacyDenominator": 3221225472,
+      "legacyNumerator": 1082130432,
+      "name": "ray_nonunit_direction",
+      "normal": [
+        0,
+        0,
+        1065353216
+      ],
+      "origin": [
+        0,
+        0,
+        1090519040
+      ],
+      "red": false,
+      "required": 1073741824
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "direction": [
+        1065353216,
+        0,
+        0
+      ],
+      "exactNumerator": "0",
+      "exactParameter": "0",
+      "legacy": 2147483648,
+      "legacyDenominator": 1065353216,
+      "legacyNumerator": 0,
+      "name": "ray_signed_zero",
+      "normal": [
+        1065353216,
+        0,
+        0
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "red": false,
+      "required": 2147483648
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "direction": [
+        3212836864,
+        0,
+        0
+      ],
+      "exactNumerator": "4843165/8388608",
+      "exactParameter": "1",
+      "legacy": 0,
+      "legacyDenominator": 3205745978,
+      "legacyNumerator": 0,
+      "name": "ray_finite_cancellation_retained",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "origin": [
+        1904214016,
+        1065353216,
+        1904214016
+      ],
+      "red": false,
+      "required": 0
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "direction": [
+        2139095040,
+        0,
+        0
+      ],
+      "exactNumerator": "-1",
+      "exactParameter": null,
+      "legacy": 0,
+      "legacyDenominator": 2139095040,
+      "legacyNumerator": 3212836864,
+      "name": "ray_nonfinite_direction_old_some",
+      "normal": [
+        1065353216,
+        0,
+        0
+      ],
+      "origin": [
+        3212836864,
+        0,
+        0
+      ],
+      "red": false,
+      "required": 0
+    },
+    {
+      "certified": false,
+      "d": 0,
+      "direction": [
+        1065353216,
+        0,
+        0
+      ],
+      "exactNumerator": null,
+      "exactParameter": null,
+      "legacy": null,
+      "legacyDenominator": 1065353216,
+      "legacyNumerator": 2143289344,
+      "name": "ray_nonfinite_origin",
+      "normal": [
+        1065353216,
+        0,
+        0
+      ],
+      "origin": [
+        2143289344,
+        0,
+        0
+      ],
+      "red": false,
+      "required": null
+    },
+    {
+      "certified": true,
+      "d": 0,
+      "direction": [
+        2136997888,
+        2136997888,
+        2136997888
+      ],
+      "exactNumerator": "-4843165/8388608",
+      "exactParameter": null,
+      "legacy": 0,
+      "legacyDenominator": 2139095040,
+      "legacyNumerator": 3205745978,
+      "name": "ray_overflowed_denom_old_some",
+      "normal": [
+        1058262330,
+        1058262330,
+        3205745978
+      ],
+      "origin": [
+        3212836864,
+        0,
+        0
+      ],
+      "red": false,
+      "required": 0
+    },
+    {
+      "certified": false,
+      "d": 2139095040,
+      "direction": [
+        1065353216,
+        0,
+        0
+      ],
+      "exactNumerator": null,
+      "exactParameter": null,
+      "legacy": null,
+      "legacyDenominator": 1065353216,
+      "legacyNumerator": 2139095040,
+      "name": "ray_nonfinite_public_offset",
+      "normal": [
+        1065353216,
+        0,
+        0
+      ],
+      "origin": [
+        3212836864,
+        0,
+        0
+      ],
+      "red": false,
+      "required": null
+    }
+  ],
+  "schema": "tria-r94-plane-represented-exact-v1"
+}

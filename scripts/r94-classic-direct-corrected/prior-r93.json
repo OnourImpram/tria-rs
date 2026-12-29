@@ -1,0 +1,4102 @@
+{
+  "acceptedMain": {
+    "commit": "3b525c95b7b272b73f0997abf4ec4d05ad6b2012",
+    "parents": [
+      "5bfa7b5177bfd65b0f041a8860b88cca199b2974",
+      "aa903e4343b900a142ff1ce402ca76859b259e49"
+    ],
+    "tree": "cf855da086c16c0bd4e1155e61cb7d9a460918e1"
+  },
+  "actualMarkers": {
+    "debug": {
+      "r93_desired_displaced_snapshot_and_queries": [
+        "R93_DISPLACEMENT_DESIRED case=front workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=zero-red workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=negative workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=bias-only workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=neutral-signed workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=lateral workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=scale-model workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=vertex-chart workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=decoys workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=complementary workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=retained-complement workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=flip workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=quarter-turn workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=repeat workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=negative-tiny-repeat workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=negative-tiny-mirror workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=clamp workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=shared-ordinal workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=hidden workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=perspective workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=streams workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=two-requests workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=limit-requests workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=standard workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=physical workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=empty workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=front workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=zero-red workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=negative workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=bias-only workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=neutral-signed workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=lateral workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=scale-model workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=vertex-chart workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=decoys workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=complementary workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=retained-complement workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=flip workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=quarter-turn workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=repeat workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=negative-tiny-repeat workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=negative-tiny-mirror workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=clamp workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=shared-ordinal workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=hidden workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=perspective workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=streams workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=two-requests workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=limit-requests workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=standard workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=physical workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=empty workers=4 geometry_pixels_queries=exact"
+      ],
+      "r93_desired_displacement_atomic_denials": [
+        "R93_DISPLACEMENT_DENIAL case=ordinal typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=duplicate typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=request-cap typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=missing-secondary typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=scale-nan typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=bias-nan typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=scale-inf typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=bias-inf typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=scale-negative-inf typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=bias-negative-inf typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=scale-high typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=bias-high typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=scale-low typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=bias-low typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=nan-rotation typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=inf-offset typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=huge-scale typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=huge-offset typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=huge-uv typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=srgb typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=linear-filter typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=mip-chain typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=cpu-mip typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=compressed typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=large-source typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=zero-normal typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=unreferenced-zero-normal typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=large-position typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=output-position typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=lines typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=reflected typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=blend typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=morph typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=skin-streams typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=active-skin typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=shadow-only typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=caster-bounds typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=taa typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=outline typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=frame-cap typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=vertex-cap typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=index-cap typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=total-source-cap typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=frame-first typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=hidden-zero typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=late-invalid typed=exact atomic=exact",
+        "R93_DISPLACEMENT_ATOMIC workers=1 source_geometry_pixels=exact",
+        "R93_DISPLACEMENT_ATOMIC workers=4 source_geometry_pixels=exact"
+      ],
+      "r93_legacy_independent_authored_displacement": [
+        "R93_DISPLACEMENT_LEGACY case=front workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=zero-red workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=negative workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=bias-only workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=neutral-signed workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=lateral workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=scale-model workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=vertex-chart workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=decoys workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=complementary workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=retained-complement workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=flip workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=quarter-turn workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=repeat workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=negative-tiny-repeat workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=negative-tiny-mirror workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=clamp workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=shared-ordinal workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=hidden workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=perspective workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=streams workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=two-requests workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=limit-requests workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=standard workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=physical workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=front workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=zero-red workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=negative workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=bias-only workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=neutral-signed workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=lateral workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=scale-model workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=vertex-chart workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=decoys workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=complementary workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=retained-complement workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=flip workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=quarter-turn workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=repeat workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=negative-tiny-repeat workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=negative-tiny-mirror workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=clamp workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=shared-ordinal workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=hidden workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=perspective workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=streams workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=two-requests workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=limit-requests workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=standard workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=physical workers=4 old_baked_raw=exact"
+      ]
+    },
+    "release": {
+      "r93_desired_displaced_snapshot_and_queries": [
+        "R93_DISPLACEMENT_DESIRED case=front workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=zero-red workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=negative workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=bias-only workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=neutral-signed workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=lateral workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=scale-model workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=vertex-chart workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=decoys workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=complementary workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=retained-complement workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=flip workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=quarter-turn workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=repeat workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=negative-tiny-repeat workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=negative-tiny-mirror workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=clamp workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=shared-ordinal workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=hidden workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=perspective workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=streams workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=two-requests workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=limit-requests workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=standard workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=physical workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=empty workers=1 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=front workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=zero-red workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=negative workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=bias-only workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=neutral-signed workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=lateral workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=scale-model workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=vertex-chart workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=decoys workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=complementary workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=retained-complement workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=flip workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=quarter-turn workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=repeat workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=negative-tiny-repeat workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=negative-tiny-mirror workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=clamp workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=shared-ordinal workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=hidden workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=perspective workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=streams workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=two-requests workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=limit-requests workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=standard workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=physical workers=4 geometry_pixels_queries=exact",
+        "R93_DISPLACEMENT_DESIRED case=empty workers=4 geometry_pixels_queries=exact"
+      ],
+      "r93_desired_displacement_atomic_denials": [
+        "R93_DISPLACEMENT_DENIAL case=ordinal typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=duplicate typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=request-cap typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=missing-secondary typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=scale-nan typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=bias-nan typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=scale-inf typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=bias-inf typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=scale-negative-inf typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=bias-negative-inf typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=scale-high typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=bias-high typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=scale-low typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=bias-low typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=nan-rotation typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=inf-offset typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=huge-scale typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=huge-offset typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=huge-uv typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=srgb typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=linear-filter typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=mip-chain typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=cpu-mip typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=compressed typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=large-source typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=zero-normal typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=unreferenced-zero-normal typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=large-position typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=output-position typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=lines typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=reflected typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=blend typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=morph typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=skin-streams typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=active-skin typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=shadow-only typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=caster-bounds typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=taa typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=outline typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=frame-cap typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=vertex-cap typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=index-cap typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=total-source-cap typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=frame-first typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=hidden-zero typed=exact atomic=exact",
+        "R93_DISPLACEMENT_DENIAL case=late-invalid typed=exact atomic=exact",
+        "R93_DISPLACEMENT_ATOMIC workers=1 source_geometry_pixels=exact",
+        "R93_DISPLACEMENT_ATOMIC workers=4 source_geometry_pixels=exact"
+      ],
+      "r93_legacy_independent_authored_displacement": [
+        "R93_DISPLACEMENT_LEGACY case=front workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=zero-red workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=negative workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=bias-only workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=neutral-signed workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=lateral workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=scale-model workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=vertex-chart workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=decoys workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=complementary workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=retained-complement workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=flip workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=quarter-turn workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=repeat workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=negative-tiny-repeat workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=negative-tiny-mirror workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=clamp workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=shared-ordinal workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=hidden workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=perspective workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=streams workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=two-requests workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=limit-requests workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=standard workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=physical workers=1 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=front workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=zero-red workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=negative workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=bias-only workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=neutral-signed workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=lateral workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=scale-model workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=vertex-chart workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=decoys workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=complementary workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=retained-complement workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=flip workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=quarter-turn workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=repeat workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=negative-tiny-repeat workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=negative-tiny-mirror workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=clamp workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=shared-ordinal workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=hidden workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=perspective workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=streams workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=two-requests workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=limit-requests workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=standard workers=4 old_baked_raw=exact",
+        "R93_DISPLACEMENT_LEGACY case=physical workers=4 old_baked_raw=exact"
+      ]
+    }
+  },
+  "currentRaw": {
+    "desired/debug/atomic-after-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/atomic-after-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "desired/debug/atomic-after-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/debug/atomic-after-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/atomic-after-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "desired/debug/atomic-after-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/debug/desired-bias-only-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/debug/desired-bias-only-w1.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "desired/debug/desired-bias-only-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-bias-only-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/debug/desired-bias-only-w4.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "desired/debug/desired-bias-only-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-clamp-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/desired-clamp-w1.geom": {
+      "bytes": 496,
+      "sha256": "fb46e56a353e2e63cf576c3b70934db6f7e32349dfb1166a05059eeb24c047be"
+    },
+    "desired/debug/desired-clamp-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-clamp-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/desired-clamp-w4.geom": {
+      "bytes": 496,
+      "sha256": "fb46e56a353e2e63cf576c3b70934db6f7e32349dfb1166a05059eeb24c047be"
+    },
+    "desired/debug/desired-clamp-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-complementary-w1.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "desired/debug/desired-complementary-w1.geom": {
+      "bytes": 560,
+      "sha256": "3270d2bdd148ec95786d635f080f69c99fbd12da248f3351edb49ee72ad8f41d"
+    },
+    "desired/debug/desired-complementary-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-complementary-w4.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "desired/debug/desired-complementary-w4.geom": {
+      "bytes": 560,
+      "sha256": "3270d2bdd148ec95786d635f080f69c99fbd12da248f3351edb49ee72ad8f41d"
+    },
+    "desired/debug/desired-complementary-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-decoys-w1.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "desired/debug/desired-decoys-w1.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "desired/debug/desired-decoys-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-decoys-w4.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "desired/debug/desired-decoys-w4.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "desired/debug/desired-decoys-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-empty-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/desired-empty-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "desired/debug/desired-empty-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/debug/desired-empty-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/desired-empty-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "desired/debug/desired-empty-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/debug/desired-flip-w1.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "desired/debug/desired-flip-w1.geom": {
+      "bytes": 496,
+      "sha256": "a77008bcc6c01933b283fa9cdc48d206e3705d8a280cc2a2ff79c1581f79abe2"
+    },
+    "desired/debug/desired-flip-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-flip-w4.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "desired/debug/desired-flip-w4.geom": {
+      "bytes": 496,
+      "sha256": "a77008bcc6c01933b283fa9cdc48d206e3705d8a280cc2a2ff79c1581f79abe2"
+    },
+    "desired/debug/desired-flip-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-front-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/debug/desired-front-w1.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "desired/debug/desired-front-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-front-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/debug/desired-front-w4.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "desired/debug/desired-front-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-hidden-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "desired/debug/desired-hidden-w1.geom": {
+      "bytes": 496,
+      "sha256": "dea7440244481df1836f315395f58adb1e0b443fa628e3350dd9e2ad95b68519"
+    },
+    "desired/debug/desired-hidden-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-hidden-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "desired/debug/desired-hidden-w4.geom": {
+      "bytes": 496,
+      "sha256": "dea7440244481df1836f315395f58adb1e0b443fa628e3350dd9e2ad95b68519"
+    },
+    "desired/debug/desired-hidden-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-lateral-w1.depth": {
+      "bytes": 16384,
+      "sha256": "deeeb3db4eef95b39e0fc2f5080ad934562f4cba052eca2d81d1a564418799c8"
+    },
+    "desired/debug/desired-lateral-w1.geom": {
+      "bytes": 496,
+      "sha256": "1704d6ac241fa14eddaf705a5d8f30ebe9307edce1b4d76f2846cf9b0534411b"
+    },
+    "desired/debug/desired-lateral-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "2e621b07c55e424b4c6ed9ecae6ba5055c47fa8529f8389afca497c58d828793"
+    },
+    "desired/debug/desired-lateral-w4.depth": {
+      "bytes": 16384,
+      "sha256": "deeeb3db4eef95b39e0fc2f5080ad934562f4cba052eca2d81d1a564418799c8"
+    },
+    "desired/debug/desired-lateral-w4.geom": {
+      "bytes": 496,
+      "sha256": "1704d6ac241fa14eddaf705a5d8f30ebe9307edce1b4d76f2846cf9b0534411b"
+    },
+    "desired/debug/desired-lateral-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "2e621b07c55e424b4c6ed9ecae6ba5055c47fa8529f8389afca497c58d828793"
+    },
+    "desired/debug/desired-limit-requests-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "desired/debug/desired-limit-requests-w1.geom": {
+      "bytes": 62472,
+      "sha256": "711713fbbd4521595af265a3b4651c4ea78a91a1df364770c7f2c6aaa090f222"
+    },
+    "desired/debug/desired-limit-requests-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-limit-requests-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "desired/debug/desired-limit-requests-w4.geom": {
+      "bytes": 62472,
+      "sha256": "711713fbbd4521595af265a3b4651c4ea78a91a1df364770c7f2c6aaa090f222"
+    },
+    "desired/debug/desired-limit-requests-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-negative-tiny-mirror-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "desired/debug/desired-negative-tiny-mirror-w1.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "desired/debug/desired-negative-tiny-mirror-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-negative-tiny-mirror-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "desired/debug/desired-negative-tiny-mirror-w4.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "desired/debug/desired-negative-tiny-mirror-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-negative-tiny-repeat-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/desired-negative-tiny-repeat-w1.geom": {
+      "bytes": 496,
+      "sha256": "6dc864d18defaa507b24d73f0be9af4d8de9f55729f2dcef08466520cabe499a"
+    },
+    "desired/debug/desired-negative-tiny-repeat-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-negative-tiny-repeat-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/desired-negative-tiny-repeat-w4.geom": {
+      "bytes": 496,
+      "sha256": "6dc864d18defaa507b24d73f0be9af4d8de9f55729f2dcef08466520cabe499a"
+    },
+    "desired/debug/desired-negative-tiny-repeat-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-negative-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/desired-negative-w1.geom": {
+      "bytes": 740,
+      "sha256": "c28d97a7e57ec7b8aa15ac04aa5e696085add3ee0707438c7162a077a38ad128"
+    },
+    "desired/debug/desired-negative-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/debug/desired-negative-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/desired-negative-w4.geom": {
+      "bytes": 740,
+      "sha256": "c28d97a7e57ec7b8aa15ac04aa5e696085add3ee0707438c7162a077a38ad128"
+    },
+    "desired/debug/desired-negative-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/debug/desired-neutral-signed-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/desired-neutral-signed-w1.geom": {
+      "bytes": 740,
+      "sha256": "55bdf91e730f7e3bee0235d1816d4f20f9a90c15b4b798c5a0ab305cb584bd0f"
+    },
+    "desired/debug/desired-neutral-signed-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/debug/desired-neutral-signed-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/desired-neutral-signed-w4.geom": {
+      "bytes": 740,
+      "sha256": "55bdf91e730f7e3bee0235d1816d4f20f9a90c15b4b798c5a0ab305cb584bd0f"
+    },
+    "desired/debug/desired-neutral-signed-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/debug/desired-perspective-w1.depth": {
+      "bytes": 16384,
+      "sha256": "8e3a55f5bfc35528db39921540baeed916c8976c8d7f2f81d58c24b330610dc3"
+    },
+    "desired/debug/desired-perspective-w1.geom": {
+      "bytes": 496,
+      "sha256": "5580f5e6fc1e23963a3f3bd3c99fa201138cec47f7fec86facc4da369060e6d0"
+    },
+    "desired/debug/desired-perspective-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-perspective-w4.depth": {
+      "bytes": 16384,
+      "sha256": "8e3a55f5bfc35528db39921540baeed916c8976c8d7f2f81d58c24b330610dc3"
+    },
+    "desired/debug/desired-perspective-w4.geom": {
+      "bytes": 496,
+      "sha256": "5580f5e6fc1e23963a3f3bd3c99fa201138cec47f7fec86facc4da369060e6d0"
+    },
+    "desired/debug/desired-perspective-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-physical-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/debug/desired-physical-w1.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "desired/debug/desired-physical-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-physical-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/debug/desired-physical-w4.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "desired/debug/desired-physical-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-quarter-turn-w1.depth": {
+      "bytes": 16384,
+      "sha256": "f303b8a360f8a8af115151223b4a2bbf912107cb5311c6e94c6971e222fdce14"
+    },
+    "desired/debug/desired-quarter-turn-w1.geom": {
+      "bytes": 496,
+      "sha256": "b3ee038f1b9430015f903359b04693567810e1c410d8fe8d01644647ef5a9305"
+    },
+    "desired/debug/desired-quarter-turn-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-quarter-turn-w4.depth": {
+      "bytes": 16384,
+      "sha256": "f303b8a360f8a8af115151223b4a2bbf912107cb5311c6e94c6971e222fdce14"
+    },
+    "desired/debug/desired-quarter-turn-w4.geom": {
+      "bytes": 496,
+      "sha256": "b3ee038f1b9430015f903359b04693567810e1c410d8fe8d01644647ef5a9305"
+    },
+    "desired/debug/desired-quarter-turn-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-repeat-w1.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "desired/debug/desired-repeat-w1.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "desired/debug/desired-repeat-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-repeat-w4.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "desired/debug/desired-repeat-w4.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "desired/debug/desired-repeat-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-retained-complement-w1.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "desired/debug/desired-retained-complement-w1.geom": {
+      "bytes": 624,
+      "sha256": "7f5fdc66a5226f7649bdc20e066a869ecb1efa996003fda4af31907d4be0993b"
+    },
+    "desired/debug/desired-retained-complement-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-retained-complement-w4.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "desired/debug/desired-retained-complement-w4.geom": {
+      "bytes": 624,
+      "sha256": "7f5fdc66a5226f7649bdc20e066a869ecb1efa996003fda4af31907d4be0993b"
+    },
+    "desired/debug/desired-retained-complement-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-scale-model-w1.depth": {
+      "bytes": 16384,
+      "sha256": "053a2f93afdab4be0f279f1e48f5e78ca28167eaadd160a7931f5e74523186f9"
+    },
+    "desired/debug/desired-scale-model-w1.geom": {
+      "bytes": 496,
+      "sha256": "97c12fededc6e2de9b404a9b9227f049669b9e46e93a5e633590bae7b686ac6f"
+    },
+    "desired/debug/desired-scale-model-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "b1e3be121c9f50949332503c3909857f0f99bbcd1e696a7df76b04490f60796c"
+    },
+    "desired/debug/desired-scale-model-w4.depth": {
+      "bytes": 16384,
+      "sha256": "053a2f93afdab4be0f279f1e48f5e78ca28167eaadd160a7931f5e74523186f9"
+    },
+    "desired/debug/desired-scale-model-w4.geom": {
+      "bytes": 496,
+      "sha256": "97c12fededc6e2de9b404a9b9227f049669b9e46e93a5e633590bae7b686ac6f"
+    },
+    "desired/debug/desired-scale-model-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "b1e3be121c9f50949332503c3909857f0f99bbcd1e696a7df76b04490f60796c"
+    },
+    "desired/debug/desired-shared-ordinal-w1.depth": {
+      "bytes": 16384,
+      "sha256": "e88cd885c46b8cf9a8e25d1378167c08ff9dc27168f26a51f83282b3690be2ba"
+    },
+    "desired/debug/desired-shared-ordinal-w1.geom": {
+      "bytes": 740,
+      "sha256": "e38c3fe25adee7a70b08561e00e2d690a5b15df0c733505a8f9e462a1e66a812"
+    },
+    "desired/debug/desired-shared-ordinal-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "6a3cc3a5d1d98cd8fd277f8784e75de886aed119d008d689d41d75f1b53a8115"
+    },
+    "desired/debug/desired-shared-ordinal-w4.depth": {
+      "bytes": 16384,
+      "sha256": "e88cd885c46b8cf9a8e25d1378167c08ff9dc27168f26a51f83282b3690be2ba"
+    },
+    "desired/debug/desired-shared-ordinal-w4.geom": {
+      "bytes": 740,
+      "sha256": "e38c3fe25adee7a70b08561e00e2d690a5b15df0c733505a8f9e462a1e66a812"
+    },
+    "desired/debug/desired-shared-ordinal-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "6a3cc3a5d1d98cd8fd277f8784e75de886aed119d008d689d41d75f1b53a8115"
+    },
+    "desired/debug/desired-standard-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/debug/desired-standard-w1.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "desired/debug/desired-standard-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-standard-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/debug/desired-standard-w4.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "desired/debug/desired-standard-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-streams-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/desired-streams-w1.geom": {
+      "bytes": 880,
+      "sha256": "0c0b69825fed282a860afd9c799b358cf2bf770a9fc2a2b68e74646dc39f99e5"
+    },
+    "desired/debug/desired-streams-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-streams-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/desired-streams-w4.geom": {
+      "bytes": 880,
+      "sha256": "0c0b69825fed282a860afd9c799b358cf2bf770a9fc2a2b68e74646dc39f99e5"
+    },
+    "desired/debug/desired-streams-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-two-requests-w1.depth": {
+      "bytes": 16384,
+      "sha256": "460add1303130da42b2c31e1a4b4023ee089960dffe217fc9369715133c4b886"
+    },
+    "desired/debug/desired-two-requests-w1.geom": {
+      "bytes": 740,
+      "sha256": "599817d9c4d114470c8f21ef1bb703725e2d494d60f6b2fc0a18d81807beeba3"
+    },
+    "desired/debug/desired-two-requests-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "b71a11d2714b76e62ed74e08ee2a399bce3d5d16daa6d833680c11812f175b58"
+    },
+    "desired/debug/desired-two-requests-w4.depth": {
+      "bytes": 16384,
+      "sha256": "460add1303130da42b2c31e1a4b4023ee089960dffe217fc9369715133c4b886"
+    },
+    "desired/debug/desired-two-requests-w4.geom": {
+      "bytes": 740,
+      "sha256": "599817d9c4d114470c8f21ef1bb703725e2d494d60f6b2fc0a18d81807beeba3"
+    },
+    "desired/debug/desired-two-requests-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "b71a11d2714b76e62ed74e08ee2a399bce3d5d16daa6d833680c11812f175b58"
+    },
+    "desired/debug/desired-vertex-chart-w1.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "desired/debug/desired-vertex-chart-w1.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "desired/debug/desired-vertex-chart-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-vertex-chart-w4.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "desired/debug/desired-vertex-chart-w4.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "desired/debug/desired-vertex-chart-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/debug/desired-zero-red-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/desired-zero-red-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "desired/debug/desired-zero-red-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/debug/desired-zero-red-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/debug/desired-zero-red-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "desired/debug/desired-zero-red-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/release/atomic-after-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/atomic-after-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "desired/release/atomic-after-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/release/atomic-after-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/atomic-after-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "desired/release/atomic-after-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/release/desired-bias-only-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/release/desired-bias-only-w1.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "desired/release/desired-bias-only-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-bias-only-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/release/desired-bias-only-w4.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "desired/release/desired-bias-only-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-clamp-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/desired-clamp-w1.geom": {
+      "bytes": 496,
+      "sha256": "fb46e56a353e2e63cf576c3b70934db6f7e32349dfb1166a05059eeb24c047be"
+    },
+    "desired/release/desired-clamp-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-clamp-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/desired-clamp-w4.geom": {
+      "bytes": 496,
+      "sha256": "fb46e56a353e2e63cf576c3b70934db6f7e32349dfb1166a05059eeb24c047be"
+    },
+    "desired/release/desired-clamp-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-complementary-w1.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "desired/release/desired-complementary-w1.geom": {
+      "bytes": 560,
+      "sha256": "3270d2bdd148ec95786d635f080f69c99fbd12da248f3351edb49ee72ad8f41d"
+    },
+    "desired/release/desired-complementary-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-complementary-w4.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "desired/release/desired-complementary-w4.geom": {
+      "bytes": 560,
+      "sha256": "3270d2bdd148ec95786d635f080f69c99fbd12da248f3351edb49ee72ad8f41d"
+    },
+    "desired/release/desired-complementary-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-decoys-w1.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "desired/release/desired-decoys-w1.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "desired/release/desired-decoys-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-decoys-w4.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "desired/release/desired-decoys-w4.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "desired/release/desired-decoys-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-empty-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/desired-empty-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "desired/release/desired-empty-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/release/desired-empty-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/desired-empty-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "desired/release/desired-empty-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/release/desired-flip-w1.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "desired/release/desired-flip-w1.geom": {
+      "bytes": 496,
+      "sha256": "a77008bcc6c01933b283fa9cdc48d206e3705d8a280cc2a2ff79c1581f79abe2"
+    },
+    "desired/release/desired-flip-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-flip-w4.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "desired/release/desired-flip-w4.geom": {
+      "bytes": 496,
+      "sha256": "a77008bcc6c01933b283fa9cdc48d206e3705d8a280cc2a2ff79c1581f79abe2"
+    },
+    "desired/release/desired-flip-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-front-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/release/desired-front-w1.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "desired/release/desired-front-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-front-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/release/desired-front-w4.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "desired/release/desired-front-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-hidden-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "desired/release/desired-hidden-w1.geom": {
+      "bytes": 496,
+      "sha256": "dea7440244481df1836f315395f58adb1e0b443fa628e3350dd9e2ad95b68519"
+    },
+    "desired/release/desired-hidden-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-hidden-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "desired/release/desired-hidden-w4.geom": {
+      "bytes": 496,
+      "sha256": "dea7440244481df1836f315395f58adb1e0b443fa628e3350dd9e2ad95b68519"
+    },
+    "desired/release/desired-hidden-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-lateral-w1.depth": {
+      "bytes": 16384,
+      "sha256": "deeeb3db4eef95b39e0fc2f5080ad934562f4cba052eca2d81d1a564418799c8"
+    },
+    "desired/release/desired-lateral-w1.geom": {
+      "bytes": 496,
+      "sha256": "1704d6ac241fa14eddaf705a5d8f30ebe9307edce1b4d76f2846cf9b0534411b"
+    },
+    "desired/release/desired-lateral-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "2e621b07c55e424b4c6ed9ecae6ba5055c47fa8529f8389afca497c58d828793"
+    },
+    "desired/release/desired-lateral-w4.depth": {
+      "bytes": 16384,
+      "sha256": "deeeb3db4eef95b39e0fc2f5080ad934562f4cba052eca2d81d1a564418799c8"
+    },
+    "desired/release/desired-lateral-w4.geom": {
+      "bytes": 496,
+      "sha256": "1704d6ac241fa14eddaf705a5d8f30ebe9307edce1b4d76f2846cf9b0534411b"
+    },
+    "desired/release/desired-lateral-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "2e621b07c55e424b4c6ed9ecae6ba5055c47fa8529f8389afca497c58d828793"
+    },
+    "desired/release/desired-limit-requests-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "desired/release/desired-limit-requests-w1.geom": {
+      "bytes": 62472,
+      "sha256": "711713fbbd4521595af265a3b4651c4ea78a91a1df364770c7f2c6aaa090f222"
+    },
+    "desired/release/desired-limit-requests-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-limit-requests-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "desired/release/desired-limit-requests-w4.geom": {
+      "bytes": 62472,
+      "sha256": "711713fbbd4521595af265a3b4651c4ea78a91a1df364770c7f2c6aaa090f222"
+    },
+    "desired/release/desired-limit-requests-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-negative-tiny-mirror-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "desired/release/desired-negative-tiny-mirror-w1.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "desired/release/desired-negative-tiny-mirror-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-negative-tiny-mirror-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "desired/release/desired-negative-tiny-mirror-w4.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "desired/release/desired-negative-tiny-mirror-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-negative-tiny-repeat-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/desired-negative-tiny-repeat-w1.geom": {
+      "bytes": 496,
+      "sha256": "6dc864d18defaa507b24d73f0be9af4d8de9f55729f2dcef08466520cabe499a"
+    },
+    "desired/release/desired-negative-tiny-repeat-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-negative-tiny-repeat-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/desired-negative-tiny-repeat-w4.geom": {
+      "bytes": 496,
+      "sha256": "6dc864d18defaa507b24d73f0be9af4d8de9f55729f2dcef08466520cabe499a"
+    },
+    "desired/release/desired-negative-tiny-repeat-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-negative-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/desired-negative-w1.geom": {
+      "bytes": 740,
+      "sha256": "c28d97a7e57ec7b8aa15ac04aa5e696085add3ee0707438c7162a077a38ad128"
+    },
+    "desired/release/desired-negative-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/release/desired-negative-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/desired-negative-w4.geom": {
+      "bytes": 740,
+      "sha256": "c28d97a7e57ec7b8aa15ac04aa5e696085add3ee0707438c7162a077a38ad128"
+    },
+    "desired/release/desired-negative-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/release/desired-neutral-signed-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/desired-neutral-signed-w1.geom": {
+      "bytes": 740,
+      "sha256": "55bdf91e730f7e3bee0235d1816d4f20f9a90c15b4b798c5a0ab305cb584bd0f"
+    },
+    "desired/release/desired-neutral-signed-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/release/desired-neutral-signed-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/desired-neutral-signed-w4.geom": {
+      "bytes": 740,
+      "sha256": "55bdf91e730f7e3bee0235d1816d4f20f9a90c15b4b798c5a0ab305cb584bd0f"
+    },
+    "desired/release/desired-neutral-signed-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/release/desired-perspective-w1.depth": {
+      "bytes": 16384,
+      "sha256": "8e3a55f5bfc35528db39921540baeed916c8976c8d7f2f81d58c24b330610dc3"
+    },
+    "desired/release/desired-perspective-w1.geom": {
+      "bytes": 496,
+      "sha256": "5580f5e6fc1e23963a3f3bd3c99fa201138cec47f7fec86facc4da369060e6d0"
+    },
+    "desired/release/desired-perspective-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-perspective-w4.depth": {
+      "bytes": 16384,
+      "sha256": "8e3a55f5bfc35528db39921540baeed916c8976c8d7f2f81d58c24b330610dc3"
+    },
+    "desired/release/desired-perspective-w4.geom": {
+      "bytes": 496,
+      "sha256": "5580f5e6fc1e23963a3f3bd3c99fa201138cec47f7fec86facc4da369060e6d0"
+    },
+    "desired/release/desired-perspective-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-physical-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/release/desired-physical-w1.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "desired/release/desired-physical-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-physical-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/release/desired-physical-w4.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "desired/release/desired-physical-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-quarter-turn-w1.depth": {
+      "bytes": 16384,
+      "sha256": "f303b8a360f8a8af115151223b4a2bbf912107cb5311c6e94c6971e222fdce14"
+    },
+    "desired/release/desired-quarter-turn-w1.geom": {
+      "bytes": 496,
+      "sha256": "b3ee038f1b9430015f903359b04693567810e1c410d8fe8d01644647ef5a9305"
+    },
+    "desired/release/desired-quarter-turn-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-quarter-turn-w4.depth": {
+      "bytes": 16384,
+      "sha256": "f303b8a360f8a8af115151223b4a2bbf912107cb5311c6e94c6971e222fdce14"
+    },
+    "desired/release/desired-quarter-turn-w4.geom": {
+      "bytes": 496,
+      "sha256": "b3ee038f1b9430015f903359b04693567810e1c410d8fe8d01644647ef5a9305"
+    },
+    "desired/release/desired-quarter-turn-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-repeat-w1.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "desired/release/desired-repeat-w1.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "desired/release/desired-repeat-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-repeat-w4.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "desired/release/desired-repeat-w4.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "desired/release/desired-repeat-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-retained-complement-w1.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "desired/release/desired-retained-complement-w1.geom": {
+      "bytes": 624,
+      "sha256": "7f5fdc66a5226f7649bdc20e066a869ecb1efa996003fda4af31907d4be0993b"
+    },
+    "desired/release/desired-retained-complement-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-retained-complement-w4.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "desired/release/desired-retained-complement-w4.geom": {
+      "bytes": 624,
+      "sha256": "7f5fdc66a5226f7649bdc20e066a869ecb1efa996003fda4af31907d4be0993b"
+    },
+    "desired/release/desired-retained-complement-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-scale-model-w1.depth": {
+      "bytes": 16384,
+      "sha256": "053a2f93afdab4be0f279f1e48f5e78ca28167eaadd160a7931f5e74523186f9"
+    },
+    "desired/release/desired-scale-model-w1.geom": {
+      "bytes": 496,
+      "sha256": "97c12fededc6e2de9b404a9b9227f049669b9e46e93a5e633590bae7b686ac6f"
+    },
+    "desired/release/desired-scale-model-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "b1e3be121c9f50949332503c3909857f0f99bbcd1e696a7df76b04490f60796c"
+    },
+    "desired/release/desired-scale-model-w4.depth": {
+      "bytes": 16384,
+      "sha256": "053a2f93afdab4be0f279f1e48f5e78ca28167eaadd160a7931f5e74523186f9"
+    },
+    "desired/release/desired-scale-model-w4.geom": {
+      "bytes": 496,
+      "sha256": "97c12fededc6e2de9b404a9b9227f049669b9e46e93a5e633590bae7b686ac6f"
+    },
+    "desired/release/desired-scale-model-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "b1e3be121c9f50949332503c3909857f0f99bbcd1e696a7df76b04490f60796c"
+    },
+    "desired/release/desired-shared-ordinal-w1.depth": {
+      "bytes": 16384,
+      "sha256": "e88cd885c46b8cf9a8e25d1378167c08ff9dc27168f26a51f83282b3690be2ba"
+    },
+    "desired/release/desired-shared-ordinal-w1.geom": {
+      "bytes": 740,
+      "sha256": "e38c3fe25adee7a70b08561e00e2d690a5b15df0c733505a8f9e462a1e66a812"
+    },
+    "desired/release/desired-shared-ordinal-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "6a3cc3a5d1d98cd8fd277f8784e75de886aed119d008d689d41d75f1b53a8115"
+    },
+    "desired/release/desired-shared-ordinal-w4.depth": {
+      "bytes": 16384,
+      "sha256": "e88cd885c46b8cf9a8e25d1378167c08ff9dc27168f26a51f83282b3690be2ba"
+    },
+    "desired/release/desired-shared-ordinal-w4.geom": {
+      "bytes": 740,
+      "sha256": "e38c3fe25adee7a70b08561e00e2d690a5b15df0c733505a8f9e462a1e66a812"
+    },
+    "desired/release/desired-shared-ordinal-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "6a3cc3a5d1d98cd8fd277f8784e75de886aed119d008d689d41d75f1b53a8115"
+    },
+    "desired/release/desired-standard-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/release/desired-standard-w1.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "desired/release/desired-standard-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-standard-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "desired/release/desired-standard-w4.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "desired/release/desired-standard-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-streams-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/desired-streams-w1.geom": {
+      "bytes": 880,
+      "sha256": "0c0b69825fed282a860afd9c799b358cf2bf770a9fc2a2b68e74646dc39f99e5"
+    },
+    "desired/release/desired-streams-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-streams-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/desired-streams-w4.geom": {
+      "bytes": 880,
+      "sha256": "0c0b69825fed282a860afd9c799b358cf2bf770a9fc2a2b68e74646dc39f99e5"
+    },
+    "desired/release/desired-streams-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-two-requests-w1.depth": {
+      "bytes": 16384,
+      "sha256": "460add1303130da42b2c31e1a4b4023ee089960dffe217fc9369715133c4b886"
+    },
+    "desired/release/desired-two-requests-w1.geom": {
+      "bytes": 740,
+      "sha256": "599817d9c4d114470c8f21ef1bb703725e2d494d60f6b2fc0a18d81807beeba3"
+    },
+    "desired/release/desired-two-requests-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "b71a11d2714b76e62ed74e08ee2a399bce3d5d16daa6d833680c11812f175b58"
+    },
+    "desired/release/desired-two-requests-w4.depth": {
+      "bytes": 16384,
+      "sha256": "460add1303130da42b2c31e1a4b4023ee089960dffe217fc9369715133c4b886"
+    },
+    "desired/release/desired-two-requests-w4.geom": {
+      "bytes": 740,
+      "sha256": "599817d9c4d114470c8f21ef1bb703725e2d494d60f6b2fc0a18d81807beeba3"
+    },
+    "desired/release/desired-two-requests-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "b71a11d2714b76e62ed74e08ee2a399bce3d5d16daa6d833680c11812f175b58"
+    },
+    "desired/release/desired-vertex-chart-w1.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "desired/release/desired-vertex-chart-w1.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "desired/release/desired-vertex-chart-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-vertex-chart-w4.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "desired/release/desired-vertex-chart-w4.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "desired/release/desired-vertex-chart-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "desired/release/desired-zero-red-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/desired-zero-red-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "desired/release/desired-zero-red-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "desired/release/desired-zero-red-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "desired/release/desired-zero-red-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "desired/release/desired-zero-red-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/baked-bias-only-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/debug/baked-bias-only-w1.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "primary/debug/baked-bias-only-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-bias-only-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/debug/baked-bias-only-w4.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "primary/debug/baked-bias-only-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-clamp-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/baked-clamp-w1.geom": {
+      "bytes": 496,
+      "sha256": "fb46e56a353e2e63cf576c3b70934db6f7e32349dfb1166a05059eeb24c047be"
+    },
+    "primary/debug/baked-clamp-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-clamp-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/baked-clamp-w4.geom": {
+      "bytes": 496,
+      "sha256": "fb46e56a353e2e63cf576c3b70934db6f7e32349dfb1166a05059eeb24c047be"
+    },
+    "primary/debug/baked-clamp-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-complementary-w1.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "primary/debug/baked-complementary-w1.geom": {
+      "bytes": 560,
+      "sha256": "3270d2bdd148ec95786d635f080f69c99fbd12da248f3351edb49ee72ad8f41d"
+    },
+    "primary/debug/baked-complementary-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-complementary-w4.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "primary/debug/baked-complementary-w4.geom": {
+      "bytes": 560,
+      "sha256": "3270d2bdd148ec95786d635f080f69c99fbd12da248f3351edb49ee72ad8f41d"
+    },
+    "primary/debug/baked-complementary-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-decoys-w1.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "primary/debug/baked-decoys-w1.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "primary/debug/baked-decoys-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-decoys-w4.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "primary/debug/baked-decoys-w4.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "primary/debug/baked-decoys-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-flip-w1.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "primary/debug/baked-flip-w1.geom": {
+      "bytes": 496,
+      "sha256": "a77008bcc6c01933b283fa9cdc48d206e3705d8a280cc2a2ff79c1581f79abe2"
+    },
+    "primary/debug/baked-flip-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-flip-w4.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "primary/debug/baked-flip-w4.geom": {
+      "bytes": 496,
+      "sha256": "a77008bcc6c01933b283fa9cdc48d206e3705d8a280cc2a2ff79c1581f79abe2"
+    },
+    "primary/debug/baked-flip-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-front-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/debug/baked-front-w1.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "primary/debug/baked-front-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-front-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/debug/baked-front-w4.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "primary/debug/baked-front-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-hidden-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/baked-hidden-w1.geom": {
+      "bytes": 496,
+      "sha256": "dea7440244481df1836f315395f58adb1e0b443fa628e3350dd9e2ad95b68519"
+    },
+    "primary/debug/baked-hidden-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-hidden-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/baked-hidden-w4.geom": {
+      "bytes": 496,
+      "sha256": "dea7440244481df1836f315395f58adb1e0b443fa628e3350dd9e2ad95b68519"
+    },
+    "primary/debug/baked-hidden-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-lateral-w1.depth": {
+      "bytes": 16384,
+      "sha256": "deeeb3db4eef95b39e0fc2f5080ad934562f4cba052eca2d81d1a564418799c8"
+    },
+    "primary/debug/baked-lateral-w1.geom": {
+      "bytes": 496,
+      "sha256": "1704d6ac241fa14eddaf705a5d8f30ebe9307edce1b4d76f2846cf9b0534411b"
+    },
+    "primary/debug/baked-lateral-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "2e621b07c55e424b4c6ed9ecae6ba5055c47fa8529f8389afca497c58d828793"
+    },
+    "primary/debug/baked-lateral-w4.depth": {
+      "bytes": 16384,
+      "sha256": "deeeb3db4eef95b39e0fc2f5080ad934562f4cba052eca2d81d1a564418799c8"
+    },
+    "primary/debug/baked-lateral-w4.geom": {
+      "bytes": 496,
+      "sha256": "1704d6ac241fa14eddaf705a5d8f30ebe9307edce1b4d76f2846cf9b0534411b"
+    },
+    "primary/debug/baked-lateral-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "2e621b07c55e424b4c6ed9ecae6ba5055c47fa8529f8389afca497c58d828793"
+    },
+    "primary/debug/baked-limit-requests-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/baked-limit-requests-w1.geom": {
+      "bytes": 62472,
+      "sha256": "711713fbbd4521595af265a3b4651c4ea78a91a1df364770c7f2c6aaa090f222"
+    },
+    "primary/debug/baked-limit-requests-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-limit-requests-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/baked-limit-requests-w4.geom": {
+      "bytes": 62472,
+      "sha256": "711713fbbd4521595af265a3b4651c4ea78a91a1df364770c7f2c6aaa090f222"
+    },
+    "primary/debug/baked-limit-requests-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-negative-tiny-mirror-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/baked-negative-tiny-mirror-w1.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "primary/debug/baked-negative-tiny-mirror-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-negative-tiny-mirror-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/baked-negative-tiny-mirror-w4.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "primary/debug/baked-negative-tiny-mirror-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-negative-tiny-repeat-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/baked-negative-tiny-repeat-w1.geom": {
+      "bytes": 496,
+      "sha256": "6dc864d18defaa507b24d73f0be9af4d8de9f55729f2dcef08466520cabe499a"
+    },
+    "primary/debug/baked-negative-tiny-repeat-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-negative-tiny-repeat-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/baked-negative-tiny-repeat-w4.geom": {
+      "bytes": 496,
+      "sha256": "6dc864d18defaa507b24d73f0be9af4d8de9f55729f2dcef08466520cabe499a"
+    },
+    "primary/debug/baked-negative-tiny-repeat-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-negative-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/baked-negative-w1.geom": {
+      "bytes": 740,
+      "sha256": "c28d97a7e57ec7b8aa15ac04aa5e696085add3ee0707438c7162a077a38ad128"
+    },
+    "primary/debug/baked-negative-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/baked-negative-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/baked-negative-w4.geom": {
+      "bytes": 740,
+      "sha256": "c28d97a7e57ec7b8aa15ac04aa5e696085add3ee0707438c7162a077a38ad128"
+    },
+    "primary/debug/baked-negative-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/baked-neutral-signed-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/baked-neutral-signed-w1.geom": {
+      "bytes": 740,
+      "sha256": "55bdf91e730f7e3bee0235d1816d4f20f9a90c15b4b798c5a0ab305cb584bd0f"
+    },
+    "primary/debug/baked-neutral-signed-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/baked-neutral-signed-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/baked-neutral-signed-w4.geom": {
+      "bytes": 740,
+      "sha256": "55bdf91e730f7e3bee0235d1816d4f20f9a90c15b4b798c5a0ab305cb584bd0f"
+    },
+    "primary/debug/baked-neutral-signed-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/baked-perspective-w1.depth": {
+      "bytes": 16384,
+      "sha256": "8e3a55f5bfc35528db39921540baeed916c8976c8d7f2f81d58c24b330610dc3"
+    },
+    "primary/debug/baked-perspective-w1.geom": {
+      "bytes": 496,
+      "sha256": "5580f5e6fc1e23963a3f3bd3c99fa201138cec47f7fec86facc4da369060e6d0"
+    },
+    "primary/debug/baked-perspective-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-perspective-w4.depth": {
+      "bytes": 16384,
+      "sha256": "8e3a55f5bfc35528db39921540baeed916c8976c8d7f2f81d58c24b330610dc3"
+    },
+    "primary/debug/baked-perspective-w4.geom": {
+      "bytes": 496,
+      "sha256": "5580f5e6fc1e23963a3f3bd3c99fa201138cec47f7fec86facc4da369060e6d0"
+    },
+    "primary/debug/baked-perspective-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-physical-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/debug/baked-physical-w1.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "primary/debug/baked-physical-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-physical-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/debug/baked-physical-w4.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "primary/debug/baked-physical-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-quarter-turn-w1.depth": {
+      "bytes": 16384,
+      "sha256": "f303b8a360f8a8af115151223b4a2bbf912107cb5311c6e94c6971e222fdce14"
+    },
+    "primary/debug/baked-quarter-turn-w1.geom": {
+      "bytes": 496,
+      "sha256": "b3ee038f1b9430015f903359b04693567810e1c410d8fe8d01644647ef5a9305"
+    },
+    "primary/debug/baked-quarter-turn-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-quarter-turn-w4.depth": {
+      "bytes": 16384,
+      "sha256": "f303b8a360f8a8af115151223b4a2bbf912107cb5311c6e94c6971e222fdce14"
+    },
+    "primary/debug/baked-quarter-turn-w4.geom": {
+      "bytes": 496,
+      "sha256": "b3ee038f1b9430015f903359b04693567810e1c410d8fe8d01644647ef5a9305"
+    },
+    "primary/debug/baked-quarter-turn-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-repeat-w1.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "primary/debug/baked-repeat-w1.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "primary/debug/baked-repeat-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-repeat-w4.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "primary/debug/baked-repeat-w4.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "primary/debug/baked-repeat-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-retained-complement-w1.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "primary/debug/baked-retained-complement-w1.geom": {
+      "bytes": 624,
+      "sha256": "7f5fdc66a5226f7649bdc20e066a869ecb1efa996003fda4af31907d4be0993b"
+    },
+    "primary/debug/baked-retained-complement-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-retained-complement-w4.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "primary/debug/baked-retained-complement-w4.geom": {
+      "bytes": 624,
+      "sha256": "7f5fdc66a5226f7649bdc20e066a869ecb1efa996003fda4af31907d4be0993b"
+    },
+    "primary/debug/baked-retained-complement-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-scale-model-w1.depth": {
+      "bytes": 16384,
+      "sha256": "053a2f93afdab4be0f279f1e48f5e78ca28167eaadd160a7931f5e74523186f9"
+    },
+    "primary/debug/baked-scale-model-w1.geom": {
+      "bytes": 496,
+      "sha256": "97c12fededc6e2de9b404a9b9227f049669b9e46e93a5e633590bae7b686ac6f"
+    },
+    "primary/debug/baked-scale-model-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "b1e3be121c9f50949332503c3909857f0f99bbcd1e696a7df76b04490f60796c"
+    },
+    "primary/debug/baked-scale-model-w4.depth": {
+      "bytes": 16384,
+      "sha256": "053a2f93afdab4be0f279f1e48f5e78ca28167eaadd160a7931f5e74523186f9"
+    },
+    "primary/debug/baked-scale-model-w4.geom": {
+      "bytes": 496,
+      "sha256": "97c12fededc6e2de9b404a9b9227f049669b9e46e93a5e633590bae7b686ac6f"
+    },
+    "primary/debug/baked-scale-model-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "b1e3be121c9f50949332503c3909857f0f99bbcd1e696a7df76b04490f60796c"
+    },
+    "primary/debug/baked-shared-ordinal-w1.depth": {
+      "bytes": 16384,
+      "sha256": "e88cd885c46b8cf9a8e25d1378167c08ff9dc27168f26a51f83282b3690be2ba"
+    },
+    "primary/debug/baked-shared-ordinal-w1.geom": {
+      "bytes": 740,
+      "sha256": "e38c3fe25adee7a70b08561e00e2d690a5b15df0c733505a8f9e462a1e66a812"
+    },
+    "primary/debug/baked-shared-ordinal-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "6a3cc3a5d1d98cd8fd277f8784e75de886aed119d008d689d41d75f1b53a8115"
+    },
+    "primary/debug/baked-shared-ordinal-w4.depth": {
+      "bytes": 16384,
+      "sha256": "e88cd885c46b8cf9a8e25d1378167c08ff9dc27168f26a51f83282b3690be2ba"
+    },
+    "primary/debug/baked-shared-ordinal-w4.geom": {
+      "bytes": 740,
+      "sha256": "e38c3fe25adee7a70b08561e00e2d690a5b15df0c733505a8f9e462a1e66a812"
+    },
+    "primary/debug/baked-shared-ordinal-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "6a3cc3a5d1d98cd8fd277f8784e75de886aed119d008d689d41d75f1b53a8115"
+    },
+    "primary/debug/baked-standard-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/debug/baked-standard-w1.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "primary/debug/baked-standard-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-standard-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/debug/baked-standard-w4.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "primary/debug/baked-standard-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-streams-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/baked-streams-w1.geom": {
+      "bytes": 880,
+      "sha256": "0c0b69825fed282a860afd9c799b358cf2bf770a9fc2a2b68e74646dc39f99e5"
+    },
+    "primary/debug/baked-streams-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-streams-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/baked-streams-w4.geom": {
+      "bytes": 880,
+      "sha256": "0c0b69825fed282a860afd9c799b358cf2bf770a9fc2a2b68e74646dc39f99e5"
+    },
+    "primary/debug/baked-streams-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-two-requests-w1.depth": {
+      "bytes": 16384,
+      "sha256": "460add1303130da42b2c31e1a4b4023ee089960dffe217fc9369715133c4b886"
+    },
+    "primary/debug/baked-two-requests-w1.geom": {
+      "bytes": 740,
+      "sha256": "599817d9c4d114470c8f21ef1bb703725e2d494d60f6b2fc0a18d81807beeba3"
+    },
+    "primary/debug/baked-two-requests-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "b71a11d2714b76e62ed74e08ee2a399bce3d5d16daa6d833680c11812f175b58"
+    },
+    "primary/debug/baked-two-requests-w4.depth": {
+      "bytes": 16384,
+      "sha256": "460add1303130da42b2c31e1a4b4023ee089960dffe217fc9369715133c4b886"
+    },
+    "primary/debug/baked-two-requests-w4.geom": {
+      "bytes": 740,
+      "sha256": "599817d9c4d114470c8f21ef1bb703725e2d494d60f6b2fc0a18d81807beeba3"
+    },
+    "primary/debug/baked-two-requests-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "b71a11d2714b76e62ed74e08ee2a399bce3d5d16daa6d833680c11812f175b58"
+    },
+    "primary/debug/baked-vertex-chart-w1.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "primary/debug/baked-vertex-chart-w1.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "primary/debug/baked-vertex-chart-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-vertex-chart-w4.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "primary/debug/baked-vertex-chart-w4.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "primary/debug/baked-vertex-chart-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/baked-zero-red-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/baked-zero-red-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/debug/baked-zero-red-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/baked-zero-red-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/baked-zero-red-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/debug/baked-zero-red-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/old-bias-only-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/old-bias-only-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/debug/old-bias-only-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/old-bias-only-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/old-bias-only-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/debug/old-bias-only-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/old-clamp-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-clamp-w1.geom": {
+      "bytes": 496,
+      "sha256": "fcc300ea12404e3f0294ca68f05f20fb992bf1cf0d54e3bbdefe145c5a85ad6c"
+    },
+    "primary/debug/old-clamp-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-clamp-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-clamp-w4.geom": {
+      "bytes": 496,
+      "sha256": "fcc300ea12404e3f0294ca68f05f20fb992bf1cf0d54e3bbdefe145c5a85ad6c"
+    },
+    "primary/debug/old-clamp-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-complementary-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-complementary-w1.geom": {
+      "bytes": 560,
+      "sha256": "0383baf2fe63c3f464cb0aea46c52c3096ff9b72009d2502d78ef2b5b4b93552"
+    },
+    "primary/debug/old-complementary-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-complementary-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-complementary-w4.geom": {
+      "bytes": 560,
+      "sha256": "0383baf2fe63c3f464cb0aea46c52c3096ff9b72009d2502d78ef2b5b4b93552"
+    },
+    "primary/debug/old-complementary-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-decoys-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-decoys-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-decoys-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-decoys-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-decoys-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-decoys-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-flip-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-flip-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-flip-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-flip-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-flip-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-flip-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-front-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/old-front-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/debug/old-front-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/old-front-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/old-front-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/debug/old-front-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/old-hidden-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-hidden-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-hidden-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-hidden-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-hidden-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-hidden-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-lateral-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-lateral-w1.geom": {
+      "bytes": 496,
+      "sha256": "dd09509b00385bb13889b4d6f2011afe103a9d5b6a6cc835d88a65d91518a9eb"
+    },
+    "primary/debug/old-lateral-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-lateral-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-lateral-w4.geom": {
+      "bytes": 496,
+      "sha256": "dd09509b00385bb13889b4d6f2011afe103a9d5b6a6cc835d88a65d91518a9eb"
+    },
+    "primary/debug/old-lateral-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-limit-requests-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-limit-requests-w1.geom": {
+      "bytes": 62472,
+      "sha256": "711713fbbd4521595af265a3b4651c4ea78a91a1df364770c7f2c6aaa090f222"
+    },
+    "primary/debug/old-limit-requests-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-limit-requests-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-limit-requests-w4.geom": {
+      "bytes": 62472,
+      "sha256": "711713fbbd4521595af265a3b4651c4ea78a91a1df364770c7f2c6aaa090f222"
+    },
+    "primary/debug/old-limit-requests-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-negative-tiny-mirror-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-negative-tiny-mirror-w1.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "primary/debug/old-negative-tiny-mirror-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-negative-tiny-mirror-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-negative-tiny-mirror-w4.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "primary/debug/old-negative-tiny-mirror-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-negative-tiny-repeat-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-negative-tiny-repeat-w1.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "primary/debug/old-negative-tiny-repeat-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-negative-tiny-repeat-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-negative-tiny-repeat-w4.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "primary/debug/old-negative-tiny-repeat-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-negative-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/old-negative-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/debug/old-negative-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/old-negative-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/old-negative-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/debug/old-negative-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/old-neutral-signed-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/old-neutral-signed-w1.geom": {
+      "bytes": 740,
+      "sha256": "55bdf91e730f7e3bee0235d1816d4f20f9a90c15b4b798c5a0ab305cb584bd0f"
+    },
+    "primary/debug/old-neutral-signed-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/old-neutral-signed-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/old-neutral-signed-w4.geom": {
+      "bytes": 740,
+      "sha256": "55bdf91e730f7e3bee0235d1816d4f20f9a90c15b4b798c5a0ab305cb584bd0f"
+    },
+    "primary/debug/old-neutral-signed-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/old-perspective-w1.depth": {
+      "bytes": 16384,
+      "sha256": "5e336b3b9b800abe01355d2a88f826e40755fc5e7198fa118bf87c8c2db3ecba"
+    },
+    "primary/debug/old-perspective-w1.geom": {
+      "bytes": 496,
+      "sha256": "3e9b846ccb588d88f024a9630cc181cdafeb46010f01592acc38692e93f67c8a"
+    },
+    "primary/debug/old-perspective-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "2bd565009aecaf1427cf44cceb9fc5ee23450ccf248cc708182657302043e60e"
+    },
+    "primary/debug/old-perspective-w4.depth": {
+      "bytes": 16384,
+      "sha256": "5e336b3b9b800abe01355d2a88f826e40755fc5e7198fa118bf87c8c2db3ecba"
+    },
+    "primary/debug/old-perspective-w4.geom": {
+      "bytes": 496,
+      "sha256": "3e9b846ccb588d88f024a9630cc181cdafeb46010f01592acc38692e93f67c8a"
+    },
+    "primary/debug/old-perspective-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "2bd565009aecaf1427cf44cceb9fc5ee23450ccf248cc708182657302043e60e"
+    },
+    "primary/debug/old-physical-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-physical-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-physical-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-physical-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-physical-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-physical-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-quarter-turn-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-quarter-turn-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-quarter-turn-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-quarter-turn-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-quarter-turn-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-quarter-turn-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-repeat-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-repeat-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-repeat-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-repeat-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-repeat-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-repeat-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-retained-complement-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-retained-complement-w1.geom": {
+      "bytes": 624,
+      "sha256": "ac66a39e8c624ece471507a5ec95cddb1e7ae6949f094bc794958b118d4cd1d4"
+    },
+    "primary/debug/old-retained-complement-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-retained-complement-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-retained-complement-w4.geom": {
+      "bytes": 624,
+      "sha256": "ac66a39e8c624ece471507a5ec95cddb1e7ae6949f094bc794958b118d4cd1d4"
+    },
+    "primary/debug/old-retained-complement-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-scale-model-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-scale-model-w1.geom": {
+      "bytes": 496,
+      "sha256": "5f54d1784f014b979002adcce71aee5aa6b1b6f706145d6a1dcf5a2696c4313e"
+    },
+    "primary/debug/old-scale-model-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-scale-model-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-scale-model-w4.geom": {
+      "bytes": 496,
+      "sha256": "5f54d1784f014b979002adcce71aee5aa6b1b6f706145d6a1dcf5a2696c4313e"
+    },
+    "primary/debug/old-scale-model-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-shared-ordinal-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "primary/debug/old-shared-ordinal-w1.geom": {
+      "bytes": 740,
+      "sha256": "bfbdceaca57677a9a92cc32550e1cf8c4cdb086ea50dea8648f0ae6caa22fcc5"
+    },
+    "primary/debug/old-shared-ordinal-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "86846dba3155c13cd09cae035357805bb40cbb9c90a16ec632f2bd5cb40c3392"
+    },
+    "primary/debug/old-shared-ordinal-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "primary/debug/old-shared-ordinal-w4.geom": {
+      "bytes": 740,
+      "sha256": "bfbdceaca57677a9a92cc32550e1cf8c4cdb086ea50dea8648f0ae6caa22fcc5"
+    },
+    "primary/debug/old-shared-ordinal-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "86846dba3155c13cd09cae035357805bb40cbb9c90a16ec632f2bd5cb40c3392"
+    },
+    "primary/debug/old-standard-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-standard-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-standard-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-standard-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-standard-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-standard-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-streams-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-streams-w1.geom": {
+      "bytes": 880,
+      "sha256": "a870e71682c6b7b4f7eae98c042ee5518f4fb68448a8674c71924cb6d55cc539"
+    },
+    "primary/debug/old-streams-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-streams-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-streams-w4.geom": {
+      "bytes": 880,
+      "sha256": "a870e71682c6b7b4f7eae98c042ee5518f4fb68448a8674c71924cb6d55cc539"
+    },
+    "primary/debug/old-streams-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-two-requests-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "primary/debug/old-two-requests-w1.geom": {
+      "bytes": 740,
+      "sha256": "bfbdceaca57677a9a92cc32550e1cf8c4cdb086ea50dea8648f0ae6caa22fcc5"
+    },
+    "primary/debug/old-two-requests-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "86846dba3155c13cd09cae035357805bb40cbb9c90a16ec632f2bd5cb40c3392"
+    },
+    "primary/debug/old-two-requests-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "primary/debug/old-two-requests-w4.geom": {
+      "bytes": 740,
+      "sha256": "bfbdceaca57677a9a92cc32550e1cf8c4cdb086ea50dea8648f0ae6caa22fcc5"
+    },
+    "primary/debug/old-two-requests-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "86846dba3155c13cd09cae035357805bb40cbb9c90a16ec632f2bd5cb40c3392"
+    },
+    "primary/debug/old-vertex-chart-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-vertex-chart-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-vertex-chart-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-vertex-chart-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/debug/old-vertex-chart-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/debug/old-vertex-chart-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/debug/old-zero-red-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/old-zero-red-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/debug/old-zero-red-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/debug/old-zero-red-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/debug/old-zero-red-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/debug/old-zero-red-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/baked-bias-only-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/release/baked-bias-only-w1.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "primary/release/baked-bias-only-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-bias-only-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/release/baked-bias-only-w4.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "primary/release/baked-bias-only-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-clamp-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/baked-clamp-w1.geom": {
+      "bytes": 496,
+      "sha256": "fb46e56a353e2e63cf576c3b70934db6f7e32349dfb1166a05059eeb24c047be"
+    },
+    "primary/release/baked-clamp-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-clamp-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/baked-clamp-w4.geom": {
+      "bytes": 496,
+      "sha256": "fb46e56a353e2e63cf576c3b70934db6f7e32349dfb1166a05059eeb24c047be"
+    },
+    "primary/release/baked-clamp-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-complementary-w1.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "primary/release/baked-complementary-w1.geom": {
+      "bytes": 560,
+      "sha256": "3270d2bdd148ec95786d635f080f69c99fbd12da248f3351edb49ee72ad8f41d"
+    },
+    "primary/release/baked-complementary-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-complementary-w4.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "primary/release/baked-complementary-w4.geom": {
+      "bytes": 560,
+      "sha256": "3270d2bdd148ec95786d635f080f69c99fbd12da248f3351edb49ee72ad8f41d"
+    },
+    "primary/release/baked-complementary-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-decoys-w1.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "primary/release/baked-decoys-w1.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "primary/release/baked-decoys-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-decoys-w4.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "primary/release/baked-decoys-w4.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "primary/release/baked-decoys-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-flip-w1.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "primary/release/baked-flip-w1.geom": {
+      "bytes": 496,
+      "sha256": "a77008bcc6c01933b283fa9cdc48d206e3705d8a280cc2a2ff79c1581f79abe2"
+    },
+    "primary/release/baked-flip-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-flip-w4.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "primary/release/baked-flip-w4.geom": {
+      "bytes": 496,
+      "sha256": "a77008bcc6c01933b283fa9cdc48d206e3705d8a280cc2a2ff79c1581f79abe2"
+    },
+    "primary/release/baked-flip-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-front-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/release/baked-front-w1.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "primary/release/baked-front-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-front-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/release/baked-front-w4.geom": {
+      "bytes": 740,
+      "sha256": "9fa7b8b19072f0d1215f687142d7e279354ff3115939532aad2e2ba4fdcb087a"
+    },
+    "primary/release/baked-front-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-hidden-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/baked-hidden-w1.geom": {
+      "bytes": 496,
+      "sha256": "dea7440244481df1836f315395f58adb1e0b443fa628e3350dd9e2ad95b68519"
+    },
+    "primary/release/baked-hidden-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-hidden-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/baked-hidden-w4.geom": {
+      "bytes": 496,
+      "sha256": "dea7440244481df1836f315395f58adb1e0b443fa628e3350dd9e2ad95b68519"
+    },
+    "primary/release/baked-hidden-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-lateral-w1.depth": {
+      "bytes": 16384,
+      "sha256": "deeeb3db4eef95b39e0fc2f5080ad934562f4cba052eca2d81d1a564418799c8"
+    },
+    "primary/release/baked-lateral-w1.geom": {
+      "bytes": 496,
+      "sha256": "1704d6ac241fa14eddaf705a5d8f30ebe9307edce1b4d76f2846cf9b0534411b"
+    },
+    "primary/release/baked-lateral-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "2e621b07c55e424b4c6ed9ecae6ba5055c47fa8529f8389afca497c58d828793"
+    },
+    "primary/release/baked-lateral-w4.depth": {
+      "bytes": 16384,
+      "sha256": "deeeb3db4eef95b39e0fc2f5080ad934562f4cba052eca2d81d1a564418799c8"
+    },
+    "primary/release/baked-lateral-w4.geom": {
+      "bytes": 496,
+      "sha256": "1704d6ac241fa14eddaf705a5d8f30ebe9307edce1b4d76f2846cf9b0534411b"
+    },
+    "primary/release/baked-lateral-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "2e621b07c55e424b4c6ed9ecae6ba5055c47fa8529f8389afca497c58d828793"
+    },
+    "primary/release/baked-limit-requests-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/baked-limit-requests-w1.geom": {
+      "bytes": 62472,
+      "sha256": "711713fbbd4521595af265a3b4651c4ea78a91a1df364770c7f2c6aaa090f222"
+    },
+    "primary/release/baked-limit-requests-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-limit-requests-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/baked-limit-requests-w4.geom": {
+      "bytes": 62472,
+      "sha256": "711713fbbd4521595af265a3b4651c4ea78a91a1df364770c7f2c6aaa090f222"
+    },
+    "primary/release/baked-limit-requests-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-negative-tiny-mirror-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/baked-negative-tiny-mirror-w1.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "primary/release/baked-negative-tiny-mirror-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-negative-tiny-mirror-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/baked-negative-tiny-mirror-w4.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "primary/release/baked-negative-tiny-mirror-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-negative-tiny-repeat-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/baked-negative-tiny-repeat-w1.geom": {
+      "bytes": 496,
+      "sha256": "6dc864d18defaa507b24d73f0be9af4d8de9f55729f2dcef08466520cabe499a"
+    },
+    "primary/release/baked-negative-tiny-repeat-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-negative-tiny-repeat-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/baked-negative-tiny-repeat-w4.geom": {
+      "bytes": 496,
+      "sha256": "6dc864d18defaa507b24d73f0be9af4d8de9f55729f2dcef08466520cabe499a"
+    },
+    "primary/release/baked-negative-tiny-repeat-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-negative-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/baked-negative-w1.geom": {
+      "bytes": 740,
+      "sha256": "c28d97a7e57ec7b8aa15ac04aa5e696085add3ee0707438c7162a077a38ad128"
+    },
+    "primary/release/baked-negative-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/baked-negative-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/baked-negative-w4.geom": {
+      "bytes": 740,
+      "sha256": "c28d97a7e57ec7b8aa15ac04aa5e696085add3ee0707438c7162a077a38ad128"
+    },
+    "primary/release/baked-negative-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/baked-neutral-signed-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/baked-neutral-signed-w1.geom": {
+      "bytes": 740,
+      "sha256": "55bdf91e730f7e3bee0235d1816d4f20f9a90c15b4b798c5a0ab305cb584bd0f"
+    },
+    "primary/release/baked-neutral-signed-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/baked-neutral-signed-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/baked-neutral-signed-w4.geom": {
+      "bytes": 740,
+      "sha256": "55bdf91e730f7e3bee0235d1816d4f20f9a90c15b4b798c5a0ab305cb584bd0f"
+    },
+    "primary/release/baked-neutral-signed-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/baked-perspective-w1.depth": {
+      "bytes": 16384,
+      "sha256": "8e3a55f5bfc35528db39921540baeed916c8976c8d7f2f81d58c24b330610dc3"
+    },
+    "primary/release/baked-perspective-w1.geom": {
+      "bytes": 496,
+      "sha256": "5580f5e6fc1e23963a3f3bd3c99fa201138cec47f7fec86facc4da369060e6d0"
+    },
+    "primary/release/baked-perspective-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-perspective-w4.depth": {
+      "bytes": 16384,
+      "sha256": "8e3a55f5bfc35528db39921540baeed916c8976c8d7f2f81d58c24b330610dc3"
+    },
+    "primary/release/baked-perspective-w4.geom": {
+      "bytes": 496,
+      "sha256": "5580f5e6fc1e23963a3f3bd3c99fa201138cec47f7fec86facc4da369060e6d0"
+    },
+    "primary/release/baked-perspective-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-physical-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/release/baked-physical-w1.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "primary/release/baked-physical-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-physical-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/release/baked-physical-w4.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "primary/release/baked-physical-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-quarter-turn-w1.depth": {
+      "bytes": 16384,
+      "sha256": "f303b8a360f8a8af115151223b4a2bbf912107cb5311c6e94c6971e222fdce14"
+    },
+    "primary/release/baked-quarter-turn-w1.geom": {
+      "bytes": 496,
+      "sha256": "b3ee038f1b9430015f903359b04693567810e1c410d8fe8d01644647ef5a9305"
+    },
+    "primary/release/baked-quarter-turn-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-quarter-turn-w4.depth": {
+      "bytes": 16384,
+      "sha256": "f303b8a360f8a8af115151223b4a2bbf912107cb5311c6e94c6971e222fdce14"
+    },
+    "primary/release/baked-quarter-turn-w4.geom": {
+      "bytes": 496,
+      "sha256": "b3ee038f1b9430015f903359b04693567810e1c410d8fe8d01644647ef5a9305"
+    },
+    "primary/release/baked-quarter-turn-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-repeat-w1.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "primary/release/baked-repeat-w1.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "primary/release/baked-repeat-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-repeat-w4.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "primary/release/baked-repeat-w4.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "primary/release/baked-repeat-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-retained-complement-w1.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "primary/release/baked-retained-complement-w1.geom": {
+      "bytes": 624,
+      "sha256": "7f5fdc66a5226f7649bdc20e066a869ecb1efa996003fda4af31907d4be0993b"
+    },
+    "primary/release/baked-retained-complement-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-retained-complement-w4.depth": {
+      "bytes": 16384,
+      "sha256": "bc1857672b6946b9d2830a6cb0a55a144dcf1541b18e16ca146251827926cdfc"
+    },
+    "primary/release/baked-retained-complement-w4.geom": {
+      "bytes": 624,
+      "sha256": "7f5fdc66a5226f7649bdc20e066a869ecb1efa996003fda4af31907d4be0993b"
+    },
+    "primary/release/baked-retained-complement-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-scale-model-w1.depth": {
+      "bytes": 16384,
+      "sha256": "053a2f93afdab4be0f279f1e48f5e78ca28167eaadd160a7931f5e74523186f9"
+    },
+    "primary/release/baked-scale-model-w1.geom": {
+      "bytes": 496,
+      "sha256": "97c12fededc6e2de9b404a9b9227f049669b9e46e93a5e633590bae7b686ac6f"
+    },
+    "primary/release/baked-scale-model-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "b1e3be121c9f50949332503c3909857f0f99bbcd1e696a7df76b04490f60796c"
+    },
+    "primary/release/baked-scale-model-w4.depth": {
+      "bytes": 16384,
+      "sha256": "053a2f93afdab4be0f279f1e48f5e78ca28167eaadd160a7931f5e74523186f9"
+    },
+    "primary/release/baked-scale-model-w4.geom": {
+      "bytes": 496,
+      "sha256": "97c12fededc6e2de9b404a9b9227f049669b9e46e93a5e633590bae7b686ac6f"
+    },
+    "primary/release/baked-scale-model-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "b1e3be121c9f50949332503c3909857f0f99bbcd1e696a7df76b04490f60796c"
+    },
+    "primary/release/baked-shared-ordinal-w1.depth": {
+      "bytes": 16384,
+      "sha256": "e88cd885c46b8cf9a8e25d1378167c08ff9dc27168f26a51f83282b3690be2ba"
+    },
+    "primary/release/baked-shared-ordinal-w1.geom": {
+      "bytes": 740,
+      "sha256": "e38c3fe25adee7a70b08561e00e2d690a5b15df0c733505a8f9e462a1e66a812"
+    },
+    "primary/release/baked-shared-ordinal-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "6a3cc3a5d1d98cd8fd277f8784e75de886aed119d008d689d41d75f1b53a8115"
+    },
+    "primary/release/baked-shared-ordinal-w4.depth": {
+      "bytes": 16384,
+      "sha256": "e88cd885c46b8cf9a8e25d1378167c08ff9dc27168f26a51f83282b3690be2ba"
+    },
+    "primary/release/baked-shared-ordinal-w4.geom": {
+      "bytes": 740,
+      "sha256": "e38c3fe25adee7a70b08561e00e2d690a5b15df0c733505a8f9e462a1e66a812"
+    },
+    "primary/release/baked-shared-ordinal-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "6a3cc3a5d1d98cd8fd277f8784e75de886aed119d008d689d41d75f1b53a8115"
+    },
+    "primary/release/baked-standard-w1.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/release/baked-standard-w1.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "primary/release/baked-standard-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-standard-w4.depth": {
+      "bytes": 16384,
+      "sha256": "84dc1eaaf16d65d70414f79baf46ab2b0eb1987a0d179b8ec605eb8174016441"
+    },
+    "primary/release/baked-standard-w4.geom": {
+      "bytes": 496,
+      "sha256": "947bf79ea06a833657ceb9fcd90d4c0128cdabdf63e7266478b4a6183550919b"
+    },
+    "primary/release/baked-standard-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-streams-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/baked-streams-w1.geom": {
+      "bytes": 880,
+      "sha256": "0c0b69825fed282a860afd9c799b358cf2bf770a9fc2a2b68e74646dc39f99e5"
+    },
+    "primary/release/baked-streams-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-streams-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/baked-streams-w4.geom": {
+      "bytes": 880,
+      "sha256": "0c0b69825fed282a860afd9c799b358cf2bf770a9fc2a2b68e74646dc39f99e5"
+    },
+    "primary/release/baked-streams-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-two-requests-w1.depth": {
+      "bytes": 16384,
+      "sha256": "460add1303130da42b2c31e1a4b4023ee089960dffe217fc9369715133c4b886"
+    },
+    "primary/release/baked-two-requests-w1.geom": {
+      "bytes": 740,
+      "sha256": "599817d9c4d114470c8f21ef1bb703725e2d494d60f6b2fc0a18d81807beeba3"
+    },
+    "primary/release/baked-two-requests-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "b71a11d2714b76e62ed74e08ee2a399bce3d5d16daa6d833680c11812f175b58"
+    },
+    "primary/release/baked-two-requests-w4.depth": {
+      "bytes": 16384,
+      "sha256": "460add1303130da42b2c31e1a4b4023ee089960dffe217fc9369715133c4b886"
+    },
+    "primary/release/baked-two-requests-w4.geom": {
+      "bytes": 740,
+      "sha256": "599817d9c4d114470c8f21ef1bb703725e2d494d60f6b2fc0a18d81807beeba3"
+    },
+    "primary/release/baked-two-requests-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "b71a11d2714b76e62ed74e08ee2a399bce3d5d16daa6d833680c11812f175b58"
+    },
+    "primary/release/baked-vertex-chart-w1.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "primary/release/baked-vertex-chart-w1.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "primary/release/baked-vertex-chart-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-vertex-chart-w4.depth": {
+      "bytes": 16384,
+      "sha256": "00818cf88d33d9d87d1d0d86f5ff6234b7da095730789321916f94d1c8bc3669"
+    },
+    "primary/release/baked-vertex-chart-w4.geom": {
+      "bytes": 496,
+      "sha256": "0cebce963050cf1d3669e10001154b4d4f5e519f1d3db151b218f18118b11c6d"
+    },
+    "primary/release/baked-vertex-chart-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/baked-zero-red-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/baked-zero-red-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/release/baked-zero-red-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/baked-zero-red-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/baked-zero-red-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/release/baked-zero-red-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/old-bias-only-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/old-bias-only-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/release/old-bias-only-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/old-bias-only-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/old-bias-only-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/release/old-bias-only-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/old-clamp-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-clamp-w1.geom": {
+      "bytes": 496,
+      "sha256": "fcc300ea12404e3f0294ca68f05f20fb992bf1cf0d54e3bbdefe145c5a85ad6c"
+    },
+    "primary/release/old-clamp-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-clamp-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-clamp-w4.geom": {
+      "bytes": 496,
+      "sha256": "fcc300ea12404e3f0294ca68f05f20fb992bf1cf0d54e3bbdefe145c5a85ad6c"
+    },
+    "primary/release/old-clamp-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-complementary-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-complementary-w1.geom": {
+      "bytes": 560,
+      "sha256": "0383baf2fe63c3f464cb0aea46c52c3096ff9b72009d2502d78ef2b5b4b93552"
+    },
+    "primary/release/old-complementary-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-complementary-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-complementary-w4.geom": {
+      "bytes": 560,
+      "sha256": "0383baf2fe63c3f464cb0aea46c52c3096ff9b72009d2502d78ef2b5b4b93552"
+    },
+    "primary/release/old-complementary-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-decoys-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-decoys-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-decoys-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-decoys-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-decoys-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-decoys-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-flip-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-flip-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-flip-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-flip-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-flip-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-flip-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-front-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/old-front-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/release/old-front-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/old-front-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/old-front-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/release/old-front-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/old-hidden-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-hidden-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-hidden-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-hidden-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-hidden-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-hidden-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-lateral-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-lateral-w1.geom": {
+      "bytes": 496,
+      "sha256": "dd09509b00385bb13889b4d6f2011afe103a9d5b6a6cc835d88a65d91518a9eb"
+    },
+    "primary/release/old-lateral-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-lateral-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-lateral-w4.geom": {
+      "bytes": 496,
+      "sha256": "dd09509b00385bb13889b4d6f2011afe103a9d5b6a6cc835d88a65d91518a9eb"
+    },
+    "primary/release/old-lateral-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-limit-requests-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-limit-requests-w1.geom": {
+      "bytes": 62472,
+      "sha256": "711713fbbd4521595af265a3b4651c4ea78a91a1df364770c7f2c6aaa090f222"
+    },
+    "primary/release/old-limit-requests-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-limit-requests-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-limit-requests-w4.geom": {
+      "bytes": 62472,
+      "sha256": "711713fbbd4521595af265a3b4651c4ea78a91a1df364770c7f2c6aaa090f222"
+    },
+    "primary/release/old-limit-requests-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-negative-tiny-mirror-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-negative-tiny-mirror-w1.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "primary/release/old-negative-tiny-mirror-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-negative-tiny-mirror-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-negative-tiny-mirror-w4.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "primary/release/old-negative-tiny-mirror-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-negative-tiny-repeat-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-negative-tiny-repeat-w1.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "primary/release/old-negative-tiny-repeat-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-negative-tiny-repeat-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-negative-tiny-repeat-w4.geom": {
+      "bytes": 496,
+      "sha256": "b076d04aed11bd32e349fb68d905e0a0be2f6f3a828c2e8400a335d4a474c709"
+    },
+    "primary/release/old-negative-tiny-repeat-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-negative-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/old-negative-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/release/old-negative-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/old-negative-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/old-negative-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/release/old-negative-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/old-neutral-signed-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/old-neutral-signed-w1.geom": {
+      "bytes": 740,
+      "sha256": "55bdf91e730f7e3bee0235d1816d4f20f9a90c15b4b798c5a0ab305cb584bd0f"
+    },
+    "primary/release/old-neutral-signed-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/old-neutral-signed-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/old-neutral-signed-w4.geom": {
+      "bytes": 740,
+      "sha256": "55bdf91e730f7e3bee0235d1816d4f20f9a90c15b4b798c5a0ab305cb584bd0f"
+    },
+    "primary/release/old-neutral-signed-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/old-perspective-w1.depth": {
+      "bytes": 16384,
+      "sha256": "5e336b3b9b800abe01355d2a88f826e40755fc5e7198fa118bf87c8c2db3ecba"
+    },
+    "primary/release/old-perspective-w1.geom": {
+      "bytes": 496,
+      "sha256": "3e9b846ccb588d88f024a9630cc181cdafeb46010f01592acc38692e93f67c8a"
+    },
+    "primary/release/old-perspective-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "2bd565009aecaf1427cf44cceb9fc5ee23450ccf248cc708182657302043e60e"
+    },
+    "primary/release/old-perspective-w4.depth": {
+      "bytes": 16384,
+      "sha256": "5e336b3b9b800abe01355d2a88f826e40755fc5e7198fa118bf87c8c2db3ecba"
+    },
+    "primary/release/old-perspective-w4.geom": {
+      "bytes": 496,
+      "sha256": "3e9b846ccb588d88f024a9630cc181cdafeb46010f01592acc38692e93f67c8a"
+    },
+    "primary/release/old-perspective-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "2bd565009aecaf1427cf44cceb9fc5ee23450ccf248cc708182657302043e60e"
+    },
+    "primary/release/old-physical-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-physical-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-physical-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-physical-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-physical-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-physical-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-quarter-turn-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-quarter-turn-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-quarter-turn-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-quarter-turn-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-quarter-turn-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-quarter-turn-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-repeat-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-repeat-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-repeat-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-repeat-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-repeat-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-repeat-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-retained-complement-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-retained-complement-w1.geom": {
+      "bytes": 624,
+      "sha256": "ac66a39e8c624ece471507a5ec95cddb1e7ae6949f094bc794958b118d4cd1d4"
+    },
+    "primary/release/old-retained-complement-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-retained-complement-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-retained-complement-w4.geom": {
+      "bytes": 624,
+      "sha256": "ac66a39e8c624ece471507a5ec95cddb1e7ae6949f094bc794958b118d4cd1d4"
+    },
+    "primary/release/old-retained-complement-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-scale-model-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-scale-model-w1.geom": {
+      "bytes": 496,
+      "sha256": "5f54d1784f014b979002adcce71aee5aa6b1b6f706145d6a1dcf5a2696c4313e"
+    },
+    "primary/release/old-scale-model-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-scale-model-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-scale-model-w4.geom": {
+      "bytes": 496,
+      "sha256": "5f54d1784f014b979002adcce71aee5aa6b1b6f706145d6a1dcf5a2696c4313e"
+    },
+    "primary/release/old-scale-model-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-shared-ordinal-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "primary/release/old-shared-ordinal-w1.geom": {
+      "bytes": 740,
+      "sha256": "bfbdceaca57677a9a92cc32550e1cf8c4cdb086ea50dea8648f0ae6caa22fcc5"
+    },
+    "primary/release/old-shared-ordinal-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "86846dba3155c13cd09cae035357805bb40cbb9c90a16ec632f2bd5cb40c3392"
+    },
+    "primary/release/old-shared-ordinal-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "primary/release/old-shared-ordinal-w4.geom": {
+      "bytes": 740,
+      "sha256": "bfbdceaca57677a9a92cc32550e1cf8c4cdb086ea50dea8648f0ae6caa22fcc5"
+    },
+    "primary/release/old-shared-ordinal-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "86846dba3155c13cd09cae035357805bb40cbb9c90a16ec632f2bd5cb40c3392"
+    },
+    "primary/release/old-standard-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-standard-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-standard-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-standard-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-standard-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-standard-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-streams-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-streams-w1.geom": {
+      "bytes": 880,
+      "sha256": "a870e71682c6b7b4f7eae98c042ee5518f4fb68448a8674c71924cb6d55cc539"
+    },
+    "primary/release/old-streams-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-streams-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-streams-w4.geom": {
+      "bytes": 880,
+      "sha256": "a870e71682c6b7b4f7eae98c042ee5518f4fb68448a8674c71924cb6d55cc539"
+    },
+    "primary/release/old-streams-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-two-requests-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "primary/release/old-two-requests-w1.geom": {
+      "bytes": 740,
+      "sha256": "bfbdceaca57677a9a92cc32550e1cf8c4cdb086ea50dea8648f0ae6caa22fcc5"
+    },
+    "primary/release/old-two-requests-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "86846dba3155c13cd09cae035357805bb40cbb9c90a16ec632f2bd5cb40c3392"
+    },
+    "primary/release/old-two-requests-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "primary/release/old-two-requests-w4.geom": {
+      "bytes": 740,
+      "sha256": "bfbdceaca57677a9a92cc32550e1cf8c4cdb086ea50dea8648f0ae6caa22fcc5"
+    },
+    "primary/release/old-two-requests-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "86846dba3155c13cd09cae035357805bb40cbb9c90a16ec632f2bd5cb40c3392"
+    },
+    "primary/release/old-vertex-chart-w1.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-vertex-chart-w1.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-vertex-chart-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-vertex-chart-w4.depth": {
+      "bytes": 16384,
+      "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+    },
+    "primary/release/old-vertex-chart-w4.geom": {
+      "bytes": 496,
+      "sha256": "53b1acffc1ab8165aa2175b32069b206e560213b8d3e70e87ba9541537f2d271"
+    },
+    "primary/release/old-vertex-chart-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+    },
+    "primary/release/old-zero-red-w1.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/old-zero-red-w1.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/release/old-zero-red-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    },
+    "primary/release/old-zero-red-w4.depth": {
+      "bytes": 16384,
+      "sha256": "70ee01a3a195e02341aa2fab62de562ef660b3d3af9fea2531787ea64820fbf9"
+    },
+    "primary/release/old-zero-red-w4.geom": {
+      "bytes": 740,
+      "sha256": "336fbb0b5c57292d43bb38a4f59e1005304dfe6fc94ce4b20c01b8c6096c1143"
+    },
+    "primary/release/old-zero-red-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "55347e1167b3b01c193009afd2b68d60143f0f10b4d2a80bb8ac4356a43a10e3"
+    }
+  },
+  "focusedSource": {
+    "bytes": 41256,
+    "sha256": "37c6849dc1f148191690b4382774647dc699dde0ece6423960259382e68408b6"
+  },
+  "historicalR92NotRerun": true,
+  "mainGraphicsIndependentReceipt": {
+    "bytes": 362129,
+    "sha256": "4c41cfdf00a304bd895b73166e143f605574de849818c836125aa4e285ce7fc8"
+  },
+  "mainNativeIndependentReceipt": {
+    "bytes": 13769,
+    "sha256": "24aa2c6d875ed5f589dde0725893d9618230274ba806b4c4d929e31500629ab4"
+  },
+  "normalized": {
+    "commit": "08f95888fa998e71b53ec1f8126ebb83161a8c0d",
+    "tree": "c11579e969636ab19bb39c03b2a3ba5d9b100351"
+  },
+  "original": {
+    "acceptedOldMain": {
+      "commit": "5bfa7b5177bfd65b0f041a8860b88cca199b2974",
+      "tree": "ba5f3385d6c52e75049a7021a6c65dd2a2d8e965"
+    },
+    "archive": {
+      "bytes": 814994,
+      "sha256": "bddb22f90ae816dd7f5bbf1ba7157079b5815fce06e0914797b2b434e0d7bdb2"
+    },
+    "artifact": 18138876655,
+    "attempt": 1,
+    "canonical": {
+      "commit": "da298ef4f01571925a1e71f38a782f47030ff03f",
+      "tree": "545014c84392f1eb0de5906ec31ccf88ab3a7e4e"
+    },
+    "helper": {
+      "commit": "0aa3a94d5da6ee08b0080fe04f8872b22152246b",
+      "tree": "aacf8c2cea5d39516aaab2123ce5f357cf4bda41"
+    },
+    "job": 162445144603,
+    "normalized": {
+      "commit": "08f95888fa998e71b53ec1f8126ebb83161a8c0d",
+      "tree": "c11579e969636ab19bb39c03b2a3ba5d9b100351"
+    },
+    "providerLog": {
+      "bytes": 89521,
+      "sha256": "6a3367fb4c7f361cc12421af314fcfafed06b93da4c54befbfbb8ece09a4da19"
+    },
+    "run": 52507580669,
+    "terminal": "FAILURE"
+  },
+  "originalCrcMembers": 2510,
+  "originalHelper": {
+    "commit": "0aa3a94d5da6ee08b0080fe04f8872b22152246b",
+    "tree": "aacf8c2cea5d39516aaab2123ce5f357cf4bda41"
+  },
+  "originalHostedVerifierExit": 1,
+  "originalIndependentReceipt": {
+    "bytes": 1033537,
+    "sha256": "bdccad7c38f00dd36dc1eff2c8f1b42a82732a8c10470bf9e4a0a95a51fe2ee9"
+  },
+  "originalManifestMembers": 2509,
+  "originalNativeRunnerExit": 0,
+  "schema": "tria-r94-retained-r93-admitted-current-actual-compact-v1",
+  "supplement": {
+    "archive": {
+      "bytes": 24422,
+      "sha256": "475936ba0587a3c8947ebc6af685f576af06d938959b83ce13699ae32d6b2fa3"
+    },
+    "artifact": 18142610027,
+    "job": 162450621840,
+    "noNativeRerun": true,
+    "run": 52509278621,
+    "terminal": "SUCCESS"
+  },
+  "supplementIndependentReceipt": {
+    "bytes": 14769,
+    "sha256": "34b3e33ee1079485cb1ea910ef8546997258ff5609291e85d66eb0152add8a36"
+  }
+}

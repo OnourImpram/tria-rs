@@ -1,0 +1,55 @@
+{
+  "acceptedBase": "3b525c95b7b272b73f0997abf4ec4d05ad6b2012",
+  "acceptedBaseTree": "cf855da086c16c0bd4e1155e61cb7d9a460918e1",
+  "acceptedParents": [
+    "5bfa7b5177bfd65b0f041a8860b88cca199b2974",
+    "aa903e4343b900a142ff1ce402ca76859b259e49"
+  ],
+  "acceptedQualityRun": 52522379645,
+  "baseClosure": {
+    "bytes": 6667,
+    "entries": 75,
+    "sha256": "44ded5911923954901c4c91e52979811c93acec0606947308c8668cee5935459"
+  },
+  "canonical": "d3a90af81661d5ac10ca9b97020cd17813b21905",
+  "canonicalTree": "2d1863b594547b0ccc7e087f597107ce52704a9c",
+  "fixture": {
+    "blob": "c9670e2926e4a8c6120459de14ba1e9006ccac4e",
+    "bytes": 21330,
+    "mode": "100644",
+    "path": "crates/tria/tests/r94_plane_finite.rs",
+    "sha256": "705816d6706eb105d77c3da75908d38ab293db06548c83ee50d0dc644c7305ff"
+  },
+  "focus": [
+    ".gitattributes",
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    "crates/tria-math",
+    "crates/tria-camera",
+    "crates/tria-geometry/Cargo.toml",
+    "crates/tria-geometry/src",
+    "crates/tria/Cargo.toml",
+    "crates/tria/src/lib.rs",
+    "crates/tria/tests/r88_homogeneous_point.rs",
+    "crates/tria/tests/r89_quaternion_rotation.rs",
+    "crates/tria/tests/r90_bounding_sphere.rs",
+    "crates/tria/tests/r91_look_at.rs",
+    "crates/tria/tests/r92_mat3_inverse.rs",
+    "crates/tria/tests/v04_integration.rs",
+    "crates/tria-scene",
+    "crates/tria/tests/r93_mat4_product.rs",
+    "crates/tria/tests/r94_plane_finite.rs"
+  ],
+  "priorCompact": {
+    "bytes": 359073,
+    "sha256": "7b6f012c5c7d47212a5a274c2fb70ed8dabdd93f5b91e0ce1b89e48d40f13a67"
+  },
+  "projectedCanonicalClosure": {
+    "bytes": 6758,
+    "entries": 76,
+    "sha256": "3693b3e2ef27843e85400d0d5ce295dcc09ba902dd8a60f4a824277dfcd886f0"
+  },
+  "schema": "tria-r94-plane-old-source-pins-v1",
+  "status": "bound_exact_accepted_main_and_canonical"
+}

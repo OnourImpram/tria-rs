@@ -1,0 +1,23 @@
+{
+  "allLiteral": true,
+  "canonical": "d3a90af81661d5ac10ca9b97020cd17813b21905",
+  "canonicalTree": "2d1863b594547b0ccc7e087f597107ce52704a9c",
+  "combinedStudioGuard": {
+    "path": "scripts/r94-studio-selected-branch-glb/verify-selected-branch.py",
+    "sha256": "32fe6985f53d42e5914f132aaed7137bfa5e4debc47aabf99d089f38d5a7720b"
+  },
+  "frozenFixturePaths": 5,
+  "helper": "2ed0851f086b6244fce3dbefab9ddbe9a65bbe33",
+  "helperTree": "ad44865967da05d7140455ae8ad9968d3deb127c",
+  "main": "3b525c95b7b272b73f0997abf4ec4d05ad6b2012",
+  "mainTree": "cf855da086c16c0bd4e1155e61cb7d9a460918e1",
+  "paths": 1043,
+  "retainedR93ExactPaths": 11,
+  "schema": "tria-r94-native-gpu-old-source-v1",
+  "sourceBytes": 14252437,
+  "sourceMap": {
+    "bytes": 247572,
+    "sha256": "7b7d1e020223e21f24149d2de40fb31a3c1d7dd1f6bd1b6116a2268af4de9977"
+  },
+  "trackedClean": true
+}

@@ -1,0 +1,4600 @@
+{
+  "actualTypedDenials": 0,
+  "adapter": "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+  "compile": {
+    "errors": [
+      {
+        "code": "E0432",
+        "message": "unresolved imports `tria_wgpu::GpuDrawSheenMaps`, `tria_wgpu::GpuSheenMap`, `tria_wgpu::GpuSheenMapsError`",
+        "primary": [
+          {
+            "byte_end": 159,
+            "byte_start": 143,
+            "column_end": 33,
+            "column_start": 17,
+            "expansion": null,
+            "file_name": "tests/r94_gpu_sheen_maps_api.rs",
+            "is_primary": true,
+            "label": "no `GpuDrawSheenMaps` in the root",
+            "line_end": 4,
+            "line_start": 4,
+            "suggested_replacement": null,
+            "suggestion_applicability": null,
+            "text": [
+              {
+                "highlight_end": 33,
+                "highlight_start": 17,
+                "text": "use tria_wgpu::{GpuDrawSheenMaps, GpuSheenMap, GpuSheenMapsError, Renderer, Stats, wgpu};"
+              }
+            ]
+          },
+          {
+            "byte_end": 172,
+            "byte_start": 161,
+            "column_end": 46,
+            "column_start": 35,
+            "expansion": null,
+            "file_name": "tests/r94_gpu_sheen_maps_api.rs",
+            "is_primary": true,
+            "label": "no `GpuSheenMap` in the root",
+            "line_end": 4,
+            "line_start": 4,
+            "suggested_replacement": null,
+            "suggestion_applicability": null,
+            "text": [
+              {
+                "highlight_end": 46,
+                "highlight_start": 35,
+                "text": "use tria_wgpu::{GpuDrawSheenMaps, GpuSheenMap, GpuSheenMapsError, Renderer, Stats, wgpu};"
+              }
+            ]
+          },
+          {
+            "byte_end": 191,
+            "byte_start": 174,
+            "column_end": 65,
+            "column_start": 48,
+            "expansion": null,
+            "file_name": "tests/r94_gpu_sheen_maps_api.rs",
+            "is_primary": true,
+            "label": "no `GpuSheenMapsError` in the root",
+            "line_end": 4,
+            "line_start": 4,
+            "suggested_replacement": null,
+            "suggestion_applicability": null,
+            "text": [
+              {
+                "highlight_end": 65,
+                "highlight_start": 48,
+                "text": "use tria_wgpu::{GpuDrawSheenMaps, GpuSheenMap, GpuSheenMapsError, Renderer, Stats, wgpu};"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "code": "E0599",
+        "message": "no method named `render_with_sheen_maps` found for mutable reference `&mut Renderer` in the current scope",
+        "primary": [
+          {
+            "byte_end": 544,
+            "byte_start": 522,
+            "column_end": 29,
+            "column_start": 7,
+            "expansion": null,
+            "file_name": "tests/r94_gpu_sheen_maps_api.rs",
+            "is_primary": true,
+            "label": null,
+            "line_end": 14,
+            "line_start": 14,
+            "suggested_replacement": null,
+            "suggestion_applicability": null,
+            "text": [
+              {
+                "highlight_end": 29,
+                "highlight_start": 7,
+                "text": "    r.render_with_sheen_maps("
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "exit": 101,
+    "log": {
+      "bytes": 132434,
+      "sha256": "39d499adb051783221b8557f4e6437ad3cc4cf2dc47f405e3d52e94704a46661"
+    }
+  },
+  "completeRawBytes": 72926736,
+  "completeRawMembers": 354,
+  "deviceLimits": {
+    "full1": {
+      "bindings": 1000,
+      "bufferBytes": 268435456,
+      "groups": 4,
+      "maxDimension": 16384,
+      "samplers": 16,
+      "storage": 8,
+      "textures": 16,
+      "uniformBytes": 65536,
+      "uniforms": 12
+    },
+    "full4": {
+      "bindings": 1000,
+      "bufferBytes": 268435456,
+      "groups": 4,
+      "maxDimension": 16384,
+      "samplers": 16,
+      "storage": 8,
+      "textures": 16,
+      "uniformBytes": 65536,
+      "uniforms": 12
+    },
+    "tier1": {
+      "bindings": 1000,
+      "bufferBytes": 2147483647,
+      "groups": 8,
+      "maxDimension": 16384,
+      "samplers": 1000000,
+      "storage": 1000000,
+      "textures": 1000000,
+      "uniformBytes": 65536,
+      "uniforms": 1000000
+    }
+  },
+  "healthyCharts": 10,
+  "official": {
+    "modules": {
+      "package/src/materials/MeshPhysicalMaterial.js": {
+        "bytes": 18323,
+        "sha256": "bcc28371f30daac8529f37c2e7208cde6ce8014782f55e11da69d89cbc98c885"
+      },
+      "package/src/nodes/accessors/MaterialNode.js": {
+        "bytes": 22865,
+        "sha256": "a10027abe67bf163a2a7e12552dc7c7d859f5f90b2ea0bdd81e946bedbb3bd8e"
+      },
+      "package/src/renderers/shaders/ShaderChunk/lights_physical_fragment.glsl.js": {
+        "bytes": 4875,
+        "sha256": "31229a1837d68e03900cd93b3934e5da9b7332e8c5cfe8f8f6cb85449856ff9d"
+      },
+      "package/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js": {
+        "bytes": 25248,
+        "sha256": "758d3750f7012c02162d953d6e74bcef1a1e60c50ddfa4286840a960e4741148"
+      },
+      "package/src/renderers/webgl/WebGLMaterials.js": {
+        "bytes": 14600,
+        "sha256": "149021273d1557a9dd672add990647609ec3fab5d302e752629f3f309a06daae"
+      }
+    },
+    "scope": "r188 factor/channel/transform source only; Tria existing cloth lobe, not full r188 Charlie BRDF/IBL parity",
+    "tar": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    }
+  },
+  "oldGapCharts": 38,
+  "oldNoCallPairs": 91,
+  "orderedMarkers": [
+    "R94_ADAPTER mode=full1 samples=1 info=AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+    "R94_LIMITS mode=full1 groups=4 bindings=1000 textures=16 samplers=16 uniforms=12 storage=8 uniform_bytes=65536 buffer_bytes=268435456 max_dimension=16384",
+    "R94_CALIBRATION mode=full1 codes=0,137,187,225,255 ideal_mid=188 exact=true",
+    "R94_CHART mode=full1 name=white-neutral gap=0 intended=false actual_mapped=false",
+    "R94_CHART mode=full1 name=roughness-alpha gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=roughness-decoy gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=color-rgb gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=color-decoy gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=both-primary gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=independent-complementary gap=1024 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=retained-source-uv0 gap=1024 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=independent-transforms gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=mirror gap=1024 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=quarter gap=1024 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=decoy-channels-view gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=srgb-endpoints gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=linear-mid gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=srgb-mid gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=floor-order gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=floor-neutral gap=0 intended=false actual_mapped=false",
+    "R94_CHART mode=full1 name=zero-authored-tint gap=0 intended=false actual_mapped=false",
+    "R94_CHART mode=full1 name=black-tint-base gap=1024 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=base-plus-sheen gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=no-light gap=0 intended=false actual_mapped=false",
+    "R94_CHART mode=full1 name=group-physical gap=1152 intended=true actual_mapped=false",
+    "R94_CHART mode=full1 name=occluder gap=256 intended=true actual_mapped=false",
+    "R94_SHARED_CAP mode=full1 unique_sources=1 logical_bytes=16777216 same_arc_two_slots=true upload_observed=not-called repeated_uploads=not-called",
+    "R94_CHART mode=full1 name=shared-source-cap gap=0 intended=false actual_mapped=false",
+    "R94_LIFECYCLE mode=full1 desired=false sources=aba clear=true resize=65x33 exact=true uploads=not-called",
+    "R94_EMPTY mode=full1 ordinary_exact=true actual_empty=false",
+    "R94_DENIAL mode=full1 name=msaa-target expected=InvalidTarget ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=ordinal expected=InvalidDraw ordinal=18446744073709551615 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=duplicate expected=DuplicateDraw ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=missing-both expected=MissingMaps ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=hidden expected=InvalidDraw ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=empty-draw expected=InvalidDraw ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=missing-roughness-chart expected=MissingSecondaryUv ordinal=0 slot=roughness observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=missing-color-chart expected=MissingSecondaryUv ordinal=0 slot=color observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=srgb-roughness expected=UnsupportedSource ordinal=0 slot=roughness observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=zero-invalid-source expected=UnsupportedSource ordinal=0 slot=roughness observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=cpu-mip-source expected=UnsupportedSource ordinal=0 slot=color observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=source-size expected=Size ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=filtered-roughness expected=UnsupportedSource ordinal=0 slot=roughness observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=filtered-color expected=UnsupportedSource ordinal=0 slot=color observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=stored-mips expected=UnsupportedSource ordinal=0 slot=color observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=compressed expected=UnsupportedSource ordinal=0 slot=roughness observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=nan-roughness-transform expected=InvalidTransform ordinal=0 slot=roughness observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=huge-color-transform expected=InvalidTransform ordinal=0 slot=color observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=ordinary-dummy-transform expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=primary-domain expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=authored-custom expected=UnsupportedProfile ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=blend expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=mask expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=selected expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=unlit-selected expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=caster expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=posed expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=competing-lobe expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=legacy-ior expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=ibl expected=UnsupportedProfile ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=bloom expected=UnsupportedProfile ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=jitter expected=UnsupportedProfile ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=request-budget expected=ResourceBudget ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=unique-budget expected=ResourceBudget ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=wrong-format expected=InvalidTarget ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=missing-render-usage expected=InvalidTarget ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=array-target expected=InvalidTarget ordinal=none slot=none observed=not-called bytes=32768 unchanged=true",
+    "R94_DENIAL mode=full1 name=mip-target expected=InvalidTarget ordinal=none slot=none observed=not-called bytes=20480 unchanged=true",
+    "R94_DENIAL mode=full1 name=target-budget expected=ResourceBudget ordinal=none slot=none observed=not-called bytes=16785408 unchanged=true",
+    "R94_DENIAL mode=full1 name=invalid-frame expected=Frame ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=hidden-unbound-selected expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=perspective-camera expected=UnsupportedProfile ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=late-invalid-slot expected=UnsupportedSource ordinal=3 slot=color observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full1 name=late-invalid-draw expected=InvalidDraw ordinal=18446744073709551615 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_BACKEND mode=full1 real_callback=true consumed_once=true",
+    "R94_DENIAL mode=full1 name=consumed-backend expected=Backend ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_RECOVERY mode=full1 actual_mapped=false ordinary_baked_gap=768 no_clear=true",
+    "R94_ADAPTER mode=full4 samples=4 info=AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+    "R94_LIMITS mode=full4 groups=4 bindings=1000 textures=16 samplers=16 uniforms=12 storage=8 uniform_bytes=65536 buffer_bytes=268435456 max_dimension=16384",
+    "R94_CALIBRATION mode=full4 codes=0,137,187,225,255 ideal_mid=188 exact=true",
+    "R94_CHART mode=full4 name=white-neutral gap=0 intended=false actual_mapped=false",
+    "R94_CHART mode=full4 name=roughness-alpha gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=roughness-decoy gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=color-rgb gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=color-decoy gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=both-primary gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=independent-complementary gap=1024 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=retained-source-uv0 gap=1024 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=independent-transforms gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=mirror gap=1024 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=quarter gap=1024 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=decoy-channels-view gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=srgb-endpoints gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=linear-mid gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=srgb-mid gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=floor-order gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=floor-neutral gap=0 intended=false actual_mapped=false",
+    "R94_CHART mode=full4 name=zero-authored-tint gap=0 intended=false actual_mapped=false",
+    "R94_CHART mode=full4 name=black-tint-base gap=1024 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=base-plus-sheen gap=768 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=no-light gap=0 intended=false actual_mapped=false",
+    "R94_CHART mode=full4 name=group-physical gap=1152 intended=true actual_mapped=false",
+    "R94_CHART mode=full4 name=occluder gap=256 intended=true actual_mapped=false",
+    "R94_SHARED_CAP mode=full4 unique_sources=1 logical_bytes=16777216 same_arc_two_slots=true upload_observed=not-called repeated_uploads=not-called",
+    "R94_CHART mode=full4 name=shared-source-cap gap=0 intended=false actual_mapped=false",
+    "R94_LIFECYCLE mode=full4 desired=false sources=aba clear=true resize=65x33 exact=true uploads=not-called",
+    "R94_EMPTY mode=full4 ordinary_exact=true actual_empty=false",
+    "R94_DENIAL mode=full4 name=msaa-target expected=InvalidTarget ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=ordinal expected=InvalidDraw ordinal=18446744073709551615 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=duplicate expected=DuplicateDraw ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=missing-both expected=MissingMaps ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=hidden expected=InvalidDraw ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=empty-draw expected=InvalidDraw ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=missing-roughness-chart expected=MissingSecondaryUv ordinal=0 slot=roughness observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=missing-color-chart expected=MissingSecondaryUv ordinal=0 slot=color observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=srgb-roughness expected=UnsupportedSource ordinal=0 slot=roughness observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=zero-invalid-source expected=UnsupportedSource ordinal=0 slot=roughness observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=cpu-mip-source expected=UnsupportedSource ordinal=0 slot=color observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=source-size expected=Size ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=filtered-roughness expected=UnsupportedSource ordinal=0 slot=roughness observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=filtered-color expected=UnsupportedSource ordinal=0 slot=color observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=stored-mips expected=UnsupportedSource ordinal=0 slot=color observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=compressed expected=UnsupportedSource ordinal=0 slot=roughness observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=nan-roughness-transform expected=InvalidTransform ordinal=0 slot=roughness observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=huge-color-transform expected=InvalidTransform ordinal=0 slot=color observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=ordinary-dummy-transform expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=primary-domain expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=authored-custom expected=UnsupportedProfile ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=blend expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=mask expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=selected expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=unlit-selected expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=caster expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=posed expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=competing-lobe expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=legacy-ior expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=ibl expected=UnsupportedProfile ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=bloom expected=UnsupportedProfile ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=jitter expected=UnsupportedProfile ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=request-budget expected=ResourceBudget ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=unique-budget expected=ResourceBudget ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=wrong-format expected=InvalidTarget ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=missing-render-usage expected=InvalidTarget ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=array-target expected=InvalidTarget ordinal=none slot=none observed=not-called bytes=32768 unchanged=true",
+    "R94_DENIAL mode=full4 name=mip-target expected=InvalidTarget ordinal=none slot=none observed=not-called bytes=20480 unchanged=true",
+    "R94_DENIAL mode=full4 name=target-budget expected=ResourceBudget ordinal=none slot=none observed=not-called bytes=16785408 unchanged=true",
+    "R94_DENIAL mode=full4 name=invalid-frame expected=Frame ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=hidden-unbound-selected expected=UnsupportedSurface ordinal=0 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=perspective-camera expected=UnsupportedProfile ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=late-invalid-slot expected=UnsupportedSource ordinal=3 slot=color observed=not-called bytes=16384 unchanged=true",
+    "R94_DENIAL mode=full4 name=late-invalid-draw expected=InvalidDraw ordinal=18446744073709551615 slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_BACKEND mode=full4 real_callback=true consumed_once=true",
+    "R94_DENIAL mode=full4 name=consumed-backend expected=Backend ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_RECOVERY mode=full4 actual_mapped=false ordinary_baked_gap=768 no_clear=true",
+    "R94_ADAPTER mode=tier1 samples=1 info=AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+    "R94_LIMITS mode=tier1 groups=8 bindings=1000 textures=1000000 samplers=1000000 uniforms=1000000 storage=1000000 uniform_bytes=65536 buffer_bytes=2147483647 max_dimension=16384",
+    "R94_EMPTY mode=tier1 ordinary_exact=true actual_empty=false",
+    "R94_DENIAL mode=tier1 name=tier1 expected=UnsupportedTier ordinal=none slot=none observed=not-called bytes=16384 unchanged=true",
+    "R94_TERMINAL desired=false charts=48 intended=38 healthy=10 denials=91"
+  ],
+  "phase": "old",
+  "prior": null,
+  "raw": {
+    "full1/array-target-deny-after.rgba": {
+      "bytes": 32768,
+      "sha256": "0bffed2b0a0be8589051c628102a2f4d54960f1ce13a39cd39e9b701f3f1f314"
+    },
+    "full1/array-target-deny-before.rgba": {
+      "bytes": 32768,
+      "sha256": "0bffed2b0a0be8589051c628102a2f4d54960f1ce13a39cd39e9b701f3f1f314"
+    },
+    "full1/authored-custom-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/authored-custom-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/base-plus-sheen-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "99f0c8ce75910a90372f59a6db9695667c47f27d976b1ade720735e5449a8e63"
+    },
+    "full1/base-plus-sheen-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "4a0a3fb263b37ddb785339edeb81e85107aaa142ac82f76b7e61e6c106e655f3"
+    },
+    "full1/base-plus-sheen-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "4a0a3fb263b37ddb785339edeb81e85107aaa142ac82f76b7e61e6c106e655f3"
+    },
+    "full1/black-tint-base-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "88bb891824a13ad60e038d4ee9302abf38605a3d6b255ae53ffab6850514ebad"
+    },
+    "full1/black-tint-base-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "4a0a3fb263b37ddb785339edeb81e85107aaa142ac82f76b7e61e6c106e655f3"
+    },
+    "full1/black-tint-base-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "4a0a3fb263b37ddb785339edeb81e85107aaa142ac82f76b7e61e6c106e655f3"
+    },
+    "full1/blend-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/blend-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/bloom-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/bloom-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/both-primary-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "9780c041c99e3930ecec51c025e6dac4fa53343ea127623b651bace5df314bfc"
+    },
+    "full1/both-primary-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/both-primary-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/calibration-flat.rgba": {
+      "bytes": 16384,
+      "sha256": "7a7872aa9d90d16cc7bf7153d3367039369135d0f1d7be2c4b741e746b4ee398"
+    },
+    "full1/calibration-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "7a7872aa9d90d16cc7bf7153d3367039369135d0f1d7be2c4b741e746b4ee398"
+    },
+    "full1/caster-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/caster-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/color-decoy-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1f040120623613c6de017f97b20cbfa782efea0f844c133a3bf27e69cfad57"
+    },
+    "full1/color-decoy-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/color-decoy-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/color-rgb-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1f040120623613c6de017f97b20cbfa782efea0f844c133a3bf27e69cfad57"
+    },
+    "full1/color-rgb-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/color-rgb-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/competing-lobe-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/competing-lobe-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/compressed-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/compressed-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/consumed-backend-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/consumed-backend-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/cpu-mip-source-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/cpu-mip-source-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/decoy-channels-view-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "9780c041c99e3930ecec51c025e6dac4fa53343ea127623b651bace5df314bfc"
+    },
+    "full1/decoy-channels-view-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/decoy-channels-view-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/duplicate-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/duplicate-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/empty-draw-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/empty-draw-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/empty-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "88bb891824a13ad60e038d4ee9302abf38605a3d6b255ae53ffab6850514ebad"
+    },
+    "full1/empty-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "88bb891824a13ad60e038d4ee9302abf38605a3d6b255ae53ffab6850514ebad"
+    },
+    "full1/filtered-color-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/filtered-color-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/filtered-roughness-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/filtered-roughness-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/floor-neutral-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "3485300ed122b73c084f7665e7b1bb152edc33fd04b736981274167e6d7e3313"
+    },
+    "full1/floor-neutral-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "3485300ed122b73c084f7665e7b1bb152edc33fd04b736981274167e6d7e3313"
+    },
+    "full1/floor-neutral-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "3485300ed122b73c084f7665e7b1bb152edc33fd04b736981274167e6d7e3313"
+    },
+    "full1/floor-order-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "6df07c790604a7cfbe48c15d88ec33da83a50a9879007342855e8d33c9214099"
+    },
+    "full1/floor-order-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "2dee6d4ab5d9584f2a5e7ec4049d28bb208ec45e5aeb8e61d4cf7d094530fedf"
+    },
+    "full1/floor-order-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "2dee6d4ab5d9584f2a5e7ec4049d28bb208ec45e5aeb8e61d4cf7d094530fedf"
+    },
+    "full1/group-physical-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "8176fcbd3ec89afe7969c809d0e73a130daa418982a46583105ce232e4defae5"
+    },
+    "full1/group-physical-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "b6558a76e745aa1a8fdd1a3aa6901ec09b462cfcfc91f3a4fdb6fb641f02e308"
+    },
+    "full1/group-physical-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "b6558a76e745aa1a8fdd1a3aa6901ec09b462cfcfc91f3a4fdb6fb641f02e308"
+    },
+    "full1/hidden-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/hidden-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/hidden-unbound-selected-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/hidden-unbound-selected-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/huge-color-transform-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/huge-color-transform-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/ibl-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/ibl-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/independent-complementary-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "b43351bbd42a8469d4c52f1bb5a80fd19bd2b27b6167eeee1245d55739317ba1"
+    },
+    "full1/independent-complementary-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/independent-complementary-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/independent-transforms-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "d356d331d3a8f13bbf60d3eaa2f4e0d6f9d4cd212cf3c937de929ab2fc32089a"
+    },
+    "full1/independent-transforms-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/independent-transforms-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/invalid-frame-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/invalid-frame-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/jitter-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/jitter-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/late-invalid-draw-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/late-invalid-draw-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/late-invalid-slot-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/late-invalid-slot-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/legacy-ior-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/legacy-ior-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/life-a-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "d0acaca4d8eddd3012f0d765085ff25a04c8283ff50bb9cb7acb8156ea4c2001"
+    },
+    "full1/life-b-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "d5f88dc7f419282ffc2043bfe3b066dd47483f2f1ae17af7d688de2b9974a508"
+    },
+    "full1/life-ordinary-after-clear.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/life-ordinary-interlude.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/life-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/life-resize-baked.rgba": {
+      "bytes": 8580,
+      "sha256": "ad918dc8194e1269134033532f6624b6ad41bbc641b5bd29752e4c1118d2332a"
+    },
+    "full1/life-resize-ordinary.rgba": {
+      "bytes": 8580,
+      "sha256": "60bfaa464486c5210bda7b0bf4750d191ee1fe9885a06128debb5b094cc1bf97"
+    },
+    "full1/linear-mid-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "497c4a4a8a4c398e2c265aad88da2d4abdb60923c6f7338dc868d6a4a0959c25"
+    },
+    "full1/linear-mid-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/linear-mid-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/mask-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/mask-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/mip-target-deny-after.rgba": {
+      "bytes": 20480,
+      "sha256": "9bafc82b3ec80fc852fa4b03cfee72249e86480a9c697c471ed0d46d2e173d44"
+    },
+    "full1/mip-target-deny-before.rgba": {
+      "bytes": 20480,
+      "sha256": "9bafc82b3ec80fc852fa4b03cfee72249e86480a9c697c471ed0d46d2e173d44"
+    },
+    "full1/mirror-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "d8ad576e23cd13eb39f02f4204b2b157ce07ba09a9d07b973dd0064da677010a"
+    },
+    "full1/mirror-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/mirror-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/missing-both-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/missing-both-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/missing-color-chart-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/missing-color-chart-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/missing-render-usage-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/missing-render-usage-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/missing-roughness-chart-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/missing-roughness-chart-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/msaa-target-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "da97c4547c0000c0e3b6afba6bbed63c835a948d33bcd05b99e221089046d8da"
+    },
+    "full1/msaa-target-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "da97c4547c0000c0e3b6afba6bbed63c835a948d33bcd05b99e221089046d8da"
+    },
+    "full1/nan-roughness-transform-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/nan-roughness-transform-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/no-light-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/no-light-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/no-light-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/occluder-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "92051f8a745078cf24fd6ab086568539bdd3fa5673dd825448973fd298939a09"
+    },
+    "full1/occluder-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "c0bb86ba9a678bee882c458d31f7b66b9d8cecf2b36916135f9a3c6d67aaf0f3"
+    },
+    "full1/occluder-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "c0bb86ba9a678bee882c458d31f7b66b9d8cecf2b36916135f9a3c6d67aaf0f3"
+    },
+    "full1/ordinal-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/ordinal-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/ordinary-dummy-transform-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/ordinary-dummy-transform-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/perspective-camera-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/perspective-camera-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/posed-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/posed-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/primary-domain-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/primary-domain-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/quarter-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "d407233d1b6e11cee5c7547cd3f25e84d6113319fb4a4fa744cfc984eb55fcdd"
+    },
+    "full1/quarter-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/quarter-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/recovery-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "9780c041c99e3930ecec51c025e6dac4fa53343ea127623b651bace5df314bfc"
+    },
+    "full1/recovery-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/request-budget-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/request-budget-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/retained-source-uv0-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "108aa54f2b4b592ddf9175228ef5723147b9e7550afddd1315b248177910ca6d"
+    },
+    "full1/retained-source-uv0-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/retained-source-uv0-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/roughness-alpha-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "4897726e5729dc8496818fc5b41f0d13ee035cfd424b252bdb5fb9b48347f4e8"
+    },
+    "full1/roughness-alpha-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/roughness-alpha-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/roughness-decoy-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "4897726e5729dc8496818fc5b41f0d13ee035cfd424b252bdb5fb9b48347f4e8"
+    },
+    "full1/roughness-decoy-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/roughness-decoy-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/selected-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/selected-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/shared-source-cap-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/shared-source-cap-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/shared-source-cap-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/source-size-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/source-size-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/srgb-endpoints-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "9780c041c99e3930ecec51c025e6dac4fa53343ea127623b651bace5df314bfc"
+    },
+    "full1/srgb-endpoints-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/srgb-endpoints-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/srgb-mid-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "9daa3bba6397befed493eafe09f6b0599bf347b51b18744f086ec65928171d35"
+    },
+    "full1/srgb-mid-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/srgb-mid-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/srgb-roughness-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/srgb-roughness-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/stored-mips-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/stored-mips-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/target-budget-deny-after.rgba": {
+      "bytes": 16785408,
+      "sha256": "fca0191ede5aded1ee73511a40dc915a801ceacda715e4b4f35af3cb3be22fd1"
+    },
+    "full1/target-budget-deny-before.rgba": {
+      "bytes": 16785408,
+      "sha256": "fca0191ede5aded1ee73511a40dc915a801ceacda715e4b4f35af3cb3be22fd1"
+    },
+    "full1/unique-budget-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/unique-budget-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/unlit-selected-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/unlit-selected-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/white-neutral-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/white-neutral-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/white-neutral-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full1/wrong-format-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/wrong-format-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/zero-authored-tint-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "88bb891824a13ad60e038d4ee9302abf38605a3d6b255ae53ffab6850514ebad"
+    },
+    "full1/zero-authored-tint-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "88bb891824a13ad60e038d4ee9302abf38605a3d6b255ae53ffab6850514ebad"
+    },
+    "full1/zero-authored-tint-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "88bb891824a13ad60e038d4ee9302abf38605a3d6b255ae53ffab6850514ebad"
+    },
+    "full1/zero-invalid-source-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/zero-invalid-source-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/array-target-deny-after.rgba": {
+      "bytes": 32768,
+      "sha256": "0bffed2b0a0be8589051c628102a2f4d54960f1ce13a39cd39e9b701f3f1f314"
+    },
+    "full4/array-target-deny-before.rgba": {
+      "bytes": 32768,
+      "sha256": "0bffed2b0a0be8589051c628102a2f4d54960f1ce13a39cd39e9b701f3f1f314"
+    },
+    "full4/authored-custom-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/authored-custom-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/base-plus-sheen-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "99f0c8ce75910a90372f59a6db9695667c47f27d976b1ade720735e5449a8e63"
+    },
+    "full4/base-plus-sheen-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "4a0a3fb263b37ddb785339edeb81e85107aaa142ac82f76b7e61e6c106e655f3"
+    },
+    "full4/base-plus-sheen-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "4a0a3fb263b37ddb785339edeb81e85107aaa142ac82f76b7e61e6c106e655f3"
+    },
+    "full4/black-tint-base-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "88bb891824a13ad60e038d4ee9302abf38605a3d6b255ae53ffab6850514ebad"
+    },
+    "full4/black-tint-base-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "4a0a3fb263b37ddb785339edeb81e85107aaa142ac82f76b7e61e6c106e655f3"
+    },
+    "full4/black-tint-base-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "4a0a3fb263b37ddb785339edeb81e85107aaa142ac82f76b7e61e6c106e655f3"
+    },
+    "full4/blend-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/blend-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/bloom-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/bloom-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/both-primary-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "9780c041c99e3930ecec51c025e6dac4fa53343ea127623b651bace5df314bfc"
+    },
+    "full4/both-primary-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/both-primary-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/calibration-flat.rgba": {
+      "bytes": 16384,
+      "sha256": "7a7872aa9d90d16cc7bf7153d3367039369135d0f1d7be2c4b741e746b4ee398"
+    },
+    "full4/calibration-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "7a7872aa9d90d16cc7bf7153d3367039369135d0f1d7be2c4b741e746b4ee398"
+    },
+    "full4/caster-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/caster-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/color-decoy-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1f040120623613c6de017f97b20cbfa782efea0f844c133a3bf27e69cfad57"
+    },
+    "full4/color-decoy-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/color-decoy-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/color-rgb-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1f040120623613c6de017f97b20cbfa782efea0f844c133a3bf27e69cfad57"
+    },
+    "full4/color-rgb-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/color-rgb-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/competing-lobe-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/competing-lobe-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/compressed-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/compressed-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/consumed-backend-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/consumed-backend-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/cpu-mip-source-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/cpu-mip-source-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/decoy-channels-view-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "9780c041c99e3930ecec51c025e6dac4fa53343ea127623b651bace5df314bfc"
+    },
+    "full4/decoy-channels-view-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/decoy-channels-view-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/duplicate-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/duplicate-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/empty-draw-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/empty-draw-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/empty-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "88bb891824a13ad60e038d4ee9302abf38605a3d6b255ae53ffab6850514ebad"
+    },
+    "full4/empty-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "88bb891824a13ad60e038d4ee9302abf38605a3d6b255ae53ffab6850514ebad"
+    },
+    "full4/filtered-color-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/filtered-color-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/filtered-roughness-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/filtered-roughness-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/floor-neutral-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "3485300ed122b73c084f7665e7b1bb152edc33fd04b736981274167e6d7e3313"
+    },
+    "full4/floor-neutral-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "3485300ed122b73c084f7665e7b1bb152edc33fd04b736981274167e6d7e3313"
+    },
+    "full4/floor-neutral-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "3485300ed122b73c084f7665e7b1bb152edc33fd04b736981274167e6d7e3313"
+    },
+    "full4/floor-order-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "6df07c790604a7cfbe48c15d88ec33da83a50a9879007342855e8d33c9214099"
+    },
+    "full4/floor-order-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "2dee6d4ab5d9584f2a5e7ec4049d28bb208ec45e5aeb8e61d4cf7d094530fedf"
+    },
+    "full4/floor-order-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "2dee6d4ab5d9584f2a5e7ec4049d28bb208ec45e5aeb8e61d4cf7d094530fedf"
+    },
+    "full4/group-physical-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "8176fcbd3ec89afe7969c809d0e73a130daa418982a46583105ce232e4defae5"
+    },
+    "full4/group-physical-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "b6558a76e745aa1a8fdd1a3aa6901ec09b462cfcfc91f3a4fdb6fb641f02e308"
+    },
+    "full4/group-physical-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "b6558a76e745aa1a8fdd1a3aa6901ec09b462cfcfc91f3a4fdb6fb641f02e308"
+    },
+    "full4/hidden-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/hidden-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/hidden-unbound-selected-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/hidden-unbound-selected-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/huge-color-transform-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/huge-color-transform-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/ibl-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/ibl-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/independent-complementary-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "b43351bbd42a8469d4c52f1bb5a80fd19bd2b27b6167eeee1245d55739317ba1"
+    },
+    "full4/independent-complementary-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/independent-complementary-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/independent-transforms-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "d356d331d3a8f13bbf60d3eaa2f4e0d6f9d4cd212cf3c937de929ab2fc32089a"
+    },
+    "full4/independent-transforms-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/independent-transforms-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/invalid-frame-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/invalid-frame-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/jitter-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/jitter-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/late-invalid-draw-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/late-invalid-draw-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/late-invalid-slot-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/late-invalid-slot-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/legacy-ior-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/legacy-ior-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/life-a-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "d0acaca4d8eddd3012f0d765085ff25a04c8283ff50bb9cb7acb8156ea4c2001"
+    },
+    "full4/life-b-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "d5f88dc7f419282ffc2043bfe3b066dd47483f2f1ae17af7d688de2b9974a508"
+    },
+    "full4/life-ordinary-after-clear.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/life-ordinary-interlude.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/life-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/life-resize-baked.rgba": {
+      "bytes": 8580,
+      "sha256": "89d5bfef9a33d70d20f7d70a95241d246cef62455a53986818f00192096e2086"
+    },
+    "full4/life-resize-ordinary.rgba": {
+      "bytes": 8580,
+      "sha256": "5d89d39e43788342addc64141224b58aa26b0fd5db0cfecd88c50ad76bc223ef"
+    },
+    "full4/linear-mid-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "497c4a4a8a4c398e2c265aad88da2d4abdb60923c6f7338dc868d6a4a0959c25"
+    },
+    "full4/linear-mid-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/linear-mid-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/mask-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/mask-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/mip-target-deny-after.rgba": {
+      "bytes": 20480,
+      "sha256": "9bafc82b3ec80fc852fa4b03cfee72249e86480a9c697c471ed0d46d2e173d44"
+    },
+    "full4/mip-target-deny-before.rgba": {
+      "bytes": 20480,
+      "sha256": "9bafc82b3ec80fc852fa4b03cfee72249e86480a9c697c471ed0d46d2e173d44"
+    },
+    "full4/mirror-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "d8ad576e23cd13eb39f02f4204b2b157ce07ba09a9d07b973dd0064da677010a"
+    },
+    "full4/mirror-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/mirror-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/missing-both-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/missing-both-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/missing-color-chart-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/missing-color-chart-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/missing-render-usage-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/missing-render-usage-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/missing-roughness-chart-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/missing-roughness-chart-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/msaa-target-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "da97c4547c0000c0e3b6afba6bbed63c835a948d33bcd05b99e221089046d8da"
+    },
+    "full4/msaa-target-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "da97c4547c0000c0e3b6afba6bbed63c835a948d33bcd05b99e221089046d8da"
+    },
+    "full4/nan-roughness-transform-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/nan-roughness-transform-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/no-light-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/no-light-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/no-light-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/occluder-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "92051f8a745078cf24fd6ab086568539bdd3fa5673dd825448973fd298939a09"
+    },
+    "full4/occluder-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "c0bb86ba9a678bee882c458d31f7b66b9d8cecf2b36916135f9a3c6d67aaf0f3"
+    },
+    "full4/occluder-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "c0bb86ba9a678bee882c458d31f7b66b9d8cecf2b36916135f9a3c6d67aaf0f3"
+    },
+    "full4/ordinal-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/ordinal-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/ordinary-dummy-transform-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/ordinary-dummy-transform-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/perspective-camera-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/perspective-camera-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/posed-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/posed-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/primary-domain-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/primary-domain-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/quarter-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "d407233d1b6e11cee5c7547cd3f25e84d6113319fb4a4fa744cfc984eb55fcdd"
+    },
+    "full4/quarter-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/quarter-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/recovery-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "9780c041c99e3930ecec51c025e6dac4fa53343ea127623b651bace5df314bfc"
+    },
+    "full4/recovery-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/request-budget-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/request-budget-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/retained-source-uv0-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "108aa54f2b4b592ddf9175228ef5723147b9e7550afddd1315b248177910ca6d"
+    },
+    "full4/retained-source-uv0-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/retained-source-uv0-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/roughness-alpha-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "4897726e5729dc8496818fc5b41f0d13ee035cfd424b252bdb5fb9b48347f4e8"
+    },
+    "full4/roughness-alpha-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/roughness-alpha-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/roughness-decoy-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "4897726e5729dc8496818fc5b41f0d13ee035cfd424b252bdb5fb9b48347f4e8"
+    },
+    "full4/roughness-decoy-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/roughness-decoy-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/selected-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/selected-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/shared-source-cap-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/shared-source-cap-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/shared-source-cap-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/source-size-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/source-size-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/srgb-endpoints-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "9780c041c99e3930ecec51c025e6dac4fa53343ea127623b651bace5df314bfc"
+    },
+    "full4/srgb-endpoints-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/srgb-endpoints-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/srgb-mid-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "9daa3bba6397befed493eafe09f6b0599bf347b51b18744f086ec65928171d35"
+    },
+    "full4/srgb-mid-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/srgb-mid-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/srgb-roughness-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/srgb-roughness-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/stored-mips-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/stored-mips-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/target-budget-deny-after.rgba": {
+      "bytes": 16785408,
+      "sha256": "fca0191ede5aded1ee73511a40dc915a801ceacda715e4b4f35af3cb3be22fd1"
+    },
+    "full4/target-budget-deny-before.rgba": {
+      "bytes": 16785408,
+      "sha256": "fca0191ede5aded1ee73511a40dc915a801ceacda715e4b4f35af3cb3be22fd1"
+    },
+    "full4/unique-budget-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/unique-budget-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/unlit-selected-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/unlit-selected-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/white-neutral-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/white-neutral-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/white-neutral-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "77bd4fd112489a5127e0969b9e34830bf0a7ee88dcd0d2ab60afe7d141a0e47f"
+    },
+    "full4/wrong-format-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/wrong-format-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/zero-authored-tint-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "88bb891824a13ad60e038d4ee9302abf38605a3d6b255ae53ffab6850514ebad"
+    },
+    "full4/zero-authored-tint-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "88bb891824a13ad60e038d4ee9302abf38605a3d6b255ae53ffab6850514ebad"
+    },
+    "full4/zero-authored-tint-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "88bb891824a13ad60e038d4ee9302abf38605a3d6b255ae53ffab6850514ebad"
+    },
+    "full4/zero-invalid-source-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/zero-invalid-source-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "tier1/empty-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "88bb891824a13ad60e038d4ee9302abf38605a3d6b255ae53ffab6850514ebad"
+    },
+    "tier1/empty-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "88bb891824a13ad60e038d4ee9302abf38605a3d6b255ae53ffab6850514ebad"
+    },
+    "tier1/tier1-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "tier1/tier1-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    }
+  },
+  "runtime": {
+    "exit": 0,
+    "log": {
+      "bytes": 23383,
+      "sha256": "dabd2ae7cdd37ccb09738a1882149652244bfa2966658849af049deea2e3a160"
+    }
+  },
+  "schema": "tria-r94-native-gpu-sheen-maps-actual-v1",
+  "scope": "Native software Vulkan, complete color readbacks including all represented single-sample mip/layer subresources and resolve-only MSAA target rejection; existing Tria cloth lobe, not physical GPU speed or full r188 BRDF/IBL parity.",
+  "summary": {
+    "full1": {
+      "bakedActual": {
+        "base-plus-sheen": [
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            101,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            94,
+            255
+          ],
+          [
+            179,
+            145,
+            106,
+            255
+          ]
+        ],
+        "black-tint-base": [
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ]
+        ],
+        "both-primary": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            70,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            78,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "color-decoy": [
+          [
+            154,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            128,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "color-rgb": [
+          [
+            154,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            128,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "decoy-channels-view": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            70,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            78,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "floor-neutral": [
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ]
+        ],
+        "floor-order": [
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            183,
+            152,
+            111,
+            255
+          ]
+        ],
+        "group-physical": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            0,
+            0,
+            78,
+            255
+          ],
+          [
+            0,
+            0,
+            78,
+            255
+          ]
+        ],
+        "independent-complementary": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            86,
+            0,
+            0,
+            255
+          ],
+          [
+            131,
+            109,
+            78,
+            255
+          ],
+          [
+            0,
+            0,
+            92,
+            255
+          ]
+        ],
+        "independent-transforms": [
+          [
+            0,
+            70,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            0,
+            0,
+            78,
+            255
+          ]
+        ],
+        "linear-mid": [
+          [
+            112,
+            128,
+            0,
+            255
+          ],
+          [
+            154,
+            92,
+            0,
+            255
+          ],
+          [
+            0,
+            92,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "mirror": [
+          [
+            86,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            92,
+            255
+          ],
+          [
+            131,
+            109,
+            78,
+            255
+          ]
+        ],
+        "no-light": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "occluder": [
+          [
+            255,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            70,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            255,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "quarter": [
+          [
+            86,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            128,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            131,
+            109,
+            78,
+            255
+          ]
+        ],
+        "retained-source-uv0": [
+          [
+            131,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            128,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            86,
+            70,
+            49,
+            255
+          ]
+        ],
+        "roughness-alpha": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            86,
+            70,
+            49,
+            255
+          ],
+          [
+            131,
+            109,
+            78,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "roughness-decoy": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            86,
+            70,
+            49,
+            255
+          ],
+          [
+            131,
+            109,
+            78,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "shared-source-cap": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "srgb-endpoints": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            70,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            78,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "srgb-mid": [
+          [
+            75,
+            128,
+            0,
+            255
+          ],
+          [
+            154,
+            61,
+            0,
+            255
+          ],
+          [
+            0,
+            61,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "white-neutral": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "zero-authored-tint": [
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ]
+        ]
+      },
+      "baseActual": [
+        101,
+        74,
+        54,
+        255
+      ],
+      "floorActual": [
+        [
+          212,
+          177,
+          129,
+          255
+        ],
+        [
+          183,
+          152,
+          111,
+          255
+        ]
+      ],
+      "ideal": {
+        "nativeMatchingTolerance": null,
+        "unobservedIdealFloorCodes": [
+          [
+            212,
+            177,
+            129
+          ],
+          [
+            183,
+            152,
+            111
+          ]
+        ],
+        "unobservedIdealRoughnessCodes": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            86,
+            70,
+            49
+          ],
+          [
+            132,
+            109,
+            78
+          ],
+          [
+            154,
+            128,
+            92
+          ]
+        ]
+      },
+      "linearMidActual": [
+        [
+          112,
+          128,
+          0,
+          255
+        ],
+        [
+          154,
+          92,
+          0,
+          255
+        ],
+        [
+          0,
+          92,
+          92,
+          255
+        ],
+        [
+          154,
+          128,
+          92,
+          255
+        ]
+      ],
+      "ordinaryActual": {
+        "base-plus-sheen": [
+          [
+            179,
+            145,
+            106,
+            255
+          ],
+          [
+            179,
+            145,
+            106,
+            255
+          ],
+          [
+            179,
+            145,
+            106,
+            255
+          ],
+          [
+            179,
+            145,
+            106,
+            255
+          ]
+        ],
+        "black-tint-base": [
+          [
+            179,
+            145,
+            106,
+            255
+          ],
+          [
+            179,
+            145,
+            106,
+            255
+          ],
+          [
+            179,
+            145,
+            106,
+            255
+          ],
+          [
+            179,
+            145,
+            106,
+            255
+          ]
+        ],
+        "both-primary": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "color-decoy": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "color-rgb": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "decoy-channels-view": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "floor-neutral": [
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ]
+        ],
+        "floor-order": [
+          [
+            183,
+            152,
+            111,
+            255
+          ],
+          [
+            183,
+            152,
+            111,
+            255
+          ],
+          [
+            183,
+            152,
+            111,
+            255
+          ],
+          [
+            183,
+            152,
+            111,
+            255
+          ]
+        ],
+        "group-physical": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "independent-complementary": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "independent-transforms": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "linear-mid": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "mirror": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "no-light": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "occluder": [
+          [
+            255,
+            0,
+            255,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            255,
+            0,
+            255,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "quarter": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "retained-source-uv0": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "roughness-alpha": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "roughness-decoy": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "shared-source-cap": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "srgb-endpoints": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "srgb-mid": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "white-neutral": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "zero-authored-tint": [
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ]
+        ]
+      },
+      "roughnessActual": [
+        [
+          0,
+          0,
+          0,
+          255
+        ],
+        [
+          86,
+          70,
+          49,
+          255
+        ],
+        [
+          131,
+          109,
+          78,
+          255
+        ],
+        [
+          154,
+          128,
+          92,
+          255
+        ]
+      ],
+      "srgbMidActual": [
+        [
+          75,
+          128,
+          0,
+          255
+        ],
+        [
+          154,
+          61,
+          0,
+          255
+        ],
+        [
+          0,
+          61,
+          92,
+          255
+        ],
+        [
+          154,
+          128,
+          92,
+          255
+        ]
+      ],
+      "wholeGaps": {
+        "base-plus-sheen": 768,
+        "black-tint-base": 1024,
+        "both-primary": 768,
+        "color-decoy": 768,
+        "color-rgb": 768,
+        "decoy-channels-view": 768,
+        "floor-neutral": 0,
+        "floor-order": 768,
+        "group-physical": 1152,
+        "independent-complementary": 1024,
+        "independent-transforms": 768,
+        "linear-mid": 768,
+        "mirror": 1024,
+        "no-light": 0,
+        "occluder": 256,
+        "quarter": 1024,
+        "retained-source-uv0": 1024,
+        "roughness-alpha": 768,
+        "roughness-decoy": 768,
+        "shared-source-cap": 0,
+        "srgb-endpoints": 768,
+        "srgb-mid": 768,
+        "white-neutral": 0,
+        "zero-authored-tint": 0
+      }
+    },
+    "full4": {
+      "bakedActual": {
+        "base-plus-sheen": [
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            101,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            94,
+            255
+          ],
+          [
+            179,
+            145,
+            106,
+            255
+          ]
+        ],
+        "black-tint-base": [
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ]
+        ],
+        "both-primary": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            70,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            78,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "color-decoy": [
+          [
+            154,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            128,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "color-rgb": [
+          [
+            154,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            128,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "decoy-channels-view": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            70,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            78,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "floor-neutral": [
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ]
+        ],
+        "floor-order": [
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            183,
+            152,
+            111,
+            255
+          ]
+        ],
+        "group-physical": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            0,
+            0,
+            78,
+            255
+          ],
+          [
+            0,
+            0,
+            78,
+            255
+          ]
+        ],
+        "independent-complementary": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            86,
+            0,
+            0,
+            255
+          ],
+          [
+            131,
+            109,
+            78,
+            255
+          ],
+          [
+            0,
+            0,
+            92,
+            255
+          ]
+        ],
+        "independent-transforms": [
+          [
+            0,
+            70,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            0,
+            0,
+            78,
+            255
+          ]
+        ],
+        "linear-mid": [
+          [
+            112,
+            128,
+            0,
+            255
+          ],
+          [
+            154,
+            92,
+            0,
+            255
+          ],
+          [
+            0,
+            92,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "mirror": [
+          [
+            86,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            92,
+            255
+          ],
+          [
+            131,
+            109,
+            78,
+            255
+          ]
+        ],
+        "no-light": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "occluder": [
+          [
+            255,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            70,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            255,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "quarter": [
+          [
+            86,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            128,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            131,
+            109,
+            78,
+            255
+          ]
+        ],
+        "retained-source-uv0": [
+          [
+            131,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            128,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            86,
+            70,
+            49,
+            255
+          ]
+        ],
+        "roughness-alpha": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            86,
+            70,
+            49,
+            255
+          ],
+          [
+            131,
+            109,
+            78,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "roughness-decoy": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            86,
+            70,
+            49,
+            255
+          ],
+          [
+            131,
+            109,
+            78,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "shared-source-cap": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "srgb-endpoints": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            70,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            78,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "srgb-mid": [
+          [
+            75,
+            128,
+            0,
+            255
+          ],
+          [
+            154,
+            61,
+            0,
+            255
+          ],
+          [
+            0,
+            61,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "white-neutral": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "zero-authored-tint": [
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ]
+        ]
+      },
+      "baseActual": [
+        101,
+        74,
+        54,
+        255
+      ],
+      "floorActual": [
+        [
+          212,
+          177,
+          129,
+          255
+        ],
+        [
+          183,
+          152,
+          111,
+          255
+        ]
+      ],
+      "ideal": {
+        "nativeMatchingTolerance": null,
+        "unobservedIdealFloorCodes": [
+          [
+            212,
+            177,
+            129
+          ],
+          [
+            183,
+            152,
+            111
+          ]
+        ],
+        "unobservedIdealRoughnessCodes": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            86,
+            70,
+            49
+          ],
+          [
+            132,
+            109,
+            78
+          ],
+          [
+            154,
+            128,
+            92
+          ]
+        ]
+      },
+      "linearMidActual": [
+        [
+          112,
+          128,
+          0,
+          255
+        ],
+        [
+          154,
+          92,
+          0,
+          255
+        ],
+        [
+          0,
+          92,
+          92,
+          255
+        ],
+        [
+          154,
+          128,
+          92,
+          255
+        ]
+      ],
+      "ordinaryActual": {
+        "base-plus-sheen": [
+          [
+            179,
+            145,
+            106,
+            255
+          ],
+          [
+            179,
+            145,
+            106,
+            255
+          ],
+          [
+            179,
+            145,
+            106,
+            255
+          ],
+          [
+            179,
+            145,
+            106,
+            255
+          ]
+        ],
+        "black-tint-base": [
+          [
+            179,
+            145,
+            106,
+            255
+          ],
+          [
+            179,
+            145,
+            106,
+            255
+          ],
+          [
+            179,
+            145,
+            106,
+            255
+          ],
+          [
+            179,
+            145,
+            106,
+            255
+          ]
+        ],
+        "both-primary": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "color-decoy": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "color-rgb": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "decoy-channels-view": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "floor-neutral": [
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ],
+          [
+            212,
+            177,
+            129,
+            255
+          ]
+        ],
+        "floor-order": [
+          [
+            183,
+            152,
+            111,
+            255
+          ],
+          [
+            183,
+            152,
+            111,
+            255
+          ],
+          [
+            183,
+            152,
+            111,
+            255
+          ],
+          [
+            183,
+            152,
+            111,
+            255
+          ]
+        ],
+        "group-physical": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "independent-complementary": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "independent-transforms": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "linear-mid": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "mirror": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "no-light": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "occluder": [
+          [
+            255,
+            0,
+            255,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            255,
+            0,
+            255,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "quarter": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "retained-source-uv0": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "roughness-alpha": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "roughness-decoy": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "shared-source-cap": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "srgb-endpoints": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "srgb-mid": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "white-neutral": [
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ],
+          [
+            154,
+            128,
+            92,
+            255
+          ]
+        ],
+        "zero-authored-tint": [
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ],
+          [
+            101,
+            74,
+            54,
+            255
+          ]
+        ]
+      },
+      "roughnessActual": [
+        [
+          0,
+          0,
+          0,
+          255
+        ],
+        [
+          86,
+          70,
+          49,
+          255
+        ],
+        [
+          131,
+          109,
+          78,
+          255
+        ],
+        [
+          154,
+          128,
+          92,
+          255
+        ]
+      ],
+      "srgbMidActual": [
+        [
+          75,
+          128,
+          0,
+          255
+        ],
+        [
+          154,
+          61,
+          0,
+          255
+        ],
+        [
+          0,
+          61,
+          92,
+          255
+        ],
+        [
+          154,
+          128,
+          92,
+          255
+        ]
+      ],
+      "wholeGaps": {
+        "base-plus-sheen": 768,
+        "black-tint-base": 1024,
+        "both-primary": 768,
+        "color-decoy": 768,
+        "color-rgb": 768,
+        "decoy-channels-view": 768,
+        "floor-neutral": 0,
+        "floor-order": 768,
+        "group-physical": 1152,
+        "independent-complementary": 1024,
+        "independent-transforms": 768,
+        "linear-mid": 768,
+        "mirror": 1024,
+        "no-light": 0,
+        "occluder": 256,
+        "quarter": 1024,
+        "retained-source-uv0": 1024,
+        "roughness-alpha": 768,
+        "roughness-decoy": 768,
+        "shared-source-cap": 0,
+        "srgb-endpoints": 768,
+        "srgb-mid": 768,
+        "white-neutral": 0,
+        "zero-authored-tint": 0
+      }
+    }
+  }
+}
