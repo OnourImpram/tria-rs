@@ -1,0 +1,10 @@
+79a529fb80d5c2ae9ba7e9ea6b7c6f0eb03aa0910b85da4cf854f6f5d88a8d04  scripts/r92-mat3-old/expected.json
+8e95ab28a797dc1ef87f27767c6dce0f56f727c745c46d9f054eb9edfe08d739  scripts/r92-mat3-old/official-source-pins.json
+aef9cb265df10e60d0c03c2ced732ec427cab5e9ad402ace0b912b83b86043cf  scripts/r92-mat3-old/official-source.py
+7cbdbc3b1374a0d26d9d95ffceeab71325ee898ada8200f8a51362efe17954ec  scripts/r92-mat3-old/official.mjs
+5d25b9dbc0faf3c73ba58d45cc89ad3eb126d6354a9b4d4058817079609c375a  scripts/r92-mat3-old/oracle.py
+028444f52106320d67bc50a12fbf4e57c84b1e35df552ede02e06c045d1e283f  scripts/r92-mat3-old/prior-r91-retained.json
+002d02a0b393cc8ed8b4e4815f1ded44c146477238eb03fe6a0f7f4f19f87a7c  scripts/r92-mat3-old/run.sh
+9d471e9919681fbee334f310d5eb976eea20a7f741efda88f513c65bce51a6d2  scripts/r92-mat3-old/source-pins.json
+e3ed351a83a033c3e8d692fbe32b84b3c670c483a5270d4d6d0ca0714b5539bc  scripts/r92-mat3-old/verify-source.py
+7ebb15a8ab612b32bc1d6d1ea29919b1d6c42f6bf27811499a3cf0007f473760  scripts/r92-mat3-old/verify.py

@@ -1,0 +1,4530 @@
+{
+  "actualIndependent": {
+    "bytes": 288328,
+    "sha256": "d65335f8641c2d5f2f62fc63c8a67ee50b5213cf8f816f808489723fcc7e639c"
+  },
+  "currentV2ProviderPureSupplementSuccess": true,
+  "lessonObjects": [
+    {
+      "archiveSha256": "a02bf4868927440796d343527a6494b81bd2ee7d7f60ef34aeb7b98dbe60943e",
+      "inventoryAfter": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "inventoryBefore": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "node": "v24.22.3",
+      "packageMembers": 70,
+      "results": [
+        {
+          "bytes": 1016,
+          "id": "render-and-pick",
+          "sha256": "9d02c48f9effd13052a8890cbb63816bf751f85a36de887d4d1ceb5a8d2671b5",
+          "witness": {
+            "height": 72,
+            "hit": "Ball",
+            "rgba": [
+              255,
+              0,
+              0,
+              255
+            ],
+            "width": 96
+          }
+        },
+        {
+          "bytes": 716,
+          "id": "derive-mesh-edges",
+          "sha256": "650f5c8667f3ac1144cd6b7ceac4e75d2fcf5a52c613fd9ff4d223c74c7d4bf6",
+          "witness": {
+            "bounds": {
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "max": [
+                0.5,
+                0.5,
+                0.5
+              ],
+              "min": [
+                -0.5,
+                -0.5,
+                -0.5
+              ],
+              "size": [
+                1,
+                1,
+                1
+              ]
+            },
+            "indices": 24,
+            "vertices": 24
+          }
+        },
+        {
+          "bytes": 918,
+          "id": "parent-and-place",
+          "sha256": "f4a6741db5b81cbb79b1f6f5a932c84bf6c359eeec48a57593f8135c60fdf155",
+          "witness": {
+            "child": "Child",
+            "world": [
+              6,
+              2,
+              3
+            ]
+          }
+        },
+        {
+          "bytes": 887,
+          "id": "batch-node-transforms",
+          "sha256": "ad3d1f45f1c46f5e5472356b7e95d97c4b60c51d7baad59274eb8ca1851caee6",
+          "witness": {
+            "positions": [
+              [
+                -2,
+                1,
+                0
+              ],
+              [
+                3,
+                2,
+                0
+              ]
+            ],
+            "updated": 2
+          }
+        },
+        {
+          "bytes": 1047,
+          "id": "share-and-release",
+          "sha256": "d1ecaa5439e38b3ae9a27acd538021ab9a9bbdcdd415b77c376edc1967384141",
+          "witness": {
+            "referenceProtected": true,
+            "released": true
+          }
+        },
+        {
+          "bytes": 1133,
+          "fixtureSha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+          "id": "sample-a-model-clip",
+          "sha256": "b34383b663474cfa68a1d0ebc805d26d9f4b1c33e9b3d8c69f05f55374ebb920",
+          "witness": {
+            "clip": "Lift and billow",
+            "heights": [
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "scope": "six actual Node CPU learning recipes; separate from SDK unit-test totals"
+    },
+    {
+      "archiveSha256": "a02bf4868927440796d343527a6494b81bd2ee7d7f60ef34aeb7b98dbe60943e",
+      "denials": {
+        "alreadyExported": {
+          "error": "EEXIST",
+          "exit": 1,
+          "unchanged": true
+        },
+        "missingInput": {
+          "error": "ENOENT",
+          "exit": 1,
+          "unchanged": true
+        },
+        "occupiedOutput": {
+          "error": "EEXIST",
+          "exit": 1,
+          "unchanged": true
+        },
+        "sameInputAndOutput": {
+          "error": "EEXIST",
+          "exit": 1,
+          "unchanged": true
+        }
+      },
+      "inventoryAfter": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "inventoryBefore": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "nativeNodeVersion": "v24.22.3",
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU retained-animation export/reopen lesson",
+      "scriptBytes": 6463,
+      "scriptSha256": "e297c0aadf0f432dfda6f992e1959ef3c44bc3e3f5b2610acf5a1699acc0ad6b",
+      "witness": {
+        "channels": [
+          {
+            "interpolation": "LINEAR",
+            "node": "Lift",
+            "path": "translation",
+            "times": [
+              0,
+              1
+            ]
+          },
+          {
+            "interpolation": "LINEAR",
+            "node": "Ribbon",
+            "path": "weights",
+            "times": [
+              0,
+              1
+            ]
+          }
+        ],
+        "clip": "Lift and billow",
+        "deterministicExport": true,
+        "outputBytes": 3432,
+        "outputSha256": "7de34de74a233222e2f22c44251d7087fd61a104cf76dac900747831c2dea5d9",
+        "poses": [
+          {
+            "bounds": {
+              "center": [
+                0,
+                0,
+                0
+              ],
+              "max": [
+                1,
+                0.5,
+                0
+              ],
+              "min": [
+                -1,
+                -0.5,
+                0
+              ],
+              "size": [
+                2,
+                1,
+                0
+              ]
+            },
+            "exactReopenedRGBA": true,
+            "height": 0,
+            "rgbaSha256": "076b2aad9402d72ffaa6fcb21304c4f1acfb8e9e2b2ce208639b2f61c3b719ca",
+            "time": 0
+          },
+          {
+            "bounds": {
+              "center": [
+                0,
+                0.25,
+                0.25
+              ],
+              "max": [
+                1,
+                1,
+                0.5
+              ],
+              "min": [
+                -1,
+                -0.5,
+                0
+              ],
+              "size": [
+                2,
+                1.5,
+                0.5
+              ]
+            },
+            "exactReopenedRGBA": true,
+            "height": 0.5,
+            "rgbaSha256": "6d625b8eb70695474c8c9448295508ab585be067f5af1d6cf8354ae48e7dbb97",
+            "time": 0.5
+          },
+          {
+            "bounds": {
+              "center": [
+                0,
+                0.5,
+                0.5
+              ],
+              "max": [
+                1,
+                1.5,
+                1
+              ],
+              "min": [
+                -1,
+                -0.5,
+                0
+              ],
+              "size": [
+                2,
+                2,
+                1
+              ]
+            },
+            "exactReopenedRGBA": true,
+            "height": 1,
+            "rgbaSha256": "0bb68da338a0c15fd7d74ca0bad0c49419b1787704523ab55950af1c12ac5a54",
+            "time": 1
+          }
+        ],
+        "scope": "Original ribbon fixture, Node CPU retained-clip export and reopen",
+        "skinJoints": 2,
+        "sourceBytes": 2664,
+        "sourceSha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+        "staticExportHasAnimations": false,
+        "viewport": [
+          192,
+          144
+        ]
+      }
+    },
+    {
+      "archiveSha256": "a02bf4868927440796d343527a6494b81bd2ee7d7f60ef34aeb7b98dbe60943e",
+      "inventoryAfter": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "inventoryBefore": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "nativeNodeVersion": "v24.22.3",
+      "noOutputFiles": true,
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU stored-mesh inspection/edit lesson",
+      "scriptBytes": 7098,
+      "scriptSha256": "a9538c152e43d39fd9388bd4d4b1924325911848bc5b909e7b06d7e4eb5408b1",
+      "witness": {
+        "area": {
+          "callerEdited": 4,
+          "retained": 2,
+          "storedAfter": 4,
+          "storedBefore": 2
+        },
+        "bounds": {
+          "originalLocal": {
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "max": [
+              1,
+              0.5,
+              0
+            ],
+            "min": [
+              -1,
+              -0.5,
+              0
+            ],
+            "size": [
+              2,
+              1,
+              0
+            ]
+          },
+          "originalWorld": {
+            "center": [
+              0.75,
+              0,
+              0
+            ],
+            "max": [
+              1.75,
+              0.5,
+              0
+            ],
+            "min": [
+              -0.25,
+              -0.5,
+              0
+            ],
+            "size": [
+              2,
+              1,
+              0
+            ]
+          },
+          "updatedLocal": {
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "max": [
+              2,
+              0.5,
+              0
+            ],
+            "min": [
+              -2,
+              -0.5,
+              0
+            ],
+            "size": [
+              4,
+              1,
+              0
+            ]
+          },
+          "updatedWorld": {
+            "center": [
+              0.75,
+              0,
+              0
+            ],
+            "max": [
+              2.75,
+              0.5,
+              0
+            ],
+            "min": [
+              -1.25,
+              -0.5,
+              0
+            ],
+            "size": [
+              4,
+              1,
+              0
+            ]
+          }
+        },
+        "geometry": {
+          "indices": 6,
+          "order": [
+            0,
+            1,
+            2,
+            0,
+            2,
+            3
+          ],
+          "translation": [
+            0.75,
+            0,
+            0
+          ],
+          "vertices": 4
+        },
+        "payload": {
+          "accepted": 72,
+          "budgetError": "geometry snapshot exceeds maxBytes (71)",
+          "denied": 71
+        },
+        "pixels": {
+          "before": [
+            {
+              "at": [
+                61,
+                36
+              ],
+              "hit": "original rectangle",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                85,
+                36
+              ],
+              "hit": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "copyOnly": [
+            {
+              "at": [
+                61,
+                36
+              ],
+              "hit": "original rectangle",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                85,
+                36
+              ],
+              "hit": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "reference": [
+            {
+              "at": [
+                61,
+                36
+              ],
+              "hit": "original rectangle",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                85,
+                36
+              ],
+              "hit": "original rectangle",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "updated": [
+            {
+              "at": [
+                61,
+                36
+              ],
+              "hit": "original rectangle",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                85,
+                36
+              ],
+              "hit": "original rectangle",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            }
+          ]
+        },
+        "retainedOwnershipAfterEdit": true,
+        "rgba": {
+          "before": "6bdd28c8fdc2d3a53cd5d4511f2c2bc92b8af9af14289e9a8db727d66362ceb8",
+          "copyOnly": "6bdd28c8fdc2d3a53cd5d4511f2c2bc92b8af9af14289e9a8db727d66362ceb8",
+          "copyOnlyExact": true,
+          "reference": "ebb95e52c2b4658d14f6c92f83be3bbcf530137b26a62b57292c5062a1904676",
+          "updated": "ebb95e52c2b4658d14f6c92f83be3bbcf530137b26a62b57292c5062a1904676",
+          "updatedIndependentReferenceExact": true
+        },
+        "scope": "Stored local mesh, Node CPU owned snapshot and explicit update",
+        "viewport": [
+          96,
+          72
+        ],
+        "wasmSha256": "c732d64cd7961aaa5a533df42189626d76ffa7029756cd19e95e0e87702af3bf"
+      }
+    },
+    {
+      "archiveSha256": "a02bf4868927440796d343527a6494b81bd2ee7d7f60ef34aeb7b98dbe60943e",
+      "inventoryAfter": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "inventoryBefore": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "nativeNodeVersion": "v24.22.3",
+      "noOutputFiles": true,
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU authored material variant lesson",
+      "scriptBytes": 7235,
+      "scriptSha256": "e442b813dfb7baccce8ba626e85142298f72410decdf74510781c6ff3187f369",
+      "witness": {
+        "captures": [
+          {
+            "bakedGlbSha256": "ac3d2f97a6df132ba2982e136a181006aa8c1e26cf6dbabccd2e449bbb77f4f5",
+            "bakedSha256": "88c5488ee84b35866f604260bc02555633b9bfd25c993f387f5c0bbc76877266",
+            "choice": "core",
+            "colors": [
+              {
+                "at": [
+                  34,
+                  37
+                ],
+                "node": "Selectable",
+                "rgba": [
+                  255,
+                  0,
+                  0,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  61,
+                  37
+                ],
+                "node": "Unmapped",
+                "rgba": [
+                  255,
+                  255,
+                  0,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  0,
+                  0
+                ],
+                "node": null,
+                "rgba": [
+                  0,
+                  0,
+                  0,
+                  255
+                ],
+                "triangle": null
+              }
+            ],
+            "exactBakedRGBA": true,
+            "material": "Core red",
+            "ordinal": null,
+            "rgbaSha256": "88c5488ee84b35866f604260bc02555633b9bfd25c993f387f5c0bbc76877266"
+          },
+          {
+            "bakedGlbSha256": "3e551097c8a5476077d626ff5683aee77fbdc28af05ba7511ac20035b8d5713c",
+            "bakedSha256": "1947d21fec334e21568d94dab73b8b114d32592305f5e501e6b754014f6f7168",
+            "choice": "ordinal0",
+            "colors": [
+              {
+                "at": [
+                  34,
+                  37
+                ],
+                "node": "Selectable",
+                "rgba": [
+                  0,
+                  255,
+                  0,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  61,
+                  37
+                ],
+                "node": "Unmapped",
+                "rgba": [
+                  255,
+                  255,
+                  0,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  0,
+                  0
+                ],
+                "node": null,
+                "rgba": [
+                  0,
+                  0,
+                  0,
+                  255
+                ],
+                "triangle": null
+              }
+            ],
+            "exactBakedRGBA": true,
+            "material": "Alternate green",
+            "ordinal": 0,
+            "rgbaSha256": "1947d21fec334e21568d94dab73b8b114d32592305f5e501e6b754014f6f7168"
+          },
+          {
+            "bakedGlbSha256": "02ecb8a74870682506ba70cacd2b1f985d96d3fcfdb8ae48739266add77fe73f",
+            "bakedSha256": "eebf5f86877e832629e70bc4408a2b03157b1a2f194b2c988202502608b3174e",
+            "choice": "ordinal1",
+            "colors": [
+              {
+                "at": [
+                  34,
+                  37
+                ],
+                "node": "Selectable",
+                "rgba": [
+                  0,
+                  0,
+                  255,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  61,
+                  37
+                ],
+                "node": "Unmapped",
+                "rgba": [
+                  255,
+                  255,
+                  0,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  0,
+                  0
+                ],
+                "node": null,
+                "rgba": [
+                  0,
+                  0,
+                  0,
+                  255
+                ],
+                "triangle": null
+              }
+            ],
+            "exactBakedRGBA": true,
+            "material": "Alternate blue",
+            "ordinal": 1,
+            "rgbaSha256": "eebf5f86877e832629e70bc4408a2b03157b1a2f194b2c988202502608b3174e"
+          },
+          {
+            "bakedGlbSha256": "ac3d2f97a6df132ba2982e136a181006aa8c1e26cf6dbabccd2e449bbb77f4f5",
+            "bakedSha256": "88c5488ee84b35866f604260bc02555633b9bfd25c993f387f5c0bbc76877266",
+            "choice": "ordinal2",
+            "colors": [
+              {
+                "at": [
+                  34,
+                  37
+                ],
+                "node": "Selectable",
+                "rgba": [
+                  255,
+                  0,
+                  0,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  61,
+                  37
+                ],
+                "node": "Unmapped",
+                "rgba": [
+                  255,
+                  255,
+                  0,
+                  255
+                ],
+                "triangle": true
+              },
+              {
+                "at": [
+                  0,
+                  0
+                ],
+                "node": null,
+                "rgba": [
+                  0,
+                  0,
+                  0,
+                  255
+                ],
+                "triangle": null
+              }
+            ],
+            "exactBakedRGBA": true,
+            "material": "Core red",
+            "ordinal": 2,
+            "rgbaSha256": "88c5488ee84b35866f604260bc02555633b9bfd25c993f387f5c0bbc76877266"
+          }
+        ],
+        "defaultEqualsUnmappedOrdinal": true,
+        "denials": [
+          {
+            "message": "invalid asset: material variant selection index",
+            "ordinal": 3,
+            "rgbaUnchanged": true,
+            "sceneUnchanged": true
+          },
+          {
+            "message": "`materialVariant` must be an integer from 0 to 4294967295",
+            "ordinal": 0.5,
+            "rgbaUnchanged": true,
+            "sceneUnchanged": true
+          }
+        ],
+        "distinctMappedColors": true,
+        "loadTimeOnly": true,
+        "metadataOnly": true,
+        "names": [
+          "Finish",
+          "Finish",
+          ""
+        ],
+        "noVariantExportClaim": true,
+        "scope": "Original authored GLB, Node CPU load-time material variant choices",
+        "sourceBytes": 1628,
+        "sourceSha256": "e09b2570c0d483780e560b02653d52509c9497f60f91f5bab21889a4ff05d903",
+        "unmappedPeerUnchanged": true,
+        "viewport": [
+          96,
+          72
+        ],
+        "wasmSha256": "45a18af5a534c437a8b84518f62ad94cf4521dd1692edc13dacd284ce4ced0bf"
+      }
+    },
+    {
+      "archiveSha256": "a02bf4868927440796d343527a6494b81bd2ee7d7f60ef34aeb7b98dbe60943e",
+      "inventoryAfter": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "inventoryBefore": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "nativeNodeVersion": "v24.22.3",
+      "noOutputFiles": true,
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU atomic grouping lesson",
+      "scriptBytes": 9316,
+      "scriptSha256": "9bda419c2db9b7a0414a3a340d1678f2c4184c2cc5c92a2f27ff3a4db5de5123",
+      "witness": {
+        "invalid": {
+          "denials": [
+            {
+              "error": "batch reparent node 20: invalid transform: translation, rotation and scale must be finite and the rotation quaternion must not be zero",
+              "label": "aligned then rotated",
+              "rgbaSha256": "05193d2d95cef0e3f7a1972849289db3c86b730670d0707ad62e84050933ad0a",
+              "serializedSceneIdsOrderTelemetryUnchanged": true,
+              "worldUnchanged": true
+            },
+            {
+              "error": "batch reparent node 20: invalid transform: translation, rotation and scale must be finite and the rotation quaternion must not be zero",
+              "label": "rotated then aligned",
+              "rgbaSha256": "05193d2d95cef0e3f7a1972849289db3c86b730670d0707ad62e84050933ad0a",
+              "serializedSceneIdsOrderTelemetryUnchanged": true,
+              "worldUnchanged": true
+            },
+            {
+              "error": "duplicate selected node 18",
+              "label": "duplicate aligned",
+              "rgbaSha256": "05193d2d95cef0e3f7a1972849289db3c86b730670d0707ad62e84050933ad0a",
+              "serializedSceneIdsOrderTelemetryUnchanged": true,
+              "worldUnchanged": true
+            },
+            {
+              "error": "selected node 19 is a descendant of selected node 18",
+              "label": "ancestor plus child",
+              "rgbaSha256": "05193d2d95cef0e3f7a1972849289db3c86b730670d0707ad62e84050933ad0a",
+              "serializedSceneIdsOrderTelemetryUnchanged": true,
+              "worldUnchanged": true
+            }
+          ],
+          "initialProbes": [
+            {
+              "at": [
+                29,
+                31
+              ],
+              "node": "red tile",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                66,
+                40
+              ],
+              "node": "blue tile",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ]
+            },
+            {
+              "at": [
+                48,
+                36
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "initialRgbaSha256": "05193d2d95cef0e3f7a1972849289db3c86b730670d0707ad62e84050933ad0a",
+          "normalizedShear": 0.6,
+          "scalarControl": {
+            "parentOfAligned": "nonuniform shelf",
+            "parentOfRotated": null,
+            "partialHierarchy": true,
+            "rgbaSha256": "05193d2d95cef0e3f7a1972849289db3c86b730670d0707ad62e84050933ad0a",
+            "worldAndPixelsStable": true
+          }
+        },
+        "noUndoStackClaim": true,
+        "scope": "Authored Node CPU atomic grouping with world pose preservation",
+        "valid": {
+          "destinationChildren": [
+            "existing child",
+            "B",
+            "A"
+          ],
+          "exactFullRgba": true,
+          "idCount": 8,
+          "probes": [
+            {
+              "at": [
+                29,
+                29
+              ],
+              "node": "red tile",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                64,
+                40
+              ],
+              "node": "blue tile",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ]
+            },
+            {
+              "at": [
+                48,
+                36
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "promotedOrder": [
+            "A",
+            "B"
+          ],
+          "rgba": {
+            "grouped": "c338e2085a25ddbb5ad42347b7dc541c280e4dfe11d7f316ba0db2478480a4ad",
+            "original": "c338e2085a25ddbb5ad42347b7dc541c280e4dfe11d7f316ba0db2478480a4ad",
+            "promoted": "c338e2085a25ddbb5ad42347b7dc541c280e4dfe11d7f316ba0db2478480a4ad",
+            "reference": "c338e2085a25ddbb5ad42347b7dc541c280e4dfe11d7f316ba0db2478480a4ad"
+          },
+          "selectionOrder": [
+            "B",
+            "A"
+          ],
+          "sourceGroupsNowEmpty": true,
+          "stableDescendantWorld": true,
+          "stableResources": true
+        },
+        "viewport": [
+          96,
+          72
+        ],
+        "wasmSha256": "c732d64cd7961aaa5a533df42189626d76ffa7029756cd19e95e0e87702af3bf",
+        "worldPoseNotVisibilityGuarantee": true
+      }
+    },
+    {
+      "archiveSha256": "a02bf4868927440796d343527a6494b81bd2ee7d7f60ef34aeb7b98dbe60943e",
+      "inventoryAfter": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "inventoryBefore": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "nativeNodeVersion": "v24.22.3",
+      "noOutputFiles": true,
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU static geometry uniqueness lesson",
+      "scriptBytes": 9521,
+      "scriptSha256": "4e7c9569e83452ace1f8aa23ce14266dcc6ec252612fa32687442f413f6632a6",
+      "witness": {
+        "captures": {
+          "cloneAttached": "aeeff7b4cfdb500b62c500ef67e3ed7d2ff16778f3f02967c8c8c0cd4f0a066f",
+          "original": "aeeff7b4cfdb500b62c500ef67e3ed7d2ff16778f3f02967c8c8c0cd4f0a066f",
+          "originalReference": "aeeff7b4cfdb500b62c500ef67e3ed7d2ff16778f3f02967c8c8c0cd4f0a066f",
+          "partial": "3658ed60105463ded10d3bfbdaf88d35d859dc29101b4a2a67dfe36ad3b4b58d",
+          "sharedEdit": "7a9e5715b50906b59f286f4c0b1dd7c54de3c8a130db69d1356544226890410c",
+          "sharedReference": "7a9e5715b50906b59f286f4c0b1dd7c54de3c8a130db69d1356544226890410c",
+          "survivor": "257d8c2adc2ee317e0d54a81140dd930b0f45e0886cb69070ba79c2f7d033289",
+          "survivorReference": "257d8c2adc2ee317e0d54a81140dd930b0f45e0886cb69070ba79c2f7d033289",
+          "uniqueEdit": "4310a867bab24a43f97e27c49d607fb0c67638334d15304ea9732d3a535fbb05",
+          "uniqueReference": "4310a867bab24a43f97e27c49d607fb0c67638334d15304ea9732d3a535fbb05"
+        },
+        "controls": {
+          "distinctGeometryIds": true,
+          "identityStable": true,
+          "partialReadbackLosesStreams": true,
+          "retainedSnapshotUnchanged": true,
+          "sharedInitial": true,
+          "sharedMaterialRetained": true,
+          "sharedUpdateChangesBoth": true,
+          "sourceSnapshotUnchanged": true
+        },
+        "denials": [
+          {
+            "error": "geometry 0 is still used by 1 node, so remove or change those first",
+            "exactUnchanged": true,
+            "label": "source geometry"
+          },
+          {
+            "error": "geometry 2 is still used by 1 node, so remove or change those first",
+            "exactUnchanged": true,
+            "label": "clone geometry"
+          },
+          {
+            "error": "material 0 is still used by 2 nodes, so remove or change those first",
+            "exactUnchanged": true,
+            "label": "shared material"
+          },
+          {
+            "error": "texture 0 is still used by 1 material, so remove or change those first",
+            "exactUnchanged": true,
+            "label": "texture retained by material"
+          }
+        ],
+        "geometry": {
+          "cloneArea": 0.5,
+          "cloneBounds": [
+            1,
+            0.5,
+            0
+          ],
+          "indices": 6,
+          "sourceArea": 0.25,
+          "sourceBounds": [
+            0.5,
+            0.5,
+            0
+          ],
+          "vertices": 4
+        },
+        "lastOwnerReleased": true,
+        "noMaterialOrNodeCloneClaim": true,
+        "noPosedOrSkinnedCloneClaim": true,
+        "probes": {
+          "original": [
+            {
+              "at": [
+                31,
+                40
+              ],
+              "node": "left original",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                70,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                23,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                77,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                52,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ],
+          "partial": [
+            {
+              "at": [
+                31,
+                40
+              ],
+              "node": "left original",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                70,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                23,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                77,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                52,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ],
+          "sharedEdit": [
+            {
+              "at": [
+                31,
+                40
+              ],
+              "node": "left original",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                70,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                23,
+                40
+              ],
+              "node": "left original",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                77,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                52,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ],
+          "survivor": [
+            {
+              "at": [
+                31,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                70,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                23,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                77,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                52,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ],
+          "uniqueEdit": [
+            {
+              "at": [
+                31,
+                40
+              ],
+              "node": "left original",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                70,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                23,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                77,
+                40
+              ],
+              "node": "right editable",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                52,
+                40
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ]
+        },
+        "scope": "Authored Node CPU static geometry uniqueness and independent edit",
+        "sourceRetiredCloneAlive": true,
+        "stale": {
+          "error": "`geometryId` is 0, but this engine has no such object. It was removed, or the id belongs to another engine or an earlier scene",
+          "unchanged": true
+        },
+        "viewport": [
+          104,
+          80
+        ],
+        "wasmSha256": "c732d64cd7961aaa5a533df42189626d76ffa7029756cd19e95e0e87702af3bf"
+      }
+    },
+    {
+      "archiveSha256": "a02bf4868927440796d343527a6494b81bd2ee7d7f60ef34aeb7b98dbe60943e",
+      "inventoryAfter": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "inventoryBefore": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "nativeNodeVersion": "v24.22.3",
+      "noOutputFiles": true,
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU stored texture inspection/edit lesson",
+      "scriptBytes": 8571,
+      "scriptSha256": "472c9789593c899cf48da66e20dc6495b36e0fd3e2df9509dd7f7fd65125ac7e",
+      "witness": {
+        "captures": {
+          "after": "c94e49357fbf4e6cce7cfac3f5f6b51f8ef7a96b003291b7a666c1fcaa2cd287",
+          "afterReference": "c94e49357fbf4e6cce7cfac3f5f6b51f8ef7a96b003291b7a666c1fcaa2cd287",
+          "before": "88c928aa3976a9acb02e4161e43b24a4197a81132fa8ae09704320f6a35b067a",
+          "beforeReference": "88c928aa3976a9acb02e4161e43b24a4197a81132fa8ae09704320f6a35b067a",
+          "copyOnly": "88c928aa3976a9acb02e4161e43b24a4197a81132fa8ae09704320f6a35b067a",
+          "survivor": "cd413f3fa105443fc411540f630571823e9e913b9c834981ea0ef5c5aef6f8d6",
+          "survivorReference": "cd413f3fa105443fc411540f630571823e9e913b9c834981ea0ef5c5aef6f8d6"
+        },
+        "controls": {
+          "additionalPeerSnapshot": true,
+          "callerEditUnchanged": true,
+          "inputOwnership": true,
+          "metadataRetained": true,
+          "noGpuReadbackClaim": true,
+          "retainedAfterDispose": true,
+          "retainedAfterUpdateAndRelease": true,
+          "sharedTextureIdRetained": true,
+          "stableSceneNodesAndMaterials": true,
+          "twoIndependentSnapshots": true,
+          "unrelatedPeerUnchanged": true
+        },
+        "denials": {
+          "budget": "texture snapshot exceeds maxBytes (15)",
+          "oneMaterial": "texture 0 is still used by 1 material, so remove or change those first",
+          "stale": "`textureId` is 0, but this engine has no such object. It was removed, or the id belongs to another engine or an earlier scene",
+          "twoMaterials": "texture 0 is still used by 2 materials, so remove or change those first"
+        },
+        "probes": {
+          "after": [
+            {
+              "at": [
+                36,
+                33
+              ],
+              "node": "left upper",
+              "rgba": [
+                255,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.25,
+                0.25
+              ]
+            },
+            {
+              "at": [
+                51,
+                33
+              ],
+              "node": "middle upper",
+              "rgba": [
+                0,
+                255,
+                255,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.25
+              ]
+            },
+            {
+              "at": [
+                36,
+                54
+              ],
+              "node": "left lower",
+              "rgba": [
+                255,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.25,
+                0.75
+              ]
+            },
+            {
+              "at": [
+                51,
+                54
+              ],
+              "node": "middle lower",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.75
+              ]
+            },
+            {
+              "at": [
+                72,
+                44
+              ],
+              "node": "unrelated peer",
+              "rgba": [
+                255,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.5,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ],
+          "before": [
+            {
+              "at": [
+                36,
+                33
+              ],
+              "node": "left upper",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ],
+              "uv": [
+                0.25,
+                0.25
+              ]
+            },
+            {
+              "at": [
+                51,
+                33
+              ],
+              "node": "middle upper",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.25
+              ]
+            },
+            {
+              "at": [
+                36,
+                54
+              ],
+              "node": "left lower",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.25,
+                0.75
+              ]
+            },
+            {
+              "at": [
+                51,
+                54
+              ],
+              "node": "middle lower",
+              "rgba": [
+                255,
+                255,
+                255,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.75
+              ]
+            },
+            {
+              "at": [
+                72,
+                44
+              ],
+              "node": "unrelated peer",
+              "rgba": [
+                255,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.5,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ],
+          "copyOnly": [
+            {
+              "at": [
+                36,
+                33
+              ],
+              "node": "left upper",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ],
+              "uv": [
+                0.25,
+                0.25
+              ]
+            },
+            {
+              "at": [
+                51,
+                33
+              ],
+              "node": "middle upper",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.25
+              ]
+            },
+            {
+              "at": [
+                36,
+                54
+              ],
+              "node": "left lower",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.25,
+                0.75
+              ]
+            },
+            {
+              "at": [
+                51,
+                54
+              ],
+              "node": "middle lower",
+              "rgba": [
+                255,
+                255,
+                255,
+                255
+              ],
+              "uv": [
+                0.75,
+                0.75
+              ]
+            },
+            {
+              "at": [
+                72,
+                44
+              ],
+              "node": "unrelated peer",
+              "rgba": [
+                255,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.5,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ],
+          "survivor": [
+            {
+              "at": [
+                36,
+                33
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                51,
+                33
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                36,
+                54
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                51,
+                54
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            },
+            {
+              "at": [
+                72,
+                44
+              ],
+              "node": "unrelated peer",
+              "rgba": [
+                255,
+                0,
+                255,
+                255
+              ],
+              "uv": [
+                0.5,
+                0.5
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "uv": null
+            }
+          ]
+        },
+        "scope": "Authored Node CPU stored decoded texture inspection and explicit edit",
+        "texture": {
+          "budgetAccepted": 16,
+          "budgetDenied": 15,
+          "edited": [
+            255,
+            255,
+            0,
+            255,
+            0,
+            255,
+            255,
+            255,
+            255,
+            0,
+            255,
+            255,
+            0,
+            0,
+            255,
+            255
+          ],
+          "initial": [
+            255,
+            0,
+            0,
+            255,
+            0,
+            255,
+            0,
+            255,
+            0,
+            0,
+            255,
+            255,
+            255,
+            255,
+            255,
+            255
+          ],
+          "metadata": {
+            "colorSpace": "srgb",
+            "filter": "nearest",
+            "height": 2,
+            "linearLevelZero": false,
+            "width": 2,
+            "wrapU": "mirror",
+            "wrapV": "clamp"
+          },
+          "peer": [
+            255,
+            0,
+            255,
+            255
+          ]
+        },
+        "viewport": [
+          112,
+          88
+        ],
+        "wasmSha256": "c732d64cd7961aaa5a533df42189626d76ffa7029756cd19e95e0e87702af3bf"
+      }
+    },
+    {
+      "archiveSha256": "a02bf4868927440796d343527a6494b81bd2ee7d7f60ef34aeb7b98dbe60943e",
+      "inventoryAfter": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "inventoryBefore": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "nativeNodeVersion": "v24.22.3",
+      "noOutputFiles": true,
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU static scene JSON save/reopen lesson",
+      "scriptBytes": 9757,
+      "scriptSha256": "e6e0780b730c03ac9e5e3e395691d373e802e05b365fcbbda8c53f4160fafa99",
+      "witness": {
+        "captures": {
+          "initial": "41f661518edbf0894b2080b6d2c079a1a0084f3d18d62413ab64d9b47247482d",
+          "initialReference": "41f661518edbf0894b2080b6d2c079a1a0084f3d18d62413ab64d9b47247482d",
+          "moved": "88c9e3395860ada053f509569674af7afd329ca50b94322c6a899a4c217230fc",
+          "movedReference": "88c9e3395860ada053f509569674af7afd329ca50b94322c6a899a4c217230fc",
+          "restored": "88c9e3395860ada053f509569674af7afd329ca50b94322c6a899a4c217230fc",
+          "sentinel": "f8e5d4c5855071d6ff96ae092aa03093fc40c3aa181d2e3f3759649a38bb08cf",
+          "sentinelDenied": "f8e5d4c5855071d6ff96ae092aa03093fc40c3aa181d2e3f3759649a38bb08cf",
+          "textureAfter": "d33e8d37efccdcd4a6e2f990292e52a150f721e36b97eaa894557e6c54eb0371",
+          "textureBefore": "559c26ab8bbc81d697e61c521361feda40c1a79d531b160bdf4a67f949ce2568",
+          "textureWhiteReference": "d33e8d37efccdcd4a6e2f990292e52a150f721e36b97eaa894557e6c54eb0371"
+        },
+        "controls": {
+          "deterministicRepeatedExport": true,
+          "exportBeforeDrawNoFrameAdvance": true,
+          "malformedImportRetainsPreviousSceneResourcesAndPixels": true,
+          "noLosslessOrSessionClaim": true,
+          "resolvedNamesNotReusedIds": true,
+          "sourceUnchangedByDrawing": true,
+          "textureBindingOmitted": true,
+          "validImportRetiresPreviousHandles": true
+        },
+        "denials": {
+          "malformed": "JSON parse error at byte 2: expected '\"'",
+          "staleGeometry": "`geometryId` is 0, but this engine has no such object. It was removed, or the id belongs to another engine or an earlier scene",
+          "staleMaterial": "`materialId` is 0, but this engine has no such object. It was removed, or the id belongs to another engine or an earlier scene",
+          "staleNode": "`nodeId` is 0, but this engine has no such object. It was removed, or the id belongs to another engine or an earlier scene",
+          "staleTexture": "`textureId` is 0, but this engine has no such object. It was removed, or the id belongs to another engine or an earlier scene"
+        },
+        "document": {
+          "bytes": 2230,
+          "deterministic": true,
+          "importCount": 3,
+          "initialSha256": "b1329d19216548602bce4398fd8aaaa0d4ecdecd35effed79add32541cae4d1a",
+          "nodeCount": 3,
+          "sha256": "4ca54f63f8e13766f2b23d6ccc913ac126b1470a92fc6735af47db1ce34e212c"
+        },
+        "pose": {
+          "initial": {
+            "children": [
+              "red tile",
+              "green tile"
+            ],
+            "localPositions": [
+              [
+                -0.75,
+                0.25,
+                0
+              ],
+              [
+                0.75,
+                -0.25,
+                0
+              ]
+            ],
+            "parent": "paint rack",
+            "parentPosition": [
+              -0.25,
+              0,
+              0
+            ],
+            "worldPositions": [
+              [
+                -1,
+                0.25,
+                0
+              ],
+              [
+                0.5,
+                -0.25,
+                0
+              ]
+            ]
+          },
+          "moved": {
+            "children": [
+              "red tile",
+              "green tile"
+            ],
+            "localPositions": [
+              [
+                -0.75,
+                0.25,
+                0
+              ],
+              [
+                0.75,
+                -0.25,
+                0
+              ]
+            ],
+            "parent": "paint rack",
+            "parentPosition": [
+              0.25,
+              0.25,
+              0
+            ],
+            "worldPositions": [
+              [
+                -0.5,
+                0.5,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          "restored": {
+            "children": [
+              "red tile",
+              "green tile"
+            ],
+            "localPositions": [
+              [
+                -0.75,
+                0.25,
+                0
+              ],
+              [
+                0.75,
+                -0.25,
+                0
+              ]
+            ],
+            "parent": "paint rack",
+            "parentPosition": [
+              0.25,
+              0.25,
+              0
+            ],
+            "worldPositions": [
+              [
+                -0.5,
+                0.5,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          }
+        },
+        "probes": {
+          "initial": [
+            {
+              "at": [
+                31,
+                37
+              ],
+              "node": "red tile",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                68,
+                50
+              ],
+              "node": "green tile",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                56,
+                44
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "moved": [
+            {
+              "at": [
+                43,
+                31
+              ],
+              "node": "red tile",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                80,
+                44
+              ],
+              "node": "green tile",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                56,
+                44
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "restored": [
+            {
+              "at": [
+                43,
+                31
+              ],
+              "node": "red tile",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                80,
+                44
+              ],
+              "node": "green tile",
+              "rgba": [
+                0,
+                255,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                56,
+                44
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "sentinel": [
+            {
+              "at": [
+                56,
+                44
+              ],
+              "node": "old blue tile",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "sentinelDenied": [
+            {
+              "at": [
+                56,
+                44
+              ],
+              "node": "old blue tile",
+              "rgba": [
+                0,
+                0,
+                255,
+                255
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "textureAfter": [
+            {
+              "at": [
+                56,
+                44
+              ],
+              "node": "textured tile",
+              "rgba": [
+                255,
+                255,
+                255,
+                255
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "textureBefore": [
+            {
+              "at": [
+                56,
+                44
+              ],
+              "node": "textured tile",
+              "rgba": [
+                255,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "at": [
+                0,
+                0
+              ],
+              "node": null,
+              "rgba": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ]
+        },
+        "scope": "Authored Node CPU static scene JSON save and reopen",
+        "viewport": [
+          112,
+          88
+        ],
+        "wasmSha256": "c732d64cd7961aaa5a533df42189626d76ffa7029756cd19e95e0e87702af3bf"
+      }
+    },
+    {
+      "archiveSha256": "a02bf4868927440796d343527a6494b81bd2ee7d7f60ef34aeb7b98dbe60943e",
+      "inventoryAfter": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "inventoryBefore": "7fc0db82fedaca6a16ac9bea9cd0372ffde7fcded01492dfb7f51a97baa22725",
+      "nativeNodeVersion": "v24.22.3",
+      "noOutputFiles": true,
+      "packageMembers": 70,
+      "repeatedOutputExact": true,
+      "scope": "One separate actual installed Node CPU stored normal repair lesson",
+      "scriptBytes": 8961,
+      "scriptSha256": "772d664b5134acb2b2826a4842a8b91d29c4cbbd17a0082ec254892df125dfcc",
+      "witness": {
+        "captures": {
+          "corrected": "c83d20d36113ce95074417bed028ea51d5753e4663f6bd4123efcb35a6883a52",
+          "correctedReference": "c83d20d36113ce95074417bed028ea51d5753e4663f6bd4123efcb35a6883a52",
+          "denied": "c83d20d36113ce95074417bed028ea51d5753e4663f6bd4123efcb35a6883a52",
+          "initial": "9df113ab028efeda4627f744aac7f3fadaf1ec56d537b0f764734ed07f724899",
+          "repeat": "c83d20d36113ce95074417bed028ea51d5753e4663f6bd4123efcb35a6883a52",
+          "stale": "23b86552694f040e246b22368847af73cc22df9368670c5e08e955c4997cb47c",
+          "staleReference": "23b86552694f040e246b22368847af73cc22df9368670c5e08e955c4997cb47c"
+        },
+        "controls": {
+          "authoredNormalsInitiallyRetained": true,
+          "idempotent": true,
+          "independentCorrectedReferenceExact": true,
+          "independentStaleReferenceExact": true,
+          "noPosedWeldTangentClaim": true,
+          "ownedSnapshotUnchanged": true,
+          "positiveLightingContrast": true,
+          "sameNodeGeometryMaterial": true,
+          "unchangedOtherStoredStreams": true
+        },
+        "denial": {
+          "message": "index count is incompatible with mesh topology",
+          "unchanged": true
+        },
+        "geometry": {
+          "analyticNormals": [
+            0,
+            0.8944271802902222,
+            0.4472135901451111,
+            0,
+            0.8944271802902222,
+            0.4472135901451111,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "authoredNormals": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1
+          ],
+          "color": [
+            0.875,
+            0.75,
+            0.625,
+            1,
+            0.875,
+            0.75,
+            0.625,
+            1,
+            0.875,
+            0.75,
+            0.625,
+            1,
+            0.875,
+            0.75,
+            0.625,
+            1
+          ],
+          "crossProducts": [
+            [
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              2,
+              0
+            ]
+          ],
+          "expectedExportedNormals": [
+            0,
+            0.8944272398948669,
+            0.44721361994743347,
+            0,
+            0.8944272398948669,
+            0.44721361994743347,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "folded": [
+            -0.5,
+            0,
+            0,
+            0.5,
+            0,
+            0,
+            -0.5,
+            1,
+            0,
+            -0.5,
+            0,
+            2
+          ],
+          "indices": [
+            0,
+            1,
+            2,
+            0,
+            3,
+            1
+          ],
+          "initial": [
+            -0.5,
+            0,
+            0,
+            0.5,
+            0,
+            0,
+            -0.5,
+            1,
+            0,
+            -0.5,
+            -1,
+            0
+          ],
+          "uv": [
+            0.125,
+            0.5,
+            0.875,
+            0.5,
+            0.125,
+            0.875,
+            0.125,
+            0.125
+          ]
+        },
+        "probes": {
+          "corrected": [
+            {
+              "at": [
+                66,
+                49
+              ],
+              "index": 0,
+              "rgba": [
+                148,
+                138,
+                128,
+                255
+              ]
+            },
+            {
+              "at": [
+                58,
+                62
+              ],
+              "index": 1,
+              "rgba": [
+                170,
+                159,
+                147,
+                255
+              ]
+            }
+          ],
+          "initial": [
+            {
+              "at": [
+                66,
+                49
+              ],
+              "index": 0,
+              "rgba": [
+                49,
+                45,
+                41,
+                255
+              ]
+            },
+            {
+              "at": [
+                66,
+                63
+              ],
+              "index": 1,
+              "rgba": [
+                49,
+                45,
+                41,
+                255
+              ]
+            }
+          ],
+          "stale": [
+            {
+              "at": [
+                66,
+                49
+              ],
+              "index": 0,
+              "rgba": [
+                49,
+                45,
+                41,
+                255
+              ]
+            },
+            {
+              "at": [
+                58,
+                62
+              ],
+              "index": 1,
+              "rgba": [
+                49,
+                45,
+                41,
+                255
+              ]
+            }
+          ]
+        },
+        "scope": "Authored Node CPU base normal repair after position edits",
+        "viewport": [
+          128,
+          112
+        ],
+        "wasmSha256": "c732d64cd7961aaa5a533df42189626d76ffa7029756cd19e95e0e87702af3bf"
+      }
+    }
+  ],
+  "noNewCompile": true,
+  "noNewPack": true,
+  "noNewSdkRuntime": true,
+  "noNewStudioObservation": true,
+  "priorBinding": {
+    "inputs": {
+      "files": {
+        ".gitattributes": "9dc9c2061a64d5a0a1ec17d213868a40d36905c3a541f736bb73812a570e8aa3",
+        "AGENTS.md": "80f180ed5819bf3381266069a235de75da287f1b11c939e8c7dc65a004aae1af",
+        "Cargo.toml": "40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98",
+        "LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "LICENSE-MIT": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227",
+        "crates/tria-animation/Cargo.toml": "1e4ca5bca35553373bb94cc8b0f93f8837ae690597bdf75311a3290108137c00",
+        "crates/tria-animation/src/clip.rs": "8487c942ada600cac3558cd5ec51f161c1c8aa3f7e43afbe9707ac0d57fd5902",
+        "crates/tria-animation/src/ik.rs": "0e8d90fe3f64225ed05500c77a9ce1583ebaa7c47160ff01a9142d0d5c993cad",
+        "crates/tria-animation/src/lib.rs": "dffb207dd79eefd9572ab61c20f6ba98c5c2ff54f77fb6b30f20d1d30e030ca2",
+        "crates/tria-animation/src/skin.rs": "00a9b7942b0bf28e80a61ffae49e201b55c188936a3af263cd14277078a58127",
+        "crates/tria-animation/src/track.rs": "d8afc53677961c01d335b7a7f043806a8559efac101a3e4e695c8a85c5406436",
+        "crates/tria-assets/Cargo.toml": "06cc2d578f0d167102c4017a7a73de669e35822d7deea0645c3435f2b5b209c4",
+        "crates/tria-assets/fixtures/gallery.glb": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365",
+        "crates/tria-assets/fixtures/ribbon.glb": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+        "crates/tria-assets/src/gltf/access.rs": "d0867cc3193416bd829a8c05a16a63ac8942a5e35d1a69e7f0e2e9627b088e5c",
+        "crates/tria-assets/src/gltf/camera.rs": "586c03026f86b89069940ed12e01f6aca3b3fde02a3692b5b900e1534d223de3",
+        "crates/tria-assets/src/gltf/draco.rs": "b49898f82361be455e205170cecae736b52f4c3d475ea80a9ee0a1bb4b2a0c49",
+        "crates/tria-assets/src/gltf/geometry.rs": "f6adc6fbefd71b1ce3e5c8fc2a2cebee01281ec7e87c2b931ef531de790024a3",
+        "crates/tria-assets/src/gltf/material.rs": "f0024089f51117f060d3a4c9652807555a549c3470313787b411cd1f125e6d66",
+        "crates/tria-assets/src/gltf/meshopt.rs": "eef4b317345bccb5d4363f4b9b5ff53fd61e442691805077670a1edddfec2144",
+        "crates/tria-assets/src/gltf/mod.rs": "1cb055b1278beb329e0f8827f3ac2887e66dbdd63b17cb931bcb7ca2901c500d",
+        "crates/tria-assets/src/gltf/motion.rs": "2188de529037053ffd49e092788e4365cd9a390076b6243d7ee82cc66415a8f8",
+        "crates/tria-assets/src/gltf/raw.rs": "da0bd592626c2c1d79341553565a22812b84bdd6048202d4346c98e20a004368",
+        "crates/tria-assets/src/gltf/variants.rs": "7c50e53517b39f7c8a9c1a107737bc20a7bf5ccdc616e25e0e638b766247841f",
+        "crates/tria-assets/src/gltf_extensions.rs": "a2dd07b410d21a63b3b58c1b6c91a6df27ed449b425a48c75004dcaa2a8d1123",
+        "crates/tria-assets/src/image_decoders.rs": "0e2279ebafa857e1eda18d8403f0547d682159d9eb7d8efde0eff56a009dc5b7",
+        "crates/tria-assets/src/lib.rs": "de4d707fc9f754e1ef5ba01558a1cb93fd98dd474c89e2035911fec42a537bc9",
+        "crates/tria-assets/src/model.rs": "8290ae5c830667a85baf80d3759d443b7e77d929e7a10e9dc39ff7d13faa2d2a",
+        "crates/tria-assets/src/obj/mod.rs": "a3e597e0a38e424673b912b3eef6a5cb0e9ced8b07e54e54965d67bd3578ab8e",
+        "crates/tria-assets/src/obj/mtl.rs": "ce5d61b38a2489250b8001e16ca4def7119b00ef54efd463fcebb321a77da38c",
+        "crates/tria-assets/src/obj/polygon.rs": "57f171ee47477609dfab2fcbdcea9f2872e9d280e7989b31f936c13e8d954cf3",
+        "crates/tria-audio/Cargo.toml": "d579af41286c59761d94d66c55ead6e6ef2888a39b683a55a9aaa8fda606540c",
+        "crates/tria-audio/src/lib.rs": "1ff07b0bb3237a9412ea131574b9efda7f24aeddc0ac539d5927804979d18b5a",
+        "crates/tria-camera/Cargo.toml": "2e12f043bd9576c6eddc7957305c0b479957d2af5b13881eb816a96e6c65bb01",
+        "crates/tria-camera/src/controls.rs": "bcba2e13da363616999d19428d5437fd092e8c13a9457a3ab311c719400a315d",
+        "crates/tria-camera/src/controls_arcball.rs": "259884e4c48afc9e9c40fb67246365f49f28a254d8d37cc7e6c68d2d674cf40e",
+        "crates/tria-camera/src/controls_extra.rs": "bbf7d1cf1c0c389a5aa3cafa73549966474dc7ef1efa466b8ba19500925580db",
+        "crates/tria-camera/src/controls_pointer.rs": "53e049da3c13fc62b2b7d9fe0cf8d4005da0a059516efde0063774ab7452ffbd",
+        "crates/tria-camera/src/lib.rs": "1746904dd136f748e80162219ed1ccf55938e89ca865d379449619f20245c065",
+        "crates/tria-camera/src/multiview.rs": "312131ed00e10f7e8f99fcc8471d872bc0b6f4767abe8506862f4820dba5d5e3",
+        "crates/tria-extras/Cargo.toml": "b2f43d53c3907a35fd7459e091e364563c28e995ded3706d6a53bec04dcc7a20",
+        "crates/tria-extras/src/adapters.rs": "350eeb0dcb585160d3153f6e60136a8db8a8155c31b8219fd475f47adbacec45",
+        "crates/tria-extras/src/drag.rs": "28c6825c1b261199f94128fc51375a591e967f6767493dee979ddeb045bfd1b9",
+        "crates/tria-extras/src/gizmo.rs": "cf34d73012fd71dc17c3038f831b2b81886809f8648045f32f6fbc339e33ddd0",
+        "crates/tria-extras/src/helpers.rs": "f803e1ebb49447c7f4ea9bffbb67a6cb99fe0b99893de1cfd6aa2480e3151107",
+        "crates/tria-extras/src/history.rs": "9216a5f71756bb4bdb20479d7587a4ecee08c60b200bb1a4e443460c1ec5c3b5",
+        "crates/tria-extras/src/lib.rs": "8a91543e9ddb70448cf1674273e608bab1c9327614a2037ed57a12077a5cd900",
+        "crates/tria-geometry/Cargo.toml": "32fee19d4108b2d25345c154d7b0533d8ad7de89f771acda94acf8a3430054bf",
+        "crates/tria-geometry/src/aabb.rs": "9d2f4a615f0237c1b33664c342ad305f71606f53711fbcbc409a2e6561cc93f2",
+        "crates/tria-geometry/src/advanced.rs": "77052c2aace801c768b62afb59accf0d0cd27d0c623bda70e092d7e5febe3344",
+        "crates/tria-geometry/src/bvh.rs": "4f78abd40446dbf643066fca2d60a1a8227f2367a1ae7b61c8354cc9e5d21e25",
+        "crates/tria-geometry/src/bvh/closest_surface.rs": "39ec4f32f3481db9b53741957956bacaaea3ae5f63eb9abedbb727c0d3813cbe",
+        "crates/tria-geometry/src/compatible_merge.rs": "a367b517273c150027387501c5c4c950e52d277a672c5b025020f72a23dabe8c",
+        "crates/tria-geometry/src/extrude.rs": "9a82f81ff595b8031219bbde400cd557777c07918e2119b244764e362b3f7141",
+        "crates/tria-geometry/src/formats.rs": "f52016ed3fa46e5645449428ecedb50272b0be518dd502430d7f8b1b551fc700",
+        "crates/tria-geometry/src/frustum.rs": "2f6101ecf7e59647c82382160441b3d7dfca35b2bbd7566e9ab6e12af2266171",
+        "crates/tria-geometry/src/lib.rs": "30934a6138204d72c69de553483a969b8a5c6eb4a594634be876dd8debd0b5af",
+        "crates/tria-geometry/src/mesh.rs": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453",
+        "crates/tria-geometry/src/pcd.rs": "46822d5fbff731c72a0ad5d3f6cdce03f1f4a14323d02a53c49769a0fba6e39f",
+        "crates/tria-geometry/src/polygon.rs": "c9eb9187ecef80ecafb25b74c9988618f1728f80c9e9f00fdf9667fa4ca0b9a5",
+        "crates/tria-geometry/src/primitives.rs": "6fbc538cc140978ef19915da3b6d32117a14b8a10982875f5681eeff7d52fde3",
+        "crates/tria-geometry/src/procedural_v5.rs": "c68ba9d30626d8de8698b7c88a2440d52fe7568706e32f1d91b76e3724437b38",
+        "crates/tria-geometry/src/ray.rs": "0dfaf89ccf07bcee5d282d384fb158a724868bec57dc6abc0ded6c7f06816706",
+        "crates/tria-geometry/src/shapes.rs": "d8170959264ceb007d587a87c4eba9312d4b77bbe88a764cbe780849399aaf0a",
+        "crates/tria-geometry/src/tangent.rs": "f05735631684a6129ec8c9f5b034213e30314fdf260eec9b91558443b55bfbf6",
+        "crates/tria-geometry/src/tools.rs": "bfbdf1a0e46ba780729f858432b839967a4e0c6ac204ca5eace4a43f94ebe4db",
+        "crates/tria-lod/Cargo.toml": "e8f017e65376c5c66f7820d8153e41434cd374c401e05e5a869c9f02085af779",
+        "crates/tria-lod/src/controller.rs": "1e922ff67dd357c070cf77a1a4f6e73580c17af7240970451f343d1ac4c8dbb2",
+        "crates/tria-lod/src/lib.rs": "818fe8d93afa7c28d20996e83a7cbb88a3b2bf2e271ab3903b51e7b9c3b03ed5",
+        "crates/tria-lod/src/qem.rs": "d1f11f4f42ca4789cb604b443684d3540cafb0dede527059f34f4664f98867b9",
+        "crates/tria-math/Cargo.toml": "38b07a40611629fc875c3e53b7d4fb61ed56587960a070bf873d2b6968bda8ac",
+        "crates/tria-math/src/color.rs": "7d0635a9700de3e5827183bb00799a7916405c5bb4557f382ec6969293aed6b6",
+        "crates/tria-math/src/curve.rs": "6b1f966871e58b0223133601637da725e5403069bd104640f284124cf303aa47",
+        "crates/tria-math/src/error.rs": "61a0fd4e1186aac646063ff1a0e30106e763ee47af178378e27d63ec7d3a676a",
+        "crates/tria-math/src/euler.rs": "bab5bec1080f13b83da9738fc89776249a9133e042fba423da11081e87ad3bcc",
+        "crates/tria-math/src/lib.rs": "963b08ad54d4c83bdb1a2120ee97a491b7362c3a2f60d1f38d004fd9893835b9",
+        "crates/tria-math/src/mat3.rs": "2fe752c45957c63718c6edc7d49542ac666b769ac3db22b663df122439dc7700",
+        "crates/tria-math/src/mat4.rs": "a4d05d4cb1ceb93b3d23eccae46d8b2037806150ddf62d34e621828a7299bec6",
+        "crates/tria-math/src/quat.rs": "a63913f46f0e3a3100fecd0f4650b3e750d70a826d34c75bda9a750c3b0ec925",
+        "crates/tria-math/src/vec2.rs": "36ddba69a6bbc5936d86d66f08d29b5f5a9d52d3d41920dfa6383f9a4c27ec25",
+        "crates/tria-math/src/vec3.rs": "d5929c091070495c80bb399a8060d02057e47697b08b1d4dc57bf5c931842629",
+        "crates/tria-math/src/vec4.rs": "609e3ff6c0ce3a3300110bbce01cecb974a381e7bd106cd1d5c8ae02e1b2a914",
+        "crates/tria-particles/Cargo.toml": "111509eb68f167f8227b18b380b23168f743e8c96938202fccbfe4006841eaf7",
+        "crates/tria-particles/src/lib.rs": "95c8fae6dddf62f2451f4b308ab93328f1f4ee60e8d7abc62d318bfc4b114cc6",
+        "crates/tria-physics/Cargo.toml": "7ec174448105f031eda9b9ab08c679e19cefef7e3aa0fd3004636c9ed7b0af04",
+        "crates/tria-physics/src/bridge.rs": "9ba3561e772374b77e43cc22ac7b55eac9dafee419503472c597ad81567c655c",
+        "crates/tria-physics/src/collision.rs": "574df4d1c47f2acd0a482a887893bdc9f18a521e84edbe48b9fa9b0332c3b83c",
+        "crates/tria-physics/src/contact_impulse.rs": "501a5f30544d179353a24d0c6a825cf8b59b27910b00053279b8e4ebe6e274d6",
+        "crates/tria-physics/src/friction.rs": "af804702c7797fe7d7bee6aca09300e4055eddbb9fd62ec271c23693db97fd18",
+        "crates/tria-physics/src/joint.rs": "f2fe662c805aa245d280e07556b5b54ae21332f9b31aaae6d2a8a2c277b348e3",
+        "crates/tria-physics/src/lib.rs": "879cd0c5c93bd2a8fec3189d757e0c1e51586aa8bf265735951082b4094587aa",
+        "crates/tria-physics/src/mesh.rs": "bbf4f9bce8d7d3169edf8d536a3fe7e723b547db914aeb4f6798f18c3d969bae",
+        "crates/tria-physics/src/normal.rs": "392c81ad6f2fd5ee3b7bf2a6ac09d955997ddd2547125681c7a59500b772de76",
+        "crates/tria-physics/src/precision.rs": "2eb70d7923f108dd49a021383125006a21f3f3c51a1864073eb5a94cf943ffda",
+        "crates/tria-physics/src/primitive_overlap.rs": "6ac73a01abe1dfd48d84716ac4ac8723b16426435b944f22c7b1fbe175a4cebf",
+        "crates/tria-render/Cargo.toml": "fee674d47406c3d3fbc1e17d5ebaeb6ac95ac14d7c7e106a31d08378a5796417",
+        "crates/tria-render/src/additive_blend.rs": "8fc211006ad8f75486ed74d5f90469c81fef45b734409c19481e83a34d37e823",
+        "crates/tria-render/src/anisotropy_map.rs": "4aada4476c1b410b6597bbf6ffe68ad64a0561abc3aef835e142dcbf60ce3135",
+        "crates/tria-render/src/background.rs": "10ddbd0dce1c2db9fd6e2a336f7fcc40fcde244ba5c4a53474acdb0c74b7f8a3",
+        "crates/tria-render/src/baked_lightmap.rs": "a9aa915970ec6b801b2823e92d5ac9d7e3bd8565805cbe1226609a8996d738a7",
+        "crates/tria-render/src/bands.rs": "c2c51144e1f4cdd040c82772fc6e94ee9eaba0bf23d594f1c4e63da796ca6ea9",
+        "crates/tria-render/src/batch.rs": "b988263c271bcf445ae68978132e85eabb210cc042465018ebd310fc874b647e",
+        "crates/tria-render/src/bump_map.rs": "60ec7d485ca00b7cfbf8f3f5f659b9926ea065c1bd153ecd109bb340e2441612",
+        "crates/tria-render/src/clearcoat_map.rs": "319fd81f1542f670ec7769570eec858f0f39758f859f9f829c909984b3cead05",
+        "crates/tria-render/src/clearcoat_normal_map.rs": "498b93a4401ae8448a002f1b45c46bc91f7a633182c8fb7825bf37aa6ee43ed3",
+        "crates/tria-render/src/clustered.rs": "03dae0119e7cf07620fa4b4bfaabfefb87cdd752090c63c329b3972216adb221",
+        "crates/tria-render/src/compare.rs": "33dc350e1fee32d1c2880efc8f97b5eb5b6a96e28371c04252dfdc1dc3f1c913",
+        "crates/tria-render/src/culling.rs": "a99d59291535fb600f5aad5ee2a6522f35be45eb5e3461bf142404ff777c2e21",
+        "crates/tria-render/src/depth_offset.rs": "489baea7e28a06c9d653b4de11f4753425333abed192fc3b1be2483f5cc34eff",
+        "crates/tria-render/src/depth_only.rs": "a899c9d7db6487ec12c8fcfd30f45e42548a1d41d1c6264d528d82bc3f51e8de",
+        "crates/tria-render/src/diffuse_roughness.rs": "510ed60eef42ede81060394a0c37c4709e92bd7189a3ca9160a142dfbb902d23",
+        "crates/tria-render/src/display_lut.rs": "1da98bbe73a6b5841a506ae8b69b20827376052417a4c457a32e7cf9ed97c2dc",
+        "crates/tria-render/src/effects.rs": "d4e3fa4e24f88b45e778e051dcb5e749cad1296e874ca165da543a4bebd157a8",
+        "crates/tria-render/src/environment_yaw.rs": "ca35e4e9d1453a0ae22baf2c420f3c998231552fbfcc8fcc5cdb824d66d0bb6a",
+        "crates/tria-render/src/error.rs": "60675fca197860f9fbe382a123e2481879f4b5e39a0067271397b8fbd274abfe",
+        "crates/tria-render/src/flat.rs": "185b071bf6e379dd395b1f0d6fcc6e1a8f96bfd40c1dfbda7866b5614f1ae853",
+        "crates/tria-render/src/frame.rs": "80bc024c03db59de77f047648b6f3396a337ed709610db1396fe0f1a5022df78",
+        "crates/tria-render/src/graph.rs": "c8fabe81beb66f5f792a8f3924f94e4db1196993a7c5c27d1698609a7e24f935",
+        "crates/tria-render/src/ibl.rs": "c1d54608a8bd11afd474304d2c9803c31fceb88cc5eef2b7ea66bc655e0b4303",
+        "crates/tria-render/src/iridescence_map.rs": "453bb322939ad63d61fc2036c70036213574857280ed171fe611bb8940256dc2",
+        "crates/tria-render/src/lib.rs": "5afecdc7924c5e916c1d2307b69bebfff155b65a6e8a9e9abf742d665595b2bb",
+        "crates/tria-render/src/lighting.rs": "aa3f5fe0ccbb358fcd856d14312c106e89bb801b5861680b05ff1f944583b4a4",
+        "crates/tria-render/src/local_lights.rs": "615e1d4d4209d66b275f3c6dc65ed1d55a4e2a513045fc3ac60c2ac3a9300187",
+        "crates/tria-render/src/local_shadows.rs": "73dacd881b7270587df7c14d97b894ad20b2bc22f1bc0b275d087c1232864a8f",
+        "crates/tria-render/src/object_normal_map.rs": "3ee72333b357879ff932613c6c2eedb93b2f9f9d3514b0b45078dbd315b7312e",
+        "crates/tria-render/src/opacity_mask.rs": "ff6ea242a2e061de8e5f7cc1e95d35a968efef6a6d5fd1d83070b872f80b3bd6",
+        "crates/tria-render/src/png.rs": "af55afc9f41e260798aea5a9f683695166dc4fe6f0372e1ccd5da828555ce903",
+        "crates/tria-render/src/post.rs": "ee0c7ffc4e10463d5d44a84ec22bef750b8920181c5974db6239e0cc1b5fd0fa",
+        "crates/tria-render/src/r50_cpu_unlit_tests.rs": "e81c3a7a31210eac112bae56aa0893858cbeb0da820c7f77495c828ca437ea82",
+        "crates/tria-render/src/r53_local_light_tests.rs": "e322a7fed6a12e31ae0494d667d5802e7780c1ca890d47db8a2b9356dc5d8b5c",
+        "crates/tria-render/src/raster.rs": "14ce4e0ca89d9ef7fb786f40251944e956169c0de3ca88c30b3997685d3fd173",
+        "crates/tria-render/src/raw_ray.rs": "e6f599e2af0612e9103cf9f246e1ef13803fe8973e8b304bc4f62a8e8eb61b1a",
+        "crates/tria-render/src/refraction.rs": "997362dbe6370346a2cefd4f4f3379b8af80ba7f2c6fb7459ec93ac22e433e97",
+        "crates/tria-render/src/shared.rs": "6ef852859cac5c9d1001b62d28f7204a0a4b64e2067a14dea6a8be97cbca1a7c",
+        "crates/tria-render/src/sheen_map.rs": "a59c3aff22d47823f409dd0a6b900cdf252c3e338e2b82f565722b5d4fc9aeb7",
+        "crates/tria-render/src/software.rs": "e83f4d25d86c95edb4e23080487d34129860c68a385f3cfcee1b755d506e87e0",
+        "crates/tria-render/src/specular_map.rs": "5ff3c95882055dd4abff16dd1a0811d212fd7389320344ecd336f6bcac6729ee",
+        "crates/tria-render/src/store.rs": "4e4eecdf71cc4d47e3a41e9fb83285c68bb6ffd5558fe8de3a226d2876292e30",
+        "crates/tria-render/src/surface.rs": "3af3d9078b73e5880bf380f480a5bc21a4f8fc5db40521db6e438ebba2cdc994",
+        "crates/tria-render/src/toon_gradient.rs": "72c5409b5ae05551030dd40fecf9afe80d675f0f4f5e02f407c173a7b2ea4d87",
+        "crates/tria-render/src/world.rs": "0dd8530f03b51607352260fabc8c3967c030a4ac6adb7a2795462e8d24d0c3a7",
+        "crates/tria-render/src/world_clip.rs": "b8a4e17e5952338e709c29a2af6f2c70158ee82830079575fde374d75705b880",
+        "crates/tria-scene/Cargo.toml": "f18087df20693b79156444b58ab0a8c054dd868fb36befdecde99bf93e0f1513",
+        "crates/tria-scene/src/lib.rs": "8b350b54d5c22b4982a627002ba9469c34542f91589995bb105e886d89c5698b",
+        "crates/tria-scene/src/map.rs": "c5b1acc80dbdaa5049408622c1d896a1494eb6c86b7934efc1f21ee80796c306",
+        "crates/tria-scene/src/node.rs": "380cc793446d042ab8980cc29725fd4b142acb6039e4f6cac204da0037f8573e",
+        "crates/tria-scene/src/query.rs": "17bc4fe9c89adfa79394a0ef20903c01547b21fcdf7515e9f3fea27baa37051a",
+        "crates/tria-scene/src/scene.rs": "8b72d34f41840b595885a227b0eeb772402ef50186dff1753fe0ee7a64a42519",
+        "crates/tria-scene/src/transform.rs": "9dcb7d955fe6cff696ffe2e1234076aca9479da91d25cb2778c2443355353816",
+        "crates/tria-shader/Cargo.toml": "c6e5be8a533a814c154d61f6b4a172e726dddd61a638fcb346d3cb46489dd6c8",
+        "crates/tria-shader/src/json.rs": "f233c1630d9ff7d38b13756a83b86ff564b8fa6431a64fd9355d23184f9b464c",
+        "crates/tria-shader/src/lib.rs": "2f49a6a73733f157e26fa7052984b45e4cdd3bb16baa93724be881bb6150a654",
+        "crates/tria-shadows/Cargo.toml": "1f5f76472c2ecd52f0a7ddb358097194b8006128284f565c112ccf4c82e10f7e",
+        "crates/tria-shadows/src/lib.rs": "e0223603e8ea80502bc69da6ae572df399e0510b60551783a10cc7f64cd120e7",
+        "crates/tria-splats/Cargo.toml": "cacfa7225fcab73c2b0e94938a684915a304f2c7327f7fb72cf1df0f10e62cc8",
+        "crates/tria-splats/src/lib.rs": "548cd5b55bf786bc243d725b10ca169b965d57a202310944d863f90052376e2d",
+        "crates/tria-splats/src/ply.rs": "59a05d518837093d2d13c0c0d2b996409492bc3ee736224f43a8cfbf4f262728",
+        "crates/tria-splats/src/ply/strict.rs": "9f382ed7d7e80ede223acf41a759663b3e2b6d208215e4fd200e96b29e16740b",
+        "crates/tria-splats/src/spz.rs": "4dde781b5180c034a691c215e98eb94b709bbd54fb9fce9e9ffc4063a1ee7e72",
+        "crates/tria-text/Cargo.toml": "d0bfc2d42784fd7578e3b79568072d9b59bedd68f0c81d50bbf93c6fd7736344",
+        "crates/tria-text/src/lib.rs": "fa362c0a5f007080ecdf1a4a3fc119cfb7abd162610d4c0df7628dbdf58a5c4e",
+        "crates/tria-wasm/Cargo.lock": "36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6",
+        "crates/tria-wasm/Cargo.toml": "1af7f9f9aa08ad5ab9ad5d42cc67d35067aa4d00bd3f3d9a0e89249521ac9d95",
+        "crates/tria-wasm/src/bench.rs": "6b53f4b3a53c2bb4c1e4add42ceb1a12d7ca1e57d85f44e05a25ced47fb7a196",
+        "crates/tria-wasm/src/controls.rs": "53700ae6694977ba0209844dbc5d1d5700e0166437423e6bfdb3ef0aa1fe881c",
+        "crates/tria-wasm/src/controls/r69_orthographic_controls.rs": "0d5a8f47a30cf46eb281649ff17ef37744b6fd058f0e890d8ec78a759c519906",
+        "crates/tria-wasm/src/controls/r69_orthographic_tests.rs": "304b136e2fad5cf4d277bc1af23d17fa31c0570460fe5484e83d6aeb863110cc",
+        "crates/tria-wasm/src/controls/r69_splat_camera_boundary.rs": "655b33e6370e88b8c168c60d23ad3bba2875540caeb6c93a62298be6585cc613",
+        "crates/tria-wasm/src/controls/r77_ortho_bounds_controls.rs": "cc299a9a279a5e1bb7cc02cfac9805eef257b81a8973b281dd6d2253455645c0",
+        "crates/tria-wasm/src/controls/r77_ortho_bounds_tests.rs": "95aa1b5ee5da2004d6168a393dc4244dcb9c78739d4f5e7b4e7b8a42b0ab1ac6",
+        "crates/tria-wasm/src/controls/r84_view_matrix_controls.rs": "7c0e5f82bf0bb2676d32cd9065c65b56c5561a84db9029789c573e49041f25c8",
+        "crates/tria-wasm/src/controls/r84_view_matrix_tests.rs": "88f1a046500d29c3ba90d5ae07957b0d4c4eb9c6d7d48c1e2aba4c2989f059ef",
+        "crates/tria-wasm/src/engine_tests.rs": "d10336abb3591ac4e900242db5aafea0bf385b283c984db0e68fab45aaa5a478",
+        "crates/tria-wasm/src/geometry.rs": "ff37a4bc5454add049979513ef72df6b7ad7bf627c6e4cc84fdb6b6e1287ca74",
+        "crates/tria-wasm/src/geometry/r56_readback_tests.rs": "076b81c4390229e9e3f88909dbb1788bd69ada42cac35a494e1821708997548c",
+        "crates/tria-wasm/src/geometry/r59_clone_tests.rs": "5949a12e103cb86368faab67343529bffa7fde48faadc4c6992e7c6ccfa8d19d",
+        "crates/tria-wasm/src/geometry/r62_normals_tests.rs": "f7d55b0d2234b7c236af10792d8065de254588182d9536b4eaea771881f61994",
+        "crates/tria-wasm/src/geometry/r66_merge_controls.rs": "102cd6ed6710eb2700c23dbf25b84b539b39d727d04b530c7651e467f395f478",
+        "crates/tria-wasm/src/geometry/r66_merge_tests.rs": "e4fc85ca35d4d498d1693a04c1a5727e74f612a63c97f485b147d473384ea42a",
+        "crates/tria-wasm/src/geometry/r67_affine_controls.rs": "797c2de6d4147ef49c5745f8fe9592528030ee9d198d4538964cd52ab582fe5e",
+        "crates/tria-wasm/src/geometry/r67_affine_tests.rs": "b67c4f9c75f5b37a64f5d4e32de96bd9dba51765d6cdb574e64142b544cdef77",
+        "crates/tria-wasm/src/geometry/r69_stl_controls.rs": "7507f06604ed2c14f28a2b84520af567d3d73f843796f0914bfd0427ef7f2b3b",
+        "crates/tria-wasm/src/geometry/r69_stl_import_tests.rs": "b321999c07c2a6a63bf2b810e5774d7ac776e9480b7d1a28f5cc63ac52e07c5a",
+        "crates/tria-wasm/src/geometry/r75_ply_controls.rs": "024848247505e169db966478d55f4b4a00f6125f646e9c797305e7e72708b3ac",
+        "crates/tria-wasm/src/geometry/r75_ply_import_tests.rs": "d5a8d308c3af26f2d7153f9e7dbd17ba0d4296cd7d6d1c3287182ab0b5224dbb",
+        "crates/tria-wasm/src/geometry/r76_position_range_controls.rs": "476e3471344eb7a6326591645e04070b742cc8d8685232eb284bb6189795d0c6",
+        "crates/tria-wasm/src/geometry/r76_position_range_tests.rs": "e9a247761aa1bd4161ae457a10c5c730665ab49580cebbc5453f8e7705e46ae7",
+        "crates/tria-wasm/src/geometry/r77_ply_export_controls.rs": "4a4ec393d1a6e03d6516fc4804b4f70bd3c9154e21a9b82bef3ff6c5fe0380eb",
+        "crates/tria-wasm/src/geometry/r77_ply_export_tests.rs": "3afabe4e3bb3dd5516e729eed883b85290e11fa3f9aae9a4064d86167fd7ad44",
+        "crates/tria-wasm/src/geometry/r79_geometry_attributes_controls.rs": "d6b0da6b33beda8e32ad834f4b0d275f97f46f7f9ab9f2c8e369579df663d740",
+        "crates/tria-wasm/src/geometry/r79_geometry_attributes_tests.rs": "70715866f90df1607b23014b447ebc2ab815966aad7d900f326dbdca31d701ea",
+        "crates/tria-wasm/src/geometry/r81_stl_export_controls.rs": "2a49acbe17a9f0aaac75d511dfeb24f8e35b179d0d311d94b64347cabd7df9a2",
+        "crates/tria-wasm/src/geometry/r81_stl_export_tests.rs": "4e6469c3e8d73e279e9cafdc85764aa027970aa8ac59b41c491d1ee0cd3dbb97",
+        "crates/tria-wasm/src/geometry/r82_pcd_import_controls.rs": "e43250a118979b7a6456c253b73b631474e7d4761169da8d572d0a8a65fddd40",
+        "crates/tria-wasm/src/geometry/r82_pcd_import_tests.rs": "e1fbafef6285b7619d578334e02c1695dc700c1b22452ca8a63de4497d31abd8",
+        "crates/tria-wasm/src/geometry/r84_obj_export_controls.rs": "100fdb87c2c52d55c613c37a37194caaa74dccb07d59f306704d852e4dbf58c6",
+        "crates/tria-wasm/src/geometry/r84_obj_export_tests.rs": "e9de9d9861937c7c89cc9b28a64e8168f2559d3067a032c06eb262373e431b6d",
+        "crates/tria-wasm/src/geometry/r86_closest_surface_controls.rs": "87ebbe22bf66a7419d19cf6b01f4573eb1f66dca72aac9f51fd0cadb941e741d",
+        "crates/tria-wasm/src/geometry/r86_closest_surface_tests.rs": "57fba9aec2932dd0c68c79e50c07bead6b807405f63543ff6e1545b530ec569a",
+        "crates/tria-wasm/src/geometry/r88_tangent_regeneration_controls.rs": "cdb02928f20e12b3a4d5c1f23f5387011819672011ddaa56bba00ff537deffaf",
+        "crates/tria-wasm/src/geometry/r88_tangent_regeneration_tests.rs": "b61849915b5cf7780302bdc09f2750974ec2191b8d51a3b332d20f7d538fa3e3",
+        "crates/tria-wasm/src/geometry/r89_pcd_export_controls.rs": "0dbb74b2c9c98ba9559dda2960ad5a09a88ce244c11df3c51efc6bd19a5c4665",
+        "crates/tria-wasm/src/geometry/r89_pcd_export_tests.rs": "8a4bba5d951bdf4770f20a7b8e758f170f9cc223bf5172a66612364c3fe5cf15",
+        "crates/tria-wasm/src/gpu.rs": "b73bbcc864f71e9bae86eaf1caf84a3894eea01fba2d784ee146fcc6c047621f",
+        "crates/tria-wasm/src/graph.rs": "e490507728b5e6c6033a833fd890962fc823384a73aa184342581e3f8a17fc28",
+        "crates/tria-wasm/src/graph/r55_subtree_copy_tests.rs": "e186e7ad58d12639307e29d4d157c91e213f658b886dd4068f18068aa62c9650",
+        "crates/tria-wasm/src/graph/r70_raw_ray_controls.rs": "385134fcc7c8d962054350163e538d5564accc59531ca3c64850b35977488924",
+        "crates/tria-wasm/src/graph/r70_raw_ray_tests.rs": "3b05da4eefd13f3df4b22ffcf476b0d002d917d0d189c499ac11ec210bb5ea1f",
+        "crates/tria-wasm/src/graph/r71_draw_layer_controls.rs": "10f8fbc0bd3f4b8a5eb8f9de294940689e95f5c10fc6c6f351e02a643485df52",
+        "crates/tria-wasm/src/graph/r71_draw_layer_tests.rs": "44706e8ff67cede29a956bd6bd5b809b4df866f9fcd2dac8df13b57ba0ab1d20",
+        "crates/tria-wasm/src/graph/r72_local_world_controls.rs": "a81867eb70d7173d11fef28ccf5f13a4cefba8ce907ff59a4fc0999fb552c26d",
+        "crates/tria-wasm/src/graph/r72_local_world_tests.rs": "98aa9132208c4cee5f601471953bc52f6aef87dd08b2c3f24d2a345473679ba2",
+        "crates/tria-wasm/src/graph/r74_draw_hits_controls.rs": "3e59d053dfa78ba3214b84278a9074a3c9f4e3f2c911af80e36ba9e73aa65a10",
+        "crates/tria-wasm/src/graph/r74_draw_hits_tests.rs": "0feae9610d9fc211dd045fdbdde471498e3fa1a6d10f535b91735c91a1dcaa9d",
+        "crates/tria-wasm/src/graph/r75_geometry_at_controls.rs": "4a6df6e0d2a76923ef5566a24581be5622e4637598e8b70f53d65b11d666016a",
+        "crates/tria-wasm/src/graph/r75_geometry_at_tests.rs": "416a78ffb6bd53c252bbfa9c76d44d0d5d30cbeaee68e985f8ba4e21cc128796",
+        "crates/tria-wasm/src/graph/r78_raw_point_pixel_controls.rs": "8fd4d4324c1b2b823a578f4346f8243ed17c9aeb3e6f2089f3ee74b31dab54dd",
+        "crates/tria-wasm/src/graph/r78_raw_point_pixel_tests.rs": "323960193be60b2bbc969c8e79515b1b04713e87528ec3a5f6f6699ddc7f417a",
+        "crates/tria-wasm/src/graph/r81_screen_world_controls.rs": "0efc8bf406838bf0616a418de50c17dfee74c23b6626d20bde1c0f903c52bee1",
+        "crates/tria-wasm/src/graph/r81_screen_world_tests.rs": "2e3543ed3d38f31748bb9462cafee5521bca5350f560261e53aa95fa1c40b132",
+        "crates/tria-wasm/src/graph/r82_normal_world_controls.rs": "a61a5b200fbeb4ec7e111bd0895c806aba40b7edf693d0b0b5a641b24817f283",
+        "crates/tria-wasm/src/graph/r82_normal_world_tests.rs": "baa296f2e748aebe4d582783f4e182ae8ce452a66f37aa9ac76cc2c9d582ca15",
+        "crates/tria-wasm/src/graph/r83_part_layer_controls.rs": "fc1bc13292415e9ee1e4f44ab8c4c8229aa94f65a3de4e98c4e5490ed2fce6f0",
+        "crates/tria-wasm/src/graph/r83_part_layer_tests.rs": "cb717ba5672803308f705afd7eba1b09ca98797fdc7ab12f9d9cad9921278071",
+        "crates/tria-wasm/src/graph/r85_draw_surface_controls.rs": "0bbb4aba1db9dc7da4fc46b18ffe6247ebed94e1d5e0c822be3c9b82493bc8e1",
+        "crates/tria-wasm/src/graph/r85_draw_surface_tests.rs": "ce5ed828a2f3cd0ba15a61bb43f88cac3efb6ea2f906227ad7da82fe59c9a5a7",
+        "crates/tria-wasm/src/graph/r89_visibility_snapshot_controls.rs": "08cad2cdce1ecda4107d377db1a5c3efc31cb55052b88f124af2c25841021c94",
+        "crates/tria-wasm/src/graph/r89_visibility_snapshot_tests.rs": "41ea53ea310a85fb74adb7cf0b01d552095d0098a130b2cbff22dbd511d7e86c",
+        "crates/tria-wasm/src/graph/r91_part_bindings_controls.rs": "b3c53a926c46cec38ed7ed092a2ee714400914188fcef77c6062aa9035fcf8b4",
+        "crates/tria-wasm/src/graph/r91_part_bindings_tests.rs": "02ae70063330f0660536c0ee909ec4cedb9e9a03fe991ffa1f079ab77fa4948c",
+        "crates/tria-wasm/src/ids.rs": "6aeffdb2108818e2710e09eb0468023e494a7f458172237cf876c380f5975a28",
+        "crates/tria-wasm/src/lib.rs": "196ac7ec8f30d4734665d13e27fcf74c1d04b368963318369e315eb30ec5b6ae",
+        "crates/tria-wasm/src/lights.rs": "d5d7e1dd23288fc03639fc8f4adbfacd102ba43573c2a3d7a6814725dee7a0a1",
+        "crates/tria-wasm/src/lights/r54_hdr_environment_tests.rs": "523b5ee6d087111a95128b39f591b755a73f8d786aa2b2fa136e1051d4c53f65",
+        "crates/tria-wasm/src/materials.rs": "f17a56fe6d9917b21f65c501c1a5ffdc7ec1723934af21c8e23c08383f8de957",
+        "crates/tria-wasm/src/materials/r63_clone_tests.rs": "f901d4cd68039a6a009097ee309aab297896411a533ece4b640c53448353819c",
+        "crates/tria-wasm/src/models.rs": "6cd8710c51b6fd27d980652a6dfff3597915c427a2cdba83da6736a349ce7136",
+        "crates/tria-wasm/src/models/r57_variant_tests.rs": "b4482e0cc03af507d8ca2a228688eec98e70e7b1745f7601e0039be5d6789863",
+        "crates/tria-wasm/src/models/r73_manual_morph_controls.rs": "f3e68788c6c8bb747984ef6e6d7454cc92d5c0b323747f91d99f75e5ddfadac6",
+        "crates/tria-wasm/src/models/r73_manual_morph_tests.rs": "6f2e08b96f341ad61a13ede91551c15537d4b66dbbd4e1556940a456b614e4c8",
+        "crates/tria-wasm/src/models/r74_obj_sidecars_controls.rs": "a93b0fb2da355bf4f9dc15c8b30141caa721a96e3c80798423cfee8a8c09f1e4",
+        "crates/tria-wasm/src/models/r74_obj_sidecars_tests.rs": "06b796957226924140ab6f58e48941550b4f775cfcd05612b75244e7ecb82bda",
+        "crates/tria-wasm/src/models/r83_authored_cameras_controls.rs": "f94c1e64806bfadb3a3125be1877f5e88114e76c6a8ed6545e9b3e085c65a056",
+        "crates/tria-wasm/src/models/r83_authored_cameras_tests.rs": "574adeb4bd0f75ce25be14e2215c2c23a175cb037afa9817216de1190a1e84aa",
+        "crates/tria-wasm/src/models/r85_obj_crossing_tests.rs": "128310d04cf51e3f9bafa7f5148079445c511f9abfe4c926a2752253ed8c5b58",
+        "crates/tria-wasm/src/models/r87_model_actions_controls.rs": "63bada53cadc5d5bba1a3a63ae1a254d5cdc1989b8f235d1ab8da6b12c270840",
+        "crates/tria-wasm/src/models/r87_model_actions_tests.rs": "36a366946b52c4502611bc26061aed58558048ac2cdfb351d4ae41a627335553",
+        "crates/tria-wasm/src/physics.rs": "67fbbd7e6491518e3fdd551e0d8bc4fdb25ba29b11032c76aa39905d71ed63fa",
+        "crates/tria-wasm/src/post.rs": "59400fcdd88360803164840e2e5b1cdb65a16bdf847b30b64a92926b71d16ee2",
+        "crates/tria-wasm/src/r53_export_glb_tests.rs": "3985621d187e28e2a300d2aae6e4df3c02c0da56889d3bd72d260ee5e1f2623b",
+        "crates/tria-wasm/src/r54_imported_animation_export_tests.rs": "17e68cf10e016bfc3e258df2fd058eb9e43852009b152e7b9d576a1291cf404d",
+        "crates/tria-wasm/src/r76_spz_controls.rs": "97fe83c1744eaba83faf1fc88d2286a21fdfe0e41c2204eb895dbe66a11d451e",
+        "crates/tria-wasm/src/r76_spz_tests.rs": "29d6ba10c16e9e0f97e0c6bee769ce78cd491ad932aaa4132f4de2b471cf628a",
+        "crates/tria-wasm/src/textures.rs": "c98207a94e976c7ceeb6e4981937addd07fb19b8aafa39727f33021993b32011",
+        "crates/tria-wasm/src/textures/r60_readback_tests.rs": "4cee1eedf8e2f32d1326d7db045a4c634ad6c0c27cab250325d3dec577500087",
+        "crates/tria-wasm/src/textures/r65_clone_controls.rs": "8e8f4ea20e2a8200831a702eb15bd0dbae6b0045cc5decb2c6ca0858a79ec00e",
+        "crates/tria-wasm/src/textures/r65_clone_tests.rs": "717c9a44ab8880053f34eb37fe2893727eafe4dc383d4fc9f0952c4714ad58dc",
+        "crates/tria-wasm/src/textures/r68_colorspace_controls.rs": "3c38f2336763122f37cfa49cb92d493165d3f4b17b98c5aa3126040c0ce7cd4b",
+        "crates/tria-wasm/src/textures/r68_colorspace_tests.rs": "d4d80aa4127975f93f28b2b154cf5d3c0d881d2cf7c807f3f37ed5b00b575e47",
+        "crates/tria-wasm/src/textures/r80_texture_region_controls.rs": "56da7c141465c088b09c2ccba721f10ce09cbeb4a607e4423c9cd9bfe849cdf9",
+        "crates/tria-wasm/src/textures/r80_texture_region_tests.rs": "ede774efd918760f56bee67db33075da3fcf4518b49a352833012222c79a3cb6",
+        "crates/tria-wasm/src/textures/r90_texture_metadata_controls.rs": "ee259497d85e359df471c04dc951032e8a960ed3b70392efdd78e553bf91cffe",
+        "crates/tria-wasm/src/textures/r90_texture_metadata_tests.rs": "33a901e3d3c5d5ce3dbdf927521e9f129dff1fabc5d6ec57f75206f99bfdd5f9",
+        "crates/tria-wgpu/Cargo.toml": "c6f6e40845abd6a455d6b502c1560e0d3233538cf376eb5ab4911f85a114c348",
+        "crates/tria-wgpu/README.md": "b7af52ffaa9eabeeb96be120e1983e1c7fccf37c7aad759acf35023963fd138b",
+        "crates/tria-wgpu/shaders/advanced_v6.wgsl": "efc793ad263bd07f048c442d4b6c2fb066b877871dfe9ab6d44964e73d4d2608",
+        "crates/tria-wgpu/shaders/baked_lightmap.wgsl": "64be58529d2f5e557e85bcf9c8fd40220cffe482e0c8006892c42b14dcf0e71e",
+        "crates/tria-wgpu/shaders/clearcoat_factors.wgsl": "be915c0a5a4e84d32821c2612028015259090bd346cee673fea12f924048f02c",
+        "crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl": "6efe48b65980e4a755ef9c950b48a990918e74eacc9e1fdf9b52bd327624c98b",
+        "crates/tria-wgpu/shaders/csm_shadow_v5.wgsl": "22c269cbdc112d47e1655c18ca16a9c9ffee1977a08524c72413e3e4a64e40cd",
+        "crates/tria-wgpu/shaders/display_lut.wgsl": "508a4abf52b2a4e365566d4f835a14db4a83050ca4b89d21cd177824bf984ee2",
+        "crates/tria-wgpu/shaders/effects_v7.wgsl": "d0852d564092e9ef24a9d807b8ebd1b48426b7f8e18b869040dd4bfb0d9e29ba",
+        "crates/tria-wgpu/shaders/environment_background.wgsl": "ac77835c75a6f1d4a618dfc05d57ae01e2881499d4d90a0e4e6aba09e95d9948",
+        "crates/tria-wgpu/shaders/flat.wgsl": "f65a5c8065aa6149b142a1ca4309403afb683c2ff070bf99459d73ab1c04b729",
+        "crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl": "313a92512a3c38ff53235ffc644ef48aef5dfaa86a387f9eb499b52f69470de5",
+        "crates/tria-wgpu/shaders/local_lights_v5.wgsl": "9ab527b89243c52faff100530447bee837cd4b9532274b1fe011a5daf742c784",
+        "crates/tria-wgpu/shaders/opacity_map.wgsl": "f447000de90b783d0ab6340650636a6c74c9c83102b18bb437fe0017cc6336af",
+        "crates/tria-wgpu/shaders/particles_v4.wgsl": "446fce43549e9cb433dfa94ed560cd9ae4a7a62059c40494fd7b0885dfb7a2e4",
+        "crates/tria-wgpu/shaders/post_v4.wgsl": "414ae55a9e375493f3649199ba2acd76bd30870d0f47b39996d9a753484ff1d1",
+        "crates/tria-wgpu/shaders/primitives.wgsl": "d53cb1bf2d7e9d71e3b1e405b2a464beadd115733f4dea756c35f3ec690915df",
+        "crates/tria-wgpu/shaders/screen_refraction.wgsl": "28e43aeae99ec959b5d78d93a7d378f98a6a8f25c5b222b359ddb07a20c31d5a",
+        "crates/tria-wgpu/shaders/specular_maps.wgsl": "e9bb0f3a480fdc1f6f721be8bec6ac706432db62c37953fb332016d24c0afdaf",
+        "crates/tria-wgpu/src/additive_blend.rs": "f811bb39c89c7265efe61af3e0a778c1c768ed17a53cc97d9c858f462bd79ae9",
+        "crates/tria-wgpu/src/background.rs": "dca4dd2f95abf372a7dd757988c6c995573f08394c5802251385b2e9e395463f",
+        "crates/tria-wgpu/src/baked_lightmap.rs": "322c364b85fb3ed065cb3f53d05593e2eda0f405752b9130f73bbd7b72b54648",
+        "crates/tria-wgpu/src/cache.rs": "23c078197807ee2e05fece1c7342694f9cb5cbbe448eec785f2470702bef1625",
+        "crates/tria-wgpu/src/clearcoat_factors.rs": "a37b38c1d0ce83bc840018d547f8488e361a1476be641802e76f2596bb88e2cc",
+        "crates/tria-wgpu/src/demo.rs": "1db873c32682ef1a09dcbb9b693fdd7ad8295991d1e68b05e0c4ba995282511b",
+        "crates/tria-wgpu/src/depth_capture.rs": "83e9e180a2d3316f58c2c115db33cc3e74600c55ff4b407f6e4a6b4e04653f03",
+        "crates/tria-wgpu/src/depth_only.rs": "fa3eb4282e3d427a47af4c8de00735e4ca5401b4a6d4c28ea9208ce154c2a76b",
+        "crates/tria-wgpu/src/display_capture.rs": "b528291b89f345d686bff8c45b381f62212130da62ec5437bd71a76b2e9ce0a4",
+        "crates/tria-wgpu/src/display_lut.rs": "73c34ee99ace6309b5f093fc3a89d1d6fbdd861ed4834b065e848a0eabc7f804",
+        "crates/tria-wgpu/src/display_viewport.rs": "0c832af785da9b6a8dbafa78268d3cae8132fb84e24fcf4f7f6a24eb0ec783b4",
+        "crates/tria-wgpu/src/draw_upload.rs": "05773a719b1a79935722d692030e00a64fb45016ccfb037a79a0f2e5d6f84719",
+        "crates/tria-wgpu/src/effects.rs": "356a7cdc66d8447cf2a70efe465baf4cbcf7f4498d4ef3005b1b691dbf0dae4e",
+        "crates/tria-wgpu/src/gpu.rs": "8c44255695291e029953b145a49b16bd555631330da830d25859c1994e0b955f",
+        "crates/tria-wgpu/src/gpu_types_v4.rs": "4cae182de30179aa55ae381fb2417969472b33a043b4b918913ad792bb112dd8",
+        "crates/tria-wgpu/src/gpu_types_v5.rs": "ec1f3d4cc808cce04b2ae4558fd4ef5cf4df3cdfe797538c17bd53c0966ce42f",
+        "crates/tria-wgpu/src/gpu_types_v6.rs": "a7630a0c7a4b9a74b5f4eb08d9551c8f0256c778c38328fff8bea9a9de72051b",
+        "crates/tria-wgpu/src/ibl.rs": "882bf1b97684d43adcf55dbefe2101375bce5259cd1b0a641b8d2a7e4019bf4e",
+        "crates/tria-wgpu/src/lib.rs": "90b8ca07c5b2105fdde3dfb6004f1e468da19ad8e0be2e06d2de5dd33f722450",
+        "crates/tria-wgpu/src/lighting_yaw.rs": "70e4676fbabc8f30f94427fad5ed40d09b3537697593e16a734db4c464e18934",
+        "crates/tria-wgpu/src/material_groups.rs": "898fbf226eb08624c75cc310dcd1655f0119be85b1516319f94206d773b5a14b",
+        "crates/tria-wgpu/src/opacity_map.rs": "1c88d754c028f56a929c54ef89cbd63195239115b068e8e88e0633ccdad9ea76",
+        "crates/tria-wgpu/src/pipeline.rs": "865e65dc751f56bace106afa550537eeba953da2bbeb3c4309045f99f474a714",
+        "crates/tria-wgpu/src/point_shadow_faces.rs": "d0bdacd08b0696ca7989ab0448beec655b4ecac89b27ade3d28123e69ffbeeb9",
+        "crates/tria-wgpu/src/post_groups.rs": "25dd9c32a03939106e378d9ece82b5225eadeb5a145b6836b29c648246602683",
+        "crates/tria-wgpu/src/presenter.rs": "830ccd286ccf8eca1abf00570bc31d97c2979feb6d6d7eab1027416de8f3d61e",
+        "crates/tria-wgpu/src/r44_unlit_tests.rs": "d2941c960b4c691aec9b0ab13126c45824d79e5900ab509fc380411f2865af81",
+        "crates/tria-wgpu/src/r45_post_tests.rs": "ac623920f8d11a2cf065afdddb1fedc0a1c48e4b41cc62422c1f95c1a44f938c",
+        "crates/tria-wgpu/src/r46_static_unlit_tests.rs": "929f4f623d2da44e276330a22f5729763cef6a52a2d6c983869f45f00f4cf120",
+        "crates/tria-wgpu/src/r47_material_memo_tests.rs": "bd763bb9e44e4e23424a338a758f916a9219a3b56221964e91558ba9df831d70",
+        "crates/tria-wgpu/src/r48_uniform_tests.rs": "d64fd6b53e989b7f4b31ba50c2ad610217fa3c650cd8c897fb142b41712027d5",
+        "crates/tria-wgpu/src/r51_empty_shadow_tests.rs": "9033651df7550e779222154082ab4d3dcf10bc100548c9031b104ffb6e8e566b",
+        "crates/tria-wgpu/src/r54_static_bundle_tests.rs": "7632fcf6d93f206ec39752e4bdc90573117e4bdc398fae5ca5a3ce47e0ba33cd",
+        "crates/tria-wgpu/src/r59_custom_pipeline_retention_tests.rs": "f21384c121ede0ab6cf63ffc268ba6df950da3ee153f08dc82583e33b3d1dacb",
+        "crates/tria-wgpu/src/r68_shadow_only_map_tests.rs": "131c3b88f20f5a2f6a5fed4fcbddc6d0b320eadb8bf4cdfa80905326f92ac661",
+        "crates/tria-wgpu/src/r70_baked_level_zero_residency_tests.rs": "b83890a4b411113c27106d7c610b84c3279ed6309c71c46fd2a6d30dec633a44",
+        "crates/tria-wgpu/src/r71_shared_texture_view_tests.rs": "1573997293d2cb03be25cd9950dcde99f72f9ae784887bd3c69f842258ad3a41",
+        "crates/tria-wgpu/src/r75_display_lut_pipeline_tests.rs": "5946d66fe5f67796835ea714f8d33130ac3e73b398d585a493aeb6588e64c2c5",
+        "crates/tria-wgpu/src/r79_material_upload_tests.rs": "a84e6615eb773356cbeaf05d35ad40286620f935984838a4db5d2fcef90df092",
+        "crates/tria-wgpu/src/r80_splat_sort_tests.rs": "f8523599b9a239c86e2dfb9fc04db2f5bdae4c5dd086488d1b41f28d320cd6ad",
+        "crates/tria-wgpu/src/r81_point_shadow_face_tests.rs": "27d2853d0998f438d4cb6b6df1fba4c5a0d4370bbd2516d94e7c90bb9654036e",
+        "crates/tria-wgpu/src/r82_raw_splat_quaternion_tests.rs": "bdb93024f14251ee38b8d9ff436466a9f5c6ddd56c384fbc8a3fd06c50c0255c",
+        "crates/tria-wgpu/src/r83_background_yaw_tests.rs": "b14cf9593884c4239600024031725dc5d27b58f4bd1d0bb08fa65eea1e1ee699",
+        "crates/tria-wgpu/src/r85_ibl_yaw_desired.rs": "00283262eee40e9e83c762b32c282297a4c1848c6563848af22254e0a6c91377",
+        "crates/tria-wgpu/src/r85_ibl_yaw_legacy.rs": "a8ab99ffe6b70f0d15b0d2feae0c4ad1e3c31bf5fc788271952d35c241b3549e",
+        "crates/tria-wgpu/src/r85_ibl_yaw_support.rs": "ac0ec159d4618f64af63c9ea051c74fd745a25c4b1c31fdb7d50882e56f37ffc",
+        "crates/tria-wgpu/src/r86_ordinary_depth_graph_tests.rs": "ae5617ec41074ef9da98ba07d8b83045ddaf4ad0a7af6fa8fd7fc0f4665b1fc7",
+        "crates/tria-wgpu/src/r87_cluster_index_upload_tests.rs": "dd89d849263a058720637bf80332bcf2f1974908b1ea07876b3910bafe07093f",
+        "crates/tria-wgpu/src/r88_ordinary_full4_depth_graph_tests.rs": "f2abdf4162d2011b39a135df3fb147a20ad551bd62b725b8a3214010d4ff2c3d",
+        "crates/tria-wgpu/src/readback.rs": "f90b903717f4ab785cde281a36aec25b69ba1ea9c79db9115b1c2b9ea00a60b6",
+        "crates/tria-wgpu/src/scene.rs": "b8cee47713948f8ca2319aa847c85ba4318d76c5866c22c60b21736391d92d47",
+        "crates/tria-wgpu/src/screen_refraction.rs": "9c1d5f6c9ed94845e5ff3a026c56c19d8c352d92cab4af1d3d85a3a2a045c821",
+        "crates/tria-wgpu/src/shader_compose.rs": "c549702ebd039810440d3b9361359199b6067fe048fcbd0b3ef61c7fe95a7479",
+        "crates/tria-wgpu/src/specular_maps.rs": "c04cf7ddd14b7dedabcb95da5aa9a7f80c6d1891bc5dc71c734a91fdc41704c4",
+        "crates/tria-wgpu/src/static_opaque_bundle.rs": "03daff3ba04eb961ee77bb22927dc5b0b3067cdf68a95fdc25f463ee1888ec65",
+        "crates/tria-wgpu/src/transient.rs": "27c888fb1788ff5cef6d424783eb74c361ab7c62ce80482cb4f7876926c64951",
+        "crates/tria-wgpu/src/web.rs": "53fa3709be88c44be691c23ed40b7aa5934a929a4e3bfb8ec87b7176199366ba",
+        "crates/tria-wgpu/tests/r83_gpu_background_yaw_support/mod.rs": "b86181c133b0da43025f62aa7b9b3e1e5c33046ddb91a0d5d7b869a20420f6f1",
+        "crates/tria/Cargo.toml": "d9bc45597b4e58a5909696da3b5a72fe78783a20f0e830ca4665e40b040f61f3",
+        "crates/tria/src/app.rs": "50b94b17cc0f4088b90c8c92e298a9ff5b9a6374a9b494c6448eb7ec3d2e4892",
+        "crates/tria/src/bin/tria.rs": "6d23f3b9e1b17a8ee236577f67f107b49fbd66305808ce58fc469579f2545b83",
+        "crates/tria/src/export.rs": "9af45b863a960a4640deaa90e57e0a214a7154fabfd9e1bf161faeefe36864e7",
+        "crates/tria/src/import.rs": "ae85c5cc47733313b7566bcce57dcac8e7395613492b9b7e8a0ccc882a6f21e2",
+        "crates/tria/src/imported_camera.rs": "4bf08bc7bc795548095654ea8d25dedc9be1f67ad352f32ef086fede520f26c8",
+        "crates/tria/src/inspect.rs": "0d2e1a66aa3f1d8358e246cd220031d64daae78b9ea625762a1fce0ccce92971",
+        "crates/tria/src/json.rs": "913a9668714a4ba382c78a38c5928e22fbbd42b40dc3a7dadb318729edd907a6",
+        "crates/tria/src/lib.rs": "5b1b9a0c52ad7f4a1028ab88bfbdd8ffbb05c915f2caed98759fdb1b4690106c",
+        "crates/tria/src/mcp.rs": "f7bd9b4134552b83242724a1dbcfe1c71f7ef5635bd1d4f66652f9ba19b2cf2a",
+        "crates/tria/src/motion.rs": "8f75afc7fa7bd29493a3c6d2ef10a3e0128ec29e29dea56d9ec769990814ada6",
+        "crates/tria/src/serialize.rs": "af4a17ff804399fe9cf353a99c47b0537c990f3c4472f2b2a384fd5e064015ad",
+        "crates/tria/src/serialize/fields.rs": "b89fd4d329daf8b4dddbf0aaf65a60bb8c9c9cc021b45c5b49b1c49604decc66",
+        "crates/tria/src/serialize/mesh.rs": "946205f1d0e4aaab2eb7673ee118656a7f7f682e76dc0e20c70e16ad685a059a",
+        "crates/tria/src/serialize/sample.json": "94e652cdd862bacc0fc466deec5aea255843a81916488251877a7551e355db17",
+        "crates/tria/src/serialize/schema.rs": "a36b002df4713f8a76c59555acbaf401a36df2c29a91a7236157775c5fc2ea7b",
+        "rust-toolchain.toml": "84ff5e330690bfdb937c84a9fca5010abaf489ff381ff8adb3ce1d957fa672de",
+        "scripts/artifact_inputs.py": "7433ee28888450c97a0ba28b0e4072f4746fe4fc924e12fc17bb428f99a5775a",
+        "scripts/license-sources/README.md": "607a231c8b714baebb3aa2d6780924c55fc3e861ed3833979fe22711c8df3068",
+        "scripts/license-sources/codespan-reporting-0.11.1/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "scripts/license-sources/draco-core-2.6.0/LICENSE": "d3709b0fb4b8a94bbb1d02b8a2e484f258b0d9c5c5a01f940391f3fe662cd1a4",
+        "scripts/license-sources/hexf-parse-0.2.1/CC0-1.0.txt": "40b7eb1e9ca7bd79c4cc334a3cac6258d936c5b4461484dfed40293b9d5b61c2",
+        "scripts/license-sources/naga-24.0.0/LICENSE.APACHE": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+        "scripts/license-sources/naga-24.0.0/LICENSE.MIT": "c7fea58d1cfe49634cd92e54fc10a9d871f4b275321a4cd8c09e449122caaeb4",
+        "scripts/license-sources/profiling-1.0.18/LICENSE-APACHE": "10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551",
+        "scripts/license-sources/profiling-1.0.18/LICENSE-MIT": "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333",
+        "scripts/license-sources/sources.json": "465bb7dcba129b2e0da09c631ca774dc536b4bf137ad796a1b120b653f56eac9",
+        "scripts/notices.py": "7e52e7884f4c99fcf10470c691b5582fb73e21f53cc0146d698955aa262c522d",
+        "scripts/package.py": "08948689474dab46009fc5f0bd431f5beb3ba61936efaf6b2c07bd6c3e036757",
+        "scripts/verify_bundle.py": "5a7d325da545b60eac61ec20e69b1b841aba705ece9c751dee493243a7ba9d9d",
+        "scripts/web_sources.py": "7ae3fab1bb8537b59cc1564ee0b0f96c2a92e17fdf4e8720ad5a084ff009158f"
+      },
+      "sha256": "c6ff61246a6d20e79ee749a9784c40daade5285c61ade3a670a20dda2a905c1b"
+    },
+    "kind": "web",
+    "mode": "fresh_build",
+    "options": {
+      "cargo_config_sha256": {},
+      "contract": {
+        "bindgen": [
+          "--target",
+          "web"
+        ],
+        "bindgen_version_source": "crates/tria-wasm/Cargo.toml",
+        "cargo": [
+          "build",
+          "--locked",
+          "--lib",
+          "--target",
+          "wasm32-unknown-unknown"
+        ],
+        "modules": [
+          {
+            "features": [],
+            "name": "tria_wasm",
+            "profile": "release"
+          },
+          {
+            "features": [
+              "gpu",
+              "assets"
+            ],
+            "name": "tria_wasm_gpu",
+            "profile": "gpu"
+          }
+        ],
+        "notices": "scripts/notices.py --web",
+        "path_remap": "source=/tria, home=/home; encoded Cargo flags",
+        "target_feature": "+simd128"
+      },
+      "environment_sha256": {
+        "CARGO_ENCODED_RUSTFLAGS": "de78f3f3bbc12187f32017442387477740612cb850634dcb453f604fca2cfba7",
+        "PKG_CONFIG_PATH": "f5d81adff61202e5bf5e3f64a3e1f70be17a8475f7f615c3505a30ca26a60121",
+        "RUSTUP_TOOLCHAIN": "271ffdda01cffe8f1b6077ecdf4fdca82abcda66b5a89c340e0b2d8420bf5c62"
+      }
+    },
+    "outputs": {
+      "packages/tria-web/LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "packages/tria-web/LICENSE-MIT": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227",
+      "packages/tria-web/THIRD_PARTY.txt": "e5086056e265f24a36828bde26fba798727fe70befb58d3e9bda284e5fa1cd6a",
+      "packages/tria-web/wasm/tria_wasm.d.ts": "08272b1c11747fe007245b7b373ae18b3533541f71ec39579c1b619ac7da7fda",
+      "packages/tria-web/wasm/tria_wasm.js": "d2e1327f1a333363771f5ee9f2a6bb5d432c1c6d24a3d1af9449169889097a88",
+      "packages/tria-web/wasm/tria_wasm_bg.wasm": "c732d64cd7961aaa5a533df42189626d76ffa7029756cd19e95e0e87702af3bf",
+      "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": "bff01438810f3cab778de36690d97c44bfc3db06f9d02b7fe9d10621f6538f19",
+      "packages/tria-web/wasm/tria_wasm_gpu.d.ts": "7891759e9143868b7522748857194117bce54e651bb88460c4de251cf616cc7d",
+      "packages/tria-web/wasm/tria_wasm_gpu.js": "a48bfebc4367f1d02dc23c5f2b9763b852778e9e1250d71af55df95c099ef2d4",
+      "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": "45a18af5a534c437a8b84518f62ad94cf4521dd1692edc13dacd284ce4ced0bf",
+      "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": "c19d1a4e4f976455dfc9988d3292c6a4dbac10576f11fcc086294b9cec67c325"
+    },
+    "schema": "tria-build-input-binding-v1",
+    "tools": {
+      "cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+      "python": "3.12.16",
+      "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8",
+      "wasm-bindgen": "wasm-bindgen 0.2.105"
+    }
+  },
+  "priorStrict": {
+    "bytes": 9167,
+    "sha256": "c664dff61acedcf5ba844d748472ad391bd1c8779e734d1b3d5646f542e97d74"
+  },
+  "priorV1ActualProducerAndSdkHardReused": true,
+  "priorV1GlobalStrictNeverExecuted": true,
+  "priorV1WholeProviderFailureRetained": true,
+  "rawAbi": {
+    "tria_wasm": [
+      [
+        "triaengine_active_draw_layer_mask",
+        "function"
+      ],
+      [
+        "triaengine_add_light",
+        "function"
+      ],
+      [
+        "triaengine_add_node",
+        "function"
+      ],
+      [
+        "triaengine_add_particle_preset",
+        "function"
+      ],
+      [
+        "triaengine_add_physics_box",
+        "function"
+      ],
+      [
+        "triaengine_add_physics_capsule",
+        "function"
+      ],
+      [
+        "triaengine_add_physics_ground",
+        "function"
+      ],
+      [
+        "triaengine_add_physics_mesh",
+        "function"
+      ],
+      [
+        "triaengine_add_physics_sphere",
+        "function"
+      ],
+      [
+        "triaengine_attach_light",
+        "function"
+      ],
+      [
+        "triaengine_camera_controls_active",
+        "function"
+      ],
+      [
+        "triaengine_camera_ray",
+        "function"
+      ],
+      [
+        "triaengine_camera_up",
+        "function"
+      ],
+      [
+        "triaengine_camera_values",
+        "function"
+      ],
+      [
+        "triaengine_camera_view_matrices",
+        "function"
+      ],
+      [
+        "triaengine_clear_csm",
+        "function"
+      ],
+      [
+        "triaengine_clear_fog",
+        "function"
+      ],
+      [
+        "triaengine_clear_hemisphere",
+        "function"
+      ],
+      [
+        "triaengine_clear_ibl",
+        "function"
+      ],
+      [
+        "triaengine_clear_sun",
+        "function"
+      ],
+      [
+        "triaengine_clone_geometry",
+        "function"
+      ],
+      [
+        "triaengine_clone_material",
+        "function"
+      ],
+      [
+        "triaengine_clone_texture",
+        "function"
+      ],
+      [
+        "triaengine_compile_shader_preset",
+        "function"
+      ],
+      [
+        "triaengine_create_geometry",
+        "function"
+      ],
+      [
+        "triaengine_create_texture",
+        "function"
+      ],
+      [
+        "triaengine_create_texture_with_filter",
+        "function"
+      ],
+      [
+        "triaengine_duplicate_unskinned_subtree",
+        "function"
+      ],
+      [
+        "triaengine_enable_studio_ibl",
+        "function"
+      ],
+      [
+        "triaengine_euler_rotation",
+        "function"
+      ],
+      [
+        "triaengine_export_geometry_obj",
+        "function"
+      ],
+      [
+        "triaengine_export_geometry_pcd",
+        "function"
+      ],
+      [
+        "triaengine_export_geometry_ply",
+        "function"
+      ],
+      [
+        "triaengine_export_geometry_stl",
+        "function"
+      ],
+      [
+        "triaengine_export_png",
+        "function"
+      ],
+      [
+        "triaengine_export_scene_glb",
+        "function"
+      ],
+      [
+        "triaengine_export_scene_glb_with_animations",
+        "function"
+      ],
+      [
+        "triaengine_export_scene_json",
+        "function"
+      ],
+      [
+        "triaengine_find_nodes",
+        "function"
+      ],
+      [
+        "triaengine_fit_camera",
+        "function"
+      ],
+      [
+        "triaengine_geometry_attributes_snapshot",
+        "function"
+      ],
+      [
+        "triaengine_geometry_closest_surface_point",
+        "function"
+      ],
+      [
+        "triaengine_geometry_edges",
+        "function"
+      ],
+      [
+        "triaengine_geometry_info",
+        "function"
+      ],
+      [
+        "triaengine_geometry_mesh_snapshot",
+        "function"
+      ],
+      [
+        "triaengine_get_shader_wgsl",
+        "function"
+      ],
+      [
+        "triaengine_height",
+        "function"
+      ],
+      [
+        "triaengine_import_pcd",
+        "function"
+      ],
+      [
+        "triaengine_import_ply",
+        "function"
+      ],
+      [
+        "triaengine_import_scene_json",
+        "function"
+      ],
+      [
+        "triaengine_import_stl",
+        "function"
+      ],
+      [
+        "triaengine_join_physics_ball",
+        "function"
+      ],
+      [
+        "triaengine_join_physics_distance",
+        "function"
+      ],
+      [
+        "triaengine_join_physics_hinge",
+        "function"
+      ],
+      [
+        "triaengine_light_ids",
+        "function"
+      ],
+      [
+        "triaengine_light_kind",
+        "function"
+      ],
+      [
+        "triaengine_light_resolved_values",
+        "function"
+      ],
+      [
+        "triaengine_light_values",
+        "function"
+      ],
+      [
+        "triaengine_load_splats_packed",
+        "function"
+      ],
+      [
+        "triaengine_load_splats_ply",
+        "function"
+      ],
+      [
+        "triaengine_load_splats_spz_v3",
+        "function"
+      ],
+      [
+        "triaengine_material_values",
+        "function"
+      ],
+      [
+        "triaengine_merge_compatible_geometries",
+        "function"
+      ],
+      [
+        "triaengine_new",
+        "function"
+      ],
+      [
+        "triaengine_node_casts_shadow",
+        "function"
+      ],
+      [
+        "triaengine_node_children",
+        "function"
+      ],
+      [
+        "triaengine_node_draw_layer_masks",
+        "function"
+      ],
+      [
+        "triaengine_node_geometries",
+        "function"
+      ],
+      [
+        "triaengine_node_local_normal_to_world",
+        "function"
+      ],
+      [
+        "triaengine_node_local_to_world",
+        "function"
+      ],
+      [
+        "triaengine_node_materials",
+        "function"
+      ],
+      [
+        "triaengine_node_name",
+        "function"
+      ],
+      [
+        "triaengine_node_parent",
+        "function"
+      ],
+      [
+        "triaengine_node_part_bindings_snapshot",
+        "function"
+      ],
+      [
+        "triaengine_node_receives_shadow",
+        "function"
+      ],
+      [
+        "triaengine_node_values",
+        "function"
+      ],
+      [
+        "triaengine_node_visibility_snapshot",
+        "function"
+      ],
+      [
+        "triaengine_node_visible",
+        "function"
+      ],
+      [
+        "triaengine_node_world",
+        "function"
+      ],
+      [
+        "triaengine_node_world_normal_to_local",
+        "function"
+      ],
+      [
+        "triaengine_node_world_to_local",
+        "function"
+      ],
+      [
+        "triaengine_orthographic_camera_bounds_values",
+        "function"
+      ],
+      [
+        "triaengine_orthographic_camera_values",
+        "function"
+      ],
+      [
+        "triaengine_pan_controls",
+        "function"
+      ],
+      [
+        "triaengine_pick_draw_hits",
+        "function"
+      ],
+      [
+        "triaengine_pick_draw_surface_hits",
+        "function"
+      ],
+      [
+        "triaengine_pick_ndc",
+        "function"
+      ],
+      [
+        "triaengine_pick_pixel",
+        "function"
+      ],
+      [
+        "triaengine_pick_raw_point_pixel",
+        "function"
+      ],
+      [
+        "triaengine_pick_raw_ray",
+        "function"
+      ],
+      [
+        "triaengine_post_process_values",
+        "function"
+      ],
+      [
+        "triaengine_primitive_geometry",
+        "function"
+      ],
+      [
+        "triaengine_project_point",
+        "function"
+      ],
+      [
+        "triaengine_project_splats_batch",
+        "function"
+      ],
+      [
+        "triaengine_raycast_physics",
+        "function"
+      ],
+      [
+        "triaengine_recompute_geometry_smooth_normals",
+        "function"
+      ],
+      [
+        "triaengine_recompute_geometry_tangents",
+        "function"
+      ],
+      [
+        "triaengine_remove_geometry",
+        "function"
+      ],
+      [
+        "triaengine_remove_light",
+        "function"
+      ],
+      [
+        "triaengine_remove_material",
+        "function"
+      ],
+      [
+        "triaengine_remove_node",
+        "function"
+      ],
+      [
+        "triaengine_remove_physics_joint",
+        "function"
+      ],
+      [
+        "triaengine_remove_texture",
+        "function"
+      ],
+      [
+        "triaengine_render_cpu",
+        "function"
+      ],
+      [
+        "triaengine_render_cpu_ptr",
+        "function"
+      ],
+      [
+        "triaengine_reparent_many_preserving_world",
+        "function"
+      ],
+      [
+        "triaengine_resize",
+        "function"
+      ],
+      [
+        "triaengine_rotate_controls",
+        "function"
+      ],
+      [
+        "triaengine_set_active_draw_layer_mask",
+        "function"
+      ],
+      [
+        "triaengine_set_ambient",
+        "function"
+      ],
+      [
+        "triaengine_set_camera",
+        "function"
+      ],
+      [
+        "triaengine_set_camera_with_up",
+        "function"
+      ],
+      [
+        "triaengine_set_clear_color",
+        "function"
+      ],
+      [
+        "triaengine_set_csm",
+        "function"
+      ],
+      [
+        "triaengine_set_fog_exp2",
+        "function"
+      ],
+      [
+        "triaengine_set_hdr_environment",
+        "function"
+      ],
+      [
+        "triaengine_set_hdr_environment_pixels",
+        "function"
+      ],
+      [
+        "triaengine_set_hemisphere",
+        "function"
+      ],
+      [
+        "triaengine_set_light",
+        "function"
+      ],
+      [
+        "triaengine_set_light_shadow",
+        "function"
+      ],
+      [
+        "triaengine_set_material",
+        "function"
+      ],
+      [
+        "triaengine_set_node_draw_layer_mask",
+        "function"
+      ],
+      [
+        "triaengine_set_node_draw_layer_mask_at",
+        "function"
+      ],
+      [
+        "triaengine_set_node_geometry_at",
+        "function"
+      ],
+      [
+        "triaengine_set_node_material",
+        "function"
+      ],
+      [
+        "triaengine_set_node_material_at",
+        "function"
+      ],
+      [
+        "triaengine_set_node_mesh",
+        "function"
+      ],
+      [
+        "triaengine_set_node_name",
+        "function"
+      ],
+      [
+        "triaengine_set_node_parent",
+        "function"
+      ],
+      [
+        "triaengine_set_node_position",
+        "function"
+      ],
+      [
+        "triaengine_set_node_rotation",
+        "function"
+      ],
+      [
+        "triaengine_set_node_scale",
+        "function"
+      ],
+      [
+        "triaengine_set_node_selected",
+        "function"
+      ],
+      [
+        "triaengine_set_node_shadows",
+        "function"
+      ],
+      [
+        "triaengine_set_node_transform",
+        "function"
+      ],
+      [
+        "triaengine_set_node_visible",
+        "function"
+      ],
+      [
+        "triaengine_set_orthographic_camera",
+        "function"
+      ],
+      [
+        "triaengine_set_orthographic_camera_bounds",
+        "function"
+      ],
+      [
+        "triaengine_set_post_process",
+        "function"
+      ],
+      [
+        "triaengine_set_post_process_cinematic",
+        "function"
+      ],
+      [
+        "triaengine_set_sun",
+        "function"
+      ],
+      [
+        "triaengine_set_texture_color_space",
+        "function"
+      ],
+      [
+        "triaengine_set_texture_sampling",
+        "function"
+      ],
+      [
+        "triaengine_set_time",
+        "function"
+      ],
+      [
+        "triaengine_splat_sh_degree",
+        "function"
+      ],
+      [
+        "triaengine_start_controls",
+        "function"
+      ],
+      [
+        "triaengine_step_particles_batch",
+        "function"
+      ],
+      [
+        "triaengine_step_physics",
+        "function"
+      ],
+      [
+        "triaengine_stop_controls",
+        "function"
+      ],
+      [
+        "triaengine_telemetry_json",
+        "function"
+      ],
+      [
+        "triaengine_texture_metadata_snapshot",
+        "function"
+      ],
+      [
+        "triaengine_texture_pixel_snapshot",
+        "function"
+      ],
+      [
+        "triaengine_texture_size",
+        "function"
+      ],
+      [
+        "triaengine_transformed_geometry",
+        "function"
+      ],
+      [
+        "triaengine_unproject_point",
+        "function"
+      ],
+      [
+        "triaengine_update",
+        "function"
+      ],
+      [
+        "triaengine_update_geometry",
+        "function"
+      ],
+      [
+        "triaengine_update_geometry_positions_range",
+        "function"
+      ],
+      [
+        "triaengine_update_instances_batch",
+        "function"
+      ],
+      [
+        "triaengine_update_texture",
+        "function"
+      ],
+      [
+        "triaengine_update_texture_region",
+        "function"
+      ],
+      [
+        "triaengine_update_transforms_batch",
+        "function"
+      ],
+      [
+        "triaengine_width",
+        "function"
+      ],
+      [
+        "triaengine_world_bounds",
+        "function"
+      ],
+      [
+        "triaengine_zoom_controls",
+        "function"
+      ]
+    ],
+    "tria_wasm_gpu": [
+      [
+        "triaengine_active_draw_layer_mask",
+        "function"
+      ],
+      [
+        "triaengine_add_light",
+        "function"
+      ],
+      [
+        "triaengine_add_node",
+        "function"
+      ],
+      [
+        "triaengine_add_particle_preset",
+        "function"
+      ],
+      [
+        "triaengine_add_physics_box",
+        "function"
+      ],
+      [
+        "triaengine_add_physics_capsule",
+        "function"
+      ],
+      [
+        "triaengine_add_physics_ground",
+        "function"
+      ],
+      [
+        "triaengine_add_physics_mesh",
+        "function"
+      ],
+      [
+        "triaengine_add_physics_sphere",
+        "function"
+      ],
+      [
+        "triaengine_attach_light",
+        "function"
+      ],
+      [
+        "triaengine_camera_controls_active",
+        "function"
+      ],
+      [
+        "triaengine_camera_ray",
+        "function"
+      ],
+      [
+        "triaengine_camera_up",
+        "function"
+      ],
+      [
+        "triaengine_camera_values",
+        "function"
+      ],
+      [
+        "triaengine_camera_view_matrices",
+        "function"
+      ],
+      [
+        "triaengine_clear_csm",
+        "function"
+      ],
+      [
+        "triaengine_clear_fog",
+        "function"
+      ],
+      [
+        "triaengine_clear_hemisphere",
+        "function"
+      ],
+      [
+        "triaengine_clear_ibl",
+        "function"
+      ],
+      [
+        "triaengine_clear_sun",
+        "function"
+      ],
+      [
+        "triaengine_clip_state",
+        "function"
+      ],
+      [
+        "triaengine_clone_geometry",
+        "function"
+      ],
+      [
+        "triaengine_clone_material",
+        "function"
+      ],
+      [
+        "triaengine_clone_texture",
+        "function"
+      ],
+      [
+        "triaengine_compile_shader_preset",
+        "function"
+      ],
+      [
+        "triaengine_create_geometry",
+        "function"
+      ],
+      [
+        "triaengine_create_texture",
+        "function"
+      ],
+      [
+        "triaengine_create_texture_with_filter",
+        "function"
+      ],
+      [
+        "triaengine_duplicate_unskinned_subtree",
+        "function"
+      ],
+      [
+        "triaengine_enable_studio_ibl",
+        "function"
+      ],
+      [
+        "triaengine_euler_rotation",
+        "function"
+      ],
+      [
+        "triaengine_export_geometry_obj",
+        "function"
+      ],
+      [
+        "triaengine_export_geometry_pcd",
+        "function"
+      ],
+      [
+        "triaengine_export_geometry_ply",
+        "function"
+      ],
+      [
+        "triaengine_export_geometry_stl",
+        "function"
+      ],
+      [
+        "triaengine_export_png",
+        "function"
+      ],
+      [
+        "triaengine_export_scene_glb",
+        "function"
+      ],
+      [
+        "triaengine_export_scene_glb_with_animations",
+        "function"
+      ],
+      [
+        "triaengine_export_scene_json",
+        "function"
+      ],
+      [
+        "triaengine_find_nodes",
+        "function"
+      ],
+      [
+        "triaengine_fit_camera",
+        "function"
+      ],
+      [
+        "triaengine_geometry_attributes_snapshot",
+        "function"
+      ],
+      [
+        "triaengine_geometry_closest_surface_point",
+        "function"
+      ],
+      [
+        "triaengine_geometry_edges",
+        "function"
+      ],
+      [
+        "triaengine_geometry_info",
+        "function"
+      ],
+      [
+        "triaengine_geometry_mesh_snapshot",
+        "function"
+      ],
+      [
+        "triaengine_get_shader_wgsl",
+        "function"
+      ],
+      [
+        "triaengine_glb_dependency_names",
+        "function"
+      ],
+      [
+        "triaengine_glb_variant_dependency_names",
+        "function"
+      ],
+      [
+        "triaengine_gltf_dependency_names",
+        "function"
+      ],
+      [
+        "triaengine_gltf_material_variant_names",
+        "function"
+      ],
+      [
+        "triaengine_gltf_variant_dependency_names",
+        "function"
+      ],
+      [
+        "triaengine_height",
+        "function"
+      ],
+      [
+        "triaengine_import_pcd",
+        "function"
+      ],
+      [
+        "triaengine_import_ply",
+        "function"
+      ],
+      [
+        "triaengine_import_scene_json",
+        "function"
+      ],
+      [
+        "triaengine_import_stl",
+        "function"
+      ],
+      [
+        "triaengine_join_physics_ball",
+        "function"
+      ],
+      [
+        "triaengine_join_physics_distance",
+        "function"
+      ],
+      [
+        "triaengine_join_physics_hinge",
+        "function"
+      ],
+      [
+        "triaengine_light_ids",
+        "function"
+      ],
+      [
+        "triaengine_light_kind",
+        "function"
+      ],
+      [
+        "triaengine_light_resolved_values",
+        "function"
+      ],
+      [
+        "triaengine_light_values",
+        "function"
+      ],
+      [
+        "triaengine_load_glb",
+        "function"
+      ],
+      [
+        "triaengine_load_glb_variant",
+        "function"
+      ],
+      [
+        "triaengine_load_glb_with",
+        "function"
+      ],
+      [
+        "triaengine_load_gltf",
+        "function"
+      ],
+      [
+        "triaengine_load_gltf_variant",
+        "function"
+      ],
+      [
+        "triaengine_load_obj",
+        "function"
+      ],
+      [
+        "triaengine_load_splats_packed",
+        "function"
+      ],
+      [
+        "triaengine_load_splats_ply",
+        "function"
+      ],
+      [
+        "triaengine_load_splats_spz_v3",
+        "function"
+      ],
+      [
+        "triaengine_material_values",
+        "function"
+      ],
+      [
+        "triaengine_merge_compatible_geometries",
+        "function"
+      ],
+      [
+        "triaengine_model_action_snapshot",
+        "function"
+      ],
+      [
+        "triaengine_model_authored_camera_snapshot",
+        "function"
+      ],
+      [
+        "triaengine_model_clips",
+        "function"
+      ],
+      [
+        "triaengine_model_durations",
+        "function"
+      ],
+      [
+        "triaengine_model_material_names",
+        "function"
+      ],
+      [
+        "triaengine_model_materials",
+        "function"
+      ],
+      [
+        "triaengine_model_morph_weights",
+        "function"
+      ],
+      [
+        "triaengine_model_root",
+        "function"
+      ],
+      [
+        "triaengine_model_warnings",
+        "function"
+      ],
+      [
+        "triaengine_new",
+        "function"
+      ],
+      [
+        "triaengine_node_casts_shadow",
+        "function"
+      ],
+      [
+        "triaengine_node_children",
+        "function"
+      ],
+      [
+        "triaengine_node_draw_layer_masks",
+        "function"
+      ],
+      [
+        "triaengine_node_geometries",
+        "function"
+      ],
+      [
+        "triaengine_node_local_normal_to_world",
+        "function"
+      ],
+      [
+        "triaengine_node_local_to_world",
+        "function"
+      ],
+      [
+        "triaengine_node_materials",
+        "function"
+      ],
+      [
+        "triaengine_node_name",
+        "function"
+      ],
+      [
+        "triaengine_node_parent",
+        "function"
+      ],
+      [
+        "triaengine_node_part_bindings_snapshot",
+        "function"
+      ],
+      [
+        "triaengine_node_receives_shadow",
+        "function"
+      ],
+      [
+        "triaengine_node_values",
+        "function"
+      ],
+      [
+        "triaengine_node_visibility_snapshot",
+        "function"
+      ],
+      [
+        "triaengine_node_visible",
+        "function"
+      ],
+      [
+        "triaengine_node_world",
+        "function"
+      ],
+      [
+        "triaengine_node_world_normal_to_local",
+        "function"
+      ],
+      [
+        "triaengine_node_world_to_local",
+        "function"
+      ],
+      [
+        "triaengine_orthographic_camera_bounds_values",
+        "function"
+      ],
+      [
+        "triaengine_orthographic_camera_values",
+        "function"
+      ],
+      [
+        "triaengine_pan_controls",
+        "function"
+      ],
+      [
+        "triaengine_pick_draw_hits",
+        "function"
+      ],
+      [
+        "triaengine_pick_draw_surface_hits",
+        "function"
+      ],
+      [
+        "triaengine_pick_ndc",
+        "function"
+      ],
+      [
+        "triaengine_pick_pixel",
+        "function"
+      ],
+      [
+        "triaengine_pick_raw_point_pixel",
+        "function"
+      ],
+      [
+        "triaengine_pick_raw_ray",
+        "function"
+      ],
+      [
+        "triaengine_play_clip",
+        "function"
+      ],
+      [
+        "triaengine_play_clip_at",
+        "function"
+      ],
+      [
+        "triaengine_post_process_values",
+        "function"
+      ],
+      [
+        "triaengine_primitive_geometry",
+        "function"
+      ],
+      [
+        "triaengine_project_point",
+        "function"
+      ],
+      [
+        "triaengine_project_splats_batch",
+        "function"
+      ],
+      [
+        "triaengine_raycast_physics",
+        "function"
+      ],
+      [
+        "triaengine_recompute_geometry_smooth_normals",
+        "function"
+      ],
+      [
+        "triaengine_recompute_geometry_tangents",
+        "function"
+      ],
+      [
+        "triaengine_remove_geometry",
+        "function"
+      ],
+      [
+        "triaengine_remove_light",
+        "function"
+      ],
+      [
+        "triaengine_remove_material",
+        "function"
+      ],
+      [
+        "triaengine_remove_node",
+        "function"
+      ],
+      [
+        "triaengine_remove_physics_joint",
+        "function"
+      ],
+      [
+        "triaengine_remove_texture",
+        "function"
+      ],
+      [
+        "triaengine_render_cpu",
+        "function"
+      ],
+      [
+        "triaengine_render_cpu_ptr",
+        "function"
+      ],
+      [
+        "triaengine_reparent_many_preserving_world",
+        "function"
+      ],
+      [
+        "triaengine_resize",
+        "function"
+      ],
+      [
+        "triaengine_rotate_controls",
+        "function"
+      ],
+      [
+        "triaengine_set_active_draw_layer_mask",
+        "function"
+      ],
+      [
+        "triaengine_set_ambient",
+        "function"
+      ],
+      [
+        "triaengine_set_camera",
+        "function"
+      ],
+      [
+        "triaengine_set_camera_with_up",
+        "function"
+      ],
+      [
+        "triaengine_set_clear_color",
+        "function"
+      ],
+      [
+        "triaengine_set_clip_state",
+        "function"
+      ],
+      [
+        "triaengine_set_csm",
+        "function"
+      ],
+      [
+        "triaengine_set_fog_exp2",
+        "function"
+      ],
+      [
+        "triaengine_set_hdr_environment",
+        "function"
+      ],
+      [
+        "triaengine_set_hdr_environment_pixels",
+        "function"
+      ],
+      [
+        "triaengine_set_hemisphere",
+        "function"
+      ],
+      [
+        "triaengine_set_light",
+        "function"
+      ],
+      [
+        "triaengine_set_light_shadow",
+        "function"
+      ],
+      [
+        "triaengine_set_material",
+        "function"
+      ],
+      [
+        "triaengine_set_model_morph_weights",
+        "function"
+      ],
+      [
+        "triaengine_set_node_draw_layer_mask",
+        "function"
+      ],
+      [
+        "triaengine_set_node_draw_layer_mask_at",
+        "function"
+      ],
+      [
+        "triaengine_set_node_geometry_at",
+        "function"
+      ],
+      [
+        "triaengine_set_node_material",
+        "function"
+      ],
+      [
+        "triaengine_set_node_material_at",
+        "function"
+      ],
+      [
+        "triaengine_set_node_mesh",
+        "function"
+      ],
+      [
+        "triaengine_set_node_name",
+        "function"
+      ],
+      [
+        "triaengine_set_node_parent",
+        "function"
+      ],
+      [
+        "triaengine_set_node_position",
+        "function"
+      ],
+      [
+        "triaengine_set_node_rotation",
+        "function"
+      ],
+      [
+        "triaengine_set_node_scale",
+        "function"
+      ],
+      [
+        "triaengine_set_node_selected",
+        "function"
+      ],
+      [
+        "triaengine_set_node_shadows",
+        "function"
+      ],
+      [
+        "triaengine_set_node_transform",
+        "function"
+      ],
+      [
+        "triaengine_set_node_visible",
+        "function"
+      ],
+      [
+        "triaengine_set_orthographic_camera",
+        "function"
+      ],
+      [
+        "triaengine_set_orthographic_camera_bounds",
+        "function"
+      ],
+      [
+        "triaengine_set_post_process",
+        "function"
+      ],
+      [
+        "triaengine_set_post_process_cinematic",
+        "function"
+      ],
+      [
+        "triaengine_set_sun",
+        "function"
+      ],
+      [
+        "triaengine_set_texture_color_space",
+        "function"
+      ],
+      [
+        "triaengine_set_texture_sampling",
+        "function"
+      ],
+      [
+        "triaengine_set_time",
+        "function"
+      ],
+      [
+        "triaengine_splat_sh_degree",
+        "function"
+      ],
+      [
+        "triaengine_start_controls",
+        "function"
+      ],
+      [
+        "triaengine_step_particles_batch",
+        "function"
+      ],
+      [
+        "triaengine_step_physics",
+        "function"
+      ],
+      [
+        "triaengine_stop_clips",
+        "function"
+      ],
+      [
+        "triaengine_stop_controls",
+        "function"
+      ],
+      [
+        "triaengine_telemetry_json",
+        "function"
+      ],
+      [
+        "triaengine_texture_metadata_snapshot",
+        "function"
+      ],
+      [
+        "triaengine_texture_pixel_snapshot",
+        "function"
+      ],
+      [
+        "triaengine_texture_size",
+        "function"
+      ],
+      [
+        "triaengine_transformed_geometry",
+        "function"
+      ],
+      [
+        "triaengine_unproject_point",
+        "function"
+      ],
+      [
+        "triaengine_update",
+        "function"
+      ],
+      [
+        "triaengine_update_geometry",
+        "function"
+      ],
+      [
+        "triaengine_update_geometry_positions_range",
+        "function"
+      ],
+      [
+        "triaengine_update_instances_batch",
+        "function"
+      ],
+      [
+        "triaengine_update_texture",
+        "function"
+      ],
+      [
+        "triaengine_update_texture_region",
+        "function"
+      ],
+      [
+        "triaengine_update_transforms_batch",
+        "function"
+      ],
+      [
+        "triaengine_width",
+        "function"
+      ],
+      [
+        "triaengine_world_bounds",
+        "function"
+      ],
+      [
+        "triaengine_zoom_controls",
+        "function"
+      ]
+    ]
+  },
+  "sourceNamesSha256": "05b421e5479f5d8bad19dea9af22328934062d1d406a836dfa5d8d44471bb2d5",
+  "sourceOriginal": {
+    "bytes": 6559703,
+    "sha256": "55bc9912fd92e8ccb0f6953d69e8cd002685a939267d5fb441377401ca79073f"
+  }
+}

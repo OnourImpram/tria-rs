@@ -1,0 +1,13 @@
+d79e2e066f822904181cd2bdc719f6676f915f70454d0cc2f18dd14b8f659664  scripts/r92-gpu-diffuse-roughness-corrected/prior-origin.json
+7c24bd265ce57099ea8d5f2cf8bbb9bc2270e89d832be05904c45fa6d0520df3  scripts/r92-gpu-diffuse-roughness-corrected/r90-current-markers.json
+6291fe39f4519b82fa7dcba3095d35cefc5800d754e803bf9b4e6266e8d8a3a0  scripts/r92-gpu-diffuse-roughness-corrected/r90-current-primary.json
+a0a88ff2babb5b9a5b4f9828ffae1d635d75d4e6bc0928496409e8ab5ad9b8b3  scripts/r92-gpu-diffuse-roughness-corrected/r90-old-primary.json
+31d871b668c30c50a8b533786dcd13b89f35a7d657b5ce716df3fb574e495653  scripts/r92-gpu-diffuse-roughness-corrected/r91-current-primary.json
+8c0691c1d92f83d0d719a29c320ba5d7f6b6a4fc600f5cc53b4cdb81ac420866  scripts/r92-gpu-diffuse-roughness-corrected/r92-old-v2-primary.json
+80c9c0ed98178a9a210378f82ac3b717b87b9bdfefd4814b6ad677a45d1c71e3  scripts/r92-gpu-diffuse-roughness-corrected/r92-old-v2-retained.json
+32b7487eba61af10c1c823718363b057cfa032cb88cf144dd038f221f45f3d9d  scripts/r92-gpu-diffuse-roughness-corrected/run.sh
+2bcb0e0771a4d1f333d556bbaecd4fdfe5be6da645fd98e819f3ed5a7be515e6  scripts/r92-gpu-diffuse-roughness-corrected/select-icd.py
+37c677c7e4a00baca5c4c6c033031badd4c9f81426ea2c8bb0e51d57e80bac3a  scripts/r92-gpu-diffuse-roughness-corrected/source-pins.json
+062f2fd28ecbf52cbde8d40e2d4a7524edf48de88bb2b57c5c17609fe8e01f61  scripts/r92-gpu-diffuse-roughness-corrected/verify-old-v2.py
+812b36c1b45e10c6140ef03edda10e5a917a46cb11c87a1c38d5f2b391ea0655  scripts/r92-gpu-diffuse-roughness-corrected/verify-retained.py
+3d2b57b560c67c3093ac10fb37051ad35e953bb603bcc3e515d3590cc43896a1  scripts/r92-gpu-diffuse-roughness-corrected/verify-source.py
