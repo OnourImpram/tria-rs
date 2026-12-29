@@ -245,8 +245,8 @@ def action(q,id,view,render=True):
  else:assert q['centerHit']is True
  assert (q['serialAfter']>q['serialBefore'])if render else(q['serialAfter']==q['serialBefore'])
 
-def operation(q,fields,values,apply,view):
- action(q['action'],apply,view)
+def operation(q,fields,values,apply,view,render=True):
+ action(q['action'],apply,view,render)
  assert len(q['draft'])==len(fields)==len(values)
  for v,id,x in zip(q['draft'],fields,values,strict=True):
   assert v['id']==id
@@ -320,7 +320,7 @@ def verify(a,d):
   assert A['legacyTab']['frame']['id']=='frame-selected'and A['legacyTab']['back']['id']=='apply-local-translation'and A['legacyTab']['frame']['focusVisible']is A['legacyTab']['back']['focusVisible']is True
   T=['local-position-x','local-position-y','local-position-z'];Q=['local-rotation-x','local-rotation-y','local-rotation-z','local-rotation-w'];S=['local-scale-x','local-scale-y','local-scale-z']
   operation({'draft':A['translationFields'],'action':A['translate']},T,[1,.2,0],'apply-local-translation',view)
-  for k,ids0,vals,bt in [('scale',S,[1,.9,1.25],'apply-local-scale'),('rotate',Q,[0,0,.8,.6],'apply-local-rotation'),('rename',['node-name'],[RENAMED],'apply-node-name'),('material',['authored-base-color-r','authored-base-color-g','authored-base-color-b'],RGB[:3],'apply-authored-base-color'),('peerEdit',T,PEER,'apply-local-translation'),('manualT',T,[.1,.125,0],'apply-local-translation'),('manualS',S,[.75,1.1,1],'apply-local-scale'),('manualQ',Q,[0,0,.6,.8],'apply-local-rotation')]:operation(A[k],ids0,vals,bt,view)
+  for k,ids0,vals,bt in [('scale',S,[1,.9,1.25],'apply-local-scale'),('rotate',Q,[0,0,.8,.6],'apply-local-rotation'),('rename',['node-name'],[RENAMED],'apply-node-name'),('material',['authored-base-color-r','authored-base-color-g','authored-base-color-b'],RGB[:3],'apply-authored-base-color'),('peerEdit',T,PEER,'apply-local-translation'),('manualT',T,[.1,.125,0],'apply-local-translation'),('manualS',S,[.75,1.1,1],'apply-local-scale'),('manualQ',Q,[0,0,.6,.8],'apply-local-rotation')]:operation(A[k],ids0,vals,bt,view,render=(k!='rename'))
   for k,bt in [('undoT','undo-edit'),('redoT','redo-edit'),('hide','toggle-local-visibility'),('frame','frame-selected-group'),('gizmoShow','gizmo-visible'),('gizmoHide','gizmo-visible'),('return','return-previous-view'),('deletePeer','hide-selected'),('undoPeer','undo-edit'),('singularHide','toggle-local-visibility'),('singularShow','gizmo-visible'),('singularHideGizmo','gizmo-visible')]:action(A[k],bt,view)
   assert len(A['manualUndo'])==3
   for q in A['manualUndo']:action(q,'undo-edit',view)

@@ -258,9 +258,9 @@ async function typeField(p,view,id,value){
  await tick(p);assert.equal((await state(p)).serial,serial);const events=await p.evaluate(n=>window.__r95Input.slice(n),n);
  assert(events.length&&events.every(x=>x.id===id&&x.trusted)&&events.at(-1).value===String(value));return {id,value:String(value),rect,events,serial};
 }
-async function edit(p,view,fields,values,apply,tab='tab-inspector'){
+async function edit(p,view,fields,values,apply,tab='tab-inspector',render=true){
  await goTab(p,tab,view);const draft=[];for(let i=0;i<fields.length;i++)draft.push(await typeField(p,view,fields[i],values[i]));
- const action=await button(p,view,apply);return {draft,action};
+ const action=await button(p,view,apply,render);return {draft,action};
 }
 async function gesture(p,c,view,dir,prior,put,hold,finish,commit=false,onHeld=null){
  await p.locator('#viewport').scrollIntoViewIfNeeded();const pts=await pointerPoints(p,dir,prior),n=await p.evaluate(()=>window.__r95Pointers.length),cdp=view==='mobile'?await c.newCDPSession(p):null,ptr=cdp?'touch':'mouse';
@@ -314,7 +314,7 @@ async function lane(browser,origin,url,view,w,h,signals,wires,animated,refs,orac
   assert.deepEqual(flat(ORIG),oracle.original);assert.deepEqual(flat(EDIT),oracle.edited);
   actions.hidden=await select(p,view,3);const hs=await put('hidden-selected');status(hs.state,want);
   actions.hide=await hierarchyAction(p,view,'toggle-local-visibility');const hh=await put('hidden');status(hh.state,want);assert(hh.state.tree[3].visible===false&&hh.state.restoreNative===null);if(want)await reject('hidden-denied',ids[3],flat(trs([.125,.75,0],[0,0,0,1],[1,1,1])),'false',hh);
-  actions.targetAgain=await select(p,view,1);actions.rename=await edit(p,view,['node-name'],[RENAMED],'apply-node-name','tab-tree');const ren=await put('renamed');assert.equal(ren.state.nativeName,RENAMED);expectTrs(ren.state,want,ids[1],EDIT,true);
+  actions.targetAgain=await select(p,view,1);actions.rename=await edit(p,view,['node-name'],[RENAMED],'apply-node-name','tab-tree',false);const ren=await put('renamed');assert.equal(ren.state.nativeName,RENAMED);expectTrs(ren.state,want,ids[1],EDIT,true);
   actions.material=await edit(p,view,RGBIDS,RGB,'apply-authored-base-color');const mat=await put('material');expectTrs(mat.state,want,ids[1],EDIT,true);
   actions.peer=await select(p,view,4);const peerSelected=await put('peer-selected');if(want)await reject('stale-id',ids[1],flat(EDIT),'false',peerSelected);
   actions.peerEdit=await edit(p,view,TIDS,PEER,'apply-local-translation');const peer=await put('peer-edited');assert.deepEqual(legacyCurrent(peer.state).translation,promote(PEER));
