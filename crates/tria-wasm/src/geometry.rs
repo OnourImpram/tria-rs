@@ -517,7 +517,9 @@ impl TriaEngine {
         }
         let (patch, remainder) = rgba.as_chunks::<4>();
         if patch.is_empty() || !remainder.is_empty() {
-            return Err(Failure("geometry color range requires nonempty RGBA quads".into()));
+            return Err(Failure(
+                "geometry color range requires nonempty RGBA quads".into(),
+            ));
         }
         let handle = self.geometries.get(id)?.handle;
         let source = self.stage.meshes.get(handle).ok_or("missing mesh")?;

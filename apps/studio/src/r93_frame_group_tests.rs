@@ -3,17 +3,43 @@
 use super::*;
 
 const NAMES: [&str; 9] = [
-    "R93Group", "R93Left", "R93Nested", "R93Deep", "R93OutlierGroup",
-    "R93Outlier", "R93Outside", "R93EmptyGroup", "R93EmptyLeaf",
+    "R93Group",
+    "R93Left",
+    "R93Nested",
+    "R93Deep",
+    "R93OutlierGroup",
+    "R93Outlier",
+    "R93Outside",
+    "R93EmptyGroup",
+    "R93EmptyLeaf",
 ];
-const PARENTS: [Option<usize>; 9] = [None, Some(0), Some(0), Some(2), Some(0), Some(4), None, None, Some(7)];
+const PARENTS: [Option<usize>; 9] = [
+    None,
+    Some(0),
+    Some(0),
+    Some(2),
+    Some(0),
+    Some(4),
+    None,
+    None,
+    Some(7),
+];
 const WHOLE: Vec3 = Vec3::new(0.25, 1.25, 0.0);
 const CHILD: Vec3 = Vec3::new(-3.0, 0.5, 0.0);
 const GROUP: Vec3 = Vec3::new(1.25, 1.5, 0.0);
 const ROWS: [&str; 12] = [
-    "whole", "hidden", "child-prepared", "child-framed", "child-returned",
-    "group-prepared", "reference-framed", "reference-restored",
-    "empty", "group-hidden", "group-visible-restored", "fresh",
+    "whole",
+    "hidden",
+    "child-prepared",
+    "child-framed",
+    "child-returned",
+    "group-prepared",
+    "reference-framed",
+    "reference-restored",
+    "empty",
+    "group-hidden",
+    "group-visible-restored",
+    "fresh",
 ];
 
 fn fixture() -> Vec<u8> {
@@ -77,20 +103,35 @@ fn select(e: &mut Exhibit, id: NodeId, name: &str) {
 }
 
 fn visibility(e: &mut Exhibit, node: NodeId, before: bool, after: bool) {
-    e.history.execute(&mut e.stage, EditCommand::SetVisibility { node, before, after }).unwrap();
+    e.history
+        .execute(
+            &mut e.stage,
+            EditCommand::SetVisibility {
+                node,
+                before,
+                after,
+            },
+        )
+        .unwrap();
 }
 
 type Snapshot = (Vec<u8>, String, Vec<u8>, String);
 
 fn snapshot(
-    e: &mut Exhibit, out: &Option<std::path::PathBuf>, label: &str,
-    view: (f32, f32, Vec3), selected: Option<NodeId>, draws: usize,
+    e: &mut Exhibit,
+    out: &Option<std::path::PathBuf>,
+    label: &str,
+    view: (f32, f32, Vec3),
+    selected: Option<NodeId>,
+    draws: usize,
 ) -> Snapshot {
     let (time, zoom, focus) = view;
     assert_eq!(e.chosen, selected);
     assert_eq!(e.gizmo.target, selected);
     assert!(!e.gizmo_visible && !e.gizmo.is_dragging());
-    let (frame, camera) = e.frame_sized(128, 96, time, 0.45, 0.24, zoom, -0.28).unwrap();
+    let (frame, camera) = e
+        .frame_sized(128, 96, time, 0.45, 0.24, zoom, -0.28)
+        .unwrap();
     assert_eq!(camera.target(), focus);
     assert_eq!(frame.draws.len(), draws);
     let mut fb = SoftwareFramebuffer::new(128, 96).unwrap();
@@ -102,8 +143,10 @@ fn snapshot(
     let glb = e.export_static_glb().unwrap();
     let tree = e.scene_tree_json();
     for (suffix, bytes) in [
-        ("rgba", pixels.as_slice()), ("json", document.as_bytes()),
-        ("glb", glb.as_slice()), ("tree.json", tree.as_bytes()),
+        ("rgba", pixels.as_slice()),
+        ("json", document.as_bytes()),
+        ("glb", glb.as_slice()),
+        ("tree.json", tree.as_bytes()),
     ] {
         save(out, &format!("{label}.{suffix}"), bytes);
     }
@@ -134,8 +177,15 @@ fn r93_native_visible_group_bounds_existing_camera_reference() {
     let mut e = Exhibit::load(&asset).unwrap();
     assert!(e.can_export_static_glb() && e.motion.clips().next().is_none());
     let original = ids(&e);
-    let (group, left, deep, hide, outlier, peer, empty) =
-        (original[0], original[1], original[3], original[4], original[5], original[6], original[7]);
+    let (group, left, deep, hide, outlier, peer, empty) = (
+        original[0],
+        original[1],
+        original[3],
+        original[4],
+        original[5],
+        original[6],
+        original[7],
+    );
     assert_eq!(e.focus, WHOLE);
     let distance = e.distance;
     assert_eq!(distance, Vec3::new(25.75, 1.75, 0.0).length() * 3.8);
@@ -147,7 +197,16 @@ fn r93_native_visible_group_bounds_existing_camera_reference() {
     let hidden = snapshot(&mut e, &out, ROWS[1], (0.0, 1.0, WHOLE), Some(hide), 3);
     assert_ne!(whole.2, hidden.2);
     assert!(e.can_undo() && !e.can_redo());
-    assert!(!e.stage.scene.world_nodes().unwrap().iter().find(|w| w.id == outlier).unwrap().visible);
+    assert!(
+        !e.stage
+            .scene
+            .world_nodes()
+            .unwrap()
+            .iter()
+            .find(|w| w.id == outlier)
+            .unwrap()
+            .visible
+    );
 
     select(&mut e, left, NAMES[1]);
     let prepared = snapshot(&mut e, &out, ROWS[2], (0.4, 0.85, WHOLE), Some(left), 3);
@@ -155,14 +214,19 @@ fn r93_native_visible_group_bounds_existing_camera_reference() {
     let child = snapshot(&mut e, &out, ROWS[3], (0.4, 1.0, CHILD), Some(left), 3);
     camera_only(&prepared, &child);
     assert!(e.restore_previous_view());
-    assert_eq!(snapshot(&mut e, &out, ROWS[4], (0.4, 0.85, WHOLE), Some(left), 3), prepared);
+    assert_eq!(
+        snapshot(&mut e, &out, ROWS[4], (0.4, 0.85, WHOLE), Some(left), 3),
+        prepared
+    );
     assert!(e.can_undo() && !e.can_redo());
 
     select(&mut e, group, NAMES[0]);
     let group_before = snapshot(&mut e, &out, ROWS[5], (0.4, 0.85, WHOLE), Some(group), 3);
     assert!(!e.frame_selected_local_mesh(group.get()));
     assert!(e.previous_frame_view.is_none());
-    let (frame, _) = e.frame_sized(128, 96, 0.4, 0.45, 0.24, 0.85, -0.28).unwrap();
+    let (frame, _) = e
+        .frame_sized(128, 96, 0.4, 0.45, 0.24, 0.85, -0.28)
+        .unwrap();
     assert!(frame.draws.iter().any(|d| d.node == peer));
     assert!(!frame.draws.iter().any(|d| d.node == outlier));
     let bounds = |id| {
@@ -171,8 +235,14 @@ fn r93_native_visible_group_bounds_existing_camera_reference() {
     };
     let left_bounds = bounds(left);
     let deep_bounds = bounds(deep);
-    assert_eq!((left_bounds.min(), left_bounds.max()), (Vec3::new(-4.0, 0.0, 0.0), Vec3::new(-2.0, 1.0, 0.0)));
-    assert_eq!((deep_bounds.min(), deep_bounds.max()), (Vec3::new(5.5, 1.0, 0.0), Vec3::new(6.5, 3.0, 0.0)));
+    assert_eq!(
+        (left_bounds.min(), left_bounds.max()),
+        (Vec3::new(-4.0, 0.0, 0.0), Vec3::new(-2.0, 1.0, 0.0))
+    );
+    assert_eq!(
+        (deep_bounds.min(), deep_bounds.max()),
+        (Vec3::new(5.5, 1.0, 0.0), Vec3::new(6.5, 3.0, 0.0))
+    );
     let branch = left_bounds.union(deep_bounds);
     assert_eq!(branch.center(), GROUP);
     assert_eq!(branch.half_extents(), Vec3::new(5.25, 1.5, 0.0));
@@ -183,15 +253,22 @@ fn r93_native_visible_group_bounds_existing_camera_reference() {
     camera_only(&group_before, &framed);
     let vp = e.last_camera.unwrap().view_projection_matrix().unwrap();
     for vertex in [
-        Vec3::new(-4.0, 0.0, 0.0), Vec3::new(-2.0, 0.0, 0.0), Vec3::new(-3.0, 1.0, 0.0),
-        Vec3::new(5.5, 1.0, 0.0), Vec3::new(6.5, 1.0, 0.0), Vec3::new(6.0, 3.0, 0.0),
+        Vec3::new(-4.0, 0.0, 0.0),
+        Vec3::new(-2.0, 0.0, 0.0),
+        Vec3::new(-3.0, 1.0, 0.0),
+        Vec3::new(5.5, 1.0, 0.0),
+        Vec3::new(6.5, 1.0, 0.0),
+        Vec3::new(6.0, 3.0, 0.0),
     ] {
         let ndc = vp.transform_point(vertex).unwrap();
         assert!(ndc.x.abs() < 1.0 && ndc.y.abs() < 1.0 && (0.0..1.0).contains(&ndc.z));
     }
     e.focus = WHOLE;
     e.distance = distance;
-    assert_eq!(snapshot(&mut e, &out, ROWS[7], (0.4, 0.85, WHOLE), Some(group), 3), group_before);
+    assert_eq!(
+        snapshot(&mut e, &out, ROWS[7], (0.4, 0.85, WHOLE), Some(group), 3),
+        group_before
+    );
     assert!(e.can_undo() && !e.can_redo() && e.previous_frame_view.is_none());
 
     select(&mut e, empty, NAMES[7]);
@@ -205,14 +282,20 @@ fn r93_native_visible_group_bounds_existing_camera_reference() {
     assert_ne!(group_hidden.2, group_before.2);
     assert!(!e.frame_selected_local_mesh(group.get()));
     assert!(e.undo().unwrap());
-    assert_eq!(snapshot(&mut e, &out, ROWS[10], (0.4, 0.85, WHOLE), Some(group), 3), group_before);
+    assert_eq!(
+        snapshot(&mut e, &out, ROWS[10], (0.4, 0.85, WHOLE), Some(group), 3),
+        group_before
+    );
     assert!(e.can_undo() && e.can_redo());
 
     let mut fresh = Exhibit::load(&asset).unwrap();
     let fresh_ids = ids(&fresh);
     assert!(original.last().unwrap().get() < fresh_ids[0].get());
     let fresh_row = snapshot(&mut fresh, &out, ROWS[11], (0.0, 1.0, WHOLE), None, 4);
-    assert_eq!((&fresh_row.0, &fresh_row.1, &fresh_row.2), (&whole.0, &whole.1, &whole.2));
+    assert_eq!(
+        (&fresh_row.0, &fresh_row.1, &fresh_row.2),
+        (&whole.0, &whole.1, &whole.2)
+    );
     assert!(!fresh.can_undo() && !fresh.can_redo() && fresh.previous_frame_view.is_none());
     let old: Vec<_> = original.iter().map(|id| id.get()).collect();
     let new: Vec<_> = fresh_ids.iter().map(|id| id.get()).collect();

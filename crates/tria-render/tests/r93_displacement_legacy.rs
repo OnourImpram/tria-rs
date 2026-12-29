@@ -18,7 +18,10 @@ fn r93_legacy_independent_authored_displacement() {
                 s::front_witness(&c.frame, &a, false);
                 s::front_witness(&c.baked, &b, true);
             }
-            if matches!(case, "neutral-signed" | "zero-red" | "negative-tiny-mirror" | "limit-requests") {
+            if matches!(
+                case,
+                "neutral-signed" | "zero-red" | "negative-tiny-mirror" | "limit-requests"
+            ) {
                 s::exact(&a, &b);
                 assert_eq!(s::draw_geometry(&c.frame), s::draw_geometry(&c.baked));
             }

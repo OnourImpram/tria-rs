@@ -681,7 +681,10 @@ impl Studio {
 
     /// Frame only the exact selected meshless static local group. Check the
     /// original browser number before conversion; invalid or stale IDs are inert.
-    pub fn frame_selected_local_group(&mut self, raw_id: f64) -> std::result::Result<bool, JsValue> {
+    pub fn frame_selected_local_group(
+        &mut self,
+        raw_id: f64,
+    ) -> std::result::Result<bool, JsValue> {
         if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
             return Err(js(
                 "Frame group node ID must be a non-negative safe integer",

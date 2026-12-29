@@ -20,7 +20,9 @@ mod ibl;
 mod ibl_occlusion;
 pub use ibl_occlusion::CpuIblOcclusionError;
 mod vertex_displacement;
-pub use vertex_displacement::{CpuDisplacementMapError, CpuDisplacementMapUv, CpuDrawDisplacementMap};
+pub use vertex_displacement::{
+    CpuDisplacementMapError, CpuDisplacementMapUv, CpuDrawDisplacementMap,
+};
 mod png;
 mod shared;
 mod store;

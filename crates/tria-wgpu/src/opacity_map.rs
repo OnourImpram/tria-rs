@@ -320,10 +320,7 @@ impl<'a> RecordMap<'a> {
     // This variant reuses only the original packed record observer. Its
     // selected pipeline binds the already-resident ordinary material AO.
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) fn for_ibl_occlusion(
-        requests: Vec<usize>,
-        by_draw: HashMap<usize, usize>,
-    ) -> Self {
+    pub(crate) fn for_ibl_occlusion(requests: Vec<usize>, by_draw: HashMap<usize, usize>) -> Self {
         let records = Vec::with_capacity(requests.len());
         Self {
             requests: Vec::new(),
@@ -362,7 +359,12 @@ impl<'a> RecordMap<'a> {
             return self.records.len() == requests.len()
                 && self.records.windows(2).all(|w| w[0].index < w[1].index)
                 && self.records.iter().all(|r| r.request < requests.len())
-                && self.records.iter().map(|r| requests[r.request]).collect::<HashSet<_>>().len()
+                && self
+                    .records
+                    .iter()
+                    .map(|r| requests[r.request])
+                    .collect::<HashSet<_>>()
+                    .len()
                     == requests.len();
         }
         #[cfg(not(target_arch = "wasm32"))]

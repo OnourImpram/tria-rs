@@ -180,7 +180,10 @@ fn supported_surface(draw: &Draw) -> bool {
         && m.texture
             .as_ref()
             .is_none_or(|source| source.constant_alpha_byte() == Some(255))
-        && draw.mesh.colors().is_none_or(|colors| colors.iter().all(|c| c[3] == 1.0))
+        && draw
+            .mesh
+            .colors()
+            .is_none_or(|colors| colors.iter().all(|c| c[3] == 1.0))
         && draw.mesh.joints().is_none()
         && draw.mesh.weights().is_none()
         && draw.mesh.morph_targets().is_empty()
@@ -202,7 +205,9 @@ fn source_texels(source: &Texture) -> Option<u64> {
 
 fn preflight(frame: &Frame, requests: &[CpuDrawDisplacementMap<'_>]) -> Result<(), Error> {
     if requests.len() > MAX_REQUESTS {
-        return Err(Error::TooManyDraws { count: requests.len() });
+        return Err(Error::TooManyDraws {
+            count: requests.len(),
+        });
     }
     let lights = &frame.lights;
     let light_count = [
@@ -227,7 +232,10 @@ fn preflight(frame: &Frame, requests: &[CpuDrawDisplacementMap<'_>]) -> Result<(
     let (mut vertices, mut indices, mut texels) = (0usize, 0usize, 0u64);
     for request in requests {
         let draw_index = request.draw_index;
-        let draw = frame.draws.get(draw_index).ok_or(Error::InvalidDraw { draw_index })?;
+        let draw = frame
+            .draws
+            .get(draw_index)
+            .ok_or(Error::InvalidDraw { draw_index })?;
         if std::mem::replace(&mut seen[draw_index], true) {
             return Err(Error::DuplicateDraw { draw_index });
         }
@@ -238,8 +246,12 @@ fn preflight(frame: &Frame, requests: &[CpuDrawDisplacementMap<'_>]) -> Result<(
             return Err(Error::InvalidBias { draw_index });
         }
         let count = source_texels(request.source).ok_or(Error::UnsupportedSource { draw_index })?;
-        vertices = vertices.checked_add(draw.mesh.vertices().len()).ok_or(Error::BudgetExceeded)?;
-        indices = indices.checked_add(draw.mesh.indices().len()).ok_or(Error::BudgetExceeded)?;
+        vertices = vertices
+            .checked_add(draw.mesh.vertices().len())
+            .ok_or(Error::BudgetExceeded)?;
+        indices = indices
+            .checked_add(draw.mesh.indices().len())
+            .ok_or(Error::BudgetExceeded)?;
         texels = texels.checked_add(count).ok_or(Error::BudgetExceeded)?;
         if vertices > MAX_VERTICES || indices > MAX_INDICES || texels > MAX_TOTAL_SOURCE_TEXELS {
             return Err(Error::BudgetExceeded);
@@ -252,7 +264,10 @@ fn preflight(frame: &Frame, requests: &[CpuDrawDisplacementMap<'_>]) -> Result<(
                 bounded_uv_domain(request.transform, draw.mesh.vertices().iter().map(|v| v.uv))
             }
             CpuDisplacementMapUv::Complementary => {
-                let uv = draw.mesh.secondary_sampling_uv().ok_or(Error::MissingSecondaryUv { draw_index })?;
+                let uv = draw
+                    .mesh
+                    .secondary_sampling_uv()
+                    .ok_or(Error::MissingSecondaryUv { draw_index })?;
                 bounded_uv_domain(request.transform, uv.iter().copied())
             }
         };
@@ -265,7 +280,8 @@ fn preflight(frame: &Frame, requests: &[CpuDrawDisplacementMap<'_>]) -> Result<(
 
 fn copy_slice<T: Copy>(values: &[T]) -> Result<Vec<T>, Error> {
     let mut copy = Vec::new();
-    copy.try_reserve_exact(values.len()).map_err(|_| FrameError::Size)?;
+    copy.try_reserve_exact(values.len())
+        .map_err(|_| FrameError::Size)?;
     copy.extend_from_slice(values);
     Ok(copy)
 }
@@ -275,7 +291,10 @@ fn copy_stream<T: Copy>(values: Option<&[T]>) -> Result<Option<Vec<T>>, Error> {
 }
 
 fn supported_position(frame: &Frame, draw: &Draw, position: Vec3) -> bool {
-    position.to_array().into_iter().all(|v| f64::from(v).abs() <= MAX_POSITION)
+    position
+        .to_array()
+        .into_iter()
+        .all(|v| f64::from(v).abs() <= MAX_POSITION)
         && draw.model.transform_point(position).is_some_and(|world| {
             frame
                 .view_projection
@@ -295,12 +314,16 @@ fn displace_mesh(
     let complementary = match request.uv {
         CpuDisplacementMapUv::Primary => None,
         CpuDisplacementMapUv::Complementary => Some(
-            mesh.secondary_sampling_uv().ok_or(Error::MissingSecondaryUv { draw_index })?,
+            mesh.secondary_sampling_uv()
+                .ok_or(Error::MissingSecondaryUv { draw_index })?,
         ),
     };
     let mut displaced: Option<Vec<Vertex>> = None;
     for (vertex_index, vertex) in mesh.vertices().iter().enumerate() {
-        let pos_error = Error::InvalidPosition { draw_index, vertex_index };
+        let pos_error = Error::InvalidPosition {
+            draw_index,
+            vertex_index,
+        };
         if !supported_position(frame, draw, vertex.position) {
             return Err(pos_error);
         }
@@ -310,7 +333,10 @@ fn displace_mesh(
         let n = vertex.normal.to_array().map(f64::from);
         let length = n.iter().map(|v| v * v).sum::<f64>().sqrt();
         if !length.is_finite() || length == 0.0 {
-            return Err(Error::InvalidNormal { draw_index, vertex_index });
+            return Err(Error::InvalidNormal {
+                draw_index,
+                vertex_index,
+            });
         }
         let uv = complementary.map_or(vertex.uv, |stream| stream[vertex_index]);
         let coord = request.transform.apply(uv);
@@ -354,14 +380,22 @@ fn displace_mesh(
         return Ok(None);
     };
     let unsupported = |_| Error::UnsupportedSurface { draw_index };
-    let mut result = MeshData::from_vertices(vertices, copy_slice(mesh.indices())?)
-        .map_err(unsupported)?;
+    let mut result =
+        MeshData::from_vertices(vertices, copy_slice(mesh.indices())?).map_err(unsupported)?;
     // Recompute local bounds by the ordinary constructor, while preserving
     // every admitted optional stream and index/vertex ordering literally.
-    result.set_tangents(copy_stream(mesh.tangents())?).map_err(unsupported)?;
-    result.set_uv1(copy_stream(mesh.uv1())?).map_err(unsupported)?;
-    result.set_source_uv0(copy_stream(mesh.source_uv0())?).map_err(unsupported)?;
-    result.set_colors(copy_stream(mesh.colors())?).map_err(unsupported)?;
+    result
+        .set_tangents(copy_stream(mesh.tangents())?)
+        .map_err(unsupported)?;
+    result
+        .set_uv1(copy_stream(mesh.uv1())?)
+        .map_err(unsupported)?;
+    result
+        .set_source_uv0(copy_stream(mesh.source_uv0())?)
+        .map_err(unsupported)?;
+    result
+        .set_colors(copy_stream(mesh.colors())?)
+        .map_err(unsupported)?;
     Ok(Some(Arc::new(result)))
 }
 
@@ -371,7 +405,9 @@ fn displace_mesh(
 fn snapshot(frame: &Frame) -> Result<Frame, Error> {
     let l = &frame.lights;
     let mut draws = Vec::new();
-    draws.try_reserve_exact(frame.draws.len()).map_err(|_| FrameError::Size)?;
+    draws
+        .try_reserve_exact(frame.draws.len())
+        .map_err(|_| FrameError::Size)?;
     draws.extend(frame.draws.iter().cloned());
     Ok(Frame {
         view_projection: frame.view_projection,

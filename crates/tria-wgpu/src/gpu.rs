@@ -1903,7 +1903,9 @@ impl Renderer {
             || target.dimension() != wgpu::TextureDimension::D2
             || target.depth_or_array_layers() != 1
             || target.mip_level_count() != 1
-            || !target.usage().contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
         {
             return Err(E::Gpu(GpuError::InvalidTarget));
         }
@@ -1922,8 +1924,17 @@ impl Renderer {
         // radiance representation, keeping ordinary SH and cubemap lookup.
         let lighting = self.ibl.prepare_yaw(source, key, (0, 0.0, 0.0))?;
         let result = self.render_inner_options(
-            frame, target, NativeRenderProfile::default(), &[], None, None,
-            Some(plan), None, None, None, Some(lighting),
+            frame,
+            target,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            Some(plan),
+            None,
+            None,
+            None,
+            Some(lighting),
         );
         if result.is_err() {
             self.ibl.invalidate_yaw_trust();
@@ -2229,7 +2240,9 @@ impl Renderer {
         #[cfg(target_arch = "wasm32")]
         let strict_diffuse = false;
         #[cfg(not(target_arch = "wasm32"))]
-        let strict_ibl_occlusion = opacity_plan.as_ref().is_some_and(opacity_map::RecordMap::is_ibl_occlusion);
+        let strict_ibl_occlusion = opacity_plan
+            .as_ref()
+            .is_some_and(opacity_map::RecordMap::is_ibl_occlusion);
         #[cfg(target_arch = "wasm32")]
         let strict_ibl_occlusion = false;
         let strict_depth_only = depth_only_plan.is_some();
@@ -2243,7 +2256,12 @@ impl Renderer {
         #[cfg(not(target_arch = "wasm32"))]
         self.ibl.begin_yaw_frame();
         #[cfg(not(target_arch = "wasm32"))]
-        if strict_clearcoat || strict_specular || strict_diffuse || strict_screen_absorption || strict_ibl_occlusion {
+        if strict_clearcoat
+            || strict_specular
+            || strict_diffuse
+            || strict_screen_absorption
+            || strict_ibl_occlusion
+        {
             let _ = self.device.poll(wgpu::Maintain::Wait);
         }
         let trustworthy = self.check_frame_errors()?;
@@ -2259,8 +2277,12 @@ impl Renderer {
         }
         if strict_lighting_yaw && !trustworthy {
             return Err(GpuError::Backend(
-                if strict_ibl_occlusion { "unreliable HDR IBL occlusion frame boundary" }
-                else { "unreliable HDR IBL yaw frame boundary" }.to_owned(),
+                if strict_ibl_occlusion {
+                    "unreliable HDR IBL occlusion frame boundary"
+                } else {
+                    "unreliable HDR IBL yaw frame boundary"
+                }
+                .to_owned(),
             ));
         }
         if strict_additive && !trustworthy {
@@ -2590,10 +2612,19 @@ impl Renderer {
 
         #[cfg(not(target_arch = "wasm32"))]
         let ibl_selection = if strict_ibl_occlusion {
-            let selection = opacity_plan.as_ref().ok_or(GpuError::InvalidFrame("missing IBL occlusion record plan"))?.ibl_selection();
-            data.stats.color_draws = data.stats.color_draws.checked_add(selection.extra_color_draws(&data)?)
-                .ok_or(GpuError::InvalidFrame("IBL occlusion color draw count overflow"))?;
-            self.ibl_occlusion_pipeline.get_or_insert_with(|| ibl_occlusion::Pipeline::new(&self.device, &self.pipelines));
+            let selection = opacity_plan
+                .as_ref()
+                .ok_or(GpuError::InvalidFrame("missing IBL occlusion record plan"))?
+                .ibl_selection();
+            data.stats.color_draws = data
+                .stats
+                .color_draws
+                .checked_add(selection.extra_color_draws(&data)?)
+                .ok_or(GpuError::InvalidFrame(
+                    "IBL occlusion color draw count overflow",
+                ))?;
+            self.ibl_occlusion_pipeline
+                .get_or_insert_with(|| ibl_occlusion::Pipeline::new(&self.device, &self.pipelines));
             Some(selection)
         } else {
             None
@@ -3420,7 +3451,10 @@ impl Renderer {
                         // IBL occlusion selects only original packed
                         // records, using the exact ordinary material group.
                         #[cfg(not(target_arch = "wasm32"))]
-                        if let Some(runs) = ibl_selection.as_ref().and_then(|selection| selection.runs(range.clone())) {
+                        if let Some(runs) = ibl_selection
+                            .as_ref()
+                            .and_then(|selection| selection.runs(range.clone()))
+                        {
                             debug_assert!(matches!(lane, OpaqueLane::General));
                             let mesh = self.cache.mesh(batch.key.mesh);
                             let variant = self.ibl_occlusion_pipeline.as_ref().unwrap();
@@ -3430,11 +3464,22 @@ impl Renderer {
                                 OpaqueFaceCull::Both => &pipe.pbr_opaque_double,
                             };
                             pass.set_vertex_buffer(0, mesh.vertices.slice(..));
-                            pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
+                            pass.set_index_buffer(
+                                mesh.indices.slice(..),
+                                wgpu::IndexFormat::Uint32,
+                            );
                             for (span, selected) in runs {
-                                pass.set_pipeline(if selected.is_some() { variant.pipeline(cull) } else { ordinary });
+                                pass.set_pipeline(if selected.is_some() {
+                                    variant.pipeline(cull)
+                                } else {
+                                    ordinary
+                                });
                                 pass.set_bind_group(1, pbr_draw_group, &[]);
-                                pass.set_bind_group(2, self.cache.material_group(batch.key.textures), &[]);
+                                pass.set_bind_group(
+                                    2,
+                                    self.cache.material_group(batch.key.textures),
+                                    &[],
+                                );
                                 pass.set_bind_group(3, &mesh.morph_group, &[]);
                                 if self.supports_first_instance {
                                     pass.draw_indexed(0..mesh.count, 0, span);
@@ -4520,7 +4565,12 @@ impl Renderer {
         {
             let command = encoder.finish();
             #[cfg(not(target_arch = "wasm32"))]
-            if strict_clearcoat || strict_specular || strict_diffuse || strict_screen_absorption || strict_ibl_occlusion {
+            if strict_clearcoat
+                || strict_specular
+                || strict_diffuse
+                || strict_screen_absorption
+                || strict_ibl_occlusion
+            {
                 let _ = self.device.poll(wgpu::Maintain::Wait);
             }
             if !self.check_frame_errors()? {
@@ -4590,8 +4640,12 @@ impl Renderer {
             ));
         } else if strict_lighting_yaw || ibl_recovery_pending {
             return Err(GpuError::Backend(
-                if strict_ibl_occlusion { "unreliable HDR IBL occlusion submission" }
-                else { "unreliable HDR IBL submission" }.to_owned(),
+                if strict_ibl_occlusion {
+                    "unreliable HDR IBL occlusion submission"
+                } else {
+                    "unreliable HDR IBL submission"
+                }
+                .to_owned(),
             ));
         } else if strict_display || strict_viewport {
             return Err(GpuError::Backend(
