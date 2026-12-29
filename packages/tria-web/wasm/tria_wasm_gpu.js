@@ -600,18 +600,10 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_3361(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3361(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_2450(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2450(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_2057(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_2067(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_2057(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_2067(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -624,8 +616,16 @@ function __wasm_bindgen_func_elem_2057(arg0, arg1, arg2) {
     }
 }
 
-function __wasm_bindgen_func_elem_8905(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8905(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_2460(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2460(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_3371(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3371(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_8915(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_8915(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -2135,6 +2135,31 @@ export class TriaEngine {
         }
     }
     /**
+     * Parses one bounded ordinary headerless ASCII XYZ or XYZRGB file into
+     * a new independent static point geometry. Finite represented positions,
+     * point order and optional opaque sRGB-byte colors are retained; no
+     * node, material, URL or Gaussian-splat resource is created.
+     * @param {Uint8Array} bytes
+     * @returns {number}
+     */
+    import_xyz(bytes) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_import_xyz(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
      * has no vertices.
      * @param {number} id
@@ -2485,6 +2510,37 @@ export class TriaEngine {
             }
             var v1 = getArrayU8FromWasm0(r0, r1).slice();
             wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Copies one interval of one represented stored static local vertex stream.
+     * Selectors 0/1/2/3/4/5/6 are positions, normals, primary sampling UVs,
+     * UV1, complementary source UV0, RGBA colors and tangents, respectively.
+     * The explicit cap covers only selected float32 payload bytes, at most 64 MiB.
+     * Absent optional streams fail even for empty intervals. No pose or GPU reads.
+     * @param {number} id
+     * @param {number} attribute
+     * @param {number} first_vertex
+     * @param {number} vertex_count
+     * @param {number} max_bytes
+     * @returns {Float32Array}
+     */
+    geometry_attribute_range(id, attribute, first_vertex, vertex_count, max_bytes) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_geometry_attribute_range(retptr, this.__wbg_ptr, id, attribute, first_vertex, vertex_count, max_bytes);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v1 = getArrayF32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
             return v1;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
@@ -6524,7 +6580,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8905(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_8915(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -7532,7 +7588,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_2c61859e5292d479 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 139, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 248, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2362, __wasm_bindgen_func_elem_2450);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2372, __wasm_bindgen_func_elem_2460);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {
@@ -7547,7 +7603,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_bb63c850ac3718c6 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 531, function: Function { arguments: [Externref], shim_idx: 532, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3352, __wasm_bindgen_func_elem_3361);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3362, __wasm_bindgen_func_elem_3371);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_bbb4883c6389f1de = function(arg0, arg1) {
@@ -7567,7 +7623,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_d0ca49c1353b3a30 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 59, function: Function { arguments: [Externref], shim_idx: 69, ret: Result(Externref), inner_ret: Some(Result(Externref)) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1933, __wasm_bindgen_func_elem_2057);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1943, __wasm_bindgen_func_elem_2067);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_d6cd19b81560fd6e = function(arg0) {

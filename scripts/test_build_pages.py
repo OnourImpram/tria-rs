@@ -122,6 +122,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r94-studio-selected-branch-glb/browser.cjs",
                          "scripts/r94-studio-selected-branch-glb/verify-selected-branch.py",
                          "apps/studio/src/r94_selected_branch_glb_tests.rs",
+                         "scripts/r95-studio-imported-transform/browser.cjs",
+                         "scripts/r95-studio-imported-transform/verify-imported-transform.py",
+                         "apps/studio/src/r95_restore_imported_transform_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -2529,6 +2532,105 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-selected-branch.py"), "--self-test"], text=True)
         self.assertIn("R94 parser-only: malformed GLB, invalid IDs and CPU buffers rejected; scoped ancestor and visibility inventories exact. No runtime claim.", proof)
+
+
+    def test_permanent_studio_restore_imported_transform_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio selected visible branch GLB downloads and native reduced-hierarchy reference\n'
+        start = '      - name: Actual Studio restore imported local transform and native single-history reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Restore imported transform must reuse the existing bound fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        for exact in (
+            "assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')",
+            "assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "assert run>0 and attempt>0 and job=='build'",
+            "origin={'schema':'tria-r95-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},",
+            'capture "$E/native.stdout" "$E/native.stderr" "$E/native.exit" env TRIA_R95_IMPORTED_TRANSFORM_NATIVE_OUT="$E/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r95_restore_imported_transform_tests::r95_native_imported_transform_existing_history_reference -- --exact --nocapture --test-threads=1',
+            "assert (c,t)==(host['commit'],host['tree']) and c==os.environ['GITHUB_SHA'] and not g('status','--porcelain','--untracked-files=no')",
+            'assert p.is_file() and not p.is_symlink() and p.resolve()==p,p',
+            "n=e/'native';rows=['selected', 'translated', 'translation-undone', 'translation-redone', 'scaled', 'rotated', 'ready', 'reference-restored', 'reference-undo', 'reference-redo', 'returned', 'fresh', 'singular-edited']",
+            "wire={'r95-restore-negative.glb': {'bytes': 2196, 'sha256': '1ca98ff6863718ef5e43ad073d6890c706e9b237f04cb2029dee576f07f0b72d'}, 'r95-restore-singular.glb': {'bytes': 2208, 'sha256': '4bd466e546f00dc843e687372ef04c77bc0a9e54b240d376633929206bd6b9ad'}, 'r95-restore-static.glb': {'bytes': 2196, 'sha256': 'baa65ec92297dbad15665eeed292ed6266dbedbca008d0a5782aeaf3465aa566'}, 'r95-restore-zero.glb': {'bytes': 2192, 'sha256': '1f63177ad5dd8fcb849d36232387c35913f573e68f686b7a498afb1a57d3c48a'}}",
+            "wanted={f'{k}.{x}' for k in rows for x in ('rgba','json','glb','tree.json')}|{'oracle.json','ready-branch.glb','restored-branch.glb'}|set(wire)",
+            'assert len(wanted)==59 and {p.name for p in n.iterdir()}==wanted and all(p.is_file() and not p.is_symlink() for p in n.iterdir())',
+            "assert read_regular(e/'native.exit')==b'0\\n'",
+            "assert [x.split('R95_IMPORTED_TRANSFORM_NATIVE ',1)[1] for x in ls if 'R95_IMPORTED_TRANSFORM_NATIVE ' in x]==rows",
+            "assert [x.split('R95_IMPORTED_TRANSFORM_CONTROL ',1)[1].encode() for x in ls if 'R95_IMPORTED_TRANSFORM_CONTROL ' in x]==[oracle]",
+            "assert o['schema']=='tria-r95-native-imported-transform-reference-v1' and o['viewport']==[128,96] and o['rows']==rows",
+            "assert all(o[k] is True for k in ('nativeReferenceOnly','oneExistingHistoryCommand','unrelatedEditsRetained','cameraSlotRetained','hiddenSingularWitness','freshIdsExact'))",
+            "ids=o['ids']+o['freshIds']+o['singularIds'];assert len(o['ids'])==len(o['freshIds'])==len(o['singularIds'])==5 and ids==sorted(set(ids)) and all(type(x) is int and 0<x<2**53 for x in ids)",
+            "assert sum('test result: ok. 1 passed; 0 failed; 0 ignored;' in x for x in ls)==1",
+            'assert {k:files[k] for k in wire}==wire',
+            "ori={'schema':'tria-r95-native-imported-transform-origin-v1','mode':'fresh_for_observation','source':{'commit':c,'tree':t},'nativeExit':0,'oracle':files['oracle.json'],'files':files,'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}}",
+            'capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r95-studio-imported-transform/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"',
+            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r95-studio-imported-transform/verify-imported-transform.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" --expected-host "$E/expected-host.json" --oracle "$E/native" --native-origin "$E/native-origin.json" --expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" --expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" --evidence "$E/raw"',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "assert set(r)=={'actualTargetLanes','allExact','browserEvidenceFiles','classification','native','noJs','raw','scope','source','studio','views'}",
+            "assert r['classification']=='observed_restore_imported_transform' and r['allExact'] is True and r['actualTargetLanes']==2",
+            "assert r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "assert a['schema']=='tria-r95-studio-imported-transform-v1' and a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and a['playwright']=='1.62.1' and r['noJs']==len(a['noJs'])==2",
+            "assert {k:v for k,v in n.items() if k!='freshIds'}=={'files':59,'completeCpuRgba':13,'nonDyadicExactPromoted':True,'oneExistingHistoryCommand':True,'hiddenSingularReference':True}",
+            "common=['builtin', 'builtin-selected', 'local', 'selected', 'translation-draft', 'translated', 'translation-undone', 'translation-redone', 'scaled', 'rotated', 'hidden-selected', 'hidden', 'renamed', 'material', 'peer-selected', 'peer-edited', 'parent-selected', 'parent-framed', 'ready', 'ready-whole', 'ready-branch', 'gizmo-ready', 'gizmo-held', 'gizmo-cancelled', 'gizmo-hidden', 'manual-restored', 'manual-whole', 'manual-branch', 'manual-undone', 'returned', 'peer-tombstoned', 'peer-undone', 'fresh', 'fresh-selected', 'negative-selected', 'zero-selected', 'singular-selected', 'singular-hidden', 'singular-target', 'singular-gizmo-ready', 'singular-gizmo-held', 'singular-gizmo-committed', 'singular-edited', 'animated', 'animated-selected']",
+            "desired=['builtin-denied', 'no-selection-denied', 'unchanged-redo', 'hidden-denied', 'stale-id', 'drag-denied', 'unknown-id', 'negative-id', 'fraction-id', 'unsafe-id', 'nan-id', 'inf-id', 'rounded-translation', 'rounded-scale', 'rounded-quaternion', 'stale-tuple', 'nan-value', 'infinite-value', 'huge-value', 'zero-scale', 'zero-quaternion', 'unchanged-restored', 'antipodal-noop', 'tombstone-denied', 'prior-id-denied', 'negative-source', 'zero-source', 'hidden-singular-denied', 'animated-denied', 'restored', 'restored-whole', 'restored-branch', 'restore-undo', 'restore-redo', 'antipode-other', 'antipode-current', 'antipode-undone', 'restore-undone']",
+            "denials=['builtin-denied', 'no-selection-denied', 'unchanged-redo', 'hidden-denied', 'stale-id', 'drag-denied', 'unknown-id', 'negative-id', 'fraction-id', 'unsafe-id', 'nan-id', 'inf-id', 'rounded-translation', 'rounded-scale', 'rounded-quaternion', 'stale-tuple', 'nan-value', 'infinite-value', 'huge-value', 'zero-scale', 'zero-quaternion', 'unchanged-restored', 'antipodal-noop', 'tombstone-denied', 'prior-id-denied', 'negative-source', 'zero-source', 'hidden-singular-denied', 'animated-denied']",
+            "no_glb=['animated', 'animated-denied', 'animated-selected', 'builtin', 'builtin-denied', 'builtin-selected']",
+            "assert len(r['views'])==len(a['lanes'])==2",
+            "assert {k:x for k,x in v.items() if k not in ('nativeIds','freshIds','crossNativeBrowserWholeAuthoredExactSyntheticSunOnly')}=={'view':view,'actualTarget':True,'nonDyadicF64Readback':True,'oneRestoreUndoRedoExact':True,'oldManualReferenceExact':True,'cameraAndExportsRetained':True,'actualTypedDenials':29,'rawFiles':332,'actualDownloads':6}",
+            "assert l['view']==view and l['want'] is True and set(l['caps'])==set(common+desired) and l['downloadCount']==len(l['downloads'])==6",
+            "assert [d['name'] for d in l['denials']]==denials and len(l['denials'])==29",
+            "all_ids=l['ids']+l['freshIds']+l['singularIds'];assert len(l['ids'])==len(l['freshIds'])==len(l['singularIds'])==5 and all_ids==sorted(set(all_ids)) and all(type(x) is int and 0<x<2**53 for x in all_ids) and v['nativeIds']==l['ids'] and v['freshIds']==l['freshIds']",
+            "assert set(v['crossNativeBrowserWholeAuthoredExactSyntheticSunOnly'])==set(l['crossWhole'])=={'ready','manual','restored'} and all(x['authoredJsonAndCompleteBinExact'] is True and x['excludedField']=='last synthetic sun rotation only' for x in v['crossNativeBrowserWholeAuthoredExactSyntheticSunOnly'].values())",
+            "assert r['browserEvidenceFiles']==664",
+            "assert {k:r['source'][k] for k in host}==host and {k:a['source'][k] for k in host}==host and r['studio']==a['source']['built']==built",
+            "assert origin['source']=={'commit':host['commit'],'tree':host['tree']} and origin['compileOrigin']=={k:host[k] for k in ('runId','attempt','job')}",
+            "assert c==os.environ['GITHUB_SHA']==host['commit']==host['buildCommit'] and t==host['tree']==host['buildTree'] and not g('status','--porcelain','--untracked-files=no')",
+            "assert (len(sb),hashlib.sha256(sb).hexdigest())==(built['bytes'],built['sha256']) and (len(bb),hashlib.sha256(bb).hexdigest())==(built['bindingBytes'],built['bindingSha256'])",
+            'assert len(native)==59 and len(rawfiles)==664 and len(native)+len(rawfiles)==723',
+            'assert all(p.is_file() and not p.is_symlink() for p in native+rawfiles)',
+            "assert sum(p.suffix=='.rgba' for p in native)==13",
+            "assert sum(p.suffix=='.json' for p in native)==27",
+            "assert sum(p.suffix=='.glb' for p in native)==19",
+            "assert sum(p.suffix=='.rgba' for p in rawfiles)==166",
+            "assert sum(p.suffix=='.json' for p in rawfiles)==332",
+            "assert sum(p.suffix=='.glb' for p in rawfiles)==166",
+            "expected={f'{v}-{k}.{x}'for v in ('desktop','mobile')for k in common+desired for x in ('rgba','json','tree.json')}|{f'{v}-{k}.glb'for v in ('desktop','mobile')for k in common+desired if k not in no_glb}|{f'{v}-{k}.download.glb'for v in ('desktop','mobile')for k in ('ready-whole','ready-branch','manual-whole','manual-branch','restored-whole','restored-branch')}",
+            'assert len(expected)==664 and {p.name for p in rawfiles}==expected',
+            "meta={'expected-host.json','origin.json','rustc.txt','cargo.txt','node.txt','npm.txt','native.stdout','native.stderr','native.exit','native-origin.json','pure.log','actual.json','actual.stderr','actual.exit','receipt.json','guard.stderr','guard.exit'}",
+            'assert len(meta)==17 and {p.name for p in e.iterdir() if p.is_file()}==meta',
+            "assert sum(p.is_file() for p in e.rglob('*'))==740",
+            'test -z "$(git status --porcelain --untracked-files=no)"',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host current observations")
+        self.assertNotIn('corrected-host/', step)
+        self.assertIn("- 'scripts/r95-studio-imported-transform/**'", workflow)
+        folder = ROOT / "scripts/r95-studio-imported-transform"
+        pins = {
+            "browser.cjs": "e2fc437d6183c79638fa9209d53cb2230d718734deb6e31db1aec65790720a61",
+            "verify-imported-transform.py": "eac38fbb8894e97001a5a535e4ed6556cc4120fe9b427bf118677a9df79fd3d0",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native_fixture = ROOT / "apps/studio/src/r95_restore_imported_transform_tests.rs"
+        self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
+                         "f2ca813692532d74e6c5e98daf170968a17455185dc745cd87aff59d3ce40a64")
+        subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-imported-transform.py"), "--self-test"], text=True)
+        self.assertIn("R95 parser-only: represented f32 exact promotion and rounded-stale witnesses; malformed GLB and imported IDs denied; no runtime claim.", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

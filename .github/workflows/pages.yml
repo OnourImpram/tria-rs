@@ -62,6 +62,7 @@ on:
       - 'scripts/r92-studio-hierarchy-disclosure/**'
       - 'scripts/r93-studio-frame-group/**'
       - 'scripts/r94-studio-selected-branch-glb/**'
+      - 'scripts/r95-studio-imported-transform/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
       - 'scripts/artifact_inputs.py'
@@ -3046,6 +3047,149 @@ jobs:
           meta={'expected-host.json','origin.json','rustc.txt','cargo.txt','node.txt','npm.txt','native.stdout','native.stderr','native.exit','native-origin.json','pure.log','actual.json','actual.stderr','actual.exit','receipt.json','guard.stderr','guard.exit'}
           assert len(meta)==17 and {p.name for p in e.iterdir() if p.is_file()}==meta
           assert sum(p.is_file() for p in e.rglob('*'))==422
+          PY
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Actual Studio restore imported local transform and native single-history reference
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-imported-transform"
+          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          test ! -e "$E"
+          mkdir -p "$E"
+          # Use the existing bound Pages/Studio build and preserve partial evidence.
+          finish() {
+            local rc=$?
+            trap - EXIT
+            if ! (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi
+            exit "$rc"
+          }
+          trap finish EXIT
+          python3 -B - "$ROOT" "$P" "$B" "$E" <<'PY'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          root,pages,binding_path,evidence=map(Path,sys.argv[1:])
+          root=root.resolve();pages=pages.resolve();binding_path=binding_path.resolve();evidence=evidence.resolve()
+          h=lambda b:hashlib.sha256(b).hexdigest()
+          git=lambda *a:subprocess.check_output(['git','-C',str(root),*a])
+          commit,tree=git('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+          assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')
+          sys.path.insert(0,str(root/'scripts'))
+          from artifact_inputs import verify_binding
+          from package import project,validate_studio,STUDIO
+          from build_pages import collect_pages_static,validate_landing,verify_output
+          studio=pages/'studio/index.html';bb=binding_path.read_bytes();record=json.loads(bb)
+          names={n for n,_ in project(root)}
+          verify_binding(root,names,'studio',record,{STUDIO:studio})
+          static=collect_pages_static(root,names);verify_output(static,pages,validate_landing(static))
+          embedded=validate_studio(studio);sb=studio.read_bytes()
+          assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded
+          for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name
+          run,attempt,job=int(os.environ['GITHUB_RUN_ID']),int(os.environ['GITHUB_RUN_ATTEMPT']),os.environ['GITHUB_JOB']
+          assert run>0 and attempt>0 and job=='build'
+          host={'commit':commit,'tree':tree,'buildCommit':commit,'buildTree':tree,'runId':run,'attempt':attempt,'job':job}
+          built={'bytes':len(sb),'sha256':h(sb),'bindingSha256':h(bb),'bindingBytes':len(bb),'embeddedWasmSha256':embedded,
+                 'inputCount':len(record['inputs']['files']),'inputSha256':record['inputs']['sha256']}
+          origin={'schema':'tria-r95-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},
+                  'compileOrigin':{'runId':run,'attempt':attempt,'job':job},'studio':built}
+          (evidence/'expected-host.json').write_text(json.dumps(host,sort_keys=True,indent=2)+'\n')
+          (evidence/'origin.json').write_text(json.dumps(origin,sort_keys=True,indent=2)+'\n')
+          PY
+          rustc -Vv > "$E/rustc.txt"; cargo -V > "$E/cargo.txt"
+          node --version > "$E/node.txt"; npm --version > "$E/npm.txt"
+          capture() {
+            local stdout="$1" stderr="$2" exitfile="$3" rc=0; shift 3
+            "$@" > "$stdout" 2> "$stderr" || rc=$?
+            printf '%s\n' "$rc" > "$exitfile"
+          }
+          # Independently execute the native CPU oracle; reuse the existing bound Pages build.
+          test ! -e "$E/native"
+          capture "$E/native.stdout" "$E/native.stderr" "$E/native.exit" env TRIA_R95_IMPORTED_TRANSFORM_NATIVE_OUT="$E/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r95_restore_imported_transform_tests::r95_native_imported_transform_existing_history_reference -- --exact --nocapture --test-threads=1
+          cat "$E/native.stdout" "$E/native.stderr"
+          test "$(cat "$E/native.exit")" = 0
+          python3 -B - "$ROOT" "$E" <<'PY'
+          import hashlib,json,subprocess,sys,os
+          from pathlib import Path
+          root,e=map(Path,sys.argv[1:]);root=root.resolve();e=e.resolve()
+          host=json.loads((e/'expected-host.json').read_bytes())
+          g=lambda *a:subprocess.check_output(['git','-C',str(root),*a],env={**os.environ,'GIT_NO_LAZY_FETCH':'1'})
+          c,t=g('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+          assert (c,t)==(host['commit'],host['tree']) and c==os.environ['GITHUB_SHA'] and not g('status','--porcelain','--untracked-files=no')
+          pair=lambda b:{'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          def read_regular(p):
+              assert p.is_file() and not p.is_symlink() and p.resolve()==p,p
+              return p.read_bytes()
+          n=e/'native';rows=['selected', 'translated', 'translation-undone', 'translation-redone', 'scaled', 'rotated', 'ready', 'reference-restored', 'reference-undo', 'reference-redo', 'returned', 'fresh', 'singular-edited']
+          wire={'r95-restore-negative.glb': {'bytes': 2196, 'sha256': '1ca98ff6863718ef5e43ad073d6890c706e9b237f04cb2029dee576f07f0b72d'}, 'r95-restore-singular.glb': {'bytes': 2208, 'sha256': '4bd466e546f00dc843e687372ef04c77bc0a9e54b240d376633929206bd6b9ad'}, 'r95-restore-static.glb': {'bytes': 2196, 'sha256': 'baa65ec92297dbad15665eeed292ed6266dbedbca008d0a5782aeaf3465aa566'}, 'r95-restore-zero.glb': {'bytes': 2192, 'sha256': '1f63177ad5dd8fcb849d36232387c35913f573e68f686b7a498afb1a57d3c48a'}}
+          wanted={f'{k}.{x}' for k in rows for x in ('rgba','json','glb','tree.json')}|{'oracle.json','ready-branch.glb','restored-branch.glb'}|set(wire)
+          assert len(wanted)==59 and {p.name for p in n.iterdir()}==wanted and all(p.is_file() and not p.is_symlink() for p in n.iterdir())
+          assert read_regular(e/'native.exit')==b'0\n'
+          ls=read_regular(e/'native.stdout').decode().splitlines()
+          assert [x.split('R95_IMPORTED_TRANSFORM_NATIVE ',1)[1] for x in ls if 'R95_IMPORTED_TRANSFORM_NATIVE ' in x]==rows
+          oracle=read_regular(n/'oracle.json');o=json.loads(oracle)
+          assert [x.split('R95_IMPORTED_TRANSFORM_CONTROL ',1)[1].encode() for x in ls if 'R95_IMPORTED_TRANSFORM_CONTROL ' in x]==[oracle]
+          assert o['schema']=='tria-r95-native-imported-transform-reference-v1' and o['viewport']==[128,96] and o['rows']==rows
+          assert all(o[k] is True for k in ('nativeReferenceOnly','oneExistingHistoryCommand','unrelatedEditsRetained','cameraSlotRetained','hiddenSingularWitness','freshIdsExact'))
+          ids=o['ids']+o['freshIds']+o['singularIds'];assert len(o['ids'])==len(o['freshIds'])==len(o['singularIds'])==5 and ids==sorted(set(ids)) and all(type(x) is int and 0<x<2**53 for x in ids)
+          assert sum('test result: ok. 1 passed; 0 failed; 0 ignored;' in x for x in ls)==1
+          files={k:pair(read_regular(n/k)) for k in sorted(wanted)}
+          assert {k:files[k] for k in wire}==wire
+          ori={'schema':'tria-r95-native-imported-transform-origin-v1','mode':'fresh_for_observation','source':{'commit':c,'tree':t},'nativeExit':0,'oracle':files['oracle.json'],'files':files,'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}}
+          (e/'native-origin.json').write_text(json.dumps(ori,sort_keys=True,indent=2)+'\n')
+          PY
+          node --check scripts/r95-studio-imported-transform/browser.cjs
+          python3 -B scripts/r95-studio-imported-transform/verify-imported-transform.py --self-test | tee "$E/pure.log"
+          test ! -e "$E/raw"
+          capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r95-studio-imported-transform/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"
+          capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r95-studio-imported-transform/verify-imported-transform.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d ' ' -f 1)" --expected-host "$E/expected-host.json" --oracle "$E/native" --native-origin "$E/native-origin.json" --expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d ' ' -f 1)" --expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d ' ' -f 1)" --evidence "$E/raw"
+          cat "$E/actual.stderr" "$E/guard.stderr" "$E/receipt.json"
+          [[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]
+          python3 -B - "$ROOT" "$P" "$B" "$E" <<'PY'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          root,pages,b,e=map(Path,sys.argv[1:])
+          raw=(e/'actual.json').read_bytes();a=json.loads(raw);r=json.loads((e/'receipt.json').read_bytes())
+          assert set(r)=={'actualTargetLanes','allExact','browserEvidenceFiles','classification','native','noJs','raw','scope','source','studio','views'}
+          assert r['classification']=='observed_restore_imported_transform' and r['allExact'] is True and r['actualTargetLanes']==2
+          assert r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+          assert a['schema']=='tria-r95-studio-imported-transform-v1' and a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and a['playwright']=='1.62.1' and r['noJs']==len(a['noJs'])==2
+          n=r['native'];ids=n['freshIds'];assert len(ids)==5 and ids==sorted(set(ids)) and all(type(x) is int and 0<x<2**53 for x in ids)
+          assert {k:v for k,v in n.items() if k!='freshIds'}=={'files':59,'completeCpuRgba':13,'nonDyadicExactPromoted':True,'oneExistingHistoryCommand':True,'hiddenSingularReference':True}
+          common=['builtin', 'builtin-selected', 'local', 'selected', 'translation-draft', 'translated', 'translation-undone', 'translation-redone', 'scaled', 'rotated', 'hidden-selected', 'hidden', 'renamed', 'material', 'peer-selected', 'peer-edited', 'parent-selected', 'parent-framed', 'ready', 'ready-whole', 'ready-branch', 'gizmo-ready', 'gizmo-held', 'gizmo-cancelled', 'gizmo-hidden', 'manual-restored', 'manual-whole', 'manual-branch', 'manual-undone', 'returned', 'peer-tombstoned', 'peer-undone', 'fresh', 'fresh-selected', 'negative-selected', 'zero-selected', 'singular-selected', 'singular-hidden', 'singular-target', 'singular-gizmo-ready', 'singular-gizmo-held', 'singular-gizmo-committed', 'singular-edited', 'animated', 'animated-selected']
+          desired=['builtin-denied', 'no-selection-denied', 'unchanged-redo', 'hidden-denied', 'stale-id', 'drag-denied', 'unknown-id', 'negative-id', 'fraction-id', 'unsafe-id', 'nan-id', 'inf-id', 'rounded-translation', 'rounded-scale', 'rounded-quaternion', 'stale-tuple', 'nan-value', 'infinite-value', 'huge-value', 'zero-scale', 'zero-quaternion', 'unchanged-restored', 'antipodal-noop', 'tombstone-denied', 'prior-id-denied', 'negative-source', 'zero-source', 'hidden-singular-denied', 'animated-denied', 'restored', 'restored-whole', 'restored-branch', 'restore-undo', 'restore-redo', 'antipode-other', 'antipode-current', 'antipode-undone', 'restore-undone']
+          denials=['builtin-denied', 'no-selection-denied', 'unchanged-redo', 'hidden-denied', 'stale-id', 'drag-denied', 'unknown-id', 'negative-id', 'fraction-id', 'unsafe-id', 'nan-id', 'inf-id', 'rounded-translation', 'rounded-scale', 'rounded-quaternion', 'stale-tuple', 'nan-value', 'infinite-value', 'huge-value', 'zero-scale', 'zero-quaternion', 'unchanged-restored', 'antipodal-noop', 'tombstone-denied', 'prior-id-denied', 'negative-source', 'zero-source', 'hidden-singular-denied', 'animated-denied']
+          no_glb=['animated', 'animated-denied', 'animated-selected', 'builtin', 'builtin-denied', 'builtin-selected']
+          assert len(r['views'])==len(a['lanes'])==2
+          for v,l,view in zip(r['views'],a['lanes'],('desktop','mobile'),strict=True):
+              assert {k:x for k,x in v.items() if k not in ('nativeIds','freshIds','crossNativeBrowserWholeAuthoredExactSyntheticSunOnly')}=={'view':view,'actualTarget':True,'nonDyadicF64Readback':True,'oneRestoreUndoRedoExact':True,'oldManualReferenceExact':True,'cameraAndExportsRetained':True,'actualTypedDenials':29,'rawFiles':332,'actualDownloads':6}
+              assert l['view']==view and l['want'] is True and set(l['caps'])==set(common+desired) and l['downloadCount']==len(l['downloads'])==6
+              assert [d['name'] for d in l['denials']]==denials and len(l['denials'])==29
+              all_ids=l['ids']+l['freshIds']+l['singularIds'];assert len(l['ids'])==len(l['freshIds'])==len(l['singularIds'])==5 and all_ids==sorted(set(all_ids)) and all(type(x) is int and 0<x<2**53 for x in all_ids) and v['nativeIds']==l['ids'] and v['freshIds']==l['freshIds']
+              q=l['actions']['restore'];assert q['id']=='restore-imported-transform' and q['rect']['w']>=44 and q['rect']['h']>=44 and q['event']['trusted'] is True and q['activation']==('keyboard'if view=='desktop'else'touch') and q['serialAfter']>q['serialBefore']
+              assert set(v['crossNativeBrowserWholeAuthoredExactSyntheticSunOnly'])==set(l['crossWhole'])=={'ready','manual','restored'} and all(x['authoredJsonAndCompleteBinExact'] is True and x['excludedField']=='last synthetic sun rotation only' for x in v['crossNativeBrowserWholeAuthoredExactSyntheticSunOnly'].values())
+          assert r['browserEvidenceFiles']==664
+          host=json.loads((e/'expected-host.json').read_bytes());origin=json.loads((e/'origin.json').read_bytes());built=origin['studio']
+          assert {k:r['source'][k] for k in host}==host and {k:a['source'][k] for k in host}==host and r['studio']==a['source']['built']==built
+          assert origin['source']=={'commit':host['commit'],'tree':host['tree']} and origin['compileOrigin']=={k:host[k] for k in ('runId','attempt','job')}
+          g=lambda *x:subprocess.check_output(['git','-C',str(root),*x],env={**os.environ,'GIT_NO_LAZY_FETCH':'1'})
+          c,t=g('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+          assert c==os.environ['GITHUB_SHA']==host['commit']==host['buildCommit'] and t==host['tree']==host['buildTree'] and not g('status','--porcelain','--untracked-files=no')
+          sb=(pages/'studio/index.html').read_bytes();bb=b.read_bytes()
+          assert (len(sb),hashlib.sha256(sb).hexdigest())==(built['bytes'],built['sha256']) and (len(bb),hashlib.sha256(bb).hexdigest())==(built['bindingBytes'],built['bindingSha256'])
+          native=list((e/'native').iterdir());rawfiles=list((e/'raw').iterdir())
+          assert len(native)==59 and len(rawfiles)==664 and len(native)+len(rawfiles)==723
+          assert all(p.is_file() and not p.is_symlink() for p in native+rawfiles)
+          assert sum(p.suffix=='.rgba' for p in native)==13
+          assert sum(p.suffix=='.json' for p in native)==27
+          assert sum(p.suffix=='.glb' for p in native)==19
+          assert sum(p.suffix=='.rgba' for p in rawfiles)==166
+          assert sum(p.suffix=='.json' for p in rawfiles)==332
+          assert sum(p.suffix=='.glb' for p in rawfiles)==166
+          expected={f'{v}-{k}.{x}'for v in ('desktop','mobile')for k in common+desired for x in ('rgba','json','tree.json')}|{f'{v}-{k}.glb'for v in ('desktop','mobile')for k in common+desired if k not in no_glb}|{f'{v}-{k}.download.glb'for v in ('desktop','mobile')for k in ('ready-whole','ready-branch','manual-whole','manual-branch','restored-whole','restored-branch')}
+          assert len(expected)==664 and {p.name for p in rawfiles}==expected
+          meta={'expected-host.json','origin.json','rustc.txt','cargo.txt','node.txt','npm.txt','native.stdout','native.stderr','native.exit','native-origin.json','pure.log','actual.json','actual.stderr','actual.exit','receipt.json','guard.stderr','guard.exit'}
+          assert len(meta)==17 and {p.name for p in e.iterdir() if p.is_file()}==meta
+          assert sum(p.is_file() for p in e.rglob('*'))==740
           PY
           test -z "$(git status --porcelain --untracked-files=no)"
       - uses: actions/upload-artifact@v4
