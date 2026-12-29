@@ -1357,3 +1357,9 @@ mod r89_pcd_export_controls;
 
 #[cfg(test)]
 mod r89_pcd_export_tests;
+
+#[cfg(test)]
+mod r92_stl_magics_export_controls;
+
+#[cfg(test)]
+mod r92_stl_magics_export_tests;

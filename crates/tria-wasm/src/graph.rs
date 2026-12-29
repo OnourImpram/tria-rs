@@ -1459,3 +1459,9 @@ mod r91_part_bindings_controls;
 
 #[cfg(test)]
 mod r91_part_bindings_tests;
+
+#[cfg(test)]
+mod r92_part_replacement_controls;
+
+#[cfg(test)]
+mod r92_part_replacement_tests;
