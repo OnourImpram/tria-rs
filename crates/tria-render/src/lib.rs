@@ -90,6 +90,11 @@ pub use iridescence_map::{
     CpuDrawIridescenceMaps, CpuIridescenceMap, CpuIridescenceMapError, CpuIridescenceMapSlot,
     CpuIridescenceMapUv, CpuIridescenceThicknessMap,
 };
+mod diffuse_roughness;
+pub use diffuse_roughness::{
+    CpuDiffuseRoughnessError, CpuDiffuseRoughnessMap, CpuDiffuseRoughnessMapUv,
+    CpuDrawDiffuseRoughness,
+};
 mod background;
 #[doc(hidden)]
 pub use background::{BackgroundAdmission, BackgroundSourceInfo, background_admission};

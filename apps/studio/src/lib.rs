@@ -1931,6 +1931,62 @@ impl Exhibit {
         Ok(true)
     }
 
+    /// Exact selected authored linear RGB, using the same static, uniquely
+    /// owned and ordinary untextured Standard material admission as roughness.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_authored_base_color_json(&self) -> String {
+        let Some((id, _, material)) = self.selected_authored_roughness() else {
+            return "null".to_string();
+        };
+        let [r, g, b, _] = material.base_color;
+        // Promote the represented f32 values exactly, without sRGB conversion.
+        let [r, g, b] = [r, g, b].map(|v| if v == 0.0 { 0.0 } else { f64::from(v) });
+        format!(r#"{{"nodeId":"{}","rgb":[{r},{g},{b}]}}"#, id.get())
+    }
+
+    /// One existing undoable authored material edit. Compare the original
+    /// expected f64 values exactly before narrowing the proposed RGB to f32.
+    /// Preserve alpha, every other material field, ownership and both histories
+    /// on stale, unavailable or representationally unchanged requests.
+    #[cfg(target_arch = "wasm32")]
+    fn apply_selected_authored_base_color(
+        &mut self,
+        raw_id: u64,
+        expected: [f64; 3],
+        rgb: [f64; 3],
+    ) -> Result<bool> {
+        if !expected
+            .into_iter()
+            .chain(rgb)
+            .all(|v| (0.0..=1.0).contains(&v))
+        {
+            return Ok(false);
+        }
+        let Some((id, handle, material)) = self.selected_authored_roughness() else {
+            return Ok(false);
+        };
+        let [r, g, b, _] = material.base_color;
+        let prior = [r, g, b];
+        let rgb = rgb.map(|v| if v == 0.0 { 0.0 } else { v as f32 });
+        if id.get() != raw_id || prior.map(f64::from) != expected || prior == rgb {
+            return Ok(false);
+        }
+
+        let before = material.clone();
+        let mut after = before.clone();
+        after.base_color[..3].copy_from_slice(&rgb);
+        after.validate()?;
+        self.history.execute(
+            &mut self.stage,
+            EditCommand::SetMaterial {
+                handle,
+                before: Box::new(before),
+                after: Box::new(after),
+            },
+        )?;
+        Ok(true)
+    }
+
     // Walk exactly the authored ancestor chain, using the same inherited
     // visibility rule as Scene::visit_world without an extra world snapshot.
     fn local_visibility_flags(&self, id: NodeId) -> Option<(bool, bool)> {

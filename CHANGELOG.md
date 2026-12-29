@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+
+### Round 91: explicit diffuse roughness, PLY connectivity, checked look-at recovery, part bindings, GPU absorption and Studio base color
+
+- Add explicitly borrowed native CPU diffuse roughness maps to admitted opaque static Physical direct-light triangle surfaces, with a separate bounded authored scalar and linear red-channel chart. Existing ordinary shading remains separate.
+- Bounded selected ordinary PLY face and strip connectivity validates the declared integral count and index domains before cast, allocation or use, retaining signed strip restart and the legacy unbounded reader.
+- Recover narrowly certified previously unresolved finite represented native look-at matrices with widened displacement, cross and translation arithmetic. Retain the ordinary successful path and conservative denials.
+- Both Web SDK entries expose bounded, owned authored part binding snapshots, with ordered geometry/material IDs and per-part layer masks for existing mesh attachments. No render or pose evaluation.
+- Add explicit native Full1 GPU screen-transmitted RGB absorption with existing immutable opaque capture and typed admission. Neutral and unsupported explicit fallback paths retain ordinary behaviour.
+- Studio offers explicit authored linear RGB for eligible selected uniquely owned opaque untextured Standard materials in static local GLB, preserving alpha and other fields through one undoable edit.
+
+- The [original test-first old observations](https://github.com/OnourImpram/tria-rs/actions/runs/52452975914) completed six of eight hosted jobs. The CPU old proof retained 2,040 complete raw buffers, including 584 current old/reference and 1,456 literal adjacent R90 controls, with the intended missing API diagnostics in both profiles. The native GPU old proof retained 273 complete raw buffers (201 current and 72 R55), two genuine missing API diagnostics, ten affected panels and five healthy panels; its 28 old no-call sentinel observations are not genuine typed denials or corrected API execution. SDK native, shared Node and official reference observations passed their independent retained source, package and raw controls; Studio captured 37 native plus 182 real desktop/mobile old browser files, with genuine old missing methods and healthy adjacent controls.
+- The PLY native producer and upload succeeded, but the mandatory hosted verifier compared JSON arrays to Python tuples for the named-test inventory. The unchanged original 72-member archive contains 32 successful tests and two intended old failures in each profile, including fourteen malformed inputs accepted by the old path. An exact canonical receipt-byte comparison admitted the original observation by independent pure replay; the original hosted failure remains recorded. Shared Node and official PLY references passed the actual hosted joins.
+- The geometry old producer executed both profiles and contained 16 intended old failures, six healthy controls, 106 current raw observations and 198 retained raw controls. A frozen helper inventory named a camera test under a module that did not contain the actual test. Removing only that erroneous module segment from the expected inventory admitted every unchanged original archive member through independent pure replay, including all 152 retained tests and eight mutated denials. The original hosted failure remains recorded.
+- These observations establish the scoped old gaps and retained behaviour. They do not claim corrected product behaviour, general Three.js parity, a physical GPU measurement, or a fully successful original old workflow. Corrected and ordinary release gates remain separate.
+
 ### Round 90: screen absorption, extreme sphere bounds, DDS RGB, texture metadata, specular maps and local rotation
 
 - Add opt-in native CPU screen-space travel absorption using bounded authored linear transmittance and the existing opaque snapshot. Preserve ordinary screen refraction and rendering paths.

@@ -502,9 +502,16 @@ native format and triangulation limits still apply. These are logical
 admission bounds, not a total heap/VRAM guarantee.
 
 Native callers may explicitly pass a different logical profile to
-`tria::geometry::parse_ply_with_limits(bytes, limits)`. The existing native
-`parse_ply(bytes)` keeps its prior format admission and limits; no second
-codec or Gaussian parser is introduced. Geometry is local and independent,
+`tria::geometry::parse_ply_with_limits(bytes, limits)`. The bounded reader
+also requires ordinary selected face/triangle-strip list counts and vertex
+indices to have declared integer scalar types and parsed integral values in
+those types' ranges. Fractional values, floating-declared connectivity and
+out-of-domain integers are rejected rather than truncated. The strip restart
+value `-1` remains valid with a signed integer index type, not an unsigned
+one. Existing selected corner-UV, face-color and edge diagnostics and ignored
+list semantics are retained; this is not a new validation policy for all PLY
+properties. The existing native `parse_ply(bytes)` keeps its prior format
+admission and limits; no second codec or Gaussian parser is introduced. Geometry is local and independent,
 with fixed parsed normals and all supported streams. A malformed or
 out-of-budget input inserts no geometry and consumes no ID. The caller
 explicitly binds its own material/node and releases unused geometry; vertex

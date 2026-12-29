@@ -1,5 +1,5 @@
 //! The node tree: groups, names, transforms, bounds and picking.
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use tria::geometry::{Aabb, MeshData, Ray, Topology, Vertex};
 use tria::math::{Euler, EulerOrder, Mat4, Quat, Vec3};
@@ -862,6 +862,101 @@ impl TriaEngine {
         let parts = self.stage.node_bindings(*self.nodes.get(id)?);
         let number = |part: &NodeBinding| self.geometries.find(|g| g.handle == part.mesh);
         Ok(parts.iter().filter_map(number).collect())
+    }
+
+    /// One owned, ordered packet of a live node's authored draw attachments:
+    /// `[part index, geometry id, material id, layer mask]` per part.
+    ///
+    /// The explicit limits are 1..=4096 parts and 1..=65536 live geometry plus
+    /// material registrations. A group returns no rows without scanning resources.
+    /// Missing, ambiguous or stale selected resources fail without partial output.
+    /// Visibility, pose, active masks and rendering are not evaluated.
+    pub fn node_part_bindings_snapshot(
+        &self,
+        id: u32,
+        max_parts: u32,
+        max_resources: u32,
+    ) -> Result<Vec<u32>> {
+        if !(1..=4096).contains(&max_parts) {
+            return Err("part snapshot limit must be from 1 to 4096".into());
+        }
+        if !(1..=65536).contains(&max_resources) {
+            return Err("resource snapshot limit must be from 1 to 65536".into());
+        }
+        let node = *self.nodes.get(id)?;
+        self.stage.scene.node(node).ok_or("missing node")?;
+        let parts = self.stage.node_bindings(node);
+        if parts.len() > max_parts as usize {
+            return Err("part snapshot limit exceeded".into());
+        }
+        if parts.is_empty() {
+            return Ok(Vec::new());
+        }
+        let resource_count = self
+            .geometries
+            .len()
+            .checked_add(self.materials.len())
+            .ok_or("resource snapshot count overflow")?;
+        if resource_count > max_resources as usize {
+            return Err("resource snapshot limit exceeded".into());
+        }
+
+        // Keep only selected handles, so auxiliary storage is bounded by the
+        // part limit rather than by every resource registered with this engine.
+        let allocation_error = "could not allocate part binding snapshot";
+        let mut geometry_ids: HashMap<Handle<MeshData>, Option<u32>> = HashMap::new();
+        let mut material_ids: HashMap<Handle<Material>, Option<u32>> = HashMap::new();
+        geometry_ids
+            .try_reserve(parts.len())
+            .map_err(|_| allocation_error)?;
+        material_ids
+            .try_reserve(parts.len())
+            .map_err(|_| allocation_error)?;
+        for part in parts {
+            self.stage.meshes.get(part.mesh).ok_or("missing mesh")?;
+            self.stage
+                .materials
+                .get(part.material)
+                .ok_or("missing material")?;
+            geometry_ids.entry(part.mesh).or_insert(None);
+            material_ids.entry(part.material).or_insert(None);
+        }
+
+        // One traversal of each bounded live registry, not one unbounded
+        // reverse lookup per part. Ambiguity in a selected handle is an error.
+        for (id, geometry) in self.geometries.iter() {
+            if let Some(number) = geometry_ids.get_mut(&geometry.handle)
+                && number.replace(id).is_some()
+            {
+                return Err("ambiguous selected geometry registration".into());
+            }
+        }
+        for (id, material) in self.materials.iter() {
+            if let Some(number) = material_ids.get_mut(material)
+                && number.replace(id).is_some()
+            {
+                return Err("ambiguous selected material registration".into());
+            }
+        }
+
+        let mut packet = Vec::new();
+        packet
+            .try_reserve_exact(parts.len() * 4)
+            .map_err(|_| allocation_error)?;
+        for (i, part) in parts.iter().enumerate() {
+            let geometry = geometry_ids
+                .get(&part.mesh)
+                .copied()
+                .flatten()
+                .ok_or("missing selected geometry registration")?;
+            let material = material_ids
+                .get(&part.material)
+                .copied()
+                .flatten()
+                .ok_or("missing selected material registration")?;
+            packet.extend_from_slice(&[i as u32, geometry, material, part.layer_mask]);
+        }
+        Ok(packet)
     }
 
     /// `[min x, y, z, max x, y, z]` in the world of a node with everything below it, or of the

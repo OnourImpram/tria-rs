@@ -168,6 +168,10 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #authored-roughness{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
 #authored-roughness:disabled,#apply-authored-roughness[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #authored-roughness-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#authored-base-color-controls input[type=number],#apply-authored-base-color{min-height:44px;min-width:44px;scroll-margin-block:12px}
+#authored-base-color-controls input[type=number]{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
+#authored-base-color-controls input:disabled,#apply-authored-base-color[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+#authored-base-color-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #gizmo-controls select,#gizmo-controls button{min-height:44px;min-width:44px;scroll-margin-block:12px}
 #gizmo-visible[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #gizmo-effective{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
@@ -608,6 +612,14 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <p id="authored-roughness-status" role="status" aria-live="polite" aria-atomic="true">Select one supported, uniquely owned material in a local static GLB. Turn off the temporary Material Inspector override to edit.</p>
         <div class="row"><label for="authored-roughness">Authored roughness</label><input id="authored-roughness" type="number" min="0" max="1" step="any" inputmode="decimal" aria-describedby="authored-roughness-status" disabled></div>
         <button id="apply-authored-roughness" type="button" tabindex="-1" aria-disabled="true" aria-describedby="authored-roughness-status">Apply roughness</button>
+      </section>
+      <section class="card" id="authored-base-color-controls" role="group" aria-label="Authored base color (linear RGB)" hidden>
+        <div class="card-title"><span>Authored base color (linear RGB)</span></div>
+        <p id="authored-base-color-status" role="status" aria-live="polite" aria-atomic="true">Select one supported, uniquely owned material in a local static GLB. Turn off the temporary Material Inspector override to edit.</p>
+        <div class="row"><label for="authored-base-color-r">Linear red</label><input id="authored-base-color-r" type="number" min="0" max="1" step="any" inputmode="decimal" aria-describedby="authored-base-color-status" disabled></div>
+        <div class="row"><label for="authored-base-color-g">Linear green</label><input id="authored-base-color-g" type="number" min="0" max="1" step="any" inputmode="decimal" aria-describedby="authored-base-color-status" disabled></div>
+        <div class="row"><label for="authored-base-color-b">Linear blue</label><input id="authored-base-color-b" type="number" min="0" max="1" step="any" inputmode="decimal" aria-describedby="authored-base-color-status" disabled></div>
+        <button id="apply-authored-base-color" type="button" tabindex="-1" aria-disabled="true" aria-describedby="authored-base-color-status">Apply base color</button>
       </section>
       <section class="card" id="gizmo-controls" role="group" aria-label="Transform gizmo" hidden>
         <div class="card-title"><span>Transform gizmo</span></div>
@@ -1687,6 +1699,81 @@ $('apply-authored-roughness').onclick = () => {
   }
 };
 
+// The precise linear RGB draft is tied to the native selected ID and exact
+// represented authored values. The temporary Inspector preview stays separate.
+const authoredBaseColorIds = ['authored-base-color-r', 'authored-base-color-g', 'authored-base-color-b'];
+let authoredBaseColorDraftSource = null;
+
+function readAuthoredBaseColor() {
+  return JSON.parse(studio.selected_authored_base_color_json());
+}
+
+function sameAuthoredBaseColor(a, b) {
+  return a === null || b === null ? a === b :
+    a.nodeId === b.nodeId && a.rgb.every((value, i) => value === b.rgb[i]);
+}
+
+function setAuthoredBaseColorStatus(text) {
+  const status = $('authored-base-color-status');
+  if (status.textContent !== text) status.textContent = text;
+}
+
+function syncAuthoredBaseColorControls(resetDraft = false) {
+  if (!studio) return;
+  const next = readAuthoredBaseColor();
+  if (resetDraft || !sameAuthoredBaseColor(next, authoredBaseColorDraftSource)) {
+    authoredBaseColorIds.forEach((id, i) => { $(id).value = next ? String(next.rgb[i]) : ''; });
+  }
+  authoredBaseColorDraftSource = next;
+  const available = !!next && !busy && !gizmoDragging();
+  authoredBaseColorIds.forEach(id => { $(id).disabled = !available; });
+  const button = $('apply-authored-base-color'), disabled = String(!available);
+  button.tabIndex = available ? 0 : -1;
+  if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
+  setAuthoredBaseColorStatus(busy ? 'Wait for the local asset to finish loading.' :
+    gizmoDragging() ? 'Finish the pointer gizmo edit before applying base color.' :
+    $('mat-enable').checked ? 'Turn off the temporary Material Inspector override to edit authored base color.' :
+    next ? 'Enter linear red, green and blue values from 0 to 1, then Apply once. Alpha and other material properties stay unchanged.' :
+    'Select one visible static local GLB mesh with a unique, opaque, untextured Standard material.');
+  $('authored-base-color-controls').hidden = !studio.can_export_static_glb();
+}
+
+$('apply-authored-base-color').onclick = () => {
+  const button = $('apply-authored-base-color');
+  if (!studio || busy || gizmoDragging() || button.getAttribute('aria-disabled') === 'true') return;
+  const current = readAuthoredBaseColor();
+  if (!current || !sameAuthoredBaseColor(current, authoredBaseColorDraftSource)) {
+    syncAuthoredBaseColorControls(true);
+    setAuthoredBaseColorStatus('Selection or base color changed. Review the current values before applying.');
+    return;
+  }
+  const fields = authoredBaseColorIds.map(id => $(id));
+  const rgb = fields.map(field => field.valueAsNumber);
+  if (fields.some(field => field.value === '' || !field.validity.valid) ||
+      !rgb.every(value => Number.isFinite(value) && value >= 0 && value <= 1)) {
+    setAuthoredBaseColorStatus('Enter three finite linear RGB values from 0 to 1.');
+    return;
+  }
+  const nodeId = Number(current.nodeId);
+  if (!Number.isSafeInteger(nodeId) || nodeId < 0 || String(nodeId) !== current.nodeId) {
+    setAuthoredBaseColorStatus('Invalid material edit target. Reselect a supported node.');
+    return;
+  }
+  try {
+    if (!studio.apply_selected_authored_base_color(nodeId, ...current.rgb, ...rgb)) {
+      syncAuthoredBaseColorControls(true);
+      setAuthoredBaseColorStatus('Base color unchanged or unavailable; no edit was recorded.');
+      return;
+    }
+    syncSceneEditActions();
+    syncAuthoredBaseColorControls(true);
+    dirty = true;
+    setAuthoredBaseColorStatus('Applied authored base color. One Undo restores the previous material RGB.');
+  } catch (e) {
+    setAuthoredBaseColorStatus('Base color was not applied: ' + fmtErr(e));
+  }
+};
+
 function refreshTree() {
   if (!studio) return;
   syncStaticGlbExport();
@@ -1698,6 +1785,7 @@ function refreshTree() {
   syncLocalNameControls();
   syncLocalVisibilityControls();
   syncAuthoredRoughnessControls();
+  syncAuthoredBaseColorControls();
   syncClipPreviewControls();
   const container = $('tree');
   let nodes = [];
@@ -1877,6 +1965,7 @@ function syncMaterial() {
   if (studio) {
     studio.set_material_override(on, rough, metal, coat, sheen, irid);
     syncAuthoredRoughnessControls();
+    syncAuthoredBaseColorControls();
   }
   dirty = true;
 }
@@ -2196,6 +2285,7 @@ function syncGizmoGestureControls() {
   syncLocalNameControls();
   syncLocalVisibilityControls();
   syncAuthoredRoughnessControls();
+  syncAuthoredBaseColorControls();
   syncClipPreviewControls();
 }
 
@@ -2235,6 +2325,7 @@ vp.onpointerdown = e => {
         syncLocalNameControls();
         syncLocalVisibilityControls();
         syncAuthoredRoughnessControls();
+        syncAuthoredBaseColorControls();
         syncClipPreviewControls();
         moved = true;
         dirty = true;
@@ -2706,6 +2797,7 @@ async function loadAssetFiles(files) {
   syncLocalNameControls();
   syncLocalVisibilityControls();
   syncAuthoredRoughnessControls();
+  syncAuthoredBaseColorControls();
   syncLocalIblControls();
   syncClipPreviewControls();
   try {
@@ -2751,6 +2843,7 @@ async function loadAssetFiles(files) {
     syncLocalNameControls();
     syncLocalVisibilityControls();
     syncAuthoredRoughnessControls();
+    syncAuthoredBaseColorControls();
     syncLocalIblControls();
     syncClipPreviewControls();
   }

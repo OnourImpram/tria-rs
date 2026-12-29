@@ -619,6 +619,43 @@ impl Studio {
             .map_err(js)
     }
 
+    /// Studio-only exact selected authored linear RGB draft source, or null.
+    pub fn selected_authored_base_color_json(&self) -> String {
+        self.exhibit.selected_authored_base_color_json()
+    }
+
+    /// Compare the original expected linear RGB and apply one material edit.
+    /// Reject malformed original numbers before any f32 narrowing.
+    #[allow(clippy::too_many_arguments)]
+    pub fn apply_selected_authored_base_color(
+        &mut self,
+        raw_id: f64,
+        expected_r: f64,
+        expected_g: f64,
+        expected_b: f64,
+        r: f64,
+        g: f64,
+        b: f64,
+    ) -> std::result::Result<bool, JsValue> {
+        if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
+            return Err(js(
+                "Base color edit node ID must be a non-negative safe integer",
+            ));
+        }
+        let expected = [expected_r, expected_g, expected_b];
+        let rgb = [r, g, b];
+        if !expected
+            .into_iter()
+            .chain(rgb)
+            .all(|v| (0.0..=1.0).contains(&v))
+        {
+            return Err(js("Authored linear RGB must be finite and between zero and one"));
+        }
+        self.exhibit
+            .apply_selected_authored_base_color(raw_id as u64, expected, rgb)
+            .map_err(js)
+    }
+
     /// Authoritative selected direct static mesh and camera-frame state.
     pub fn frame_selection_state_json(&self) -> String {
         self.exhibit.frame_selection_state_json()
