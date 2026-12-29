@@ -1,0 +1,62 @@
+{
+  "archive": {
+    "bytes": 475354,
+    "sha256": "4198dfa5ddea95d218808d49c79afd374ecc4bfca803a47e6f95ba263df7c3be"
+  },
+  "artifact": 18136946470,
+  "canonical": "da298ef4f01571925a1e71f38a782f47030ff03f",
+  "canonicalTree": "545014c84392f1eb0de5906ec31ccf88ab3a7e4e",
+  "conclusion": "success",
+  "crc": 843,
+  "helper": "afc3f194aa4f3c960c468c6716180bd9888e31b7",
+  "helperTree": "d3f9b018ba1d721499a5c71622fb824c04caaed2",
+  "independent": {
+    "bytes": 331408,
+    "sha256": "bc40f5651f63e595484060c99584c997e6e9412e0304eff337eb57a20b49238a"
+  },
+  "job": 162428590211,
+  "log": {
+    "bytes": 839674,
+    "sha256": "c4502e2ce86db2e275c0987833f532f8e8df60bd5c697ffd7be07077af329eeb"
+  },
+  "manifest": {
+    "bytes": 92484,
+    "sha256": "3abcc247c2f9662de2a1c21246a8cc376510bdb73bac161d2e0510003b99b07d"
+  },
+  "manifestRows": 842,
+  "official": {
+    "currentSharedArtifact": "r93-official-three-188-corrected",
+    "currentSharedProducer": "r188-shared-source",
+    "priorArtifact": 18137595124,
+    "priorConclusion": "success",
+    "priorInner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "priorOuter": {
+      "bytes": 4489862,
+      "sha256": "bf0ea222e8eb907bd3375ce483ea214d5e8c17d69be4103b2b2802ac0d49ffec"
+    },
+    "priorProducerJob": 162428265484,
+    "priorRun": 52502667841
+  },
+  "primary": {
+    "bytes": 104401,
+    "sha256": "db16cacab70fbd941f0264367c9cbd5df1a7c94e357c22e62452d8c3b0883a4b"
+  },
+  "r92ActualCurrent": {
+    "bytes": 83776,
+    "sha256": "54379596f74641ad2f91b5b9494897572823ec4cd4da870a69ca9dd286b1783d"
+  },
+  "retained": {
+    "bytes": 68266,
+    "sha256": "8450875d06aa045f442b37f6856f09531f09d10c10e0aeedac1d427e76f4f8ac"
+  },
+  "run": 52502667841,
+  "schema": "tria-r93-gpu-ibl-occlusion-old-origin-v1",
+  "scope": "Exact historical genuine old R93 and same-host R92 actual, no old replay; previous R90/R91/R55 remain historical, actual software Vulkan only.",
+  "source": {
+    "bytes": 654,
+    "sha256": "f0b5647a788e98b140c95a494efb0364e951f4d28476b91e34d816bf70f648aa"
+  }
+}

@@ -1,0 +1,16 @@
+f85b15e8b23c00c754dd175bcd4f6e7dc5f6d19366ea922bbf6edb3946f528b2  scripts/r93-gpu-ibl-occlusion-corrected/prior-origin.json
+5ddfae7401779c11eb9a9a6d147f9d42c8e668f0655ea56c01b177e6f6b4c0fb  scripts/r93-gpu-ibl-occlusion-corrected/r92-current-primary.json
+99bcd0ec92ae6bbe8ec6f09252882b8bfcfa3b026a1a91c57adf00464c0f93f1  scripts/r93-gpu-ibl-occlusion-corrected/r92-historical-retained.json
+8c0691c1d92f83d0d719a29c320ba5d7f6b6a4fc600f5cc53b4cdb81ac420866  scripts/r93-gpu-ibl-occlusion-corrected/r92-old-v2-primary.json
+d79e2e066f822904181cd2bdc719f6676f915f70454d0cc2f18dd14b8f659664  scripts/r93-gpu-ibl-occlusion-corrected/r92-original-prior-origin.json
+9295cc2da125abb7633fdabf427a24ec06aee55615295e79e86a355bcb75a839  scripts/r93-gpu-ibl-occlusion-corrected/r93-old-origin.json
+db16cacab70fbd941f0264367c9cbd5df1a7c94e357c22e62452d8c3b0883a4b  scripts/r93-gpu-ibl-occlusion-corrected/r93-old-primary.json
+54379596f74641ad2f91b5b9494897572823ec4cd4da870a69ca9dd286b1783d  scripts/r93-gpu-ibl-occlusion-corrected/r93-old-r92-current.json
+8450875d06aa045f442b37f6856f09531f09d10c10e0aeedac1d427e76f4f8ac  scripts/r93-gpu-ibl-occlusion-corrected/r93-old-retained.json
+f0b5647a788e98b140c95a494efb0364e951f4d28476b91e34d816bf70f648aa  scripts/r93-gpu-ibl-occlusion-corrected/r93-old-source.json
+e6129ed4fb4de28f5e44a66222b4757221867fec53abedc82cc96675c3ae6c9f  scripts/r93-gpu-ibl-occlusion-corrected/run.sh
+2bcb0e0771a4d1f333d556bbaecd4fdfe5be6da645fd98e819f3ed5a7be515e6  scripts/r93-gpu-ibl-occlusion-corrected/select-icd.py
+93c338317a54c5abd6882dafa1cdb147c59a190d5e365d78491e8982a7288ef2  scripts/r93-gpu-ibl-occlusion-corrected/source-pins.json
+47b7d0323e02b8548bf01ee5bc1d64e8ceba5423833d0db54fdd4cd3b858cbd5  scripts/r93-gpu-ibl-occlusion-corrected/verify-old-and-current.py
+166ef62df0deaa54212b6295ca13983255040665fa7b4518c67c89d2afe9a115  scripts/r93-gpu-ibl-occlusion-corrected/verify-retained.py
+b68a06c3b2973efca22141c9827e82a2075e96638b3fd49f86cc6f5aff228b30  scripts/r93-gpu-ibl-occlusion-corrected/verify-source.py

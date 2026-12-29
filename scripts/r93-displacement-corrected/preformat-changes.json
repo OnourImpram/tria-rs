@@ -1,0 +1,6 @@
+{
+  "crates/tria-geometry/src/pcd.rs": "fd957a0fc1a41e27da3c1611304942251bfef68a2d8eba8684e36df2f358c8ec",
+  "crates/tria-math/src/mat4.rs": "291a8805b02fb037b7a65d3e686db704c9c40249ae4840771c33c4e691fd3179",
+  "crates/tria-render/src/lib.rs": "f5a3f0247c6c5ea66b80f043c9780f587af93f5ca09866f510a221d4a32ab14f",
+  "crates/tria-render/src/vertex_displacement.rs": "3c51d070a9cd86b912dd041d1c13ceaaeec34eab8b616f21b2e1fe72501f7f32"
+}

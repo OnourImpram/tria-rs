@@ -1,0 +1,68 @@
+{
+  "schema": "tria-r93-native-gpu-retained-origin-v1",
+  "acceptedMain": "5bfa7b5177bfd65b0f041a8860b88cca199b2974",
+  "acceptedTree": "ba5f3385d6c52e75049a7021a6c65dd2a2d8e965",
+  "r92": {
+    "run": 52484151986,
+    "job": 162366078838,
+    "artifact": 18129223314,
+    "conclusion": "success",
+    "archive": {
+      "bytes": 419540,
+      "sha256": "423cc5b5111cfaf6a0d404d1cd4508de55879efaf6ede42a7ec10888210a0750"
+    },
+    "manifest": {
+      "bytes": 92255,
+      "sha256": "6897d32ef01612c98f4619566ddb5613daffe94632036be2f5daaff2da4c3f33"
+    },
+    "crc": 850,
+    "manifestRows": 849,
+    "log": {
+      "bytes": 940333,
+      "sha256": "29dd8cad7d06917545ce1175ea2ca12524e331abea8b38567cb5abf2a31b9c45"
+    },
+    "primary": {
+      "bytes": 83776,
+      "sha256": "5ddfae7401779c11eb9a9a6d147f9d42c8e668f0655ea56c01b177e6f6b4c0fb"
+    },
+    "priorOldV2": {
+      "bytes": 72186,
+      "sha256": "8c0691c1d92f83d0d719a29c320ba5d7f6b6a4fc600f5cc53b4cdb81ac420866"
+    },
+    "historicalRetained": {
+      "bytes": 59056,
+      "sha256": "99bcd0ec92ae6bbe8ec6f09252882b8bfcfa3b026a1a91c57adf00464c0f93f1"
+    },
+    "priorOrigin": {
+      "bytes": 7833,
+      "sha256": "d79e2e066f822904181cd2bdc719f6676f915f70454d0cc2f18dd14b8f659664"
+    },
+    "rawCount": 409,
+    "rawBytes": 7077888,
+    "oldLiteral": 312,
+    "actualTyped": 59,
+    "markerCount": 114,
+    "privateTest": "diffuse_roughness::tests::r92_diffuse_roughness_private_binding_scalar_limits",
+    "privateLog": {
+      "bytes": 627,
+      "sha256": "645058eca6b29f00bb874a31abf431b24b323e32b63a28e0d22a3fc20e8a1651"
+    }
+  },
+  "official": {
+    "priorRun": 52484151986,
+    "priorProducerJob": 162365842341,
+    "priorArtifact": 18128657505,
+    "priorConclusion": "success",
+    "priorOuter": {
+      "bytes": 4489862,
+      "sha256": "060cff8c644ad1f1eb8470c1214c6d055fd2b1c31263c05dfecf60e00118c44a"
+    },
+    "priorInner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "currentSharedProducer": "r188-shared-source",
+    "currentSharedArtifact": "r93-official-three-188"
+  },
+  "scope": "Current R92 exact adjacent native evidence once; R90/R91/R55 literal historical prior receipt only, no new runtime claim. Original R92 V1 old failure and ordinary V1 all native failures retained in prior origin and accepted release record."
+}

@@ -1,0 +1,18 @@
+{
+  "allLiteral": true,
+  "canonical": "da298ef4f01571925a1e71f38a782f47030ff03f",
+  "canonicalTree": "545014c84392f1eb0de5906ec31ccf88ab3a7e4e",
+  "helper": "afc3f194aa4f3c960c468c6716180bd9888e31b7",
+  "helperTree": "d3f9b018ba1d721499a5c71622fb824c04caaed2",
+  "main": "5bfa7b5177bfd65b0f041a8860b88cca199b2974",
+  "mainTree": "ba5f3385d6c52e75049a7021a6c65dd2a2d8e965",
+  "paths": 1023,
+  "retainedR92AndIblExactSource": 18,
+  "schema": "tria-r93-native-gpu-old-source-v1",
+  "sourceBytes": 14017051,
+  "sourceMap": {
+    "bytes": 242699,
+    "sha256": "0f8e3aa1e0a7af7a66fb3f5dbb03509387d0fff9af97e14a79e8dc09a0138d9a"
+  },
+  "trackedClean": true
+}
