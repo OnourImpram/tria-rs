@@ -20,159 +20,306 @@ struct Case {
 const CASES: [Case; 28] = [
     Case {
         name: "uniform_small_absolute_cutoff",
-        input: [0x39800000, 0x00000000, 0x00000000, 0x00000000, 0x39800000, 0x00000000, 0x00000000, 0x00000000, 0x39800000],
+        input: [
+            0x39800000, 0x00000000, 0x00000000, 0x00000000, 0x39800000, 0x00000000, 0x00000000,
+            0x00000000, 0x39800000,
+        ],
         det: 0x2d800000,
         old: Err(MathError::SingularMatrix),
-        required: Ok([0x45800000, 0x00000000, 0x00000000, 0x00000000, 0x45800000, 0x00000000, 0x00000000, 0x00000000, 0x45800000]),
+        required: Ok([
+            0x45800000, 0x00000000, 0x00000000, 0x00000000, 0x45800000, 0x00000000, 0x00000000,
+            0x00000000, 0x45800000,
+        ]),
         recover: true,
     },
     Case {
         name: "uniform_tiny_det_underflow",
-        input: [0x0d800000, 0x00000000, 0x00000000, 0x00000000, 0x0d800000, 0x00000000, 0x00000000, 0x00000000, 0x0d800000],
+        input: [
+            0x0d800000, 0x00000000, 0x00000000, 0x00000000, 0x0d800000, 0x00000000, 0x00000000,
+            0x00000000, 0x0d800000,
+        ],
         det: 0x00000000,
         old: Err(MathError::SingularMatrix),
-        required: Ok([0x71800000, 0x00000000, 0x00000000, 0x00000000, 0x71800000, 0x00000000, 0x00000000, 0x00000000, 0x71800000]),
+        required: Ok([
+            0x71800000, 0x00000000, 0x00000000, 0x00000000, 0x71800000, 0x00000000, 0x00000000,
+            0x00000000, 0x71800000,
+        ]),
         recover: true,
     },
     Case {
         name: "uniform_large_det_overflow",
-        input: [0x58800000, 0x00000000, 0x00000000, 0x00000000, 0x58800000, 0x00000000, 0x00000000, 0x00000000, 0x58800000],
+        input: [
+            0x58800000, 0x00000000, 0x00000000, 0x00000000, 0x58800000, 0x00000000, 0x00000000,
+            0x00000000, 0x58800000,
+        ],
         det: 0x7f800000,
         old: Err(MathError::SingularMatrix),
-        required: Ok([0x26800000, 0x00000000, 0x00000000, 0x00000000, 0x26800000, 0x00000000, 0x00000000, 0x00000000, 0x26800000]),
+        required: Ok([
+            0x26800000, 0x00000000, 0x00000000, 0x00000000, 0x26800000, 0x00000000, 0x00000000,
+            0x00000000, 0x26800000,
+        ]),
         recover: true,
     },
     Case {
         name: "uniform_huge_cofactor_overflow",
-        input: [0x71800000, 0x00000000, 0x00000000, 0x00000000, 0x71800000, 0x00000000, 0x00000000, 0x00000000, 0x71800000],
+        input: [
+            0x71800000, 0x00000000, 0x00000000, 0x00000000, 0x71800000, 0x00000000, 0x00000000,
+            0x00000000, 0x71800000,
+        ],
         det: 0x7f800000,
         old: Err(MathError::SingularMatrix),
-        required: Ok([0x0d800000, 0x00000000, 0x00000000, 0x00000000, 0x0d800000, 0x00000000, 0x00000000, 0x00000000, 0x0d800000]),
+        required: Ok([
+            0x0d800000, 0x00000000, 0x00000000, 0x00000000, 0x0d800000, 0x00000000, 0x00000000,
+            0x00000000, 0x0d800000,
+        ]),
         recover: true,
     },
     Case {
         name: "finite_det_nonfinite_inverse",
-        input: [0x71800000, 0x00000000, 0x00000000, 0x00000000, 0x0d800000, 0x00000000, 0x00000000, 0x00000000, 0x71800000],
+        input: [
+            0x71800000, 0x00000000, 0x00000000, 0x00000000, 0x0d800000, 0x00000000, 0x00000000,
+            0x00000000, 0x71800000,
+        ],
         det: 0x71800000,
-        old: Ok([0x0d800000, 0x00000000, 0x00000000, 0x00000000, 0x7f800000, 0x00000000, 0x00000000, 0x00000000, 0x0d800000]),
-        required: Ok([0x0d800000, 0x00000000, 0x00000000, 0x00000000, 0x71800000, 0x00000000, 0x00000000, 0x00000000, 0x0d800000]),
+        old: Ok([
+            0x0d800000, 0x00000000, 0x00000000, 0x00000000, 0x7f800000, 0x00000000, 0x00000000,
+            0x00000000, 0x0d800000,
+        ]),
+        required: Ok([
+            0x0d800000, 0x00000000, 0x00000000, 0x00000000, 0x71800000, 0x00000000, 0x00000000,
+            0x00000000, 0x0d800000,
+        ]),
         recover: true,
     },
     Case {
         name: "reflected_nonfinite_inverse",
-        input: [0x71800000, 0x00000000, 0x00000000, 0x00000000, 0x0d800000, 0x00000000, 0x00000000, 0x00000000, 0xf1800000],
+        input: [
+            0x71800000, 0x00000000, 0x00000000, 0x00000000, 0x0d800000, 0x00000000, 0x00000000,
+            0x00000000, 0xf1800000,
+        ],
         det: 0xf1800000,
-        old: Ok([0x0d800000, 0x80000000, 0x80000000, 0x80000000, 0x7f800000, 0x80000000, 0x80000000, 0x80000000, 0x8d800000]),
-        required: Ok([0x0d800000, 0x00000000, 0x00000000, 0x00000000, 0x71800000, 0x00000000, 0x00000000, 0x00000000, 0x8d800000]),
+        old: Ok([
+            0x0d800000, 0x80000000, 0x80000000, 0x80000000, 0x7f800000, 0x80000000, 0x80000000,
+            0x80000000, 0x8d800000,
+        ]),
+        required: Ok([
+            0x0d800000, 0x00000000, 0x00000000, 0x00000000, 0x71800000, 0x00000000, 0x00000000,
+            0x00000000, 0x8d800000,
+        ]),
         recover: true,
     },
     Case {
         name: "integer_sliver",
-        input: [0x46800000, 0x467ffc00, 0x00000000, 0x467ffc00, 0x467ff800, 0x00000000, 0x00000000, 0x00000000, 0x3f800000],
+        input: [
+            0x46800000, 0x467ffc00, 0x00000000, 0x467ffc00, 0x467ff800, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ],
         det: 0x00000000,
         old: Err(MathError::SingularMatrix),
-        required: Ok([0xc67ff800, 0x467ffc00, 0x00000000, 0x467ffc00, 0xc6800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000]),
+        required: Ok([
+            0xc67ff800, 0x467ffc00, 0x00000000, 0x467ffc00, 0xc6800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ]),
         recover: true,
     },
     Case {
         name: "tiny_integer_sliver",
-        input: [0x32800000, 0x327ffc00, 0x00000000, 0x327ffc00, 0x327ff800, 0x00000000, 0x00000000, 0x00000000, 0x2b800000],
+        input: [
+            0x32800000, 0x327ffc00, 0x00000000, 0x327ffc00, 0x327ff800, 0x00000000, 0x00000000,
+            0x00000000, 0x2b800000,
+        ],
         det: 0x00000000,
         old: Err(MathError::SingularMatrix),
-        required: Ok([0xda7ff800, 0x5a7ffc00, 0x00000000, 0x5a7ffc00, 0xda800000, 0x00000000, 0x00000000, 0x00000000, 0x53800000]),
+        required: Ok([
+            0xda7ff800, 0x5a7ffc00, 0x00000000, 0x5a7ffc00, 0xda800000, 0x00000000, 0x00000000,
+            0x00000000, 0x53800000,
+        ]),
         recover: true,
     },
     Case {
         name: "large_swapped_sliver",
-        input: [0x5a7ffc00, 0x5a7ff800, 0x00000000, 0x5a800000, 0x5a7ffc00, 0x00000000, 0x00000000, 0x00000000, 0x53800000],
+        input: [
+            0x5a7ffc00, 0x5a7ff800, 0x00000000, 0x5a800000, 0x5a7ffc00, 0x00000000, 0x00000000,
+            0x00000000, 0x53800000,
+        ],
         det: 0x7fc00000,
         old: Err(MathError::SingularMatrix),
-        required: Ok([0x327ffc00, 0xb27ff800, 0x00000000, 0xb2800000, 0x327ffc00, 0x00000000, 0x00000000, 0x00000000, 0x2b800000]),
+        required: Ok([
+            0x327ffc00, 0xb27ff800, 0x00000000, 0xb2800000, 0x327ffc00, 0x00000000, 0x00000000,
+            0x00000000, 0x2b800000,
+        ]),
         recover: true,
     },
     Case {
         name: "nonsymmetric_small_shear",
-        input: [0x30800000, 0x00000000, 0x00000000, 0x31000000, 0x30800000, 0x00000000, 0x00000000, 0x30800000, 0x30800000],
+        input: [
+            0x30800000, 0x00000000, 0x00000000, 0x31000000, 0x30800000, 0x00000000, 0x00000000,
+            0x30800000, 0x30800000,
+        ],
         det: 0x12800000,
         old: Err(MathError::SingularMatrix),
-        required: Ok([0x4e800000, 0x00000000, 0x00000000, 0xcf000000, 0x4e800000, 0x00000000, 0x4f000000, 0xce800000, 0x4e800000]),
+        required: Ok([
+            0x4e800000, 0x00000000, 0x00000000, 0xcf000000, 0x4e800000, 0x00000000, 0x4f000000,
+            0xce800000, 0x4e800000,
+        ]),
         recover: true,
     },
     Case {
         name: "subnormal_scale_finite_reciprocal",
-        input: [0x00400000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000],
+        input: [
+            0x00400000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ],
         det: 0x00400000,
         old: Err(MathError::SingularMatrix),
-        required: Ok([0x7f000000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000]),
+        required: Ok([
+            0x7f000000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ]),
         recover: true,
     },
     Case {
         name: "identity",
-        input: [0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000],
+        input: [
+            0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ],
         det: 0x3f800000,
-        old: Ok([0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000]),
-        required: Ok([0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000]),
+        old: Ok([
+            0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ]),
+        required: Ok([
+            0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ]),
         recover: false,
     },
     Case {
         name: "ordinary_diagonal",
-        input: [0x40000000, 0x00000000, 0x00000000, 0x00000000, 0x40800000, 0x00000000, 0x00000000, 0x00000000, 0x41000000],
+        input: [
+            0x40000000, 0x00000000, 0x00000000, 0x00000000, 0x40800000, 0x00000000, 0x00000000,
+            0x00000000, 0x41000000,
+        ],
         det: 0x42800000,
-        old: Ok([0x3f000000, 0x00000000, 0x00000000, 0x00000000, 0x3e800000, 0x00000000, 0x00000000, 0x00000000, 0x3e000000]),
-        required: Ok([0x3f000000, 0x00000000, 0x00000000, 0x00000000, 0x3e800000, 0x00000000, 0x00000000, 0x00000000, 0x3e000000]),
+        old: Ok([
+            0x3f000000, 0x00000000, 0x00000000, 0x00000000, 0x3e800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3e000000,
+        ]),
+        required: Ok([
+            0x3f000000, 0x00000000, 0x00000000, 0x00000000, 0x3e800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3e000000,
+        ]),
         recover: false,
     },
     Case {
         name: "ordinary_shear",
-        input: [0x40000000, 0x00000000, 0x00000000, 0x3f800000, 0x40800000, 0x00000000, 0x00000000, 0x40000000, 0x41000000],
+        input: [
+            0x40000000, 0x00000000, 0x00000000, 0x3f800000, 0x40800000, 0x00000000, 0x00000000,
+            0x40000000, 0x41000000,
+        ],
         det: 0x42800000,
-        old: Ok([0x3f000000, 0x00000000, 0x00000000, 0xbe000000, 0x3e800000, 0x00000000, 0x3d000000, 0xbd800000, 0x3e000000]),
-        required: Ok([0x3f000000, 0x00000000, 0x00000000, 0xbe000000, 0x3e800000, 0x00000000, 0x3d000000, 0xbd800000, 0x3e000000]),
+        old: Ok([
+            0x3f000000, 0x00000000, 0x00000000, 0xbe000000, 0x3e800000, 0x00000000, 0x3d000000,
+            0xbd800000, 0x3e000000,
+        ]),
+        required: Ok([
+            0x3f000000, 0x00000000, 0x00000000, 0xbe000000, 0x3e800000, 0x00000000, 0x3d000000,
+            0xbd800000, 0x3e000000,
+        ]),
         recover: false,
     },
     Case {
         name: "ordinary_reflection",
-        input: [0xc0000000, 0x00000000, 0x00000000, 0x3f800000, 0x40800000, 0x00000000, 0x00000000, 0xc0000000, 0x41000000],
+        input: [
+            0xc0000000, 0x00000000, 0x00000000, 0x3f800000, 0x40800000, 0x00000000, 0x00000000,
+            0xc0000000, 0x41000000,
+        ],
         det: 0xc2800000,
-        old: Ok([0xbf000000, 0x00000000, 0x80000000, 0x3e000000, 0x3e800000, 0x80000000, 0x3d000000, 0x3d800000, 0x3e000000]),
-        required: Ok([0xbf000000, 0x00000000, 0x80000000, 0x3e000000, 0x3e800000, 0x80000000, 0x3d000000, 0x3d800000, 0x3e000000]),
+        old: Ok([
+            0xbf000000, 0x00000000, 0x80000000, 0x3e000000, 0x3e800000, 0x80000000, 0x3d000000,
+            0x3d800000, 0x3e000000,
+        ]),
+        required: Ok([
+            0xbf000000, 0x00000000, 0x80000000, 0x3e000000, 0x3e800000, 0x80000000, 0x3d000000,
+            0x3d800000, 0x3e000000,
+        ]),
         recover: false,
     },
     Case {
         name: "ordinary_signed_zero",
-        input: [0x00000000, 0xbf800000, 0x80000000, 0x3f800000, 0x80000000, 0x00000000, 0x80000000, 0x00000000, 0x3f800000],
+        input: [
+            0x00000000, 0xbf800000, 0x80000000, 0x3f800000, 0x80000000, 0x00000000, 0x80000000,
+            0x00000000, 0x3f800000,
+        ],
         det: 0x3f800000,
-        old: Ok([0x80000000, 0x3f800000, 0x80000000, 0xbf800000, 0x00000000, 0x80000000, 0x00000000, 0x00000000, 0x3f800000]),
-        required: Ok([0x80000000, 0x3f800000, 0x80000000, 0xbf800000, 0x00000000, 0x80000000, 0x00000000, 0x00000000, 0x3f800000]),
+        old: Ok([
+            0x80000000, 0x3f800000, 0x80000000, 0xbf800000, 0x00000000, 0x80000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ]),
+        required: Ok([
+            0x80000000, 0x3f800000, 0x80000000, 0xbf800000, 0x00000000, 0x80000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ]),
         recover: false,
     },
     Case {
         name: "ordinary_rounded_inverse",
-        input: [0x40400000, 0x00000000, 0x00000000, 0x40000000, 0x40e00000, 0x00000000, 0x00000000, 0x3f800000, 0x40a00000],
+        input: [
+            0x40400000, 0x00000000, 0x00000000, 0x40000000, 0x40e00000, 0x00000000, 0x00000000,
+            0x3f800000, 0x40a00000,
+        ],
         det: 0x42d20000,
-        old: Ok([0x3eaaaaab, 0x00000000, 0x00000000, 0xbdc30c31, 0x3e124925, 0x00000000, 0x3c9c09c1, 0xbcea0ea2, 0x3e4ccccd]),
-        required: Ok([0x3eaaaaab, 0x00000000, 0x00000000, 0xbdc30c31, 0x3e124925, 0x00000000, 0x3c9c09c1, 0xbcea0ea2, 0x3e4ccccd]),
+        old: Ok([
+            0x3eaaaaab, 0x00000000, 0x00000000, 0xbdc30c31, 0x3e124925, 0x00000000, 0x3c9c09c1,
+            0xbcea0ea2, 0x3e4ccccd,
+        ]),
+        required: Ok([
+            0x3eaaaaab, 0x00000000, 0x00000000, 0xbdc30c31, 0x3e124925, 0x00000000, 0x3c9c09c1,
+            0xbcea0ea2, 0x3e4ccccd,
+        ]),
         recover: false,
     },
     Case {
         name: "retained_large_anisotropy",
-        input: [0x53800000, 0x00000000, 0x00000000, 0x00000000, 0x2b800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000],
+        input: [
+            0x53800000, 0x00000000, 0x00000000, 0x00000000, 0x2b800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ],
         det: 0x3f800000,
-        old: Ok([0x2b800000, 0x00000000, 0x00000000, 0x00000000, 0x53800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000]),
-        required: Ok([0x2b800000, 0x00000000, 0x00000000, 0x00000000, 0x53800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000]),
+        old: Ok([
+            0x2b800000, 0x00000000, 0x00000000, 0x00000000, 0x53800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ]),
+        required: Ok([
+            0x2b800000, 0x00000000, 0x00000000, 0x00000000, 0x53800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ]),
         recover: false,
     },
     Case {
         name: "retained_below_relative_guard",
-        input: [0x3f800000, 0x00000000, 0x00000000, 0x3f800000, 0x21800000, 0x00000000, 0x00000000, 0x00000000, 0x5d800000],
+        input: [
+            0x3f800000, 0x00000000, 0x00000000, 0x3f800000, 0x21800000, 0x00000000, 0x00000000,
+            0x00000000, 0x5d800000,
+        ],
         det: 0x3f800000,
-        old: Ok([0x3f800000, 0x00000000, 0x00000000, 0xdd800000, 0x5d800000, 0x00000000, 0x00000000, 0x00000000, 0x21800000]),
-        required: Ok([0x3f800000, 0x00000000, 0x00000000, 0xdd800000, 0x5d800000, 0x00000000, 0x00000000, 0x00000000, 0x21800000]),
+        old: Ok([
+            0x3f800000, 0x00000000, 0x00000000, 0xdd800000, 0x5d800000, 0x00000000, 0x00000000,
+            0x00000000, 0x21800000,
+        ]),
+        required: Ok([
+            0x3f800000, 0x00000000, 0x00000000, 0xdd800000, 0x5d800000, 0x00000000, 0x00000000,
+            0x00000000, 0x21800000,
+        ]),
         recover: false,
     },
     Case {
         name: "zero_matrix",
-        input: [0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000],
+        input: [
+            0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+            0x00000000, 0x00000000,
+        ],
         det: 0x00000000,
         old: Err(MathError::SingularMatrix),
         required: Err(MathError::SingularMatrix),
@@ -180,7 +327,10 @@ const CASES: [Case; 28] = [
     },
     Case {
         name: "zero_axis",
-        input: [0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x40000000],
+        input: [
+            0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+            0x00000000, 0x40000000,
+        ],
         det: 0x00000000,
         old: Err(MathError::SingularMatrix),
         required: Err(MathError::SingularMatrix),
@@ -188,7 +338,10 @@ const CASES: [Case; 28] = [
     },
     Case {
         name: "duplicate_axis",
-        input: [0x3f800000, 0x40000000, 0x40400000, 0x3f800000, 0x40000000, 0x40400000, 0x00000000, 0x00000000, 0x3f800000],
+        input: [
+            0x3f800000, 0x40000000, 0x40400000, 0x3f800000, 0x40000000, 0x40400000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ],
         det: 0x00000000,
         old: Err(MathError::SingularMatrix),
         required: Err(MathError::SingularMatrix),
@@ -196,7 +349,10 @@ const CASES: [Case; 28] = [
     },
     Case {
         name: "large_duplicate_axis",
-        input: [0x71800000, 0x71800000, 0x00000000, 0x71800000, 0x71800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000],
+        input: [
+            0x71800000, 0x71800000, 0x00000000, 0x71800000, 0x71800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ],
         det: 0x7fc00000,
         old: Err(MathError::SingularMatrix),
         required: Err(MathError::SingularMatrix),
@@ -204,7 +360,10 @@ const CASES: [Case; 28] = [
     },
     Case {
         name: "inverse_outside_f32",
-        input: [0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000],
+        input: [
+            0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ],
         det: 0x00000001,
         old: Err(MathError::SingularMatrix),
         required: Err(MathError::SingularMatrix),
@@ -212,7 +371,10 @@ const CASES: [Case; 28] = [
     },
     Case {
         name: "near_relative_denial",
-        input: [0x3f800000, 0x00000000, 0x00000000, 0x3f800000, 0x21800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000],
+        input: [
+            0x3f800000, 0x00000000, 0x00000000, 0x3f800000, 0x21800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ],
         det: 0x21800000,
         old: Err(MathError::SingularMatrix),
         required: Err(MathError::SingularMatrix),
@@ -220,26 +382,47 @@ const CASES: [Case; 28] = [
     },
     Case {
         name: "nonfinite_nan",
-        input: [0x7fc00000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000],
+        input: [
+            0x7fc00000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ],
         det: 0x7fc00000,
-        old: Err(MathError::NonFiniteInput { context: "Mat3::inverse" }),
-        required: Err(MathError::NonFiniteInput { context: "Mat3::inverse" }),
+        old: Err(MathError::NonFiniteInput {
+            context: "Mat3::inverse",
+        }),
+        required: Err(MathError::NonFiniteInput {
+            context: "Mat3::inverse",
+        }),
         recover: false,
     },
     Case {
         name: "nonfinite_positive_inf",
-        input: [0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x7f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000],
+        input: [
+            0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x7f800000, 0x00000000, 0x00000000,
+            0x00000000, 0x3f800000,
+        ],
         det: 0x7fc00000,
-        old: Err(MathError::NonFiniteInput { context: "Mat3::inverse" }),
-        required: Err(MathError::NonFiniteInput { context: "Mat3::inverse" }),
+        old: Err(MathError::NonFiniteInput {
+            context: "Mat3::inverse",
+        }),
+        required: Err(MathError::NonFiniteInput {
+            context: "Mat3::inverse",
+        }),
         recover: false,
     },
     Case {
         name: "nonfinite_negative_inf",
-        input: [0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0xff800000],
+        input: [
+            0x3f800000, 0x00000000, 0x00000000, 0x00000000, 0x3f800000, 0x00000000, 0x00000000,
+            0x00000000, 0xff800000,
+        ],
         det: 0x7fc00000,
-        old: Err(MathError::NonFiniteInput { context: "Mat3::inverse" }),
-        required: Err(MathError::NonFiniteInput { context: "Mat3::inverse" }),
+        old: Err(MathError::NonFiniteInput {
+            context: "Mat3::inverse",
+        }),
+        required: Err(MathError::NonFiniteInput {
+            context: "Mat3::inverse",
+        }),
         recover: false,
     },
 ];
@@ -278,11 +461,12 @@ fn desired_words(case: &Case, outcome: Outcome) -> Outcome {
 fn old_inverse(m: Mat3) -> (u32, Outcome) {
     let c = m.cols;
     let (c0, c1, c2) = (c[0], c[1], c[2]);
-    let det = c0[0] * (c1[1] * c2[2] - c2[1] * c1[2])
-        - c1[0] * (c0[1] * c2[2] - c2[1] * c0[2])
+    let det = c0[0] * (c1[1] * c2[2] - c2[1] * c1[2]) - c1[0] * (c0[1] * c2[2] - c2[1] * c0[2])
         + c2[0] * (c0[1] * c1[2] - c1[1] * c0[2]);
     let inverse = if !m.is_finite() {
-        Err(MathError::NonFiniteInput { context: "Mat3::inverse" })
+        Err(MathError::NonFiniteInput {
+            context: "Mat3::inverse",
+        })
     } else if !det.is_finite() || det.abs() <= 1e-8 {
         Err(MathError::SingularMatrix)
     } else {
@@ -314,15 +498,21 @@ fn model(m: Mat3, decorated: bool) -> Mat4 {
     // not whole-model affine inverse validation. Deliberate unrelated tails
     // pin that existing behavior (including nonfinite unused fields).
     let outside = if decorated {
-        [f32::NAN, -2.0, f32::INFINITY, 9.0, -7.0, f32::NEG_INFINITY, 0.0]
+        [
+            f32::NAN,
+            -2.0,
+            f32::INFINITY,
+            9.0,
+            -7.0,
+            f32::NEG_INFINITY,
+            0.0,
+        ]
     } else {
         [0.0, 0.0, 0.0, 2.0, -3.0, 4.0, 1.0]
     };
     Mat4::from_cols([
-        c[0][0], c[0][1], c[0][2], outside[0],
-        c[1][0], c[1][1], c[1][2], outside[1],
-        c[2][0], c[2][1], c[2][2], outside[2],
-        outside[3], outside[4], outside[5], outside[6],
+        c[0][0], c[0][1], c[0][2], outside[0], c[1][0], c[1][1], c[1][2], outside[1], c[2][0],
+        c[2][1], c[2][2], outside[2], outside[3], outside[4], outside[5], outside[6],
     ])
 }
 
@@ -339,16 +529,33 @@ fn observe(case: &Case) {
     let decorated = Mat3::normal_matrix(&decorated_model).map(words);
     println!(
         "R92_MAT3_INVERSE {} input={:?} det={:?} old_det={:?} old={:?} actual={:?} model={:?} normal={:?} decorated_model={:?} decorated_normal={:?}",
-        case.name, words(m), det, old_det, old, actual, plain_before, normal, decorated_before, decorated
+        case.name,
+        words(m),
+        det,
+        old_det,
+        old,
+        actual,
+        plain_before,
+        normal,
+        decorated_before,
+        decorated
     );
     assert_eq!(words(m), case.input);
     assert_eq!(words(Mat3::from_mat4(&plain_model)), case.input);
     assert_eq!(words(Mat3::from_mat4(&decorated_model)), case.input);
     assert_eq!(plain_model.elements.map(bits), plain_before);
     assert_eq!(decorated_model.elements.map(bits), decorated_before);
-    assert_eq!(old_det, case.det, "independent old determinant {}", case.name);
+    assert_eq!(
+        old_det, case.det,
+        "independent old determinant {}",
+        case.name
+    );
     assert_eq!(det, case.det, "unchanged raw determinant {}", case.name);
-    assert_eq!(old, case.old, "independent pre-recovery inverse {}", case.name);
+    assert_eq!(
+        old, case.old,
+        "independent pre-recovery inverse {}",
+        case.name
+    );
     // Even before recovery, both actual normal routes must be the literal
     // transpose of the actual inverse (including exact error/context).
     assert_eq!(normal, actual.map(transpose));

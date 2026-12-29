@@ -72,7 +72,9 @@ impl std::fmt::Display for GpuDiffuseRoughnessError {
         match self {
             Self::UnsupportedTier => f.write_str("native diffuse roughness requires the Full tier"),
             Self::UnsupportedProfile => f.write_str("unsupported native diffuse roughness profile"),
-            Self::ResourceBudget => f.write_str("native diffuse roughness resource budget exceeded"),
+            Self::ResourceBudget => {
+                f.write_str("native diffuse roughness resource budget exceeded")
+            }
             Self::InvalidDraw(i) => write!(f, "absent or filtered diffuse roughness draw {i}"),
             Self::DuplicateDraw(i) => write!(f, "duplicate diffuse roughness for draw {i}"),
             Self::InvalidRoughness(i) => write!(f, "invalid diffuse roughness for draw {i}"),
@@ -80,8 +82,12 @@ impl std::fmt::Display for GpuDiffuseRoughnessError {
             Self::MissingSecondaryUv(i) => {
                 write!(f, "diffuse roughness draw {i} has no complementary UV")
             }
-            Self::UnsupportedSource(i) => write!(f, "unsupported diffuse roughness texture for draw {i}"),
-            Self::InvalidTransform(i) => write!(f, "invalid diffuse roughness transform for draw {i}"),
+            Self::UnsupportedSource(i) => {
+                write!(f, "unsupported diffuse roughness texture for draw {i}")
+            }
+            Self::InvalidTransform(i) => {
+                write!(f, "invalid diffuse roughness transform for draw {i}")
+            }
             Self::Gpu(e) => write!(f, "native diffuse roughness: {e}"),
         }
     }
@@ -243,8 +249,16 @@ fn compose() -> String {
     let mut source = compose_pbr_wgsl(RenderTier::WebGpuFull).into_owned();
     let entry = "fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {\n    let mat = fetch_material(p.mat_index);";
     let diffuse = "    let use_eon = (mat.flags.x & 2u) != 0u;\n    var diff: vec3<f32>;\n    if (use_eon) {\n        diff = eon_diffuse(albedo, roughness, n, l, v) * (1.0 - metallic) * (1.0 - transmission);\n    } else {\n        diff = (vec3<f32>(1.0) - f) * (1.0 - metallic) * (1.0 - transmission) * albedo / PI;\n    }";
-    assert_eq!(source.matches(entry).count(), 1, "diffuse roughness entry seam changed");
-    assert_eq!(source.matches(diffuse).count(), 1, "direct diffuse lobe seam changed");
+    assert_eq!(
+        source.matches(entry).count(),
+        1,
+        "diffuse roughness entry seam changed"
+    );
+    assert_eq!(
+        source.matches(diffuse).count(),
+        1,
+        "direct diffuse lobe seam changed"
+    );
     source = source.replacen(
         entry,
         "fn fs_diffuse_roughness(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {\n    let mat = fetch_material(p.mat_index);\n    independent_diffuse_value = independent_diffuse_roughness(p.uv);",
@@ -308,7 +322,11 @@ mod tests {
         ids.sort_unstable();
         assert_eq!(ids, [10, 11, 12]);
         assert_eq!(
-            module.entry_points.iter().filter(|ep| ep.name == "fs_diffuse_roughness").count(),
+            module
+                .entry_points
+                .iter()
+                .filter(|ep| ep.name == "fs_diffuse_roughness")
+                .count(),
             1
         );
         for (i, ep) in module.entry_points.iter().enumerate() {

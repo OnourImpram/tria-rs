@@ -40,25 +40,32 @@ pub fn color(word: u16, default: [u8; 4]) -> [f32; 4] {
     let c = Color::from_srgb(r, g, b, f32::from(default[3]) / 255.);
     [c.r, c.g, c.b, c.a]
 }
-pub fn check_mesh(m: &MeshData, faces: &[[[f32; 3]; 3]], attrs: &[u16], default: [u8;4]) {
+pub fn check_mesh(m: &MeshData, faces: &[[[f32; 3]; 3]], attrs: &[u16], default: [u8; 4]) {
     assert_eq!(m.triangle_count(), faces.len());
     let stream = m.colors().unwrap();
     for ((ix, face), &word) in m.indices().as_chunks::<3>().0.iter().zip(faces).zip(attrs) {
         let want = color(word, default);
         for (&i, pos) in ix.iter().zip(face) {
             let v = m.vertices()[i as usize];
-            assert_eq!(v.position.to_array().map(f32::to_bits), pos.map(f32::to_bits));
+            assert_eq!(
+                v.position.to_array().map(f32::to_bits),
+                pos.map(f32::to_bits)
+            );
             assert_eq!(v.normal.to_array(), [0., 0., 1.]);
-            assert_eq!(v.uv, [0.;2]);
+            assert_eq!(v.uv, [0.; 2]);
             assert_eq!(stream[i as usize].map(f32::to_bits), want.map(f32::to_bits));
         }
     }
 }
 pub fn fnv(b: &[u8]) -> u64 {
-    b.iter().fold(0xcbf29ce484222325, |a, x| (a ^ u64::from(*x)).wrapping_mul(0x100000001b3))
+    b.iter().fold(0xcbf29ce484222325, |a, x| {
+        (a ^ u64::from(*x)).wrapping_mul(0x100000001b3)
+    })
 }
 pub fn hex(b: &[u8]) -> String {
-    let mut s=String::with_capacity(b.len()*2);
-    for x in b { write!(s,"{x:02x}").unwrap(); }
+    let mut s = String::with_capacity(b.len() * 2);
+    for x in b {
+        write!(s, "{x:02x}").unwrap();
+    }
     s
 }

@@ -56,7 +56,9 @@ pub use depth_capture::{GpuDepthCapture, GpuDepthCaptureError};
 #[cfg(not(target_arch = "wasm32"))]
 pub use depth_only::GpuDepthOnlyError;
 #[cfg(not(target_arch = "wasm32"))]
-pub use diffuse_roughness::{GpuDrawDiffuseRoughness, GpuDiffuseRoughnessError, GpuDiffuseRoughnessMap};
+pub use diffuse_roughness::{
+    GpuDiffuseRoughnessError, GpuDiffuseRoughnessMap, GpuDrawDiffuseRoughness,
+};
 pub use display_capture::GpuDisplayCaptureError;
 #[cfg(not(target_arch = "wasm32"))]
 pub use display_capture::{GpuDisplayCapture, GpuDisplayMap};

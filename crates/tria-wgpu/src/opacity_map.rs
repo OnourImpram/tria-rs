@@ -401,9 +401,12 @@ impl<'a> RecordMap<'a> {
         cache: &mut Cache,
         stats: &mut Stats,
     ) -> Result<baked_lightmap::FrameBindings, GpuError> {
-        let requests = self.diffuse_roughness.as_ref().ok_or(GpuError::InvalidFrame(
-            "missing prepared diffuse roughness requests",
-        ))?;
+        let requests = self
+            .diffuse_roughness
+            .as_ref()
+            .ok_or(GpuError::InvalidFrame(
+                "missing prepared diffuse roughness requests",
+            ))?;
         baked_lightmap::FrameBindings::from_optional_chart_records(
             device,
             queue,

@@ -451,11 +451,7 @@ impl<'a> Environment<'a> {
     // Only the separately preflighted static opaque profile reaches this path.
     // Keep the existing split-sum, irradiance, Fresnel and reflected direction;
     // the two already separated indirect contributions receive different visibility.
-    pub(crate) fn shade_occluded(
-        &self,
-        s: &EnvironmentSurface<'_>,
-        visibility: f32,
-    ) -> [f32; 3] {
+    pub(crate) fn shade_occluded(&self, s: &EnvironmentSurface<'_>, visibility: f32) -> [f32; 3] {
         let ao = visibility.clamp(0.0, 1.0);
         if ao == 0.0 {
             return [0.0; 3];
@@ -467,11 +463,12 @@ impl<'a> Environment<'a> {
         let reflected = |n: Vec3| n * (2.0 * n.dot(v)) - v;
         let nv = n.dot(v).max(0.0001);
         let grazing = (1.0 - nv.min(1.0)).powi(5);
-        let irradiance = self.irradiance.evaluate_irradiance(self.lookup_direction(n));
+        let irradiance = self
+            .irradiance
+            .evaluate_irradiance(self.lookup_direction(n));
         let mirrored = self.blurred(reflected(s.mirror), s.roughness);
         let [factor, summand] = split_sum(nv, s.roughness);
-        let spec_visibility =
-            crate::ibl_occlusion::specular_visibility(n.dot(v), ao, s.roughness);
+        let spec_visibility = crate::ibl_occlusion::specular_visibility(n.dot(v), ao, s.roughness);
         std::array::from_fn(|c| {
             let f0 = s.f0[c];
             let f = f0 + ((s.f90 * (1.0 - s.roughness)).max(f0) - f0) * grazing;

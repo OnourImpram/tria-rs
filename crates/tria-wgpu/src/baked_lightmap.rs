@@ -777,7 +777,9 @@ impl FrameBindings {
             // Every scalar/chart bit is part of the frame-local key.
             let key = GroupKey {
                 textures: record.textures,
-                source: record.source.map_or(0, |source| Arc::as_ptr(source) as usize),
+                source: record
+                    .source
+                    .map_or(0, |source| Arc::as_ptr(source) as usize),
                 uniform: record.uniform.map(f32::to_bits),
             };
             let index = *keys.entry(key).or_insert_with(|| {

@@ -2507,7 +2507,11 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             let pipeline = if strict_diffuse {
                 self.diffuse_roughness_pipeline.get_or_insert_with(|| {
-                    diffuse_roughness::pipeline(&self.device, &self.pipelines, self.effective_samples)
+                    diffuse_roughness::pipeline(
+                        &self.device,
+                        &self.pipelines,
+                        self.effective_samples,
+                    )
                 })
             } else if strict_specular {
                 self.specular_maps_pipeline.get_or_insert_with(|| {

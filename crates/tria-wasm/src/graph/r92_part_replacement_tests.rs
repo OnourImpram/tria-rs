@@ -49,7 +49,10 @@ fn r92_part_replacement_native_atomic_order_and_ownership() {
     assert_eq!(bindings(&f.e, f.panel), wanted);
     assert_eq!(bindings(&f.e, f.peer), peer_handles);
     assert_eq!(rows(&f, f.peer), peer);
-    assert_eq!(f.e.node_part_bindings_snapshot(f.panel, 2, 6).unwrap(), updated);
+    assert_eq!(
+        f.e.node_part_bindings_snapshot(f.panel, 2, 6).unwrap(),
+        updated
+    );
     assert_eq!(scene_state(&f.e), scene_state(&r.e));
     assert_eq!(f.e.telemetry_json(), stamp);
     assert_eq!(f.e.stage.scene.revision(), rev);
@@ -60,8 +63,14 @@ fn r92_part_replacement_native_atomic_order_and_ownership() {
     assert!(!f.e.node_casts_shadow(f.panel).unwrap());
     assert!(f.e.node_receives_shadow(f.panel).unwrap());
     assert!(f.e.stage.is_node_selected(key));
-    assert!(std::sync::Arc::ptr_eq(f.e.stage.meshes.get(g_handle).unwrap(), &g_arc));
-    assert!(std::sync::Arc::ptr_eq(f.e.stage.materials.get(m_handle).unwrap(), &m_arc));
+    assert!(std::sync::Arc::ptr_eq(
+        f.e.stage.meshes.get(g_handle).unwrap(),
+        &g_arc
+    ));
+    assert!(std::sync::Arc::ptr_eq(
+        f.e.stage.materials.get(m_handle).unwrap(),
+        &m_arc
+    ));
     let no_op = scene_state(&f.e);
     replace(&mut f.e, f.panel, 1, 2, 2, 0, 4096).unwrap();
     assert_eq!(scene_state(&f.e), no_op);
@@ -72,9 +81,15 @@ fn r92_part_replacement_native_atomic_order_and_ownership() {
     r.e.set_node_selected(r.panel, false).unwrap();
     assert_eq!(f.e.render_cpu().unwrap(), literal(13));
     assert_eq!(r.e.render_cpu().unwrap(), literal(13));
-    assert_eq!(f.e.pick_pixel(24, 54).unwrap().first().copied(), Some(f64::from(f.panel)));
+    assert_eq!(
+        f.e.pick_pixel(24, 54).unwrap().first().copied(),
+        Some(f64::from(f.panel))
+    );
     assert!(f.e.pick_pixel(72, 54).unwrap().is_empty());
-    assert_eq!(f.e.pick_pixel(72, 18).unwrap().first().copied(), Some(f64::from(f.peer)));
+    assert_eq!(
+        f.e.pick_pixel(72, 18).unwrap().first().copied(),
+        Some(f64::from(f.peer))
+    );
     f.e.set_node_visible(f.group, false).unwrap();
     r.e.set_node_visible(r.group, false).unwrap();
     f.e.set_active_draw_layer_mask(0);
@@ -88,7 +103,10 @@ fn r92_part_replacement_native_atomic_order_and_ownership() {
     assert_eq!(scene_state(&f.e), scene_state(&r.e));
     assert_eq!(f.e.render_cpu().unwrap(), literal(0));
     assert!(f.e.pick_pixel(24, 54).unwrap().is_empty());
-    println!("R92_PART_REPLACEMENT_NATIVE ORDER_PACKET {:?}", [old, updated, peer]);
+    println!(
+        "R92_PART_REPLACEMENT_NATIVE ORDER_PACKET {:?}",
+        [old, updated, peer]
+    );
     println!(
         "R92_PART_REPLACEMENT_NATIVE ORDER atomic=true hidden=true zero_mask=true high_mask=true siblings=true retained_resources=true exact_glb=true exact_rgba=true exact_picks=true no_render=true no_op=true"
     );
@@ -143,16 +161,50 @@ fn r92_part_replacement_native_caps_and_denials() {
     f.e.remove_material(stale_m).unwrap();
     let retired = node(&mut f.e, "retired", None, None, None, 0., false);
     f.e.remove_node(retired).unwrap();
-    let line = f.e.create_geometry(vec![-1., 0., 0., 1., 0., 0.], None, None, None, None, None, None, Some("lines".into())).unwrap();
-    let point = f.e.create_geometry(vec![0., 0., 0.], None, None, None, None, None, None, Some("points".into())).unwrap();
+    let line =
+        f.e.create_geometry(
+            vec![-1., 0., 0., 1., 0., 0.],
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("lines".into()),
+        )
+        .unwrap();
+    let point =
+        f.e.create_geometry(
+            vec![0., 0., 0.],
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("points".into()),
+        )
+        .unwrap();
     let line_n = node(&mut f.e, "line", Some(line), Some(red), None, 0., false);
     let morph = triangle(&mut f.e, 0., 0., false);
     let mh = f.e.geometries.get(morph).unwrap().handle;
     let mut mm = f.e.stage.meshes.get(mh).unwrap().as_ref().clone();
     assert!(static_mesh(&mm));
-    mm.set_morph_targets(vec![MorphTarget { position_deltas: vec![[0., 0.25, 0.]; 3], ..Default::default() }]).unwrap();
+    mm.set_morph_targets(vec![MorphTarget {
+        position_deltas: vec![[0., 0.25, 0.]; 3],
+        ..Default::default()
+    }])
+    .unwrap();
     assert!(f.e.stage.meshes.replace(mh, mm).is_some());
-    let morph_n = node(&mut f.e, "morph sibling", Some(f.g[0]), Some(red), None, 0., false);
+    let morph_n = node(
+        &mut f.e,
+        "morph sibling",
+        Some(f.g[0]),
+        Some(red),
+        None,
+        0.,
+        false,
+    );
     bind(&mut f.e, morph_n, morph, green);
     let mk = *f.e.nodes.get(morph_n).unwrap();
     f.e.stage.set_node_morph_weights(mk, vec![0.]);
@@ -163,11 +215,23 @@ fn r92_part_replacement_native_caps_and_denials() {
     sm.set_joints(Some(vec![[0; 4]; 3])).unwrap();
     sm.set_weights(Some(vec![[1., 0., 0., 0.]; 3])).unwrap();
     assert!(f.e.stage.meshes.replace(sh, sm).is_some());
-    let skin_n = node(&mut f.e, "skin sibling", Some(f.g[0]), Some(red), None, 0., false);
+    let skin_n = node(
+        &mut f.e,
+        "skin sibling",
+        Some(f.g[0]),
+        Some(red),
+        None,
+        0.,
+        false,
+    );
     let sk = *f.e.nodes.get(skin_n).unwrap();
-    f.e.stage.skin_palettes.push(SkinPalette::new(vec![Mat4::IDENTITY]));
+    f.e.stage
+        .skin_palettes
+        .push(SkinPalette::new(vec![Mat4::IDENTITY]));
     let palette = (f.e.stage.skin_palettes.len() - 1) as u32;
-    f.e.stage.attach_skinned(sk, sh, *f.e.materials.get(green).unwrap(), Some(palette)).unwrap();
+    f.e.stage
+        .attach_skinned(sk, sh, *f.e.materials.get(green).unwrap(), Some(palette))
+        .unwrap();
     let (uv_n, plain) = secondary_node(&mut f.e);
     let uv_m = f.e.node_materials(uv_n).unwrap()[0];
     let all = [id, f.peer, line_n, morph_n, skin_n, uv_n];
@@ -175,7 +239,13 @@ fn r92_part_replacement_native_caps_and_denials() {
     let ids = f.e.find_nodes(None, None).unwrap();
     let stamp = f.e.telemetry_json();
     let rev = f.e.stage.scene.revision();
-    let counts = (f.e.geometries.len(), f.e.materials.len(), f.e.textures.len(), f.e.stage.meshes.len(), f.e.stage.materials.len());
+    let counts = (
+        f.e.geometries.len(),
+        f.e.materials.len(),
+        f.e.textures.len(),
+        f.e.stage.meshes.len(),
+        f.e.stage.materials.len(),
+    );
     let bad = [
         (ALL, 0, geometry, green, 0, 2),
         (retired, 0, geometry, green, 0, 2),
@@ -200,11 +270,23 @@ fn r92_part_replacement_native_caps_and_denials() {
     ];
     for (n, i, g, m, l, cap) in bad {
         assert!(replace(&mut f.e, n, i, g, m, l, cap).is_err());
-        assert_eq!(all.iter().map(|&k| bindings(&f.e, k)).collect::<Vec<_>>(), state);
+        assert_eq!(
+            all.iter().map(|&k| bindings(&f.e, k)).collect::<Vec<_>>(),
+            state
+        );
         assert_eq!(f.e.find_nodes(None, None).unwrap(), ids);
         assert_eq!(f.e.telemetry_json(), stamp);
         assert_eq!(f.e.stage.scene.revision(), rev);
-        assert_eq!((f.e.geometries.len(), f.e.materials.len(), f.e.textures.len(), f.e.stage.meshes.len(), f.e.stage.materials.len()), counts);
+        assert_eq!(
+            (
+                f.e.geometries.len(),
+                f.e.materials.len(),
+                f.e.textures.len(),
+                f.e.stage.meshes.len(),
+                f.e.stage.materials.len()
+            ),
+            counts
+        );
     }
     assert_eq!(f.e.stage.node_morph_weights(mk), Some([0.].as_slice()));
     assert_eq!(f.e.stage.node_bindings(sk)[1].skin_index, Some(palette));
@@ -215,22 +297,44 @@ fn r92_part_replacement_native_caps_and_denials() {
     let mut wide = fixture();
     let k = *wide.e.nodes.get(wide.panel).unwrap();
     let binding = bindings(&wide.e, wide.panel)[0];
-    wide.e.stage.restore_node_bindings(k, vec![binding; 4096]).unwrap();
+    wide.e
+        .stage
+        .restore_node_bindings(k, vec![binding; 4096])
+        .unwrap();
     let before = wide.e.telemetry_json();
-    replace(&mut wide.e, wide.panel, 4095, wide.g[1], wide.m[1], HIGH, 4096).unwrap();
+    replace(
+        &mut wide.e,
+        wide.panel,
+        4095,
+        wide.g[1],
+        wide.m[1],
+        HIGH,
+        4096,
+    )
+    .unwrap();
     assert_eq!(wide.e.telemetry_json(), before);
     let packet = rows(&wide, wide.panel);
     let (chunks, tail) = packet.as_chunks::<4>();
     assert!(tail.is_empty());
     assert_eq!(chunks.len(), 4096);
     for (i, row) in chunks.iter().enumerate() {
-        assert_eq!(*row, if i == 4095 {[4095, 1, 1, HIGH]} else {[i as u32, 0, 0, ALL]});
+        assert_eq!(
+            *row,
+            if i == 4095 {
+                [4095, 1, 1, HIGH]
+            } else {
+                [i as u32, 0, 0, ALL]
+            }
+        );
     }
     println!("R92_PART_REPLACEMENT_NATIVE MAX_PACKET {:?}", packet);
     let saved = bindings(&wide.e, wide.panel);
     assert!(replace(&mut wide.e, wide.panel, 4095, 1, 1, HIGH, 4095).is_err());
     assert_eq!(bindings(&wide.e, wide.panel), saved);
-    wide.e.stage.restore_node_bindings(k, vec![binding; 4097]).unwrap();
+    wide.e
+        .stage
+        .restore_node_bindings(k, vec![binding; 4097])
+        .unwrap();
     let saved = bindings(&wide.e, wide.panel);
     assert!(replace(&mut wide.e, wide.panel, 0, 0, 0, ALL, 4096).is_err());
     assert_eq!(bindings(&wide.e, wide.panel), saved);

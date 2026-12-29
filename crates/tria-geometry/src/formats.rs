@@ -370,10 +370,14 @@ pub fn to_stl_magics_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8
         alpha = Some(a);
         if stl_magics_rgb([r, g, b], &rgb5).is_none() {
             let Some(rgb) = stl_magics_rgb([r, g, b], &rgb8) else {
-                return bad("STL Magics export requires exactly representable sRGB555 or one sRGB8 default");
+                return bad(
+                    "STL Magics export requires exactly representable sRGB555 or one sRGB8 default",
+                );
             };
             if default.is_some_and(|previous| previous != rgb) {
-                return bad("STL Magics export requires exactly representable sRGB555 or one sRGB8 default");
+                return bad(
+                    "STL Magics export requires exactly representable sRGB555 or one sRGB8 default",
+                );
             }
             default = Some(rgb);
         }

@@ -127,7 +127,11 @@ fn bounded_ibl(ibl: &IblData) -> bool {
             zenith,
             horizon,
             ground,
-        } => [zenith, horizon, ground].into_iter().flatten().copied().all(bounded),
+        } => [zenith, horizon, ground]
+            .into_iter()
+            .flatten()
+            .copied()
+            .all(bounded),
         EnvironmentMap::EquirectangularHdr {
             width,
             height,
@@ -152,7 +156,11 @@ fn supported_frame(frame: &Frame) -> bool {
         && frame.lights.rects.is_empty()
         && frame.shadow_casters.is_empty()
         && frame.lights.directionals.len() <= 4
-        && frame.lights.directionals.iter().all(|light| bounded_radiance(light.radiance()))
+        && frame
+            .lights
+            .directionals
+            .iter()
+            .all(|light| bounded_radiance(light.radiance()))
         && (frame.lights.sun.is_none() || bounded_radiance(frame.sun.color))
 }
 
@@ -160,7 +168,10 @@ fn supported_surface(draw: &Draw) -> bool {
     let m = &draw.material;
     draw.mesh.topology() == Topology::TriangleList
         && !m.unlit
-        && matches!(m.shading_model, ShadingModel::Standard | ShadingModel::Physical)
+        && matches!(
+            m.shading_model,
+            ShadingModel::Standard | ShadingModel::Physical
+        )
         && !m.transparent()
         && m.base_color[3] == 1.0
         && m.alpha_cutoff.is_none()
@@ -185,13 +196,16 @@ fn supported_surface(draw: &Draw) -> bool {
         && draw.morph_weights.is_empty()
         && draw.mesh.morph_targets().is_empty()
         && draw.mesh.colors().is_none_or(|colors| {
-            colors.iter().all(|color| {
-                color[3] == 1.0 && color[..3].iter().all(|v| (0.0..=1.0).contains(v))
-            })
+            colors
+                .iter()
+                .all(|color| color[3] == 1.0 && color[..3].iter().all(|v| (0.0..=1.0).contains(v)))
         })
         && bump_map::positive_static_model(draw)
         && draw.mesh.vertices().iter().all(|vertex| {
-            draw.normal.transform_vector(vertex.normal).try_normalize().is_some()
+            draw.normal
+                .transform_vector(vertex.normal)
+                .try_normalize()
+                .is_some()
         })
 }
 
@@ -209,15 +223,23 @@ pub(crate) fn prepare(
         return Err(Error::UnsupportedFrame);
     }
     let mut prepared = Vec::new();
-    prepared.try_reserve_exact(draw_indices.len()).map_err(|_| FrameError::Size)?;
+    prepared
+        .try_reserve_exact(draw_indices.len())
+        .map_err(|_| FrameError::Size)?;
     // Validate every original draw, including hidden, zero strength and metal-only.
     for &draw_index in draw_indices {
-        let draw = frame.draws.get(draw_index).ok_or(Error::InvalidDraw { draw_index })?;
+        let draw = frame
+            .draws
+            .get(draw_index)
+            .ok_or(Error::InvalidDraw { draw_index })?;
         if !supported_surface(draw) {
             return Err(Error::UnsupportedSurface { draw_index });
         }
         let m = &draw.material;
-        let texture = m.occlusion_texture.as_deref().ok_or(Error::UnsupportedSource { draw_index })?;
+        let texture = m
+            .occlusion_texture
+            .as_deref()
+            .ok_or(Error::UnsupportedSource { draw_index })?;
         if texture.color_space() != ColorSpace::Linear
             || texture.compressed_data().is_some()
             || texture.filter() != TextureFilter::Nearest
@@ -229,9 +251,9 @@ pub(crate) fn prepare(
         }
         // Ordinary Frame validation already rejects a missing complementary chart.
         let bounded = if texture.uses_secondary_uv() {
-            draw.mesh.secondary_sampling_uv().is_some_and(|uv| {
-                bounded_uv_domain(m.occlusion_uv, uv.iter().copied())
-            })
+            draw.mesh
+                .secondary_sampling_uv()
+                .is_some_and(|uv| bounded_uv_domain(m.occlusion_uv, uv.iter().copied()))
         } else {
             bounded_uv_domain(m.occlusion_uv, draw.mesh.vertices().iter().map(|v| v.uv))
         };

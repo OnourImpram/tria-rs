@@ -12,7 +12,10 @@ fn r92_part_replacement_native_existing_controls() {
     let peer = rows(&f, f.peer);
     assert_eq!(baseline, [0, 0, 0, 1, 1, 1, 1, HIGH]);
     assert_eq!(peer, [0, 0, 0, 2, 1, 1, 1, 2]);
-    assert_eq!(f.e.node_part_bindings_snapshot(f.panel, 2, 4).unwrap(), baseline);
+    assert_eq!(
+        f.e.node_part_bindings_snapshot(f.panel, 2, 4).unwrap(),
+        baseline
+    );
     assert_eq!(f.e.render_cpu().unwrap(), literal(15));
 
     // An old sequential edit has no transaction over two independent calls.
