@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -2708,6 +2708,147 @@ def check_packed_pcd_organized(stage, consumer):
             "flattenedInRecordOrder":True,"noGridMetadata":True,
             "noNewAbiOrTypes":True}
 
+def texture_uses_marker_rows(lines, *, tap):
+    # Only R94's two control scene-JSON strings have intentional embedded
+    # backslashes. Node TAP doubles these; the spec reporter is literal.
+    # Keep all other marker and non-marker bytes unchanged, proving the
+    # exact inverse. This is not a generic JSON unescape or truncation repair.
+    prefix = ("# " if tap else "") + "R94_TEXTURE_USES_WEB "
+    begin, end = ',"json":"', '","oldRemoveCount":'
+    entries = ("CPU", "GPU-capable CPU")
+    texts, rows, projected, restored, edits = [], [], [], [], []
+    raw = []
+    for line in lines:
+        if not line.startswith(prefix):
+            projected.append(line)
+            restored.append(line)
+            continue
+        raw.append(line[len(prefix):])
+        controls = [e for e in entries
+                    if line.startswith(prefix+'{"entry":"'+e+'","case":"control","gold":')]
+        if controls:
+            assert len(controls) == 1 and len(edits) < 2 and controls[0] == entries[len(edits)]
+            assert len(line.encode()) < 65536 and line.count(begin) == line.count(end) == 1
+            lo = line.index(begin) + len(begin)
+            hi = line.index(end, lo)
+            field = line[lo:hi]
+            assert "\\" not in line[:lo] and "\\" not in line[hi:]
+            assert field.count("\\") == (480 if tap else 240)
+            value = field.replace("\\\\", "\\") if tap else field
+            if tap:
+                assert field.count("\\\\") == 240 and value.replace("\\", "\\\\") == field
+            assert value.count("\\") == 240
+            logical = line[:lo]+value+line[hi:]
+            inverse = logical[:lo]+(value.replace("\\", "\\\\") if tap else value)+logical[lo+len(value):]
+            assert inverse == line
+            edits.append(dict(entry=controls[0],rawBackslashes=field.count("\\"),
+                              logicalBackslashes=240,inverseExact=True))
+        else:
+            assert '"case":"control"' not in line and "\\" not in line and len(line.encode()) < 65536
+            logical = inverse = line
+        text = logical[len(prefix):]
+        obj = json.loads(text)
+        assert json.dumps(obj,separators=(",",":"),ensure_ascii=False) == text
+        if controls:
+            assert obj["entry"] == controls[0] and obj["case"] == "control"
+            assert isinstance(json.loads(obj["gold"]["json"]),dict)
+        texts.append(text)
+        rows.append(obj)
+        projected.append(logical)
+        restored.append(inverse)
+    assert len(rows) == 8 and len(edits) == 2 and restored == lines
+    return texts, rows, projected, dict(tap=tap,allOtherLinesLiteral=True,
+            inverseExact=True,markerCount=8,edits=edits,
+            rawMarkerSha256=hashlib.sha256("\n".join(raw).encode()).hexdigest(),
+            logicalMarkerSha256=hashlib.sha256("\n".join(texts).encode()).hexdigest())
+
+
+def check_packed_texture_material_uses(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r94-texture-material-uses.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "1a43f0e59a7d33bc1cc7eb11a7fd6d439afe4bd259e94a2ba1afaca9500fb0f4"
+    assert witness["installedFixtureSha256"] == "f953225eeb26a7cc7bb440e2754541cfe6f0dac943f98150237d18fa29a5600d"
+    source = (ROOT / "scripts/verify-r94-texture-material-uses.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "47affe8e382ca5aedef8741907ce979b16b71ead2727c83989b7c1d8c33aa309"
+    guard = {"__name__": "r94_texture_material_uses_packed_guard"}
+    exec(compile(source, "verify-r94-texture-material-uses.py", "exec"), guard)
+    def digest(value):
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    texts, rows, projected, transport = texture_uses_marker_rows(lines,tap=True)
+    controls = [row for row in rows if row["case"] == "control"]
+    # Exact two complete controls and all eight genuine old source/installed
+    # outcomes admitted independently from V1+V2, not generated from the API.
+    assert digest(controls) == "ae28202d9a7106b58e647032b8738b3278c3268dad8bd40cf7a551f1d124cf9b"
+    prior_rows = []
+    for row in controls:
+        prior_rows.append(row)
+        for name in ("ordered","edit","deny"):
+            prior_rows.append(dict(entry=row["entry"],goldDigest=guard["gd"](row["gold"]),
+                                   case=name+"-absent",types=["undefined","undefined"],
+                                   errorClass="TypeError",unchanged=True))
+    assert digest(prior_rows) == "6b7fbb6b42d2a614318cd257a173d6dfc4f28e3cddf914a094da75dcc8566f5d"
+    prior = dict(classification="confirmed_guarded_red",tests=8,positive=2,
+                 guardedRed=6,controls=controls,witnesses=prior_rows)
+    observed = guard["node"](("\n".join(projected)+"\n").encode(),0,"green",prior)
+    assert observed["positive"] == 8 and observed["guardedRed"] == 0
+    assert observed["witnesses"] == rows and observed["controls"] == controls
+    # Independently evaluated desired values from the frozen declared oracle
+    # and the literal admitted old controls, including the full edited frame.
+    assert digest(rows) == "613d4211912040368297d095adb3026b2009c2bd35560b97615afcb5c4d75342"
+    return {**witness,"markers":rows,"markerRowsSha256":digest(rows),
+            "rawMarkerSha256":hashlib.sha256("\n".join(texts).encode()).hexdigest(),
+            "tapTransport":transport,"allEightExact":True,
+            "retainedOldReferenceExact":True,"bothCpuCapableEntries":True,
+            "orderedOwnedMaterialHandles":True,"wholeLiveMaterialCap":65536,
+            "outerTextureViewIdentity":True,"noPixelCopyOrRendering":True,
+            "noCoercionOrIdConsumption":True,"oneRawCallPerQuery":True}
+
+
+def check_packed_ply_edge_export(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r94-ply-edge-export.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "99304a648547033188ea1edd6e100e3b2860c6b6672d356cc208d49c1dd2b556"
+    assert witness["installedFixtureSha256"] == "dc85d121c07f0701d6ddb67bcd8ada26434484d3e4c03d68561d884d068aefc9"
+    path = ROOT / "scripts/verify-r94-ply-edge-export.py"
+    source = path.read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "7c342c379adb1c6d612258cc218c1755e072ea2fe82eebf38b21ed846011d547"
+    guard = {"__name__": "r94_ply_edge_export_packed_guard", "__file__": str(path)}
+    exec(compile(source, str(path), "exec"), guard)
+    observed = guard["web"]("\n".join(lines) + "\n", "", 0, "corrected", "tap")
+    rows = observed["markers"]
+    assert len(rows) == 8 and observed["passed"] == 8 and observed["failed"] == 0
+    def digest(value):
+        return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    # Both old actual source and installed controls, including complete
+    # frame/GLB/packet bytes, must remain literal. Reconstruct each missing
+    # API marker only from the preserved old inputs and control fingerprints.
+    controls = [x for x in rows if x["case"] == "healthy"]
+    assert digest(controls) == "dde2c3c3104a8048acf48d317c57321e298c462a83033c234431e69a33aba1db"
+    assert digest([{k:x[k] for k in ("entry","gold","control")} for x in rows]) == "f406b32a6b3520107c275f6138bdc55a76a7d68740fe63e4ea53be5a44384753"
+    old_rows = []
+    for control in controls:
+        old_rows.append(control)
+        for case in ("owned", "caps", "denials"):
+            old_rows.append(dict(entry=control["entry"], gold=control["gold"],
+                                 control=control["control"], case=case+"-absent",
+                                 types=["undefined","undefined"], errorClass="TypeError",
+                                 unchanged=True))
+    assert digest(old_rows) == "87a5691ee204920625043c944eb6b24b53d8751372a0c43d0f4af89ac55c4441"
+    texts = [line.removeprefix("# R94_PLY_EDGES_WEB ") for line in lines
+             if line.startswith("# R94_PLY_EDGES_WEB ")]
+    assert len(texts) == 8
+    return {**witness, "markers":rows, "markerRowsSha256":digest(rows),
+            "rawMarkerSha256":hashlib.sha256("\n".join(texts).encode()).hexdigest(),
+            "retainedOldReferenceExact":True, "allEightExact":True,
+            "bothCpuCapableEntries":True, "ownedLocalBinaryPlyEdges":True,
+            "orderedAllStoredVerticesAndPairs":True, "typedLossAndCaps":True,
+            "noCoercionOrIdConsumption":True, "explicitFileByteBudget":8388608,
+            "storedVertexLimit":250000, "indexItemLimit":750000,
+            "noEdgeExporterOrRendererParity":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -2877,6 +3018,10 @@ def main():
         package_report["colorRangeWitness"]=check_packed_color_range(stage,consumer)
         package_report["colorRangeWitness"]["types"]=packed_types["r93-color-range.types.ts"]
         package_report["pcdOrganizedWitness"]=check_packed_pcd_organized(stage,consumer)
+        package_report["textureMaterialUsesWitness"]=check_packed_texture_material_uses(stage,consumer)
+        package_report["textureMaterialUsesWitness"]["types"]=packed_types["r94-texture-material-uses.types.ts"]
+        package_report["plyEdgeExportWitness"]=check_packed_ply_edge_export(stage,consumer)
+        package_report["plyEdgeExportWitness"]["types"]=packed_types["r94-ply-edge-export.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

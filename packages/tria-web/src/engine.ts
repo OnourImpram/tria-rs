@@ -89,6 +89,8 @@ import type {
   SpotLightOptions,
   SunShadowOptions,
   TextureId,
+  TextureMaterialSlot,
+  TextureMaterialUse,
   TextureMetadata,
   TextureOptions,
   TexturePixelSnapshot,
@@ -829,6 +831,25 @@ export class Geometries {
   }
 
   /**
+   * Copies one stored nonempty static local line geometry to owned binary
+   * little-endian edge-only PLY. The required complete file budget is an
+   * integer from 0 to 8 MiB; at most 250,000 stored vertices and 750,000 index
+   * items. All supported vertex attributes and ordered edge pairs are retained.
+   * Rejects other topology, extra streams and out-of-range linear colors.
+   * No scene, material, pose, network request or automatic download.
+   */
+  exportPlyEdges(id: GeometryId, maxBytes: number): Uint8Array {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(id) || id < 0 || id > 0xffffffff) {
+      throw new TypeError("`geometryId` must be an unsigned 32-bit integer");
+    }
+    if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > 8 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 8 MiB");
+    }
+    return this.raw.export_geometry_ply_edges(id, maxBytes);
+  }
+
+  /**
    * Copies one stored nonempty static local triangle mesh to owned binary STL.
    * The complete file budget is an integer from 0 to 8 MiB (default 8 MiB).
    * Stores ordered facet positions and geometric normals, not primary UVs or
@@ -1376,6 +1397,50 @@ export class Textures {
       storedMipLevels, maxMipLevels, storageFormat: formats[storage],
       constantAlphaByte: knownAlpha === 1 ? alpha : null,
     };
+  }
+
+  /**
+   * Returns independent records of the live registered materials referencing
+   * this exact texture view, ordered by material ID. Each record lists its
+   * authored slots in base-color, normal, metallic-roughness, occlusion,
+   * emissive and matcap order. The explicit whole-registry cap (0–65536)
+   * includes unbound materials and unrelated materials, not just matches.
+   * Throws for invalid/retired IDs, an exceeded cap or an inconsistent
+   * registry. No texel copy, node traversal, rendering or mutation.
+   */
+  materialUses(id: TextureId, maxMaterials: number): readonly TextureMaterialUse[] {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(id) || id < 0 || id > 0xffffffff) {
+      throw new TypeError("textureId must be an unsigned 32-bit integer");
+    }
+    if (!Number.isInteger(maxMaterials) || maxMaterials < 0 || maxMaterials > 65536) {
+      throw new RangeError("maxMaterials must be a whole number from 0 to 65536");
+    }
+    const rawPacket = this.raw.texture_material_uses(id, maxMaterials);
+    assertEngineLive(this.raw);
+    const packet = localTypedView(rawPacket, "Uint32Array");
+    const invalid = () => new Error("invalid texture material-use snapshot packet");
+    if (!packet || !arrayBufferBytes(packet.buffer) ||
+        packet.length % 2 !== 0 || packet.length / 2 > maxMaterials) {
+      throw invalid();
+    }
+    const names: readonly TextureMaterialSlot[] = [
+      "texture", "normalTexture", "metallicRoughnessTexture", "occlusionTexture",
+      "emissiveTexture", "matcapTexture",
+    ];
+    const rows: TextureMaterialUse[] = [];
+    let previous = -1;
+    for (let i = 0; i < packet.length; i += 2) {
+      const materialId = packet[i], mask = packet[i + 1];
+      if (materialId <= previous || mask === 0 || mask > 63) throw invalid();
+      const slots: TextureMaterialSlot[] = [];
+      for (let bit = 0; bit < names.length; bit++) {
+        if ((mask & (1 << bit)) !== 0) slots.push(names[bit]);
+      }
+      rows.push({ materialId, slots });
+      previous = materialId;
+    }
+    return rows;
   }
 
   /** Width and height in pixels. */

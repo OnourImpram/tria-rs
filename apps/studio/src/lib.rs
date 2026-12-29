@@ -2492,6 +2492,65 @@ impl Exhibit {
         Ok(bytes)
     }
 
+    /// Resolve the exact live selection against the existing static local
+    /// GLB capability and inherited hierarchy visibility. Disclosure state
+    /// does not participate. The selected node or a visible descendant must
+    /// have a nonempty ordinary writer mesh on an active layer.
+    fn selected_static_branch_export(&self) -> Option<NodeId> {
+        let id = self.chosen?;
+        if id.get() > 9_007_199_254_740_991
+            || self.gizmo.is_dragging()
+            || self.history.is_tombstoned(id)
+            || !self.can_export_static_glb()
+        {
+            return None;
+        }
+        let mut members = std::collections::HashSet::new();
+        for node in self.stage.scene.world_nodes().ok()? {
+            if node.id != id && !node.parent.is_some_and(|parent| members.contains(&parent)) {
+                continue;
+            }
+            if !node.visible || self.history.is_tombstoned(node.id) {
+                continue;
+            }
+            members.insert(node.id);
+            for binding in self.stage.node_bindings(node.id) {
+                if binding.layer_mask & self.stage.layer_mask != 0
+                    && !self.stage.meshes.get(binding.mesh)?.indices().is_empty()
+                {
+                    return Some(id);
+                }
+            }
+        }
+        None
+    }
+
+    /// Exact process-local selection readback; no export or scene mutation.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_branch_export_state_json(&self) -> String {
+        let node = self.selected_static_branch_export().map_or_else(
+            || "null".to_string(),
+            |id| format!(r#""{}""#, id.get()),
+        );
+        format!(r#"{{"nodeId":{node}}}"#)
+    }
+
+    /// Export only the selected visible static branch, preserving ancestor
+    /// placement without their geometry, lights or unrelated roots. Reject a
+    /// stale caller or an active gizmo edit before serialization. Neither this
+    /// action nor its size cap modifies scene, selection, camera or history.
+    pub fn export_selected_static_branch_glb(&self, raw_id: u64) -> Result<Vec<u8>> {
+        let Some(id) = self.selected_static_branch_export().filter(|id| id.get() == raw_id) else {
+            return Err("Select a visible branch in a supported local static GLB, with no active drag.".into());
+        };
+        let bytes = tria::export::GlbExport::visible_branch(&self.stage, id)?;
+        // The same result-size cap as whole export, not an allocation bound.
+        if bytes.len() > 64 * 1024 * 1024 {
+            return Err("Selected branch export exceeds the Studio 64 MiB local GLB limit.".into());
+        }
+        Ok(bytes)
+    }
+
     fn scene_document_for_export(&self) -> Result<(SceneDocument, Vec<tria::serialize::LeftOut>)> {
         let cam = match self.last_camera {
             Some(c) => c,

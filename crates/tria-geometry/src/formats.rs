@@ -2056,6 +2056,77 @@ pub fn to_ply_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// Writes one bounded static local edge-only binary little-endian PLY.
+/// The complete file is limited to `max_bytes` (at most 8 MiB), 250,000
+/// stored vertices and 750,000 index items. All stored vertices and every
+/// ordered line pair are retained, including unused vertices, repeated,
+/// reversed and self pairs. The vertex encoding is the ordinary writer's
+/// positions, normals, file-oriented UVs and optional float sRGB RGB/linear alpha.
+///
+/// Non-line or empty topology, extra vertex streams and linear RGBA outside
+/// [0, 1] are rejected rather than silently omitted or clamped. Output is
+/// owned and fallibly reserved after checked size and loss admission. No scene,
+/// material, deformation or per-edge attributes are exported. The historical
+/// PLY writers retain their existing topology restrictions.
+pub fn to_ply_edges_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
+    let limits = PlyImportLimits::default();
+    if max_bytes > limits.max_file_bytes {
+        return bad("PLY edge export maxBytes exceeds 8 MiB");
+    }
+    let count = mesh.vertices().len();
+    let indices = mesh.indices();
+    if count == 0 || count > limits.max_source_vertices {
+        return bad("PLY edge export requires 1 to 250000 stored vertices");
+    }
+    if indices.len() > limits.max_indices {
+        return bad("PLY edge export index item limit exceeded");
+    }
+    if mesh.topology() != Topology::LineList || indices.is_empty() {
+        return bad("PLY edge export requires nonempty lines");
+    }
+    if mesh.tangents().is_some()
+        || mesh.uv1().is_some()
+        || mesh.source_uv0().is_some()
+        || mesh.joints().is_some()
+        || mesh.weights().is_some()
+        || !mesh.morph_targets().is_empty()
+    {
+        return bad("PLY edge export would omit an extra vertex stream");
+    }
+    // The ordinary vertex-only header ends in the fixed end_header line.
+    // Insert the edge schema before it, without changing the legacy writer.
+    let mut head = ply_export_header(mesh, &[]);
+    head.truncate(head.len() - "end_header\n".len());
+    let _ = write!(
+        head,
+        "element edge {}\nproperty uint vertex1\nproperty uint vertex2\nend_header\n",
+        indices.len() / 2
+    );
+    let mut out = head.into_bytes();
+    let stride = if mesh.colors().is_some() { 48 } else { 32 };
+    let total = count
+        .checked_mul(stride)
+        .and_then(|n| indices.len().checked_mul(4).and_then(|i| n.checked_add(i)))
+        .and_then(|n| out.len().checked_add(n))
+        .filter(|&n| n <= max_bytes)
+        .ok_or_else(|| {
+            MeshFileError::Format(format!("PLY edge export exceeds maxBytes ({max_bytes})"))
+        })?;
+    if mesh
+        .colors()
+        .is_some_and(|colors| colors.iter().flatten().any(|c| !(0.0..=1.0).contains(c)))
+    {
+        return bad("PLY edge export requires linear RGBA in [0, 1]");
+    }
+    mesh.validate()?;
+    out.try_reserve_exact(total - out.len())
+        .map_err(|_| MeshFileError::Format("PLY edge export output allocation failed".into()))?;
+    ply_payload(mesh, &[], &mut out);
+    out.extend(indices.iter().copied().flat_map(u32::to_le_bytes));
+    debug_assert_eq!(out.len(), total);
+    Ok(out)
+}
+
 fn ply_export_header(mesh: &MeshData, faces: &[[u32; 3]]) -> String {
     let mut head = format!(
         "ply\nformat binary_little_endian 1.0\ncomment Tria.rs\nelement vertex {}\n",

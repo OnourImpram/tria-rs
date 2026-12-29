@@ -3,6 +3,17 @@
 ## [Unreleased]
 
 
+### Round 94: bounded classic direct lighting, plane recovery, explicit PLY edges, material-use snapshots, native mapped sheen and branch GLB
+
+- Add explicit native CPU [classic direct lighting](docs/CPU_CLASSIC_DIRECT_LIGHTING.md) for admitted static opaque Standard directional draws, retaining existing ordinary material and geometry paths.
+- Recover selected exceptional represented plane offsets, distances and ray numerators with certified widened sums; preserve ordinary finite arithmetic and established denials.
+- Add opt-in bounded native/Web PLY edge-only local binary export retaining ordered edge endpoints and admitted vertex streams without altering ordinary PLY or STL output.
+- Expose owned bounded material-use snapshots for registered live texture handles in both Web SDK entries, retaining exact shared backing identity and six declared slots.
+- Add explicit native Full1/Full4 mapped fabric sheen with independent roughness alpha and decoded RGB tint on admitted orthographic direct-light draws.
+- Add explicit Studio selected-branch GLB export for admitted visible static local geometry with transform-only ancestor shells; ordinary whole-scene export remains independent.
+
+- [Original old observations](https://github.com/OnourImpram/tria-rs/actions/runs/52535583091) retain five successful hosted jobs and three actual failures. Four scopes (CPU, Plane, PLY and GPU) independently passed their selected original observations. The [targeted V2 old proof](https://github.com/OnourImpram/tria-rs/actions/runs/52538755939) passed three jobs: native SDK replacement, only missing installed-package/strict TypeScript checks plus archived source SDK, and archive-only Studio supplement. The original failures remain distinct, all six scoped old gaps admitted independently; this is not corrected-product evidence, physical GPU performance or a publication claim.
+
 ### Round 93: explicit displacement, finite matrix composition, organized PCD, vertex color ranges, GPU indirect occlusion and Studio group framing
 
 - Prepare bounded native CPU vertex displacement snapshots from existing authored static retained geometry, preserving neutral mesh identity and ordinary geometric queries on displaced positions.

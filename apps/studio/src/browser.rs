@@ -748,6 +748,23 @@ impl Studio {
         self.exhibit.export_static_glb().map_err(js)
     }
 
+    /// Studio-only eligibility for the selected visible static local branch.
+    pub fn selected_branch_export_state_json(&self) -> String {
+        self.exhibit.selected_branch_export_state_json()
+    }
+
+    /// Studio-only selected branch GLB. Validate the original browser number
+    /// before narrowing to a process-local identifier.
+    pub fn export_selected_static_branch_glb(
+        &self,
+        raw_id: f64,
+    ) -> std::result::Result<Vec<u8>, JsValue> {
+        if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
+            return Err(js("Selected branch node ID must be a non-negative safe integer"));
+        }
+        self.exhibit.export_selected_static_branch_glb(raw_id as u64).map_err(js)
+    }
+
     /// Return structured JSON telemetry covering GPU/CPU counts and all subsystems.
     pub fn telemetry_json(&self) -> String {
         let t = self.exhibit.telemetry();

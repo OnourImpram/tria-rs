@@ -33,6 +33,8 @@ mod scene;
 mod screen_refraction;
 mod shader_compose;
 #[cfg(not(target_arch = "wasm32"))]
+mod sheen_maps;
+#[cfg(not(target_arch = "wasm32"))]
 mod specular_maps;
 mod transient;
 
@@ -84,6 +86,8 @@ pub use presenter::Presenter;
 #[cfg(not(target_arch = "wasm32"))]
 pub use readback::RenderedImage;
 pub use shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose_post_wgsl};
+#[cfg(not(target_arch = "wasm32"))]
+pub use sheen_maps::{GpuDrawSheenMaps, GpuSheenMap, GpuSheenMapsError};
 #[cfg(not(target_arch = "wasm32"))]
 pub use specular_maps::{GpuDrawSpecularMaps, GpuSpecularMap, GpuSpecularMapsError};
 pub use wgpu;

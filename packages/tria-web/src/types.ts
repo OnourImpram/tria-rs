@@ -298,6 +298,21 @@ export interface TextureMetadata extends Readonly<Required<TextureOptions>> {
   readonly constantAlphaByte: number | null;
 }
 
+/** An authored material texture slot, in material-use snapshot order. */
+export type TextureMaterialSlot =
+  | "texture"
+  | "normalTexture"
+  | "metallicRoughnessTexture"
+  | "occlusionTexture"
+  | "emissiveTexture"
+  | "matcapTexture";
+
+/** An independent observation of one registered material's use of a texture view. */
+export interface TextureMaterialUse {
+  readonly materialId: MaterialId;
+  readonly slots: readonly TextureMaterialSlot[];
+}
+
 /**
  * An image that a browser can draw, or pixels.
  * A caller-owned VideoFrame is read at its displayed size and is not closed by Tria.

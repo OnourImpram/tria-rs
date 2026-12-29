@@ -38,6 +38,8 @@ use crate::opacity_map::{GpuDrawOpacityMask, GpuOpacityMaskError};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::screen_refraction::GpuScreenRefractionAbsorptionError;
 #[cfg(not(target_arch = "wasm32"))]
+use crate::sheen_maps::{self, GpuDrawSheenMaps, GpuSheenMapsError};
+#[cfg(not(target_arch = "wasm32"))]
 use crate::specular_maps::{self, GpuDrawSpecularMaps, GpuSpecularMapsError};
 
 use crate::{
@@ -330,6 +332,8 @@ pub struct Renderer {
     #[cfg(not(target_arch = "wasm32"))]
     clearcoat_factors_pipeline: Option<baked_lightmap::Pipeline>,
     #[cfg(not(target_arch = "wasm32"))]
+    sheen_maps_pipeline: Option<baked_lightmap::Pipeline>,
+    #[cfg(not(target_arch = "wasm32"))]
     specular_maps_pipeline: Option<baked_lightmap::Pipeline>,
     #[cfg(not(target_arch = "wasm32"))]
     diffuse_roughness_pipeline: Option<baked_lightmap::Pipeline>,
@@ -617,6 +621,8 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             clearcoat_factors_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
+            sheen_maps_pipeline: None,
+            #[cfg(not(target_arch = "wasm32"))]
             specular_maps_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
             diffuse_roughness_pipeline: None,
@@ -817,6 +823,7 @@ impl Renderer {
             self.additive_blend_pipeline = None;
             self.clearcoat_factors_pipeline = None;
             self.specular_maps_pipeline = None;
+            self.sheen_maps_pipeline = None;
             self.diffuse_roughness_pipeline = None;
             self.ibl_occlusion_pipeline = None;
             self.screen_absorption_pipeline = None;
@@ -893,6 +900,7 @@ impl Renderer {
                 self.additive_blend_pipeline = None;
                 self.clearcoat_factors_pipeline = None;
                 self.specular_maps_pipeline = None;
+                self.sheen_maps_pipeline = None;
                 self.diffuse_roughness_pipeline = None;
                 self.ibl_occlusion_pipeline = None;
                 self.screen_absorption_pipeline = None;
@@ -1786,6 +1794,82 @@ impl Renderer {
         result.map(|(stats, _, _)| stats).map_err(E::Gpu)
     }
 
+    /// Render explicit native fabric sheen roughness and color maps on original
+    /// static Standard/Physical draws. Linear nearest alpha multiplies authored
+    /// sheen roughness before its existing floor; independently decoded nearest
+    /// RGB multiplies authored sheen tint. Other direct lobes and unbound
+    /// ordinary draws remain unchanged. Empty requests delegate to ordinary rendering.
+    ///
+    /// Nonempty requests require Full1/Full4, a conventional unjittered
+    /// orthographic direct-light frame, no competing lobes and an sRGBA8
+    /// target. The two slots share a 16 MiB unique logical source budget;
+    /// up to 256 original draws and 4,194,304 target pixels are admitted.
+    /// Portable denials precede submission. The strict native completion
+    /// boundary reports observed backend errors; it does not roll back a
+    /// submitted frame or claim physical memory usage.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_sheen_maps(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        requests: &[GpuDrawSheenMaps<'_>],
+    ) -> Result<Stats, GpuSheenMapsError> {
+        use GpuSheenMapsError as E;
+        if requests.is_empty() {
+            return self.render(frame, target).map_err(E::Gpu);
+        }
+        if self.tier != RenderTier::WebGpuFull {
+            return Err(E::UnsupportedTier);
+        }
+        if self.hdr_format != HDR_FORMAT
+            || self.format != TextureFormat::Rgba8UnormSrgb
+            || !matches!(self.effective_samples, 1 | 4)
+            || self.options.shadow_size != 0
+            || !sheen_maps::supported_gpu(&self._adapter, &self.device)
+        {
+            return Err(E::UnsupportedProfile);
+        }
+        if target.format() != self.format
+            || target.sample_count() != 1
+            || target.dimension() != wgpu::TextureDimension::D2
+            || target.depth_or_array_layers() != 1
+            || target.mip_level_count() != 1
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+        {
+            return Err(E::Gpu(GpuError::InvalidTarget));
+        }
+        frame.validate().map_err(|e| E::Gpu(GpuError::Frame(e)))?;
+        if !clearcoat_factors::supported_frame(frame) {
+            return Err(E::UnsupportedProfile);
+        }
+        check_extent(&self.device, target.width(), target.height())?;
+        if !clearcoat_factors::within_target_budget(target.width(), target.height()) {
+            return Err(E::ResourceBudget);
+        }
+        let plan = sheen_maps::admit(frame, requests, &self.device)?;
+        let result = self.render_inner_options(
+            frame,
+            target,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            Some(plan),
+            None,
+            None,
+            None,
+            None,
+        );
+        if result.is_err() {
+            // Discard tentative private pipeline/source cache state even if
+            // a failure occurred after resource staging but before submission.
+            self.clear_cache();
+        }
+        result.map(|(stats, _, _)| stats).map_err(E::Gpu)
+    }
+
     /// Render explicit independent direct diffuse roughness on selected
     /// original static Physical draws. A represented scalar in [0, 1] may
     /// multiply the borrowed linear nearest level-zero red channel.
@@ -2228,6 +2312,12 @@ impl Renderer {
         #[cfg(target_arch = "wasm32")]
         let strict_clearcoat = false;
         #[cfg(not(target_arch = "wasm32"))]
+        let strict_sheen = opacity_plan
+            .as_ref()
+            .is_some_and(opacity_map::RecordMap::is_sheen);
+        #[cfg(target_arch = "wasm32")]
+        let strict_sheen = false;
+        #[cfg(not(target_arch = "wasm32"))]
         let strict_specular = opacity_plan
             .as_ref()
             .is_some_and(opacity_map::RecordMap::is_specular);
@@ -2258,6 +2348,7 @@ impl Renderer {
         #[cfg(not(target_arch = "wasm32"))]
         if strict_clearcoat
             || strict_specular
+            || strict_sheen
             || strict_diffuse
             || strict_screen_absorption
             || strict_ibl_occlusion
@@ -2306,6 +2397,8 @@ impl Renderer {
                     "unreliable diffuse roughness frame boundary"
                 } else if strict_specular {
                     "unreliable specular map frame boundary"
+                } else if strict_sheen {
+                    "unreliable sheen map frame boundary"
                 } else if strict_clearcoat {
                     "unreliable clearcoat factor frame boundary"
                 } else {
@@ -2449,6 +2542,8 @@ impl Renderer {
                 "diffuse roughness prepared record mismatch"
             } else if strict_specular {
                 "specular map prepared record mismatch"
+            } else if strict_sheen {
+                "sheen map prepared record mismatch"
             } else if strict_clearcoat {
                 "clearcoat factor prepared record mismatch"
             } else {
@@ -2647,6 +2742,10 @@ impl Renderer {
                 self.specular_maps_pipeline.get_or_insert_with(|| {
                     specular_maps::pipeline(&self.device, &self.pipelines, self.effective_samples)
                 })
+            } else if strict_sheen {
+                self.sheen_maps_pipeline.get_or_insert_with(|| {
+                    sheen_maps::pipeline(&self.device, &self.pipelines, self.effective_samples)
+                })
             } else if strict_clearcoat {
                 self.clearcoat_factors_pipeline.get_or_insert_with(|| {
                     clearcoat_factors::pipeline(
@@ -2681,6 +2780,14 @@ impl Renderer {
                     &mut self.cache,
                     &mut data.stats,
                 )
+            } else if strict_sheen {
+                map.sheen_bindings(
+                    &self.device,
+                    &self.queue,
+                    pipeline,
+                    &mut self.cache,
+                    &mut data.stats,
+                )
             } else {
                 map.bindings(
                     &self.device,
@@ -2706,6 +2813,8 @@ impl Renderer {
                     "diffuse roughness color draw count overflow"
                 } else if strict_specular {
                     "specular map color draw count overflow"
+                } else if strict_sheen {
+                    "sheen map color draw count overflow"
                 } else if strict_clearcoat {
                     "clearcoat factor color draw count overflow"
                 } else {
@@ -3375,6 +3484,10 @@ impl Renderer {
                     opacity_bindings
                         .as_ref()
                         .zip(self.specular_maps_pipeline.as_ref())
+                } else if strict_sheen {
+                    opacity_bindings
+                        .as_ref()
+                        .zip(self.sheen_maps_pipeline.as_ref())
                 } else if strict_clearcoat {
                     opacity_bindings
                         .as_ref()
@@ -4559,6 +4672,7 @@ impl Renderer {
             || strict_lighting_yaw
             || strict_clearcoat
             || strict_specular
+            || strict_sheen
             || strict_diffuse
             || strict_screen_absorption
             || ibl_recovery_pending
@@ -4567,6 +4681,7 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             if strict_clearcoat
                 || strict_specular
+                || strict_sheen
                 || strict_diffuse
                 || strict_screen_absorption
                 || strict_ibl_occlusion
@@ -4583,6 +4698,8 @@ impl Renderer {
                         "unreliable diffuse roughness pre-submission boundary"
                     } else if strict_specular {
                         "unreliable specular map pre-submission boundary"
+                    } else if strict_sheen {
+                        "unreliable sheen map pre-submission boundary"
                     } else if strict_screen_absorption {
                         "unreliable screen absorption pre-submission boundary"
                     } else if strict_clearcoat {
@@ -4672,6 +4789,8 @@ impl Renderer {
                     "unreliable diffuse roughness submission"
                 } else if strict_specular {
                     "unreliable specular map submission"
+                } else if strict_sheen {
+                    "unreliable sheen map submission"
                 } else if strict_clearcoat {
                     "unreliable clearcoat factor submission"
                 } else {

@@ -139,6 +139,9 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #clear-pick,#toggle-hierarchy-branch{min-height:44px;min-width:44px;scroll-margin-block:12px;white-space:normal;overflow-wrap:anywhere}
 #hierarchy-disclosure-status{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 #toggle-hierarchy-branch[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+#export-selected-branch-glb{min-height:44px;min-width:44px;scroll-margin-block:12px;white-space:normal;overflow-wrap:anywhere}
+#export-selected-branch-glb[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+#selected-branch-export-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 #scene-edit-help{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .scene-edit-buttons{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));gap:7px;min-width:0}
 .scene-edit-buttons button{min-height:44px;min-width:0;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;font-size:12px;font-weight:650;scroll-margin-block:12px}
@@ -729,6 +732,11 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <div class="card-title"><span>Hierarchy disclosure</span></div>
         <p id="hierarchy-disclosure-status" role="status" aria-live="polite" aria-atomic="true">Select a branch to expand or collapse its hierarchy rows. Scene visibility and history stay unchanged.</p>
         <button id="toggle-hierarchy-branch" type="button" tabindex="-1" aria-disabled="true" aria-describedby="hierarchy-disclosure-status" disabled>Collapse selected branch</button>
+      </section>
+      <section class="card" id="selected-branch-export-controls" role="group" aria-label="Export selected branch" hidden>
+        <div class="card-title"><span>Export selected branch</span></div>
+        <p id="selected-branch-export-status" role="status" aria-live="polite" aria-atomic="true">Select a visible branch with meshes in a supported local static GLB.</p>
+        <button id="export-selected-branch-glb" type="button" tabindex="-1" aria-disabled="true" aria-describedby="selected-branch-export-status" disabled>Download selected branch GLB</button>
       </section>
     </div>
 
@@ -2443,6 +2451,7 @@ function dropGizmoOwner(releaseCapture = false) {
 }
 
 function syncGizmoGestureControls() {
+  syncSelectedBranchExport();
   syncSceneEditActions();
   syncLocalTranslationControls();
   syncLocalScaleControls();
@@ -2484,6 +2493,7 @@ vp.onpointerdown = e => {
     try {
       if (studio.gizmo_pointer_down(ndcX, ndcY)) {
         gizmoDragOwner = e.pointerId;
+        syncSelectedBranchExport();
         syncLocalTranslationControls();
         syncLocalScaleControls();
         syncLocalRotationControls();
@@ -2698,6 +2708,56 @@ $('part-reset').onclick = applyParticles;
 $('lod-mode').onchange = () => { if (studio && mode === 9) { studio.set_lod_mode(Number($('lod-mode').value)); dirty = true; } };
 $('lod-helpers').onchange = () => { if (studio && mode === 9) { studio.set_debug_helpers($('lod-helpers').checked); dirty = true; } };
 
+// A selected-branch snapshot is independent of the whole GLB header action.
+let selectedBranchExportSource = null;
+
+function syncSelectedBranchExport() {
+  if (!studio) return;
+  const state = JSON.parse(studio.selected_branch_export_state_json());
+  const nodeId = Number(state.nodeId);
+  const eligible = state.nodeId !== null && Number.isSafeInteger(nodeId) &&
+    nodeId >= 0 && String(nodeId) === state.nodeId;
+  const enabled = eligible && !busy && !gizmoDragging();
+  selectedBranchExportSource = enabled ? state.nodeId : null;
+  const button = $('export-selected-branch-glb');
+  button.disabled = !enabled;
+  button.tabIndex = enabled ? 0 : -1;
+  const disabled = String(!enabled);
+  if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
+  const status = $('selected-branch-export-status');
+  const message = busy ? 'Wait for the local asset to finish loading before exporting.' :
+    gizmoDragging() ? 'Finish the pointer gizmo edit before exporting a branch.' :
+    eligible ? 'Download this visible branch with ancestor transforms, without ancestor meshes, other roots or lights.' :
+    'Select a visible branch with meshes in a supported local static GLB.';
+  if (status.textContent !== message) status.textContent = message;
+  $('selected-branch-export-controls').hidden = false;
+}
+
+$('export-selected-branch-glb').onclick = () => {
+  const button = $('export-selected-branch-glb');
+  if (!studio || busy || gizmoDragging() || button.disabled || selectedBranchExportSource === null) return;
+  const expected = selectedBranchExportSource;
+  const state = JSON.parse(studio.selected_branch_export_state_json());
+  const nodeId = Number(state.nodeId);
+  if (state.nodeId !== expected || !Number.isSafeInteger(nodeId) || nodeId < 0 || String(nodeId) !== state.nodeId) {
+    syncSelectedBranchExport();
+    return;
+  }
+  try {
+    const bytes = studio.export_selected_static_branch_glb(nodeId);
+    const blob = new Blob([bytes], { type: 'model/gltf-binary' });
+    const a = document.createElement('a');
+    a.download = 'Tria-Studio-selected-branch.glb';
+    a.href = URL.createObjectURL(blob);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    signal('Exported selected visible branch GLB (' + blob.size.toLocaleString('en-US') +
+      ' B); ancestor transforms only, not a full project.', true);
+  } catch (e) {
+    signal('Selected branch GLB export failed: ' + fmtErr(e));
+  }
+};
+
 // Static binary GLB is a distinct, intentionally bounded Studio export.
 function syncStaticGlbExport() {
   const available = !busy && !!studio?.can_export_static_glb();
@@ -2708,6 +2768,7 @@ function syncStaticGlbExport() {
     ? 'Ready: download the visible supported static triangle meshes. The native writer may also include supported punctual lights.'
     : 'Open a supported local static triangle-mesh GLB with visible meshes.';
   if (hint.textContent !== explanation) hint.textContent = explanation;
+  syncSelectedBranchExport();
 }
 
 $('export-glb').onclick = () => {

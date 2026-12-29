@@ -72,6 +72,8 @@ pub use object_normal_map::{
 };
 mod toon_gradient;
 pub use toon_gradient::{CpuDrawToonGradient, CpuToonGradientError};
+mod classic_direct;
+pub use classic_direct::{CpuClassicDirectError, CpuClassicDirectProfile, CpuDrawClassicDirectLighting};
 mod clearcoat_map;
 pub use clearcoat_map::{
     CpuClearcoatMap, CpuClearcoatMapError, CpuClearcoatMapSlot, CpuClearcoatMapUv,

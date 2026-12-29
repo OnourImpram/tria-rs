@@ -290,6 +290,16 @@ impl TriaEngine {
         Ok(tria::geometry::to_ply_bounded(mesh, max_bytes as usize)?)
     }
 
+    /// Copies one stored nonempty static local line mesh as owned binary
+    /// little-endian edge-only PLY. The complete file fits max_bytes (at most
+    /// 8 MiB), 250,000 stored vertices and 750,000 index items. Retains every
+    /// ordered pair and all supported vertex attributes without scene mutation.
+    pub fn export_geometry_ply_edges(&self, id: u32, max_bytes: u32) -> Result<Vec<u8>> {
+        let handle = self.geometries.get(id)?.handle;
+        let mesh = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        Ok(tria::geometry::to_ply_edges_bounded(mesh, max_bytes as usize)?)
+    }
+
     /// Copies one stored nonempty static local triangle mesh as owned binary STL.
     /// The whole file fits max_bytes, at most 8 MiB, and 250,000 stored vertices.
     /// Facet normals are geometric; primary UVs and authored normals are not stored.

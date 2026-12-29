@@ -153,6 +153,8 @@ pub(crate) struct RecordMap<'a> {
     #[cfg(not(target_arch = "wasm32"))]
     specular: Option<Vec<crate::specular_maps::GpuDrawSpecularMaps<'a>>>,
     #[cfg(not(target_arch = "wasm32"))]
+    sheen: Option<Vec<crate::sheen_maps::GpuDrawSheenMaps<'a>>>,
+    #[cfg(not(target_arch = "wasm32"))]
     diffuse_roughness: Option<Vec<crate::diffuse_roughness::GpuDrawDiffuseRoughness<'a>>>,
     #[cfg(not(target_arch = "wasm32"))]
     ibl_occlusion: Option<Vec<usize>>,
@@ -240,6 +242,7 @@ impl<'a> RecordMap<'a> {
             records: Vec::with_capacity(requests.len()),
             clearcoat: false,
             specular: None,
+            sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: None,
         })
@@ -259,6 +262,7 @@ impl<'a> RecordMap<'a> {
             records,
             clearcoat: true,
             specular: None,
+            sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: None,
         }
@@ -283,6 +287,7 @@ impl<'a> RecordMap<'a> {
             records,
             clearcoat: false,
             specular: Some(requests),
+            sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: None,
         }
@@ -291,6 +296,31 @@ impl<'a> RecordMap<'a> {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn is_specular(&self) -> bool {
         self.specular.is_some()
+    }
+
+    /// Independent two-slot sheen maps share original immutable draw linkage,
+    /// never another optical material payload.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn for_sheen(
+        requests: Vec<crate::sheen_maps::GpuDrawSheenMaps<'a>>,
+        by_draw: HashMap<usize, usize>,
+    ) -> Self {
+        let records = Vec::with_capacity(requests.len());
+        Self {
+            requests: Vec::new(),
+            by_draw,
+            records,
+            clearcoat: false,
+            specular: None,
+            sheen: Some(requests),
+            diffuse_roughness: None,
+            ibl_occlusion: None,
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn is_sheen(&self) -> bool {
+        self.sheen.is_some()
     }
 
     // Explicit independent scalar/optional chart uses original immutable
@@ -307,6 +337,7 @@ impl<'a> RecordMap<'a> {
             records,
             clearcoat: false,
             specular: None,
+            sheen: None,
             diffuse_roughness: Some(requests),
             ibl_occlusion: None,
         }
@@ -328,6 +359,7 @@ impl<'a> RecordMap<'a> {
             records,
             clearcoat: false,
             specular: None,
+            sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: Some(requests),
         }
@@ -369,6 +401,19 @@ impl<'a> RecordMap<'a> {
         }
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(requests) = &self.diffuse_roughness {
+            return self.records.len() == requests.len()
+                && self.records.windows(2).all(|w| w[0].index < w[1].index)
+                && self.records.iter().all(|r| r.request < requests.len())
+                && self
+                    .records
+                    .iter()
+                    .map(|r| requests[r.request].draw_index)
+                    .collect::<HashSet<_>>()
+                    .len()
+                    == requests.len();
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(requests) = &self.sheen {
             return self.records.len() == requests.len()
                 && self.records.windows(2).all(|w| w[0].index < w[1].index)
                 && self.records.iter().all(|r| r.request < requests.len())
@@ -432,6 +477,39 @@ impl<'a> RecordMap<'a> {
                         binding.color.map(|m| m.source),
                     ],
                     uniform: crate::specular_maps::uniform(binding),
+                }
+            }),
+        )
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn sheen_bindings(
+        &self,
+        device: &Device,
+        queue: &Queue,
+        pipeline: &baked_lightmap::Pipeline,
+        cache: &mut Cache,
+        stats: &mut Stats,
+    ) -> Result<baked_lightmap::FrameBindings, GpuError> {
+        let requests = self.sheen.as_ref().ok_or(GpuError::InvalidFrame(
+            "missing prepared sheen map requests",
+        ))?;
+        baked_lightmap::FrameBindings::from_dual_chart_records(
+            device,
+            queue,
+            pipeline,
+            cache,
+            stats,
+            self.records.iter().map(|r| {
+                let binding = requests[r.request];
+                baked_lightmap::DualChartRecord {
+                    record: r.index,
+                    textures: r.textures,
+                    sources: [
+                        binding.roughness.map(|m| m.source),
+                        binding.color.map(|m| m.source),
+                    ],
+                    uniform: crate::sheen_maps::uniform(binding),
                 }
             }),
         )
