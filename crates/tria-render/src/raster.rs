@@ -39,7 +39,10 @@ use crate::{
     object_normal_map::{self, PreparedObjectNormalMap},
     opacity_mask::{self, PreparedOpacityMask},
     post::{self, Layer, Selection, ambient_occlusion, bloom},
-    refraction::{OpaqueSnapshot, ScreenRefractionSettings, ScreenRefractionStatus},
+    refraction::{
+        OpaqueSnapshot, ScreenRefractionAbsorptionError, ScreenRefractionSettings,
+        ScreenRefractionStatus, absorption_factors,
+    },
     sheen_map::{self, PreparedSheenMaps},
     specular_map::{self, PreparedSpecularMaps},
     surface::{Anisotropy, dielectric_f0, grazing_reflectance, toon_band, view_shading},
@@ -2718,6 +2721,53 @@ impl SoftwareFramebuffer {
                 .screen_refraction
                 .expect("explicit screen refraction")
         })
+    }
+
+    /// Render explicit smooth screen transmission with world-distance absorption.
+    ///
+    /// For finite nonnegative traveled ray length and a positive attenuation
+    /// distance, the selected immutable linear scene RGB is multiplied by
+    /// `attenuation_color^(ray_length / attenuation_distance)` per channel.
+    /// Color components must be finite in [0, 1]. Zero traveled length or positive
+    /// infinite attenuation distance is exactly neutral. Reflection, emission,
+    /// diffuse reduction, output alpha, and opaque depth keep the existing route.
+    ///
+    /// Ordinary frame validation precedes validation of all options, including
+    /// neutral media and unsupported or hidden optical draws, before any writes.
+    /// Valid options preserve the existing smooth profile admission and fallback
+    /// status. This standalone native CPU option does not compose other explicit
+    /// profiles or provide authored volume thickness. Workers clamp to 1..=16.
+    pub fn render_with_screen_refraction_absorption(
+        &mut self,
+        frame: &Frame,
+        settings: ScreenRefractionSettings,
+        attenuation_color: [f32; 3],
+        attenuation_distance: f32,
+        workers: usize,
+    ) -> Result<ScreenRefractionStatus, ScreenRefractionAbsorptionError> {
+        frame.validate()?;
+        let factors = absorption_factors(settings, attenuation_color, attenuation_distance)?;
+        let (screen, status) = match OpaqueSnapshot::prepare(
+            frame,
+            [self.width() as usize, self.height() as usize],
+            settings,
+        ) {
+            Ok(snapshot) => {
+                let status = ScreenRefractionStatus::Applied {
+                    snapshot_bytes: snapshot.bytes,
+                };
+                (Some(snapshot.with_absorption(factors)), status)
+            }
+            Err(status) => (None, status),
+        };
+        self.render_frame::<true, true, false>(
+            frame,
+            workers.clamp(1, 16),
+            screen,
+            None,
+            DrawBindings::default(),
+        )?;
+        Ok(status)
     }
 
     /// Render explicit native profile options independently. The visible HDR

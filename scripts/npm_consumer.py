@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -2375,6 +2375,38 @@ def check_packed_visibility_snapshot(stage, consumer):
             "retainedOldReferenceExact": True}
 
 
+
+def check_packed_texture_metadata(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r90-texture-metadata.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "5e6ac264fee6296e557b3d95137a1e4f3e7e3b05bb620362afcd9ef43f985f58"
+    assert witness["installedFixtureSha256"] == "0652976cb396db51ef5f0008fd5efb29d4857e5a8353d4d2d2110bf1190050d5"
+    source = (ROOT / "scripts/verify-r90-texture-metadata.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "80b1b1efcbcf54363c99619c32184d8977c0a16ef9b63b3ca5a26403f45485b1"
+    guard = {"__name__": "r90_texture_metadata_packed_guard"}
+    exec(compile(source, "verify-r90-texture-metadata.py", "exec"), guard)
+    # The previously admitted old source/installed raw markers are exact. The
+    # historical installed test used a different explicit import route; this
+    # canonical package witness has its own exact inverse and hash above.
+    def digest(values):
+        return hashlib.sha256(json.dumps(values, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    red_rows = guard["expected_cases"]("red")
+    controls = [row for row in red_rows if row["case"] == "control"]
+    assert digest(red_rows) == "7256d102e0b2c9e5804dc16e464f864ddc4f98a24c7da8d2519c072d9c1510ed"
+    assert digest(controls) == "dadc377cb8c6990277e94a317ec3929e952235d79bacd9396d29cc0d3482d6a6"
+    prior = dict(classification="confirmed_guarded_red", tests=8, positive=2,
+                 guardedRed=6, controls=controls, witnesses=red_rows)
+    observed = guard["node"](("\n".join(lines) + "\n").encode(), 0, "green", prior)
+    assert observed["positive"] == 8 and observed["guardedRed"] == 0
+    assert digest(observed["controls"]) == "dadc377cb8c6990277e94a317ec3929e952235d79bacd9396d29cc0d3482d6a6"
+    return {**witness, "cases": observed["witnesses"], "rawPacketWords": 12,
+            "ownedMetadataRecord": True, "oneRawCallPerQuery": True,
+            "legacyPixelOrSizeCalls": 0, "invalidJsRawCalls": 0,
+            "retainedOldReferenceExact": True, "storedTextureOnly": True,
+            "noRenderOrDeviceReadbackClaim": True}
+
+
 def pcd_export_marker_rows(lines, *, tap):
     """Decode only exact PCD healthy reporter fragments; preserve complete literal rows."""
     comment = "# " if tap else ""
@@ -2633,6 +2665,8 @@ def main():
         package_report["visibilitySnapshotWitness"]["types"]=packed_types["r89-visibility-snapshot.types.ts"]
         package_report["pcdExportWitness"]=check_packed_pcd_export(stage,consumer)
         package_report["pcdExportWitness"]["types"]=packed_types["r89-pcd-export.types.ts"]
+        package_report["textureMetadataWitness"]=check_packed_texture_metadata(stage,consumer)
+        package_report["textureMetadataWitness"]["types"]=packed_types["r90-texture-metadata.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

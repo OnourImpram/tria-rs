@@ -278,6 +278,27 @@ export interface TexturePixelSnapshot extends Readonly<Required<TextureOptions>>
 }
 
 /**
+ * Independent constant-size snapshot of the current stored texture metadata.
+ * It does not contain texels or describe a GPU allocation or device support.
+ */
+export interface TextureMetadata extends Readonly<Required<TextureOptions>> {
+  /** Stored level-zero width in texels. */
+  readonly width: number;
+  /** Stored level-zero height in texels. */
+  readonly height: number;
+  /** An explicitly authored level-zero linear GPU sampler, distinct from ordinary linear sampling. */
+  readonly linearLevelZero: boolean;
+  /** Number of stored mip levels, including level zero; not GPU-generated levels. */
+  readonly storedMipLevels: number;
+  /** Full theoretical chain count for the stored dimensions, including level zero. */
+  readonly maxMipLevels: number;
+  /** Stored decoded or block-compressed byte family, independent of the color-space tag. */
+  readonly storageFormat: "rgba8" | "bc7-rgba" | "etc2-rgba8" | "astc-4x4-rgba";
+  /** Exact common decoded alpha byte (0–255), or null for varying or unknown/compressed alpha. */
+  readonly constantAlphaByte: number | null;
+}
+
+/**
  * An image that a browser can draw, or pixels.
  * A caller-owned VideoFrame is read at its displayed size and is not closed by Tria.
  */

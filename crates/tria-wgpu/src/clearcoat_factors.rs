@@ -173,7 +173,7 @@ pub(crate) fn supported_frame(frame: &Frame) -> bool {
         && frame.skin_palettes.is_empty()
 }
 
-fn supported_draw(draw: &Draw) -> bool {
+pub(crate) fn supported_draw(draw: &Draw) -> bool {
     let m = &draw.material;
     let det = crate::scene::upper3_det(draw.model);
     draw.mesh.topology() == Topology::TriangleList
@@ -216,7 +216,7 @@ fn supported_draw(draw: &Draw) -> bool {
 // including ordinary dummy-texture samples made without authored textures.
 const MAX_CHART: f64 = 32768.0;
 
-fn uv_max(uvs: impl Iterator<Item = [f32; 2]>) -> Option<[f64; 2]> {
+pub(crate) fn uv_max(uvs: impl Iterator<Item = [f32; 2]>) -> Option<[f64; 2]> {
     let mut max = [0.0_f64; 2];
     for uv in uvs {
         for (a, b) in max.iter_mut().zip(uv) {
@@ -229,11 +229,11 @@ fn uv_max(uvs: impl Iterator<Item = [f32; 2]>) -> Option<[f64; 2]> {
     Some(max)
 }
 
-fn primary_uv_max(draw: &Draw) -> Option<[f64; 2]> {
+pub(crate) fn primary_uv_max(draw: &Draw) -> Option<[f64; 2]> {
     uv_max(draw.mesh.vertices().iter().map(|v| v.uv))
 }
 
-fn bounded_transform(t: TextureTransform, max: [f64; 2]) -> bool {
+pub(crate) fn bounded_transform(t: TextureTransform, max: [f64; 2]) -> bool {
     let within = |v: f32| f64::from(v).abs() <= MAX_CHART;
     if !within(t.rotation) || !t.scale.into_iter().chain(t.offset).all(within) {
         return false;
