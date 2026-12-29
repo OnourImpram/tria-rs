@@ -1,0 +1,48 @@
+{
+  "classification": "R95 targeted V2 test-only rename metadata-only render mismatch correction; no product/native/runtime/provider",
+  "defaultRenderTrue": true,
+  "files": {
+    "scripts/r95-studio-imported-transform/browser.cjs": {
+      "after": {
+        "blob": "99dac94b6540930d8b01f51dadd58b167de9e9c8",
+        "bytes": 49127,
+        "sha256": "e2fc437d6183c79638fa9209d53cb2230d718734deb6e31db1aec65790720a61"
+      },
+      "before": {
+        "blob": "74885121c4e52fc1888e0683884693e0823cc318",
+        "bytes": 49102,
+        "sha256": "d5127cf305b12ee49166e4e08476b616ef4d6f56914d32ccc2435c30937bffb3"
+      },
+      "exactInverse": true,
+      "literalReplacementCount": 3,
+      "status": "M"
+    },
+    "scripts/r95-studio-imported-transform/verify-imported-transform.py": {
+      "after": {
+        "blob": "eaae565243f1bc8f51fceec968b32444f8a79fc1",
+        "bytes": 40765,
+        "sha256": "85130f3b65ece19df5ae26bac68a3ef03fc770a443c86c334b8da6b340485e10"
+      },
+      "before": {
+        "blob": "f436c79b40164f700cb33087ea6218003bdf891e",
+        "bytes": 40725,
+        "sha256": "807fa859cda6e060ecfdf28fee0983103db1aeef93c48fa043dab27426ee8b5e"
+      },
+      "exactInverse": true,
+      "literalReplacementCount": 2,
+      "status": "M"
+    }
+  },
+  "nativeFrozenLiteral": true,
+  "onlyRenameRenderFalseAndSerialExact": true,
+  "parentCanonical": "e0ac98b310f71cc1a9965a564c9c57d208a52043",
+  "parentTree": "fbc1d1b15370dd1ee43030f994654a14009f5b40",
+  "patch": {
+    "blob": "4899098b3229a0b026cbc4b755f34951110a0f24",
+    "bytes": 5823,
+    "sha256": "7f56effd209bd2d31656025b067ddc9f2476f0dea4a9a441ed6d24a5e08a8e00"
+  },
+  "priorFailedArchive": 18169830566,
+  "priorFailedJob": 162684529799,
+  "priorOriginalFailedRun": 52577234163
+}

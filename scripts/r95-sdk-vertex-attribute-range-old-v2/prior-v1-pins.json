@@ -1,0 +1,437 @@
+{
+  "actualInstalled": {
+    "controlsDigest": "466b911afb4a3c234d4aeb4145439f1f99c7b9758f3102f2c714cc053c143700",
+    "exit": 1,
+    "healthy": 2,
+    "missing": 6,
+    "receipt": {
+      "bytes": 139116,
+      "sha256": "2e09a581e50f77feb16695f01c17792af58dfa89d4c1c0f76a515cc426ddd2e5"
+    },
+    "stdout": {
+      "bytes": 63464,
+      "sha256": "492f3c5385aa6159d72e2bc3329e893bd8065565278868ee31b6e6d7fd4f7583"
+    },
+    "witnessDigest": "b6bf77043c20dc07ee39d8a314a29a737ceb19a100846809d9f35316d707cd8f"
+  },
+  "actualSource": {
+    "controlsDigest": "466b911afb4a3c234d4aeb4145439f1f99c7b9758f3102f2c714cc053c143700",
+    "exit": 1,
+    "healthy": 2,
+    "missing": 6,
+    "receipt": {
+      "bytes": 139116,
+      "sha256": "69523d764d6b712df50d475f2609c40d73f092059e55acbe36c891caab8e5729"
+    },
+    "stdout": {
+      "bytes": 63230,
+      "sha256": "68a9c654864ca02f5732c7375a326859d0ea4a725c8f80114f06ef1504f94c14"
+    },
+    "witnessDigest": "b6bf77043c20dc07ee39d8a314a29a737ceb19a100846809d9f35316d707cd8f"
+  },
+  "actualStrictBundler": {
+    "code": "TS2551",
+    "command": {
+      "argv": [
+        "node",
+        "/home/runner/work/_temp/r95-old-ts/node_modules/typescript/bin/tsc",
+        "--project",
+        "/home/runner/work/_temp/r95-vertex-attribute-range-installed/source-type-Bundler.json",
+        "--pretty",
+        "false"
+      ],
+      "cwd": "/home/runner/work/_temp/r95-vertex-attribute-range-installed",
+      "exit": 2
+    },
+    "config": {
+      "compilerOptions": {
+        "allowImportingTsExtensions": true,
+        "lib": [
+          "ES2022",
+          "DOM"
+        ],
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "noEmit": true,
+        "paths": {
+          "@tria-rs/web": [
+            "/home/runner/work/tria-rs/tria-rs/packages/tria-web/src/index.ts"
+          ],
+          "@tria-rs/web/gpu": [
+            "/home/runner/work/tria-rs/tria-rs/packages/tria-web/src/gpu.ts"
+          ]
+        },
+        "skipLibCheck": false,
+        "strict": true,
+        "target": "ES2022",
+        "types": []
+      },
+      "files": [
+        "/home/runner/work/tria-rs/tria-rs/packages/tria-web/test/r95-vertex-attribute-range.types.ts"
+      ]
+    },
+    "exit": 2,
+    "literalDiagnostics": [
+      "../../tria-rs/tria-rs/packages/tria-web/test/r95-vertex-attribute-range.types.ts(4,38): error TS2551: Property 'readAttributeRange' does not exist on type 'Geometries'. Did you mean 'readAttributes'?",
+      "../../tria-rs/tria-rs/packages/tria-web/test/r95-vertex-attribute-range.types.ts(5,40): error TS2551: Property 'readAttributeRange' does not exist on type 'Geometries'. Did you mean 'readAttributes'?"
+    ],
+    "method": "readAttributeRange",
+    "noUnrelatedDiagnostics": true,
+    "originalGuardRefusal": "exact sole two absent-method positives",
+    "raw": {
+      "bytes": 400,
+      "sha256": "8795001c09a89288f7459261b32d558670486c19ed898092acb48568908744ff"
+    },
+    "suggestion": "readAttributes"
+  },
+  "missingStrict": [
+    "source-type-NodeNext",
+    "type-Bundler",
+    "type-NodeNext"
+  ],
+  "originalHelperFiles": {
+    "scripts/r95-sdk-vertex-attribute-range-old/common.py": {
+      "bytes": 5472,
+      "sha256": "1fc1eb96deb7f1c6b8d0602b283cac6dab9df68b356bc8246b12fbb04a44275c"
+    },
+    "scripts/r95-sdk-vertex-attribute-range-old/hard-join.py": {
+      "bytes": 3755,
+      "sha256": "085b53d432dcba5958cbcec784d383cb7a6520333c2c58b906d0f7528b059b4a"
+    },
+    "scripts/r95-sdk-vertex-attribute-range-old/prior-r94-main-sdk-independent.json": {
+      "bytes": 36353,
+      "sha256": "4cea28f35efe38e51f9b6c43dcfad9f33e0ff918da3ca91f0a93ae067f929797"
+    },
+    "scripts/r95-sdk-vertex-attribute-range-old/prior-r94-scoped-pins.json": {
+      "bytes": 130265,
+      "sha256": "2aac63c423bee68988e9321e6c30f6c45c5601e14ad35c7db05922995b072353"
+    },
+    "scripts/r95-sdk-vertex-attribute-range-old/run-native.py": {
+      "bytes": 4671,
+      "sha256": "f11bd459e0285a0563b83b0897dce519c0bfc75398ba2380c3b4abcc264ca111"
+    },
+    "scripts/r95-sdk-vertex-attribute-range-old/run-node.py": {
+      "bytes": 5237,
+      "sha256": "6750972139335e016731b81f8951f0b8cb1d95491e60f3979a4edffad3c834eb"
+    },
+    "scripts/r95-sdk-vertex-attribute-range-old/run-official.py": {
+      "bytes": 1576,
+      "sha256": "be9fccf732c580871d0cc2a7e8fc44b8cc16a0688e4d3689fd3f8b1cc2fd64ca"
+    },
+    "scripts/r95-sdk-vertex-attribute-range-old/shared-setup.py": {
+      "bytes": 1633,
+      "sha256": "b968f616790d088a297ded19c1214dd2849237b05af0e7283b61925927489a2b"
+    },
+    "scripts/r95-sdk-vertex-attribute-range-old/source-pins.json": {
+      "bytes": 71965,
+      "sha256": "0483dbd7ee777bca9cfcbd65cd5310754d1ba9d29f3aacf697b66ae13fb8ebcd"
+    },
+    "scripts/r95-sdk-vertex-attribute-range-old/verify_prior_fresh.py": {
+      "bytes": 12880,
+      "sha256": "611a0f1108d752cb6a01d221589a6a651ac388b541da6949d8a5f9ffc1a60aed"
+    }
+  },
+  "originalInstalledAfterNotObserved": true,
+  "originalV1": {
+    "admittedMain": "0731e1a952ef822f22d5fb06f9b22034133d00d1",
+    "artifactId": 18166434703,
+    "canonical": "e0ac98b310f71cc1a9965a564c9c57d208a52043",
+    "canonicalTree": "fbc1d1b15370dd1ee43030f994654a14009f5b40",
+    "decodedLog": {
+      "bytes": 98800,
+      "sha256": "1260db2dbfba5f1c84be671304706bf3223829dc84750249aeffe349fd86561b"
+    },
+    "helper": "13d5c0e9ad16fde2a9d873ceeb3236c366701212",
+    "helperTree": "6079cd90dd5b9ccda58c9077bca73fd6e39859f9",
+    "independentReceipt": {
+      "bytes": 7331252,
+      "sha256": "26598e2e509b2d67e8186f5085f6d51e371ab747897b0e3428c41e9bb187d039"
+    },
+    "job": 162684529656,
+    "nativeAllExact": true,
+    "nodeMembers": {
+      "fixture-adaptation.json": {
+        "bytes": 298,
+        "sha256": "3bd67b58db10d8c8696561e5884a1b3fa118f828eaac26272494affd253906d2"
+      },
+      "install.command.json": {
+        "bytes": 352,
+        "sha256": "be4646595219408f92387b0b60f3657c099933c7a44f0fded30250a43f6537f7"
+      },
+      "install.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "install.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "install.stdout": {
+        "bytes": 26,
+        "sha256": "982d30fba4b39996338c13fd3abfea3b825c043b8ef17a6773e2083a3ae42043"
+      },
+      "installed-before.json": {
+        "bytes": 9248,
+        "sha256": "e4ec0c5cce520ccde555e38102e07b25f4672281418688925882314641f146a7"
+      },
+      "installed.command.json": {
+        "bytes": 210,
+        "sha256": "1f02eae69b0f4d8693d324a0e33b1c3496cc15f60515dff449c82b6e8dddecae"
+      },
+      "installed.exit": {
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      "installed.receipt.json": {
+        "bytes": 139116,
+        "sha256": "2e09a581e50f77feb16695f01c17792af58dfa89d4c1c0f76a515cc426ddd2e5"
+      },
+      "installed.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "installed.stdout": {
+        "bytes": 63464,
+        "sha256": "492f3c5385aa6159d72e2bc3329e893bd8065565278868ee31b6e6d7fd4f7583"
+      },
+      "manifest.json": {
+        "bytes": 5128,
+        "sha256": "1cdee52bc3c00d296cefb96dae700e3da6ae09bc909efa0813479567e9239a2c"
+      },
+      "node-version.command.json": {
+        "bytes": 107,
+        "sha256": "843f326f6a108b48ae136fdc0475f533baa08a04f883bb00c9d63bdded969234"
+      },
+      "node-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "node-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "node-version.stdout": {
+        "bytes": 9,
+        "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+      },
+      "npm-version.command.json": {
+        "bytes": 106,
+        "sha256": "20d4b02b9f2392283d0425fc38330155aca85915416cb0c4489e017864722227"
+      },
+      "npm-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "npm-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "npm-version.stdout": {
+        "bytes": 8,
+        "sha256": "acb90e420303a6e949fec90f74faf64cc372894b3964e310a261689b898f41b0"
+      },
+      "prior-package.json": {
+        "bytes": 11988,
+        "sha256": "74c57e477b7dbd15eef5a0bdf2b84407aac5735ac01afb726e68f49ddf4a92fa"
+      },
+      "source-pin.json": {
+        "bytes": 72073,
+        "sha256": "62d64199ec8789b9cda79cb00ced47ffc02f5f6305f0eedc9c8c2f42b504a117"
+      },
+      "source-type-Bundler.command.json": {
+        "bytes": 330,
+        "sha256": "84fcdb7bd6d61c9c27ab78fdd09cc28d1f0a45f4ac53c1a12af790d300c6eaab"
+      },
+      "source-type-Bundler.exit": {
+        "bytes": 2,
+        "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+      },
+      "source-type-Bundler.json": {
+        "bytes": 641,
+        "sha256": "08802088d11a737f99c1e9d63bd7d8a4a1a30df0e94d5e723a782e21d23f8798"
+      },
+      "source-type-Bundler.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source-type-Bundler.stdout": {
+        "bytes": 400,
+        "sha256": "8795001c09a89288f7459261b32d558670486c19ed898092acb48568908744ff"
+      },
+      "source.command.json": {
+        "bytes": 231,
+        "sha256": "27bf73cdfe2f54e97e59e4698652419f7afd0c801bb05614a878214965215029"
+      },
+      "source.exit": {
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      "source.receipt.json": {
+        "bytes": 139116,
+        "sha256": "69523d764d6b712df50d475f2609c40d73f092059e55acbe36c891caab8e5729"
+      },
+      "source.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source.stdout": {
+        "bytes": 63230,
+        "sha256": "68a9c654864ca02f5732c7375a326859d0ea4a725c8f80114f06ef1504f94c14"
+      },
+      "summary.json": {
+        "bytes": 151,
+        "sha256": "35050bbb14cce5170eba619bebf71f943a414df54c8d0d937c8f3a1e917c4aca"
+      },
+      "typescript-version.command.json": {
+        "bytes": 181,
+        "sha256": "d4364de43fc160417e60aaf0b9814112234bedfac25bb6b03aa51f0b3e36aca1"
+      },
+      "typescript-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "typescript-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "typescript-version.stdout": {
+        "bytes": 14,
+        "sha256": "4a54019cdfd2351fcceab481e44de8fdaf35c5645b9970ee8e4a781ad84dd301"
+      }
+    },
+    "officialAllExact": true,
+    "origin": {
+      "bytes": 54476,
+      "sha256": "8cddad1c49612948bd02b39a060932a4272136628aefebcf303664c2a03e9e0a"
+    },
+    "run": 52577234163,
+    "setupAllExact": true,
+    "wholeNodeConclusion": "failure",
+    "xyzIndependentNotRepeated": true
+  },
+  "priorPackage": {
+    "acceptedMainReceipt": {
+      "bytes": 36353,
+      "sha256": "4cea28f35efe38e51f9b6c43dcfad9f33e0ff918da3ca91f0a93ae067f929797"
+    },
+    "actualOrigin": {
+      "artifact": {
+        "bytes": 6858898,
+        "sha256": "1e4658f52636685be798da91b3fe62da668bc3039f87409ff7b982cf9ea351a5"
+      },
+      "artifactId": 18155294526,
+      "attempt": 1,
+      "conclusion": "success",
+      "helper": "a36d56fc0d3b0528568466151aa1d4c3f919e119",
+      "helperTree": "5966ee96e1903b33fadac620b6d0377f601c10fb",
+      "job": 162587805235,
+      "log": {
+        "bytes": 4140509,
+        "sha256": "edbc32376763f25a4c81810cd0fcbbaf625f62148cf32b5b954653d6385e372c"
+      },
+      "run": 52549495373
+    },
+    "archive": {
+      "bytes": 3310494,
+      "sha256": "8c58ba7c9045401b815ddd4401fcc1d0ebe711f91f263b5b8af060a60a94d543"
+    },
+    "inventory": "0418dc11a9ac896176a705632fc2fa4c7e95cc2f75c5eb5ebee80c2b7be8d64e",
+    "members": 70,
+    "rawMembers": 109
+  },
+  "priorSetup": {
+    "artifactId": 18167877139,
+    "independentComplete": true,
+    "origin": {
+      "bytes": 36490,
+      "sha256": "d7b920c8258bd03f279097522583b7ca2969521076a65d94779fe6b67bd2261a"
+    },
+    "originalMembers": {
+      "compiler-install.command.json": {
+        "bytes": 159,
+        "sha256": "73ddd507067288ebee0cac8a2f7b2bbc07e0741fee1afba0aec9a46a34f62977"
+      },
+      "compiler-install.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "compiler-install.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "compiler-install.stdout": {
+        "bytes": 26,
+        "sha256": "a62b9c28b1c7cb5cfaecdb3fcc8a57e73dc130ab04204f87664191b87fa06dc9"
+      },
+      "manifest.json": {
+        "bytes": 2928,
+        "sha256": "d029b0f61535d90c93492ae67cf763cde37da90dbbdae96afc5f7411c7c3c069"
+      },
+      "node-version.command.json": {
+        "bytes": 107,
+        "sha256": "843f326f6a108b48ae136fdc0475f533baa08a04f883bb00c9d63bdded969234"
+      },
+      "node-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "node-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "node-version.stdout": {
+        "bytes": 9,
+        "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+      },
+      "npm-version.command.json": {
+        "bytes": 106,
+        "sha256": "20d4b02b9f2392283d0425fc38330155aca85915416cb0c4489e017864722227"
+      },
+      "npm-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "npm-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "npm-version.stdout": {
+        "bytes": 8,
+        "sha256": "acb90e420303a6e949fec90f74faf64cc372894b3964e310a261689b898f41b0"
+      },
+      "prior-fresh-verified.json": {
+        "bytes": 11988,
+        "sha256": "74c57e477b7dbd15eef5a0bdf2b84407aac5735ac01afb726e68f49ddf4a92fa"
+      },
+      "setup-join.json": {
+        "bytes": 12814,
+        "sha256": "072c9ec9c5ccfa53af8be999e5d6311483c269a800c2807e0d590d45428e0fad"
+      },
+      "source-pin.json": {
+        "bytes": 72073,
+        "sha256": "62d64199ec8789b9cda79cb00ced47ffc02f5f6305f0eedc9c8c2f42b504a117"
+      },
+      "summary.json": {
+        "bytes": 83,
+        "sha256": "bf3b7bb713c60c016db095edea1c2ed8135be473e652f79220eb0f4d607d7c9a"
+      },
+      "typescript-version.command.json": {
+        "bytes": 181,
+        "sha256": "d4364de43fc160417e60aaf0b9814112234bedfac25bb6b03aa51f0b3e36aca1"
+      },
+      "typescript-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "typescript-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "typescript-version.stdout": {
+        "bytes": 14,
+        "sha256": "4a54019cdfd2351fcceab481e44de8fdaf35c5645b9970ee8e4a781ad84dd301"
+      }
+    }
+  },
+  "schema": "tria-r95-sdk-node-v1-admitted-partial-pins"
+}

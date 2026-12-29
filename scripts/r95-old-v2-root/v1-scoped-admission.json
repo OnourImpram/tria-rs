@@ -1,0 +1,71 @@
+{
+  "classification": "Scoped actual V1 evidence preserved. Original overall run failed; V2 only missing observations, not a full run replay.",
+  "originalRun": 52577234163,
+  "originalCanonical": "e0ac98b310f71cc1a9965a564c9c57d208a52043",
+  "originalHelper": "13d5c0e9ad16fde2a9d873ceeb3236c366701212",
+  "originalProviderSuccess": 6,
+  "originalProviderFailure": 2,
+  "v2Canonical": "7d15aded588f780d98c9562ab13826fd7a444203",
+  "targetedJobs": [
+    "r95-sdk-old-node-v2",
+    "r95-studio-old-v2"
+  ],
+  "scope": {
+    "CPU": {
+      "job": 162685129745,
+      "artifact": 18166524776,
+      "archiveSha256": "8b00a48e61a684bde3547ce369c13b56c266a871e697cb30e2ea9ee62e8cb32a",
+      "independentReceiptSha256": "6cb09e6cdc35cc3ea5ee20e5e48e8bd29f1e225f969e7f5138d98a149afc8cb8",
+      "status": "complete"
+    },
+    "GPU": {
+      "job": 162685129570,
+      "artifact": 18168461872,
+      "archiveSha256": "1d8e1bfebc266508d737e65a2769bc8dc1daa20f5f78b439c77b0e34bc29e0bf",
+      "independentReceiptSha256": "d567280ac50a7d6cedcfd1254270666091b43ed7e00a73cef570ebb2771eb059",
+      "status": "complete"
+    },
+    "math": {
+      "job": 162685129665,
+      "artifact": 18167423688,
+      "archiveSha256": "9592c74cc8162ff09d09713e6dd977f586d9b1e2bf5e8cd9983d3ca809f67178",
+      "independentReceiptSha256": "f16257359cdceb19e44954a11e44d6899a17144624380153261b57855f859277",
+      "status": "complete"
+    },
+    "XYZ": {
+      "job": 162684529659,
+      "artifact": 18168762790,
+      "nodeJob": 162684529656,
+      "nodeArtifact": 18167243297,
+      "officialJob": 162684529110,
+      "officialArtifact": 18168591332,
+      "independentReceiptSha256": "c835d9264753fede20d79dbf4b57ff5e69ae4ece418eba4a8c924c190a5476be",
+      "status": "complete; shared Node overall failure distinct"
+    },
+    "SDK": {
+      "nativeJob": 162684529672,
+      "nativeArtifact": 18168172063,
+      "officialJob": 162684529110,
+      "officialArtifact": 18167757572,
+      "failedNodeJob": 162684529656,
+      "partialNodeArtifact": 18166434703,
+      "partialArchiveSha256": "8cddad1c49612948bd02b39a060932a4272136628aefebcf303664c2a03e9e0a",
+      "independentReceiptSha256": "26598e2e509b2d67e8186f5085f6d51e371ab747897b0e3428c41e9bb187d039",
+      "status": "native/official and Node source+installed TAP observed; first strict mode observed; three strict modes and after-map missing"
+    },
+    "Studio": {
+      "failedJob": 162684529799,
+      "partialArtifact": 18169830566,
+      "partialArchiveSha256": "b87ae94ec885fd196a1828427a18127e14b1e8b844f101aa8eb088ec47175b39",
+      "independentReceiptSha256": "408e0f76ba2b851618921a0a30d6c391a033a6786e2b4a4e726a59cf09afb155",
+      "reciprocalReceiptSha256": "20e45c02cb1617e276b3896400dba07306b6a63f8a550eb4f5ae5b3a9137a47a",
+      "status": "native 59 full observed; browser 46 partial only; missing complete desktop/mobile"
+    }
+  },
+  "sourceCarryforward": {
+    "independentReceiptSha256": "cc72dcc9617bf83b72dc46765e6d2aaba234449e8c6da60a9356d50f659e2ad0",
+    "unchangedTracked": 5825,
+    "unchangedCrateFiles": 1050,
+    "changedStudioFixtures": 2
+  }
+}
