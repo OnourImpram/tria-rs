@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -2630,6 +2630,84 @@ def check_packed_stl_magics_export(stage, consumer):
             "noOtherColorConventionOrRendererParity":True}
 
 
+def check_packed_color_range(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r93-color-range.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "e97c2e6f7554fb04100dc7aaf31b8df5c15c89a51261b9e6e30cc50c0497d03d"
+    assert witness["installedFixtureSha256"] == "2ac14f4434abc70a13807a381aaea1195f31d3bf35d9df573370e754b7ad40e0"
+    source = (ROOT / "scripts/verify-r93-color-range.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "8173badbadda60fc06cc9c6f157c29ee48dc6a4d7793a43505898fc1264d11b5"
+    guard = {"__name__": "r93_color_range_packed_guard"}
+    exec(compile(source, "verify-r93-color-range.py", "exec"), guard)
+    def digest(value):
+        return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    texts = [line.removeprefix("# R93_COLOR_RANGE_WEB ") for line in lines
+             if line.startswith("# R93_COLOR_RANGE_WEB ")]
+    assert len(texts) == 8
+    rows = [guard["L"](text) for text in texts]
+    controls = [row for row in rows if row["case"] == "control"]
+    # Both complete independently observed old controls are pinned from the
+    # actual R93 old source and installed raw evidence, not the new editor.
+    assert digest(controls) == "6861eba0490fd19967370da52be9b3b4d9bdad211b2cbfc953e2caa5ade774f6"
+    prior_rows = []
+    for row in controls:
+        prior_rows.append(row)
+        for name in ("range", "raw", "denials"):
+            prior_rows.append(dict(entry=row["entry"], goldDigest=guard["gd"](row["gold"]),
+                                   case=name+"-absent", types=["undefined", "undefined"],
+                                   errorClass="TypeError", unchanged=True))
+    assert digest(prior_rows) == "4fcdaabbd22d73096f9a8826f240641a69582d4a9ee918b997671de76896fd25"
+    prior = dict(classification="confirmed_guarded_red", tests=8, positive=2,
+                 guardedRed=6, controls=controls, witnesses=prior_rows)
+    observed = guard["node"](("\n".join(lines) + "\n").encode(), 0, "green", prior)
+    assert observed["positive"] == 8 and observed["guardedRed"] == 0
+    assert observed["witnesses"] == rows and observed["controls"] == controls
+    # The expected new rows are derived independently from the complete old
+    # authored whole-color raw references and the frozen desired contract.
+    assert digest(rows) == "a076425c9b3b7f768f0790666e482b016783cd0153ff22757e3564dee49a8597"
+    return {**witness, "markers": rows, "markerRowsSha256": digest(rows),
+            "rawMarkerSha256": hashlib.sha256("\n".join(texts).encode()).hexdigest(),
+            "retainedOldReferenceExact": True, "bothCpuCapableEntries": True,
+            "explicitWholePayloadMax": 67108864, "exactBitwiseNoop": True,
+            "ownedSnapshot": True, "oneRawCallPerEdit": True,
+            "noCoercionOrIdConsumption": True, "noRenderOrGpuSubbufferUpload": True}
+
+
+def check_packed_pcd_organized(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r93-pcd-organized.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "3988da18f0dcfa3d2ed3ba11557112993d344d614f435f3325b9244a95fd3138"
+    assert witness["installedFixtureSha256"] == "d9feb0c37b0308a31c7e392666e339a06aa6d574b1beee0db67ae7444b1d21c7"
+    path = ROOT / "scripts/verify-r93-pcd-organized.py"
+    source = path.read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "d25860487acb19985d2631759941cab7d2352b12ddb2eb9faf3f8a3383ebae08"
+    guard = {"__name__": "r93_pcd_organized_packed_guard", "__file__": str(path)}
+    exec(compile(source, str(path), "exec"), guard)
+    observed = guard["web"]("\n".join(lines) + "\n", "", 0, "corrected", "tap")
+    rows = observed["markers"]
+    assert len(rows) == 8 and observed["passed"] == 8 and observed["failed"] == 0
+    def digest(value):
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    # Complete independently admitted old actual flat/shape denial raw rows,
+    # all existing control fingerprints, and each intended old red
+    # organized input/hostile body wire. No old encoded/typed policy waiver.
+    assert digest([x for x in rows if x["case"] in ("flat","dimensions")]) == "8c2476f887c05aaa4045f53da4096fd17d117340139852ffd46ac81558574e24"
+    assert digest([{k:x[k] for k in ("entry","control")} for x in rows]) == "709c0d0a99b2ce8e7dae6545301f3ca9ffcf713608ec5d311ede823a2d6096e3"
+    assert digest([dict(entry=x["entry"],rows=[{k:a[k] for k in ("name","wire")} for a in x["rows"]])
+                   for x in rows if x["case"] in ("forms","body")]) == "2fdc99ba144b99248a8018acd17c92d1e88c971b96d0375f229333b64035e408"
+    texts = [line.removeprefix("# R93_PCD_ORGANIZED_WEB ") for line in lines
+             if line.startswith("# R93_PCD_ORGANIZED_WEB ")]
+    assert len(texts) == 8
+    return {**witness,"markers":rows,"markerRowsSha256":digest(rows),
+            "rawMarkerSha256":hashlib.sha256("\n".join(texts).encode()).hexdigest(),
+            "allEightExact":True,"retainedOldReferenceExact":True,
+            "bothCpuCapableEntries":True,"allSixWireForms":True,
+            "all18DimensionDenials":True,"all15TypedBodyDenials":True,
+            "flattenedInRecordOrder":True,"noGridMetadata":True,
+            "noNewAbiOrTypes":True}
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -2796,6 +2874,9 @@ def main():
         package_report["partReplacementWitness"]["types"]=packed_types["r92-part-replacement.types.ts"]
         package_report["stlMagicsExportWitness"]=check_packed_stl_magics_export(stage,consumer)
         package_report["stlMagicsExportWitness"]["types"]=packed_types["r92-stl-magics-export.types.ts"]
+        package_report["colorRangeWitness"]=check_packed_color_range(stage,consumer)
+        package_report["colorRangeWitness"]["types"]=packed_types["r93-color-range.types.ts"]
+        package_report["pcdOrganizedWitness"]=check_packed_pcd_organized(stage,consumer)
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

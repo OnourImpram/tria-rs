@@ -506,6 +506,8 @@ export class Geometries {
    * field-major LZF binary_compressed into independent static point geometry.
    * The exact source view is capped at 8 MiB before the WASM copy; the native
    * parser preserves admitted point order, authored normals and packed RGB.
+   * Consistent positive WIDTH × HEIGHT = POINTS grids are flattened in
+   * original row-major order; grid metadata is not retained.
    * No node, material, URL or Gaussian-splat resource is inferred.
    */
   fromPcd(data: FileData): GeometryId {
@@ -595,6 +597,58 @@ export class Geometries {
     }
     assertEngineLive(this.raw);
     this.raw.update_geometry_positions_range(geometryId, firstVertex, snapshot, maxBytes);
+    return this;
+  }
+
+  /**
+   * Edits nonempty contiguous RGBA quads starting at a zero-based stored vertex
+   * of an existing static color stream. Finite Float32 values are preserved
+   * without clamping, including signed zero. All users of this geometry ID
+   * see the edit; independent clones and all other streams stay unchanged.
+   * The explicit maxBytes budget bounds the complete stored payload (including
+   * hidden UV0), at most 64 MiB; transport and rebuild temporaries are additional.
+   * Skin and morph streams and a missing color stream are rejected. An exact
+   * bitwise no-op retains the allocation. No GPU sub-buffer upload is implied.
+   */
+  updateColorsRange(id: GeometryId, firstVertex: number, rgba: Float32Array | readonly number[], maxBytes: number): this {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(id) || id < 0 || id > 0xffffffff) {
+      throw new RangeError("`geometryId` must be a whole number in [0, 4294967295]");
+    }
+    if (!Number.isInteger(firstVertex) || firstVertex < 0 || firstVertex > 0xffffffff) {
+      throw new RangeError("`firstVertex` must be a whole number in [0, 4294967295]");
+    }
+    if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number in [0, 67108864]");
+    }
+    const typed = localTypedView(rgba, "Float32Array");
+    if (typed && !arrayBufferBytes(typed.buffer)) {
+      throw new TypeError("RGBA input must have ordinary ArrayBuffer storage");
+    }
+    const source = typed ?? (Array.isArray(rgba) ? rgba : null);
+    if (source === null) throw new TypeError("RGBA input must be an array or Float32Array");
+    const count = source.length;
+    assertEngineLive(this.raw);
+    if (!Number.isSafeInteger(count) || count <= 0 || count % 4 !== 0 || count > maxBytes / 4) {
+      throw new RangeError("RGBA input must be nonempty color quads within maxBytes");
+    }
+
+    const snapshot = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      const value = source[i];
+      assertEngineLive(this.raw);
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        throw new TypeError("RGBA input must contain finite numbers");
+      }
+      const rounded = Math.fround(value);
+      if (!Number.isFinite(rounded) || (value !== 0 && rounded === 0)) {
+        throw new RangeError("RGBA element is outside Float32 range");
+      }
+      snapshot[i] = rounded;
+    }
+    assertEngineLive(this.raw);
+    this.raw.update_geometry_colors_range(id, firstVertex, snapshot, maxBytes);
+    assertEngineLive(this.raw);
     return this;
   }
 

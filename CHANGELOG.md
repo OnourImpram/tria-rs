@@ -3,6 +3,17 @@
 ## [Unreleased]
 
 
+### Round 93: explicit displacement, finite matrix composition, organized PCD, vertex color ranges, GPU indirect occlusion and Studio group framing
+
+- Prepare bounded native CPU vertex displacement snapshots from existing authored static retained geometry, preserving neutral mesh identity and ordinary geometric queries on displaced positions.
+- Recover selected exceptional finite Mat4 composition cells with certified widened sums and atomic whole-product fallback, retaining ordinary finite arithmetic.
+- Accept consistent organized PCD dimensions across existing bounded ASCII, binary and LZF forms, flattening in original row-major order without grid metadata.
+- Expose explicit whole-payload bounded static RGBA range edits with owned input, bitwise no-op and selected geometry/cache semantics in both Web SDK entries.
+- Add native Full1/Full4 indirect IBL visibility for explicitly selected bounded opaque draws, separating diffuse and angular specular factors while retaining existing material AO resources and direct lighting.
+- Offer camera-only framing of eligible meshless selected local static groups in Studio, with visible descendant bounds and one previous camera return slot.
+
+- The [original test-first old observations](https://github.com/OnourImpram/tria-rs/actions/runs/52502667841) completed all eight hosted jobs. Six independent exact archived-evidence audits confirmed the intended old gaps and healthy controls. Native CPU displacement retained 600 primary and 1,520 adjacent raw buffers across both profiles; the missing method diagnostics were genuine. Mat4 and scene composition observed 18 intended runtime failures and eight healthy tests, with 44 full raw records and 360 retained records. Organized PCD preserved complete source, installed and native data for the existing parser routes; each native profile had two healthy and five guarded old failures, with six independent positive official parser references. The SDK recorded four genuine native missing-method diagnostics, four healthy controls and source/installed and strict TypeScript old gates. Native GPU indirect occlusion retained 348 old primary and 409 same-host adjacent raw outputs, with genuine missing API diagnostics; old no-call sentinels are not typed corrected denials. Studio captured all 50 native and 204 browser raw observations while group framing remained unavailable and adjacent direct-mesh and gesture controls stayed healthy. These observations establish scoped old gaps only, not corrected behavior or performance parity. Software Vulkan evidence is not a physical GPU measurement.
+
 ### Round 92: native indirect occlusion, diffuse roughness, Mat3 recovery, Magics STL, atomic part replacement and Studio hierarchy disclosure
 
 - Add explicitly selected native CPU indirect-light occlusion, separating multibounce diffuse and view/roughness-dependent specular visibility while retaining ordinary direct, emission and depth behavior.

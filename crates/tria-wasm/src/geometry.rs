@@ -496,6 +496,77 @@ impl TriaEngine {
         self.update_geometry(id, Some(full), None, None, None, None, None, None, None)
     }
 
+    /// Replaces a contiguous range of an existing stored linear RGBA stream.
+    ///
+    /// The geometry ID, mesh handle, topology, all other stored streams and
+    /// normal update policy are retained. The complete static payload, including
+    /// hidden UV0, must fit max_bytes (at most 64 MiB). Transport and rebuild
+    /// temporaries are additional. Missing colors, skin/morph streams, empty
+    /// or out-of-range edits and nonfinite values are rejected before mutation.
+    /// An exact bitwise no-op retains the allocation and primitive cache.
+    pub fn update_geometry_colors_range(
+        &mut self,
+        id: u32,
+        first_vertex: u32,
+        rgba: &[f32],
+        max_bytes: u32,
+    ) -> Result<()> {
+        const MAX_BYTES: u32 = 64 * 1024 * 1024;
+        if max_bytes > MAX_BYTES {
+            return Err(Failure("geometry color maxBytes exceeds 64 MiB".into()));
+        }
+        let (patch, remainder) = rgba.as_chunks::<4>();
+        if patch.is_empty() || !remainder.is_empty() {
+            return Err(Failure("geometry color range requires nonempty RGBA quads".into()));
+        }
+        let handle = self.geometries.get(id)?.handle;
+        let source = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        if source.joints().is_some()
+            || source.weights().is_some()
+            || !source.morph_targets().is_empty()
+        {
+            return Err(Failure(
+                "cannot edit a color range of geometry with skin or morph streams".into(),
+            ));
+        }
+        let colors = source.colors().ok_or("geometry has no stored colors")?;
+        if colors.len() != source.vertices().len() {
+            return Err(Failure("geometry color stream has the wrong length".into()));
+        }
+        static_mesh_payload(source)
+            .filter(|&bytes| bytes <= max_bytes as usize)
+            .ok_or("geometry color payload exceeds maxBytes")?;
+        let first = first_vertex as usize;
+        let end = first
+            .checked_add(patch.len())
+            .filter(|&end| end <= colors.len())
+            .ok_or("geometry color range is outside the stored vertices")?;
+        finite("colors", rgba)?;
+        if colors[first..end]
+            .iter()
+            .zip(patch)
+            .all(|(old, new)| old.map(f32::to_bits) == new.map(f32::to_bits))
+        {
+            return Ok(());
+        }
+
+        // Copy the authored colors only after admission, then retain the
+        // exact existing mesh representation instead of reconstructing any
+        // stream. The setter refreshes the bitwise constant-alpha cache.
+        let mut full = Vec::new();
+        full.try_reserve_exact(colors.len())?;
+        full.extend_from_slice(colors);
+        full[first..end].copy_from_slice(patch);
+        let mut mesh = source.as_ref().clone();
+        mesh.set_colors(Some(full))?;
+        self.stage
+            .meshes
+            .replace(handle, mesh)
+            .ok_or("missing mesh")?;
+        self.shapes.retain(|_, shape| *shape != id);
+        Ok(())
+    }
+
     /// Id of a built-in shape. All nodes with the same shape share it.
     pub fn primitive_geometry(&mut self, kind: &str) -> Result<u32> {
         if let Some(&id) = self.shapes.get(kind) {

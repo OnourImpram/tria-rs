@@ -204,7 +204,16 @@ fn schema(h: &Header<'_>) -> Result<Schema> {
     let width = dimension(h.width)?;
     let height = dimension(h.height)?;
     let points = dimension(h.points)?;
-    if height != 1 || width != points || points == 0 || points > MAX_POINTS {
+    // A valid organized cloud has the same number of records as an ordinary
+    // flat cloud. Check the complete positive shape before admitting any body
+    // or allocating streams; its grid coordinates are not retained.
+    if width == 0
+        || height == 0
+        || points == 0
+        || points > MAX_POINTS
+        || width.checked_mul(height) != Some(points)
+    {
+        // Retain the historical format error for invalid shape declarations.
         return bad(
             "requires an unorganized cloud of 1 to 250000 points with WIDTH equal to POINTS",
         );
@@ -487,20 +496,22 @@ impl Output {
     }
 }
 
-/// Parses one bounded ordinary unorganized PCD v0.7 cloud as owned static points.
+/// Parses one bounded ordinary PCD v0.7 cloud as owned static points.
 ///
 /// Supports ASCII, uncompressed little-endian binary, and LZF field-major
 /// `binary_compressed` with complete scalar F32 xyz, optional complete F32
 /// normals, and optional scalar U32 or F32
 /// bit-packed `rgb` (only the low 24 bits, interpreted as sRGB, with opaque
-/// linear alpha). Field order is independent of output order. Missing normals
-/// and UVs become zero; input record order, including coincident points, is
-/// retained as identity-indexed points without welding. Files are limited to
+/// linear alpha). Positive WIDTH and HEIGHT must multiply exactly to POINTS.
+/// Organized grids are flattened in original row-major record order without
+/// retaining grid metadata. Field order is independent of output order.
+/// Missing normals and UVs become zero; coincident points are retained as
+/// distinct identity-indexed points without welding. Files are limited to
 /// 8 MiB, headers to 16 KiB, and points to 250000. Compressed input must
 /// declare exact encoded and schema-derived decoded lengths (up to 7000000
 /// bytes) and a complete valid LZF stream. Unsupported fields, nonidentity
-/// viewpoint, organized grids, nonfinite values and inconsistent declarations
-/// or bodies are errors. No file or network I/O,
+/// viewpoint, nonfinite values and inconsistent declarations or bodies are
+/// errors. No file or network I/O,
 /// scene/material creation, automatic format detection, or splat decoding.
 pub fn parse_pcd(bytes: &[u8]) -> Result<MeshData> {
     if bytes.len() > MAX_FILE_BYTES {
