@@ -1,0 +1,112 @@
+{
+  "newCanonical": {
+    "commit": "bba91041f6e66e7aeda3653d8ce0d0a5c39e5c79",
+    "soleParent": "d7da43f150bd43a88bb3b0325ce34152840814c6",
+    "tree": "a2e96d9635c45e06477097aca02c879badaf15ec"
+  },
+  "originalCanonical": {
+    "commit": "7b95a74b82483605d5a48d68efc9426ca6cbc601",
+    "tree": "2d93a058a61005eedf65e9984d922b32a26387ca"
+  },
+  "originalV1": {
+    "gpuConclusion": "skipped",
+    "gpuJob": 162799063840,
+    "run": 52610350970,
+    "sharedConclusion": "failure",
+    "sharedJob": 162798662635,
+    "sourceArtifact": 18182251868,
+    "sourceInnerSha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9",
+    "sourceZipBytes": 4489862,
+    "sourceZipSha256": "37461a0c74d76f3b80afd818219e406b97d2f650fc2ac0c86633e6ffd436d650"
+  },
+  "originalV2": {
+    "actualRawMembers": 14,
+    "artifact": 18183003462,
+    "conclusion": "failure",
+    "firstBakedOldColor": [
+      57,
+      57,
+      57,
+      255
+    ],
+    "job": 162809243425,
+    "logBytes": 1077751,
+    "logSha256": "7f08af75fd75985cc907acb72cf0a3e0bf6beeb50376cec83f28d3484fd22f2d",
+    "oldExpected": [
+      56,
+      56,
+      56,
+      255
+    ],
+    "run": 52613423679,
+    "runtimeExit": 101,
+    "zipBytes": 537080,
+    "zipSha256": "64b395c6bd04197a9fa859b82ef6f727709c4f88df06b2465a13840ffe89ae5e"
+  },
+  "originalV3": {
+    "actualRawMembers": 53,
+    "artifact": 18185381356,
+    "conclusion": "failure",
+    "full1ChartsPassed": 16,
+    "job": 162821152492,
+    "logBytes": 1079372,
+    "logSha256": "419092d078c4ba007beb9394664a4959df4c4e427131d34585fcf51b689d4db7",
+    "ordinalGroupThirdExpected": [
+      50,
+      69,
+      83,
+      255
+    ],
+    "ordinalGroupThirdObserved": [
+      51,
+      69,
+      83,
+      255
+    ],
+    "run": 52616900762,
+    "runtimeExit": 101,
+    "zipBytes": 547961,
+    "zipSha256": "574b8c5fd731a4b66a24ffb4d9ea2dd84ea2a3c3e77082c6a536abce2d6f51a5"
+  },
+  "rootAcceptedR95": "d7da43f150bd43a88bb3b0325ce34152840814c6",
+  "schema": "tria-r96-gpu-v4-old-scope-origin-v1",
+  "scope": "One affected GPU job only; original three runs preserved, unrelated results separate, no product. Complete V4 GPU and immediate R95 same-host controls, original hard gates retained.",
+  "v3": {
+    "actualNotYetObserved": false,
+    "actualScope": "Full1 sixteen chart observations exact; full hosted V3 failed at ordinal group; not a complete old admission.",
+    "depth": 1.375,
+    "expected": [
+      96,
+      96,
+      96,
+      255
+    ],
+    "independentIdealProjectedCode": 96.03713081413349,
+    "minMargin": 0.2911065885032258,
+    "observedFull1FirstBakedCell": [
+      96,
+      96,
+      96,
+      255
+    ],
+    "patchSha256": "47558757aa68f4aa89915e4e6f2754b0c4df06e7be7540fd9dc7bd5ff04932a1"
+  },
+  "v3Canonical": {
+    "commit": "16052fdee92c183db97ee680232a52a4716eabbf",
+    "soleParent": "d7da43f150bd43a88bb3b0325ce34152840814c6",
+    "tree": "7cce0fec5f1d722b681f9193cdd1e35ce343dfdc"
+  },
+  "v4": {
+    "actualNotYetObserved": true,
+    "diagnostics": "defer fixed reference codes only; mismatches fatal before terminal; hard geometry/repeat/typed/atomic unchanged",
+    "groupCDensity": 0.375,
+    "independentExpected": [
+      78,
+      107,
+      128,
+      255
+    ],
+    "minMargin": 0.355547,
+    "patchSha256": "7aaafa86c864bf39605285d4d486cbc1f09eac9494d49d06090e0052140d7340"
+  }
+}
