@@ -1,0 +1,577 @@
+{
+  "acceptedBase": "3701e887bccf1c54a2c3b54ec864ef1f61241652",
+  "acceptedBaseTree": "9ee55b6c62f4e7297ba75f91ece551bf264d0e8d",
+  "allowedFocusedFormattingPaths": [
+    "crates/tria-math/src/curve.rs",
+    "crates/tria/src/lib.rs",
+    "crates/tria/tests/r90_bounding_sphere.rs"
+  ],
+  "allowedFocusedProductPaths": [
+    "crates/tria-math/src/curve.rs",
+    "crates/tria/src/lib.rs"
+  ],
+  "canonical": "5337bb2ba821b8ea66cd0ee1fd8272f80459ac28",
+  "canonicalTree": "73d5fac380054c2809fd7327fca0712e61f3ec82",
+  "currentFixture": {
+    "bytes": 23295,
+    "git_blob": "db6c5767ebbfb8dffcdfa4ef5ab9413ca8bfe1a5",
+    "mode": "100644",
+    "sha256": "b452e5e67268f708d73ddc12b12b57f7f79b3b5dcf49aa14a6c8136329474fab"
+  },
+  "focusedFormatterDelta": [
+    "crates/tria/src/lib.rs",
+    "crates/tria/tests/r90_bounding_sphere.rs"
+  ],
+  "focusedProductDelta": [
+    "crates/tria-math/src/curve.rs",
+    "crates/tria/src/lib.rs"
+  ],
+  "formatterReceipt": {
+    "actualChanges": 21,
+    "actualCommands": 15,
+    "actualScopeRows": 29,
+    "artifact": 18106824749,
+    "bytes": 12584,
+    "job": 162203774776,
+    "originalArchive": {
+      "bytes": 556286,
+      "sha256": "c4050162ff5e1505860442129b24ac200a6ccf3c4b7f1e387dd4dad276f24f2b"
+    },
+    "path": "scripts/r90-corrected-root/formatter-receipt.json",
+    "run": 52435008891,
+    "sha256": "835cd4979d004a3e0c5436ff6bce63f4888f92e58ff04305d16dca1f3c3b44e5"
+  },
+  "formatterRows": {
+    "bytes": 12369,
+    "path": "scripts/r90-corrected-root/formatter-rows.json",
+    "sha256": "0167ad25bbec2db428e5385ad236e9be038954f5c4f5e7a785fda9ddc1f113d4"
+  },
+  "normalized": "76c710779c18ab2c6422e6368e3d9e380597da2f",
+  "normalizedSnapshot": {
+    "closure": {
+      "bytes": 3476,
+      "entries": 41,
+      "sha256": "b01ede8e7dc4a80f6820aa5df1d61b1c61e61b2a79e076404b68fd86601f2d45"
+    },
+    "files": {
+      ".gitattributes": {
+        "bytes": 93,
+        "git_blob": "bace24b5a52a592085288b5a108c6b5771168505",
+        "mode": "100644",
+        "sha256": "9dc9c2061a64d5a0a1ec17d213868a40d36905c3a541f736bb73812a570e8aa3"
+      },
+      "Cargo.lock": {
+        "bytes": 17103,
+        "git_blob": "ecb4a66cbb1ae4138acc9175e62bf8e5a34a8c71",
+        "mode": "100644",
+        "sha256": "593944c9e1b037bc7d32510d94cb721e4a6ccd524083fb1f27b31407c152e422"
+      },
+      "Cargo.toml": {
+        "bytes": 409,
+        "git_blob": "cc47c0b371b5af04b23445564ec1113103682f83",
+        "mode": "100644",
+        "sha256": "40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98"
+      },
+      "crates/tria-geometry/Cargo.toml": {
+        "bytes": 281,
+        "git_blob": "fc0a44cad7d98f4489a4f32d8ba13aecd28bf9eb",
+        "mode": "100644",
+        "sha256": "32fee19d4108b2d25345c154d7b0533d8ad7de89f771acda94acf8a3430054bf"
+      },
+      "crates/tria-geometry/src/aabb.rs": {
+        "bytes": 4206,
+        "git_blob": "4e50ead5375fa9d2ddfd14fbff1af18811e10657",
+        "mode": "100644",
+        "sha256": "9d2f4a615f0237c1b33664c342ad305f71606f53711fbcbc409a2e6561cc93f2"
+      },
+      "crates/tria-geometry/src/advanced.rs": {
+        "bytes": 25996,
+        "git_blob": "2a8ab6ea1caefdb58eb14a71caf12e4e979878fd",
+        "mode": "100644",
+        "sha256": "77052c2aace801c768b62afb59accf0d0cd27d0c623bda70e092d7e5febe3344"
+      },
+      "crates/tria-geometry/src/bvh.rs": {
+        "bytes": 40377,
+        "git_blob": "96fdb0ab5ac1fe1976f2e8470fbdc5412f0b54f6",
+        "mode": "100644",
+        "sha256": "4f78abd40446dbf643066fca2d60a1a8227f2367a1ae7b61c8354cc9e5d21e25"
+      },
+      "crates/tria-geometry/src/bvh/closest_surface.rs": {
+        "bytes": 21376,
+        "git_blob": "d196a3f3472f7925c8698e43cf1eb33b51238cb2",
+        "mode": "100644",
+        "sha256": "39ec4f32f3481db9b53741957956bacaaea3ae5f63eb9abedbb727c0d3813cbe"
+      },
+      "crates/tria-geometry/src/compatible_merge.rs": {
+        "bytes": 6442,
+        "git_blob": "dd7f772b409a72617628b62e6e08a08f1c71d8c4",
+        "mode": "100644",
+        "sha256": "a367b517273c150027387501c5c4c950e52d277a672c5b025020f72a23dabe8c"
+      },
+      "crates/tria-geometry/src/extrude.rs": {
+        "bytes": 25309,
+        "git_blob": "d8d0aae2d3704b48f68e9c01c47caba7e13e8067",
+        "mode": "100644",
+        "sha256": "9a82f81ff595b8031219bbde400cd557777c07918e2119b244764e362b3f7141"
+      },
+      "crates/tria-geometry/src/formats.rs": {
+        "bytes": 87005,
+        "git_blob": "a82e77194c599c015854ed4504ee4f8651cdc982",
+        "mode": "100644",
+        "sha256": "abb01318734b202bab1a9c7ecc6a5bc44f81d1996b997d7c1ecdc4ffe9e04938"
+      },
+      "crates/tria-geometry/src/frustum.rs": {
+        "bytes": 8422,
+        "git_blob": "1aba70814231d20003ddb5f5a9964d06102540bf",
+        "mode": "100644",
+        "sha256": "2f6101ecf7e59647c82382160441b3d7dfca35b2bbd7566e9ab6e12af2266171"
+      },
+      "crates/tria-geometry/src/lib.rs": {
+        "bytes": 1569,
+        "git_blob": "1d97440e38bdfbb26c4d9f3b3c0cadb4705e6ca2",
+        "mode": "100644",
+        "sha256": "30934a6138204d72c69de553483a969b8a5c6eb4a594634be876dd8debd0b5af"
+      },
+      "crates/tria-geometry/src/mesh.rs": {
+        "bytes": 32898,
+        "git_blob": "1ec5964b04a4c16612d1c180ea6c3ee56dc1ba43",
+        "mode": "100644",
+        "sha256": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453"
+      },
+      "crates/tria-geometry/src/pcd.rs": {
+        "bytes": 25917,
+        "git_blob": "3160bfdd95c0c8694507f53aee80813d91fa9f99",
+        "mode": "100644",
+        "sha256": "46822d5fbff731c72a0ad5d3f6cdce03f1f4a14323d02a53c49769a0fba6e39f"
+      },
+      "crates/tria-geometry/src/polygon.rs": {
+        "bytes": 23002,
+        "git_blob": "1f412b6cff0443cdb16d7871f84bdba6669201c4",
+        "mode": "100644",
+        "sha256": "c9eb9187ecef80ecafb25b74c9988618f1728f80c9e9f00fdf9667fa4ca0b9a5"
+      },
+      "crates/tria-geometry/src/primitives.rs": {
+        "bytes": 20985,
+        "git_blob": "2a736d92a0c8c6dac693c4c2fc1556b87965b437",
+        "mode": "100644",
+        "sha256": "6fbc538cc140978ef19915da3b6d32117a14b8a10982875f5681eeff7d52fde3"
+      },
+      "crates/tria-geometry/src/procedural_v5.rs": {
+        "bytes": 10064,
+        "git_blob": "56b2b8281cad241a738cd40944bc9ac9af11e9d5",
+        "mode": "100644",
+        "sha256": "c68ba9d30626d8de8698b7c88a2440d52fe7568706e32f1d91b76e3724437b38"
+      },
+      "crates/tria-geometry/src/ray.rs": {
+        "bytes": 8563,
+        "git_blob": "7b07bdca67d68b571f933eb9067dd77acdbd84f2",
+        "mode": "100644",
+        "sha256": "0dfaf89ccf07bcee5d282d384fb158a724868bec57dc6abc0ded6c7f06816706"
+      },
+      "crates/tria-geometry/src/shapes.rs": {
+        "bytes": 15044,
+        "git_blob": "4ab17dfd19cecd8e41bf03b2897a945ec21402d2",
+        "mode": "100644",
+        "sha256": "d8170959264ceb007d587a87c4eba9312d4b77bbe88a764cbe780849399aaf0a"
+      },
+      "crates/tria-geometry/src/tangent.rs": {
+        "bytes": 11233,
+        "git_blob": "bbb489b8d04c3fbcf3726110c6849e02ac9f1a83",
+        "mode": "100644",
+        "sha256": "f05735631684a6129ec8c9f5b034213e30314fdf260eec9b91558443b55bfbf6"
+      },
+      "crates/tria-geometry/src/tools.rs": {
+        "bytes": 35104,
+        "git_blob": "7b1d84029984005ab88524da7229c2dc5cd16c53",
+        "mode": "100644",
+        "sha256": "bfbdf1a0e46ba780729f858432b839967a4e0c6ac204ca5eace4a43f94ebe4db"
+      },
+      "crates/tria-math/Cargo.toml": {
+        "bytes": 255,
+        "git_blob": "428525e8d3ad12e5cf4f5a7d913c604b92557daf",
+        "mode": "100644",
+        "sha256": "38b07a40611629fc875c3e53b7d4fb61ed56587960a070bf873d2b6968bda8ac"
+      },
+      "crates/tria-math/src/color.rs": {
+        "bytes": 9002,
+        "git_blob": "d22344b3d5aff17e487d0b66cb3058e319031456",
+        "mode": "100644",
+        "sha256": "7d0635a9700de3e5827183bb00799a7916405c5bb4557f382ec6969293aed6b6"
+      },
+      "crates/tria-math/src/curve.rs": {
+        "bytes": 19348,
+        "git_blob": "58c63c9d380ee83a474384e0623e8b8520fb90ba",
+        "mode": "100644",
+        "sha256": "6b1f966871e58b0223133601637da725e5403069bd104640f284124cf303aa47"
+      },
+      "crates/tria-math/src/error.rs": {
+        "bytes": 1670,
+        "git_blob": "1d1fd967e73b45f93b5a7416cddf9be86a871184",
+        "mode": "100644",
+        "sha256": "61a0fd4e1186aac646063ff1a0e30106e763ee47af178378e27d63ec7d3a676a"
+      },
+      "crates/tria-math/src/euler.rs": {
+        "bytes": 5090,
+        "git_blob": "f897f30624734bd21afc4c368c00986d23e48be5",
+        "mode": "100644",
+        "sha256": "bab5bec1080f13b83da9738fc89776249a9133e042fba423da11081e87ad3bcc"
+      },
+      "crates/tria-math/src/lib.rs": {
+        "bytes": 692,
+        "git_blob": "ba8e623277ad1326cad11451bcca569fed50f8e3",
+        "mode": "100644",
+        "sha256": "963b08ad54d4c83bdb1a2120ee97a491b7362c3a2f60d1f38d004fd9893835b9"
+      },
+      "crates/tria-math/src/mat3.rs": {
+        "bytes": 8778,
+        "git_blob": "2d2a04d8f25191445bbbb423fdd8b3fc490104bd",
+        "mode": "100644",
+        "sha256": "2fe752c45957c63718c6edc7d49542ac666b769ac3db22b663df122439dc7700"
+      },
+      "crates/tria-math/src/mat4.rs": {
+        "bytes": 19097,
+        "git_blob": "1f5a03241c103fb4b4d6fcbc70997d42d59ad0cb",
+        "mode": "100644",
+        "sha256": "fd4f31e43da7c8a6b772ea9debd10127c4f9aefb531fd28f27232ebd8c8451f5"
+      },
+      "crates/tria-math/src/quat.rs": {
+        "bytes": 9091,
+        "git_blob": "2bcf7cec51bafa24161557914f529cdea35cc181",
+        "mode": "100644",
+        "sha256": "a63913f46f0e3a3100fecd0f4650b3e750d70a826d34c75bda9a750c3b0ec925"
+      },
+      "crates/tria-math/src/vec2.rs": {
+        "bytes": 6495,
+        "git_blob": "579d087de1a36a0088212553b9b6ffcda31f8b4e",
+        "mode": "100644",
+        "sha256": "36ddba69a6bbc5936d86d66f08d29b5f5a9d52d3d41920dfa6383f9a4c27ec25"
+      },
+      "crates/tria-math/src/vec3.rs": {
+        "bytes": 5879,
+        "git_blob": "c9e994eef65960fed8693dc65abbaa4686e2ab23",
+        "mode": "100644",
+        "sha256": "d5929c091070495c80bb399a8060d02057e47697b08b1d4dc57bf5c931842629"
+      },
+      "crates/tria-math/src/vec4.rs": {
+        "bytes": 7049,
+        "git_blob": "4741dfb5060917a418d09b1efceb6e720c3972af",
+        "mode": "100644",
+        "sha256": "609e3ff6c0ce3a3300110bbce01cecb974a381e7bd106cd1d5c8ae02e1b2a914"
+      },
+      "crates/tria-math/tests/numerics.rs": {
+        "bytes": 5008,
+        "git_blob": "43162104debbe3bb7b4c781e1822a0163d402011",
+        "mode": "100644",
+        "sha256": "ebfd3fa7d1ec538785b61eddd599d38a85c25f2172854d211bec1a880a26ec7f"
+      },
+      "crates/tria/Cargo.toml": {
+        "bytes": 1955,
+        "git_blob": "13a8f8829f853f08c67a6563a519ce0cecf2a600",
+        "mode": "100644",
+        "sha256": "d9bc45597b4e58a5909696da3b5a72fe78783a20f0e830ca4665e40b040f61f3"
+      },
+      "crates/tria/src/lib.rs": {
+        "bytes": 6597,
+        "git_blob": "3074a33065ab5e61cf1d86d7288c63c5469597e3",
+        "mode": "100644",
+        "sha256": "6c5b3423df5eb79020b82206c3a393f21f45c5986d0fdabd59c0ca53f334ed3d"
+      },
+      "crates/tria/tests/r88_homogeneous_point.rs": {
+        "bytes": 12285,
+        "git_blob": "4fd59ffbd915a3c71b66e4f660042bdba6349dbe",
+        "mode": "100644",
+        "sha256": "8ec6eed57bbf6a9a6e4e6b61306ea7ebd8ccc59ca789601b35a97315f6633231"
+      },
+      "crates/tria/tests/r89_quaternion_rotation.rs": {
+        "bytes": 14554,
+        "git_blob": "deb48c2b97c777461a4e57077d5d484008312dbd",
+        "mode": "100644",
+        "sha256": "22579f042a13ae31faf18e2280004e75e9674c327adc69ef94cb024e9e4c0480"
+      },
+      "crates/tria/tests/r90_bounding_sphere.rs": {
+        "bytes": 23295,
+        "git_blob": "db6c5767ebbfb8dffcdfa4ef5ab9413ca8bfe1a5",
+        "mode": "100644",
+        "sha256": "b452e5e67268f708d73ddc12b12b57f7f79b3b5dcf49aa14a6c8136329474fab"
+      },
+      "rust-toolchain.toml": {
+        "bytes": 123,
+        "git_blob": "739032b74bb408ea4e18bef969c3ed5b6c5024c6",
+        "mode": "100644",
+        "sha256": "84ff5e330690bfdb937c84a9fca5010abaf489ff381ff8adb3ce1d957fa672de"
+      }
+    }
+  },
+  "normalizedTree": "01f1acd021a6e6d751300c27456b980d553e7eff",
+  "oldFocusedClosure": {
+    "bytes": 3476,
+    "entries": 41,
+    "sha256": "3a771e53d6f8446fbb15ba8d8ee1ce60a1c11a46853eb2286a3e2cf73d5f70f1"
+  },
+  "oldHelper": "95bb09de5fedb899f2e64a73682ed707231e07da",
+  "oldHelperTree": "a759c33368818ab43eb30d79571332b5d26b06a1",
+  "preformat": "3771b95bcc51efad4c6a88eab2d06ba42fd2c7b2",
+  "preformatSnapshot": {
+    "closure": {
+      "bytes": 3476,
+      "entries": 41,
+      "sha256": "3599e16b5d4da5400cac8d9be230d58bc74bb2693f5271d4dd626dfd276d9644"
+    },
+    "files": {
+      ".gitattributes": {
+        "bytes": 93,
+        "git_blob": "bace24b5a52a592085288b5a108c6b5771168505",
+        "mode": "100644",
+        "sha256": "9dc9c2061a64d5a0a1ec17d213868a40d36905c3a541f736bb73812a570e8aa3"
+      },
+      "Cargo.lock": {
+        "bytes": 17103,
+        "git_blob": "ecb4a66cbb1ae4138acc9175e62bf8e5a34a8c71",
+        "mode": "100644",
+        "sha256": "593944c9e1b037bc7d32510d94cb721e4a6ccd524083fb1f27b31407c152e422"
+      },
+      "Cargo.toml": {
+        "bytes": 409,
+        "git_blob": "cc47c0b371b5af04b23445564ec1113103682f83",
+        "mode": "100644",
+        "sha256": "40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98"
+      },
+      "crates/tria-geometry/Cargo.toml": {
+        "bytes": 281,
+        "git_blob": "fc0a44cad7d98f4489a4f32d8ba13aecd28bf9eb",
+        "mode": "100644",
+        "sha256": "32fee19d4108b2d25345c154d7b0533d8ad7de89f771acda94acf8a3430054bf"
+      },
+      "crates/tria-geometry/src/aabb.rs": {
+        "bytes": 4206,
+        "git_blob": "4e50ead5375fa9d2ddfd14fbff1af18811e10657",
+        "mode": "100644",
+        "sha256": "9d2f4a615f0237c1b33664c342ad305f71606f53711fbcbc409a2e6561cc93f2"
+      },
+      "crates/tria-geometry/src/advanced.rs": {
+        "bytes": 25996,
+        "git_blob": "2a8ab6ea1caefdb58eb14a71caf12e4e979878fd",
+        "mode": "100644",
+        "sha256": "77052c2aace801c768b62afb59accf0d0cd27d0c623bda70e092d7e5febe3344"
+      },
+      "crates/tria-geometry/src/bvh.rs": {
+        "bytes": 40377,
+        "git_blob": "96fdb0ab5ac1fe1976f2e8470fbdc5412f0b54f6",
+        "mode": "100644",
+        "sha256": "4f78abd40446dbf643066fca2d60a1a8227f2367a1ae7b61c8354cc9e5d21e25"
+      },
+      "crates/tria-geometry/src/bvh/closest_surface.rs": {
+        "bytes": 21376,
+        "git_blob": "d196a3f3472f7925c8698e43cf1eb33b51238cb2",
+        "mode": "100644",
+        "sha256": "39ec4f32f3481db9b53741957956bacaaea3ae5f63eb9abedbb727c0d3813cbe"
+      },
+      "crates/tria-geometry/src/compatible_merge.rs": {
+        "bytes": 6442,
+        "git_blob": "dd7f772b409a72617628b62e6e08a08f1c71d8c4",
+        "mode": "100644",
+        "sha256": "a367b517273c150027387501c5c4c950e52d277a672c5b025020f72a23dabe8c"
+      },
+      "crates/tria-geometry/src/extrude.rs": {
+        "bytes": 25309,
+        "git_blob": "d8d0aae2d3704b48f68e9c01c47caba7e13e8067",
+        "mode": "100644",
+        "sha256": "9a82f81ff595b8031219bbde400cd557777c07918e2119b244764e362b3f7141"
+      },
+      "crates/tria-geometry/src/formats.rs": {
+        "bytes": 87005,
+        "git_blob": "a82e77194c599c015854ed4504ee4f8651cdc982",
+        "mode": "100644",
+        "sha256": "abb01318734b202bab1a9c7ecc6a5bc44f81d1996b997d7c1ecdc4ffe9e04938"
+      },
+      "crates/tria-geometry/src/frustum.rs": {
+        "bytes": 8422,
+        "git_blob": "1aba70814231d20003ddb5f5a9964d06102540bf",
+        "mode": "100644",
+        "sha256": "2f6101ecf7e59647c82382160441b3d7dfca35b2bbd7566e9ab6e12af2266171"
+      },
+      "crates/tria-geometry/src/lib.rs": {
+        "bytes": 1569,
+        "git_blob": "1d97440e38bdfbb26c4d9f3b3c0cadb4705e6ca2",
+        "mode": "100644",
+        "sha256": "30934a6138204d72c69de553483a969b8a5c6eb4a594634be876dd8debd0b5af"
+      },
+      "crates/tria-geometry/src/mesh.rs": {
+        "bytes": 32898,
+        "git_blob": "1ec5964b04a4c16612d1c180ea6c3ee56dc1ba43",
+        "mode": "100644",
+        "sha256": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453"
+      },
+      "crates/tria-geometry/src/pcd.rs": {
+        "bytes": 25917,
+        "git_blob": "3160bfdd95c0c8694507f53aee80813d91fa9f99",
+        "mode": "100644",
+        "sha256": "46822d5fbff731c72a0ad5d3f6cdce03f1f4a14323d02a53c49769a0fba6e39f"
+      },
+      "crates/tria-geometry/src/polygon.rs": {
+        "bytes": 23002,
+        "git_blob": "1f412b6cff0443cdb16d7871f84bdba6669201c4",
+        "mode": "100644",
+        "sha256": "c9eb9187ecef80ecafb25b74c9988618f1728f80c9e9f00fdf9667fa4ca0b9a5"
+      },
+      "crates/tria-geometry/src/primitives.rs": {
+        "bytes": 20985,
+        "git_blob": "2a736d92a0c8c6dac693c4c2fc1556b87965b437",
+        "mode": "100644",
+        "sha256": "6fbc538cc140978ef19915da3b6d32117a14b8a10982875f5681eeff7d52fde3"
+      },
+      "crates/tria-geometry/src/procedural_v5.rs": {
+        "bytes": 10064,
+        "git_blob": "56b2b8281cad241a738cd40944bc9ac9af11e9d5",
+        "mode": "100644",
+        "sha256": "c68ba9d30626d8de8698b7c88a2440d52fe7568706e32f1d91b76e3724437b38"
+      },
+      "crates/tria-geometry/src/ray.rs": {
+        "bytes": 8563,
+        "git_blob": "7b07bdca67d68b571f933eb9067dd77acdbd84f2",
+        "mode": "100644",
+        "sha256": "0dfaf89ccf07bcee5d282d384fb158a724868bec57dc6abc0ded6c7f06816706"
+      },
+      "crates/tria-geometry/src/shapes.rs": {
+        "bytes": 15044,
+        "git_blob": "4ab17dfd19cecd8e41bf03b2897a945ec21402d2",
+        "mode": "100644",
+        "sha256": "d8170959264ceb007d587a87c4eba9312d4b77bbe88a764cbe780849399aaf0a"
+      },
+      "crates/tria-geometry/src/tangent.rs": {
+        "bytes": 11233,
+        "git_blob": "bbb489b8d04c3fbcf3726110c6849e02ac9f1a83",
+        "mode": "100644",
+        "sha256": "f05735631684a6129ec8c9f5b034213e30314fdf260eec9b91558443b55bfbf6"
+      },
+      "crates/tria-geometry/src/tools.rs": {
+        "bytes": 35104,
+        "git_blob": "7b1d84029984005ab88524da7229c2dc5cd16c53",
+        "mode": "100644",
+        "sha256": "bfbdf1a0e46ba780729f858432b839967a4e0c6ac204ca5eace4a43f94ebe4db"
+      },
+      "crates/tria-math/Cargo.toml": {
+        "bytes": 255,
+        "git_blob": "428525e8d3ad12e5cf4f5a7d913c604b92557daf",
+        "mode": "100644",
+        "sha256": "38b07a40611629fc875c3e53b7d4fb61ed56587960a070bf873d2b6968bda8ac"
+      },
+      "crates/tria-math/src/color.rs": {
+        "bytes": 9002,
+        "git_blob": "d22344b3d5aff17e487d0b66cb3058e319031456",
+        "mode": "100644",
+        "sha256": "7d0635a9700de3e5827183bb00799a7916405c5bb4557f382ec6969293aed6b6"
+      },
+      "crates/tria-math/src/curve.rs": {
+        "bytes": 19348,
+        "git_blob": "58c63c9d380ee83a474384e0623e8b8520fb90ba",
+        "mode": "100644",
+        "sha256": "6b1f966871e58b0223133601637da725e5403069bd104640f284124cf303aa47"
+      },
+      "crates/tria-math/src/error.rs": {
+        "bytes": 1670,
+        "git_blob": "1d1fd967e73b45f93b5a7416cddf9be86a871184",
+        "mode": "100644",
+        "sha256": "61a0fd4e1186aac646063ff1a0e30106e763ee47af178378e27d63ec7d3a676a"
+      },
+      "crates/tria-math/src/euler.rs": {
+        "bytes": 5090,
+        "git_blob": "f897f30624734bd21afc4c368c00986d23e48be5",
+        "mode": "100644",
+        "sha256": "bab5bec1080f13b83da9738fc89776249a9133e042fba423da11081e87ad3bcc"
+      },
+      "crates/tria-math/src/lib.rs": {
+        "bytes": 692,
+        "git_blob": "ba8e623277ad1326cad11451bcca569fed50f8e3",
+        "mode": "100644",
+        "sha256": "963b08ad54d4c83bdb1a2120ee97a491b7362c3a2f60d1f38d004fd9893835b9"
+      },
+      "crates/tria-math/src/mat3.rs": {
+        "bytes": 8778,
+        "git_blob": "2d2a04d8f25191445bbbb423fdd8b3fc490104bd",
+        "mode": "100644",
+        "sha256": "2fe752c45957c63718c6edc7d49542ac666b769ac3db22b663df122439dc7700"
+      },
+      "crates/tria-math/src/mat4.rs": {
+        "bytes": 19097,
+        "git_blob": "1f5a03241c103fb4b4d6fcbc70997d42d59ad0cb",
+        "mode": "100644",
+        "sha256": "fd4f31e43da7c8a6b772ea9debd10127c4f9aefb531fd28f27232ebd8c8451f5"
+      },
+      "crates/tria-math/src/quat.rs": {
+        "bytes": 9091,
+        "git_blob": "2bcf7cec51bafa24161557914f529cdea35cc181",
+        "mode": "100644",
+        "sha256": "a63913f46f0e3a3100fecd0f4650b3e750d70a826d34c75bda9a750c3b0ec925"
+      },
+      "crates/tria-math/src/vec2.rs": {
+        "bytes": 6495,
+        "git_blob": "579d087de1a36a0088212553b9b6ffcda31f8b4e",
+        "mode": "100644",
+        "sha256": "36ddba69a6bbc5936d86d66f08d29b5f5a9d52d3d41920dfa6383f9a4c27ec25"
+      },
+      "crates/tria-math/src/vec3.rs": {
+        "bytes": 5879,
+        "git_blob": "c9e994eef65960fed8693dc65abbaa4686e2ab23",
+        "mode": "100644",
+        "sha256": "d5929c091070495c80bb399a8060d02057e47697b08b1d4dc57bf5c931842629"
+      },
+      "crates/tria-math/src/vec4.rs": {
+        "bytes": 7049,
+        "git_blob": "4741dfb5060917a418d09b1efceb6e720c3972af",
+        "mode": "100644",
+        "sha256": "609e3ff6c0ce3a3300110bbce01cecb974a381e7bd106cd1d5c8ae02e1b2a914"
+      },
+      "crates/tria-math/tests/numerics.rs": {
+        "bytes": 5008,
+        "git_blob": "43162104debbe3bb7b4c781e1822a0163d402011",
+        "mode": "100644",
+        "sha256": "ebfd3fa7d1ec538785b61eddd599d38a85c25f2172854d211bec1a880a26ec7f"
+      },
+      "crates/tria/Cargo.toml": {
+        "bytes": 1955,
+        "git_blob": "13a8f8829f853f08c67a6563a519ce0cecf2a600",
+        "mode": "100644",
+        "sha256": "d9bc45597b4e58a5909696da3b5a72fe78783a20f0e830ca4665e40b040f61f3"
+      },
+      "crates/tria/src/lib.rs": {
+        "bytes": 6609,
+        "git_blob": "722d7d1d896830a80128eb9130b55d3ac8a10f79",
+        "mode": "100644",
+        "sha256": "42efc8b0f6603285b953e32759b49e343f8baf41e0818437006c1adc4ec9f74f"
+      },
+      "crates/tria/tests/r88_homogeneous_point.rs": {
+        "bytes": 12285,
+        "git_blob": "4fd59ffbd915a3c71b66e4f660042bdba6349dbe",
+        "mode": "100644",
+        "sha256": "8ec6eed57bbf6a9a6e4e6b61306ea7ebd8ccc59ca789601b35a97315f6633231"
+      },
+      "crates/tria/tests/r89_quaternion_rotation.rs": {
+        "bytes": 14554,
+        "git_blob": "deb48c2b97c777461a4e57077d5d484008312dbd",
+        "mode": "100644",
+        "sha256": "22579f042a13ae31faf18e2280004e75e9674c327adc69ef94cb024e9e4c0480"
+      },
+      "crates/tria/tests/r90_bounding_sphere.rs": {
+        "bytes": 22418,
+        "git_blob": "e9df74fdc9716fc61623e3f8dad4387a0ecc2132",
+        "mode": "100644",
+        "sha256": "b7fe8f51ccb58f51ba72db43deca99045c287353ebb42ffa2f22d3c82ea54c9e"
+      },
+      "rust-toolchain.toml": {
+        "bytes": 123,
+        "git_blob": "739032b74bb408ea4e18bef969c3ed5b6c5024c6",
+        "mode": "100644",
+        "sha256": "84ff5e330690bfdb937c84a9fca5010abaf489ff381ff8adb3ce1d957fa672de"
+      }
+    }
+  },
+  "preformatTree": "a7d761950d21e3b604ad7e98f4910a6a811cb217",
+  "productCurve": {
+    "bytes": 19348,
+    "git_blob": "58c63c9d380ee83a474384e0623e8b8520fb90ba",
+    "mode": "100644",
+    "sha256": "6b1f966871e58b0223133601637da725e5403069bd104640f284124cf303aa47"
+  },
+  "status": "bound_exact_actual_formatter_normalized"
+}

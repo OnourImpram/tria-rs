@@ -1,0 +1,44 @@
+{
+  "artifact": 18098187568,
+  "conclusion": "success",
+  "helper": "903cb3d8632b032103a713687e43dacdd8941578",
+  "helperTree": "2d936c9924f8fb22f6cb8522942e2b5770235490",
+  "independentReceipt": {
+    "bytes": 241632,
+    "sha256": "aa9345443cfaff5da3929f99fbbdabfea99b2e21a7d36961b7c3b3b44a26f11d"
+  },
+  "job": 162120659998,
+  "newActual": 66,
+  "normalized": "9daa6348d09721a5ddeb38f68c4fcae11f565c62",
+  "normalizedTree": "5c453b746fa07a1f0628af83652980dfc6c01550",
+  "oldLiteral": 204,
+  "original": {
+    "bytes": 451950,
+    "manifestMembers": 753,
+    "members": 754,
+    "sha256": "52d039cab7c728ae383135104b6ec8a0011a3a6fd67b74cbf126680da9952ef3"
+  },
+  "primaryReceipt": {
+    "bytes": 46378,
+    "sha256": "1a7d326cbb4eaef3afa73e06f66076b93facaaa383a804caf2c3eb755c355539"
+  },
+  "priorOldOriginal": {
+    "bytes": 420184,
+    "sha256": "8ddfb7bb7731515d59667f046351eabc8cbd35988ae58534ca51e144e24be83a"
+  },
+  "priorOldReceipt": {
+    "bytes": 38498,
+    "sha256": "3af6e7ec221c0a6a4efa09e34827c0f6234f3c73a49f3e803a7155f5be8bc52f"
+  },
+  "rawBytes": 4423680,
+  "rawCount": 270,
+  "run": 52410332349,
+  "runtimeMarkers": {
+    "bytes": 10314,
+    "count": 98,
+    "sha256": "12147540161096556e8c37deeb75f122ed5e840d0b795b06da0bdd6104043ea4"
+  },
+  "schema": "tria-r90-retained-r89-admitted-actual-origin-v1",
+  "source": "Actual R89 native software Vulkan corrected archive, previously admitted direct original comparisons. R90 repeats current same adapter and literal full raw/ordered markers. No earlier or physical claim.",
+  "typedDenials": 57
+}

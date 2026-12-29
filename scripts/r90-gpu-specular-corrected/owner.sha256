@@ -1,0 +1,15 @@
+1a7d326cbb4eaef3afa73e06f66076b93facaaa383a804caf2c3eb755c355539  scripts/r90-gpu-specular-corrected/prior-r89-current-primary.json
+3af6e7ec221c0a6a4efa09e34827c0f6234f3c73a49f3e803a7155f5be8bc52f  scripts/r90-gpu-specular-corrected/prior-r89-old-primary.json
+11850b5f479ec249052186e91f3f3b4cc56389479b3d3e4ad1c48ff83e4fc3cc  scripts/r90-gpu-specular-corrected/prior-r89-origin.json
+12147540161096556e8c37deeb75f122ed5e840d0b795b06da0bdd6104043ea4  scripts/r90-gpu-specular-corrected/prior-r89-runtime-markers.txt
+a0a88ff2babb5b9a5b4f9828ffae1d635d75d4e6bc0928496409e8ab5ad9b8b3  scripts/r90-gpu-specular-corrected/prior-r90-old-primary.json
+18f8dcb26635ef8e2eed46444795d08145464b217cbd25b353ed8390183304ef  scripts/r90-gpu-specular-corrected/prior-r90-origin.json
+8b2c01548eb518d31b0a96880c5bcf0cd1cb36367a1b11dd47dacccbb38e935f  scripts/r90-gpu-specular-corrected/prior-r90-retained-cross-receipt.json
+7af321eacbdd694a67288e1b25a0f427f9c8ecf3fff674f2660f90fcf8c961a6  scripts/r90-gpu-specular-corrected/prior-r90-retained-r89-receipt.json
+e3052c68e445a4065acf821afca4261deaac8ce8448906c73c8378097c54e35d  scripts/r90-gpu-specular-corrected/prior-r90-runtime-markers.txt
+e479707c6cf8891d304bacf666fa4bd71c93316fe7bb49a2abc6b90f555959a5  scripts/r90-gpu-specular-corrected/run.sh
+2bcb0e0771a4d1f333d556bbaecd4fdfe5be6da645fd98e819f3ed5a7be515e6  scripts/r90-gpu-specular-corrected/select-icd.py
+7d35432fe92191d3fe17041cf03560519d13c3a0fda34d91c57cb43db11dccc3  scripts/r90-gpu-specular-corrected/source-pins.json
+c16c8ecf0577a0b227636b6712af5f4654f142b660f32618f2e4881fd49f980f  scripts/r90-gpu-specular-corrected/verify-prior.py
+cbdcefcdc864b4535e2ccb069d4bb5d87cceff6f85ec1edcdff2364d55cc1fca  scripts/r90-gpu-specular-corrected/verify-retained.py
+5d52f461cbb51fc49eca5a438111b034b936e605c4aa3c8873a9cf46acede9e1  scripts/r90-gpu-specular-corrected/verify-source.py

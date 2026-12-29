@@ -1,0 +1,39 @@
+{
+  "schema": "tria-r90-native-gpu-admitted-old-actual-v1",
+  "run": 52430028003,
+  "job": 162187111409,
+  "artifact": 18107370222,
+  "conclusion": "success",
+  "helper": "95bb09de5fedb899f2e64a73682ed707231e07da",
+  "helperTree": "a759c33368818ab43eb30d79571332b5d26b06a1",
+  "canonical": "5337bb2ba821b8ea66cd0ee1fd8272f80459ac28",
+  "canonicalTree": "73d5fac380054c2809fd7327fca0712e61f3ec82",
+  "original": {
+    "bytes": 319095,
+    "sha256": "e88ee934ed8ac7766147ed6b1cfd95e2ae0ade64b18e1c863dd40c3dfc5ff64c",
+    "members": 613,
+    "manifest": 612
+  },
+  "independent": {
+    "bytes": 203320,
+    "sha256": "3040828b8dcccf83280b1e9d89f7e04cff657daf25f0e81a0243ec66fd17e28c"
+  },
+  "oldPrimary": {
+    "bytes": 50473,
+    "sha256": "a0a88ff2babb5b9a5b4f9828ffae1d635d75d4e6bc0928496409e8ab5ad9b8b3"
+  },
+  "oldMarkers": {
+    "bytes": 13840,
+    "sha256": "e3052c68e445a4065acf821afca4261deaac8ce8448906c73c8378097c54e35d",
+    "count": 125
+  },
+  "oldRetained": {
+    "bytes": 46378,
+    "sha256": "7af321eacbdd694a67288e1b25a0f427f9c8ecf3fff674f2660f90fcf8c961a6"
+  },
+  "oldRetainedCross": {
+    "bytes": 44490,
+    "sha256": "8b2c01548eb518d31b0a96880c5bcf0cd1cb36367a1b11dd47dacccbb38e935f"
+  },
+  "scope": "Previously independently admitted genuine old absence and software Vulkan actual controls. No old mapped calls; same current corrected host and raw expected."
+}

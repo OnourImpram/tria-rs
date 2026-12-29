@@ -1,0 +1,1197 @@
+{
+  "schema": "tria-r90-bounding-sphere-independent-inputs-v1",
+  "base": "d60b65b47bbbe375428fbf4fb1bb555793285b6c",
+  "tree": "8be8c8f30de706397113b7b48e51dd4a33bb1dbf",
+  "construct": [
+    {
+      "name": "duplicate_huge_positive",
+      "points": [
+        [
+          2130706432,
+          0,
+          0
+        ],
+        [
+          2130706432,
+          0,
+          0
+        ]
+      ],
+      "old": [
+        2139095040,
+        0,
+        0,
+        2139095040
+      ],
+      "required": [
+        2130706432,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "duplicate_huge_negative",
+      "points": [
+        [
+          4278190080,
+          0,
+          0
+        ],
+        [
+          4278190080,
+          0,
+          0
+        ]
+      ],
+      "old": [
+        4286578688,
+        0,
+        0,
+        2139095040
+      ],
+      "required": [
+        4278190080,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "translated_three_four",
+      "points": [
+        [
+          2130706432,
+          3225419776,
+          3229614080
+        ],
+        [
+          2130706432,
+          1077936128,
+          1082130432
+        ]
+      ],
+      "old": [
+        2139095040,
+        0,
+        0,
+        2139095040
+      ],
+      "required": [
+        2130706432,
+        0,
+        0,
+        1084227584
+      ]
+    },
+    {
+      "name": "large_diameter",
+      "points": [
+        [
+          3883925504,
+          0,
+          0
+        ],
+        [
+          1736441856,
+          0,
+          0
+        ]
+      ],
+      "old": [
+        0,
+        0,
+        0,
+        2139095040
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        1736441856
+      ]
+    },
+    {
+      "name": "tiny_diameter",
+      "points": [
+        [
+          2541748224,
+          0,
+          0
+        ],
+        [
+          394264576,
+          0,
+          0
+        ]
+      ],
+      "old": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        394264576
+      ]
+    },
+    {
+      "name": "subnormal_endpoints",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "old": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "diagonal_large_upward",
+      "points": [
+        [
+          3883925504,
+          3883925504,
+          0
+        ],
+        [
+          1736441856,
+          1736441856,
+          0
+        ]
+      ],
+      "old": [
+        0,
+        0,
+        0,
+        2139095040
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        1739916532
+      ]
+    },
+    {
+      "name": "large_low_residual_upward",
+      "points": [
+        [
+          3883925504,
+          3212836864,
+          0
+        ],
+        [
+          1736441856,
+          1065353216,
+          0
+        ]
+      ],
+      "old": [
+        0,
+        0,
+        0,
+        2139095040
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        1736441857
+      ]
+    },
+    {
+      "name": "impossible_diagonal_max",
+      "points": [
+        [
+          4286578687,
+          4286578687,
+          0
+        ],
+        [
+          2139095039,
+          2139095039,
+          0
+        ]
+      ],
+      "old": [
+        0,
+        0,
+        0,
+        2139095040
+      ],
+      "required": {
+        "error": "InvalidRange",
+        "context": "BoundingSphere::from_points"
+      }
+    },
+    {
+      "name": "impossible_max_low_residual",
+      "points": [
+        [
+          4286578687,
+          3212836864,
+          0
+        ],
+        [
+          2139095039,
+          1065353216,
+          0
+        ]
+      ],
+      "old": [
+        0,
+        0,
+        0,
+        2139095040
+      ],
+      "required": {
+        "error": "InvalidRange",
+        "context": "BoundingSphere::from_points"
+      }
+    },
+    {
+      "name": "ordinary_three_four",
+      "points": [
+        [
+          3225419776,
+          3229614080,
+          0
+        ],
+        [
+          1077936128,
+          1082130432,
+          0
+        ]
+      ],
+      "old": [
+        0,
+        0,
+        0,
+        1084227584
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        1084227584
+      ]
+    },
+    {
+      "name": "ordinary_translated",
+      "points": [
+        [
+          1090519040,
+          3221225472,
+          1065353216
+        ],
+        [
+          1096810496,
+          1086324736,
+          1065353216
+        ]
+      ],
+      "old": [
+        1093664768,
+        1073741824,
+        1065353216,
+        1084227584
+      ],
+      "required": [
+        1093664768,
+        1073741824,
+        1065353216,
+        1084227584
+      ]
+    },
+    {
+      "name": "ordinary_singleton",
+      "points": [
+        [
+          1077936128,
+          3221225472,
+          1065353216
+        ]
+      ],
+      "old": [
+        1077936128,
+        3221225472,
+        1065353216,
+        0
+      ],
+      "required": [
+        1077936128,
+        3221225472,
+        1065353216,
+        0
+      ]
+    },
+    {
+      "name": "duplicate_zero",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "old": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "singleton_signed_zero",
+      "points": [
+        [
+          2147483648,
+          2147483648,
+          2147483648
+        ]
+      ],
+      "old": [
+        2147483648,
+        2147483648,
+        2147483648,
+        0
+      ],
+      "required": [
+        2147483648,
+        2147483648,
+        2147483648,
+        0
+      ]
+    },
+    {
+      "name": "square_finite_large",
+      "points": [
+        [
+          3632267264,
+          0,
+          0
+        ],
+        [
+          1484783616,
+          0,
+          0
+        ]
+      ],
+      "old": [
+        0,
+        0,
+        0,
+        1484783616
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        1484783616
+      ]
+    },
+    {
+      "name": "square_finite_tiny",
+      "points": [
+        [
+          2709520384,
+          0,
+          0
+        ],
+        [
+          562036736,
+          0,
+          0
+        ]
+      ],
+      "old": [
+        0,
+        0,
+        0,
+        562036736
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        562036736
+      ]
+    },
+    {
+      "name": "ordinary_nearest_radius_retained",
+      "points": [
+        [
+          3212836864,
+          3212836864,
+          0
+        ],
+        [
+          1065353216,
+          1065353216,
+          0
+        ]
+      ],
+      "old": [
+        0,
+        0,
+        0,
+        1068827891
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        1068827891
+      ]
+    },
+    {
+      "name": "empty",
+      "points": [],
+      "old": {
+        "error": "InsufficientPoints",
+        "min": 1,
+        "got": 0
+      },
+      "required": {
+        "error": "InsufficientPoints",
+        "min": 1,
+        "got": 0
+      }
+    },
+    {
+      "name": "first_nan",
+      "points": [
+        [
+          2143363909,
+          0,
+          0
+        ],
+        [
+          1065353216,
+          0,
+          0
+        ]
+      ],
+      "old": {
+        "error": "NonFiniteInput",
+        "context": "BoundingSphere::from_points"
+      },
+      "required": {
+        "error": "NonFiniteInput",
+        "context": "BoundingSphere::from_points"
+      }
+    },
+    {
+      "name": "late_positive_infinity",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2139095040,
+          0
+        ]
+      ],
+      "old": {
+        "error": "NonFiniteInput",
+        "context": "BoundingSphere::from_points"
+      },
+      "required": {
+        "error": "NonFiniteInput",
+        "context": "BoundingSphere::from_points"
+      }
+    },
+    {
+      "name": "late_negative_infinity",
+      "points": [
+        [
+          1065353216,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          4286578688
+        ]
+      ],
+      "old": {
+        "error": "NonFiniteInput",
+        "context": "BoundingSphere::from_points"
+      },
+      "required": {
+        "error": "NonFiniteInput",
+        "context": "BoundingSphere::from_points"
+      }
+    }
+  ],
+  "contains": [
+    {
+      "name": "point_outside_large",
+      "sphere": [
+        0,
+        0,
+        0,
+        1736441856
+      ],
+      "point": [
+        1744830464,
+        0,
+        0
+      ],
+      "old": true,
+      "required": false
+    },
+    {
+      "name": "point_lost_axial_residual",
+      "sphere": [
+        3212836864,
+        0,
+        0,
+        1736441856
+      ],
+      "point": [
+        1736441856,
+        0,
+        0
+      ],
+      "old": true,
+      "required": false
+    },
+    {
+      "name": "point_lost_perpendicular_residual",
+      "sphere": [
+        0,
+        0,
+        0,
+        1736441856
+      ],
+      "point": [
+        1736441856,
+        1065353216,
+        0
+      ],
+      "old": true,
+      "required": false
+    },
+    {
+      "name": "point_opposite_maximum",
+      "sphere": [
+        4286578687,
+        0,
+        0,
+        2139095039
+      ],
+      "point": [
+        2139095039,
+        0,
+        0
+      ],
+      "old": true,
+      "required": false
+    },
+    {
+      "name": "point_huge_inside",
+      "sphere": [
+        0,
+        0,
+        0,
+        1736441856
+      ],
+      "point": [
+        1728053248,
+        0,
+        0
+      ],
+      "old": true,
+      "required": true
+    },
+    {
+      "name": "point_huge_tangent",
+      "sphere": [
+        0,
+        0,
+        0,
+        1736441856
+      ],
+      "point": [
+        1736441856,
+        0,
+        0
+      ],
+      "old": true,
+      "required": true
+    },
+    {
+      "name": "point_huge_axial_inside",
+      "sphere": [
+        1065353216,
+        0,
+        0,
+        1736441856
+      ],
+      "point": [
+        1736441856,
+        0,
+        0
+      ],
+      "old": true,
+      "required": true
+    },
+    {
+      "name": "point_ordinary_inside",
+      "sphere": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "point": [
+        1056964608,
+        0,
+        0
+      ],
+      "old": true,
+      "required": true
+    },
+    {
+      "name": "point_ordinary_tangent",
+      "sphere": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "point": [
+        1065353216,
+        0,
+        0
+      ],
+      "old": true,
+      "required": true
+    },
+    {
+      "name": "point_ordinary_outside",
+      "sphere": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "point": [
+        1073741824,
+        0,
+        0
+      ],
+      "old": false,
+      "required": false
+    },
+    {
+      "name": "point_tolerance_retained",
+      "sphere": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "point": [
+        1065353217,
+        0,
+        0
+      ],
+      "old": true,
+      "required": true
+    },
+    {
+      "name": "point_beyond_tolerance",
+      "sphere": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "point": [
+        1065353224,
+        0,
+        0
+      ],
+      "old": false,
+      "required": false
+    },
+    {
+      "name": "point_zero_radius_tolerance",
+      "sphere": [
+        0,
+        0,
+        0,
+        2147483648
+      ],
+      "point": [
+        973078528,
+        0,
+        0
+      ],
+      "old": true,
+      "required": true
+    },
+    {
+      "name": "point_signed_zero",
+      "sphere": [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ],
+      "point": [
+        0,
+        2147483648,
+        0
+      ],
+      "old": true,
+      "required": true
+    },
+    {
+      "name": "point_nonfinite_ordinary_nan",
+      "sphere": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "point": [
+        2143363909,
+        0,
+        0
+      ],
+      "old": false,
+      "required": false
+    },
+    {
+      "name": "point_nonfinite_ordinary_infinity",
+      "sphere": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "point": [
+        0,
+        2139095040,
+        0
+      ],
+      "old": false,
+      "required": false
+    }
+  ],
+  "overlap": [
+    {
+      "name": "sphere_disjoint_large",
+      "left": [
+        0,
+        0,
+        0,
+        1736441856
+      ],
+      "right": [
+        1753219072,
+        0,
+        0,
+        1736441856
+      ],
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        false,
+        false
+      ]
+    },
+    {
+      "name": "sphere_lost_axial_radius_sum",
+      "left": [
+        3221225472,
+        0,
+        0,
+        1736441856
+      ],
+      "right": [
+        1736441856,
+        0,
+        0,
+        1065353216
+      ],
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        false,
+        false
+      ]
+    },
+    {
+      "name": "sphere_lost_perpendicular_residual",
+      "left": [
+        0,
+        0,
+        0,
+        1736441856
+      ],
+      "right": [
+        1736441856,
+        1065353216,
+        0,
+        0
+      ],
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        false,
+        false
+      ]
+    },
+    {
+      "name": "sphere_opposite_maximum",
+      "left": [
+        4286578687,
+        0,
+        0,
+        2139095039
+      ],
+      "right": [
+        2139095039,
+        0,
+        0,
+        0
+      ],
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        false,
+        false
+      ]
+    },
+    {
+      "name": "sphere_huge_tangent",
+      "left": [
+        4269801472,
+        0,
+        0,
+        2122317824
+      ],
+      "right": [
+        2122317824,
+        0,
+        0,
+        2122317824
+      ],
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        true,
+        true
+      ]
+    },
+    {
+      "name": "sphere_maximum_radius_sum_tangent",
+      "left": [
+        4286578687,
+        0,
+        0,
+        2139095039
+      ],
+      "right": [
+        2139095039,
+        0,
+        0,
+        2139095039
+      ],
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        true,
+        true
+      ]
+    },
+    {
+      "name": "sphere_huge_overlap",
+      "left": [
+        0,
+        0,
+        0,
+        1736441856
+      ],
+      "right": [
+        1736441856,
+        0,
+        0,
+        1736441856
+      ],
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        true,
+        true
+      ]
+    },
+    {
+      "name": "sphere_ordinary_tangent",
+      "left": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "right": [
+        1073741824,
+        0,
+        0,
+        1065353216
+      ],
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        true,
+        true
+      ]
+    },
+    {
+      "name": "sphere_ordinary_overlap",
+      "left": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "right": [
+        1069547520,
+        0,
+        0,
+        1065353216
+      ],
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        true,
+        true
+      ]
+    },
+    {
+      "name": "sphere_ordinary_disjoint",
+      "left": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "right": [
+        1077936128,
+        0,
+        0,
+        1065353216
+      ],
+      "old": [
+        false,
+        false
+      ],
+      "required": [
+        false,
+        false
+      ]
+    },
+    {
+      "name": "sphere_tolerance_retained",
+      "left": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "right": [
+        1073741825,
+        0,
+        0,
+        1065353216
+      ],
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        true,
+        true
+      ]
+    },
+    {
+      "name": "sphere_zero_signed",
+      "left": [
+        2147483648,
+        0,
+        0,
+        2147483648
+      ],
+      "right": [
+        0,
+        2147483648,
+        0,
+        0
+      ],
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        true,
+        true
+      ]
+    }
+  ],
+  "new": [
+    {
+      "name": "new_ordinary",
+      "input": [
+        1077936128,
+        3221225472,
+        1065353216,
+        1084227584
+      ],
+      "required": [
+        1077936128,
+        3221225472,
+        1065353216,
+        1084227584
+      ]
+    },
+    {
+      "name": "new_huge",
+      "input": [
+        2139095039,
+        4278190080,
+        0,
+        2139095039
+      ],
+      "required": [
+        2139095039,
+        4278190080,
+        0,
+        2139095039
+      ]
+    },
+    {
+      "name": "new_signed_zero",
+      "input": [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ],
+      "required": [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ]
+    },
+    {
+      "name": "new_negative_radius",
+      "input": [
+        0,
+        0,
+        0,
+        3212836864
+      ],
+      "required": {
+        "error": "InvalidRange",
+        "context": "BoundingSphere::new"
+      }
+    },
+    {
+      "name": "new_nan_radius",
+      "input": [
+        0,
+        0,
+        0,
+        2143363909
+      ],
+      "required": {
+        "error": "NonFiniteInput",
+        "context": "BoundingSphere::new"
+      }
+    },
+    {
+      "name": "new_infinite_radius",
+      "input": [
+        0,
+        0,
+        0,
+        2139095040
+      ],
+      "required": {
+        "error": "NonFiniteInput",
+        "context": "BoundingSphere::new"
+      }
+    },
+    {
+      "name": "new_nonfinite_center",
+      "input": [
+        0,
+        4286578688,
+        0,
+        1065353216
+      ],
+      "required": {
+        "error": "NonFiniteInput",
+        "context": "BoundingSphere::new"
+      }
+    }
+  ]
+}
