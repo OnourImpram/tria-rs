@@ -95,8 +95,8 @@ fn r94_ply_edges_raw_exact_atomic_denials() {
     let stale = e.clone_geometry(id).unwrap();
     e.remove_geometry(stale).unwrap();
     bind(&mut e, id);
-    let before = state(&e);
     let image = frame(&mut e);
+    let before = state(&e);
     let bytes = e.export_scene_glb(false).unwrap();
     let caps = [
         (id, 0, "PLY edge export exceeds maxBytes (0)"),
