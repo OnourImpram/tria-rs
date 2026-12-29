@@ -1556,3 +1556,9 @@ mod r92_part_replacement_controls;
 
 #[cfg(test)]
 mod r92_part_replacement_tests;
+
+#[cfg(test)]
+mod r96_resource_uses_controls;
+
+#[cfg(test)]
+mod r96_resource_uses_tests;

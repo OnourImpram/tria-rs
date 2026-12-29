@@ -1590,3 +1590,9 @@ mod r95_xyz_import_controls;
 
 #[cfg(test)]
 mod r95_xyz_import_tests;
+
+#[cfg(test)]
+mod r96_vtk_import_controls;
+
+#[cfg(test)]
+mod r96_vtk_import_tests;
