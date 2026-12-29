@@ -1,0 +1,28 @@
+{
+  "schema": "tria-r91-official-r188-prior-origin-v1",
+  "scope": "Exact previously admitted official source bytes reused once by common R91 producer; current actual provider and GPU separate.",
+  "priorRun": 52436246849,
+  "priorProducerJob": 162207927296,
+  "priorArtifact": 18109590994,
+  "priorConclusion": "success",
+  "priorOuter": {
+    "bytes": 4489862,
+    "sha256": "920f4a8357e9e37d4eb6dcadcbf218463e19df07c1717936f534dddc45b5a3e5"
+  },
+  "priorProducerLog": {
+    "bytes": 91821,
+    "sha256": "5c8a2095a5a18d9471fe13767022f5bad10ef02c2bfa8110f03550b4f4370864"
+  },
+  "priorInner": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+  },
+  "priorIndependentR90GPU": {
+    "bytes": 253680,
+    "sha256": "0adaeca706f84267273707ad3e449754aebb664bffa5cc1ae0572bfe8b143d8b"
+  },
+  "currentSharedArtifact": "r91-official-three-188",
+  "currentSharedProducer": "r188-shared-source",
+  "innerFilename": "three-0.188.0.tgz",
+  "noNewNpmFetchExpected": true
+}

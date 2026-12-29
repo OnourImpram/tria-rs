@@ -1,0 +1,371 @@
+{
+  "acceptedMain": {
+    "commit": "eee52470ff5aa435c6b93271e918ae0a86987125",
+    "independentReceipt": {
+      "bytes": 1943489,
+      "sha256": "045a280f6dc885088cf14e16f75fccdd8e5c73ec6c2dced8d7a32f61c545d3f0"
+    },
+    "qualityRun": 52445763125,
+    "tree": "81e16a1d91f1b251d0292625295209d85ab0b5db"
+  },
+  "canonical": {
+    "commit": "dee476c85ab76c98053fdf0529093257949a8a63",
+    "tree": "e01d3a1850afb16f3da15b0e9f7fc6e1f38e4361"
+  },
+  "fixtures": {
+    "crates/tria-geometry/tests/r91_ply_connectivity.rs": {
+      "bytes": 10711,
+      "sha256": "07493fc655edec0e5be2d9b445c573148307d3b92a359ec44a8a23e1320fde8d"
+    },
+    "packages/tria-web/test/r91-ply-connectivity.test.mjs": {
+      "bytes": 10070,
+      "sha256": "b5e736f4979851226c434d079569a6725168c75810fb5aba330be46ae69ef0f5"
+    },
+    "scripts/r91-ply-connectivity-official.mjs": {
+      "bytes": 2830,
+      "sha256": "46cf45ecc33202d7c3fca71f31a2f1f60d3916411dbc5be0f7bd9af3746aaa1b"
+    },
+    "scripts/verify-r91-ply-connectivity.py": {
+      "bytes": 18373,
+      "sha256": "3bb4e582b8627a1959e23d80b8ecb96c93f853b5914e351410a0f6a0b69d9744"
+    }
+  },
+  "priorArchivePath": "dist/r90-combined-fresh-web/npm/tria-rs-web-1.0.0.tgz",
+  "priorSharedVerifierSha256": "65d53a26c26cc1d23b46f856a29dcca58545e42ceb8542f74279ab9fb7212e67",
+  "priorWebJoinPins": {
+    "newPack": false,
+    "newWebBuild": false,
+    "priorActualEmission": {
+      "bytes": 3846,
+      "sha256": "5c1302618b9260c4b61c4ec97310c31617f258fb2b621d16f057ec5d0c01bbfe"
+    },
+    "priorActualOrigin": {
+      "artifact": 18108929406,
+      "conclusion": "success",
+      "independentReceipt": {
+        "bytes": 263882,
+        "sha256": "ee463daa537ae7e2b388064eb5470dd71b54a23a64b6adb64d4fd95739389a90"
+      },
+      "job": 162215881783,
+      "original": {
+        "bytes": 6509854,
+        "sha256": "f17c7280ce792bd8a5dcef95cb5e5b843b2b9b34157651ccd53cc83c12d9de8d"
+      },
+      "run": 52438643564
+    },
+    "priorActualStrict": {
+      "bytes": 7307,
+      "sha256": "45e47221d037d4a7dabb466a2eef647b600bf91bdf53d792b757574f35fe77e2"
+    },
+    "priorCanonicalArchive": {
+      "bytes": 3240485,
+      "sha256": "0013b6c997ac8eac774ba0d637816266bf8460cb837dcbfbb7fd761e1a20c8f3"
+    },
+    "priorCanonicalReport": {
+      "bytes": 909807,
+      "sha256": "aff0541aaf0bc9af495f21f7f0464a83be386109586cf21e72d797df0aad181d"
+    },
+    "priorIndependentMainReceipt": {
+      "bytes": 36817,
+      "sha256": "a2cc1917ad221da63f7c37d732f28dbe4258a6e66513495a6bcc80772134de5f"
+    },
+    "priorInputCount": 368,
+    "priorLessons": 9,
+    "priorMarkerGroups": 50,
+    "priorOutputCount": 11,
+    "priorPackageMembers": 70,
+    "priorR90V1ActualReused": true,
+    "priorR90V1FailureRetained": true,
+    "priorRawMembers": 99,
+    "priorWitnesses": 64
+  },
+  "provisionalSource": {
+    "commit": "76c710779c18ab2c6422e6368e3d9e380597da2f",
+    "tree": "01f1acd021a6e6d751300c27456b980d553e7eff"
+  },
+  "repinNote": "Re-pin all source inputs to accepted R90 main (not provisional tracked R89 generated). Four owner fixture bytes fixed to V2; all retained source files exact base/canonical/helper. Shared prior join pins fill exact admitted current R90 V2 actual after final main.",
+  "retainedInputCount": 69,
+  "retainedInputs": {
+    ".gitattributes": {
+      "bytes": 93,
+      "sha256": "9dc9c2061a64d5a0a1ec17d213868a40d36905c3a541f736bb73812a570e8aa3"
+    },
+    "AGENTS.md": {
+      "bytes": 10605,
+      "sha256": "80f180ed5819bf3381266069a235de75da287f1b11c939e8c7dc65a004aae1af"
+    },
+    "Cargo.lock": {
+      "bytes": 17103,
+      "sha256": "593944c9e1b037bc7d32510d94cb721e4a6ccd524083fb1f27b31407c152e422"
+    },
+    "Cargo.toml": {
+      "bytes": 409,
+      "sha256": "40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98"
+    },
+    "crates/tria-geometry/Cargo.toml": {
+      "bytes": 281,
+      "sha256": "32fee19d4108b2d25345c154d7b0533d8ad7de89f771acda94acf8a3430054bf"
+    },
+    "crates/tria-geometry/src/aabb.rs": {
+      "bytes": 4206,
+      "sha256": "9d2f4a615f0237c1b33664c342ad305f71606f53711fbcbc409a2e6561cc93f2"
+    },
+    "crates/tria-geometry/src/advanced.rs": {
+      "bytes": 25996,
+      "sha256": "77052c2aace801c768b62afb59accf0d0cd27d0c623bda70e092d7e5febe3344"
+    },
+    "crates/tria-geometry/src/bvh.rs": {
+      "bytes": 40377,
+      "sha256": "4f78abd40446dbf643066fca2d60a1a8227f2367a1ae7b61c8354cc9e5d21e25"
+    },
+    "crates/tria-geometry/src/bvh/closest_surface.rs": {
+      "bytes": 21376,
+      "sha256": "39ec4f32f3481db9b53741957956bacaaea3ae5f63eb9abedbb727c0d3813cbe"
+    },
+    "crates/tria-geometry/src/compatible_merge.rs": {
+      "bytes": 6442,
+      "sha256": "a367b517273c150027387501c5c4c950e52d277a672c5b025020f72a23dabe8c"
+    },
+    "crates/tria-geometry/src/extrude.rs": {
+      "bytes": 25309,
+      "sha256": "9a82f81ff595b8031219bbde400cd557777c07918e2119b244764e362b3f7141"
+    },
+    "crates/tria-geometry/src/formats.rs": {
+      "bytes": 87005,
+      "sha256": "abb01318734b202bab1a9c7ecc6a5bc44f81d1996b997d7c1ecdc4ffe9e04938"
+    },
+    "crates/tria-geometry/src/frustum.rs": {
+      "bytes": 8422,
+      "sha256": "2f6101ecf7e59647c82382160441b3d7dfca35b2bbd7566e9ab6e12af2266171"
+    },
+    "crates/tria-geometry/src/lib.rs": {
+      "bytes": 1569,
+      "sha256": "30934a6138204d72c69de553483a969b8a5c6eb4a594634be876dd8debd0b5af"
+    },
+    "crates/tria-geometry/src/mesh.rs": {
+      "bytes": 32898,
+      "sha256": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453"
+    },
+    "crates/tria-geometry/src/pcd.rs": {
+      "bytes": 25917,
+      "sha256": "46822d5fbff731c72a0ad5d3f6cdce03f1f4a14323d02a53c49769a0fba6e39f"
+    },
+    "crates/tria-geometry/src/polygon.rs": {
+      "bytes": 23002,
+      "sha256": "c9eb9187ecef80ecafb25b74c9988618f1728f80c9e9f00fdf9667fa4ca0b9a5"
+    },
+    "crates/tria-geometry/src/primitives.rs": {
+      "bytes": 20985,
+      "sha256": "6fbc538cc140978ef19915da3b6d32117a14b8a10982875f5681eeff7d52fde3"
+    },
+    "crates/tria-geometry/src/procedural_v5.rs": {
+      "bytes": 10064,
+      "sha256": "c68ba9d30626d8de8698b7c88a2440d52fe7568706e32f1d91b76e3724437b38"
+    },
+    "crates/tria-geometry/src/ray.rs": {
+      "bytes": 8563,
+      "sha256": "0dfaf89ccf07bcee5d282d384fb158a724868bec57dc6abc0ded6c7f06816706"
+    },
+    "crates/tria-geometry/src/shapes.rs": {
+      "bytes": 15044,
+      "sha256": "d8170959264ceb007d587a87c4eba9312d4b77bbe88a764cbe780849399aaf0a"
+    },
+    "crates/tria-geometry/src/tangent.rs": {
+      "bytes": 11233,
+      "sha256": "f05735631684a6129ec8c9f5b034213e30314fdf260eec9b91558443b55bfbf6"
+    },
+    "crates/tria-geometry/src/tools.rs": {
+      "bytes": 35104,
+      "sha256": "bfbdf1a0e46ba780729f858432b839967a4e0c6ac204ca5eace4a43f94ebe4db"
+    },
+    "crates/tria-geometry/tests/r57_ply_face_uv.rs": {
+      "bytes": 16085,
+      "sha256": "8cf4eade015a2b9087e7bc9a5c08848776ef092c4cc05da118409b1e3f3e74cf"
+    },
+    "crates/tria-geometry/tests/r66_ply_face_colors.rs": {
+      "bytes": 17312,
+      "sha256": "9ce7bf3d88ac36aaa0e10ae536352753dd66b5b124e9cc729c29eaa50cff7e37"
+    },
+    "crates/tria-geometry/tests/r70_ply_edges.rs": {
+      "bytes": 15247,
+      "sha256": "c5d59e984675917913e24ac29991d43351e562d4c9d0d721f96e6faba26793e7"
+    },
+    "crates/tria-geometry/tests/r73_ply_vertex_aliases.rs": {
+      "bytes": 20799,
+      "sha256": "b4285d4d42ff6c01b067ebef49118ba66711ddb7745c708ef8867b0b342dfef7"
+    },
+    "crates/tria-geometry/tests/r75_ply_bounded.rs": {
+      "bytes": 6432,
+      "sha256": "4456749ea9cdbbb0b36c763176a349fcdac25088776a4d27a3dcbfa05fa3535f"
+    },
+    "crates/tria-math/Cargo.toml": {
+      "bytes": 255,
+      "sha256": "38b07a40611629fc875c3e53b7d4fb61ed56587960a070bf873d2b6968bda8ac"
+    },
+    "crates/tria-math/src/color.rs": {
+      "bytes": 9002,
+      "sha256": "7d0635a9700de3e5827183bb00799a7916405c5bb4557f382ec6969293aed6b6"
+    },
+    "crates/tria-math/src/curve.rs": {
+      "bytes": 19348,
+      "sha256": "6b1f966871e58b0223133601637da725e5403069bd104640f284124cf303aa47"
+    },
+    "crates/tria-math/src/error.rs": {
+      "bytes": 1670,
+      "sha256": "61a0fd4e1186aac646063ff1a0e30106e763ee47af178378e27d63ec7d3a676a"
+    },
+    "crates/tria-math/src/euler.rs": {
+      "bytes": 5090,
+      "sha256": "bab5bec1080f13b83da9738fc89776249a9133e042fba423da11081e87ad3bcc"
+    },
+    "crates/tria-math/src/lib.rs": {
+      "bytes": 692,
+      "sha256": "963b08ad54d4c83bdb1a2120ee97a491b7362c3a2f60d1f38d004fd9893835b9"
+    },
+    "crates/tria-math/src/mat3.rs": {
+      "bytes": 8778,
+      "sha256": "2fe752c45957c63718c6edc7d49542ac666b769ac3db22b663df122439dc7700"
+    },
+    "crates/tria-math/src/mat4.rs": {
+      "bytes": 19097,
+      "sha256": "fd4f31e43da7c8a6b772ea9debd10127c4f9aefb531fd28f27232ebd8c8451f5"
+    },
+    "crates/tria-math/src/quat.rs": {
+      "bytes": 9091,
+      "sha256": "a63913f46f0e3a3100fecd0f4650b3e750d70a826d34c75bda9a750c3b0ec925"
+    },
+    "crates/tria-math/src/vec2.rs": {
+      "bytes": 6495,
+      "sha256": "36ddba69a6bbc5936d86d66f08d29b5f5a9d52d3d41920dfa6383f9a4c27ec25"
+    },
+    "crates/tria-math/src/vec3.rs": {
+      "bytes": 5879,
+      "sha256": "d5929c091070495c80bb399a8060d02057e47697b08b1d4dc57bf5c931842629"
+    },
+    "crates/tria-math/src/vec4.rs": {
+      "bytes": 7049,
+      "sha256": "609e3ff6c0ce3a3300110bbce01cecb974a381e7bd106cd1d5c8ae02e1b2a914"
+    },
+    "crates/tria-wasm/Cargo.toml": {
+      "bytes": 1430,
+      "sha256": "1af7f9f9aa08ad5ab9ad5d42cc67d35067aa4d00bd3f3d9a0e89249521ac9d95"
+    },
+    "crates/tria-wasm/src/geometry.rs": {
+      "bytes": 54741,
+      "sha256": "ff37a4bc5454add049979513ef72df6b7ad7bf627c6e4cc84fdb6b6e1287ca74"
+    },
+    "crates/tria-wasm/src/lib.rs": {
+      "bytes": 46971,
+      "sha256": "196ac7ec8f30d4734665d13e27fcf74c1d04b368963318369e315eb30ec5b6ae"
+    },
+    "packages/tria-web/package-lock.json": {
+      "bytes": 745,
+      "sha256": "c881cbc10c80e29ab03fa79b421676351de87f8891149668a4290dd7d2ac7037"
+    },
+    "packages/tria-web/package.json": {
+      "bytes": 1455,
+      "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+    },
+    "packages/tria-web/src/asset-transport.ts": {
+      "bytes": 16720,
+      "sha256": "6017f68620b6cea4168b815d16f54c2034ef08edf794334b61616626b644d8a0"
+    },
+    "packages/tria-web/src/controls.ts": {
+      "bytes": 11997,
+      "sha256": "056288abad7c1a680fcc79683518612a51153fc4844373bcb46a3c49c2d5f98d"
+    },
+    "packages/tria-web/src/engine.ts": {
+      "bytes": 154158,
+      "sha256": "4b6c9318175f7f47818b646b965ff3b41e6e8260e35f3f79e3a82a811d154983"
+    },
+    "packages/tria-web/src/gpu.ts": {
+      "bytes": 17426,
+      "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+    },
+    "packages/tria-web/src/images.ts": {
+      "bytes": 5948,
+      "sha256": "27fef1585f853d33e330a0f9e292b0867dc28de82c60aa9f2b0935e0eae9b3be"
+    },
+    "packages/tria-web/src/index.ts": {
+      "bytes": 6652,
+      "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+    },
+    "packages/tria-web/src/models.ts": {
+      "bytes": 29769,
+      "sha256": "9aa6c3a88ee32a8365d145a15874908b38307bb84bff8cc690efe39d1ad5ec27"
+    },
+    "packages/tria-web/src/options.ts": {
+      "bytes": 7461,
+      "sha256": "40b5004b1761b7be7cf851e1a18c145e1043011953b5b17e92d264c1430b44a8"
+    },
+    "packages/tria-web/src/types.ts": {
+      "bytes": 48197,
+      "sha256": "039f4ba880ca5dcf5df220237edc1264fe188d1ff9ea030d4a3c6068abc4ec84"
+    },
+    "packages/tria-web/src/views.ts": {
+      "bytes": 2585,
+      "sha256": "9c89bd490e897d4ebe651fb0ca86b5bb907eb492a7aa834e5568e3dae0555cb2"
+    },
+    "packages/tria-web/test/r75-ply-geometry.test.mjs": {
+      "bytes": 16228,
+      "sha256": "746285476b4cca744d74188b0bc2487aa4cdd73ce1c92792c53b7576380802c8"
+    },
+    "packages/tria-web/test/r77-ply-export.test.mjs": {
+      "bytes": 10996,
+      "sha256": "091642c7fbf68b0d03161d07e6e84fb43200970a92231098a8ced4c1ba103dd3"
+    },
+    "packages/tria-web/test/r89-pcd-export.test.mjs": {
+      "bytes": 13124,
+      "sha256": "b40c1bd02b428f917ebacd670bdf0fe1767a1dddbf614a5352ab973d914f97d8"
+    },
+    "packages/tria-web/tsconfig.json": {
+      "bytes": 511,
+      "sha256": "8c556da3e8185816a118a4e1b8f422d85e200f8b0ad8b4cd5c6c22c2ac9a0404"
+    },
+    "packages/tria-web/wasm/BUILD_BINDING.json": {
+      "bytes": 46055,
+      "sha256": "6961456dcac4f403704b5e6d2a7ebf7e2df320047dbc9be31d5784b50c927eb9"
+    },
+    "packages/tria-web/wasm/SOURCES.sha256": {
+      "bytes": 40221,
+      "sha256": "b5f5966a0b9f8b6302bd3b21ec3e1e4faeeee912dbacf6154294a1877218e93b"
+    },
+    "packages/tria-web/wasm/tria_wasm.d.ts": {
+      "bytes": 67233,
+      "sha256": "851bd463e98d4d30568a17a4494527d98a1a235193075b8aa96c5b4ff451d3f5"
+    },
+    "packages/tria-web/wasm/tria_wasm.js": {
+      "bytes": 119153,
+      "sha256": "82c5d441ee9debaff9850c727cfe731fc66cf448b11879121f4573231ee0d1fc"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+      "bytes": 2440907,
+      "sha256": "92e0197f189a4515d724f16b4dd4a37b32fdf2eb07ad6efaf1c0a880e19adb62"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+      "bytes": 20071,
+      "sha256": "5bc0e25a4124ba1eb641edeedc722530fe3f437c5d24169b62645d3dbaaf1c8d"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+      "bytes": 76512,
+      "sha256": "40a03ebbbc7269d7611b502264953b4638445e0738c75d2341311079cc23538c"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.js": {
+      "bytes": 331830,
+      "sha256": "c8e2f7ee610e9dd52f14f016ce6edcc399a70e2f67ff07183465e8a2f65bc932"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 5593999,
+      "sha256": "6141129da84688bc332d3079a7663c04d6440e61b7e469eb4abc5d2bdee367e2"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+      "bytes": 22793,
+      "sha256": "2432b314152fa7eb4c24efcbea0fc255cc713b62ab4648ad09def21ca039627e"
+    }
+  },
+  "status": "BOUND",
+  "testOnlyPatch": {
+    "bytes": 43475,
+    "sha256": "26cc9feab4d7cea72a0da039a5df28503d248d269ee8035248ecda1a26ddba4a"
+  }
+}
