@@ -448,6 +448,55 @@ impl Studio {
             .map_err(js)
     }
 
+    /// Studio-only authoritative selected positive static local scale, or null.
+    pub fn selected_local_scale_json(&self) -> String {
+        self.exhibit.selected_local_scale_json()
+    }
+
+    /// Apply one positive parent-local scale to the exact selected static GLB
+    /// node and represented prior scale. Reject malformed original numbers
+    /// before narrowing, and non-positive or non-finite represented values.
+    #[allow(clippy::too_many_arguments)]
+    pub fn apply_selected_local_scale(
+        &mut self,
+        raw_id: f64,
+        expected_x: f64,
+        expected_y: f64,
+        expected_z: f64,
+        x: f64,
+        y: f64,
+        z: f64,
+    ) -> std::result::Result<bool, JsValue> {
+        if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
+            return Err(js(
+                "Local scale node ID must be a non-negative safe integer",
+            ));
+        }
+        let represented = |values: [f64; 3]| -> std::result::Result<Vec3, JsValue> {
+            if !values
+                .into_iter()
+                .all(|value| value.is_finite() && value > 0.0)
+            {
+                return Err(js("Local scale requires three finite positive numbers"));
+            }
+            let [x, y, z] = values.map(|value| value as f32);
+            if ![x, y, z]
+                .into_iter()
+                .all(|value| value.is_finite() && value > 0.0)
+            {
+                return Err(js(
+                    "Local scale must remain finite and positive in the f32 range",
+                ));
+            }
+            Ok(Vec3::new(x, y, z))
+        };
+        let expected = represented([expected_x, expected_y, expected_z])?;
+        let scale = represented([x, y, z])?;
+        self.exhibit
+            .apply_selected_local_scale(raw_id as u64, expected, scale)
+            .map_err(js)
+    }
+
     /// Studio-only selected static local node name draft source, or null.
     pub fn selected_local_name_json(&self) -> String {
         self.exhibit.selected_local_name_json()

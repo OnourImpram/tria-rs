@@ -974,6 +974,29 @@ export class TriaEngine {
         return v3;
     }
     /**
+     * Returns owned authored visibility rows in root/child preorder, including
+     * hidden descendants and nodes outside the camera or active draw layers.
+     *
+     * Rows contain [id, has_parent, parent_or_zero, local, effective] (five
+     * unsigned words). A root has no parent; zero is a valid node ID.
+     * The explicit 1..=16384 limit counts every selected node and ancestors
+     * outside a selected subtree. Invalid or inconsistently registered nodes,
+     * or a selection exceeding that limit, fail without a partial result.
+     * Does not resolve transforms, pose or render the scene.
+     * @param {number} max_visited
+     * @param {number | null} [under]
+     * @returns {Uint32Array}
+     */
+    node_visibility_snapshot(max_visited, under) {
+        const ret = wasm.triaengine_node_visibility_snapshot(this.__wbg_ptr, max_visited, isLikeNone(under) ? 0x100000001 : (under) >>> 0);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
      * Sets the draw-layer mask of every current attachment on one live mesh
      * node. Does not change authored visibility, descendants or resources.
      * A group with no attachments is an error.
@@ -1348,6 +1371,25 @@ export class TriaEngine {
      */
     export_geometry_obj(id, max_bytes) {
         const ret = wasm.triaengine_export_geometry_obj(this.__wbg_ptr, id, max_bytes);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
+     * Copies one stored static local identity-indexed point cloud as owned ordinary
+     * little-endian binary PCD. Complete file at most max_bytes and 8 MiB, with
+     * 250,000 stored points. Explicit finite position/normal words, optional
+     * exactly representable opaque sRGB8 colors, and bitwise zero UVs only.
+     * No geometry, scene, material, transform, or ID mutation.
+     * @param {number} id
+     * @param {number} max_bytes
+     * @returns {Uint8Array}
+     */
+    export_geometry_pcd(id, max_bytes) {
+        const ret = wasm.triaengine_export_geometry_pcd(this.__wbg_ptr, id, max_bytes);
         if (ret[3]) {
             throw takeFromExternrefTable0(ret[2]);
         }

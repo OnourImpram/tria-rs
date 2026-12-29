@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -2344,6 +2344,138 @@ def check_packed_tangent_regeneration(stage, consumer):
             "retainedOldReferenceExact": True, "noRenderOrPose": True}
 
 
+def check_packed_visibility_snapshot(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r89-visibility-snapshot.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "3accb419498130d0cbc05d2ba1a9a3f26144e3663ac8a1b1f877280e5c87534f"
+    assert witness["installedFixtureSha256"] == "ef17bea85f7e34ef38efedb11edd6b0ce02474e8c526526f21bfce528b477b7a"
+    source = (ROOT / "scripts/verify-r89-visibility-snapshot.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "2bd786faed10df88650a1793760ac170d46f4bbcebe9e826d55fc480a21838b6"
+    guard = {"__name__": "r89_visibility_snapshot_packed_guard"}
+    exec(compile(source, "verify-r89-visibility-snapshot.py", "exec"), guard)
+    # Exact old actual source and installed raw observations; preserve both
+    # healthy controls and independently check all eight new actual rows.
+    def digest(values):
+        return hashlib.sha256(json.dumps(values, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    red_rows = guard["cases"]("red")
+    controls = [row for row in red_rows if row["case"] == "control"]
+    assert digest(red_rows) == "35cf4b5fee604bc8d2d37753fefacfa0ea239e1c0fbc76b6c097f8ad89c0439e"
+    assert digest(controls) == "acecc772d5a00313feb76f057e0f18d6257e083cc3485f7c764577cc6c423add"
+    prior = dict(classification="confirmed_guarded_red", tests=8, positive=2,
+                 guardedRed=6, controls=controls, witnesses=red_rows)
+    observed = guard["node"](("\n".join(lines) + "\n").encode(), 0, "green", prior)
+    assert observed["positive"] == 8 and observed["guardedRed"] == 0
+    assert digest(observed["controls"]) == "acecc772d5a00313feb76f057e0f18d6257e083cc3485f7c764577cc6c423add"
+    return {**witness, "cases": observed["witnesses"], "rawPacketWords": 5,
+            "explicitMaxVisited": 16384, "externalAncestorsCounted": True,
+            "authoredPreorder": True, "hiddenDescendantsIncluded": True,
+            "noMatrixOrRenderEvaluation": True, "ownedRecords": True,
+            "fullUint32Ids": True, "invalidJsRawCalls": 0,
+            "retainedOldReferenceExact": True}
+
+
+def pcd_export_marker_rows(lines, *, tap):
+    """Decode only exact PCD healthy reporter fragments; preserve complete literal rows."""
+    comment = "# " if tap else ""
+    tag = comment + "R89_PCD_EXPORT_WEB "
+    maximum = len(comment) + 65536
+    tail_pattern = re.compile(r'[0-9a-f]+","glb":"[0-9a-f]+"}')
+    def unique(items):
+        value = {}
+        for key, field in items:
+            assert key not in value
+            value[key] = field
+        return value
+    def decode(text):
+        return json.loads(text, object_pairs_hook=unique,
+                          parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)))
+    texts, rows, split_entries = [], [], []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith(tag):
+            text = line[len(tag):]
+            assert len(text) <= 100000
+            try:
+                row = decode(text)
+            except json.JSONDecodeError:
+                # Genuine old TAP output divided each of two ~70 KiB healthy
+                # comments at its exact 65536-byte payload boundary. The spec
+                # reporter may emit complete lines or the same raw fragment
+                # without its TAP comment prefix. Do not discard arbitrary text.
+                assert len(line.encode()) == maximum and '"case":"healthy"' in text
+                assert text.count('"frame":"') == 1 and ',"glb":"' not in text
+                fragment = text.split('"frame":"',1)[1]
+                assert 0 < len(fragment) < 61440 and re.fullmatch("[0-9a-f]+",fragment)
+                i += 1
+                assert i < len(lines) and lines[i].startswith(comment)
+                tail = lines[i][len(comment):]
+                assert 0 < len(tail) < 65536 and tail_pattern.fullmatch(tail)
+                text += tail
+                row = decode(text)
+                assert row["case"] == "healthy" and len(row["frame"]) == 61440
+                split_entries.append(row["entry"])
+            texts.append(text)
+            rows.append(row)
+        elif line.startswith(comment):
+            assert not tail_pattern.fullmatch(line[len(comment):]), "orphan PCD reporter continuation"
+        i += 1
+    assert split_entries in ([], ["CPU","GPU-capable CPU"])
+    assert len(rows) == 8
+    return texts, rows
+
+
+def check_packed_pcd_export(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r89-pcd-export.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "b40c1bd02b428f917ebacd670bdf0fe1767a1dddbf614a5352ab973d914f97d8"
+    assert witness["installedFixtureSha256"] == "185483461fd5c8e9ff6021742490ab6715d923829ac02e2ab0bc505aedaa2006"
+    texts, rows = pcd_export_marker_rows(lines,tap=True)
+    gold = {
+        "colored":{"bytes":297,"sha256":"c3023ddd23f641b3aa8c3eb3f5bc9efd7d5f94976ff4a4576262f87c577a13e8"},
+        "plain":{"bytes":271,"sha256":"50c2da6011ab48bd95ecc66e081045c158053fbb53e253d40c4a7595e81af1d0"},
+        "edited":{"bytes":297,"sha256":"3f0629b32401337d70ad66bb2aab6545eb693659cac3bc08cefe79ba492d0fa0"},
+        "lattice":{"bytes":7357,"sha256":"db3e886c2beb1f7fb717fd407668670dd14228d3fffdf3754558793fbb02558b"},
+        "compressedInput":{"bytes":320,"sha256":"402d02d07ab54b8e3b741d1f9a619216aed79444193defd65644e0caea08a851"},
+    }
+    # Exact complete old actual source and installed healthy control bytes,
+    # independently preserved in the R89 old proof (not derived from writer).
+    control = {
+        "frame":{"bytes":30720,"sha256":"a5f53b9a341afdc6ef190cc37ea1d6df8e6ddfdaacae232f82d71144f10551a6"},
+        "glb":{"bytes":1684,"sha256":"94a1605cd9c0326f5fa53f7cb6816e7071720d9e2851afb2dbbb00174ce3c4f4"},
+        "packet":{"bytes":228,"sha256":"c7c3d9a235e9a3d2f0d1db289ebb0b7d33dd1935257d1b1f8b6815fc05958ee1"},
+        "ply":{"bytes":492,"sha256":"2a0f0fe09cc1b665bcf8dc85b05b5be6a23384d85df78a9c74e92e0fb7cae771"},
+        "obj":{"bytes":207,"sha256":"55738d676f4f312c62b9a77dd90308dd42260ecda70ade5d628afae011869a73"},
+    }
+    def pair(value):
+        assert len(value) % 2 == 0 and re.fullmatch("[0-9a-f]*",value)
+        b = bytes.fromhex(value)
+        return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+    exact = lambda a,b: json.dumps(a,sort_keys=True,separators=(",",":")) == json.dumps(b,sort_keys=True,separators=(",",":"))
+    for i, entry in enumerate(("CPU","GPU-capable CPU")):
+        healthy, owned, caps, denials = rows[i*4:i*4+4]
+        common = {"entry":entry,"gold":gold,"control":control}
+        assert exact(healthy,{**common,"case":"healthy","rawEqual":True,
+                           "cloneExact":True,"stlDenied":True,
+                           "wire":healthy["wire"],**{k:healthy[k] for k in control}})
+        assert {k:pair(healthy[k]) for k in control} == control
+        assert {k:pair(v) for k,v in healthy["wire"].items()} == {
+            "colored":gold["colored"],"plain":gold["plain"],"compressed":gold["compressedInput"]}
+        assert exact(owned,{**common,"case":"owned","wire":owned["wire"],"owned":True,
+                         "immutable":True,"rawExact":True,"clone":True,"reopened":True,"retiredCopy":True})
+        assert {k:pair(v) for k,v in owned["wire"].items()} == {"colored":gold["colored"],"edited":gold["edited"]}
+        assert exact(caps,{**common,"case":"caps","plain":caps["plain"],"lattice":caps["lattice"],
+                        "latticeEntries":256,"exactCaps":3,"oneUnder":3,"rawExact":True,"unchanged":True})
+        assert pair(caps["plain"]) == gold["plain"] and pair(caps["lattice"]) == gold["lattice"]
+        assert exact(denials,{**common,"case":"denials","lossy":11,"invalidJs":14,"coercions":0,
+                           "rawCalls":0,"stale":2,"rawDenials":3,"unchanged":True,"noIdConsumed":True})
+    return {**witness,"gold":gold,"control":control,"markers":rows,
+            "rawMarkerSha256":hashlib.sha256("\n".join(texts).encode()).hexdigest(),
+            "markerRowsSha256":hashlib.sha256(json.dumps(rows,sort_keys=True,separators=(",",":")).encode()).hexdigest()}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -2497,6 +2629,10 @@ def main():
         package_report["modelAnimationActionsWitness"]["types"]=packed_types["r87-model-actions.types.ts"]
         package_report["tangentRegenerationWitness"]=check_packed_tangent_regeneration(stage,consumer)
         package_report["tangentRegenerationWitness"]["types"]=packed_types["r88-tangent-regeneration.types.ts"]
+        package_report["visibilitySnapshotWitness"]=check_packed_visibility_snapshot(stage,consumer)
+        package_report["visibilitySnapshotWitness"]["types"]=packed_types["r89-visibility-snapshot.types.ts"]
+        package_report["pcdExportWitness"]=check_packed_pcd_export(stage,consumer)
+        package_report["pcdExportWitness"]["types"]=packed_types["r89-pcd-export.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

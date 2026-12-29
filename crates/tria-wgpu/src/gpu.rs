@@ -18,6 +18,8 @@ use crate::additive_blend::GpuAdditiveBlendError;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::background::GpuEnvironmentBackgroundYawError;
 #[cfg(not(target_arch = "wasm32"))]
+use crate::clearcoat_factors::{self, GpuClearcoatFactorsError, GpuDrawClearcoatFactors};
+#[cfg(not(target_arch = "wasm32"))]
 use crate::depth_capture::{self, GpuDepthCapture, GpuDepthCaptureError};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::depth_only::GpuDepthOnlyError;
@@ -315,6 +317,8 @@ pub struct Renderer {
     background_pipeline: Option<background::Pipeline>,
     baked_lightmap_pipeline: Option<baked_lightmap::Pipeline>,
     opacity_mask_pipeline: Option<baked_lightmap::Pipeline>,
+    #[cfg(not(target_arch = "wasm32"))]
+    clearcoat_factors_pipeline: Option<baked_lightmap::Pipeline>,
     depth_only_pipeline: Option<depth_only::Pipeline>,
     #[cfg(not(target_arch = "wasm32"))]
     additive_blend_pipeline: Option<wgpu::RenderPipeline>,
@@ -592,6 +596,8 @@ impl Renderer {
             background_pipeline: None,
             baked_lightmap_pipeline: None,
             opacity_mask_pipeline: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            clearcoat_factors_pipeline: None,
             depth_only_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
             additive_blend_pipeline: None,
@@ -785,6 +791,7 @@ impl Renderer {
         #[cfg(not(target_arch = "wasm32"))]
         {
             self.additive_blend_pipeline = None;
+            self.clearcoat_factors_pipeline = None;
             self.display_lut_pipeline = None;
         }
         self.cache.clear();
@@ -856,6 +863,7 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             {
                 self.additive_blend_pipeline = None;
+                self.clearcoat_factors_pipeline = None;
             }
             if self.pool.as_ref().is_some_and(|p| {
                 #[cfg(not(target_arch = "wasm32"))]
@@ -1504,6 +1512,80 @@ impl Renderer {
         .map_err(E::Gpu)
     }
 
+    /// Render explicit native packed clearcoat factors on eligible original
+    /// static Standard/Physical draws. Linear nearest red multiplies authored
+    /// clearcoat amount and green multiplies roughness before the existing
+    /// roughness floor. Empty requests delegate to ordinary rendering.
+    ///
+    /// Nonempty requests require Full1/Full4, a conventional unjittered
+    /// orthographic direct-light frame, and an sRGBA8 target. Request and
+    /// resource budgets, portable denials and prepared membership are checked
+    /// before caller target submission. The strict native completion boundary
+    /// reports observed backend errors; it does not roll back a submitted frame.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_clearcoat_factors(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        requests: &[GpuDrawClearcoatFactors<'_>],
+    ) -> Result<Stats, GpuClearcoatFactorsError> {
+        use GpuClearcoatFactorsError as E;
+        if requests.is_empty() {
+            return self.render(frame, target).map_err(E::Gpu);
+        }
+        if self.tier != RenderTier::WebGpuFull {
+            return Err(E::UnsupportedTier);
+        }
+        if self.hdr_format != HDR_FORMAT
+            || self.format != TextureFormat::Rgba8UnormSrgb
+            || !matches!(self.effective_samples, 1 | 4)
+            || self.options.shadow_size != 0
+            || !clearcoat_factors::supported_gpu(&self._adapter, &self.device)
+        {
+            return Err(E::UnsupportedProfile);
+        }
+        if target.format() != self.format
+            || target.sample_count() != 1
+            || target.dimension() != wgpu::TextureDimension::D2
+            || target.depth_or_array_layers() != 1
+            || target.mip_level_count() != 1
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+        {
+            return Err(E::Gpu(GpuError::InvalidTarget));
+        }
+        frame.validate().map_err(|e| E::Gpu(GpuError::Frame(e)))?;
+        if !clearcoat_factors::supported_frame(frame) {
+            return Err(E::UnsupportedProfile);
+        }
+        check_extent(&self.device, target.width(), target.height())?;
+        if !clearcoat_factors::within_target_budget(target.width(), target.height()) {
+            return Err(E::ResourceBudget);
+        }
+        let plan = clearcoat_factors::admit(frame, requests, &self.device)?;
+        let result = self.render_inner_options(
+            frame,
+            target,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            Some(plan),
+            None,
+            None,
+            None,
+            None,
+        );
+        if result.is_err() {
+            // A strict route failure can have staged cache uploads even when
+            // no caller target was submitted. Do not re-use tentative source
+            // textures or private pipeline state after that failed attempt.
+            self.clear_cache();
+        }
+        result.map(|(stats, _, _)| stats).map_err(E::Gpu)
+    }
+
     /// Render selected original static unlit draws without writing any HDR
     /// color or alpha. Accepted samples still use ordinary strict nearer
     /// depth testing and depth writes in existing packed opaque order.
@@ -1771,6 +1853,12 @@ impl Renderer {
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         let strict_display = display_plan.is_some();
         let strict_opacity = opacity_plan.is_some();
+        #[cfg(not(target_arch = "wasm32"))]
+        let strict_clearcoat = opacity_plan
+            .as_ref()
+            .is_some_and(opacity_map::RecordMap::is_clearcoat);
+        #[cfg(target_arch = "wasm32")]
+        let strict_clearcoat = false;
         let strict_depth_only = depth_only_plan.is_some();
         let strict_background = background_yaw.is_some();
         let strict_additive = additive_plan.is_some();
@@ -1781,6 +1869,10 @@ impl Renderer {
         let strict_depth_capture = false;
         #[cfg(not(target_arch = "wasm32"))]
         self.ibl.begin_yaw_frame();
+        #[cfg(not(target_arch = "wasm32"))]
+        if strict_clearcoat {
+            let _ = self.device.poll(wgpu::Maintain::Wait);
+        }
         let trustworthy = self.check_frame_errors()?;
         if strict_depth_capture && !trustworthy {
             return Err(GpuError::Backend(
@@ -1809,7 +1901,12 @@ impl Renderer {
         }
         if strict_opacity && !trustworthy {
             return Err(GpuError::Backend(
-                "unreliable opacity mask frame boundary".to_owned(),
+                if strict_clearcoat {
+                    "unreliable clearcoat factor frame boundary"
+                } else {
+                    "unreliable opacity mask frame boundary"
+                }
+                .to_owned(),
             ));
         }
         if (strict_display || strict_viewport) && !trustworthy {
@@ -1941,9 +2038,11 @@ impl Renderer {
             map.verify().map_err(GpuError::DisplayCapture)?;
         }
         if opacity_plan.as_ref().is_some_and(|map| !map.complete()) {
-            return Err(GpuError::InvalidFrame(
-                "opacity mask prepared record mismatch",
-            ));
+            return Err(GpuError::InvalidFrame(if strict_clearcoat {
+                "clearcoat factor prepared record mismatch"
+            } else {
+                "opacity mask prepared record mismatch"
+            }));
         }
         if baked_plan.as_ref().is_some_and(|map| !map.complete()) {
             baked_plan = None;
@@ -2101,6 +2200,21 @@ impl Renderer {
         };
 
         let opacity_bindings = if let Some(map) = &opacity_plan {
+            #[cfg(not(target_arch = "wasm32"))]
+            let pipeline = if strict_clearcoat {
+                self.clearcoat_factors_pipeline.get_or_insert_with(|| {
+                    clearcoat_factors::pipeline(
+                        &self.device,
+                        &self.pipelines,
+                        self.effective_samples,
+                    )
+                })
+            } else {
+                self.opacity_mask_pipeline.get_or_insert_with(|| {
+                    opacity_map::pipeline(&self.device, &self.pipelines, self.effective_samples)
+                })
+            };
+            #[cfg(target_arch = "wasm32")]
             let pipeline = self.opacity_mask_pipeline.get_or_insert_with(|| {
                 opacity_map::pipeline(&self.device, &self.pipelines, self.effective_samples)
             });
@@ -2115,9 +2229,11 @@ impl Renderer {
                 .stats
                 .color_draws
                 .checked_add(bindings.extra_color_draws(&data))
-                .ok_or(GpuError::InvalidFrame(
-                    "opacity mask color draw count overflow",
-                ))?;
+                .ok_or(GpuError::InvalidFrame(if strict_clearcoat {
+                    "clearcoat factor color draw count overflow"
+                } else {
+                    "opacity mask color draw count overflow"
+                }))?;
             Some(bindings)
         } else {
             None
@@ -2753,6 +2869,16 @@ impl Renderer {
                             .as_ref()
                             .zip(self.opacity_mask_pipeline.as_ref())
                     });
+                // The two private chart variants use the same contiguous
+                // record binding structure, but never each other's pipeline.
+                #[cfg(not(target_arch = "wasm32"))]
+                let chart_bindings = if strict_clearcoat {
+                    opacity_bindings
+                        .as_ref()
+                        .zip(self.clearcoat_factors_pipeline.as_ref())
+                } else {
+                    chart_bindings
+                };
                 let mut cur_pbr_state: Option<(OpaqueLane, OpaqueFaceCull)> = None;
                 let mut static_group_bound = false;
                 for batch in &data.batches {
@@ -2819,8 +2945,8 @@ impl Renderer {
                             static_group_bound = true;
                             continue;
                         }
-                        // The separate baked and opacity profiles both use
-                        // the General opaque lane. They cannot compose.
+                        // The separate baked, opacity and clearcoat profiles
+                        // use the General opaque lane. They cannot compose.
                         // Split only active contiguous spans, preserving
                         // winding, group order and the ordinary packed rows.
                         if let Some((bindings, pipeline)) = chart_bindings
@@ -3869,14 +3995,25 @@ impl Renderer {
         let ibl_recovery_pending = self.ibl.pending_ordinary_recovery();
         #[cfg(target_arch = "wasm32")]
         let ibl_recovery_pending = false;
-        if strict_depth_capture || strict_additive || strict_lighting_yaw || ibl_recovery_pending {
+        if strict_depth_capture
+            || strict_additive
+            || strict_lighting_yaw
+            || strict_clearcoat
+            || ibl_recovery_pending
+        {
             let command = encoder.finish();
+            #[cfg(not(target_arch = "wasm32"))]
+            if strict_clearcoat {
+                let _ = self.device.poll(wgpu::Maintain::Wait);
+            }
             if !self.check_frame_errors()? {
                 return Err(GpuError::Backend(
                     if strict_depth_capture {
                         "unreliable opaque depth capture pre-submission boundary"
                     } else if strict_additive {
                         "unreliable additive blend pre-submission boundary"
+                    } else if strict_clearcoat {
+                        "unreliable clearcoat factor pre-submission boundary"
                     } else {
                         "unreliable HDR IBL pre-submission boundary"
                     }
@@ -3946,7 +4083,12 @@ impl Renderer {
             ));
         } else if strict_opacity {
             return Err(GpuError::Backend(
-                "unreliable opacity mask submission".to_owned(),
+                if strict_clearcoat {
+                    "unreliable clearcoat factor submission"
+                } else {
+                    "unreliable opacity mask submission"
+                }
+                .to_owned(),
             ));
         } else if strict_additive {
             return Err(GpuError::Backend(

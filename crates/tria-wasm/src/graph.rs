@@ -394,6 +394,121 @@ impl TriaEngine {
         Ok(self.node(id)?.is_visible())
     }
 
+    /// Returns owned authored visibility rows in root/child preorder, including
+    /// hidden descendants and nodes outside the camera or active draw layers.
+    ///
+    /// Rows contain [id, has_parent, parent_or_zero, local, effective] (five
+    /// unsigned words). A root has no parent; zero is a valid node ID.
+    /// The explicit 1..=16384 limit counts every selected node and ancestors
+    /// outside a selected subtree. Invalid or inconsistently registered nodes,
+    /// or a selection exceeding that limit, fail without a partial result.
+    /// Does not resolve transforms, pose or render the scene.
+    pub fn node_visibility_snapshot(
+        &self,
+        max_visited: u32,
+        under: Option<u32>,
+    ) -> Result<Vec<u32>> {
+        if !(1..=16_384).contains(&max_visited) {
+            return Err("visibility snapshot limit must be an integer from 1 to 16384".into());
+        }
+        let limit = max_visited as usize;
+        let scene = &self.stage.scene;
+        let number = |node: NodeId| -> Result<u32> {
+            let id = *self
+                .node_numbers
+                .get(&node)
+                .ok_or("node has no registered ID")?;
+            if *self.nodes.get(id)? != node {
+                return Err("node has no consistent registered ID".into());
+            }
+            Ok(id)
+        };
+        let limit_error = "visibility snapshot exceeds its visited node limit";
+        let allocation_error = "visibility snapshot allocation failed";
+        let mut seen = std::collections::HashSet::new();
+        let mut pending = Vec::new();
+        if let Some(id) = under {
+            let start = *self.nodes.get(id)?;
+            if number(start)? != id {
+                return Err("node has no consistent registered ID".into());
+            }
+            let mut ancestor = scene.node(start).ok_or("missing node")?.parent();
+            let mut parent = None;
+            let mut inherited = true;
+            // Count and validate all external ancestors, even when one is
+            // hidden. Leave one visited slot for the selected root.
+            while let Some(next) = ancestor {
+                if seen.len() >= limit - 1 {
+                    return Err(limit_error.into());
+                }
+                seen.try_reserve(1).map_err(|_| allocation_error)?;
+                if next == start || !seen.insert(next) {
+                    return Err("invalid visibility hierarchy cycle".into());
+                }
+                let node = scene.node(next).ok_or("missing node")?;
+                let next_id = number(next)?;
+                if parent.is_none() {
+                    parent = Some((next, next_id));
+                }
+                inherited &= node.is_visible();
+                ancestor = node.parent();
+            }
+            pending.try_reserve(1).map_err(|_| allocation_error)?;
+            pending.push((start, parent, inherited));
+        } else {
+            let roots = scene.roots();
+            if roots.len() > limit {
+                return Err(limit_error.into());
+            }
+            pending
+                .try_reserve(roots.len())
+                .map_err(|_| allocation_error)?;
+            pending.extend(roots.iter().rev().map(|&node| (node, None, true)));
+        }
+
+        let mut words = Vec::new();
+        while let Some((next, parent, inherited)) = pending.pop() {
+            // Pending nodes and external ancestors together are always bounded
+            // before expanding a child list. No unbounded subtree traversal.
+            if seen.len() >= limit {
+                return Err(limit_error.into());
+            }
+            seen.try_reserve(1).map_err(|_| allocation_error)?;
+            if !seen.insert(next) {
+                return Err("invalid visibility hierarchy cycle or duplicate".into());
+            }
+            let node = scene.node(next).ok_or("missing node")?;
+            let id = number(next)?;
+            if node.parent() != parent.map(|(parent, _)| parent) {
+                return Err("inconsistent visibility hierarchy parent".into());
+            }
+            let local = node.is_visible();
+            let effective = inherited && local;
+            let children = node.children();
+            if children.len() > limit - seen.len() - pending.len() {
+                return Err(limit_error.into());
+            }
+            words.try_reserve(5).map_err(|_| allocation_error)?;
+            words.extend_from_slice(&[
+                id,
+                u32::from(parent.is_some()),
+                parent.map_or(0, |(_, id)| id),
+                u32::from(local),
+                u32::from(effective),
+            ]);
+            pending
+                .try_reserve(children.len())
+                .map_err(|_| allocation_error)?;
+            pending.extend(
+                children
+                    .iter()
+                    .rev()
+                    .map(|&child| (child, Some((next, id)), effective)),
+            );
+        }
+        Ok(words)
+    }
+
     /// Shows or hides a node with everything below it.
     pub fn set_node_visible(&mut self, id: u32, visible: bool) -> Result<()> {
         let node = *self.nodes.get(id)?;
@@ -1238,3 +1353,8 @@ mod r83_part_layer_tests;
 mod r85_draw_surface_controls;
 #[cfg(test)]
 mod r85_draw_surface_tests;
+
+#[cfg(test)]
+mod r89_visibility_snapshot_controls;
+#[cfg(test)]
+mod r89_visibility_snapshot_tests;

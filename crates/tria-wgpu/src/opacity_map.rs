@@ -148,6 +148,8 @@ pub(crate) struct RecordMap<'a> {
     requests: Vec<GpuDrawOpacityMask<'a>>,
     by_draw: HashMap<usize, usize>,
     records: Vec<Record>,
+    #[cfg(not(target_arch = "wasm32"))]
+    clearcoat: bool,
 }
 
 impl<'a> RecordMap<'a> {
@@ -230,7 +232,29 @@ impl<'a> RecordMap<'a> {
             requests: requests.to_vec(),
             by_draw,
             records: Vec::with_capacity(requests.len()),
+            clearcoat: false,
         })
+    }
+
+    // The packed clearcoat profile shares only the immutable original-draw
+    // linkage and private chart binding layout, not opacity admission or shader.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn for_clearcoat(
+        requests: Vec<GpuDrawOpacityMask<'a>>,
+        by_draw: HashMap<usize, usize>,
+    ) -> Self {
+        let records = Vec::with_capacity(requests.len());
+        Self {
+            requests,
+            by_draw,
+            records,
+            clearcoat: true,
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn is_clearcoat(&self) -> bool {
+        self.clearcoat
     }
 
     pub(crate) fn observe(&mut self, draw: &Draw, index: u32, textures: MaterialTexKey) {

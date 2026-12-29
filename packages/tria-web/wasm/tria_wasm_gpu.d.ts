@@ -340,6 +340,18 @@ export class TriaEngine {
    */
   pick_draw_surface_hits(origin: Float32Array, direction: Float32Array, max_draws: number): Float64Array;
   /**
+   * Returns owned authored visibility rows in root/child preorder, including
+   * hidden descendants and nodes outside the camera or active draw layers.
+   *
+   * Rows contain [id, has_parent, parent_or_zero, local, effective] (five
+   * unsigned words). A root has no parent; zero is a valid node ID.
+   * The explicit 1..=16384 limit counts every selected node and ancestors
+   * outside a selected subtree. Invalid or inconsistently registered nodes,
+   * or a selection exceeding that limit, fail without a partial result.
+   * Does not resolve transforms, pose or render the scene.
+   */
+  node_visibility_snapshot(max_visited: number, under?: number | null): Uint32Array;
+  /**
    * Sets the draw-layer mask of every current attachment on one live mesh
    * node. Does not change authored visibility, descendants or resources.
    * A group with no attachments is an error.
@@ -465,6 +477,14 @@ export class TriaEngine {
    * colors are rejected. No scene, transform, render or geometry changes.
    */
   export_geometry_obj(id: number, max_bytes: number): Uint8Array;
+  /**
+   * Copies one stored static local identity-indexed point cloud as owned ordinary
+   * little-endian binary PCD. Complete file at most max_bytes and 8 MiB, with
+   * 250,000 stored points. Explicit finite position/normal words, optional
+   * exactly representable opaque sRGB8 colors, and bitwise zero UVs only.
+   * No geometry, scene, material, transform, or ID mutation.
+   */
+  export_geometry_pcd(id: number, max_bytes: number): Uint8Array;
   /**
    * Copies one stored ordinary static local mesh as bounded binary little-endian PLY.
    * The whole file is limited to max_bytes, at most 8 MiB, and the regular
@@ -1188,6 +1208,7 @@ export interface InitOutput {
   readonly triaengine_enable_studio_ibl: (a: number, b: number, c: number) => void;
   readonly triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_export_geometry_obj: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_export_geometry_pcd: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_export_geometry_ply: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_export_geometry_stl: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_export_png: (a: number, b: number) => void;
@@ -1251,6 +1272,7 @@ export interface InitOutput {
   readonly triaengine_node_parent: (a: number, b: number, c: number) => void;
   readonly triaengine_node_receives_shadow: (a: number, b: number, c: number) => void;
   readonly triaengine_node_values: (a: number, b: number, c: number) => void;
+  readonly triaengine_node_visibility_snapshot: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_node_visible: (a: number, b: number, c: number) => void;
   readonly triaengine_node_world: (a: number, b: number, c: number) => void;
   readonly triaengine_node_world_normal_to_local: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -1347,13 +1369,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2007: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1883: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3311: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3302: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2400: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2312: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8856: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_3318: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3309: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2407: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2319: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2014: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1890: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8863: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;
