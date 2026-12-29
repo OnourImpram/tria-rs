@@ -318,6 +318,91 @@ pub struct BoundingSphere {
     pub radius: f32,
 }
 
+// The inputs below are finite represented f32 values. Promoted pair
+// products are exact in f64, including the smallest subnormal products;
+// these short sums also have ample f64 exponent headroom.
+fn sphere_distance_terms(point: Vec3, center: Vec3) -> [f64; 9] {
+    let [x, y, z] = point.to_array().map(f64::from);
+    let [a, b, c] = center.to_array().map(f64::from);
+    [
+        x * x,
+        a * a,
+        -2.0 * (x * a),
+        y * y,
+        b * b,
+        -2.0 * (y * b),
+        z * z,
+        c * c,
+        -2.0 * (z * c),
+    ]
+}
+
+fn sphere_two_sum(a: f64, b: f64) -> (f64, f64) {
+    let sum = a + b;
+    let b_virtual = sum - a;
+    let residual = (a - (sum - b_virtual)) + (b - b_virtual);
+    (sum, residual)
+}
+
+// Grow a fixed stack expansion with error-free additions. The highest
+// nonzero component gives the exact sign, not a rounded magnitude.
+fn sphere_exact_sign<const N: usize>(terms: [f64; N]) -> f64 {
+    let mut expansion = [0.0; N];
+    for (i, mut value) in terms.into_iter().enumerate() {
+        for component in &mut expansion[..i] {
+            let (sum, residual) = sphere_two_sum(value, *component);
+            *component = residual;
+            value = sum;
+        }
+        expansion[i] = value;
+    }
+    expansion
+        .into_iter()
+        .rev()
+        .find(|&v| v != 0.0)
+        .unwrap_or(0.0)
+}
+
+fn sphere_radius_covers(distance: [f64; 9], radius: f32) -> bool {
+    let r = f64::from(radius);
+    let mut terms = [0.0; 10];
+    terms[..9].copy_from_slice(&distance);
+    terms[9] = -(r * r);
+    sphere_exact_sign(terms) <= 0.0
+}
+
+// Find the exact farthest squared distance in one pass, retaining its
+// nine-term polynomial rather than a rounded squared distance. Then search
+// the monotone nonnegative finite f32 radius words for the least enclosure.
+fn sphere_outward_radius(points: &[Vec3], center: Vec3) -> Option<f32> {
+    let mut farthest = [0.0; 9];
+    for &point in points {
+        let distance = sphere_distance_terms(point, center);
+        let mut terms = [0.0; 18];
+        terms[..9].copy_from_slice(&distance);
+        for (term, previous) in terms[9..].iter_mut().zip(farthest) {
+            *term = -previous;
+        }
+        if sphere_exact_sign(terms) > 0.0 {
+            farthest = distance;
+        }
+    }
+    if !sphere_radius_covers(farthest, f32::MAX) {
+        return None;
+    }
+    let mut low = 0;
+    let mut high = f32::MAX.to_bits();
+    while low < high {
+        let mid = low + (high - low) / 2;
+        if sphere_radius_covers(farthest, f32::from_bits(mid)) {
+            high = mid;
+        } else {
+            low = mid + 1;
+        }
+    }
+    Some(f32::from_bits(low))
+}
+
 impl BoundingSphere {
     /// Creates a validated bounding sphere.
     pub fn new(center: Vec3, radius: f32) -> Result<Self, MathError> {
@@ -334,7 +419,12 @@ impl BoundingSphere {
         Ok(Self { center, radius })
     }
 
-    /// Computes a bounding sphere enclosing `points`.
+    /// Computes a bounding sphere from the axis-aligned midpoint of `points`.
+    ///
+    /// Preserves the ordinary finite calculation. If that calculation overflows,
+    /// or gives a zero radius for distinct points, retries with a widened
+    /// midpoint and the least finite radius enclosing the represented points at
+    /// that center. Returns [`MathError::InvalidRange`] if no such radius fits.
     pub fn from_points(points: &[Vec3]) -> Result<Self, MathError> {
         if points.is_empty() {
             return Err(MathError::InsufficientPoints { min: 1, got: 0 });
@@ -356,25 +446,76 @@ impl BoundingSphere {
             let d = p - center;
             max_sq = max_sq.max(d.dot(d));
         }
-        Ok(Self {
-            center,
-            radius: max_sq.sqrt(),
-        })
+        let radius = max_sq.sqrt();
+        if center.is_finite() && radius.is_finite() && (radius != 0.0 || min == max) {
+            return Ok(Self { center, radius });
+        }
+        let midpoint = |a, b| ((f64::from(a) + f64::from(b)) * 0.5) as f32;
+        let center = Vec3::new(
+            midpoint(min.x, max.x),
+            midpoint(min.y, max.y),
+            midpoint(min.z, max.z),
+        );
+        let radius = sphere_outward_radius(points, center).ok_or(MathError::InvalidRange {
+            context: "BoundingSphere::from_points",
+        })?;
+        Ok(Self { center, radius })
+    }
+
+    fn has_finite_radius_and_center(&self) -> bool {
+        self.center.is_finite() && self.radius.is_finite() && self.radius >= 0.0
     }
 
     /// Returns `true` if `point` lies inside or on the sphere.
+    ///
+    /// Preserves the ordinary finite comparison and its squared tolerance.
+    /// For valid finite inputs whose intermediates overflow, compares the
+    /// exact represented squared distance and radius with the same tolerance.
     #[must_use]
     pub fn contains_point(&self, point: Vec3) -> bool {
         let d = point - self.center;
-        d.dot(d) <= self.radius * self.radius + 1e-6
+        let distance = d.dot(d);
+        let limit = self.radius * self.radius + 1e-6;
+        if (distance.is_finite() && limit.is_finite())
+            || !self.has_finite_radius_and_center()
+            || !point.is_finite()
+        {
+            return distance <= limit;
+        }
+        let r = f64::from(self.radius);
+        let mut terms = [0.0; 11];
+        terms[..9].copy_from_slice(&sphere_distance_terms(point, self.center));
+        terms[9] = -(r * r);
+        terms[10] = -f64::from(1e-6_f32);
+        sphere_exact_sign(terms) <= 0.0
     }
 
     /// Returns `true` if two spheres overlap or touch.
+    ///
+    /// Preserves the ordinary finite comparison and its squared tolerance.
+    /// For valid finite inputs whose intermediates overflow, compares the
+    /// exact represented squared distance and combined radius with that tolerance.
     #[must_use]
     pub fn intersects_sphere(&self, other: &Self) -> bool {
         let r = self.radius + other.radius;
         let d = other.center - self.center;
-        d.dot(d) <= r * r + 1e-6
+        let distance = d.dot(d);
+        let limit = r * r + 1e-6;
+        if (distance.is_finite() && limit.is_finite())
+            || !self.has_finite_radius_and_center()
+            || !other.has_finite_radius_and_center()
+        {
+            return distance <= limit;
+        }
+        let a = f64::from(self.radius);
+        let b = f64::from(other.radius);
+        let mut terms = [0.0; 13];
+        terms[..9].copy_from_slice(&sphere_distance_terms(other.center, self.center));
+        terms[9] = -(a * a);
+        terms[10] = -(b * b);
+        terms[11] = -2.0 * (a * b);
+        terms[12] = -f64::from(1e-6_f32);
+        sphere_exact_sign(terms) <= 0.0
     }
 }
 

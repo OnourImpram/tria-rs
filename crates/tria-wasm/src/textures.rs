@@ -374,6 +374,64 @@ impl TriaEngine {
         Ok(packet)
     }
 
+    /// Reads the authoritative stored texture metadata without copying texels.
+    /// The owned packet contains twelve u32 values: dimensions, color space,
+    /// U/V wrapping, filter, explicit linear-level-zero flag, stored and
+    /// theoretical maximum mip counts, storage family, alpha-known flag and
+    /// alpha byte (zero when unknown). Storage families are decoded RGBA8
+    /// (0), BC7 (1), ETC2 RGBA8 (2) and ASTC 4x4 RGBA (3).
+    /// No decoding, rendering, or device/mip-residency query is performed.
+    pub fn texture_metadata_snapshot(&self, id: u32) -> Result<Vec<u32>> {
+        use tria::render::CompressedFormat;
+        let texture = self.textures.get(id)?;
+        let color = match texture.color_space() {
+            ColorSpace::Srgb => 0,
+            ColorSpace::Linear => 1,
+        };
+        let mode = |mode| match mode {
+            AddressMode::Repeat => 0,
+            AddressMode::MirrorRepeat => 1,
+            AddressMode::ClampToEdge => 2,
+        };
+        let [u, v] = texture.address_modes();
+        let sampling = match texture.filter() {
+            TextureFilter::Linear => 0,
+            TextureFilter::Nearest => 1,
+        };
+        let storage = match texture.compressed_data() {
+            None => 0,
+            Some((CompressedFormat::Bc7RgbaUnorm | CompressedFormat::Bc7RgbaUnormSrgb, _)) => 1,
+            Some((CompressedFormat::Etc2Rgba8Unorm | CompressedFormat::Etc2Rgba8UnormSrgb, _)) => 2,
+            Some((
+                CompressedFormat::Astc4x4RgbaUnorm | CompressedFormat::Astc4x4RgbaUnormSrgb,
+                _,
+            )) => 3,
+        };
+        // The compressed CPU placeholder is not evidence of source alpha.
+        let alpha = if storage == 0 {
+            texture.constant_alpha_byte()
+        } else {
+            None
+        };
+        let mut packet = Vec::new();
+        packet.try_reserve_exact(12)?;
+        packet.extend_from_slice(&[
+            texture.width(),
+            texture.height(),
+            color,
+            mode(u),
+            mode(v),
+            sampling,
+            u32::from(texture.linear_level_zero()),
+            texture.mip_levels(),
+            texture.max_mip_levels(),
+            storage,
+            u32::from(alpha.is_some()),
+            alpha.map_or(0, u32::from),
+        ]);
+        Ok(packet)
+    }
+
     /// `[width, height]` of a texture.
     pub fn texture_size(&self, id: u32) -> Result<Vec<u32>> {
         let texture = self.textures.get(id)?;
@@ -554,3 +612,8 @@ mod r68_colorspace_tests;
 mod r80_texture_region_controls;
 #[cfg(test)]
 mod r80_texture_region_tests;
+
+#[cfg(test)]
+mod r90_texture_metadata_controls;
+#[cfg(test)]
+mod r90_texture_metadata_tests;

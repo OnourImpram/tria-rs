@@ -1,6 +1,6 @@
 //! Pure-Rust, zero-`unsafe` bounded decoders for Radiance RGBE (`.hdr`), OpenEXR (`.exr`),
-//! Truevision TGA (`.tga`), ordinary Windows BMP24, legacy DDS DXT1/BC1 and DXT5/BC3,
-//! and optional KTX2 GPU-compressed textures.
+//! Truevision TGA (`.tga`), ordinary Windows BMP24, legacy DDS DXT1/BC1, DXT5/BC3,
+//! tightly packed legacy DDS BGR24 and BGRA32, and optional KTX2 GPU-compressed textures.
 
 use crate::{AssetError, Limits, Result, RgbaImage};
 
@@ -852,11 +852,12 @@ fn decode_dds_bc1_blocks(payload: &[u8], pixels: &mut [u8], w: usize, h: usize, 
     }
 }
 
-/// Decode one ordinary legacy two-dimensional DXT1/BC1 or DXT5/BC3 surface
-/// into owned, top-left row-major straight RGBA8 under existing image limits.
-/// Only a single level is admitted, not a cube, volume, DX10 layout, extra
-/// mip data, or another FourCC. Validate the entire encoded payload before
-/// allocating the output; edge blocks contribute only in-bounds texels.
+/// Decode one ordinary legacy two-dimensional DXT1/BC1, DXT5/BC3, BGR24 or
+/// BGRA32 surface into owned, top-left row-major straight RGBA8 under existing
+/// image limits. Only a single level is admitted, not a cube, volume, DX10
+/// layout, extra mip data, padded raw rows, or another pixel format. Validate
+/// the entire encoded payload before allocating the output; edge blocks
+/// contribute only in-bounds texels.
 pub(crate) fn decode_dds(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     if bytes.len() > limits.max_buffer_bytes {
         return Err(AssetError::Limit("encoded DDS bytes"));
@@ -874,13 +875,18 @@ pub(crate) fn decode_dds(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
         ])
     };
     const REQUIRED_FLAGS: u32 = 0x0008_1007; // caps, height, width, pixel format, linear size
+    const RAW_FLAGS: u32 = 0x0000_100f; // caps, height, width, pixel format, pitch
     const MIP_COUNT_FLAG: u32 = 0x0002_0000;
     const DDSCAPS_TEXTURE: u32 = 0x0000_1000;
     if word(4) != 124 || word(76) != 32 {
         return Err(AssetError::Decode("invalid DDS header sizes".into()));
     }
     let flags = word(8);
-    if flags & REQUIRED_FLAGS != REQUIRED_FLAGS || flags & !(REQUIRED_FLAGS | MIP_COUNT_FLAG) != 0 {
+    let raw = flags == RAW_FLAGS;
+    if !raw
+        && (flags & REQUIRED_FLAGS != REQUIRED_FLAGS
+            || flags & !(REQUIRED_FLAGS | MIP_COUNT_FLAG) != 0)
+    {
         return Err(AssetError::Decode(
             "invalid ordinary DDS header flags".into(),
         ));
@@ -899,12 +905,34 @@ pub(crate) fn decode_dds(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
         ));
     }
     let bc1 = &bytes[84..88] == b"DXT1";
-    if word(80) != 4 || (!bc1 && &bytes[84..88] != b"DXT5") {
-        // Retain the existing typed diagnostic for other formats/flags.
-        return Err(AssetError::Unsupported(
-            "DDS supports only the legacy DXT5/BC3 FourCC".into(),
-        ));
-    }
+    let raw_stride = if raw {
+        if word(84) != 0
+            || word(92) != 0x00ff_0000
+            || word(96) != 0x0000_ff00
+            || word(100) != 0x0000_00ff
+        {
+            return Err(AssetError::Unsupported(
+                "DDS supports only tightly packed legacy BGR24 or BGRA32".into(),
+            ));
+        }
+        match (word(80), word(88), word(104)) {
+            (0x40, 24, 0) => Some(3),
+            (0x41, 32, 0xff00_0000) => Some(4),
+            _ => {
+                return Err(AssetError::Unsupported(
+                    "DDS supports only tightly packed legacy BGR24 or BGRA32".into(),
+                ));
+            }
+        }
+    } else {
+        if word(80) != 4 || (!bc1 && &bytes[84..88] != b"DXT5") {
+            // Retain the existing typed diagnostic for other formats/flags.
+            return Err(AssetError::Unsupported(
+                "DDS supports only the legacy DXT5/BC3 FourCC".into(),
+            ));
+        }
+        None
+    };
     let width = word(16);
     let height = word(12);
     if width == 0 || height == 0 {
@@ -923,23 +951,40 @@ pub(crate) fn decode_dds(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
         .checked_mul(4)
         .ok_or(AssetError::Limit("DDS output allocation"))?;
     let blocks_x = w.div_ceil(4);
-    let blocks_y = h.div_ceil(4);
-    let payload_len = blocks_x
-        .checked_mul(blocks_y)
-        .and_then(|count| count.checked_mul(if bc1 { 8 } else { 16 }))
-        .ok_or(AssetError::Limit("DDS block payload"))?;
     let payload = &bytes[128..];
-    if payload.len() != payload_len || usize::try_from(word(20)).ok() != Some(payload_len) {
-        if bc1 {
-            // Reject malformed DXT1 (including a relabeled BC3-sized payload)
-            // as Unsupported, retaining the prior type for that invalid layout.
-            return Err(AssetError::Unsupported(
-                "DDS DXT1/BC1 block payload length mismatch".into(),
+    if let Some(stride) = raw_stride {
+        let pitch = w
+            .checked_mul(stride)
+            .ok_or(AssetError::Limit("DDS output allocation"))?;
+        if usize::try_from(word(20)).ok() != Some(pitch) {
+            return Err(AssetError::Decode("DDS row pitch mismatch".into()));
+        }
+        let payload_len = pitch
+            .checked_mul(h)
+            .ok_or(AssetError::Limit("DDS output allocation"))?;
+        if payload.len() != payload_len {
+            return Err(AssetError::Decode(
+                "DDS raw pixel payload length mismatch".into(),
             ));
         }
-        return Err(AssetError::Decode(
-            "DDS block payload length mismatch".into(),
-        ));
+    } else {
+        let blocks_y = h.div_ceil(4);
+        let payload_len = blocks_x
+            .checked_mul(blocks_y)
+            .and_then(|count| count.checked_mul(if bc1 { 8 } else { 16 }))
+            .ok_or(AssetError::Limit("DDS block payload"))?;
+        if payload.len() != payload_len || usize::try_from(word(20)).ok() != Some(payload_len) {
+            if bc1 {
+                // Reject malformed DXT1 (including a relabeled BC3-sized payload)
+                // as Unsupported, retaining the prior type for that invalid layout.
+                return Err(AssetError::Unsupported(
+                    "DDS DXT1/BC1 block payload length mismatch".into(),
+                ));
+            }
+            return Err(AssetError::Decode(
+                "DDS block payload length mismatch".into(),
+            ));
+        }
     }
 
     let mut pixels = Vec::new();
@@ -947,6 +992,23 @@ pub(crate) fn decode_dds(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
         .try_reserve_exact(rgba_len)
         .map_err(|_| AssetError::Limit("DDS output allocation"))?;
     pixels.resize(rgba_len, 0);
+    if let Some(stride) = raw_stride {
+        let output = pixels.as_chunks_mut::<4>().0;
+        if stride == 3 {
+            for (dst, src) in output.iter_mut().zip(payload.as_chunks::<3>().0) {
+                *dst = [src[2], src[1], src[0], 255];
+            }
+        } else {
+            for (dst, src) in output.iter_mut().zip(payload.as_chunks::<4>().0) {
+                *dst = [src[2], src[1], src[0], src[3]];
+            }
+        }
+        return Ok(RgbaImage {
+            width,
+            height,
+            pixels,
+        });
+    }
     if bc1 {
         decode_dds_bc1_blocks(payload, &mut pixels, w, h, blocks_x);
         return Ok(RgbaImage {

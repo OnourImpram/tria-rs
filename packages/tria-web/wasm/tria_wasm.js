@@ -2155,6 +2155,26 @@ export class TriaEngine {
         }
     }
     /**
+     * Reads the authoritative stored texture metadata without copying texels.
+     * The owned packet contains twelve u32 values: dimensions, color space,
+     * U/V wrapping, filter, explicit linear-level-zero flag, stored and
+     * theoretical maximum mip counts, storage family, alpha-known flag and
+     * alpha byte (zero when unknown). Storage families are decoded RGBA8
+     * (0), BC7 (1), ETC2 RGBA8 (2) and ASTC 4x4 RGBA (3).
+     * No decoding, rendering, or device/mip-residency query is performed.
+     * @param {number} id
+     * @returns {Uint32Array}
+     */
+    texture_metadata_snapshot(id) {
+        const ret = wasm.triaengine_texture_metadata_snapshot(this.__wbg_ptr, id);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
      * Adds an RGBA image with the given sampling filter. `nearest` uses
      * mip level zero on both renderers; `linear` keeps the default behavior.
      * @param {number} width

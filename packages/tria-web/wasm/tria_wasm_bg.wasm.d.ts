@@ -160,6 +160,7 @@ export const triaengine_step_particles_batch: (a: number, b: number) => [number,
 export const triaengine_step_physics: (a: number, b: number) => [number, number, number];
 export const triaengine_stop_controls: (a: number) => void;
 export const triaengine_telemetry_json: (a: number) => [number, number];
+export const triaengine_texture_metadata_snapshot: (a: number, b: number) => [number, number, number, number];
 export const triaengine_texture_pixel_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_texture_size: (a: number, b: number) => [number, number, number, number];
 export const triaengine_transformed_geometry: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];

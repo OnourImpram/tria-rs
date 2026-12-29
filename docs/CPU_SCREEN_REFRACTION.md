@@ -92,9 +92,58 @@ adding both. Existing surface direct/IBL reflection and emission remain;
 transmission reduces the diffuse contribution, not the coverage alpha
 of the surface's reflection. The eligible full-coverage optical draw's
 output alpha is one. Rough transmission, blur/mips, model/texture
-thickness maps, absorption, dispersion, off-screen geometry, internal
-interfaces, multi-layer sorting and caustics are intentionally not
-implemented.
+thickness maps, dispersion, off-screen geometry, internal interfaces,
+multi-layer sorting and caustics are intentionally not implemented.
+
+## Optional linear travel-distance absorption
+
+The separate native CPU method adds a uniform medium to the same sharp
+screen-space profile, without changing the existing method or material:
+
+```rust
+use tria_render::{
+    Frame, ScreenRefractionAbsorptionError, ScreenRefractionSettings,
+    ScreenRefractionStatus, SoftwareFramebuffer,
+};
+
+fn render_tinted_glass(
+    surface: &mut SoftwareFramebuffer,
+    frame: &Frame,
+) -> Result<ScreenRefractionStatus, ScreenRefractionAbsorptionError> {
+    surface.render_with_screen_refraction_absorption(
+        frame,
+        ScreenRefractionSettings { ray_length: 0.35 },
+        [0.25, 0.5, 1.0], // linear transmittance over one attenuation distance
+        1.0,             // attenuation distance in world units
+        4,
+    )
+}
+```
+
+For channel transmittance C, traveled world distance L and attenuation
+distance D, the Beer-Lambert factor is C^(L/D). The renderer validates
+finite linear RGB in [0, 1], positive finite D or positive infinity,
+and finite nonnegative L. Both signs of zero L and positive infinite D
+are exactly neutral; a zero color channel with positive finite D and
+positive L gives zero. Factors are computed once from the represented
+inputs with a widened ratio before narrowing. This avoids f32 ratio
+overflow or underflow and does not introduce a per-fragment power function.
+
+Ordinary frame validation comes first; invalid color, distance or length
+returns `ScreenRefractionAbsorptionError` before any framebuffer writes,
+including invalid options on hidden, absent, unsupported or neutral
+optical requests. Valid options retain the same admission and fallback
+status. Worker counts clamp to 1–16 only in this new method.
+
+The filter applies just once to the final valid captured scene RGB,
+including the existing safe straight-through sample for an offscreen or
+occluded exit and IOR one. If there is no valid captured sample, the
+legacy fragment route is unchanged. Surface reflection, emission,
+ambient/IBL diffuse reduction, alpha, opaque depth and the immutable
+snapshot budget are unaffected. This is an explicit uniform traveled
+distance, not authored volume thickness, model-scale-dependent volume
+refraction, texture absorption, or a new GPU/Web/SDK option. It does
+not compose the other independently opted native profiles.
 
 ## Actual native evidence
 

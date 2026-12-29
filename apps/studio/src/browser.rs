@@ -497,6 +497,55 @@ impl Studio {
             .map_err(js)
     }
 
+    /// Studio-only authoritative selected local quaternion in glTF XYZW
+    /// order, or null outside the eligible static local GLB scope.
+    pub fn selected_local_rotation_json(&self) -> String {
+        self.exhibit.selected_local_rotation_json()
+    }
+
+    /// Compare the exact represented prior orientation and apply one authored
+    /// local unit quaternion. Reject invalid original f64 inputs before f32
+    /// narrowing. Equivalent antipodal orientations are not history edits.
+    #[allow(clippy::too_many_arguments)]
+    pub fn apply_selected_local_rotation(
+        &mut self,
+        raw_id: f64,
+        expected_x: f64,
+        expected_y: f64,
+        expected_z: f64,
+        expected_w: f64,
+        x: f64,
+        y: f64,
+        z: f64,
+        w: f64,
+    ) -> std::result::Result<bool, JsValue> {
+        if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
+            return Err(js(
+                "Local rotation node ID must be a non-negative safe integer",
+            ));
+        }
+        let represented = |values: [f64; 4]| -> std::result::Result<Quat, JsValue> {
+            if !Exhibit::local_rotation_values_are_unit(values) {
+                return Err(js(
+                    "Local rotation requires four finite unit quaternion components (XYZW)",
+                ));
+            }
+            let [x, y, z, w] = values.map(|value| value as f32);
+            let rotation = Quat::new(w, x, y, z);
+            if !Exhibit::local_rotation_is_unit(rotation) {
+                return Err(js(
+                    "Local rotation quaternion must remain unit in the f32 range",
+                ));
+            }
+            Ok(rotation)
+        };
+        let expected = represented([expected_x, expected_y, expected_z, expected_w])?;
+        let rotation = represented([x, y, z, w])?;
+        self.exhibit
+            .apply_selected_local_rotation(raw_id as u64, expected, rotation)
+            .map_err(js)
+    }
+
     /// Studio-only selected static local node name draft source, or null.
     pub fn selected_local_name_json(&self) -> String {
         self.exhibit.selected_local_name_json()

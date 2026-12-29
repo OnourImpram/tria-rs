@@ -721,6 +721,16 @@ export class TriaEngine {
    */
   set_texture_color_space(id: number, space: string): void;
   /**
+   * Reads the authoritative stored texture metadata without copying texels.
+   * The owned packet contains twelve u32 values: dimensions, color space,
+   * U/V wrapping, filter, explicit linear-level-zero flag, stored and
+   * theoretical maximum mip counts, storage family, alpha-known flag and
+   * alpha byte (zero when unknown). Storage families are decoded RGBA8
+   * (0), BC7 (1), ETC2 RGBA8 (2) and ASTC 4x4 RGBA (3).
+   * No decoding, rendering, or device/mip-residency query is performed.
+   */
+  texture_metadata_snapshot(id: number): Uint32Array;
+  /**
    * Adds an RGBA image with the given sampling filter. `nearest` uses
    * mip level zero on both renderers; `linear` keeps the default behavior.
    */
@@ -1158,6 +1168,7 @@ export interface InitOutput {
   readonly triaengine_step_physics: (a: number, b: number) => [number, number, number];
   readonly triaengine_stop_controls: (a: number) => void;
   readonly triaengine_telemetry_json: (a: number) => [number, number];
+  readonly triaengine_texture_metadata_snapshot: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_texture_pixel_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_texture_size: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_transformed_geometry: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];

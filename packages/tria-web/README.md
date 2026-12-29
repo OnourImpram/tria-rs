@@ -1387,6 +1387,26 @@ pixels. The optional second argument is a payload budget of 0–64 MiB
 (default 64 MiB), checked before the native copy. Other internal metadata
 (e.g. imported UV selection) is not part of a texture recreation contract.
 
+For inspection without copying any texels, use `textures.getMetadata(id)`:
+
+```ts
+const metadataTexture = engine.textures.create(
+  { width: 1, height: 1, data: new Uint8Array([255, 0, 0, 255]) },
+  { filter: "nearest" }
+);
+const metadata = engine.textures.getMetadata(metadataTexture);
+console.log(metadata.width, metadata.height, metadata.storageFormat);
+console.log(metadata.storedMipLevels, metadata.maxMipLevels, metadata.constantAlphaByte);
+```
+
+The constant-size record is independent of the texture and describes its
+current stored dimensions, sampler/color interpretation, stored mip count,
+theoretical maximum mip count and decoded or block-compressed storage family.
+The alpha field is the exact cached common decoded alpha byte (including 0),
+or `null` for varying or unknown alpha. Compressed textures have no decoded
+alpha proof. This is metadata, not a texture pixel copy, compressed decoder,
+GPU residency/device support query, or GPU mip-generation/readback guarantee.
+
 For a bounded rectangular edit without replacing the full source on the
 JavaScript side, use `textures.updateRegion(id, x, y, pixels, maxBytes?)`:
 

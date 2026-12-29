@@ -107,6 +107,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r89-studio-local-scale/scale-browser.cjs",
                          "scripts/r89-studio-local-scale/verify-scale.py",
                          "apps/studio/src/r89_local_scale_tests.rs",
+                         "scripts/r90-studio-local-rotation/rotation-browser.cjs",
+                         "scripts/r90-studio-local-rotation/verify-rotation.py",
+                         "apps/studio/src/r90_local_rotation_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -2044,6 +2047,92 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "scale-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-scale.py"), "--self-test"], text=True)
         self.assertIn("R89 local scale pure fixture edges and fixed evidence inventory: PASS", proof)
+
+
+    def test_permanent_studio_local_rotation_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio positive parent-local scale and native subtree reference\n'
+        start = '      - name: Actual Studio precise authored parent-local rotation and native subtree reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Local rotation evidence must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        commands = (
+            "capture \"$E/native.stdout\" \"$E/native.stderr\" \"$E/native.exit\" env TRIA_R90_LOCAL_ROTATION_NATIVE_OUT=\"$E/native\" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r90_local_rotation_tests::r90_native_local_rotation_existing_history_and_subtree_reference -- --exact --nocapture --test-threads=1",
+            "capture \"$E/actual.json\" \"$E/actual.stderr\" \"$E/actual.exit\" node scripts/r90-studio-local-rotation/rotation-browser.cjs \"$ROOT\" \"$ROOT\" \"$P\" \"$B\" \"$E/origin.json\" \"$E/native\" \"$E/raw\"",
+            "capture \"$E/receipt.json\" \"$E/guard.stderr\" \"$E/guard.exit\" python3 -B scripts/r90-studio-local-rotation/verify-rotation.py --expect desired --raw \"$E/actual.json\" --runner-exit \"$E/actual.exit\" --test-source \"$ROOT\" --build-source \"$ROOT\" --pages \"$P\" --binding \"$B\" --origin \"$E/origin.json\" --expected-origin-sha \"$(sha256sum \"$E/origin.json\" | cut -d ' ' -f 1)\" --expected-host \"$E/expected-host.json\" --oracle \"$E/native\" --native-origin \"$E/native-origin.json\" --expected-oracle-sha \"$(sha256sum \"$E/native/oracle.json\" | cut -d ' ' -f 1)\" --expected-native-origin-sha \"$(sha256sum \"$E/native-origin.json\" | cut -d ' ' -f 1)\" --evidence \"$E/raw\"",
+        )
+        self.assertEqual(len(commands), 3)
+        for command in commands:
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(commands[0]), step.index(commands[1]))
+        self.assertLess(step.index(commands[1]), step.index(commands[2]))
+        for exact in (
+            "E=\"$RUNNER_TEMP/pages-browser-evidence/studio-local-rotation\"",
+            "P=\"$ROOT/pages\"; B=\"$RUNNER_TEMP/studio-pages.build.json\"",
+            "if ! (cd \"$E\" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi",
+            "trap finish EXIT",
+            "assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')",
+            "verify_binding(root,names,'studio',record,{STUDIO:studio})",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "origin={'schema':'tria-r90-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},",
+            "test \"$(cat \"$E/native.exit\")\" = 0",
+            "assert len(wanted)==35 and {p.name for p in n.iterdir()}==wanted and all(p.is_file() and not p.is_symlink() for p in n.iterdir())",
+            "assert [x.split('R90_ROTATION_NATIVE ',1)[1] for x in ls if 'R90_ROTATION_NATIVE ' in x]==list(rows)",
+            "assert [x.split('R90_ROTATION_CONTROL ',1)[1].encode() for x in ls if 'R90_ROTATION_CONTROL ' in x]==[oracle]",
+            "assert o['rows']==list(rows) and all(o[k] is True for k in ('oneExistingHistoryCommand','nativeReferenceOnly','allFourSourceVariantsAdmitted','exactUnrelatedDocumentAndBindings','fullRestoreExact','antipodalMatrixExact','finiteWorldOverflowAndSingularDescendantWitnesses'))",
+            "assert {k:files[f'r90-local-rotation-{k}.glb'] for k in wire}==wire",
+            "ori={'schema':'tria-r90-native-local-rotation-origin-v1','mode':'fresh_for_observation','source':{'commit':c,'tree':t},'nativeExit':0,'oracle':files['oracle.json'],'files':files,'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}}",
+            "[[ \"$(cat \"$E/actual.exit\")\" = 0 && \"$(cat \"$E/guard.exit\")\" = 0 && ! -s \"$E/actual.stderr\" && ! -s \"$E/guard.stderr\" ]]",
+            "assert r['schema']=='tria-r90-studio-local-rotation-receipt-v1' and r['classification']=='observed_precise_parent_local_rotation' and r['allExact'] is True and r['actualTargetLanes']==2",
+            "assert r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "assert a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and a['playwright']=='1.62.1' and r['noJs']==2",
+            "n=r['native'];ids=n['freshNodeIds'];assert len(ids)==8 and ids==sorted(set(ids)) and all(type(x) is int and 0<x<2**53 for x in ids)",
+            "assert {k:v for k,v in n.items() if k!='freshNodeIds'}=={'antipodalMatrixExact': True, 'completeCpuRgba': 10, 'completeGlb': 10, 'completeSceneJson': 10, 'completeUndoRedoExact': True, 'exactAuthoredWires': 4, 'files': 35, 'finiteWorldOverflowAndSingularDescendantWitnesses': True, 'nativeReferenceOnly': True, 'oneExistingHistoryCommand': True, 'translationScaleRetained': True}",
+            "assert v['nativeIds']==l['ids'] and v['freshIds']==l['freshIds'] and len(v['nativeIds'])==len(v['freshIds'])==4 and v['nativeIds']+v['freshIds']==sorted(set(v['nativeIds']+v['freshIds']))",
+            "assert {k:x for k,x in v.items() if k not in ('nativeIds','freshIds')}=={'actualPointerOwnerCancellationRetained': True, 'actualTarget': True, 'antipodalNoOp': True, 'completeRows': 73, 'hiddenSingularDescendantDenial': True, 'inactiveTabOrderRetained': True, 'legacyTranslationScaleGizmoRetained': True, 'rawFiles': 213, 'rotationOnlyFullJsonBinExact': True, 'typedDenials': 30, 'view':view}",
+            "assert l['want'] is True and len(l['denials'])==30 and l['downloads']==0",
+            "assert r['browserEvidenceFiles']==426",
+            "assert {k:r['source'][k] for k in host}==host and {k:a['source'][k] for k in host}==host and r['studio']==a['source']['built']==origin['studio']",
+            "assert len(native)==35 and len(rawfiles)==426",
+            "assert sum(p.suffix=='.rgba' for p in native)==10",
+            "assert sum(p.suffix=='.json' for p in native)==11",
+            "assert sum(p.suffix=='.glb' for p in native)==14",
+            "assert sum(p.suffix=='.rgba' for p in rawfiles)==146",
+            "assert sum(p.suffix=='.json' for p in rawfiles)==146",
+            "assert sum(p.suffix=='.glb' for p in rawfiles)==134",
+            "assert len(meta)==17 and {p.name for p in e.iterdir() if p.is_file()}==meta",
+            "assert sum(p.is_file() for p in e.rglob('*'))==478",
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host current observations")
+        self.assertNotIn('old-independent-replay', step, "Historical failed guard replay is not current runtime")
+        self.assertIn("- 'scripts/r90-studio-local-rotation/**'", workflow)
+        folder = ROOT / "scripts/r90-studio-local-rotation"
+        pins = {
+            "rotation-browser.cjs": "d806a51c6a5b357948d8332ee6bcde74fc6d5721b92ace096b84f1bdfd888f16",
+            "verify-rotation.py": "1bdf12d971156aafbfb85c62a19fe024eb138bab3bc864d28c0f1837d70a0802",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native_fixture = ROOT / "apps/studio/src/r90_local_rotation_tests.rs"
+        self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
+                         "7152930b2acfa2028d8b76722a4659943a42e4d9f69d12ba2ec334185b6bc857")
+        subprocess.run(["node", "--check", str(folder / "rotation-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-rotation.py"), "--self-test"], text=True)
+        self.assertIn("R90 local rotation pure fixture edge and fixed evidence inventory: PASS", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):
