@@ -2903,3 +2903,6 @@ mod r92_hierarchy_disclosure_tests;
 
 #[cfg(test)]
 mod r93_frame_group_tests;
+
+#[cfg(test)]
+mod r94_selected_branch_glb_tests;

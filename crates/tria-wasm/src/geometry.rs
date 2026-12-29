@@ -1455,3 +1455,9 @@ mod r93_color_range_controls;
 
 #[cfg(test)]
 mod r93_color_range_tests;
+
+#[cfg(test)]
+mod r94_ply_edge_export_controls;
+
+#[cfg(test)]
+mod r94_ply_edge_export_tests;

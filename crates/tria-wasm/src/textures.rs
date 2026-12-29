@@ -617,3 +617,9 @@ mod r80_texture_region_tests;
 mod r90_texture_metadata_controls;
 #[cfg(test)]
 mod r90_texture_metadata_tests;
+
+#[cfg(test)]
+mod r94_texture_material_uses_controls;
+
+#[cfg(test)]
+mod r94_texture_material_uses_tests;
