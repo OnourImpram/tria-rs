@@ -1474,3 +1474,15 @@ mod r94_ply_edge_export_controls;
 
 #[cfg(test)]
 mod r94_ply_edge_export_tests;
+
+#[cfg(test)]
+mod r95_vertex_attribute_range_controls;
+
+#[cfg(test)]
+mod r95_vertex_attribute_range_tests;
+
+#[cfg(test)]
+mod r95_xyz_import_controls;
+
+#[cfg(test)]
+mod r95_xyz_import_tests;
