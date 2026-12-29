@@ -60,6 +60,11 @@ canvas:active{cursor:grabbing}
 .hud-metrics strong{color:var(--text)}
 #viewport .viewport-bottom{position:absolute;left:14px;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;min-width:0;pointer-events:none}
 #notice{align-self:center;width:max-content;max-width:100%;min-width:0;border:1px solid #dca17b75;background:#18191cf5;color:#f3c6a5;padding:10px 14px;border-radius:8px;font:500 12px/1.5 var(--mono);pointer-events:none;overflow-wrap:anywhere}
+/* Keep local import recovery outside the canvas layout and shared notice timer. */
+#local-import-problem{align-self:center;width:min(100%,36rem);min-width:0;display:flex;flex-direction:column;gap:8px;padding:9px 10px;border:1px solid var(--amber);border-radius:8px;background:#18191cf5;color:var(--text);pointer-events:auto}
+#local-import-problem-message{margin:0;font:500 12px/1.5 var(--sans);overflow-wrap:anywhere;max-block-size:4.5em;overflow:auto}
+.local-import-problem-actions{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.local-import-problem-actions button{min-width:44px;min-height:44px;font-size:12.5px;white-space:normal}
 #viewport footer{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none;flex-wrap:wrap}
 .hint{font:500 10.5px/1.45 var(--mono);color:#d0cdc7;background:#111315df;padding:7px 10px;border-radius:6px;border:1px solid #6b68614d;max-width:100%;white-space:normal}
 .transport{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:5px;background:#111315f0;border:1px solid #6b686171;border-radius:10px;padding:5px;flex-wrap:wrap;max-width:100%}
@@ -354,6 +359,13 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
     </div>
     <div class="viewport-bottom">
       <div id="notice" role="status">Initializing Tria.rs v1.0.0 WebAssembly engine…</div>
+      <section id="local-import-problem" role="region" aria-label="Last local asset import problem" hidden>
+        <p id="local-import-problem-message"></p>
+        <div class="local-import-problem-actions">
+          <button id="retry-local-import" type="button" aria-describedby="local-import-problem-message" aria-disabled="true" tabindex="-1" disabled>Choose files again</button>
+          <button id="dismiss-local-import" type="button" aria-describedby="local-import-problem-message" aria-disabled="true" tabindex="-1" disabled>Dismiss</button>
+        </div>
+      </section>
       <footer>
         <span class="hint">Drag orbit · Wheel zoom · Click pick · G/E/S gizmo · Drop .glb/.obj/.ply/.hdr/.exr</span>
         <div class="transport" role="group" aria-label="Playback and camera controls">
@@ -3057,6 +3069,68 @@ const LOCAL_ASSET_ACCEPT = '.glb,.gltf,.obj,.ply,.hdr,.exr,.ttf,.otf,.bin';
 const LOCAL_ASSET_BYTES = 64 * 1024 * 1024;
 const localBinName = name => /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,250}\.bin$/i.test(name) && name.toLowerCase().endsWith('.bin');
 const fileExtension = file => { const dot = file.name.lastIndexOf('.'); return dot < 0 ? '' : file.name.slice(dot).toLowerCase(); };
+// Keep only the latest local-file error; ordinary notices (including export)
+// have their independent, existing lifetime and never change this record.
+let lastLocalImportProblem = '';
+const localImportProblem = $('local-import-problem');
+const localImportRetry = $('retry-local-import');
+const localImportDismiss = $('dismiss-local-import');
+function syncLocalImportProblem() {
+  const visible = lastLocalImportProblem !== '';
+  const message = $('local-import-problem-message');
+  if (message.textContent !== lastLocalImportProblem) message.textContent = lastLocalImportProblem;
+  localImportProblem.hidden = !visible;
+  const enabled = visible && !busy;
+  for (const button of [localImportRetry, localImportDismiss]) {
+    button.disabled = !enabled;
+    button.tabIndex = enabled ? 0 : -1;
+    button.setAttribute('aria-disabled', String(!enabled));
+  }
+}
+function reportLocalImportFailure(message) {
+  signal(message); // Keep the existing single live announcement and timeout.
+  lastLocalImportProblem = message;
+  syncLocalImportProblem();
+}
+function clearLocalImportProblem() {
+  lastLocalImportProblem = '';
+  syncLocalImportProblem();
+}
+// A focused recovery button can lose focus when disabled by its own async load.
+// Only reclaim that focus if the user did not move elsewhere during the load.
+function preserveLocalImportFocus() {
+  const owner = document.activeElement;
+  if (owner !== localImportRetry && owner !== localImportDismiss) return () => {};
+  let moved = false;
+  const fallback = element => element === document.body || element === document.documentElement;
+  const focusChanged = e => { if (e.target !== owner && !fallback(e.target)) moved = true; };
+  const pointerChanged = e => { if (!owner.contains(e.target)) moved = true; };
+  const keyChanged = e => { if (e.key === 'Tab') moved = true; };
+  document.addEventListener('focusin', focusChanged, true);
+  document.addEventListener('pointerdown', pointerChanged, true);
+  document.addEventListener('keydown', keyChanged, true);
+  return () => {
+    document.removeEventListener('focusin', focusChanged, true);
+    document.removeEventListener('pointerdown', pointerChanged, true);
+    document.removeEventListener('keydown', keyChanged, true);
+    const current = document.activeElement;
+    if (!moved && document.hasFocus() && (current === owner || fallback(current))) {
+      (lastLocalImportProblem ? owner : $('open')).focus();
+    }
+  };
+}
+// Scrolling the recovery message must not bubble to viewport camera zoom.
+localImportProblem.addEventListener('wheel', e => e.stopPropagation());
+localImportRetry.onclick = () => {
+  if (!studio || busy || localImportRetry.disabled) return;
+  openLocalChooser(LOCAL_ASSET_ACCEPT, true);
+};
+localImportDismiss.onclick = () => {
+  if (busy || localImportDismiss.disabled) return;
+  const owned = document.activeElement === localImportDismiss;
+  clearLocalImportProblem();
+  if (owned && document.hasFocus()) $('open').focus();
+};
 function chooseLocalPair(files) {
   if (files.length !== 2) throw new Error('Choose exactly one .gltf and one .bin companion together.');
   const file = files.find(f => fileExtension(f) === '.gltf');
@@ -3082,9 +3156,11 @@ function validateLocalPair(raw, companion) {
 }
 async function loadAssetFiles(files) {
   if (!files.length || busy || !studio) return;
-  if (files.length === 1 && files[0].size > LOCAL_ASSET_BYTES) { signal('File exceeds 64 MiB limit.'); return; }
+  if (files.length === 1 && files[0].size > LOCAL_ASSET_BYTES) { reportLocalImportFailure('File exceeds 64 MiB limit.'); return; }
   let file, companion = null;
+  const restoreImportFocus = preserveLocalImportFocus();
   busy = true;
+  syncLocalImportProblem();
   syncStaticGlbExport();
   syncLocalTranslationControls();
   syncLocalScaleControls();
@@ -3123,15 +3199,18 @@ async function loadAssetFiles(files) {
       syncSceneHeader(10);
       signal(result ? result.slice(0, 320) : `Loaded ${file.name}`);
     }
+    clearLocalImportProblem();
   } catch (e) {
     let message = fmtErr(e);
     if (!companion && file && fileExtension(file) === '.gltf') {
       const missing = /^missing resource "([^"]+)"$/.exec(message);
       if (missing && localBinName(missing[1])) message = `Choose the .gltf and its named .bin companion "${missing[1]}" together.`;
     }
-    signal('Could not load asset: ' + message);
+    reportLocalImportFailure('Could not load asset: ' + message);
   } finally {
     busy = false;
+    syncLocalImportProblem();
+    restoreImportFocus();
     syncStaticGlbExport();
     syncLocalTranslationControls();
     syncLocalScaleControls();
@@ -3148,6 +3227,7 @@ async function loadAssetFiles(files) {
 }
 
 function openLocalChooser(accept, multiple) {
+  if (busy) return;
   const input = $('file');
   input.accept = accept;
   input.multiple = multiple;
@@ -3165,7 +3245,7 @@ addEventListener('drop', e => {
   vp.classList.remove('over');
   if (!studio || busy) return;
   if (Array.from(e.dataTransfer.items || []).some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
-    signal('Could not load asset: Folders are not supported.');
+    reportLocalImportFailure('Could not load asset: Folders are not supported.');
     return;
   }
   loadAssetFiles(Array.from(e.dataTransfer.files));

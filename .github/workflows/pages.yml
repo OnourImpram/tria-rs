@@ -63,6 +63,7 @@ on:
       - 'scripts/r93-studio-frame-group/**'
       - 'scripts/r94-studio-selected-branch-glb/**'
       - 'scripts/r95-studio-imported-transform/**'
+      - 'scripts/r96-studio-import-recovery/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
       - 'scripts/artifact_inputs.py'
@@ -3190,6 +3191,121 @@ jobs:
           meta={'expected-host.json','origin.json','rustc.txt','cargo.txt','node.txt','npm.txt','native.stdout','native.stderr','native.exit','native-origin.json','pure.log','actual.json','actual.stderr','actual.exit','receipt.json','guard.stderr','guard.exit'}
           assert len(meta)==17 and {p.name for p in e.iterdir() if p.is_file()}==meta
           assert sum(p.is_file() for p in e.rglob('*'))==740
+          PY
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Actual Studio persistent local import error recovery and unchanged scene evidence
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-import-recovery"
+          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          test ! -e "$E"
+          mkdir -p "$E"
+          # Reuse the existing bound fresh Pages/Studio build, browser only.
+          finish() {
+            local rc=$?
+            trap - EXIT
+            if ! (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi
+            exit "$rc"
+          }
+          trap finish EXIT
+          python3 -B - "$ROOT" "$P" "$B" "$E" <<'PY'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          root,pages,binding_path,evidence=(Path(x).resolve() for x in sys.argv[1:])
+          h=lambda b:hashlib.sha256(b).hexdigest()
+          git=lambda *a:subprocess.check_output(['git','-C',str(root),*a],env={**os.environ,'GIT_NO_LAZY_FETCH':'1'})
+          commit,tree=git('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+          assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')
+          sys.path.insert(0,str(root/'scripts'))
+          from artifact_inputs import verify_binding,input_snapshot
+          from package import project,validate_studio,STUDIO
+          from build_pages import collect_pages_static,validate_landing,verify_output
+          studio=pages/'studio/index.html';bb=binding_path.read_bytes();record=json.loads(bb)
+          names={n for n,_ in project(root)}
+          verify_binding(root,names,'studio',record,{STUDIO:studio})
+          static=collect_pages_static(root,names);verify_output(static,pages,validate_landing(static))
+          assert len(static)==35 and len(validate_landing(static))==37
+          embedded=validate_studio(studio);sb=studio.read_bytes()
+          assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded and input_snapshot(root,names,'studio')==record['inputs']
+          for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==h((root/name).read_bytes())==digest,name
+          run,attempt,job=int(os.environ['GITHUB_RUN_ID']),int(os.environ['GITHUB_RUN_ATTEMPT']),os.environ['GITHUB_JOB']
+          assert run>0 and attempt>0 and job=='build'
+          host={'commit':commit,'tree':tree,'buildCommit':commit,'buildTree':tree,'runId':run,'attempt':attempt,'job':job}
+          built={'bytes':len(sb),'sha256':h(sb),'bindingSha256':h(bb),'bindingBytes':len(bb),'embeddedWasmSha256':embedded,
+                 'inputCount':len(record['inputs']['files']),'inputSha256':record['inputs']['sha256']}
+          origin={'schema':'tria-r96-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},
+                  'compileOrigin':{'runId':run,'attempt':attempt,'job':job},'studio':built}
+          (evidence/'expected-host.json').write_text(json.dumps(host,sort_keys=True,indent=2)+'\n')
+          (evidence/'origin.json').write_text(json.dumps(origin,sort_keys=True,indent=2)+'\n')
+          PY
+          rustc -Vv > "$E/rustc.txt"; cargo -V > "$E/cargo.txt"
+          node --version > "$E/node.txt"; npm --version > "$E/npm.txt"
+          capture() {
+            local stdout="$1" stderr="$2" exitfile="$3" rc=0; shift 3
+            "$@" > "$stdout" 2> "$stderr" || rc=$?
+            printf '%s\n' "$rc" > "$exitfile"
+          }
+          node --check scripts/r96-studio-import-recovery/browser.cjs
+          python3 -B scripts/r96-studio-import-recovery/verify-recovery.py --self-test | tee "$E/pure.log"
+          test ! -e "$E/raw"
+          capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r96-studio-import-recovery/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/raw"
+          capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r96-studio-import-recovery/verify-recovery.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d ' ' -f 1)" --expected-host "$E/expected-host.json" --evidence "$E/raw"
+          cat "$E/actual.stderr" "$E/guard.stderr" "$E/receipt.json"
+          [[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]
+          python3 -B - "$ROOT" "$P" "$B" "$E" <<'PY'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          root,pages,b,e=(Path(x).resolve() for x in sys.argv[1:])
+          pair=lambda raw:{'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+          def read_regular(p):
+              assert p.is_file() and not p.is_symlink() and p.resolve()==p,p
+              return p.read_bytes()
+          raw=read_regular(e/'actual.json');a=json.loads(raw);r=json.loads(read_regular(e/'receipt.json'))
+          assert set(r)=={'actualTargetLanes','allExact','browserEvidenceFiles','classification','fixtureSource','noJs','raw','scope','source','studio','views','wires'}
+          assert r['classification']=='observed_persistent_local_import_recovery' and r['allExact'] is True and r['actualTargetLanes']==2 and r['raw']==pair(raw)
+          assert a['schema']=='tria-r96-studio-import-recovery-v1' and a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and a['playwright']=='1.62.1' and r['noJs']==len(a['noJs'])==2
+          rows=['local','selected','edited','anchor','missing','timeout','other-tab','export','cancel','wrong','paired','short','short-timeout','dismissed','final']
+          no_glb={'paired','short','short-timeout','dismissed'};no_branch=no_glb|{'local','final'}
+          assert len(r['views'])==len(a['lanes'])==2 and a['wires']==r['wires'] and r['fixtureSource']==pair((root/'scripts/r96-studio-import-recovery/fixtures.json').read_bytes())
+          refs=set()
+          def raw_ref(x):
+              name=x['file'];assert name not in refs and '/' not in name and '\\' not in name
+              data=read_regular(e/'raw'/name);assert pair(data)=={k:x[k] for k in ('bytes','sha256')}
+              refs.add(name);return data
+          for v,l,view in zip(r['views'],a['lanes'],('desktop','mobile'),strict=True):
+              assert {k:x for k,x in v.items() if k not in ('nativeIds','freshPairIds','freshFinalIds')}=={'view':view,'actualTarget':True,'rawFiles':66,'actualChoosers':7,'actualDownloads':1,'atomicFailedLoads':3,'actualNoticeTimeouts':2,'oldHealthyWholeExportAndHistory':True,'rawAtomicSceneAndBranch':True,'desiredRetryDismiss':True}
+              assert l['view']==view and l['want'] is True and list(l['caps'])==rows and l['chooserCount']==7 and l['downloadCount']==1
+              all_ids=l['ids']+l['fresh']+l['last'];assert len(l['ids'])==len(l['fresh'])==len(l['last'])==2 and all_ids==sorted(set(all_ids)) and all(type(x) is int and 0<x<2**53 for x in all_ids) and (v['nativeIds'],v['freshPairIds'],v['freshFinalIds'])==(l['ids'],l['fresh'],l['last'])
+              assert all(x['state']['target']['counts']==[1,1,1,1] for x in l['caps'].values()) and l['actions']['cancel']['selected']==[]
+              for name in ('cancel','wrong','paired','dismiss'):
+                  q=l['actions'][name] if name=='dismiss' else l['actions'][name]['action'];expected='dismiss-local-import' if name=='dismiss' else 'retry-local-import'
+                  assert q['id']==expected and q['rect']['w']>=44 and q['rect']['h']>=44 and q['event']['trusted'] is True and q['activation']==('keyboard' if view=='desktop' else 'touch') and q['centerHit'] is True
+              assert all(l['caps'][n]['state']['target']['group']['hidden'] is False for n in ('missing','timeout','other-tab','export','cancel','wrong','short','short-timeout'))
+              assert all(l['caps'][n]['state']['target']['group']['hidden'] is True for n in ('local','paired','dismissed','final'))
+              records={}
+              for name,cap in l['caps'].items():
+                  records[name]={k:raw_ref(cap[k]) if cap[k] is not None else None for k in ('pixels','document','hierarchy','asset','branch')}
+              assert records['anchor']==records['selected'] and all(records[n]==records['anchor'] for n in ('missing','timeout','other-tab','export','cancel','wrong'))
+              assert all(records[n]==records['paired'] for n in ('short','short-timeout','dismissed'))
+              assert raw_ref(l['download'])==records['anchor']['asset'] and l['download']['filename']=='Tria-Studio-local-asset.glb'
+          for n,view in zip(a['noJs'],('desktop','mobile'),strict=True):assert n['view']==view and n['counts']==[1,1,1,1] and n['hidden']==[True]*4
+          assert r['browserEvidenceFiles']==132
+          host=json.loads(read_regular(e/'expected-host.json'));origin=json.loads(read_regular(e/'origin.json'));built=origin['studio']
+          assert r['source']==a['source'] and {k:r['source'][k] for k in host}==host and r['studio']==a['source']['built']==built
+          assert origin['source']=={'commit':host['commit'],'tree':host['tree']} and origin['compileOrigin']=={k:host[k] for k in ('runId','attempt','job')} and r['source']['origin']==pair(read_regular(e/'origin.json'))
+          g=lambda *x:subprocess.check_output(['git','-C',str(root),*x],env={**os.environ,'GIT_NO_LAZY_FETCH':'1'})
+          c,t=g('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+          assert c==os.environ['GITHUB_SHA']==host['commit']==host['buildCommit'] and t==host['tree']==host['buildTree'] and not g('status','--porcelain','--untracked-files=no')
+          sb=read_regular(pages/'studio/index.html');bb=read_regular(b)
+          assert pair(sb)=={'bytes':built['bytes'],'sha256':built['sha256']} and pair(bb)=={'bytes':built['bindingBytes'],'sha256':built['bindingSha256']}
+          rawfiles=list((e/'raw').iterdir());assert len(rawfiles)==132 and all(p.is_file() and not p.is_symlink() for p in rawfiles)
+          assert sum(p.suffix=='.rgba' for p in rawfiles)==30 and sum(p.suffix=='.json' for p in rawfiles)==60 and sum(p.suffix=='.glb' for p in rawfiles)==42
+          expected={f'{v}-{k}.{x}' for v in ('desktop','mobile') for k in rows for x in ('rgba','json','tree.json')}|{f'{v}-{k}.glb' for v in ('desktop','mobile') for k in rows if k not in no_glb}|{f'{v}-{k}.branch.glb' for v in ('desktop','mobile') for k in rows if k not in no_branch}|{f'{v}-whole.download.glb' for v in ('desktop','mobile')}
+          assert len(expected)==132 and {p.name for p in rawfiles}==refs==expected
+          meta={'expected-host.json','origin.json','rustc.txt','cargo.txt','node.txt','npm.txt','pure.log','actual.json','actual.stderr','actual.exit','receipt.json','guard.stderr','guard.exit'}
+          assert len(meta)==13 and {p.name for p in e.iterdir() if p.is_file()}==meta
+          assert sum(p.is_file() for p in e.rglob('*'))==145
           PY
           test -z "$(git status --porcelain --untracked-files=no)"
       - uses: actions/upload-artifact@v4

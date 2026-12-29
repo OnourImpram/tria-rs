@@ -160,6 +160,8 @@ pub(crate) struct RecordMap<'a> {
     diffuse_roughness: Option<Vec<crate::diffuse_roughness::GpuDrawDiffuseRoughness<'a>>>,
     #[cfg(not(target_arch = "wasm32"))]
     ibl_occlusion: Option<Vec<usize>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    view_depth_fog: Option<Vec<crate::view_depth_fog::GpuDrawViewDepthFog>>,
 }
 
 impl<'a> RecordMap<'a> {
@@ -248,6 +250,7 @@ impl<'a> RecordMap<'a> {
             sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: None,
+            view_depth_fog: None,
         })
     }
 
@@ -269,6 +272,7 @@ impl<'a> RecordMap<'a> {
             sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: None,
+            view_depth_fog: None,
         }
     }
 
@@ -294,6 +298,7 @@ impl<'a> RecordMap<'a> {
             sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: None,
+            view_depth_fog: None,
         }
     }
 
@@ -320,6 +325,7 @@ impl<'a> RecordMap<'a> {
             sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: None,
+            view_depth_fog: None,
         }
     }
 
@@ -346,6 +352,7 @@ impl<'a> RecordMap<'a> {
             sheen: Some(requests),
             diffuse_roughness: None,
             ibl_occlusion: None,
+            view_depth_fog: None,
         }
     }
 
@@ -372,6 +379,7 @@ impl<'a> RecordMap<'a> {
             sheen: None,
             diffuse_roughness: Some(requests),
             ibl_occlusion: None,
+            view_depth_fog: None,
         }
     }
 
@@ -395,6 +403,7 @@ impl<'a> RecordMap<'a> {
             sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: Some(requests),
+            view_depth_fog: None,
         }
     }
 
@@ -408,6 +417,56 @@ impl<'a> RecordMap<'a> {
         crate::ibl_occlusion::Selection::new(self.records.iter().map(|r| r.index))
     }
 
+    // View-depth fog shares only original packed-draw linkage, with no texture source.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn for_view_depth_fog(
+        requests: Vec<crate::view_depth_fog::GpuDrawViewDepthFog>,
+        by_draw: HashMap<usize, usize>,
+    ) -> Self {
+        let records = Vec::with_capacity(requests.len());
+        Self {
+            requests: Vec::new(),
+            by_draw,
+            records,
+            clearcoat: false,
+            anisotropy: false,
+            specular: None,
+            sheen: None,
+            diffuse_roughness: None,
+            ibl_occlusion: None,
+            view_depth_fog: Some(requests),
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn is_view_depth_fog(&self) -> bool {
+        self.view_depth_fog.is_some()
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn view_depth_fog_bindings(
+        &self,
+        device: &Device,
+        pipeline: &baked_lightmap::Pipeline,
+        cache: &Cache,
+    ) -> Result<baked_lightmap::FrameBindings, GpuError> {
+        let requests = self.view_depth_fog.as_ref().ok_or(GpuError::InvalidFrame(
+            "missing prepared view-depth fog requests",
+        ))?;
+        Ok(baked_lightmap::FrameBindings::from_uniform_records(
+            device,
+            pipeline,
+            cache,
+            self.records.iter().map(|r| {
+                (
+                    r.index,
+                    r.textures,
+                    crate::view_depth_fog::uniform(requests[r.request]),
+                )
+            }),
+        ))
+    }
+
     pub(crate) fn observe(&mut self, draw: &Draw, index: u32, textures: MaterialTexKey) {
         if let Some(&request) = self.by_draw.get(&(draw as *const Draw as usize)) {
             self.records.push(Record {
@@ -419,6 +478,19 @@ impl<'a> RecordMap<'a> {
     }
 
     pub(crate) fn complete(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(requests) = &self.view_depth_fog {
+            return self.records.len() == requests.len()
+                && self.records.windows(2).all(|w| w[0].index < w[1].index)
+                && self.records.iter().all(|r| r.request < requests.len())
+                && self
+                    .records
+                    .iter()
+                    .map(|r| requests[r.request].draw_index)
+                    .collect::<HashSet<_>>()
+                    .len()
+                    == requests.len();
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(requests) = &self.ibl_occlusion {
             return self.records.len() == requests.len()

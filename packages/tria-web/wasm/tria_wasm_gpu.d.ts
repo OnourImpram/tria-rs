@@ -276,6 +276,17 @@ export class TriaEngine {
    */
   set_node_rotation(id: number, x: number, y: number, z: number, w: number): void;
   /**
+   * Owned reverse-use rows `[node id, part index, layer mask]` for one
+   * registered geometry (kind 0) or material (kind 1), by handle identity.
+   *
+   * Both explicit limits are 0..=65536 and count all live registered nodes
+   * and authored parts, including nonmatches, hidden and inactive nodes.
+   * Missing or stale selected resources, inconsistent node registrations,
+   * stale matching counterparts and exceeded limits fail as a whole.
+   * This does not evaluate visibility, pose, transforms or rendering.
+   */
+  resource_node_uses(kind: number, id: number, max_nodes: number, max_parts: number): Uint32Array;
+  /**
    * Converts a local point through the current authored world transform.
    * Returns an owned finite position. A singular forward transform can
    * collapse axes and remains valid when the resulting point is finite.
@@ -458,6 +469,13 @@ export class TriaEngine {
    * geometry admission remains in force. No node or material is created.
    */
   import_stl(bytes: Uint8Array): number;
+  /**
+   * Parses one bounded ordinary legacy ASCII or big-endian binary VTK
+   * indexed triangular POLYDATA file into new independent static geometry.
+   * Finite represented positions, ordered triangle indices and supported
+   * authored normals/colors are retained. No node, material or URL is created.
+   */
+  import_vtk(bytes: Uint8Array): number;
   /**
    * Parses one bounded ordinary headerless ASCII XYZ or XYZRGB file into
    * a new independent static point geometry. Finite represented positions,
@@ -1318,6 +1336,7 @@ export interface InitOutput {
   readonly triaengine_import_ply: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_import_scene_json: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_import_stl: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_import_vtk: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_import_xyz: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_join_physics_ball: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_join_physics_distance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
@@ -1393,6 +1412,7 @@ export interface InitOutput {
   readonly triaengine_reparent_many_preserving_world: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_replace_node_part_binding: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly triaengine_resize: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_resource_node_uses: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_rotate_controls: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_active_draw_layer_mask: (a: number, b: number) => void;
   readonly triaengine_set_ambient: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -1460,13 +1480,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2067: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1943: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2460: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2372: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3371: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3362: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8915: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2086: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1962: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2479: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2391: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3390: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3381: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8934: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

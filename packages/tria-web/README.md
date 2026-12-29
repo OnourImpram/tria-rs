@@ -138,7 +138,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -224,6 +224,19 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   zero normals/UVs and optional opaque linear RGBA. No welding, scene,
   material, pose, URL, automatic format detection or splat inference.
   Malformed or over-limit input consumes no geometry ID.
+- `engine.geometries.fromVtk(bytes)` reads caller-owned ordinary legacy VTK
+  2.0/3.0 ASCII or big-endian binary indexed triangular POLYDATA as independent
+  local geometry on both CPU-capable entries. The actual ordinary ArrayBuffer
+  or Uint8Array view is capped at 8 MiB before WASM copying; shared backing
+  buffers are rejected. The native parser caps vertices and triangles at
+  250,000 each, structural lines at 4096 bytes, title at 256 bytes and numeric
+  tokens at 64 bytes. Finite F32 positions and optional complete authored
+  normals retain their original represented bits and stored order, including
+  signed zero. Ordered triangle indices retain every occurrence. Optional
+  normalized ASCII sRGB or binary sRGB-byte point colors become opaque linear
+  RGBA; absent normals and UVs are zero. No welding, triangulation, other cell
+  types, arbitrary point/cell data, XML, URL, automatic format detection or
+  scene/material creation. Malformed or over-limit input consumes no geometry ID.
 - `engine.geometries.exportPcd(id, maxBytes)` returns an owned ordinary binary
   PCD v0.7 `Uint8Array` on either CPU-capable Web entry. It copies one stored
   nonempty local static identity-indexed PointList, up to 250,000 points. The
@@ -1036,6 +1049,28 @@ nonempty node. An empty group returns an empty array without scanning
 resources. Missing, ambiguous or stale selected resources or exceeded
 budgets throw without a partial snapshot. This is a read-only authored
 binding query, not a draw, posed geometry inspection or visibility test.
+
+To find every authored attachment using a particular resource, use
+`engine.scene.resourceUses("geometry", geometryId, maxNodes, maxParts)`
+or `engine.scene.resourceUses("material", materialId, maxNodes, maxParts)`
+on either Web SDK entry. The owned `NodeResourceUse` records contain the
+`nodeId`, original zero-based `partIndex` and unsigned `layerMask`, sorted
+by numeric node ID then part index. Repeated parts, hidden descendants,
+inactive and zero masks, and authored skinned or morphed attachments all
+count. Clones with distinct resource handles are not matches even when they
+share stored data. An imported resource can have surviving registered users
+after its model is removed.
+
+Both explicit integer budgets are 0 through 65536, counting every live
+registered node and every authored part, not just matches; even unrelated
+nodes and parts count. A live unbound resource returns an empty array if both
+budgets permit the scene. Invalid or retired IDs, inconsistent node
+registrations, stale selected or matching counterpart handles, or exceeded
+budgets throw without a partial snapshot. Earlier records remain independent
+after edits and disposal. This is a bounded authored attachment query, not an
+Arc-identity, rendered visibility, posed geometry, collision, or device query;
+it neither renders nor mutates the scene and does not change in-use removal
+rules. The caps are logical work/output bounds, not process-memory guarantees.
 
 The active draw mask is one stage-wide filter, not per-camera layers, authored scene-query
 metadata or a separate raycaster layer setting. It leaves authored visibility

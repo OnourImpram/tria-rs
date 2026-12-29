@@ -85,6 +85,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | Binary and ASCII STL | Native `parse_stl` and Web `engine.geometries.fromStl(bytes)` retain indexed positions, flat/fallback normals and explicit Magics-style binary facet colors in linear RGBA when the header contains a complete `COLOR=RGBA` marker | Web source bytes limited to 8 MiB, independent static geometry only. Unmarked/partial-marker binary and ASCII files remain colorless. No inferred VisCAM/SolidView convention or automatic material blending; explicit bounded Magics-style export is described below. |
 | Ordinary PCD v0.7 | Native `tria_geometry::parse_pcd(bytes)` reads bounded ASCII, uncompressed little-endian binary or LZF field-major `binary_compressed` ordered points with complete F32 xyz, optional complete F32 normals, and explicit opaque packed U32/F32 `rgb` | Entire file up to 8 MiB, ASCII header up to 16 KiB, 250,000 points, compressed decoded bytes up to 7,000,000 with exact size-prefix and token validation, scalar size 4/count 1, arbitrary admitted field order, positive WIDTH × HEIGHT = POINTS (checked), omitted or identity VIEWPOINT. Organized grids flatten in original row-major order; no grid metadata, nonidentity pose, unknown fields, extra RGB high byte, automatic scene/URL/splat loading. Explicit bounded local PCD export is described below. |
 | Ordinary headerless ASCII XYZ or XYZRGB | Native `tria_geometry::parse_xyz(bytes)` and Web `engine.geometries.fromXyz(bytes)` read finite decimal xyz or xyz plus opaque unsigned sRGB byte triples into owned ordered points. | Complete source up to 8 MiB, each physical line up to 4096 bytes excluding its LF/CRLF terminator, 1–250,000 data rows of uniform width 3 or 6. Space, tab, blank lines, full-line comments and final unterminated line only. Identity indices, no welding, zero normals/UVs, optional linear RGBA; no header, arbitrary attributes, implicit format/scene/URL/splat inference. |
+| Ordinary legacy VTK 2.0/3.0 triangle POLYDATA | Native `tria_geometry::parse_vtk(bytes)` and Web `engine.geometries.fromVtk(bytes)` read ASCII or big-endian binary F32 positions, ordered indexed triangles, optional complete authored F32 normals and opaque point RGB. | Complete source up to 8 MiB, structural lines up to 4096 bytes, title up to 256 bytes, numeric tokens up to 64 bytes, 1–250,000 vertices and triangles each; exactly three indices per triangle. No welding, triangulation, XML, other cell types, arbitrary attributes, implicit scene/material/URL or format inference. |
 | Ordinary ASCII and binary PLY | Native `parse_ply`, opt-in `parse_ply_with_limits`, and Web `engine.geometries.fromPly(bytes)` retain supported geometry/topology, authored normals, UVs, linear vertex RGBA and face seams | Fixed Web 8 MiB exact source view plus separate logical header/record/scalar/index/vertex budgets; static geometry only. No automatic materials, texture lookup or Gaussian-splat inference. |
 | Bounded ordinary local binary PLY export | Native `to_ply_bounded(mesh, max_bytes)` and both CPU-capable Web entries' `engine.geometries.exportPly(id, maxBytes)` return owned little-endian file bytes with stored positions, normals, file-oriented primary UV, optional float sRGB RGB/linear alpha, ordered nonempty triangle faces or exact identity-indexed nonempty points | Entire file up to 8 MiB, 250,000 stored vertices and 750,000 index items; checked/fallible file allocation. Reject lines, empty triangles, nonidentity point indices, tangent/extra UV/skin/morph streams and out-of-[0,1] linear RGBA rather than silently dropping/clamping. Historical native `to_ply` behavior stays unchanged. Local geometry only, no scene/material/pose, URL/download or arbitrary PLY round-trip parity. |
 | Bounded explicit edge-only local binary PLY export | Native `to_ply_edges_bounded(mesh, max_bytes)` and both CPU-capable Web entries' `engine.geometries.exportPlyEdges(id, maxBytes)` return owned little-endian PLY with all stored positions, normals, file-oriented primary UV, optional float sRGB RGB/linear alpha and ordered uint `vertex1` / `vertex2` pairs including unused vertices, repeated/reversed pairs and self pairs. | Required complete file cap 0–8 MiB, at most 250,000 stored vertices and 750,000 index items, checked extent and fallible output reserve. Only nonempty LineList; no extra vertex streams, out-of-range linear RGBA, per-edge attributes, mixed topology, scene/material/pose or network/download. The existing ordinary PLY and STL writers still reject lines. |
@@ -183,6 +184,90 @@ and does not supply normals or UVs. Midtone RGB differs at the represented
 f32 versus f64 transfer rounding boundary, not by a new color policy.
 There is no malformed-file, cap, extra-attribute, exporter, renderer or
 physical-GPU parity claim.
+
+### Native ordinary legacy VTK indexed triangle POLYDATA import
+
+`tria_geometry::parse_vtk(&bytes)` accepts an explicit caller-owned ordinary
+legacy VTK 2.0 or 3.0 POLYDATA data file in ASCII or big-endian binary form.
+The required `POINTS N float` section stores finite represented F32 positions.
+The following `POLYGONS M S` section must contain exactly M triangles, with
+a declared word count S = 4 × M, arity 3 and nonnegative in-range vertex
+indices. Every stored vertex and every ordered triangle occurrence survive
+without welding, triangulation, deduplication, reordering or winding changes;
+unused vertices, repeated indices and finite degenerate triangles are retained.
+
+Optional `POINT_DATA N` must match the vertex count and contain one or both
+of `NORMALS name float` and `COLOR_SCALARS name 3`, at most once each, in
+either order. Finite authored F32 position and normal bits, including signed
+zero, are retained without normal normalization. Missing normals and primary
+UV values are positive zero. Finite normalized ASCII sRGB triples or binary
+sRGB byte triples convert to opaque stored linear RGBA using the same color
+conversion as the existing PCD and PLY readers. No other point or cell
+attributes are admitted.
+
+The complete source is limited to 8 MiB, structural ASCII lines to 4096
+bytes (excluding LF or CRLF terminators), the title to 256 bytes and numeric
+tokens to 64 bytes. There must be 1–250,000 vertices and 1–250,000 triangles
+(up to 750,000 stored index items). ASCII numeric bodies may span lines;
+binary sections use checked exact extents and LF/CRLF section separators
+when another section follows. All admitted data is validated before owned
+output allocation, including counts, finite coordinates/normals, RGB range,
+polygon arity and index range. Malformed content, trailing sections, XML VTK,
+other cell types, general polygons and arbitrary attributes are rejected.
+
+Both CPU-capable Web entries expose the explicit caller-byte
+`engine.geometries.fromVtk(bytes)`. The actual ordinary ArrayBuffer or
+Uint8Array byte view must fit within 8 MiB before WASM copying; shared
+backing buffers are rejected. A successful import creates independent
+local static TriangleList geometry. Malformed or over-limit input
+consumes no geometry ID. No node, material, transform, URL, automatic
+format detection or other asset is inferred.
+
+The comparison scope with the deprecated Three.js r188 VTKLoader is only
+ordinary valid indexed triangle positions, indices, complete authored
+normals and ASCII endpoint RGB in the selected reference files. Binary
+RGB, malformed-file policy, resource caps, arbitrary VTK features,
+exporters, rendering and physical GPU performance are not parity claims.
+Same-host PLY reference bytes establish the intended represented native
+or WASM color behavior, not universal native/WASM midtone bit identity.
+
+The corrected [native observation](https://github.com/OnourImpram/tria-rs/actions/runs/52626547572)
+passed six retained and eighteen desired named tests across both native
+geometry profiles and four native executions of the raw WASM bridge
+(base/assets, debug/release). Independent review checked all 73 recorded
+archive members and 72 manifest digests, the twelve complete authored
+VTK files and their exact same-host PLY and owned packet comparisons, full
+frame/depth/GLB observations, 59 typed malformed cases and 13 limit cases.
+Raw denials preserved state and consumed no geometry ID. The later four
+equivalent lint-only fixture changes preserve those observations as
+original native evidence; their result is not a second native execution.
+
+The five selected earlier official Three.js reference cases returned their
+actual parser results. Their original hosted observer failed because the
+deprecated r188 loader emitted its exact warning five times. The original
+failure and raw output remain recorded; a pure independent replay of that
+original output, isolating only those literal upstream warnings, verified
+the selected reference positions, indices, optional authored normals and
+ASCII endpoint RGB. The corrected native comparison uses that same
+original reference and literal source tar; it does not rerun the official
+loader.
+
+The first actual current [shared Web V3 observation](https://github.com/OnourImpram/tria-rs/actions/runs/52631944420)
+passed the eight VTK source tests and eight installed-package tests
+across both CPU-capable entries, including complete same-host PLY/VTK
+packets, 59 typed malformed cases, 13 limit cases and 14 invalid JavaScript
+inputs per entry. Both Bundler and NodeNext strict declaration checks
+passed in the source and installed-package routes. Independent review
+verified all 19 VTK owner archive members, the literal source/installed
+raw marker rows, retained controls, the exact canonical 70-member
+package, and the actual VTK mandatory hard join. The two earlier shared
+Web attempts failed before any current VTK source or installed runtime
+was executed. The V3 shared provider job itself had a failing separate
+SDK-owner mandatory verifier; the VTK scoped observation and the shared
+strict and final hard steps passed. This is a scoped VTK success, not an
+overall V3 provider success. No duplicate VTK build, package, compiler
+install or native execution was performed.
+
 
 ### Bounded ordinary binary PCD export
 

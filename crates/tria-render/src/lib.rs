@@ -29,6 +29,8 @@ mod store;
 pub use compare::ImageDiff;
 pub use error::{FieldIssue, FrameError, SubtreeCloneError};
 pub use flat::{FlatVertex, LineStyle, PointStyle, SizeUnit};
+mod flat_shading;
+pub use flat_shading::CpuFlatShadingError;
 pub use frame::{
     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
     DebugLineBatch, DebugLineVertex, Draw, DrawSurfacePick, EnvironmentMap, Frame, FramePicker,

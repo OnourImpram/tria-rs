@@ -60,6 +60,7 @@ import type {
   MaterialValues,
   NodeId,
   NodePartBinding,
+  NodeResourceUse,
   NodeVisibility,
   NodeOptions,
   NodeShadowOptions,
@@ -538,6 +539,25 @@ export class Geometries {
     }
     assertEngineLive(this.raw);
     return this.raw.import_xyz(bytes);
+  }
+
+  /**
+   * Parses caller-owned ordinary legacy VTK 2.0/3.0 ASCII or big-endian
+   * binary indexed triangular POLYDATA as new independent static geometry.
+   * The actual ordinary ArrayBuffer or Uint8Array view is capped at 8 MiB
+   * before WASM copying; the native parser caps vertices and triangles at
+   * 250,000 each. Finite F32 positions and optional authored normals, ordered
+   * triangle indices and optional opaque linear vertex colors are retained.
+   * No implicit node, material, URL, arbitrary attributes or topology conversion.
+   */
+  fromVtk(data: FileData): GeometryId {
+    assertEngineLive(this.raw);
+    const bytes = sourceFileBytes(data, 8 * 1024 * 1024);
+    if (!isOrdinaryArrayBuffer(bytes.buffer)) {
+      throw new TypeError("expected ordinary VTK bytes backed by an ArrayBuffer");
+    }
+    assertEngineLive(this.raw);
+    return this.raw.import_vtk(bytes);
   }
 
   /** Adds a mesh. Any number of nodes can show it. */
@@ -2943,6 +2963,64 @@ export class Scene {
       result.push({ partIndex, geometryId, materialId, layerMask: packet[i + 3] });
     }
     return result;
+  }
+
+  /**
+   * Returns independent authored attachment rows for the exact registered
+   * geometry or material, ordered by node ID and original part index.
+   * Explicit limits of 0..65536 count all live registered nodes and their
+   * authored parts, not just matches. Includes hidden/inactive and zero-mask
+   * attachments, even on deforming geometry. Invalid/stale IDs, inconsistent
+   * registrations or exceeded limits throw without a partial snapshot.
+   * No visibility, pose, rendering, or mutation; resource clones are distinct.
+   */
+  resourceUses(kind: "geometry" | "material", id: GeometryId | MaterialId,
+               maxNodes: number, maxParts: number): readonly NodeResourceUse[] {
+    assertEngineLive(this.raw);
+    let kindCode: number;
+    switch (kind) {
+      case "geometry": kindCode = 0; break;
+      case "material": kindCode = 1; break;
+      default: throw new TypeError('resource use kind must be "geometry" or "material"');
+    }
+    if (!Number.isInteger(id) || id < 0 || id > 0xffffffff) {
+      throw new TypeError("resource ID must be an unsigned 32-bit integer");
+    }
+    if (!Number.isInteger(maxNodes) || maxNodes < 0 || maxNodes > 65536 ||
+        !Number.isInteger(maxParts) || maxParts < 0 || maxParts > 65536) {
+      throw new TypeError("resource use limits must be integers from 0 to 65536");
+    }
+    const rawPacket = this.raw.resource_node_uses(kindCode, id, maxNodes, maxParts);
+    assertEngineLive(this.raw);
+    const packet = localTypedView(rawPacket, "Uint32Array");
+    const invalid = () => new Error("invalid authored resource use snapshot packet");
+    if (!packet || !isOrdinaryArrayBuffer(packet.buffer) || packet.length % 3 !== 0 ||
+        packet.length / 3 > maxParts) {
+      throw invalid();
+    }
+    const rows: NodeResourceUse[] = [];
+    let previousNode = -1, previousPart = -1, nodes = 0, parts = 0;
+    for (let i = 0; i < packet.length; i += 3) {
+      const nodeId = packet[i], partIndex = packet[i + 1], layerMask = packet[i + 2];
+      if (nodeId < previousNode || partIndex >= maxParts ||
+          (nodeId === previousNode && partIndex <= previousPart)) {
+        throw invalid();
+      }
+      // A node with a matching ordinal k has at least k+1 authored parts,
+      // even when lower ordinals do not match. Check this observable lower
+      // bound and distinct nodes without making any additional raw queries.
+      if (nodeId === previousNode) {
+        parts += partIndex - previousPart;
+      } else {
+        nodes++;
+        parts += partIndex + 1;
+      }
+      if (nodes > maxNodes || parts > maxParts) throw invalid();
+      rows.push({ nodeId, partIndex, layerMask });
+      previousNode = nodeId;
+      previousPart = partIndex;
+    }
+    return rows;
   }
 
   /**
