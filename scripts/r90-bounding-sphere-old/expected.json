@@ -1,0 +1,2325 @@
+{
+  "base": "d60b65b47bbbe375428fbf4fb1bb555793285b6c",
+  "construct": [
+    {
+      "classification": "finite_enclosure_retry",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "170141183460469231731687303715884105728",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "0",
+          "1"
+        ],
+        "outwardRadiusWord": 0,
+        "representedCenter": [
+          2130706432,
+          0,
+          0
+        ],
+        "retry": true,
+        "returnedRadiusCovers": true
+      },
+      "name": "duplicate_huge_positive",
+      "old": [
+        2139095040,
+        0,
+        0,
+        2139095040
+      ],
+      "points": [
+        [
+          2130706432,
+          0,
+          0
+        ],
+        [
+          2130706432,
+          0,
+          0
+        ]
+      ],
+      "required": [
+        2130706432,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "classification": "finite_enclosure_retry",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "-170141183460469231731687303715884105728",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "0",
+          "1"
+        ],
+        "outwardRadiusWord": 0,
+        "representedCenter": [
+          4278190080,
+          0,
+          0
+        ],
+        "retry": true,
+        "returnedRadiusCovers": true
+      },
+      "name": "duplicate_huge_negative",
+      "old": [
+        4286578688,
+        0,
+        0,
+        2139095040
+      ],
+      "points": [
+        [
+          4278190080,
+          0,
+          0
+        ],
+        [
+          4278190080,
+          0,
+          0
+        ]
+      ],
+      "required": [
+        4278190080,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "classification": "finite_enclosure_retry",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "170141183460469231731687303715884105728",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "25",
+          "1"
+        ],
+        "outwardRadiusWord": 1084227584,
+        "representedCenter": [
+          2130706432,
+          0,
+          0
+        ],
+        "retry": true,
+        "returnedRadiusCovers": true
+      },
+      "name": "translated_three_four",
+      "old": [
+        2139095040,
+        0,
+        0,
+        2139095040
+      ],
+      "points": [
+        [
+          2130706432,
+          3225419776,
+          3229614080
+        ],
+        [
+          2130706432,
+          1077936128,
+          1082130432
+        ]
+      ],
+      "required": [
+        2130706432,
+        0,
+        0,
+        1084227584
+      ]
+    },
+    {
+      "classification": "finite_enclosure_retry",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "1461501637330902918203684832716283019655932542976",
+          "1"
+        ],
+        "outwardRadiusWord": 1736441856,
+        "representedCenter": [
+          0,
+          0,
+          0
+        ],
+        "retry": true,
+        "returnedRadiusCovers": true
+      },
+      "name": "large_diameter",
+      "old": [
+        0,
+        0,
+        0,
+        2139095040
+      ],
+      "points": [
+        [
+          3883925504,
+          0,
+          0
+        ],
+        [
+          1736441856,
+          0,
+          0
+        ]
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        1736441856
+      ]
+    },
+    {
+      "classification": "finite_enclosure_retry",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "1",
+          "1461501637330902918203684832716283019655932542976"
+        ],
+        "outwardRadiusWord": 394264576,
+        "representedCenter": [
+          0,
+          0,
+          0
+        ],
+        "retry": true,
+        "returnedRadiusCovers": true
+      },
+      "name": "tiny_diameter",
+      "old": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "points": [
+        [
+          2541748224,
+          0,
+          0
+        ],
+        [
+          394264576,
+          0,
+          0
+        ]
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        394264576
+      ]
+    },
+    {
+      "classification": "finite_enclosure_retry",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "1",
+            "1427247692705959881058285969449495136382746624"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "1",
+          "509258994083621521567111422102344540262867098416484062659035112338595324940834176545849344"
+        ],
+        "outwardRadiusWord": 1,
+        "representedCenter": [
+          0,
+          0,
+          0
+        ],
+        "retry": true,
+        "returnedRadiusCovers": true
+      },
+      "name": "subnormal_endpoints",
+      "old": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "classification": "finite_enclosure_retry",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "2923003274661805836407369665432566039311865085952",
+          "1"
+        ],
+        "outwardRadiusWord": 1739916532,
+        "representedCenter": [
+          0,
+          0,
+          0
+        ],
+        "retry": true,
+        "returnedRadiusCovers": true
+      },
+      "name": "diagonal_large_upward",
+      "old": [
+        0,
+        0,
+        0,
+        2139095040
+      ],
+      "points": [
+        [
+          3883925504,
+          3883925504,
+          0
+        ],
+        [
+          1736441856,
+          1736441856,
+          0
+        ]
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        1739916532
+      ]
+    },
+    {
+      "classification": "finite_enclosure_retry",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "1461501637330902918203684832716283019655932542977",
+          "1"
+        ],
+        "outwardRadiusWord": 1736441857,
+        "representedCenter": [
+          0,
+          0,
+          0
+        ],
+        "retry": true,
+        "returnedRadiusCovers": true
+      },
+      "name": "large_low_residual_upward",
+      "old": [
+        0,
+        0,
+        0,
+        2139095040
+      ],
+      "points": [
+        [
+          3883925504,
+          3212836864,
+          0
+        ],
+        [
+          1736441856,
+          1065353216,
+          0
+        ]
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        1736441857
+      ]
+    },
+    {
+      "classification": "unrepresentable_retry",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "231584150867647826437165480881373444083029438202097730765301764155661038387200",
+          "1"
+        ],
+        "outwardRadiusWord": null,
+        "representedCenter": [
+          0,
+          0,
+          0
+        ],
+        "retry": true,
+        "returnedRadiusCovers": null
+      },
+      "name": "impossible_diagonal_max",
+      "old": [
+        0,
+        0,
+        0,
+        2139095040
+      ],
+      "points": [
+        [
+          4286578687,
+          4286578687,
+          0
+        ],
+        [
+          2139095039,
+          2139095039,
+          0
+        ]
+      ],
+      "required": {
+        "context": "BoundingSphere::from_points",
+        "error": "InvalidRange"
+      }
+    },
+    {
+      "classification": "unrepresentable_retry",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "115792075433823913218582740440686722041514719101048865382650882077830519193601",
+          "1"
+        ],
+        "outwardRadiusWord": null,
+        "representedCenter": [
+          0,
+          0,
+          0
+        ],
+        "retry": true,
+        "returnedRadiusCovers": null
+      },
+      "name": "impossible_max_low_residual",
+      "old": [
+        0,
+        0,
+        0,
+        2139095040
+      ],
+      "points": [
+        [
+          4286578687,
+          3212836864,
+          0
+        ],
+        [
+          2139095039,
+          1065353216,
+          0
+        ]
+      ],
+      "required": {
+        "context": "BoundingSphere::from_points",
+        "error": "InvalidRange"
+      }
+    },
+    {
+      "classification": "ordinary_legacy_retained",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "25",
+          "1"
+        ],
+        "outwardRadiusWord": 1084227584,
+        "representedCenter": [
+          0,
+          0,
+          0
+        ],
+        "retry": false,
+        "returnedRadiusCovers": true
+      },
+      "name": "ordinary_three_four",
+      "old": [
+        0,
+        0,
+        0,
+        1084227584
+      ],
+      "points": [
+        [
+          3225419776,
+          3229614080,
+          0
+        ],
+        [
+          1077936128,
+          1082130432,
+          0
+        ]
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        1084227584
+      ]
+    },
+    {
+      "classification": "ordinary_legacy_retained",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "11",
+            "1"
+          ],
+          [
+            "2",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "25",
+          "1"
+        ],
+        "outwardRadiusWord": 1084227584,
+        "representedCenter": [
+          1093664768,
+          1073741824,
+          1065353216
+        ],
+        "retry": false,
+        "returnedRadiusCovers": true
+      },
+      "name": "ordinary_translated",
+      "old": [
+        1093664768,
+        1073741824,
+        1065353216,
+        1084227584
+      ],
+      "points": [
+        [
+          1090519040,
+          3221225472,
+          1065353216
+        ],
+        [
+          1096810496,
+          1086324736,
+          1065353216
+        ]
+      ],
+      "required": [
+        1093664768,
+        1073741824,
+        1065353216,
+        1084227584
+      ]
+    },
+    {
+      "classification": "ordinary_legacy_retained",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "3",
+            "1"
+          ],
+          [
+            "-2",
+            "1"
+          ],
+          [
+            "1",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "0",
+          "1"
+        ],
+        "outwardRadiusWord": 0,
+        "representedCenter": [
+          1077936128,
+          3221225472,
+          1065353216
+        ],
+        "retry": false,
+        "returnedRadiusCovers": true
+      },
+      "name": "ordinary_singleton",
+      "old": [
+        1077936128,
+        3221225472,
+        1065353216,
+        0
+      ],
+      "points": [
+        [
+          1077936128,
+          3221225472,
+          1065353216
+        ]
+      ],
+      "required": [
+        1077936128,
+        3221225472,
+        1065353216,
+        0
+      ]
+    },
+    {
+      "classification": "ordinary_legacy_retained",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "0",
+          "1"
+        ],
+        "outwardRadiusWord": 0,
+        "representedCenter": [
+          0,
+          0,
+          0
+        ],
+        "retry": false,
+        "returnedRadiusCovers": true
+      },
+      "name": "duplicate_zero",
+      "old": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "classification": "ordinary_legacy_retained",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "0",
+          "1"
+        ],
+        "outwardRadiusWord": 0,
+        "representedCenter": [
+          2147483648,
+          2147483648,
+          2147483648
+        ],
+        "retry": false,
+        "returnedRadiusCovers": true
+      },
+      "name": "singleton_signed_zero",
+      "old": [
+        2147483648,
+        2147483648,
+        2147483648,
+        0
+      ],
+      "points": [
+        [
+          2147483648,
+          2147483648,
+          2147483648
+        ]
+      ],
+      "required": [
+        2147483648,
+        2147483648,
+        2147483648,
+        0
+      ]
+    },
+    {
+      "classification": "ordinary_legacy_retained",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "1267650600228229401496703205376",
+          "1"
+        ],
+        "outwardRadiusWord": 1484783616,
+        "representedCenter": [
+          0,
+          0,
+          0
+        ],
+        "retry": false,
+        "returnedRadiusCovers": true
+      },
+      "name": "square_finite_large",
+      "old": [
+        0,
+        0,
+        0,
+        1484783616
+      ],
+      "points": [
+        [
+          3632267264,
+          0,
+          0
+        ],
+        [
+          1484783616,
+          0,
+          0
+        ]
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        1484783616
+      ]
+    },
+    {
+      "classification": "ordinary_legacy_retained",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "1",
+          "1329227995784915872903807060280344576"
+        ],
+        "outwardRadiusWord": 562036736,
+        "representedCenter": [
+          0,
+          0,
+          0
+        ],
+        "retry": false,
+        "returnedRadiusCovers": true
+      },
+      "name": "square_finite_tiny",
+      "old": [
+        0,
+        0,
+        0,
+        562036736
+      ],
+      "points": [
+        [
+          2709520384,
+          0,
+          0
+        ],
+        [
+          562036736,
+          0,
+          0
+        ]
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        562036736
+      ]
+    },
+    {
+      "classification": "ordinary_legacy_retained",
+      "exact": {
+        "exactMidpoint": [
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ],
+          [
+            "0",
+            "1"
+          ]
+        ],
+        "maxSquaredDistance": [
+          "2",
+          "1"
+        ],
+        "outwardRadiusWord": 1068827892,
+        "representedCenter": [
+          0,
+          0,
+          0
+        ],
+        "retry": false,
+        "returnedRadiusCovers": false
+      },
+      "name": "ordinary_nearest_radius_retained",
+      "old": [
+        0,
+        0,
+        0,
+        1068827891
+      ],
+      "points": [
+        [
+          3212836864,
+          3212836864,
+          0
+        ],
+        [
+          1065353216,
+          1065353216,
+          0
+        ]
+      ],
+      "required": [
+        0,
+        0,
+        0,
+        1068827891
+      ]
+    },
+    {
+      "classification": "old_typed_denial",
+      "exact": null,
+      "name": "empty",
+      "old": {
+        "error": "InsufficientPoints",
+        "got": 0,
+        "min": 1
+      },
+      "points": [],
+      "required": {
+        "error": "InsufficientPoints",
+        "got": 0,
+        "min": 1
+      }
+    },
+    {
+      "classification": "old_typed_denial",
+      "exact": null,
+      "name": "first_nan",
+      "old": {
+        "context": "BoundingSphere::from_points",
+        "error": "NonFiniteInput"
+      },
+      "points": [
+        [
+          2143363909,
+          0,
+          0
+        ],
+        [
+          1065353216,
+          0,
+          0
+        ]
+      ],
+      "required": {
+        "context": "BoundingSphere::from_points",
+        "error": "NonFiniteInput"
+      }
+    },
+    {
+      "classification": "old_typed_denial",
+      "exact": null,
+      "name": "late_positive_infinity",
+      "old": {
+        "context": "BoundingSphere::from_points",
+        "error": "NonFiniteInput"
+      },
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2139095040,
+          0
+        ]
+      ],
+      "required": {
+        "context": "BoundingSphere::from_points",
+        "error": "NonFiniteInput"
+      }
+    },
+    {
+      "classification": "old_typed_denial",
+      "exact": null,
+      "name": "late_negative_infinity",
+      "old": {
+        "context": "BoundingSphere::from_points",
+        "error": "NonFiniteInput"
+      },
+      "points": [
+        [
+          1065353216,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          4286578688
+        ]
+      ],
+      "required": {
+        "context": "BoundingSphere::from_points",
+        "error": "NonFiniteInput"
+      }
+    }
+  ],
+  "contains": [
+    {
+      "exact": {
+        "inside": false,
+        "squaredDistance": [
+          "5846006549323611672814739330865132078623730171904",
+          "1"
+        ],
+        "squaredLimit": [
+          "12855504354071922204335696738729300820177623950262342691207101",
+          "8796093022208"
+        ]
+      },
+      "legacyRaw": [
+        2139095040,
+        2139095040
+      ],
+      "name": "point_outside_large",
+      "old": true,
+      "point": [
+        1744830464,
+        0,
+        0
+      ],
+      "required": false,
+      "retry": true,
+      "sphere": [
+        0,
+        0,
+        0,
+        1736441856
+      ]
+    },
+    {
+      "exact": {
+        "inside": false,
+        "squaredDistance": [
+          "1461501637330902918203687250567922248914281955329",
+          "1"
+        ],
+        "squaredLimit": [
+          "12855504354071922204335696738729300820177623950262342691207101",
+          "8796093022208"
+        ]
+      },
+      "legacyRaw": [
+        2139095040,
+        2139095040
+      ],
+      "name": "point_lost_axial_residual",
+      "old": true,
+      "point": [
+        1736441856,
+        0,
+        0
+      ],
+      "required": false,
+      "retry": true,
+      "sphere": [
+        3212836864,
+        0,
+        0,
+        1736441856
+      ]
+    },
+    {
+      "exact": {
+        "inside": false,
+        "squaredDistance": [
+          "1461501637330902918203684832716283019655932542977",
+          "1"
+        ],
+        "squaredLimit": [
+          "12855504354071922204335696738729300820177623950262342691207101",
+          "8796093022208"
+        ]
+      },
+      "legacyRaw": [
+        2139095040,
+        2139095040
+      ],
+      "name": "point_lost_perpendicular_residual",
+      "old": true,
+      "point": [
+        1736441856,
+        1065353216,
+        0
+      ],
+      "required": false,
+      "retry": true,
+      "sphere": [
+        0,
+        0,
+        0,
+        1736441856
+      ]
+    },
+    {
+      "exact": {
+        "inside": false,
+        "squaredDistance": [
+          "463168301735295652874330961762746888166058876404195461530603528311322076774400",
+          "1"
+        ],
+        "squaredLimit": [
+          "1018517866750440897528944577869426890649084053179661099246370947706541274249650775060264893",
+          "8796093022208"
+        ]
+      },
+      "legacyRaw": [
+        2139095040,
+        2139095040
+      ],
+      "name": "point_opposite_maximum",
+      "old": true,
+      "point": [
+        2139095039,
+        0,
+        0
+      ],
+      "required": false,
+      "retry": true,
+      "sphere": [
+        4286578687,
+        0,
+        0,
+        2139095039
+      ]
+    },
+    {
+      "exact": {
+        "inside": true,
+        "squaredDistance": [
+          "365375409332725729550921208179070754913983135744",
+          "1"
+        ],
+        "squaredLimit": [
+          "12855504354071922204335696738729300820177623950262342691207101",
+          "8796093022208"
+        ]
+      },
+      "legacyRaw": [
+        2139095040,
+        2139095040
+      ],
+      "name": "point_huge_inside",
+      "old": true,
+      "point": [
+        1728053248,
+        0,
+        0
+      ],
+      "required": true,
+      "retry": true,
+      "sphere": [
+        0,
+        0,
+        0,
+        1736441856
+      ]
+    },
+    {
+      "exact": {
+        "inside": true,
+        "squaredDistance": [
+          "1461501637330902918203684832716283019655932542976",
+          "1"
+        ],
+        "squaredLimit": [
+          "12855504354071922204335696738729300820177623950262342691207101",
+          "8796093022208"
+        ]
+      },
+      "legacyRaw": [
+        2139095040,
+        2139095040
+      ],
+      "name": "point_huge_tangent",
+      "old": true,
+      "point": [
+        1736441856,
+        0,
+        0
+      ],
+      "required": true,
+      "retry": true,
+      "sphere": [
+        0,
+        0,
+        0,
+        1736441856
+      ]
+    },
+    {
+      "exact": {
+        "inside": true,
+        "squaredDistance": [
+          "1461501637330902918203682414864643790397583130625",
+          "1"
+        ],
+        "squaredLimit": [
+          "12855504354071922204335696738729300820177623950262342691207101",
+          "8796093022208"
+        ]
+      },
+      "legacyRaw": [
+        2139095040,
+        2139095040
+      ],
+      "name": "point_huge_axial_inside",
+      "old": true,
+      "point": [
+        1736441856,
+        0,
+        0
+      ],
+      "required": true,
+      "retry": true,
+      "sphere": [
+        1065353216,
+        0,
+        0,
+        1736441856
+      ]
+    },
+    {
+      "exact": {
+        "inside": true,
+        "squaredDistance": [
+          "1",
+          "4"
+        ],
+        "squaredLimit": [
+          "8796101818301",
+          "8796093022208"
+        ]
+      },
+      "legacyRaw": [
+        1048576000,
+        1065353224
+      ],
+      "name": "point_ordinary_inside",
+      "old": true,
+      "point": [
+        1056964608,
+        0,
+        0
+      ],
+      "required": true,
+      "retry": false,
+      "sphere": [
+        0,
+        0,
+        0,
+        1065353216
+      ]
+    },
+    {
+      "exact": {
+        "inside": true,
+        "squaredDistance": [
+          "1",
+          "1"
+        ],
+        "squaredLimit": [
+          "8796101818301",
+          "8796093022208"
+        ]
+      },
+      "legacyRaw": [
+        1065353216,
+        1065353224
+      ],
+      "name": "point_ordinary_tangent",
+      "old": true,
+      "point": [
+        1065353216,
+        0,
+        0
+      ],
+      "required": true,
+      "retry": false,
+      "sphere": [
+        0,
+        0,
+        0,
+        1065353216
+      ]
+    },
+    {
+      "exact": {
+        "inside": false,
+        "squaredDistance": [
+          "4",
+          "1"
+        ],
+        "squaredLimit": [
+          "8796101818301",
+          "8796093022208"
+        ]
+      },
+      "legacyRaw": [
+        1082130432,
+        1065353224
+      ],
+      "name": "point_ordinary_outside",
+      "old": false,
+      "point": [
+        1073741824,
+        0,
+        0
+      ],
+      "required": false,
+      "retry": false,
+      "sphere": [
+        0,
+        0,
+        0,
+        1065353216
+      ]
+    },
+    {
+      "exact": {
+        "inside": true,
+        "squaredDistance": [
+          "70368760954881",
+          "70368744177664"
+        ],
+        "squaredLimit": [
+          "8796101818301",
+          "8796093022208"
+        ]
+      },
+      "legacyRaw": [
+        1065353218,
+        1065353224
+      ],
+      "name": "point_tolerance_retained",
+      "old": true,
+      "point": [
+        1065353217,
+        0,
+        0
+      ],
+      "required": true,
+      "retry": false,
+      "sphere": [
+        0,
+        0,
+        0,
+        1065353216
+      ]
+    },
+    {
+      "exact": {
+        "inside": false,
+        "squaredDistance": [
+          "1099513724929",
+          "1099511627776"
+        ],
+        "squaredLimit": [
+          "8796101818301",
+          "8796093022208"
+        ]
+      },
+      "legacyRaw": [
+        1065353232,
+        1065353224
+      ],
+      "name": "point_beyond_tolerance",
+      "old": false,
+      "point": [
+        1065353224,
+        0,
+        0
+      ],
+      "required": false,
+      "retry": false,
+      "sphere": [
+        0,
+        0,
+        0,
+        1065353216
+      ]
+    },
+    {
+      "exact": {
+        "inside": true,
+        "squaredDistance": [
+          "1",
+          "4194304"
+        ],
+        "squaredLimit": [
+          "8796093",
+          "8796093022208"
+        ]
+      },
+      "legacyRaw": [
+        880803840,
+        897988541
+      ],
+      "name": "point_zero_radius_tolerance",
+      "old": true,
+      "point": [
+        973078528,
+        0,
+        0
+      ],
+      "required": true,
+      "retry": false,
+      "sphere": [
+        0,
+        0,
+        0,
+        2147483648
+      ]
+    },
+    {
+      "exact": {
+        "inside": true,
+        "squaredDistance": [
+          "0",
+          "1"
+        ],
+        "squaredLimit": [
+          "8796093",
+          "8796093022208"
+        ]
+      },
+      "legacyRaw": [
+        0,
+        897988541
+      ],
+      "name": "point_signed_zero",
+      "old": true,
+      "point": [
+        0,
+        2147483648,
+        0
+      ],
+      "required": true,
+      "retry": false,
+      "sphere": [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ]
+    },
+    {
+      "exact": null,
+      "legacyRaw": [
+        2143289344,
+        1065353224
+      ],
+      "name": "point_nonfinite_ordinary_nan",
+      "old": false,
+      "point": [
+        2143363909,
+        0,
+        0
+      ],
+      "required": false,
+      "retry": false,
+      "sphere": [
+        0,
+        0,
+        0,
+        1065353216
+      ]
+    },
+    {
+      "exact": null,
+      "legacyRaw": [
+        2139095040,
+        1065353224
+      ],
+      "name": "point_nonfinite_ordinary_infinity",
+      "old": false,
+      "point": [
+        0,
+        2139095040,
+        0
+      ],
+      "required": false,
+      "retry": false,
+      "sphere": [
+        0,
+        0,
+        0,
+        1065353216
+      ]
+    }
+  ],
+  "legacyToleranceWord": 897988541,
+  "new": [
+    {
+      "input": [
+        1077936128,
+        3221225472,
+        1065353216,
+        1084227584
+      ],
+      "name": "new_ordinary",
+      "required": [
+        1077936128,
+        3221225472,
+        1065353216,
+        1084227584
+      ]
+    },
+    {
+      "input": [
+        2139095039,
+        4278190080,
+        0,
+        2139095039
+      ],
+      "name": "new_huge",
+      "required": [
+        2139095039,
+        4278190080,
+        0,
+        2139095039
+      ]
+    },
+    {
+      "input": [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ],
+      "name": "new_signed_zero",
+      "required": [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ]
+    },
+    {
+      "input": [
+        0,
+        0,
+        0,
+        3212836864
+      ],
+      "name": "new_negative_radius",
+      "required": {
+        "context": "BoundingSphere::new",
+        "error": "InvalidRange"
+      }
+    },
+    {
+      "input": [
+        0,
+        0,
+        0,
+        2143363909
+      ],
+      "name": "new_nan_radius",
+      "required": {
+        "context": "BoundingSphere::new",
+        "error": "NonFiniteInput"
+      }
+    },
+    {
+      "input": [
+        0,
+        0,
+        0,
+        2139095040
+      ],
+      "name": "new_infinite_radius",
+      "required": {
+        "context": "BoundingSphere::new",
+        "error": "NonFiniteInput"
+      }
+    },
+    {
+      "input": [
+        0,
+        4286578688,
+        0,
+        1065353216
+      ],
+      "name": "new_nonfinite_center",
+      "required": {
+        "context": "BoundingSphere::new",
+        "error": "NonFiniteInput"
+      }
+    }
+  ],
+  "overlap": [
+    {
+      "exact": {
+        "overlap": false,
+        "radiusSum": [
+          "2417851639229258349412352",
+          "1"
+        ],
+        "squaredDistance": [
+          "23384026197294446691258957323460528314494920687616",
+          "1"
+        ],
+        "squaredLimit": [
+          "51422017416287688817342786954917203280710495801049370738440125",
+          "8796093022208"
+        ]
+      },
+      "left": [
+        0,
+        0,
+        0,
+        1736441856
+      ],
+      "legacyRaw": [
+        [
+          1744830464,
+          2139095040,
+          2139095040
+        ],
+        [
+          1744830464,
+          2139095040,
+          2139095040
+        ]
+      ],
+      "name": "sphere_disjoint_large",
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        false,
+        false
+      ],
+      "retry": true,
+      "right": [
+        1753219072,
+        0,
+        0,
+        1736441856
+      ]
+    },
+    {
+      "exact": {
+        "overlap": false,
+        "radiusSum": [
+          "1208925819614629174706177",
+          "1"
+        ],
+        "squaredDistance": [
+          "1461501637330902918203689668419561478172631367684",
+          "1"
+        ],
+        "squaredLimit": [
+          "12855504354071922204335718006377233378831590411184103269742525",
+          "8796093022208"
+        ]
+      },
+      "left": [
+        3221225472,
+        0,
+        0,
+        1736441856
+      ],
+      "legacyRaw": [
+        [
+          1736441856,
+          2139095040,
+          2139095040
+        ],
+        [
+          1736441856,
+          2139095040,
+          2139095040
+        ]
+      ],
+      "name": "sphere_lost_axial_radius_sum",
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        false,
+        false
+      ],
+      "retry": true,
+      "right": [
+        1736441856,
+        0,
+        0,
+        1065353216
+      ]
+    },
+    {
+      "exact": {
+        "overlap": false,
+        "radiusSum": [
+          "1208925819614629174706176",
+          "1"
+        ],
+        "squaredDistance": [
+          "1461501637330902918203684832716283019655932542977",
+          "1"
+        ],
+        "squaredLimit": [
+          "12855504354071922204335696738729300820177623950262342691207101",
+          "8796093022208"
+        ]
+      },
+      "left": [
+        0,
+        0,
+        0,
+        1736441856
+      ],
+      "legacyRaw": [
+        [
+          1736441856,
+          2139095040,
+          2139095040
+        ],
+        [
+          1736441856,
+          2139095040,
+          2139095040
+        ]
+      ],
+      "name": "sphere_lost_perpendicular_residual",
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        false,
+        false
+      ],
+      "retry": true,
+      "right": [
+        1736441856,
+        1065353216,
+        0,
+        0
+      ]
+    },
+    {
+      "exact": {
+        "overlap": false,
+        "radiusSum": [
+          "340282346638528859811704183484516925440",
+          "1"
+        ],
+        "squaredDistance": [
+          "463168301735295652874330961762746888166058876404195461530603528311322076774400",
+          "1"
+        ],
+        "squaredLimit": [
+          "1018517866750440897528944577869426890649084053179661099246370947706541274249650775060264893",
+          "8796093022208"
+        ]
+      },
+      "left": [
+        4286578687,
+        0,
+        0,
+        2139095039
+      ],
+      "legacyRaw": [
+        [
+          2139095039,
+          2139095040,
+          2139095040
+        ],
+        [
+          2139095039,
+          2139095040,
+          2139095040
+        ]
+      ],
+      "name": "sphere_opposite_maximum",
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        false,
+        false
+      ],
+      "retry": true,
+      "right": [
+        2139095039,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "exact": {
+        "overlap": true,
+        "radiusSum": [
+          "170141183460469231731687303715884105728",
+          "1"
+        ],
+        "squaredDistance": [
+          "28948022309329048855892746252171976963317496166410141009864396001978282409984",
+          "1"
+        ],
+        "squaredLimit": [
+          "254629497041810760783555711051172270131433549208242031329517556169297662470417088281720765",
+          "8796093022208"
+        ]
+      },
+      "left": [
+        4269801472,
+        0,
+        0,
+        2122317824
+      ],
+      "legacyRaw": [
+        [
+          2130706432,
+          2139095040,
+          2139095040
+        ],
+        [
+          2130706432,
+          2139095040,
+          2139095040
+        ]
+      ],
+      "name": "sphere_huge_tangent",
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        true,
+        true
+      ],
+      "retry": true,
+      "right": [
+        2122317824,
+        0,
+        0,
+        2122317824
+      ]
+    },
+    {
+      "exact": {
+        "overlap": true,
+        "radiusSum": [
+          "680564693277057719623408366969033850880",
+          "1"
+        ],
+        "squaredDistance": [
+          "463168301735295652874330961762746888166058876404195461530603528311322076774400",
+          "1"
+        ],
+        "squaredLimit": [
+          "4074071467001763590115778311477707562596336212718644396985483790826165096998603100214671293",
+          "8796093022208"
+        ]
+      },
+      "left": [
+        4286578687,
+        0,
+        0,
+        2139095039
+      ],
+      "legacyRaw": [
+        [
+          2139095040,
+          2139095040,
+          2139095040
+        ],
+        [
+          2139095040,
+          2139095040,
+          2139095040
+        ]
+      ],
+      "name": "sphere_maximum_radius_sum_tangent",
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        true,
+        true
+      ],
+      "retry": true,
+      "right": [
+        2139095039,
+        0,
+        0,
+        2139095039
+      ]
+    },
+    {
+      "exact": {
+        "overlap": true,
+        "radiusSum": [
+          "2417851639229258349412352",
+          "1"
+        ],
+        "squaredDistance": [
+          "1461501637330902918203684832716283019655932542976",
+          "1"
+        ],
+        "squaredLimit": [
+          "51422017416287688817342786954917203280710495801049370738440125",
+          "8796093022208"
+        ]
+      },
+      "left": [
+        0,
+        0,
+        0,
+        1736441856
+      ],
+      "legacyRaw": [
+        [
+          1744830464,
+          2139095040,
+          2139095040
+        ],
+        [
+          1744830464,
+          2139095040,
+          2139095040
+        ]
+      ],
+      "name": "sphere_huge_overlap",
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        true,
+        true
+      ],
+      "retry": true,
+      "right": [
+        1736441856,
+        0,
+        0,
+        1736441856
+      ]
+    },
+    {
+      "exact": {
+        "overlap": true,
+        "radiusSum": [
+          "2",
+          "1"
+        ],
+        "squaredDistance": [
+          "4",
+          "1"
+        ],
+        "squaredLimit": [
+          "35184380884925",
+          "8796093022208"
+        ]
+      },
+      "left": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "legacyRaw": [
+        [
+          1073741824,
+          1082130432,
+          1082130434
+        ],
+        [
+          1073741824,
+          1082130432,
+          1082130434
+        ]
+      ],
+      "name": "sphere_ordinary_tangent",
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        true,
+        true
+      ],
+      "retry": false,
+      "right": [
+        1073741824,
+        0,
+        0,
+        1065353216
+      ]
+    },
+    {
+      "exact": {
+        "overlap": true,
+        "radiusSum": [
+          "2",
+          "1"
+        ],
+        "squaredDistance": [
+          "9",
+          "4"
+        ],
+        "squaredLimit": [
+          "35184380884925",
+          "8796093022208"
+        ]
+      },
+      "left": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "legacyRaw": [
+        [
+          1073741824,
+          1074790400,
+          1082130434
+        ],
+        [
+          1073741824,
+          1074790400,
+          1082130434
+        ]
+      ],
+      "name": "sphere_ordinary_overlap",
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        true,
+        true
+      ],
+      "retry": false,
+      "right": [
+        1069547520,
+        0,
+        0,
+        1065353216
+      ]
+    },
+    {
+      "exact": {
+        "overlap": false,
+        "radiusSum": [
+          "2",
+          "1"
+        ],
+        "squaredDistance": [
+          "9",
+          "1"
+        ],
+        "squaredLimit": [
+          "35184380884925",
+          "8796093022208"
+        ]
+      },
+      "left": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "legacyRaw": [
+        [
+          1073741824,
+          1091567616,
+          1082130434
+        ],
+        [
+          1073741824,
+          1091567616,
+          1082130434
+        ]
+      ],
+      "name": "sphere_ordinary_disjoint",
+      "old": [
+        false,
+        false
+      ],
+      "required": [
+        false,
+        false
+      ],
+      "retry": false,
+      "right": [
+        1077936128,
+        0,
+        0,
+        1065353216
+      ]
+    },
+    {
+      "exact": {
+        "overlap": true,
+        "radiusSum": [
+          "2",
+          "1"
+        ],
+        "squaredDistance": [
+          "70368760954881",
+          "17592186044416"
+        ],
+        "squaredLimit": [
+          "35184380884925",
+          "8796093022208"
+        ]
+      },
+      "left": [
+        0,
+        0,
+        0,
+        1065353216
+      ],
+      "legacyRaw": [
+        [
+          1073741824,
+          1082130434,
+          1082130434
+        ],
+        [
+          1073741824,
+          1082130434,
+          1082130434
+        ]
+      ],
+      "name": "sphere_tolerance_retained",
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        true,
+        true
+      ],
+      "retry": false,
+      "right": [
+        1073741825,
+        0,
+        0,
+        1065353216
+      ]
+    },
+    {
+      "exact": {
+        "overlap": true,
+        "radiusSum": [
+          "0",
+          "1"
+        ],
+        "squaredDistance": [
+          "0",
+          "1"
+        ],
+        "squaredLimit": [
+          "8796093",
+          "8796093022208"
+        ]
+      },
+      "left": [
+        2147483648,
+        0,
+        0,
+        2147483648
+      ],
+      "legacyRaw": [
+        [
+          0,
+          0,
+          897988541
+        ],
+        [
+          0,
+          0,
+          897988541
+        ]
+      ],
+      "name": "sphere_zero_signed",
+      "old": [
+        true,
+        true
+      ],
+      "required": [
+        true,
+        true
+      ],
+      "retry": false,
+      "right": [
+        0,
+        2147483648,
+        0,
+        0
+      ]
+    }
+  ],
+  "schema": "tria-r90-bounding-sphere-independent-inputs-v1",
+  "tests": [
+    "r90_duplicate_huge_positive",
+    "r90_duplicate_huge_negative",
+    "r90_translated_three_four",
+    "r90_large_diameter",
+    "r90_tiny_diameter",
+    "r90_subnormal_endpoints",
+    "r90_diagonal_large_upward",
+    "r90_large_low_residual_upward",
+    "r90_impossible_diagonal_max",
+    "r90_impossible_max_low_residual",
+    "r90_point_outside_large",
+    "r90_point_lost_axial_residual",
+    "r90_point_lost_perpendicular_residual",
+    "r90_point_opposite_maximum",
+    "r90_sphere_disjoint_large",
+    "r90_sphere_lost_axial_radius_sum",
+    "r90_sphere_lost_perpendicular_residual",
+    "r90_sphere_opposite_maximum",
+    "r90_retained_finite_constructions",
+    "r90_retained_construct_admission",
+    "r90_retained_point_queries",
+    "r90_retained_sphere_queries",
+    "r90_retained_direct_new_admission"
+  ],
+  "tree": "8be8c8f30de706397113b7b48e51dd4a33bb1dbf"
+}

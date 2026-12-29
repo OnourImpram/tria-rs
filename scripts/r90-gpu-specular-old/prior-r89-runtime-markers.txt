@@ -1,0 +1,98 @@
+R89_ADAPTER mode=full1 samples=1 info=AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }
+R89_CHART mode=full1 name=white-neutral gap=0 intended=false actual_mapped=true
+R89_CHART mode=full1 name=red-zero gap=1024 intended=true actual_mapped=true
+R89_CHART mode=full1 name=green-split gap=512 intended=true actual_mapped=true
+R89_CHART mode=full1 name=packed-four gap=768 intended=true actual_mapped=true
+R89_CHART mode=full1 name=complementary gap=768 intended=true actual_mapped=true
+R89_CHART mode=full1 name=retained-source-uv0 gap=768 intended=true actual_mapped=true
+R89_CHART mode=full1 name=repeat-shift gap=768 intended=true actual_mapped=true
+R89_CHART mode=full1 name=negative-u gap=768 intended=true actual_mapped=true
+R89_GROUP mode=full1 ordinary_draws=1 mapped_draws=4 visible=4 triangles=8 unique_source_uploads=1 repeated_uploads=0 reversed_exact=true
+R89_CHART mode=full1 name=group-physical gap=1152 intended=true actual_mapped=true
+R89_CHART mode=full1 name=occluder gap=256 intended=true actual_mapped=true
+R89_CHART mode=full1 name=zero-amount gap=0 intended=false actual_mapped=true
+R89_CHART mode=full1 name=decoy-ba gap=768 intended=true actual_mapped=true
+R89_CHART mode=full1 name=no-light gap=0 intended=false actual_mapped=true
+R89_CHART mode=full1 name=half-authored-fractional gap=768 intended=true actual_mapped=true
+R89_EMPTY mode=full1 ordinary_exact=true actual_empty=true
+R89_DENIAL mode=full1 name=ordinal expected=InvalidDraw ordinal=18446744073709551615 observed=InvalidDraw unchanged=true
+R89_DENIAL mode=full1 name=duplicate expected=DuplicateDraw ordinal=0 observed=DuplicateDraw unchanged=true
+R89_DENIAL mode=full1 name=hidden expected=InvalidDraw ordinal=0 observed=InvalidDraw unchanged=true
+R89_DENIAL mode=full1 name=empty-draw expected=InvalidDraw ordinal=0 observed=InvalidDraw unchanged=true
+R89_DENIAL mode=full1 name=missing-chart expected=MissingSecondaryUv ordinal=0 observed=MissingSecondaryUv unchanged=true
+R89_DENIAL mode=full1 name=srgb expected=UnsupportedSource ordinal=0 observed=UnsupportedSource unchanged=true
+R89_DENIAL mode=full1 name=linear expected=UnsupportedSource ordinal=0 observed=UnsupportedSource unchanged=true
+R89_DENIAL mode=full1 name=stored-mips expected=UnsupportedSource ordinal=0 observed=UnsupportedSource unchanged=true
+R89_DENIAL mode=full1 name=compressed expected=UnsupportedSource ordinal=0 observed=UnsupportedSource unchanged=true
+R89_DENIAL mode=full1 name=nan-transform expected=InvalidTransform ordinal=0 observed=InvalidTransform unchanged=true
+R89_DENIAL mode=full1 name=huge-transform expected=InvalidTransform ordinal=0 observed=InvalidTransform unchanged=true
+R89_DENIAL mode=full1 name=authored-custom expected=UnsupportedProfile ordinal=none observed=UnsupportedProfile unchanged=true
+R89_DENIAL mode=full1 name=blend expected=UnsupportedSurface ordinal=0 observed=UnsupportedSurface unchanged=true
+R89_DENIAL mode=full1 name=mask expected=UnsupportedSurface ordinal=0 observed=UnsupportedSurface unchanged=true
+R89_DENIAL mode=full1 name=selected expected=UnsupportedSurface ordinal=0 observed=UnsupportedSurface unchanged=true
+R89_DENIAL mode=full1 name=caster expected=UnsupportedSurface ordinal=0 observed=UnsupportedSurface unchanged=true
+R89_DENIAL mode=full1 name=posed expected=UnsupportedSurface ordinal=0 observed=UnsupportedSurface unchanged=true
+R89_DENIAL mode=full1 name=competing-lobe expected=UnsupportedSurface ordinal=0 observed=UnsupportedSurface unchanged=true
+R89_DENIAL mode=full1 name=ibl expected=UnsupportedProfile ordinal=none observed=UnsupportedProfile unchanged=true
+R89_DENIAL mode=full1 name=bloom expected=UnsupportedProfile ordinal=none observed=UnsupportedProfile unchanged=true
+R89_DENIAL mode=full1 name=request-budget expected=ResourceBudget ordinal=none observed=ResourceBudget unchanged=true
+R89_DENIAL mode=full1 name=unique-budget expected=ResourceBudget ordinal=none observed=ResourceBudget unchanged=true
+R89_DENIAL mode=full1 name=wrong-format expected=InvalidTarget ordinal=none observed=InvalidTarget unchanged=true
+R89_DENIAL mode=full1 name=missing-render-usage expected=InvalidTarget ordinal=none observed=InvalidTarget unchanged=true
+R89_DENIAL mode=full1 name=invalid-frame expected=Frame ordinal=none observed=Frame unchanged=true
+R89_DENIAL mode=full1 name=hidden-unbound-selected expected=UnsupportedSurface ordinal=0 observed=UnsupportedSurface unchanged=true
+R89_DENIAL mode=full1 name=perspective-camera expected=UnsupportedProfile ordinal=none observed=UnsupportedProfile unchanged=true
+R89_BACKEND mode=full1 real_callback=true consumed_once=true
+R89_DENIAL mode=full1 name=consumed-backend expected=Backend ordinal=none observed=Backend unchanged=true
+R89_RECOVERY mode=full1 actual_mapped=true baked_exact=true
+R89_ADAPTER mode=full4 samples=4 info=AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }
+R89_CHART mode=full4 name=white-neutral gap=0 intended=false actual_mapped=true
+R89_CHART mode=full4 name=red-zero gap=1024 intended=true actual_mapped=true
+R89_CHART mode=full4 name=green-split gap=512 intended=true actual_mapped=true
+R89_CHART mode=full4 name=packed-four gap=768 intended=true actual_mapped=true
+R89_CHART mode=full4 name=complementary gap=768 intended=true actual_mapped=true
+R89_CHART mode=full4 name=retained-source-uv0 gap=768 intended=true actual_mapped=true
+R89_CHART mode=full4 name=repeat-shift gap=768 intended=true actual_mapped=true
+R89_CHART mode=full4 name=negative-u gap=768 intended=true actual_mapped=true
+R89_GROUP mode=full4 ordinary_draws=1 mapped_draws=4 visible=4 triangles=8 unique_source_uploads=1 repeated_uploads=0 reversed_exact=true
+R89_CHART mode=full4 name=group-physical gap=1152 intended=true actual_mapped=true
+R89_CHART mode=full4 name=occluder gap=256 intended=true actual_mapped=true
+R89_CHART mode=full4 name=zero-amount gap=0 intended=false actual_mapped=true
+R89_CHART mode=full4 name=decoy-ba gap=768 intended=true actual_mapped=true
+R89_CHART mode=full4 name=no-light gap=0 intended=false actual_mapped=true
+R89_CHART mode=full4 name=half-authored-fractional gap=768 intended=true actual_mapped=true
+R89_EMPTY mode=full4 ordinary_exact=true actual_empty=true
+R89_DENIAL mode=full4 name=ordinal expected=InvalidDraw ordinal=18446744073709551615 observed=InvalidDraw unchanged=true
+R89_DENIAL mode=full4 name=duplicate expected=DuplicateDraw ordinal=0 observed=DuplicateDraw unchanged=true
+R89_DENIAL mode=full4 name=hidden expected=InvalidDraw ordinal=0 observed=InvalidDraw unchanged=true
+R89_DENIAL mode=full4 name=empty-draw expected=InvalidDraw ordinal=0 observed=InvalidDraw unchanged=true
+R89_DENIAL mode=full4 name=missing-chart expected=MissingSecondaryUv ordinal=0 observed=MissingSecondaryUv unchanged=true
+R89_DENIAL mode=full4 name=srgb expected=UnsupportedSource ordinal=0 observed=UnsupportedSource unchanged=true
+R89_DENIAL mode=full4 name=linear expected=UnsupportedSource ordinal=0 observed=UnsupportedSource unchanged=true
+R89_DENIAL mode=full4 name=stored-mips expected=UnsupportedSource ordinal=0 observed=UnsupportedSource unchanged=true
+R89_DENIAL mode=full4 name=compressed expected=UnsupportedSource ordinal=0 observed=UnsupportedSource unchanged=true
+R89_DENIAL mode=full4 name=nan-transform expected=InvalidTransform ordinal=0 observed=InvalidTransform unchanged=true
+R89_DENIAL mode=full4 name=huge-transform expected=InvalidTransform ordinal=0 observed=InvalidTransform unchanged=true
+R89_DENIAL mode=full4 name=authored-custom expected=UnsupportedProfile ordinal=none observed=UnsupportedProfile unchanged=true
+R89_DENIAL mode=full4 name=blend expected=UnsupportedSurface ordinal=0 observed=UnsupportedSurface unchanged=true
+R89_DENIAL mode=full4 name=mask expected=UnsupportedSurface ordinal=0 observed=UnsupportedSurface unchanged=true
+R89_DENIAL mode=full4 name=selected expected=UnsupportedSurface ordinal=0 observed=UnsupportedSurface unchanged=true
+R89_DENIAL mode=full4 name=caster expected=UnsupportedSurface ordinal=0 observed=UnsupportedSurface unchanged=true
+R89_DENIAL mode=full4 name=posed expected=UnsupportedSurface ordinal=0 observed=UnsupportedSurface unchanged=true
+R89_DENIAL mode=full4 name=competing-lobe expected=UnsupportedSurface ordinal=0 observed=UnsupportedSurface unchanged=true
+R89_DENIAL mode=full4 name=ibl expected=UnsupportedProfile ordinal=none observed=UnsupportedProfile unchanged=true
+R89_DENIAL mode=full4 name=bloom expected=UnsupportedProfile ordinal=none observed=UnsupportedProfile unchanged=true
+R89_DENIAL mode=full4 name=request-budget expected=ResourceBudget ordinal=none observed=ResourceBudget unchanged=true
+R89_DENIAL mode=full4 name=unique-budget expected=ResourceBudget ordinal=none observed=ResourceBudget unchanged=true
+R89_DENIAL mode=full4 name=wrong-format expected=InvalidTarget ordinal=none observed=InvalidTarget unchanged=true
+R89_DENIAL mode=full4 name=missing-render-usage expected=InvalidTarget ordinal=none observed=InvalidTarget unchanged=true
+R89_DENIAL mode=full4 name=invalid-frame expected=Frame ordinal=none observed=Frame unchanged=true
+R89_DENIAL mode=full4 name=hidden-unbound-selected expected=UnsupportedSurface ordinal=0 observed=UnsupportedSurface unchanged=true
+R89_DENIAL mode=full4 name=perspective-camera expected=UnsupportedProfile ordinal=none observed=UnsupportedProfile unchanged=true
+R89_BACKEND mode=full4 real_callback=true consumed_once=true
+R89_DENIAL mode=full4 name=consumed-backend expected=Backend ordinal=none observed=Backend unchanged=true
+R89_RECOVERY mode=full4 actual_mapped=true baked_exact=true
+R89_ADAPTER mode=tier1 samples=1 info=AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }
+R89_EMPTY mode=tier1 ordinary_exact=true actual_empty=true
+R89_DENIAL mode=tier1 name=tier1 expected=UnsupportedTier ordinal=none observed=UnsupportedTier unchanged=true
+R89_TERMINAL desired=true charts=28 intended=22 healthy=6 denials=57

@@ -1,0 +1,508 @@
+{
+  "all37Exact": true,
+  "all37HTTP200": true,
+  "checkout": "3701e887bccf1c54a2c3b54ec864ef1f61241652",
+  "deploymentInnerTar": {
+    "bytes": 4331520,
+    "sha256": "9577359e871d38e65db05da6c9c1285d02eed17c4736b5e12e7fdaf2a04a58af"
+  },
+  "deploymentOriginal": {
+    "bytes": 2882501,
+    "sha256": "1013164106f9b2e4fd4a7d52ab217e6fdc7f95479864819a9154064bffd2e22b"
+  },
+  "noIndependentNetworkOrLiveBodyReread": true,
+  "rootObservedActualHTTPSBodiesDigestExact": true,
+  "rootSoleActualLiveReceipt": {
+    "bytes": 20690,
+    "sha256": "73f4d2455383eb6c18770afa3628c659e030c7cb24f620d96628f24374b24c02"
+  },
+  "rows": {
+    ".nojekyll": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 0,
+        "actualSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/.nojekyll?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "assets/clustered-64-lights.webp": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 32134,
+        "actualSha256": "f4ea6462164ee2895f8ca3c3a2fe83cc50aef9b7b6eea73be53c0115d822a96d",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/assets/clustered-64-lights.webp?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 32134,
+        "sha256": "f4ea6462164ee2895f8ca3c3a2fe83cc50aef9b7b6eea73be53c0115d822a96d"
+      }
+    },
+    "assets/csm-shadows.webp": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 38142,
+        "actualSha256": "1b4af78a489b515ffd1bd556209841ce4bbc602e709c7d95a734f1243ac13f4f",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/assets/csm-shadows.webp?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 38142,
+        "sha256": "1b4af78a489b515ffd1bd556209841ce4bbc602e709c7d95a734f1243ac13f4f"
+      }
+    },
+    "assets/deterministic-particles.webp": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 15936,
+        "actualSha256": "063057f815f99028725f886e4904c4d8f7e1e6a8ba1604684b729d66d23b8563",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/assets/deterministic-particles.webp?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 15936,
+        "sha256": "063057f815f99028725f886e4904c4d8f7e1e6a8ba1604684b729d66d23b8563"
+      }
+    },
+    "assets/gaussian-splatting.webp": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 18152,
+        "actualSha256": "28f2da481de6e1bfa7a2bac036e974eebde282974ff5357bd5ed6600a7ff4b61",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/assets/gaussian-splatting.webp?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 18152,
+        "sha256": "28f2da481de6e1bfa7a2bac036e974eebde282974ff5357bd5ed6600a7ff4b61"
+      }
+    },
+    "assets/gltf-pbr-gallery.webp": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 41568,
+        "actualSha256": "94bcebed8d8280097e2c8eba1456c485553b74d89ccb97e84e4ec6ef7864c0bb",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/assets/gltf-pbr-gallery.webp?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 41568,
+        "sha256": "94bcebed8d8280097e2c8eba1456c485553b74d89ccb97e84e4ec6ef7864c0bb"
+      }
+    },
+    "assets/gpu-skin-morph-ik.webp": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 12910,
+        "actualSha256": "5d4d70d4e5db350f9098fa5bcadc0bd7f00f7f3d79be3487729ca7e132a09306",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/assets/gpu-skin-morph-ik.webp?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 12910,
+        "sha256": "5d4d70d4e5db350f9098fa5bcadc0bd7f00f7f3d79be3487729ca7e132a09306"
+      }
+    },
+    "assets/hero.webp": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 84266,
+        "actualSha256": "d5b3a0858a7e3aaa87e87c655fd77355a1ad8a21944e1dd6a75fa074451b9c06",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/assets/hero.webp?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 84266,
+        "sha256": "d5b3a0858a7e3aaa87e87c655fd77355a1ad8a21944e1dd6a75fa074451b9c06"
+      }
+    },
+    "assets/live-shader-graph.webp": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 15596,
+        "actualSha256": "201a78e7efebca2971c025b19f28890923b9b84ece220847f4963edbf5874a1b",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/assets/live-shader-graph.webp?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 15596,
+        "sha256": "201a78e7efebca2971c025b19f28890923b9b84ece220847f4963edbf5874a1b"
+      }
+    },
+    "assets/physical-pbr-matrix.webp": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 32558,
+        "actualSha256": "395a452ccf70d6c68f6ae5facf45f307a25067b69e7b213bed704fdb8e7e8b31",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/assets/physical-pbr-matrix.webp?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 32558,
+        "sha256": "395a452ccf70d6c68f6ae5facf45f307a25067b69e7b213bed704fdb8e7e8b31"
+      }
+    },
+    "assets/physics-sandbox.webp": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 17746,
+        "actualSha256": "5fe7d2dc70d5bb9f06386b32f44a2164d0740d49cc597fb04f3520d426c34b18",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/assets/physics-sandbox.webp?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 17746,
+        "sha256": "5fe7d2dc70d5bb9f06386b32f44a2164d0740d49cc597fb04f3520d426c34b18"
+      }
+    },
+    "assets/studio.webp": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 79298,
+        "actualSha256": "22f2a31f981b5cd295baa6c5f4c1e3b8723d7da59aed7e04afb92be3159cb91e",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/assets/studio.webp?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 79298,
+        "sha256": "22f2a31f981b5cd295baa6c5f4c1e3b8723d7da59aed7e04afb92be3159cb91e"
+      }
+    },
+    "assets/terrain-lod-octree.webp": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 85116,
+        "actualSha256": "63271541137ea47873a232fa9766bc4dc0a0e51e18bdec8fce3aaeeed58c2cc6",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/assets/terrain-lod-octree.webp?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 85116,
+        "sha256": "63271541137ea47873a232fa9766bc4dc0a0e51e18bdec8fce3aaeeed58c2cc6"
+      }
+    },
+    "assets/tria-mark.svg": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 287,
+        "actualSha256": "2b5efae314b16dd6d0679476853d313e4267ff4768a21762d2af57d2eb1edb4a",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/assets/tria-mark.svg?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 287,
+        "sha256": "2b5efae314b16dd6d0679476853d313e4267ff4768a21762d2af57d2eb1edb4a"
+      }
+    },
+    "examples/material-study.glb": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 2888,
+        "actualSha256": "4110ce226208c90738ab17a949c8bc3d497defed20c42959efbd2a055cabd3f9",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/examples/material-study.glb?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 2888,
+        "sha256": "4110ce226208c90738ab17a949c8bc3d497defed20c42959efbd2a055cabd3f9"
+      }
+    },
+    "index.html": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 115744,
+        "actualSha256": "6b87d9aa205d2e77804c1f45c3146fec055ba2dee5df83a4784fa28821b49e3e",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/index.html?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 115744,
+        "sha256": "6b87d9aa205d2e77804c1f45c3146fec055ba2dee5df83a4784fa28821b49e3e"
+      }
+    },
+    "landing.css": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 62485,
+        "actualSha256": "65e298c5e9da5db8e37e232bd57892ba3d35bae209a0f00539838b28a3efdeda",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/landing.css?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 62485,
+        "sha256": "65e298c5e9da5db8e37e232bd57892ba3d35bae209a0f00539838b28a3efdeda"
+      }
+    },
+    "landing.js": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 19286,
+        "actualSha256": "d64d4fd467851cb0fc5935e1a55c28db11e328d358d828de09d6227bb54fb629",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/landing.js?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 19286,
+        "sha256": "d64d4fd467851cb0fc5935e1a55c28db11e328d358d828de09d6227bb54fb629"
+      }
+    },
+    "migration/LICENSE-MIT.txt": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 1077,
+        "actualSha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/migration/LICENSE-MIT.txt?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 1077,
+        "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+      }
+    },
+    "migration/bridge-import.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 4989,
+        "actualSha256": "a9ca96415db4c9ab39c70efd697d716a4d39229374f506e07909a4d59e67d622",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/migration/bridge-import.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 4989,
+        "sha256": "a9ca96415db4c9ab39c70efd697d716a4d39229374f506e07909a4d59e67d622"
+      }
+    },
+    "migration/bridge.glb": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 1228,
+        "actualSha256": "61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/migration/bridge.glb?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 1228,
+        "sha256": "61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579"
+      }
+    },
+    "recipes/batch-node-transforms.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 887,
+        "actualSha256": "ad3d1f45f1c46f5e5472356b7e95d97c4b60c51d7baad59274eb8ca1851caee6",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/batch-node-transforms.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 887,
+        "sha256": "ad3d1f45f1c46f5e5472356b7e95d97c4b60c51d7baad59274eb8ca1851caee6"
+      }
+    },
+    "recipes/derive-mesh-edges.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 716,
+        "actualSha256": "650f5c8667f3ac1144cd6b7ceac4e75d2fcf5a52c613fd9ff4d223c74c7d4bf6",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/derive-mesh-edges.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 716,
+        "sha256": "650f5c8667f3ac1144cd6b7ceac4e75d2fcf5a52c613fd9ff4d223c74c7d4bf6"
+      }
+    },
+    "recipes/export-model-clip.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 6463,
+        "actualSha256": "e297c0aadf0f432dfda6f992e1959ef3c44bc3e3f5b2610acf5a1699acc0ad6b",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/export-model-clip.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 6463,
+        "sha256": "e297c0aadf0f432dfda6f992e1959ef3c44bc3e3f5b2610acf5a1699acc0ad6b"
+      }
+    },
+    "recipes/group-selection-atomically.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 9316,
+        "actualSha256": "9bda419c2db9b7a0414a3a340d1678f2c4184c2cc5c92a2f27ff3a4db5de5123",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/group-selection-atomically.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 9316,
+        "sha256": "9bda419c2db9b7a0414a3a340d1678f2c4184c2cc5c92a2f27ff3a4db5de5123"
+      }
+    },
+    "recipes/inspect-and-edit-mesh.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 7098,
+        "actualSha256": "a9538c152e43d39fd9388bd4d4b1924325911848bc5b909e7b06d7e4eb5408b1",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/inspect-and-edit-mesh.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 7098,
+        "sha256": "a9538c152e43d39fd9388bd4d4b1924325911848bc5b909e7b06d7e4eb5408b1"
+      }
+    },
+    "recipes/inspect-and-edit-texture.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 8571,
+        "actualSha256": "472c9789593c899cf48da66e20dc6495b36e0fd3e2df9509dd7f7fd65125ac7e",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/inspect-and-edit-texture.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 8571,
+        "sha256": "472c9789593c899cf48da66e20dc6495b36e0fd3e2df9509dd7f7fd65125ac7e"
+      }
+    },
+    "recipes/make-geometry-unique.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 9521,
+        "actualSha256": "4e7c9569e83452ace1f8aa23ce14266dcc6ec252612fa32687442f413f6632a6",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/make-geometry-unique.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 9521,
+        "sha256": "4e7c9569e83452ace1f8aa23ce14266dcc6ec252612fa32687442f413f6632a6"
+      }
+    },
+    "recipes/parent-and-place.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 918,
+        "actualSha256": "f4a6741db5b81cbb79b1f6f5a932c84bf6c359eeec48a57593f8135c60fdf155",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/parent-and-place.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 918,
+        "sha256": "f4a6741db5b81cbb79b1f6f5a932c84bf6c359eeec48a57593f8135c60fdf155"
+      }
+    },
+    "recipes/render-and-pick.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 1016,
+        "actualSha256": "9d02c48f9effd13052a8890cbb63816bf751f85a36de887d4d1ceb5a8d2671b5",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/render-and-pick.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 1016,
+        "sha256": "9d02c48f9effd13052a8890cbb63816bf751f85a36de887d4d1ceb5a8d2671b5"
+      }
+    },
+    "recipes/repair-mesh-normals.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 8961,
+        "actualSha256": "772d664b5134acb2b2826a4842a8b91d29c4cbbd17a0082ec254892df125dfcc",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/repair-mesh-normals.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 8961,
+        "sha256": "772d664b5134acb2b2826a4842a8b91d29c4cbbd17a0082ec254892df125dfcc"
+      }
+    },
+    "recipes/ribbon.glb": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 2664,
+        "actualSha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/ribbon.glb?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 2664,
+        "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0"
+      }
+    },
+    "recipes/sample-a-model-clip.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 1133,
+        "actualSha256": "b34383b663474cfa68a1d0ebc805d26d9f4b1c33e9b3d8c69f05f55374ebb920",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/sample-a-model-clip.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 1133,
+        "sha256": "b34383b663474cfa68a1d0ebc805d26d9f4b1c33e9b3d8c69f05f55374ebb920"
+      }
+    },
+    "recipes/save-reopen-static-scene.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 9757,
+        "actualSha256": "e6e0780b730c03ac9e5e3e395691d373e802e05b365fcbbda8c53f4160fafa99",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/save-reopen-static-scene.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 9757,
+        "sha256": "e6e0780b730c03ac9e5e3e395691d373e802e05b365fcbbda8c53f4160fafa99"
+      }
+    },
+    "recipes/select-material-variant.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 7235,
+        "actualSha256": "e442b813dfb7baccce8ba626e85142298f72410decdf74510781c6ff3187f369",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/select-material-variant.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 7235,
+        "sha256": "e442b813dfb7baccce8ba626e85142298f72410decdf74510781c6ff3187f369"
+      }
+    },
+    "recipes/share-and-release.mjs": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 1047,
+        "actualSha256": "d1ecaa5439e38b3ae9a27acd538021ab9a9bbdcdd415b77c376edc1967384141",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/recipes/share-and-release.mjs?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 1047,
+        "sha256": "d1ecaa5439e38b3ae9a27acd538021ab9a9bbdcdd415b77c376edc1967384141"
+      }
+    },
+    "studio/index.html": {
+      "exact": true,
+      "rootSoleActualHTTPS": {
+        "actualBytes": 3539021,
+        "actualSha256": "d0e1292924718fd1d7beee92bf6beee5bfbc85ef6bc68050e8acbf993d1651cd",
+        "status": 200,
+        "url": "https://onourimpram.github.io/tria-rs/studio/index.html?release=3701e887bccf1c54a2c3b54ec864ef1f61241652"
+      },
+      "tar": {
+        "bytes": 3539021,
+        "sha256": "d0e1292924718fd1d7beee92bf6beee5bfbc85ef6bc68050e8acbf993d1651cd"
+      }
+    }
+  },
+  "scope": "Independent local full 37 deployed archive member digests to root sole directly observed HTTPS receipt; no extra network or body retention claim.",
+  "streamReceipt": {
+    "bytes": 3433426,
+    "sha256": "6b88f74f42bf3754c5e98101bb94aeacb1489de16b6294b9af4a69574e68c0db"
+  },
+  "totalBytes": 4295730
+}

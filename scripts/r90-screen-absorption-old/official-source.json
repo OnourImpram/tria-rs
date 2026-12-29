@@ -1,0 +1,63 @@
+{
+  "files": {
+    "package/src/materials/MeshPhysicalMaterial.js": {
+      "file": {
+        "bytes": 18323,
+        "sha256": "bcc28371f30daac8529f37c2e7208cde6ce8014782f55e11da69d89cbc98c885"
+      },
+      "lines": [
+        295,
+        312
+      ],
+      "numberedReplay": {
+        "bytes": 628,
+        "sha256": "e6e1eeb8ee8e77659c1c72d8f56c6455868efdf6729c0572a2b6fef5cd501b88"
+      }
+    },
+    "package/src/renderers/shaders/ShaderChunk/transmission_fragment.glsl.js": {
+      "file": {
+        "bytes": 1140,
+        "sha256": "a7bf6155b8e0ae78665382f4e45d654aa198d6714e7fbed2a18fb694beb67fa4"
+      },
+      "lines": [
+        1,
+        36
+      ],
+      "numberedReplay": {
+        "bytes": 1356,
+        "sha256": "08ffcfb4a92e7ce6e7ce0d75e448d449f885cc3753391a4571ea4a03b593227f"
+      }
+    },
+    "package/src/renderers/shaders/ShaderChunk/transmission_pars_fragment.glsl.js": {
+      "file": {
+        "bytes": 7316,
+        "sha256": "586f774384f3442bdca1270d203b19f4cc318fd56ee522cdecc4a8b1cb9fc8fc"
+      },
+      "lines": [
+        121,
+        231
+      ],
+      "numberedReplay": {
+        "bytes": 5268,
+        "sha256": "eb9a8b5559bfbe96d3a64386e57d8d2f2249910c25eaf7b9a5f723789b23cf55"
+      }
+    }
+  },
+  "precedentArtifact": {
+    "bytes": 4489862,
+    "id": 18099010927,
+    "sha256": "55fb644ae271de5db3378cbfe3c81ddacdac174422d70f3a913413f6a8df55d3"
+  },
+  "schema": "tria-r90-screen-absorption-official-r188-v1",
+  "sourceReplay": {
+    "bytes": 7447,
+    "sha256": "3ccba75b242181e08826a7b1f25d23fd47a0933bf4e3e074eafa71dd93dbaf7d"
+  },
+  "tar": {
+    "bytes": 4490394,
+    "name": "three-0.188.0.tgz",
+    "package": "three",
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9",
+    "version": "0.188.0"
+  }
+}

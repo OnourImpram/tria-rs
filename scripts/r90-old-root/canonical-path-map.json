@@ -1,0 +1,170 @@
+{
+  "apps/studio/src/lib.rs": {
+    "blob": "b083201cdbe15915e8ca6a0fac4db508e9dedf70",
+    "bytes": 97570,
+    "mode": "100644",
+    "sha256": "6bc778633f57c4ede89cbb14ee0995680ef2ad43d30b119fb341fa4bd3f9b0d5",
+    "status": "M"
+  },
+  "apps/studio/src/r90_local_rotation_tests.rs": {
+    "blob": "89b2587647a43e6b1b3ee797ad5f63d464fa50d1",
+    "bytes": 22322,
+    "mode": "100644",
+    "sha256": "e35042501dcfce6147a4b64f485c9c0985f80419096674b4e449fd8c17a7d292",
+    "status": "A"
+  },
+  "crates/tria-render/tests/r90_screen_absorption_api.rs": {
+    "blob": "cbffaaf08163af9cb25f96bf91e0acd2b33e047d",
+    "bytes": 379,
+    "mode": "100644",
+    "sha256": "b856fb22b952c41b63be5d3a02bdca52190f5fd051f36cbf42798216b0dea66a",
+    "status": "A"
+  },
+  "crates/tria-render/tests/r90_screen_absorption_desired.rs": {
+    "blob": "7ffcd5305c717baf0a681fa75846bb9c1c9526f4",
+    "bytes": 5223,
+    "mode": "100644",
+    "sha256": "3ad95624064a32adab474e4e9869cd9d2c6b68f434c7cf27d0f61e1d677d0a52",
+    "status": "A"
+  },
+  "crates/tria-render/tests/r90_screen_absorption_legacy.rs": {
+    "blob": "d3ce8b849ec7b302370662e7c553713378e46230",
+    "bytes": 1040,
+    "mode": "100644",
+    "sha256": "e0cd36a47fd14366ff1b8dfc73c2944a38e8267941a52d87c32482ac8e464afb",
+    "status": "A"
+  },
+  "crates/tria-render/tests/r90_screen_absorption_support/mod.rs": {
+    "blob": "2d48ea543d80078d0d1eee061379f88816d446b6",
+    "bytes": 23587,
+    "mode": "100644",
+    "sha256": "7c0a9dadaeccfa259c6ef9559fc6fb0240805bc6ad276c6797d43fb9a4a907f5",
+    "status": "A"
+  },
+  "crates/tria-wasm/src/textures.rs": {
+    "blob": "7aadb5ddfc80ebf863caa3bdd44a778a73d4f127",
+    "bytes": 21700,
+    "mode": "100644",
+    "sha256": "9949caeb48560795a81c1d0689b67f5ef482d2aa0f91c0dcf7e2642b14668e5e",
+    "status": "M"
+  },
+  "crates/tria-wasm/src/textures/r90_texture_metadata_controls.rs": {
+    "blob": "622141b97aee5280fbaa1706b782bbbc50aae6a9",
+    "bytes": 6732,
+    "mode": "100644",
+    "sha256": "31f415620e69c582bda46969c3640bff64bc9dddece604a6b86c8a4f6d88e25b",
+    "status": "A"
+  },
+  "crates/tria-wasm/src/textures/r90_texture_metadata_tests.rs": {
+    "blob": "a9b43cde145ee9621b2f1cd50d515f2c9190a516",
+    "bytes": 5871,
+    "mode": "100644",
+    "sha256": "2a0b64e3b918197074c90df943f5603fd5bc2b5b37125ee45ea8f5dfef4e4770",
+    "status": "A"
+  },
+  "crates/tria-wgpu/tests/r90_gpu_specular_maps_api.rs": {
+    "blob": "1a91edd0a91094656f1d6e3a366d003758805a55",
+    "bytes": 615,
+    "mode": "100644",
+    "sha256": "04c389f813369ed03ee47e5386c3221e44412756213487900a5dc46b785e8a8e",
+    "status": "A"
+  },
+  "crates/tria-wgpu/tests/r90_gpu_specular_maps_desired.rs": {
+    "blob": "94f4540ab5c0e56d13ee2053ca5c8d04a6f7c3c5",
+    "bytes": 1971,
+    "mode": "100644",
+    "sha256": "8d04bdf6755bdf51e99ff339b269722413465fa7243172ab2757f5b84bf7c3ef",
+    "status": "A"
+  },
+  "crates/tria-wgpu/tests/r90_gpu_specular_maps_legacy.rs": {
+    "blob": "7c597e86845a601e30283710fb2ed0a159a571a3",
+    "bytes": 293,
+    "mode": "100644",
+    "sha256": "128c0d504775446535958b7cc18e291139eb043a01b08829d9bb79d7f132a913",
+    "status": "A"
+  },
+  "crates/tria-wgpu/tests/r90_gpu_specular_maps_support/mod.rs": {
+    "blob": "3b394ba46d1a9ec82f0a51c63f38e0f61a96c573",
+    "bytes": 31845,
+    "mode": "100644",
+    "sha256": "ab248aa56078b8b5105c85afd75ecfb9f0668dfd7af52e104c55d17c6b2ea830",
+    "status": "A"
+  },
+  "crates/tria/tests/r90_bounding_sphere.rs": {
+    "blob": "e9df74fdc9716fc61623e3f8dad4387a0ecc2132",
+    "bytes": 22418,
+    "mode": "100644",
+    "sha256": "b7fe8f51ccb58f51ba72db43deca99045c287353ebb42ffa2f22d3c82ea54c9e",
+    "status": "A"
+  },
+  "crates/tria/tests/r90_dds_rgb.rs": {
+    "blob": "7f6a258b2961348c6f22ee9daa40c01789c4d475",
+    "bytes": 24506,
+    "mode": "100644",
+    "sha256": "cccc61fb83e6c092795522238c732a4aca7a96cc841c5e1d7e82146e30104f28",
+    "status": "A"
+  },
+  "packages/tria-web/test/r90-texture-metadata.test.mjs": {
+    "blob": "96b6a69baa134bbac923da9a082ca64795ecf22a",
+    "bytes": 17000,
+    "mode": "100644",
+    "sha256": "5e6ac264fee6296e557b3d95137a1e4f3e7e3b05bb620362afcd9ef43f985f58",
+    "status": "A"
+  },
+  "packages/tria-web/test/r90-texture-metadata.types.ts": {
+    "blob": "d5cfbc13f99c2fa67d6adf93e67180c6d9abe114",
+    "bytes": 1118,
+    "mode": "100644",
+    "sha256": "36715fbdf53c4dec519187bfcd0209f2cc582c1d1f5914543aaaf1f101fbc776",
+    "status": "A"
+  },
+  "scripts/r90-dds-rgb-official.mjs": {
+    "blob": "f56092e76135372b7329350f5b5cf2e225d665e1",
+    "bytes": 3232,
+    "mode": "100644",
+    "sha256": "0f3de1e086d725dfb35a0efab8c796e0a196695af9e637a880176a3cefec7375",
+    "status": "A"
+  },
+  "scripts/r90-gpu-specular-maps/verify.py": {
+    "blob": "526157176bdab4126012de32c7ac6fa3db329053",
+    "bytes": 21241,
+    "mode": "100644",
+    "sha256": "d63cc3855cdf1a6f6448dca312ec64683997b1f4794d4718a9bdc01096632275",
+    "status": "A"
+  },
+  "scripts/r90-studio-local-rotation/rotation-browser.cjs": {
+    "blob": "041a116a86187c8329b49f215ca05cffc1b2c83d",
+    "bytes": 42930,
+    "mode": "100644",
+    "sha256": "d806a51c6a5b357948d8332ee6bcde74fc6d5721b92ace096b84f1bdfd888f16",
+    "status": "A"
+  },
+  "scripts/r90-studio-local-rotation/verify-rotation.py": {
+    "blob": "996003bb3878f7be4ea003bf4a4e77cd4d72f52e",
+    "bytes": 37677,
+    "mode": "100644",
+    "sha256": "8e1172ce553e9d27d7c400488efcef6e4c95401f68c75f0fead5a8d2db6c852d",
+    "status": "A"
+  },
+  "scripts/r90-texture-metadata-official.mjs": {
+    "blob": "bfcdcfc5f2ea92acc4afab1f1099ae5d2c8d879a",
+    "bytes": 3356,
+    "mode": "100644",
+    "sha256": "8727596e0aa7456a88ba8ab65cbad040e89ba3b7e09462fdce34ed913dd600b0",
+    "status": "A"
+  },
+  "scripts/verify-r90-dds-rgb.py": {
+    "blob": "134c345506ebe3c79deb9b326bbfff2322577657",
+    "bytes": 14500,
+    "mode": "100644",
+    "sha256": "7c4d0ed6dc5c602c268113bf37e5333759e2777e9acc3349c01ba07db9c8842b",
+    "status": "A"
+  },
+  "scripts/verify-r90-texture-metadata.py": {
+    "blob": "5b231bf768886a73a94538fdb8aa67868402198f",
+    "bytes": 15555,
+    "mode": "100644",
+    "sha256": "80b1b1efcbcf54363c99619c32184d8977c0a16ef9b63b3ca5a26403f45485b1",
+    "status": "A"
+  }
+}

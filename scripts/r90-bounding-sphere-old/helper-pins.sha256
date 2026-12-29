@@ -1,0 +1,11 @@
+73938f6943e8bb8274ba2a676f920b6644ead1bc88e2e90f702c678af68af81a  scripts/r90-bounding-sphere-old/expected.json
+9353589db822ab57fe5ff4a6819ad01a9da994c99c94fedb9b82a5de4ccc7d11  scripts/r90-bounding-sphere-old/inputs.json
+9fda76d83b9963550cd41497185638bcef6678fc7a659427b8d34262a91dc77d  scripts/r90-bounding-sphere-old/official-source-pins.json
+aef9cb265df10e60d0c03c2ced732ec427cab5e9ad402ace0b912b83b86043cf  scripts/r90-bounding-sphere-old/official-source.py
+2513ffa26decc6f4a2959e88e4c0511d4a3470573fedc3f3af416f19d6354f4d  scripts/r90-bounding-sphere-old/official.mjs
+f6495d81c62a5c0bdcd29784e31e037b80eed6922ce09f6aa81f016f5946b574  scripts/r90-bounding-sphere-old/oracle.py
+059d56bc1686416867171f9402930bc9ce68d197bd36786cbe10f571fb11f9e8  scripts/r90-bounding-sphere-old/prior-r89-retained.json
+d31099ccb0a85a29fe5941b03aee12cafc01336c12dc8ac0715e216b38d64676  scripts/r90-bounding-sphere-old/run.sh
+85ba10027cb835cd5d3bcbf199835c25a74f3795ea3873aa5e7224f6bf43c38a  scripts/r90-bounding-sphere-old/source-pins.json
+fd97f7eab0b6bc820c96e6fe1b6fb95fe3eafb69ae2da23c562c1e9c1478d80b  scripts/r90-bounding-sphere-old/verify-source.py
+0004669dcd531e7f05997c93cecc50b1a515efe8072027b9078c79baa918967c  scripts/r90-bounding-sphere-old/verify.py
