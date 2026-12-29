@@ -103,7 +103,7 @@ fn mesh(case: &str) -> MeshData {
     });
     let mut indices = vec![0, 1, 2, 0, 2, 3, 1, 4, 5, 1, 5, 2];
     if matches!(case, "reverse-culled" | "reverse-double") {
-        for tri in indices.chunks_exact_mut(3) {
+        for tri in indices.as_chunks_mut::<3>().0 {
             tri.swap(1, 2);
         }
     }
