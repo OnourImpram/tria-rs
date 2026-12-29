@@ -1,0 +1,14 @@
+40ca15b3c1d8e897d34657c347b296df7d4e3c3711f8ffcccdb616cff2bc1ee8  scripts/r96-flat-shading-old/base-source.sha256
+562416f8d0d931eb0c0b3aab86ad0bb14f24dabe863cf297e20c466a15173141  scripts/r96-flat-shading-old/bound-pins.json
+1ee1564bdba6b75997e753790d71a38f372fd961c85361a3d01906ee5f662616  scripts/r96-flat-shading-old/cross-owner-pins.json
+05a515c90fdf5a77d10098f193348b458c6dd348522934564ccc066fb5002e41  scripts/r96-flat-shading-old/expected.json
+b54aa978eb24bf4d9773c49ffafbe58476df05cd2525f168ae2980a34fbcf317  scripts/r96-flat-shading-old/fixture-pins.json
+2a5d02a40983ae1ec0d5cd02dafd3f318ca1017773c00c9141dbaeacbdb4c8dd  scripts/r96-flat-shading-old/official-source.json
+e13035109a4ac0edda7d3d51449672b038caafeb06e24f89dbc25a154bc13897  scripts/r96-flat-shading-old/oracle.py
+262491cfaadd516b34686fadd77624c6b369e1a7232f50b2fc17a9d83b71d02a  scripts/r96-flat-shading-old/prior-r95.json
+5aa86698c375117c47a0e147f9ac23dcaf363ed3ff217433a65300d4b5033dd4  scripts/r96-flat-shading-old/raw_guard.py
+bc8ebe925f608f7956ea90071b8633a6f49374b74e5d6f2b0733205026e3daf6  scripts/r96-flat-shading-old/run.sh
+714f47becf1973617fa90af66845b12f2c69f3394f386de9c17e36a4fd199c17  scripts/r96-flat-shading-old/source.sha256
+d7eed4808c7c49db887a800c717bbb3a1ea40b882cbf45ba98a4ee6062c600fd  scripts/r96-flat-shading-old/verify-official.py
+c1476d04c40f0af69abf995d8a0a9c7294b23606b12715782dd466f9c7b9f9da  scripts/r96-flat-shading-old/verify-source.py
+3333b500003cc4ba732f4f3211f3b33aa2382a06ca6f13e4c7966db65bcc1380  scripts/r96-flat-shading-old/verify.py

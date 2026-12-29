@@ -1,0 +1,61 @@
+{
+  "acceptedMain": {
+    "commit": "d7da43f150bd43a88bb3b0325ce34152840814c6",
+    "tree": "db55b58e6f302ae1adfcb36ed650deeb72778d31"
+  },
+  "canonical": {
+    "commit": "7b95a74b82483605d5a48d68efc9426ca6cbc601",
+    "parent": "d7da43f150bd43a88bb3b0325ce34152840814c6",
+    "tree": "2d93a058a61005eedf65e9984d922b32a26387ca"
+  },
+  "frozen": {
+    "scripts/r96-studio-import-recovery/browser.cjs": {
+      "bytes": 29528,
+      "sha256": "60538680d57506ae8b035198285ef61e4b0d86509c6227b8577f4778407165b5"
+    },
+    "scripts/r96-studio-import-recovery/fixtures.json": {
+      "bytes": 3969,
+      "sha256": "519dc019cf78967dde6b6c77798138fae91778a81b4595e8306093e3edabcf48"
+    },
+    "scripts/r96-studio-import-recovery/verify-recovery.py": {
+      "bytes": 25350,
+      "sha256": "5b4407ce7f907f0ea3b0f4974f43d60b56c44f0bcf6a985e175b513862a6f3be"
+    }
+  },
+  "noNativeOrStudioOrWebBuild": true,
+  "priorBinding": {
+    "bytes": 35835,
+    "sha256": "e7931cf7781110a1e12cf4c56578dd485c0ff90ab47bfb8711833aad65405220"
+  },
+  "priorProof": {
+    "bytes": 137212,
+    "sha256": "a055f5f21be613b545d51e3b7a889b33757b960efa47fa47667a4407eef2a9af"
+  },
+  "product": {
+    "apps/studio/index.html": {
+      "bytes": 166454,
+      "sha256": "070048c4548d3f7c568ec55b7d45928b13bc3b29366331dd0a1bce9f75f2f205"
+    },
+    "apps/studio/src/browser.rs": {
+      "bytes": 35220,
+      "sha256": "f17ac5ab37879b4e3cc83a54eb011db9669155e7252e6afb14d1e3723c0bd7e1"
+    },
+    "apps/studio/src/lib.rs": {
+      "bytes": 120277,
+      "sha256": "b4f41a7ebb6997d542bbd44d76627bea987704223e23becd8e5f415190fbe34e"
+    },
+    "apps/studio/src/r75_local_gltf_pair_tests.rs": {
+      "bytes": 9976,
+      "sha256": "36b61b74aa93f7f2ec9b526a0ac7a45376ec56ce54a5793a521cc5968225639c"
+    },
+    "crates/tria/src/export.rs": {
+      "bytes": 90157,
+      "sha256": "e4e6351471d36e9490393bf1e20bb637fa0a0a4932a3bc0283fb57ffe802b479"
+    }
+  },
+  "schema": "tria-r96-studio-old-source-pins-v1",
+  "studioCompilerClosure": {
+    "count": 301,
+    "sha256": "fc6d6f9702337798f67c9b995e96a28f024a24e850b5b31de9cba105a09bb76d"
+  }
+}

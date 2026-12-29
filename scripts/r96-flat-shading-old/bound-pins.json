@@ -1,0 +1,62 @@
+{
+  "acceptedMain": {
+    "commit": "d7da43f150bd43a88bb3b0325ce34152840814c6",
+    "parents": [
+      "0731e1a952ef822f22d5fb06f9b22034133d00d1",
+      "7e6af450d0ca9b3cb2981cd956347fc719072e8a"
+    ],
+    "tree": "db55b58e6f302ae1adfcb36ed650deeb72778d31"
+  },
+  "baseSource": {
+    "bytes": 43257,
+    "sha256": "40ca15b3c1d8e897d34657c347b296df7d4e3c3711f8ffcccdb616cff2bc1ee8"
+  },
+  "canonical": {
+    "commit": "7b95a74b82483605d5a48d68efc9426ca6cbc601",
+    "parents": [
+      "d7da43f150bd43a88bb3b0325ce34152840814c6"
+    ],
+    "tree": "2d93a058a61005eedf65e9984d922b32a26387ca"
+  },
+  "canonicalSource": {
+    "bytes": 44086,
+    "sha256": "714f47becf1973617fa90af66845b12f2c69f3394f386de9c17e36a4fd199c17"
+  },
+  "crossOwnerPins": {
+    "bytes": 672,
+    "sha256": "1ee1564bdba6b75997e753790d71a38f372fd961c85361a3d01906ee5f662616"
+  },
+  "fixturePins": {
+    "bytes": 899,
+    "sha256": "b54aa978eb24bf4d9773c49ffafbe58476df05cd2525f168ae2980a34fbcf317"
+  },
+  "mainAdmission": {
+    "accepted": true,
+    "commit": "d7da43f150bd43a88bb3b0325ce34152840814c6",
+    "evidence": {
+      "independentLedger": {
+        "bytes": 3166,
+        "sha256": "8d8e30e4c3b3811e1969e79cee3740655f9ab9cbc5d51e4586f339cd4a57df6e"
+      },
+      "liveExact": 37,
+      "pagesRun": 52600479290,
+      "pagesSuccess": 2,
+      "physicalBytes": 42548113,
+      "physicalGitlessExact": true,
+      "physicalSha256": "164b58124ae34c5e41c1616d81dc9705034d01556cdbae68dae221c699fe94d5",
+      "qualityRun": 52600479295,
+      "qualitySuccess": 7,
+      "sdk": {
+        "installed": 547,
+        "source": 915
+      }
+    },
+    "schema": "tria-r95-root-accepted-main-admission-v1",
+    "tree": "db55b58e6f302ae1adfcb36ed650deeb72778d31"
+  },
+  "prior": {
+    "bytes": 164387,
+    "sha256": "262491cfaadd516b34686fadd77624c6b369e1a7232f50b2fc17a9d83b71d02a"
+  },
+  "schema": "tria-r96-flat-shading-old-bound-pins-v1"
+}

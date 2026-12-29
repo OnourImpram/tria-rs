@@ -1,0 +1,22 @@
+{
+  "crates/tria-render/tests/r96_flat_shading_api.rs": {
+    "bytes": 299,
+    "gitBlob": "28397e6fd2f5f8e1753ad0e5aa1a5e3c578195c5",
+    "sha256": "0748c79cdf5eedd75fceb1401c0c9a9a3fd91e7acf31a46593380f6af4710516"
+  },
+  "crates/tria-render/tests/r96_flat_shading_desired.rs": {
+    "bytes": 13220,
+    "gitBlob": "41b48ecea6a2a693583d970cfb8877f197602874",
+    "sha256": "c24ff7f063230b86604b18917a74c8f4b606a50db4bd34e89b1839d70f2995ef"
+  },
+  "crates/tria-render/tests/r96_flat_shading_legacy.rs": {
+    "bytes": 1041,
+    "gitBlob": "1587dc03fb5b349a521a62fa7b303a9c6f59d18a",
+    "sha256": "ae8da6bb4453f5ff20bfd821c85ecea9406c84b8e277dd5af5c1be05fd94f64b"
+  },
+  "crates/tria-render/tests/r96_flat_shading_support/mod.rs": {
+    "bytes": 13355,
+    "gitBlob": "5f9827f86e58226ca68fecfb5c00a5b935daf407",
+    "sha256": "43b4e68ad5f21edad768bff41dcf8208c3236261218f9c1f16c101b55ce379ba"
+  }
+}
