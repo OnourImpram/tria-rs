@@ -1,0 +1,162 @@
+{
+  "archive": {
+    "bytes": 707557,
+    "sha256": "31642690d8575aaee71bcc7ab639c413272f00327b7bb472ea8d2f5dfddd27ac"
+  },
+  "artifact": 18154961965,
+  "conclusion": "success",
+  "crc": 1041,
+  "effective": "aa3764b2e4edfe97101aaeddc032ad12443b7c0e",
+  "effectiveTree": "4ededecd8fa3e056465ec9056ee8e883754f4792",
+  "helper": "8df185ea4204d18843762394486e2ca5784a3dd4",
+  "helperTree": "f24696574c1403f57ccb4617ec4c9e389a0052d2",
+  "independent": {
+    "bytes": 722445,
+    "sha256": "d1a5a7172c55bdd66db1d1ba005b1ea52ad22fd91e51fff48b6d914655b4646e"
+  },
+  "independentEncoded": {
+    "bytes": 68584,
+    "sha256": "680263ae5e81ba88c91a3a32338803130cbaac9d293d95e6b2146b9395e149f6"
+  },
+  "independentGzip": {
+    "bytes": 51438,
+    "sha256": "a3823c7482e04828ee9e2b58484d1227902c91139bab10685b82f6928f01d745"
+  },
+  "job": 162571322613,
+  "log": {
+    "bytes": 1047216,
+    "sha256": "01827aea1ee1b7b50c83126caac343713cc87c4ea19d7fa91abad929a3284ab1"
+  },
+  "manifest": {
+    "bytes": 114044,
+    "sha256": "40d1c4bdd5ebf52eb811d4c3d1a883dacd82a9886239eb7b698ca98ca5fe1e4b"
+  },
+  "manifestRows": 1040,
+  "memberPins": {
+    "r94-current-join": {
+      "archiveMember": "current-join-receipt.json",
+      "encoded": {
+        "bytes": 960,
+        "sha256": "58b03c92aa0111c1d406dd7af2cb6700d71ea2e78b7cac039cad237b3368d107"
+      },
+      "gzip": {
+        "bytes": 720,
+        "sha256": "e8a6055ad4fb1a2d5965f8ca045e2032b4c2abdc35fa0ba10c39335183581cb7"
+      },
+      "raw": {
+        "bytes": 1446,
+        "sha256": "825eef16c490146583bd26f9387e062fa5edc48117975ad586954b3a55f4ff5b"
+      }
+    },
+    "r94-current-primary": {
+      "archiveMember": "primary-receipt.json",
+      "encoded": {
+        "bytes": 13096,
+        "sha256": "5edcf17a7aba85bd5c309f1d46758364aea260d54c057f99c557feab42dd295a"
+      },
+      "gzip": {
+        "bytes": 9820,
+        "sha256": "c08e8cf96f63009a780cc5b839701abe9c185bd6bdb335bf30dfdf33440f99ef"
+      },
+      "raw": {
+        "bytes": 141280,
+        "sha256": "754232eaa819165641c734766295df1a2e722a68e73064deeaffd2201e4394c8"
+      }
+    },
+    "r94-current-source": {
+      "archiveMember": "source-before.json",
+      "encoded": {
+        "bytes": 1016,
+        "sha256": "3a6aa6e420388334377fd9ccb5b3d74735acec89e7479fac2e7de1e5fb3366c9"
+      },
+      "gzip": {
+        "bytes": 762,
+        "sha256": "41f11b7026f1a772f206fd5835ecde956fda700e6b5f6c123831c293ac9cb15c"
+      },
+      "raw": {
+        "bytes": 1350,
+        "sha256": "e89b6d79f471ed1ad21ffa5c4cc544e8be910d42e2aaa6fb3379204b17f26a0e"
+      }
+    },
+    "r94-old-primary": {
+      "archiveMember": "r94-old-primary.json",
+      "encoded": {
+        "bytes": 10712,
+        "sha256": "29863b2d51d9ba81c125fa4c9a9ddca60c120a512020ee306fd80ff55beb65e3"
+      },
+      "gzip": {
+        "bytes": 8032,
+        "sha256": "57e3d9f4f1849a0648c04803df3e07e1cf9796e7884e60963d68ca0708b55db3"
+      },
+      "raw": {
+        "bytes": 125257,
+        "sha256": "95e54cb4226ce839afd2eb87588f9701decd15fa9438790cba2a9512bc271c06"
+      }
+    },
+    "r94-retained": {
+      "archiveMember": "retained-receipt.json",
+      "encoded": {
+        "bytes": 9524,
+        "sha256": "8be7bdfdfb6f58d93f658d5a5ab3ec1e7b0fa7d7f0be14ce5aafcb010882039b"
+      },
+      "gzip": {
+        "bytes": 7141,
+        "sha256": "5d9785d5013d478c097a638a54d78f7a3a219cafc7d89c3d8bc8806bab2dec56"
+      },
+      "raw": {
+        "bytes": 77864,
+        "sha256": "9a5afab0b67019a85108d10b22fca31bb58230e48e2a0a785a0ae83d15048e8b"
+      }
+    }
+  },
+  "merged": "0731e1a952ef822f22d5fb06f9b22034133d00d1",
+  "mergedTree": "fba0c244d55cec7f75e333a726ad1a1f27dfd27b",
+  "normalized": "e00163c1a66841b53da345f77080dd4bcaa7f4b2",
+  "normalizedTree": "11523de2f607d22a468859e495087d206b6a9c2e",
+  "official": {
+    "currentSharedArtifact": "r95-official-three-188",
+    "currentSharedProducer": "r188-shared-source",
+    "priorArtifact": 18153243964,
+    "priorConclusion": "success",
+    "priorInner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "priorLog": {
+      "bytes": 95179,
+      "sha256": "b3572809d7241324742730ab10b93eecd6d9e41fe3d099509bcc953f76125346"
+    },
+    "priorOuter": {
+      "bytes": 4489862,
+      "sha256": "f08407d19e31cc0702a85ad6458e5f4716b1534ef88920e56ee65f3a74d54a59"
+    },
+    "priorProducerJob": 162571056282,
+    "priorRun": 52544644691
+  },
+  "oldCorrectedCarry": {
+    "bytes": 11213,
+    "sha256": "09c17e95e46b9d2aafe062d0903c8ad50832bc6d1c7c0e4e3210ee2d35033530"
+  },
+  "olderR94V1": {
+    "archive": {
+      "bytes": 604128,
+      "sha256": "357a64599dee754abb86f7e6bf50fb9f4eedc7cfeda79629e97f5c601cb93510"
+    },
+    "artifact": 18149129277,
+    "crc": 903,
+    "job": 162540266883,
+    "manifest": {
+      "bytes": 99609,
+      "sha256": "0d5072be10ebe5a9e7245ef9052f1a62cb13b5d55840d2467e9d702cf728bf50"
+    },
+    "manifestRows": 902,
+    "primary": {
+      "bytes": 125257,
+      "sha256": "95e54cb4226ce839afd2eb87588f9701decd15fa9438790cba2a9512bc271c06"
+    },
+    "run": 52535583091
+  },
+  "run": 52544644691,
+  "schema": "tria-r95-gpu-prior-r94-actual-origin-v1",
+  "scope": "Exact R94 corrected original1041/1040 and original old903/902 both physically reread in R95 helper preparation, all old/current primary raw maps literal to independent actual; no historical runtime/provider repeat. Native actual previous software only. Final R94 whole release acceptance to be verified root before binding."
+}

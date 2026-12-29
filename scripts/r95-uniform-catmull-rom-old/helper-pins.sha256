@@ -1,0 +1,9 @@
+edf7e0ffc816fcd43be70489ea2a8e722ebdc266dd81c3bf970bad271e9911bb  scripts/r95-uniform-catmull-rom-old/expected.json
+13fb05479cf266ebc5a43d2b243908c461ff4b0745b5cbd229f1e29ddb5dab9b  scripts/r95-uniform-catmull-rom-old/official-source.py
+3a407e4937ceac025dae8f5b357a5b509bf3e0b6f1f358f5e2958e9107d9df61  scripts/r95-uniform-catmull-rom-old/official.mjs
+e3be1df45c1546d9c588ea080a7582b1c49c42d41fac0cc65c558177b0cde1d3  scripts/r95-uniform-catmull-rom-old/oracle.py
+57d422dcb3aafa44986643851de8a970e7af7807b4b6f6c68b9bf98c7198c26c  scripts/r95-uniform-catmull-rom-old/prior-r94.json
+80bf735779bdd38ad78ab605a38e83b598758ccbd35024e41033b62f323b6de7  scripts/r95-uniform-catmull-rom-old/run.sh
+75db1116872c37547038ab57adee1e1f5f972222d3044f9017cb513c4c477d47  scripts/r95-uniform-catmull-rom-old/source-pins.json
+11b170c4cfe447f20d494b95d4b471e53248b2bd2fefca209dff16a0e77548ee  scripts/r95-uniform-catmull-rom-old/verify-source.py
+26bebda15125b646d6a8cbf28d0a587e59c3623df6ffbfdf31e2e52d69a41556  scripts/r95-uniform-catmull-rom-old/verify.py

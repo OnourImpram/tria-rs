@@ -1,0 +1,300 @@
+{
+  "allCurrentIndependentGatesPassed": true,
+  "classification": "ALL CURRENT INDEPENDENT REQUIRED SCOPES PASS; root owns final admission",
+  "distribution": {
+    "artifact": 18166315641,
+    "crateArchives": 19,
+    "crateMembers": 1124,
+    "durable": {
+      "bytes": 2617,
+      "sha256": "444dfe0b1fb00bd1344a81e5ea1c681f2dd9c74da03059f90604aa7fdd6c7bbe"
+    },
+    "inner": {
+      "bytes": 42289978,
+      "sha256": "6c797e827129a779dbe13f756538c9c7cb18446550a194d8becbd4730d48ced2"
+    },
+    "innerMembers": 5819,
+    "job": 162634077490,
+    "manifestRows": 5818,
+    "receipt": {
+      "bytes": 2019706,
+      "sha256": "0ed5c2684d6649f1a343d0278d5dbb48d4170ba2b27966f64ec77c0b8ff241b3"
+    },
+    "sdkPhysicalCrossjoin": {
+      "bytes": 4599,
+      "sha256": "96c7d79e216d235fcaab54c77939fb95c7b8e266f876d8836df73e9a5aee816c"
+    },
+    "soleMainPhysicalRepackByteExact": true
+  },
+  "gpuForensic": {
+    "actualAll5819DistributionAnd281DiagnosticsLiteralOwnerMaps": true,
+    "canonical70": true,
+    "coreSpecificInverseOnly": true,
+    "durable": {
+      "bytes": 6647,
+      "sha256": "534091462e5cde796bae793d0aa007a39f77e094272e1d882e00d36555b683a5"
+    },
+    "exactCoreReceipt": {
+      "bytes": 1134518,
+      "sha256": "74211cef7ab58d0ed085bdbdcfc4c152c62183abe52a1a839bd1bc1e1c69e3ab"
+    },
+    "finalAllOwnerCrossjoin": {
+      "bytes": 29315,
+      "sha256": "af6b5322878f04fa36e5b009b34a9473ee3c144b2e454635dc1dbb5d3efba331"
+    }
+  },
+  "limitations": "No new provider/raw runtime/repack, no broad performance/equivalence or physical GPU/iOS claims. Existing exact local receipts read/hash-joined to durable maps, Windows graphics and Pages pair compressed receipts decoded and hashed, not raw artifacts.",
+  "overallAdmissionAuthority": "Root only; this ledger is an independently verified receipt handoff, not an autonomous release or dispatch",
+  "pages": {
+    "actualPure": 72,
+    "checkpoint": {
+      "bytes": 19028,
+      "sha256": "9554ab59c378e655c94fd843db54eba2a8b4b3b9cb3ecc6c99b2374b3c6a45dd"
+    },
+    "currentStudioRaw": 405,
+    "guards": 33,
+    "historicalRawLiteral": 4988,
+    "live": {
+      "bytes": 4345843,
+      "http200Literal37": true,
+      "receipt": {
+        "bytes": 22291,
+        "sha256": "70d410bc2244e2a32972f7bbd703710889e587171e1066de80e4d781aa766bd8"
+      },
+      "tar": {
+        "bytes": 4382720,
+        "sha256": "753ed0474e0c5f4d59d94377bdb3c565290269752c1fd199871bf0472533cd28"
+      }
+    },
+    "manifestRows": 5859,
+    "provider": {
+      "attempt": 1,
+      "browser": {
+        "artifact": 18162384389,
+        "bytes": 157198472,
+        "sha256": "88a45913effa71b36d906f1370b12e162e82973b3eeecd4421b7c337f2bb0d97"
+      },
+      "browserArtifact": 18162384389,
+      "build": "success",
+      "deploy": "success",
+      "deployJob": 162645764771,
+      "deployment": {
+        "artifact": 18162329454,
+        "bytes": 2893265,
+        "sha256": "ebba0a0fde889197ac3f217f526ecff78d7d50d3610a911185e6eea4c802c21d"
+      },
+      "deploymentArtifact": 18162329454,
+      "deploymentLog": {
+        "bytes": 4349,
+        "sha256": "f2bbf3c70f6aab395bb9151df9cbbe4f1ccd613737b56dcc1a793140d38f29c1"
+      },
+      "deploymentTar": {
+        "bytes": 4382720,
+        "sha256": "753ed0474e0c5f4d59d94377bdb3c565290269752c1fd199871bf0472533cd28"
+      },
+      "job": 162634077466,
+      "log": {
+        "bytes": 864467,
+        "sha256": "6ad462aee08b4884c1a068ea476c27ca97b941ce53f22d0c43e2c24cd1a21ca2"
+      },
+      "run": 52562774215
+    },
+    "sameTreePrRawLiteral": 5393,
+    "specificPagesPair": {
+      "decodedDurableReceiptExact": true,
+      "durable": {
+        "bytes": 3590,
+        "sha256": "6d9508cd80bc771e4533478692fd1cc1e9c9220034220287da623953e3152cde"
+      },
+      "receipt": {
+        "bytes": 150873,
+        "sha256": "da4a867291ddf4772526058db1a1c10b4eb892cb6461f7122eb767b44d9ca96b"
+      }
+    },
+    "zipCRC": 5943
+  },
+  "pendingIndependentScopes": [],
+  "quality": {
+    "graphicsLinux": {
+      "archive": {
+        "bytes": 32179498,
+        "sha256": "6259ff332663d9f3136cd2ba62ba54fcf85be2893346c9ad3e599d1a11e063a3"
+      },
+      "artifact": 18163384822,
+      "durable": {
+        "bytes": 4775,
+        "sha256": "a7bb99811648b5f77b2ef98a2f070db6f7fd8b79fdc418ca79627b3793a361d3"
+      },
+      "job": 162634077490,
+      "log": {
+        "bytes": 4222213,
+        "sha256": "6715a24ee610b3980e2229ec35021058fbfe5fec13e964fb6e64e60e26bbcb41"
+      },
+      "pairReceipt": {
+        "bytes": 533960,
+        "sha256": "fcccfce13da0380b3c348263490847339b91bffcdedd90c9201883d18519e8ed"
+      },
+      "receipt": {
+        "bytes": 360837,
+        "sha256": "51597cf744d867ae40911706451bdd8e4cf73a06d3c9c00258cd72cf3efedc3f"
+      },
+      "scope": "independently exact current diagnostics, software Vulkan/Chromium/Firefox and actual raw pair; no physical claim"
+    },
+    "graphicsMacIos": {
+      "archive": {
+        "bytes": 17849952,
+        "sha256": "c80483bb31a2a5e27efa112ca369cb905e0554ef263b026b4735e26a23a114e3"
+      },
+      "artifact": 18162217628,
+      "durable": {
+        "bytes": 4352,
+        "sha256": "3a39a2bbce9d55cdc8934fba5adf3272979e7d320d52783ad2960213b78086e1"
+      },
+      "job": 162634076964,
+      "log": {
+        "bytes": 154483,
+        "sha256": "343eba0699caae50754b98214d53bf275e91c90b7859e907a577baefcd65cf65"
+      },
+      "receipt": {
+        "bytes": 495039,
+        "sha256": "abc36ca9d07b3e03dbea97da3c7d36f484dd2c4224ac3f6a7ca4f7b3383b142e"
+      },
+      "scope": "Apple Paravirtual Metal/desktop WebGL2 and mobile emulation; 30 accepted, iOS compile only"
+    },
+    "graphicsWin": {
+      "archive": {
+        "bytes": 14807380,
+        "sha256": "6c60071fafeb488c6b1259933f4233704a786ccf3a3481004a744334a507a7fd"
+      },
+      "artifact": 18162094706,
+      "decodedDurableReceiptExact": true,
+      "durable": {
+        "bytes": 4770,
+        "sha256": "f72ea071c18104bb08b390466651fd7767e273b1b723a606a3fb68624bad62a6"
+      },
+      "job": 162634077356,
+      "log": {
+        "bytes": 189925,
+        "sha256": "2e27bb7acafb47b617e8edd1940c2c6949e82a949e85a3f444480a2dcea30ce8"
+      },
+      "receipt": {
+        "bytes": 510453,
+        "sha256": "30feb7f5ad96f5b407bfd5fd5b03b624ce70ea0547c11d2a5682d31d41ff8055"
+      },
+      "scope": "CPU Microsoft Basic DX12 and SwiftShader WebGL2, 12 native readbacks"
+    },
+    "msrv": {
+      "job": 162634077532,
+      "log": {
+        "bytes": 80143,
+        "sha256": "5d2a18c73afcbfa83aca17fe223a6e41b8ffb5535f156f911770dbedaf51376f"
+      },
+      "receipt": {
+        "bytes": 3022,
+        "sha256": "55980197901a4b1b1cdabe03212307080e5422869f668eb2a47dbca2af36d1be"
+      },
+      "scope": "7 actual Rust 1.88 native/WASM compile checks"
+    },
+    "nativeLinux": {
+      "job": 162634077629,
+      "log": {
+        "bytes": 73346,
+        "sha256": "26e327af71b16d06af8b86c74a043a64042e0f681cb53b9d26b2afc7fba923d6"
+      },
+      "receipt": {
+        "bytes": 28190,
+        "sha256": "f328adafebc3b68b5137e8c637a6923ffc437b908099430b9f748214d509845f"
+      },
+      "scope": "17 native workflow commands,76 printed Python,18 gates,10 Wave0,5796 bundle"
+    },
+    "nativeMac": {
+      "durable": {
+        "bytes": 1587,
+        "sha256": "23b0950fc48154bb4412b212e30b7a90402b7711512ec2bbd75ffb88ec22c9b0"
+      },
+      "job": 162634077830,
+      "log": {
+        "bytes": 69481,
+        "sha256": "daf9bd73ddf9c2478e46c5f7fbef249e487aed846093792896e3b0adfc047b35"
+      },
+      "receipt": {
+        "bytes": 67174,
+        "sha256": "7167d16e6dbd4243b0c3a477f3aecd43656f8d6fd618fc33eb4ea5bf5c22a606"
+      },
+      "scope": "16 native workflow commands,75 printed Python,18 gates,10 Wave0,5796 bundle"
+    },
+    "nativeWin": {
+      "durable": {
+        "bytes": 807,
+        "sha256": "364b500a53efe730952838316d0f6887dfa90ae251fc201242168de1ab166b01"
+      },
+      "job": 162634077833,
+      "log": {
+        "bytes": 168402,
+        "sha256": "5519a4f5e35ccf92ce56eb1fe1299b5c0c61a3b2e1337dcbb971a88d20d659b7"
+      },
+      "receipt": {
+        "bytes": 152793,
+        "sha256": "30f5e0c2300f5b24835097ce26cb0f1d3df6f493a6d338a09ab0238298f8bb3d"
+      },
+      "scope": "16 native workflow commands,75 printed Python,18 gates,54 format targets,10 Wave0,5796 bundle"
+    }
+  },
+  "r95Handoff": "Test-only source/old helper unbound until root final acceptance; independent workflow peer separate.",
+  "rootOriginalIndependentLedger": {
+    "bytes": 11692,
+    "sha256": "886a23e39378bac2cbd0f0517316c6d102fc36ebba5684195aaa5844d76dfae3"
+  },
+  "rootProviderObserved": {
+    "pagesRun": 52562774215,
+    "pagesTwoTerminalSuccess": true,
+    "qualityRun": 52562774195,
+    "qualitySevenTerminalSuccess": true
+  },
+  "schema": "tria-r94-main-independent-acceptance-handoff-ledger-v1",
+  "sdk": {
+    "canonicalMembers": 70,
+    "diagnosticArtifact": 18163384822,
+    "installedTests": 531,
+    "job": 162634077490,
+    "noPhysicalRepackReceipt": {
+      "bytes": 1452703,
+      "sha256": "efc02a738ead25dda345907a41af7afd2c60eb54fc91a105957330b5dbe820d1"
+    },
+    "noRepackExactDelta": {
+      "bytes": 7337,
+      "sha256": "8bc07777f62be3753fc88ada53271689e1fb44c2c4de21b78b810e6b1667924e"
+    },
+    "physicalCrossjoin": {
+      "bytes": 4599,
+      "sha256": "96c7d79e216d235fcaab54c77939fb95c7b8e266f876d8836df73e9a5aee816c"
+    },
+    "receipt": {
+      "bytes": 36353,
+      "sha256": "4cea28f35efe38e51f9b6c43dcfad9f33e0ff918da3ca91f0a93ae067f929797"
+    },
+    "sameTreePair": {
+      "bytes": 46999,
+      "sha256": "750c7b06daa1f437d25e75f95a8dbf2744b961c160b4afe113962e41d56f1c46"
+    },
+    "sourceSdkTests": 899
+  },
+  "source": {
+    "commit": "0731e1a952ef822f22d5fb06f9b22034133d00d1",
+    "directClean": true,
+    "parents": [
+      "3b525c95b7b272b73f0997abf4ec4d05ad6b2012",
+      "91f0577899ab085e36129fde8802df24066a8734"
+    ],
+    "qualityWorkflow": {
+      "bytes": 17914,
+      "sha256": "361d05d2599d39b02874e526748e7371db2d3af2c8ef53498e745723bb6d46fc"
+    },
+    "rawCommit": {
+      "bytes": 1260,
+      "sha256": "6472243e9fd40b666e61a2aaf02590852c6b800a12c59ed4e4d718a1428796db"
+    },
+    "sameCandidateAndPrSyntheticTree": true,
+    "tree": "fba0c244d55cec7f75e333a726ad1a1f27dfd27b"
+  }
+}

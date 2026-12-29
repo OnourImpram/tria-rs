@@ -1,0 +1,28 @@
+{
+  "accepted": true,
+  "commit": "0731e1a952ef822f22d5fb06f9b22034133d00d1",
+  "evidence": {
+    "finalGpuCrossjoin": {
+      "bytes": 29315,
+      "sha256": "af6b5322878f04fa36e5b009b34a9473ee3c144b2e454635dc1dbb5d3efba331"
+    },
+    "independentLedger": {
+      "bytes": 11692,
+      "sha256": "886a23e39378bac2cbd0f0517316c6d102fc36ebba5684195aaa5844d76dfae3"
+    },
+    "liveExact": 37,
+    "pagesRun": 52562774215,
+    "pagesSuccess": 2,
+    "physicalBytes": 42289978,
+    "physicalGitlessExact": true,
+    "physicalSha256": "6c797e827129a779dbe13f756538c9c7cb18446550a194d8becbd4730d48ced2",
+    "qualityRun": 52562774195,
+    "qualitySuccess": 7,
+    "sdk": {
+      "installed": 531,
+      "source": 899
+    }
+  },
+  "schema": "tria-r94-root-accepted-main-admission-v1",
+  "tree": "fba0c244d55cec7f75e333a726ad1a1f27dfd27b"
+}

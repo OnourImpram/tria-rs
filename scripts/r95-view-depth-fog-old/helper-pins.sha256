@@ -1,0 +1,14 @@
+6e5ca02807221d766332c2393b276c67356f3240dc9f93c32a2117f94c425d68  scripts/r95-view-depth-fog-old/base-source.sha256
+7973789d0331cd03c806632b3e8a81718f6ac5a44ef134b49fdddb2bd7825e80  scripts/r95-view-depth-fog-old/bound-pins.json
+3428df9f1206877cbbf30829f3c185feb65cea944e611d7736128a73279d7b85  scripts/r95-view-depth-fog-old/cross-owner-pins.json
+5bfa81745c0a97e1d56200ca8f9c4ae1f072d96973a81eb59b0bab9ad915c012  scripts/r95-view-depth-fog-old/expected.json
+f9b214936272801497e7db92c62eeeb9180ba2118cad789d4013345dc2c89a4c  scripts/r95-view-depth-fog-old/fixture-pins.json
+990f71126931296e6fdad163eb0fc4d8797127db8757320eb7a58cbc9fc7f037  scripts/r95-view-depth-fog-old/official-source.json
+6f99de6b5c1ae09b4a2ed6381834a7d9f8c77e1c4af4072cc1309027e5de7a5e  scripts/r95-view-depth-fog-old/oracle.py
+92596e49847f7a9ac4a35c2b7b1c9fe00ab8edae5c855f74f514003316b21901  scripts/r95-view-depth-fog-old/prior-r94.json
+1bc847ca7af6bfedaf34a0114a2e8c46ad3b38ea85fe669fe069f34e73b325af  scripts/r95-view-depth-fog-old/raw_guard.py
+51090304607f5e96452c03a64bed62f48652686ee75767d67c84affcc43d75d2  scripts/r95-view-depth-fog-old/run.sh
+df9a6f159975686555fd472bfa12c1b2209b4c358d4663eb4863021671f613b2  scripts/r95-view-depth-fog-old/source.sha256
+2ce1416739d69dbd437895b777b31a64ec9f79e5d813117e873b77d6ecd4296b  scripts/r95-view-depth-fog-old/verify-official.py
+a9959ddc59afd71630b70af4c71a38c3fda139bd30be33abe1eb69092833eb5b  scripts/r95-view-depth-fog-old/verify-source.py
+1e594a1700183a43ac8882d862d51ed77a551d812283d8770fa7f1bf0c4e851f  scripts/r95-view-depth-fog-old/verify.py

@@ -1,0 +1,13 @@
+388efa5baed1d11ed8918657c447e6c36248b2f641e7c80efbe62c259f3860ec  scripts/r95-gpu-anisotropy-maps-old/prior-origin.json
+680263ae5e81ba88c91a3a32338803130cbaac9d293d95e6b2146b9395e149f6  scripts/r95-gpu-anisotropy-maps-old/r94-current-independent.gzip64
+58b03c92aa0111c1d406dd7af2cb6700d71ea2e78b7cac039cad237b3368d107  scripts/r95-gpu-anisotropy-maps-old/r94-current-join.gzip64
+5edcf17a7aba85bd5c309f1d46758364aea260d54c057f99c557feab42dd295a  scripts/r95-gpu-anisotropy-maps-old/r94-current-primary.gzip64
+3a6aa6e420388334377fd9ccb5b3d74735acec89e7479fac2e7de1e5fb3366c9  scripts/r95-gpu-anisotropy-maps-old/r94-current-source.gzip64
+29863b2d51d9ba81c125fa4c9a9ddca60c120a512020ee306fd80ff55beb65e3  scripts/r95-gpu-anisotropy-maps-old/r94-old-primary.gzip64
+8be7bdfdfb6f58d93f658d5a5ab3ec1e7b0fa7d7f0be14ce5aafcb010882039b  scripts/r95-gpu-anisotropy-maps-old/r94-retained.gzip64
+09c17e95e46b9d2aafe062d0903c8ad50832bc6d1c7c0e4e3210ee2d35033530  scripts/r95-gpu-anisotropy-maps-old/r94-v1-v2-carryforward.json
+9051dd11f039cfafa7acb86aa4697d83320a676bb8780725d22906fcaa324a78  scripts/r95-gpu-anisotropy-maps-old/run.sh
+2bcb0e0771a4d1f333d556bbaecd4fdfe5be6da645fd98e819f3ed5a7be515e6  scripts/r95-gpu-anisotropy-maps-old/select-icd.py
+1fc5b1eb53210013d2de0598d46cc83e3fecece43b5d6e181e2c3b65625682ae  scripts/r95-gpu-anisotropy-maps-old/source-pins.json
+aefb9c6840dc54d7598424ac517e291c3e7fd89ec8696b5807a6b425856bdce6  scripts/r95-gpu-anisotropy-maps-old/verify-retained.py
+84c39eca31d0324bd76b6511755d173d9191358ef9c6fe144368e21705fdd456  scripts/r95-gpu-anisotropy-maps-old/verify-source.py

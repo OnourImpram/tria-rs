@@ -1,0 +1,22 @@
+{
+  "crates/tria-render/tests/r95_view_depth_fog_api.rs": {
+    "bytes": 309,
+    "gitBlob": "8d98af05ef0a619f4ac026d9309833e244ed119b",
+    "sha256": "1995f1ced81b272812727867192ce0f141209d14c831c2ca2e414833360de0ca"
+  },
+  "crates/tria-render/tests/r95_view_depth_fog_desired.rs": {
+    "bytes": 11911,
+    "gitBlob": "0f54d4dcd871a17b614e63386a5eaa7b9bf67056",
+    "sha256": "827a816c5950c3201b3ec609c0a3fa271a0a283f757b7e71b0cc0fcca04cd274"
+  },
+  "crates/tria-render/tests/r95_view_depth_fog_legacy.rs": {
+    "bytes": 927,
+    "gitBlob": "e365e0280cebabbedbdf46df38f660be024b8861",
+    "sha256": "644c59c171dcbea1d139d45d8d6f2854d9245b70e958698c8bb7baac7599ac1a"
+  },
+  "crates/tria-render/tests/r95_view_depth_fog_support/mod.rs": {
+    "bytes": 13066,
+    "gitBlob": "d383a8e67e3e33b26156bdc3702652c67240f3c5",
+    "sha256": "c467c6db2e6689da158de10f391013140440004987e9cc08ed658d6e7381f54b"
+  }
+}
