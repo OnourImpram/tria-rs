@@ -1,0 +1,175 @@
+{
+  "actualTargetLanes": 2,
+  "allExact": true,
+  "browserEvidenceFiles": 202,
+  "classification": "observed_missing_selected_branch_glb",
+  "native": {
+    "ancestorShellWorldPlacement": true,
+    "completeCpuRgba": 9,
+    "files": 41,
+    "freshNodeIds": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71
+    ],
+    "wholeAndReducedReferences": true
+  },
+  "noJs": 2,
+  "raw": {
+    "bytes": 515056,
+    "sha256": "4a5f20300aa01eb199b7c96a8ee69f2c35e853af6fd1ed8a8fb23d81ffc9153e"
+  },
+  "scope": "Actual selected visible static local GLB branch download, transform-only ancestor shells, retained whole export, no scene history camera mutation or GPU claim",
+  "source": {
+    "attempt": 1,
+    "buildCommit": "3b525c95b7b272b73f0997abf4ec4d05ad6b2012",
+    "buildTree": "cf855da086c16c0bd4e1155e61cb7d9a460918e1",
+    "built": {
+      "bindingBytes": 34761,
+      "bindingSha256": "914c8c145343e01186001d4b5d3f06312ac8d7d01eece0b9010844eed6d7dab0",
+      "bytes": 3578863,
+      "embeddedWasmSha256": "df2ac69529566f1ffed9e76f91842e75e9f5047e2426ffa41c2edf9aa8c6eff2",
+      "inputCount": 292,
+      "inputSha256": "5934f258c4beba6966908e8b087e5ec56f49b1bda2000e2e10fecf9c46c9e315",
+      "sha256": "d5f20a1767e4571608df04ad1d142dc8fff51fefb60c2729819b327e20a645a2"
+    },
+    "commit": "2ed0851f086b6244fce3dbefab9ddbe9a65bbe33",
+    "files": {
+      "apps/studio/index.html": {
+        "bytes": 159217,
+        "sha256": "b91187206e680baaa710620fe27c380e6f773beb9f200af4d5b13ecad2289ddb"
+      },
+      "apps/studio/src/browser.rs": {
+        "bytes": 32587,
+        "sha256": "b51996cedc89a4a103936b92d797eb344764b13a3c63c044a04e32c3ef55056a"
+      },
+      "apps/studio/src/lib.rs": {
+        "bytes": 110177,
+        "sha256": "b0ce2786973f6e08ef844e2167d2ef932c7d27c513141304e8a6795767d2947f"
+      },
+      "apps/studio/src/r94_selected_branch_glb_tests.rs": {
+        "bytes": 12042,
+        "sha256": "ec7c6effa48dca3cd9022d744c6885caa43e71c6ba793883ee5fd3c03a1ba811"
+      },
+      "crates/tria-assets/fixtures/ribbon.glb": {
+        "bytes": 2664,
+        "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0"
+      },
+      "crates/tria/src/export.rs": {
+        "bytes": 87661,
+        "sha256": "9af45b863a960a4640deaa90e57e0a214a7154fabfd9e1bf161faeefe36864e7"
+      },
+      "scripts/r94-studio-selected-branch-glb/browser.cjs": {
+        "bytes": 37796,
+        "sha256": "c2d8cb9877d860da8affb4e004e277fb663806af421a7cf15ab98b7282034845"
+      },
+      "scripts/r94-studio-selected-branch-glb/verify-selected-branch.py": {
+        "bytes": 29217,
+        "sha256": "32fe6985f53d42e5914f132aaed7137bfa5e4debc47aabf99d089f38d5a7720b"
+      }
+    },
+    "job": "r94-studio-old",
+    "origin": {
+      "bytes": 753,
+      "sha256": "e9f340ff302a05731b1a2106a5d76205736251700446eab36d993a354d5a2be6"
+    },
+    "runId": 52535583091,
+    "tree": "ad44865967da05d7140455ae8ad9968d3deb127c"
+  },
+  "studio": {
+    "bindingBytes": 34761,
+    "bindingSha256": "914c8c145343e01186001d4b5d3f06312ac8d7d01eece0b9010844eed6d7dab0",
+    "bytes": 3578863,
+    "embeddedWasmSha256": "df2ac69529566f1ffed9e76f91842e75e9f5047e2426ffa41c2edf9aa8c6eff2",
+    "inputCount": 292,
+    "inputSha256": "5934f258c4beba6966908e8b087e5ec56f49b1bda2000e2e10fecf9c46c9e315",
+    "sha256": "d5f20a1767e4571608df04ad1d142dc8fff51fefb60c2729819b327e20a645a2"
+  },
+  "views": [
+    {
+      "actualTarget": false,
+      "actualTypedDenials": 0,
+      "freshIds": [
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51
+      ],
+      "nativeIds": [
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "noSceneCameraHistoryMutation": false,
+      "rawFiles": 101,
+      "selectedBranchDownloadExact": false,
+      "selectedReimportExact": false,
+      "view": "desktop",
+      "wholeDownloadRetained": true
+    },
+    {
+      "actualTarget": false,
+      "actualTypedDenials": 0,
+      "freshIds": [
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51
+      ],
+      "nativeIds": [
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "noSceneCameraHistoryMutation": false,
+      "rawFiles": 101,
+      "selectedBranchDownloadExact": false,
+      "selectedReimportExact": false,
+      "view": "mobile",
+      "wholeDownloadRetained": true
+    }
+  ]
+}
