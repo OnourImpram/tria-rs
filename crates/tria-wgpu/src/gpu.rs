@@ -24,6 +24,8 @@ use crate::depth_capture::{self, GpuDepthCapture, GpuDepthCaptureError};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::depth_only::GpuDepthOnlyError;
 #[cfg(not(target_arch = "wasm32"))]
+use crate::diffuse_roughness::{self, GpuDiffuseRoughnessError, GpuDrawDiffuseRoughness};
+#[cfg(not(target_arch = "wasm32"))]
 use crate::display_capture::{GpuDisplayCapture, GpuDisplayMap};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::display_viewport::{self, GpuDisplayViewportError};
@@ -327,6 +329,8 @@ pub struct Renderer {
     clearcoat_factors_pipeline: Option<baked_lightmap::Pipeline>,
     #[cfg(not(target_arch = "wasm32"))]
     specular_maps_pipeline: Option<baked_lightmap::Pipeline>,
+    #[cfg(not(target_arch = "wasm32"))]
+    diffuse_roughness_pipeline: Option<baked_lightmap::Pipeline>,
     depth_only_pipeline: Option<depth_only::Pipeline>,
     #[cfg(not(target_arch = "wasm32"))]
     additive_blend_pipeline: Option<wgpu::RenderPipeline>,
@@ -610,6 +614,8 @@ impl Renderer {
             clearcoat_factors_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
             specular_maps_pipeline: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            diffuse_roughness_pipeline: None,
             depth_only_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
             additive_blend_pipeline: None,
@@ -805,6 +811,7 @@ impl Renderer {
             self.additive_blend_pipeline = None;
             self.clearcoat_factors_pipeline = None;
             self.specular_maps_pipeline = None;
+            self.diffuse_roughness_pipeline = None;
             self.screen_absorption_pipeline = None;
             self.display_lut_pipeline = None;
         }
@@ -879,6 +886,7 @@ impl Renderer {
                 self.additive_blend_pipeline = None;
                 self.clearcoat_factors_pipeline = None;
                 self.specular_maps_pipeline = None;
+                self.diffuse_roughness_pipeline = None;
                 self.screen_absorption_pipeline = None;
             }
             if self.pool.as_ref().is_some_and(|p| {
@@ -1770,6 +1778,82 @@ impl Renderer {
         result.map(|(stats, _, _)| stats).map_err(E::Gpu)
     }
 
+    /// Render explicit independent direct diffuse roughness on selected
+    /// original static Physical draws. A represented scalar in [0, 1] may
+    /// multiply the borrowed linear nearest level-zero red channel.
+    /// GGX reflection roughness and unbound ordinary draws are unchanged.
+    /// Empty requests delegate to ordinary rendering.
+    ///
+    /// Nonempty requests require Full1/Full4 and a bounded conventional
+    /// unjittered orthographic direct-light frame without competing lobes.
+    /// The target must be single-layer, single-level renderable sRGBA8.
+    /// Limits are 256 requests, 16 MiB of unique logical source RGBA8 and
+    /// 4,194,304 target pixels, not a physical memory claim. Portable
+    /// denials precede target submission; strict native completion reports
+    /// observed backend errors, not rollback of a submitted frame.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_diffuse_roughness(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        requests: &[GpuDrawDiffuseRoughness<'_>],
+    ) -> Result<Stats, GpuDiffuseRoughnessError> {
+        use GpuDiffuseRoughnessError as E;
+        if requests.is_empty() {
+            return self.render(frame, target).map_err(E::Gpu);
+        }
+        if self.tier != RenderTier::WebGpuFull {
+            return Err(E::UnsupportedTier);
+        }
+        if self.hdr_format != HDR_FORMAT
+            || self.format != TextureFormat::Rgba8UnormSrgb
+            || !matches!(self.effective_samples, 1 | 4)
+            || self.options.shadow_size != 0
+            || !clearcoat_factors::supported_gpu(&self._adapter, &self.device)
+        {
+            return Err(E::UnsupportedProfile);
+        }
+        if target.format() != self.format
+            || target.sample_count() != 1
+            || target.dimension() != wgpu::TextureDimension::D2
+            || target.depth_or_array_layers() != 1
+            || target.mip_level_count() != 1
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+        {
+            return Err(E::Gpu(GpuError::InvalidTarget));
+        }
+        frame.validate().map_err(|e| E::Gpu(GpuError::Frame(e)))?;
+        if !clearcoat_factors::supported_frame(frame) {
+            return Err(E::UnsupportedProfile);
+        }
+        check_extent(&self.device, target.width(), target.height())?;
+        if !clearcoat_factors::within_target_budget(target.width(), target.height()) {
+            return Err(E::ResourceBudget);
+        }
+        let plan = diffuse_roughness::admit(frame, requests, &self.device)?;
+        let result = self.render_inner_options(
+            frame,
+            target,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            Some(plan),
+            None,
+            None,
+            None,
+            None,
+        );
+        if result.is_err() {
+            // Discard tentative private pipeline/source cache state even if
+            // a failure occurred after resource staging but before submission.
+            self.clear_cache();
+        }
+        result.map(|(stats, _, _)| stats).map_err(E::Gpu)
+    }
+
     /// Render selected original static unlit draws without writing any HDR
     /// color or alpha. Accepted samples still use ordinary strict nearer
     /// depth testing and depth writes in existing packed opaque order.
@@ -2060,6 +2144,12 @@ impl Renderer {
             .is_some_and(opacity_map::RecordMap::is_specular);
         #[cfg(target_arch = "wasm32")]
         let strict_specular = false;
+        #[cfg(not(target_arch = "wasm32"))]
+        let strict_diffuse = opacity_plan
+            .as_ref()
+            .is_some_and(opacity_map::RecordMap::is_diffuse_roughness);
+        #[cfg(target_arch = "wasm32")]
+        let strict_diffuse = false;
         let strict_depth_only = depth_only_plan.is_some();
         let strict_background = background_yaw.is_some();
         let strict_additive = additive_plan.is_some();
@@ -2071,7 +2161,7 @@ impl Renderer {
         #[cfg(not(target_arch = "wasm32"))]
         self.ibl.begin_yaw_frame();
         #[cfg(not(target_arch = "wasm32"))]
-        if strict_clearcoat || strict_specular || strict_screen_absorption {
+        if strict_clearcoat || strict_specular || strict_diffuse || strict_screen_absorption {
             let _ = self.device.poll(wgpu::Maintain::Wait);
         }
         let trustworthy = self.check_frame_errors()?;
@@ -2107,7 +2197,9 @@ impl Renderer {
         }
         if strict_opacity && !trustworthy {
             return Err(GpuError::Backend(
-                if strict_specular {
+                if strict_diffuse {
+                    "unreliable diffuse roughness frame boundary"
+                } else if strict_specular {
                     "unreliable specular map frame boundary"
                 } else if strict_clearcoat {
                     "unreliable clearcoat factor frame boundary"
@@ -2246,7 +2338,9 @@ impl Renderer {
             map.verify().map_err(GpuError::DisplayCapture)?;
         }
         if opacity_plan.as_ref().is_some_and(|map| !map.complete()) {
-            return Err(GpuError::InvalidFrame(if strict_specular {
+            return Err(GpuError::InvalidFrame(if strict_diffuse {
+                "diffuse roughness prepared record mismatch"
+            } else if strict_specular {
                 "specular map prepared record mismatch"
             } else if strict_clearcoat {
                 "clearcoat factor prepared record mismatch"
@@ -2411,7 +2505,15 @@ impl Renderer {
 
         let opacity_bindings = if let Some(map) = &opacity_plan {
             #[cfg(not(target_arch = "wasm32"))]
-            let pipeline = if strict_specular {
+            let pipeline = if strict_diffuse {
+                self.diffuse_roughness_pipeline.get_or_insert_with(|| {
+                    diffuse_roughness::pipeline(
+                        &self.device,
+                        &self.pipelines,
+                        self.effective_samples,
+                    )
+                })
+            } else if strict_specular {
                 self.specular_maps_pipeline.get_or_insert_with(|| {
                     specular_maps::pipeline(&self.device, &self.pipelines, self.effective_samples)
                 })
@@ -2433,7 +2535,15 @@ impl Renderer {
                 opacity_map::pipeline(&self.device, &self.pipelines, self.effective_samples)
             });
             #[cfg(not(target_arch = "wasm32"))]
-            let bindings = if strict_specular {
+            let bindings = if strict_diffuse {
+                map.diffuse_roughness_bindings(
+                    &self.device,
+                    &self.queue,
+                    pipeline,
+                    &mut self.cache,
+                    &mut data.stats,
+                )
+            } else if strict_specular {
                 map.specular_bindings(
                     &self.device,
                     &self.queue,
@@ -2462,7 +2572,9 @@ impl Renderer {
                 .stats
                 .color_draws
                 .checked_add(bindings.extra_color_draws(&data))
-                .ok_or(GpuError::InvalidFrame(if strict_specular {
+                .ok_or(GpuError::InvalidFrame(if strict_diffuse {
+                    "diffuse roughness color draw count overflow"
+                } else if strict_specular {
                     "specular map color draw count overflow"
                 } else if strict_clearcoat {
                     "clearcoat factor color draw count overflow"
@@ -3121,10 +3233,14 @@ impl Renderer {
                             .as_ref()
                             .zip(self.opacity_mask_pipeline.as_ref())
                     });
-                // The two private chart variants use the same contiguous
-                // record binding structure, but never each other's pipeline.
+                // Distinct private chart variants share contiguous record
+                // linkage, but never each other's pipeline.
                 #[cfg(not(target_arch = "wasm32"))]
-                let chart_bindings = if strict_specular {
+                let chart_bindings = if strict_diffuse {
+                    opacity_bindings
+                        .as_ref()
+                        .zip(self.diffuse_roughness_pipeline.as_ref())
+                } else if strict_specular {
                     opacity_bindings
                         .as_ref()
                         .zip(self.specular_maps_pipeline.as_ref())
@@ -4263,12 +4379,13 @@ impl Renderer {
             || strict_lighting_yaw
             || strict_clearcoat
             || strict_specular
+            || strict_diffuse
             || strict_screen_absorption
             || ibl_recovery_pending
         {
             let command = encoder.finish();
             #[cfg(not(target_arch = "wasm32"))]
-            if strict_clearcoat || strict_specular || strict_screen_absorption {
+            if strict_clearcoat || strict_specular || strict_diffuse || strict_screen_absorption {
                 let _ = self.device.poll(wgpu::Maintain::Wait);
             }
             if !self.check_frame_errors()? {
@@ -4277,6 +4394,8 @@ impl Renderer {
                         "unreliable opaque depth capture pre-submission boundary"
                     } else if strict_additive {
                         "unreliable additive blend pre-submission boundary"
+                    } else if strict_diffuse {
+                        "unreliable diffuse roughness pre-submission boundary"
                     } else if strict_specular {
                         "unreliable specular map pre-submission boundary"
                     } else if strict_screen_absorption {
@@ -4357,7 +4476,9 @@ impl Renderer {
             ));
         } else if strict_opacity {
             return Err(GpuError::Backend(
-                if strict_specular {
+                if strict_diffuse {
+                    "unreliable diffuse roughness submission"
+                } else if strict_specular {
                     "unreliable specular map submission"
                 } else if strict_clearcoat {
                     "unreliable clearcoat factor submission"

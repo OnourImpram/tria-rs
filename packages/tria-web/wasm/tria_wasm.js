@@ -1010,6 +1010,29 @@ export class TriaEngine {
         }
     }
     /**
+     * Atomically replaces one zero-based static triangular attachment's
+     * geometry, material and unsigned draw-layer mask.
+     *
+     * The explicit part limit is 1..=4096 and bounds the complete current
+     * attachment list. Selected meshes must be triangle lists; no attachment
+     * on this node may carry skinning or morph targets/weights. All current
+     * handles must be live, and the final material must accept the replacement
+     * mesh's UVs. A fully validated equal tuple is a no-op.
+     * No other attachment, node state or resource ownership changes.
+     * @param {number} id
+     * @param {number} part_index
+     * @param {number} geometry
+     * @param {number} material
+     * @param {number} mask
+     * @param {number} max_parts
+     */
+    replace_node_part_binding(id, part_index, geometry, material, mask, max_parts) {
+        const ret = wasm.triaengine_replace_node_part_binding(this.__wbg_ptr, id, part_index, geometry, material, mask, max_parts);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Converts an authored local normal with the inverse-transpose world linear basis.
      * Returns an owned unit normal; translation is ignored, reflections and shear
      * are preserved. Rejects singular or unrepresentable linear inverses.
@@ -1485,6 +1508,24 @@ export class TriaEngine {
      */
     geometry_mesh_snapshot(id, max_bytes) {
         const ret = wasm.triaengine_geometry_mesh_snapshot(this.__wbg_ptr, id, max_bytes);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
+     * Copies one stored nonempty local triangle geometry to owned Magics-style
+     * binary STL with exactly representable facet RGB and common alpha8.
+     * The complete file fits max_bytes, at most 8 MiB, and 250,000 stored vertices.
+     * No other streams, scene, transform, material, rendering or ID changes.
+     * @param {number} id
+     * @param {number} max_bytes
+     * @returns {Uint8Array}
+     */
+    export_geometry_stl_magics(id, max_bytes) {
+        const ret = wasm.triaengine_export_geometry_stl_magics(this.__wbg_ptr, id, max_bytes);
         if (ret[3]) {
             throw takeFromExternrefTable0(ret[2]);
         }

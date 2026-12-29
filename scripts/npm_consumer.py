@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -2437,6 +2437,36 @@ def check_packed_part_bindings(stage, consumer):
             "retainedOldReferenceExact": True, "noRenderOrPose": True}
 
 
+def check_packed_part_replacement(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r92-part-replacement.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "30d9e5ffa319af98f26817eb61dcf717dd349833f864cc8844132ff63f471351"
+    assert witness["installedFixtureSha256"] == "5e253e11d32c35c0a10dd9b7c9e204f98665559b4cd3f174b3644ebbe0c3b229"
+    source = (ROOT / "scripts/verify-r92-part-replacement.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "393dd99ebc8d246bc62bf6892650338f037ba8649841b3d6636866c8b5dff27c"
+    guard = {"__name__": "r92_part_replacement_packed_guard"}
+    exec(compile(source, "verify-r92-part-replacement.py", "exec"), guard)
+    # Original actual old source/installed rows agree; neither previous
+    # sequential partial mutation nor whole-node collapse is relabelled atomic.
+    def digest(values):
+        return hashlib.sha256(json.dumps(values, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    red_rows = guard["expected_cases"]("red")
+    controls = [row for row in red_rows if row["case"] == "control"]
+    assert digest(red_rows) == "47666ac1125c97ab0e7f6fa1d048ad0cf2a385da8a1202801d14a8d1b8ac4fb7"
+    assert digest(controls) == "ffc9a303ac8e73cc7f02548f97698f7cdbcaa07fca79d03d75ab104c42df92f1"
+    prior = dict(classification="confirmed_guarded_red", tests=8, positive=2,
+                 guardedRed=6, controls=controls, witnesses=red_rows)
+    observed = guard["node"](("\n".join(lines) + "\n").encode(), 0, "green", prior)
+    assert observed["positive"] == 8 and observed["guardedRed"] == 0
+    assert digest(observed["controls"]) == "ffc9a303ac8e73cc7f02548f97698f7cdbcaa07fca79d03d75ab104c42df92f1"
+    assert digest(observed["witnesses"]) == "57b83102fff8e657b87ec86736e89b4a4fe15670cd6186db0da327797c019d0c"
+    return {**witness, "cases": observed["witnesses"], "explicitMaxParts": 4096,
+            "atomicSelectedTuple": True, "oneRawCallPerEdit": True,
+            "invalidJsRawCalls": 0, "priorSnapshotOwned": True,
+            "retainedOldReferenceExact": True, "noRenderOrResourceTransfer": True}
+
+
 def pcd_export_marker_rows(lines, *, tap):
     """Decode only exact PCD healthy reporter fragments; preserve complete literal rows."""
     comment = "# " if tap else ""
@@ -2567,6 +2597,38 @@ def check_packed_ply_connectivity(stage, consumer):
             "all84Exact":True,"actualRetainedOldExact":True,"desiredTypedDenials":56,
             "atomicNoIdConsumed":True,"bothCpuCapableEntries":True,
             "noNewAbiOrTypeFixture":True}
+
+def check_packed_stl_magics_export(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r92-stl-magics-export.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "a3dfc1d075ebeee9f3f55be82b57e381277de8308fed91433c3336ba52b31c75"
+    assert witness["installedFixtureSha256"] == "cc9421074f517eaedd8202d2b5a4f67f2859717c56bc670c0bff72b1354ff79d"
+    source = (ROOT / "scripts/verify-r92-stl-magics-export.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "b5daaa2472dfa3cf39184628a71f299a05b5434f028401623fbc03d6500dc837"
+    guard = {"__name__": "r92_stl_magics_packed_guard"}
+    exec(compile(source, "verify-r92-stl-magics-export.py", "exec"), guard)
+    observed = guard["web"]("\n".join(lines) + "\n", "", 0, "corrected", "tap")
+    rows = observed["markers"]
+    assert len(rows) == 8 and observed["passed"] == 8 and observed["failed"] == 0
+    def digest(value):
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    # Literal complete R92 V2 old actual source and installed healthy control
+    # bytes, plus all pre-existing frame/GLB/packet/PLY fingerprints in each
+    # scope. The new owned writer may not alter these existing observations.
+    assert digest([x for x in rows if x["case"] == "healthy"]) == "d3ed7b80ab06243a89892b0bef509e1b7bd00b3f5cb3538c953b600bc40cd052"
+    assert digest([{k:x[k] for k in ("entry","gold","control")} for x in rows]) == "ca8393181f61d8c9371051bd1b1119a66611f7fcf03018aa7755370e6aac0de6"
+    texts = [line.removeprefix("# R92_STL_MAGICS_WEB ") for line in lines
+             if line.startswith("# R92_STL_MAGICS_WEB ")]
+    assert len(texts) == 8
+    return {**witness, "gold":rows[0]["gold"], "control":rows[0]["control"],
+            "markers":rows, "markerRowsSha256":digest(rows),
+            "rawMarkerSha256":hashlib.sha256("\n".join(texts).encode()).hexdigest(),
+            "retainedOldReferenceExact":True, "bothCpuCapableEntries":True,
+            "ownedLocalMagicsBinaryStl":True, "noCoercionOrIdConsumption":True,
+            "explicitFileByteBudget":8388608, "storedVertexLimit":250000,
+            "noOtherColorConventionOrRendererParity":True}
+
 
 def main():
     args = argparse.ArgumentParser(description=__doc__)
@@ -2730,6 +2792,10 @@ def main():
         package_report["partBindingsWitness"]=check_packed_part_bindings(stage,consumer)
         package_report["partBindingsWitness"]["types"]=packed_types["r91-part-bindings.types.ts"]
         package_report["plyConnectivityWitness"]=check_packed_ply_connectivity(stage,consumer)
+        package_report["partReplacementWitness"]=check_packed_part_replacement(stage,consumer)
+        package_report["partReplacementWitness"]["types"]=packed_types["r92-part-replacement.types.ts"]
+        package_report["stlMagicsExportWitness"]=check_packed_stl_magics_export(stage,consumer)
+        package_report["stlMagicsExportWitness"]["types"]=packed_types["r92-stl-magics-export.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

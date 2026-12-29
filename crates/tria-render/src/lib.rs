@@ -17,6 +17,8 @@ mod error;
 mod flat;
 mod frame;
 mod ibl;
+mod ibl_occlusion;
+pub use ibl_occlusion::CpuIblOcclusionError;
 mod png;
 mod shared;
 mod store;

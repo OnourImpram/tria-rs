@@ -1,0 +1,308 @@
+{
+  "back": {
+    "baked": true,
+    "changed": true,
+    "depth": "2c9f028c5dc5e4030d39eef019d58d5ce50b3dcae29c7dd7993e0b204dbfcb26",
+    "margin": 0.02304838376086593,
+    "new": "0b3ad079879d00cf49bc8fd34d335aed35a50ee2c66b4ee917fa56ee071b9b2c",
+    "old": "075e6984f38705db72dafbd1b024fe8859cab929df7cf4c22794791534e151e9",
+    "physicalBaked": false
+  },
+  "budget": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.02304838376086593,
+    "new": "bffae5cfcd1d4fc0835eec0a0aea0614eecf0028bea84a4b2cc0d16d451c4c8e",
+    "old": "77017afc01987542079b0b08015e0fe1116956ef1be880ecfabf32a5a9b204c1",
+    "physicalBaked": false
+  },
+  "complementary": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.02304838376086593,
+    "new": "bc5ab4cd5bf2b7e0c286f4b831b08b3c515009dcc1fecfcc4609108be919844b",
+    "old": "5057572a528667154c048305ce3cdff7c237672985c4197bdbde9b9c3854755a",
+    "physicalBaked": false
+  },
+  "decoys": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.02304838376086593,
+    "new": "bffae5cfcd1d4fc0835eec0a0aea0614eecf0028bea84a4b2cc0d16d451c4c8e",
+    "old": "77017afc01987542079b0b08015e0fe1116956ef1be880ecfabf32a5a9b204c1",
+    "physicalBaked": false
+  },
+  "diffuse-chart": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.02304838376086593,
+    "new": "bffae5cfcd1d4fc0835eec0a0aea0614eecf0028bea84a4b2cc0d16d451c4c8e",
+    "old": "77017afc01987542079b0b08015e0fe1116956ef1be880ecfabf32a5a9b204c1",
+    "physicalBaked": false
+  },
+  "diffuse-direct": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.006571720380804891,
+    "new": "85f9dfd823ae163a8a10309ef47d8ac4444a50809748fb8ceb85c3dbded337bc",
+    "old": "29b7ea28fc7f65fb7f72b501e11ea4c347bc35ac3411b1951a00bdf9d3cd2553",
+    "physicalBaked": false
+  },
+  "diffuse-half": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.05834732454430025,
+    "new": "053da37592df30efe4ff6173925e45b01452e740a7aa4730c8d1781e6195203d",
+    "old": "4355406a3e51b26827efdb0ec521179c7a1dca6428451bee3fef68b49ebd6479",
+    "physicalBaked": false
+  },
+  "diffuse-quarter": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.010806310320653267,
+    "new": "b0146ae97b9fd15aeda2c9a9285605baa821c24f363024c06dfca38fd0f5b64d",
+    "old": "914afa5ffddb160bc0b6b1e39b43f9e1c8ee5f5e710cb841cfd00b16ce2a2946",
+    "physicalBaked": true
+  },
+  "diffuse-three-quarter": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.012540432838548554,
+    "new": "f8d87dc68f9105b641d6eab7451932c155a6e4e0ba4ccf20ed24ebaccc8f1018",
+    "old": "61d7b1f2f6d88364c5042a6529fc89cdddfa9ce9c5e83f32880c5c3d0da950f6",
+    "physicalBaked": false
+  },
+  "direct-only": {
+    "baked": true,
+    "changed": false,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.04355325770185914,
+    "new": "7403ebb87e5b8543c8c3dbed01faa2d67109fdcfb2edd440f1a28a229b319595",
+    "old": "7403ebb87e5b8543c8c3dbed01faa2d67109fdcfb2edd440f1a28a229b319595",
+    "physicalBaked": false
+  },
+  "emission-only": {
+    "baked": true,
+    "changed": false,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.2125651119920633,
+    "new": "f267902528ed1cf7bb9f297233734b2dd9e2c9956e22821e0fec8e9e447bfa27",
+    "old": "f267902528ed1cf7bb9f297233734b2dd9e2c9956e22821e0fec8e9e447bfa27",
+    "physicalBaked": false
+  },
+  "flip": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.02304838376086593,
+    "new": "bc5ab4cd5bf2b7e0c286f4b831b08b3c515009dcc1fecfcc4609108be919844b",
+    "old": "5057572a528667154c048305ce3cdff7c237672985c4197bdbde9b9c3854755a",
+    "physicalBaked": false
+  },
+  "hdr-constant": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.08811582730017165,
+    "new": "b208203008296c7d00f2f25e8b6a811558c965c296f327fafbe9be213e3eebcb",
+    "old": "1a3fc88878625165490e1f575d45db986b4d74209a9846ba0d05f81ce64c14c0",
+    "physicalBaked": false
+  },
+  "hidden": {
+    "baked": true,
+    "changed": false,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.05168482349847636,
+    "new": "77017afc01987542079b0b08015e0fe1116956ef1be880ecfabf32a5a9b204c1",
+    "old": "77017afc01987542079b0b08015e0fe1116956ef1be880ecfabf32a5a9b204c1",
+    "physicalBaked": false
+  },
+  "mixed": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.012093680250998773,
+    "new": "c1fc9301f4f422a3c294af970e8cce1c2653268a8eba9b6d00389e1c098a78cd",
+    "old": "b037de1fd92188d55a55fde10dfcf525a8153bcf80ede4d692cc8ed4d47e8c1e",
+    "physicalBaked": false
+  },
+  "negative-tiny-mirror": {
+    "baked": true,
+    "changed": false,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.5,
+    "new": "40a91ca38be525e98192b61f915065177879314f1a0900dcffdfb44fe35aeb99",
+    "old": "40a91ca38be525e98192b61f915065177879314f1a0900dcffdfb44fe35aeb99",
+    "physicalBaked": false
+  },
+  "negative-tiny-repeat": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.02304838376086593,
+    "new": "2f858ea65e0975d0e79ed7520bbb263815479018b4336eb7f8386b7d37120aa3",
+    "old": "1c550db1d362280ca9658a82caa25b24ec3832c7a0ac88239dc9a7c8bc4c8298",
+    "physicalBaked": false
+  },
+  "neutral-white": {
+    "baked": true,
+    "changed": false,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.05168482349847636,
+    "new": "1201b23780de88e050c60c46b3bec2a6599d4202b02e044e6185ee5b701978c4",
+    "old": "1201b23780de88e050c60c46b3bec2a6599d4202b02e044e6185ee5b701978c4",
+    "physicalBaked": false
+  },
+  "neutral-zero-strength": {
+    "baked": true,
+    "changed": false,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.05168482349847636,
+    "new": "1201b23780de88e050c60c46b3bec2a6599d4202b02e044e6185ee5b701978c4",
+    "old": "1201b23780de88e050c60c46b3bec2a6599d4202b02e044e6185ee5b701978c4",
+    "physicalBaked": false
+  },
+  "no-light": {
+    "baked": true,
+    "changed": false,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.5,
+    "new": "40a91ca38be525e98192b61f915065177879314f1a0900dcffdfb44fe35aeb99",
+    "old": "40a91ca38be525e98192b61f915065177879314f1a0900dcffdfb44fe35aeb99",
+    "physicalBaked": false
+  },
+  "perspective": {
+    "baked": false,
+    "changed": true,
+    "depth": "analytic-perspective",
+    "margin": 0.02304838376086593,
+    "new": "b382cdab982bb4ac42dd0e8a9ed8ef38700400b13cc7074c10ace12cfb88d90f",
+    "old": "c71db8305b6f4801bf7994fbe59a0777e4ddfc0fdf15fa5d6d3ca9021c85184f",
+    "physicalBaked": false
+  },
+  "perspective-complement": {
+    "baked": false,
+    "changed": true,
+    "depth": "analytic-perspective",
+    "margin": 0.02304838376086593,
+    "new": "b382cdab982bb4ac42dd0e8a9ed8ef38700400b13cc7074c10ace12cfb88d90f",
+    "old": "c71db8305b6f4801bf7994fbe59a0777e4ddfc0fdf15fa5d6d3ca9021c85184f",
+    "physicalBaked": false
+  },
+  "quarter-turn": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.02304838376086593,
+    "new": "e96012a3844cef87ef8d0fd3f4a29c7fef7fa14ad2ba3572c5f8ffdc50cb502d",
+    "old": "74689dd47bb150df9682e5c010d53fad433d93d2dc7eb28697acf2a901b19cdd",
+    "physicalBaked": false
+  },
+  "retained-complement": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.02304838376086593,
+    "new": "bc5ab4cd5bf2b7e0c286f4b831b08b3c515009dcc1fecfcc4609108be919844b",
+    "old": "5057572a528667154c048305ce3cdff7c237672985c4197bdbde9b9c3854755a",
+    "physicalBaked": false
+  },
+  "shared-ordinal": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.02304838376086593,
+    "new": "a9b0259cb5dc2632c60132ade73875a29f28c43d414a98d67fbf9023df45668c",
+    "old": "77017afc01987542079b0b08015e0fe1116956ef1be880ecfabf32a5a9b204c1",
+    "physicalBaked": false
+  },
+  "spec-front-rough": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.21386634301106255,
+    "new": "6d246ce8c7e2305b32e8499ba6e7804b57d8fd391f3e0483ef37cdddbc5d71ca",
+    "old": "593ed245e261df1c31e4a9ff91af9dd407cc3f1b2ee946782c506695f7ba48e5",
+    "physicalBaked": false
+  },
+  "spec-front-smooth": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.08811582730017165,
+    "new": "b208203008296c7d00f2f25e8b6a811558c965c296f327fafbe9be213e3eebcb",
+    "old": "1a3fc88878625165490e1f575d45db986b4d74209a9846ba0d05f81ce64c14c0",
+    "physicalBaked": false
+  },
+  "spec-grazing-rough": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.17230479828631928,
+    "new": "7dfebe0afa9abbe0e34eab4ba9b70e74c922c28830a7c0327c2945a0ee77153a",
+    "old": "bec6c655065adc51db2285b41968fe7bf08945ed2798a9c3450e46a30ffe98a6",
+    "physicalBaked": false
+  },
+  "spec-grazing-smooth": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.06506704842698241,
+    "new": "873f9667045ce954780ccff88ad0626395b38d813d65f009441d8d1a12eea090",
+    "old": "0b9097a4d9aa2f93ab3a27a27f3f1b5e36597d782177a589f8e36a4cd38c87b1",
+    "physicalBaked": true
+  },
+  "spec-mid-smooth": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.1507053202094113,
+    "new": "30ccbfa242cc6bdc87545356df1b7147df88496b3a7cfe787dbb450130b2cc3d",
+    "old": "1a3fc88878625165490e1f575d45db986b4d74209a9846ba0d05f81ce64c14c0",
+    "physicalBaked": false
+  },
+  "spec-unoccluded": {
+    "baked": true,
+    "changed": false,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.24900414237436053,
+    "new": "7a5ad46dddf6270f79abc0d9c65494b742f726c9d11d36b933a470847f3011df",
+    "old": "7a5ad46dddf6270f79abc0d9c65494b742f726c9d11d36b933a470847f3011df",
+    "physicalBaked": false
+  },
+  "spec-zero": {
+    "baked": true,
+    "changed": false,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.5,
+    "new": "40a91ca38be525e98192b61f915065177879314f1a0900dcffdfb44fe35aeb99",
+    "old": "40a91ca38be525e98192b61f915065177879314f1a0900dcffdfb44fe35aeb99",
+    "physicalBaked": false
+  },
+  "wrap": {
+    "baked": true,
+    "changed": true,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.02304838376086593,
+    "new": "cc416f76d6b87423fd417acf6cc6d5739644cd32ae3dd0b206a8fcfb9caec65d",
+    "old": "e41cad9c44066f7050a80f7c82e66d04ae7c34dbd8ec9de01a4631552b6108fb",
+    "physicalBaked": false
+  },
+  "zero-red": {
+    "baked": true,
+    "changed": false,
+    "depth": "3049b5acfc8dc4a600b81b91f1472a24cb06e9b88ae47b02182ec5ff2722eded",
+    "margin": 0.5,
+    "new": "40a91ca38be525e98192b61f915065177879314f1a0900dcffdfb44fe35aeb99",
+    "old": "40a91ca38be525e98192b61f915065177879314f1a0900dcffdfb44fe35aeb99",
+    "physicalBaked": false
+  }
+}

@@ -9,6 +9,8 @@ mod clearcoat_factors;
 #[cfg(not(target_arch = "wasm32"))]
 mod depth_capture;
 mod depth_only;
+#[cfg(not(target_arch = "wasm32"))]
+mod diffuse_roughness;
 mod display_capture;
 #[cfg(not(target_arch = "wasm32"))]
 mod display_lut;
@@ -53,6 +55,10 @@ pub use clearcoat_factors::{GpuClearcoatFactorsError, GpuDrawClearcoatFactors};
 pub use depth_capture::{GpuDepthCapture, GpuDepthCaptureError};
 #[cfg(not(target_arch = "wasm32"))]
 pub use depth_only::GpuDepthOnlyError;
+#[cfg(not(target_arch = "wasm32"))]
+pub use diffuse_roughness::{
+    GpuDiffuseRoughnessError, GpuDiffuseRoughnessMap, GpuDrawDiffuseRoughness,
+};
 pub use display_capture::GpuDisplayCaptureError;
 #[cfg(not(target_arch = "wasm32"))]
 pub use display_capture::{GpuDisplayCapture, GpuDisplayMap};

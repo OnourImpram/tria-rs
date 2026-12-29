@@ -120,6 +120,8 @@ The [GPU guide](crates/tria-wgpu/README.md) shows how the same `frame` goes to a
 
 Round 90 extends these explicit scopes with native CPU absorption of captured screen transmission, exceptional represented finite bounding-sphere arithmetic, tightly packed native DDS BGR24/BGRA32 decoding, owned stored texture metadata on both Web entries, native Full GPU specular intensity/color maps, and one undoable authored local rotation in Studio. See the [feature matrix](docs/THREEJS_REFERENCE.md) and [change history](CHANGELOG.md) for precise admission and validation boundaries.
 
+Round 92 develops independently scoped native CPU indirect-light occlusion, explicit native GPU diffuse roughness, finite Mat3 inverse recovery, bounded Magics STL export, authored Web part replacement, and Studio hierarchy disclosure. See the [feature matrix](docs/THREEJS_REFERENCE.md) and [change history](CHANGELOG.md) for their contracts and verified limits.
+
 Round 91 adds [borrowed native CPU diffuse roughness](docs/CPU_DIFFUSE_ROUGHNESS.md), strict bounded ordinary PLY connectivity, certified finite native look-at recovery, owned authored Web part binding snapshots, explicit native Full1 GPU screen-transmission absorption, and undoable authored linear base RGB editing in Studio. These are separate scoped contracts; the [feature matrix](docs/THREEJS_REFERENCE.md) and [change history](CHANGELOG.md) describe the measured boundaries.
 
 `LoopRunner` calls a game in fixed steps, whatever the frame rate is:
