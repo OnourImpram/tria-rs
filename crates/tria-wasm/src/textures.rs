@@ -554,3 +554,8 @@ mod r68_colorspace_tests;
 mod r80_texture_region_controls;
 #[cfg(test)]
 mod r80_texture_region_tests;
+
+#[cfg(test)]
+mod r90_texture_metadata_controls;
+#[cfg(test)]
+mod r90_texture_metadata_tests;

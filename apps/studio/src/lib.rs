@@ -2578,3 +2578,6 @@ mod r88_clip_preview_tests;
 
 #[cfg(test)]
 mod r89_local_scale_tests;
+
+#[cfg(test)]
+mod r90_local_rotation_tests;
