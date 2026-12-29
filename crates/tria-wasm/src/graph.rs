@@ -1358,3 +1358,9 @@ mod r85_draw_surface_tests;
 mod r89_visibility_snapshot_controls;
 #[cfg(test)]
 mod r89_visibility_snapshot_tests;
+
+#[cfg(test)]
+mod r91_part_bindings_controls;
+
+#[cfg(test)]
+mod r91_part_bindings_tests;

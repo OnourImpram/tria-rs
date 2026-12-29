@@ -2715,3 +2715,6 @@ mod r89_local_scale_tests;
 
 #[cfg(test)]
 mod r90_local_rotation_tests;
+
+#[cfg(test)]
+mod r91_authored_base_color_tests;
