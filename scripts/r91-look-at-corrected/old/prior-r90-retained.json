@@ -1,0 +1,1085 @@
+{
+  "archiveMembers": 60,
+  "cameraExpectedNamedFromExactSource": {
+    "camera-lib": [
+      "controls_arcball::tests::a_drag_turns_the_front_with_the_pointer_and_around_the_edge_it_rolls",
+      "controls_arcball::tests::it_comes_to_rest_anywhere_at_any_frame_rate",
+      "controls_arcball::tests::it_passes_over_the_top_and_back",
+      "controls_arcball::tests::panning_and_zooming_keep_the_point_under_the_cursor",
+      "controls_extra::tests::fly_controls_and_shake_work",
+      "controls_extra::tests::frames_aabb_with_all_corners_in_front_of_camera",
+      "controls_pointer::tests::auto_rotation_turns_once_in_its_period",
+      "controls_pointer::tests::dragging_and_zooming_keep_the_point_under_the_cursor",
+      "controls_pointer::tests::ground_mode_keeps_the_height_and_limits_hold",
+      "controls_pointer::tests::ground_panning_keeps_the_point_under_the_pointer",
+      "controls_pointer::tests::inertia_does_not_depend_on_the_frame_rate",
+      "controls_pointer::tests::it_comes_to_rest_anywhere_at_any_frame_rate",
+      "controls_pointer::tests::trackball_keeps_distance_and_returns",
+      "controls_pointer::tests::y_up_pointer_controls_do_not_erase_a_rolled_camera",
+      "controls_pointer::tests::zooming_over_the_ground_stays_on_it",
+      "tests::creates_valid_view_projection",
+      "tests::rejects_invalid_aspect"
+    ],
+    "camera-multiview": [
+      "cube_supports_atomic_relocation_and_rejects_bad_geometry",
+      "cubefaces_capture_all_axes_with_right_handed_bases_and_webgpu_depth",
+      "every_cube_edge_matches_a_neighbor_without_a_gap",
+      "off_axis_stereo_keeps_parallel_views_and_equal_projection_at_convergence",
+      "rig_updates_and_unrepresentable_parameters_do_not_leave_partial_views",
+      "stereo_parallel_and_zero_baseline_modes_and_rejected_inputs"
+    ],
+    "camera-picking": [
+      "invalid_edits_are_atomic_and_perspective_far_precision_does_not_break_picking",
+      "orbit_pan_dolly_and_pole_clamp_preserve_a_valid_pose",
+      "orthographic_rays_are_parallel_and_start_on_near_plane",
+      "top_left_screen_coordinates_pick_an_interior_point_with_expected_uv"
+    ]
+  },
+  "cameraSourceExpectedOnly": true,
+  "manifestRows": 59,
+  "memberPins": {
+    "SHA256SUMS": {
+      "bytes": 5207,
+      "sha256": "dcf6c16974d350745e1b0c9e1c260e426cd8e8e59fcba643396194f3e6696050"
+    },
+    "debug-bounding-sphere.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-bounding-sphere.log": {
+      "bytes": 13894,
+      "sha256": "6af6c1e935886b92bd747d00967cce1dc0d99462da5ded3d6cb73579760aec63"
+    },
+    "debug-bounding-sphere.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-compile.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-compile.log": {
+      "bytes": 3820,
+      "sha256": "af81c4df33808f7fad2fce9b75996496ce49a8c099cbd4b8ecbb6f531aae496d"
+    },
+    "debug-compile.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-numerics.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-numerics.log": {
+      "bytes": 1704,
+      "sha256": "26b5afe74d6e9d45cb8cbbb576fd2106cd17bbd89977157655db7db7df4ecf67"
+    },
+    "debug-numerics.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-quat.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-quat.log": {
+      "bytes": 1003,
+      "sha256": "c5e21b7046d8cee99e9bd5645dae56b4f55c51963fb6b864dfde15d0fe125b59"
+    },
+    "debug-quat.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r88-homogeneous.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r88-homogeneous.log": {
+      "bytes": 7179,
+      "sha256": "c1ea4f7c2c13c690675706f7942183adff802136374bcc40d68563e10cc03d43"
+    },
+    "debug-r88-homogeneous.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r89-quaternion.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "debug-r89-quaternion.log": {
+      "bytes": 8773,
+      "sha256": "35afb166a9376c321db3a7981e4a4771d43e297f6331713fcb7967595db34c2e"
+    },
+    "debug-r89-quaternion.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "fetch.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "fetch.log": {
+      "bytes": 2360,
+      "sha256": "57221ecf1ffa1ac6d60e7411f7fe4ce65d1002a7ae2cdb6a27e0cc399a31d47c"
+    },
+    "fetch.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "official-source.json": {
+      "bytes": 1470,
+      "sha256": "6d83358fb8bc74ba5b470ed64d10304480f5486d78ecaac17a3d0518dec3a7c6"
+    },
+    "official.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "official.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "official.stdout": {
+      "bytes": 2040,
+      "sha256": "9a46be2dee2448c17732801e0774e7dae54a857dfa18daaaa45cd88bd1a62b31"
+    },
+    "oracle.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "oracle.log": {
+      "bytes": 41969,
+      "sha256": "73938f6943e8bb8274ba2a676f920b6644ead1bc88e2e90f702c678af68af81a"
+    },
+    "oracle.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "prior.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "prior.log": {
+      "bytes": 193970,
+      "sha256": "10cb1f5a687c0cacaab2d512c38446e37a9297040d0a1d997e99f2a44e9681c9"
+    },
+    "prior.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-bounding-sphere.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-bounding-sphere.log": {
+      "bytes": 13885,
+      "sha256": "64817de53abff35777c5e30a710e94d609e0aec020b0fa479e4545cba7967751"
+    },
+    "release-bounding-sphere.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-compile.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-compile.log": {
+      "bytes": 3811,
+      "sha256": "4f3292856ed540df1c2272e1777dc62d0b519a4726cf89687f7e7ac5ae88cec3"
+    },
+    "release-compile.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-numerics.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-numerics.log": {
+      "bytes": 1695,
+      "sha256": "2707eda46742bb0a32aeafdccda0fa1b25bd5c59af1933607895f7e59d4ae6de"
+    },
+    "release-numerics.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-quat.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-quat.log": {
+      "bytes": 994,
+      "sha256": "4e09e327cad6b87f7ab5380bf9c5a65264151ed3d46f287dcf628bff9655c6d8"
+    },
+    "release-quat.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r88-homogeneous.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r88-homogeneous.log": {
+      "bytes": 7170,
+      "sha256": "bc04bfac18607cd594cc989b40a0b51bc5d3cd53a230a1857fd133524ae551e4"
+    },
+    "release-r88-homogeneous.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r89-quaternion.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "release-r89-quaternion.log": {
+      "bytes": 8764,
+      "sha256": "7976c1b7bd8b879409dc4aa6790657440ecd579872d6dcb22790ac121fbd9292"
+    },
+    "release-r89-quaternion.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "runner.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "source.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "source.log": {
+      "bytes": 23503,
+      "sha256": "ee4c02b087b1bf67e337c98384a18dcb9bb99d30042c99ed7a26cc47448746ca"
+    },
+    "source.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "verify.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "verify.log": {
+      "bytes": 194734,
+      "sha256": "d60ec5427ab831d0c25b9561d3af0ece1734e1b06f76f5f110f211fff5e4275a"
+    },
+    "verify.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "versions.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "versions.log": {
+      "bytes": 344,
+      "sha256": "03bcda5e0dd266e8a3021e833909464d6d1ae489f2932dcdb0fa504915ea7b9b"
+    },
+    "versions.tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  },
+  "origin": {
+    "actualNativeRuntime": true,
+    "artifact": 18108931965,
+    "helper": "8cb423456eae79362e814c782fbbfd5aeda883d3",
+    "independentReceiptSha256": "3c6fc5130f5d8ca2810d30915744468662054d21f0fe4e4e59e7b0e1d18945a8",
+    "job": 162208073130,
+    "normalized": "76c710779c18ab2c6422e6368e3d9e380597da2f",
+    "original": {
+      "bytes": 70926,
+      "sha256": "5a9f9e519bc0a5e8eeb6b928a19a1ce761835a09b3864e8e5106d257f36a1178"
+    },
+    "originalCurrentRawNotRerun": true,
+    "ownerReceipt": {
+      "bytes": 194734,
+      "sha256": "d60ec5427ab831d0c25b9561d3af0ece1734e1b06f76f5f110f211fff5e4275a"
+    },
+    "run": 52436246849,
+    "scopeJobSuccess": true,
+    "wholeRunFailedSeparateWeb": true,
+    "wholeRunFailureRetained": true
+  },
+  "profiles": {
+    "debug": {
+      "numerics": {
+        "log": {
+          "bytes": 1704,
+          "sha256": "26b5afe74d6e9d45cb8cbbb576fd2106cd17bbd89977157655db7db7df4ecf67"
+        },
+        "prefix": null,
+        "raw": [],
+        "summary": {
+          "actualNamed": [
+            [
+              "inverse_rejects_dependent_axes_without_rejecting_disparate_scales",
+              "ok"
+            ],
+            [
+              "inverse_roundtrips_affine_and_projective_matrices",
+              "ok"
+            ],
+            [
+              "inverse_transpose_preserves_orthogonality_after_nonuniform_scale",
+              "ok"
+            ],
+            [
+              "normalizes_large_tiny_and_subnormal_inputs",
+              "ok"
+            ],
+            [
+              "projection_rejects_degenerate_or_unrepresentable_values",
+              "ok"
+            ],
+            [
+              "quaternion_basis_recovers_arbitrary_half_turns_and_rejects_reflections",
+              "ok"
+            ],
+            [
+              "slerp_obeys_shortest_arc_and_antipodal_equivalence",
+              "ok"
+            ]
+          ],
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 7,
+          "status": "ok"
+        }
+      },
+      "quat": {
+        "log": {
+          "bytes": 1003,
+          "sha256": "c5e21b7046d8cee99e9bd5645dae56b4f55c51963fb6b864dfde15d0fe125b59"
+        },
+        "prefix": null,
+        "raw": [],
+        "summary": {
+          "actualNamed": [
+            [
+              "quat::tests::quarter_turn_about_z_maps_x_to_y",
+              "ok"
+            ],
+            [
+              "quat::tests::rejects_non_finite_axis_angle",
+              "ok"
+            ]
+          ],
+          "failed": 0,
+          "filtered": 12,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 2,
+          "status": "ok"
+        }
+      },
+      "r88-homogeneous": {
+        "log": {
+          "bytes": 7179,
+          "sha256": "c1ea4f7c2c13c690675706f7942183adff802136374bcc40d68563e10cc03d43"
+        },
+        "prefix": "R88_HOMOGENEOUS ",
+        "raw": [
+          "R88_HOMOGENEOUS affine_cancel_overflow matrix=[1904214016, 0, 0, 0, 4051697664, 1065353216, 0, 0, 1065353216, 0, 1065353216, 0, 1065353216, 0, 0, 1065353216] point=[1568669696, 1568669696, 1073741824] raw=[4290772992, 1568669696, 1073741824, 1065353216] hit=Some([1077936128, 1568669696, 1073741824]) bound=Some([[1077936128, 1568669696, 1073741824], [1077936128, 1568669696, 1073741824]]) affine=true",
+          "R88_HOMOGENEOUS projective_w_lost_one matrix=[0, 0, 0, 1065353216, 0, 1065353216, 0, 1065353216, 0, 0, 1065353216, 3212836864, 1065353216, 0, 0, 0] point=[1568669696, 1065353216, 1568669696] raw=[1065353216, 1065353216, 1568669696, 0] hit=Some([1065353216, 1065353216, 1568669696]) bound=None affine=false",
+          "R88_HOMOGENEOUS projective_w_overflow matrix=[0, 0, 0, 1904214016, 0, 1904214016, 0, 0, 0, 0, 1904214016, 0, 1904214016, 0, 0, 0] point=[1568669696, 1577058304, 3707764736] raw=[1904214016, 2139095040, 4286578688, 2139095040] hit=Some([562036736, 1073741824, 3204448256]) bound=None affine=false",
+          "R88_HOMOGENEOUS projective_w_underflow matrix=[0, 0, 0, 226492416, 0, 226492416, 0, 0, 0, 0, 226492416, 0, 226492416, 0, 0, 0] point=[562036736, 570425344, 2701131776] raw=[226492416, 0, 0, 0] hit=Some([1568669696, 1073741824, 3204448256]) bound=None affine=false",
+          "R88_HOMOGENEOUS retained_ordinary_f32_loss matrix=[1065353216, 0, 0, 0, 1065353216, 1065353216, 0, 0, 3212836864, 0, 1065353216, 0, 0, 0, 0, 1065353216] point=[1568669696, 1065353216, 1568669696] raw=[0, 1065353216, 1568669696, 1065353216] hit=Some([0, 1065353216, 1568669696]) bound=Some([[0, 1065353216, 1568669696], [0, 1065353216, 1568669696]]) affine=true",
+          "R88_HOMOGENEOUS retained_ordinary_identity matrix=[1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216] point=[1048576000, 3204448256, 1069547520] raw=[1048576000, 3204448256, 1069547520, 1065353216] hit=Some([1048576000, 3204448256, 1069547520]) bound=Some([[1048576000, 3204448256, 1069547520], [1048576000, 3204448256, 1069547520]]) affine=true",
+          "R88_HOMOGENEOUS retained_ordinary_affine matrix=[1073741824, 0, 0, 0, 0, 3221225472, 0, 0, 0, 0, 1056964608, 0, 1082130432, 3212836864, 1065353216, 1065353216] point=[1065353216, 1073741824, 3229614080] raw=[1086324736, 3231711232, 3212836864, 1065353216] hit=Some([1086324736, 3231711232, 3212836864]) bound=Some([[1086324736, 3231711232, 3212836864], [1086324736, 3231711232, 3212836864]]) affine=true",
+          "R88_HOMOGENEOUS retained_negative_w_signed_zero matrix=[1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 3212836864] point=[0, 1048576000, 3204448256] raw=[0, 1048576000, 3204448256, 3212836864] hit=Some([2147483648, 3196059648, 1056964608]) bound=None affine=false",
+          "R88_HOMOGENEOUS true_w_zero matrix=[0, 0, 0, 1065353216, 0, 1065353216, 0, 0, 0, 0, 1065353216, 3212836864, 1065353216, 0, 0, 0] point=[1568669696, 1065353216, 1568669696] raw=[1065353216, 1065353216, 1568669696, 0] hit=None bound=None affine=false",
+          "R88_HOMOGENEOUS unresolved_row matrix=[0, 0, 0, 1065353216, 0, 1065353216, 0, 1065353216, 0, 0, 1065353216, 1065353216, 1065353216, 0, 0, 4219469824] point=[2071986176, 1568669696, 1065353216] raw=[1065353216, 1568669696, 1065353216, 0] hit=None bound=None affine=false",
+          "R88_HOMOGENEOUS unrepresentable_quotient matrix=[0, 0, 0, 226492416, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 1065353216, 0, 0, 0] point=[562036736, 0, 0] raw=[1065353216, 0, 0, 0] hit=None bound=None affine=false",
+          "R88_HOMOGENEOUS unrepresentable_affine matrix=[1904214016, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216] point=[1568669696, 1073741824, 3225419776] raw=[2139095040, 1073741824, 3225419776, 1065353216] hit=None bound=None affine=true",
+          "R88_HOMOGENEOUS nonfinite_matrix_inf matrix=[2139095040, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216] point=[1065353216, 1073741824, 1077936128] raw=[2139095040, 1073741824, 1077936128, 1065353216] hit=None bound=None affine=false",
+          "R88_HOMOGENEOUS nonfinite_matrix_nan matrix=[2143289344, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216] point=[1065353216, 1073741824, 1077936128] raw=[2143289344, 1073741824, 1077936128, 1065353216] hit=None bound=None affine=false",
+          "R88_HOMOGENEOUS nonfinite_point_inf matrix=[1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216] point=[2139095040, 1073741824, 1077936128] raw=[2139095040, 4290772992, 4290772992, 4290772992] hit=None bound=None affine=true",
+          "R88_HOMOGENEOUS nonfinite_point_nan matrix=[1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216] point=[2143289344, 1073741824, 1077936128] raw=[2143289344, 2143289344, 2143289344, 2143289344] hit=None bound=None affine=true",
+          "R88_HOMOGENEOUS scale_identity_negative_w matrix=[4051697664, 0, 0, 0, 0, 4051697664, 0, 0, 0, 0, 4051697664, 0, 0, 0, 0, 4051697664] point=[1568669696, 3632267264, 897581056] raw=[4286578688, 2139095040, 3883925504, 4051697664] hit=Some([1568669696, 3632267264, 897581056]) bound=None affine=false",
+          "R88_HOMOGENEOUS scale_identity_overflow matrix=[1904214016, 0, 0, 0, 0, 1904214016, 0, 0, 0, 0, 1904214016, 0, 0, 0, 0, 1904214016] point=[1568669696, 3632267264, 897581056] raw=[2139095040, 4286578688, 1736441856, 1904214016] hit=Some([1568669696, 3632267264, 897581056]) bound=None affine=false"
+        ],
+        "summary": {
+          "actualNamed": [
+            [
+              "r88_affine_cancel_overflow",
+              "ok"
+            ],
+            [
+              "r88_projective_w_lost_one",
+              "ok"
+            ],
+            [
+              "r88_projective_w_overflow",
+              "ok"
+            ],
+            [
+              "r88_projective_w_underflow",
+              "ok"
+            ],
+            [
+              "r88_retained_ordinary_and_signed_zero_values",
+              "ok"
+            ],
+            [
+              "r88_retained_true_zero_unresolved_and_invalid_denials",
+              "ok"
+            ],
+            [
+              "r88_scale_identity_negative_w",
+              "ok"
+            ],
+            [
+              "r88_scale_identity_overflow",
+              "ok"
+            ]
+          ],
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 8,
+          "status": "ok"
+        }
+      },
+      "r89-quaternion": {
+        "log": {
+          "bytes": 8773,
+          "sha256": "35afb166a9376c321db3a7981e4a4771d43e297f6331713fcb7967595db34c2e"
+        },
+        "prefix": "R89_QUATERNION ",
+        "raw": [
+          "R89_QUATERNION cycle quaternion=[1056964608, 1056964608, 1056964608, 1056964608] vector=[2130706432, 4278190080, 2122317824] normalized=Some([1056964608, 1056964608, 1056964608, 1056964608]) twice_cross=Some([2134900736, 2122317824, 4286578688]) legacy_raw=Some([4286578688, 2139095040, 4286578688]) old=None actual=Some([2122317824, 2130706432, 4278190080])",
+          "R89_QUATERNION negative_scaled_cycle quaternion=[4278190080, 4278190080, 4278190080, 4278190080] vector=[2130706432, 4269801472, 4278190080] normalized=Some([3204448256, 3204448256, 3204448256, 3204448256]) twice_cross=Some([2122317824, 4286578688, 2134900736]) legacy_raw=Some([4286578688, 2139095040, 2139095040]) old=None actual=Some([4278190080, 2130706432, 4269801472])",
+          "R89_QUATERNION negative_subnormal_y_half quaternion=[0, 0, 2147483649, 0] vector=[2130706432, 1065353216, 4278190080] normalized=Some([0, 0, 3212836864, 0]) twice_cross=Some([2139095040, 0, 2139095040]) legacy_raw=Some([4290772992, 4290772992, 4290772992]) old=None actual=Some([4278190080, 1065353216, 2130706432])",
+          "R89_QUATERNION quarterish_x quaternion=[1065353216, 1065353216, 0, 0] vector=[1065353216, 2132803584, 2132803584] normalized=Some([1060439283, 1060439283, 0, 0]) twice_cross=Some([0, 4284630576, 2137146928]) legacy_raw=Some([1065353216, 4280287232, 2139095040]) old=None actual=Some([1065353216, 4280287231, 2132803584])",
+          "R89_QUATERNION quarterish_z quaternion=[1065353216, 0, 0, 1065353216] vector=[4280287232, 2132803584, 1065353216] normalized=Some([1060439283, 0, 0, 1060439283]) twice_cross=Some([4284630576, 4284630576, 0]) legacy_raw=Some([4286578688, 4280287232, 1065353216]) old=None actual=Some([4280287232, 4280287231, 1065353216])",
+          "R89_QUATERNION identity_huge_signed_zero quaternion=[1065353216, 0, 0, 0] vector=[2130706432, 2147483648, 1065353216] normalized=Some([1065353216, 0, 0, 0]) twice_cross=Some([0, 0, 2147483648]) legacy_raw=Some([2130706432, 0, 1065353216]) old=Some([2130706432, 0, 1065353216]) actual=Some([2130706432, 0, 1065353216])",
+          "R89_QUATERNION ordinary_cycle quaternion=[1056964608, 1056964608, 1056964608, 1056964608] vector=[1065353216, 1073741824, 1077936128] normalized=Some([1056964608, 1056964608, 1056964608, 1056964608]) twice_cross=Some([1065353216, 3221225472, 1065353216]) legacy_raw=Some([1077936128, 1065353216, 1073741824]) old=Some([1077936128, 1065353216, 1073741824]) actual=Some([1077936128, 1065353216, 1073741824])",
+          "R89_QUATERNION retained_finite_loss quaternion=[1056964608, 1056964608, 1056964608, 1056964608] vector=[1317011456, 1065353216, 1073741824] normalized=Some([1056964608, 1056964608, 1056964608, 1056964608]) twice_cross=Some([1065353216, 1317011456, 3464495104]) legacy_raw=Some([0, 1317011456, 0]) old=Some([0, 1317011456, 0]) actual=Some([0, 1317011456, 0])",
+          "R89_QUATERNION ordinary_half_signed_zero quaternion=[0, 0, 0, 1065353216] vector=[1065353216, 2147483648, 1073741824] normalized=Some([0, 0, 0, 1065353216]) twice_cross=Some([0, 1073741824, 2147483648]) legacy_raw=Some([3212836864, 0, 1073741824]) old=Some([3212836864, 0, 1073741824]) actual=Some([3212836864, 0, 1073741824])",
+          "R89_QUATERNION subnormal_vector_half quaternion=[0, 0, 2147483649, 0] vector=[1, 2147483649, 0] normalized=Some([0, 0, 3212836864, 0]) twice_cross=Some([0, 0, 2]) legacy_raw=Some([2147483649, 2147483649, 0]) old=Some([2147483649, 2147483649, 0]) actual=Some([2147483649, 2147483649, 0])",
+          "R89_QUATERNION identity_subnormal_vector quaternion=[1065353216, 0, 0, 0] vector=[1, 2147483649, 2147483648] normalized=Some([1065353216, 0, 0, 0]) twice_cross=Some([0, 0, 2147483648]) legacy_raw=Some([1, 2147483649, 0]) old=Some([1, 2147483649, 0]) actual=Some([1, 2147483649, 0])",
+          "R89_QUATERNION zero_vector quaternion=[1056964608, 1056964608, 1056964608, 1056964608] vector=[0, 0, 0] normalized=Some([1056964608, 1056964608, 1056964608, 1056964608]) twice_cross=Some([0, 0, 0]) legacy_raw=Some([0, 0, 0]) old=Some([0, 0, 0]) actual=Some([0, 0, 0])",
+          "R89_QUATERNION true_narrow_overflow quaternion=[1065353216, 0, 0, 1056964608] vector=[2134900736, 2134900736, 0] normalized=Some([1063581998, 0, 0, 1055193390]) twice_cross=Some([4281055970, 2133572322, 0]) legacy_raw=Some([4263090582, 2139095040, 0]) old=None actual=None",
+          "R89_QUATERNION unresolved_far_low_row quaternion=[1065353216, 1065353216, 0, 0] vector=[1065353216, 2136997888, 226492416] normalized=Some([1060439283, 1060439283, 0, 0]) twice_cross=Some([0, 2377450739, 2139095040]) legacy_raw=Some([4290772992, 4286578688, 2139095040]) old=None actual=None",
+          "R89_QUATERNION nearzero_quaternion_low_row quaternion=[1, 0, 0, 1065353216] vector=[2130706432, 1065353216, 1073741824] normalized=Some([1, 0, 0, 1065353216]) twice_cross=Some([3221225472, 2139095040, 0]) legacy_raw=Some([4286578688, 2139095040, 4290772992]) old=None actual=None",
+          "R89_QUATERNION unresolved_dense_product quaternion=[1065353216, 1065353216, 0, 0] vector=[1065353216, 2132803585, 2132803586] normalized=Some([1060439283, 1060439283, 0, 0]) twice_cross=Some([0, 4284630579, 2137146929]) legacy_raw=Some([1065353216, 4280287234, 2139095040]) old=None actual=None",
+          "R89_QUATERNION unresolved_coefficient quaternion=[0, 1, 0, 1065353216] vector=[2130706432, 1065353216, 1073741824] normalized=Some([0, 1, 0, 1065353216]) twice_cross=Some([3221225472, 2139095040, 2]) legacy_raw=Some([4286578688, 4290772992, 2139095040]) old=None actual=None",
+          "R89_QUATERNION zero_quaternion quaternion=[0, 2147483648, 0, 2147483648] vector=[1065353216, 1073741824, 1077936128] normalized=None twice_cross=None legacy_raw=None old=None actual=None",
+          "R89_QUATERNION nan_quaternion quaternion=[1065353216, 2143289344, 0, 0] vector=[1065353216, 1073741824, 1077936128] normalized=None twice_cross=None legacy_raw=None old=None actual=None",
+          "R89_QUATERNION infinite_quaternion quaternion=[2139095040, 0, 0, 0] vector=[1065353216, 1073741824, 1077936128] normalized=None twice_cross=None legacy_raw=None old=None actual=None",
+          "R89_QUATERNION nan_vector quaternion=[1065353216, 0, 0, 0] vector=[2143289344, 1065353216, 1073741824] normalized=Some([1065353216, 0, 0, 0]) twice_cross=Some([0, 2143289344, 2143289344]) legacy_raw=Some([2143289344, 2143289344, 2143289344]) old=None actual=None",
+          "R89_QUATERNION infinite_vector quaternion=[1065353216, 0, 0, 0] vector=[2139095040, 1065353216, 1073741824] normalized=Some([1065353216, 0, 0, 0]) twice_cross=Some([0, 4290772992, 4290772992]) legacy_raw=Some([4290772992, 4290772992, 4290772992]) old=None actual=None",
+          "R89_QUATERNION x_half quaternion=[0, 1065353216, 0, 0] vector=[1065353216, 4278190080, 1073741824] normalized=Some([0, 1065353216, 0, 0]) twice_cross=Some([0, 3229614080, 4286578688]) legacy_raw=Some([4290772992, 2139095040, 4290772992]) old=None actual=Some([1065353216, 2130706432, 3221225472])",
+          "R89_QUATERNION z_half quaternion=[0, 0, 0, 1065353216] vector=[2130706432, 1065353216, 1073741824] normalized=Some([0, 0, 0, 1065353216]) twice_cross=Some([3221225472, 2139095040, 0]) legacy_raw=Some([4286578688, 4290772992, 4290772992]) old=None actual=Some([4278190080, 3212836864, 1073741824])"
+        ],
+        "summary": {
+          "actualNamed": [
+            [
+              "r89_cycle",
+              "ok"
+            ],
+            [
+              "r89_negative_scaled_cycle",
+              "ok"
+            ],
+            [
+              "r89_negative_subnormal_y_half",
+              "ok"
+            ],
+            [
+              "r89_quarterish_x",
+              "ok"
+            ],
+            [
+              "r89_quarterish_z",
+              "ok"
+            ],
+            [
+              "r89_retained_finite_rotation_words",
+              "ok"
+            ],
+            [
+              "r89_retained_overflow_unresolved_and_invalid_denials",
+              "ok"
+            ],
+            [
+              "r89_x_half",
+              "ok"
+            ],
+            [
+              "r89_z_half",
+              "ok"
+            ]
+          ],
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 9,
+          "status": "ok"
+        }
+      },
+      "r90_bounding_sphere": {
+        "log": {
+          "bytes": 13894,
+          "sha256": "6af6c1e935886b92bd747d00967cce1dc0d99462da5ded3d6cb73579760aec63"
+        },
+        "prefix": "R90_BOUNDING_",
+        "raw": [
+          "R90_BOUNDING_CONSTRUCT diagonal_large_upward points=[[3883925504, 3883925504, 0], [1736441856, 1736441856, 0]] legacy=Ok([0, 0, 0, 2139095040]) actual=Ok([0, 0, 0, 1739916532])",
+          "R90_BOUNDING_CONSTRUCT duplicate_huge_negative points=[[4278190080, 0, 0], [4278190080, 0, 0]] legacy=Ok([4286578688, 0, 0, 2139095040]) actual=Ok([4278190080, 0, 0, 0])",
+          "R90_BOUNDING_CONSTRUCT duplicate_huge_positive points=[[2130706432, 0, 0], [2130706432, 0, 0]] legacy=Ok([2139095040, 0, 0, 2139095040]) actual=Ok([2130706432, 0, 0, 0])",
+          "R90_BOUNDING_CONSTRUCT impossible_diagonal_max points=[[4286578687, 4286578687, 0], [2139095039, 2139095039, 0]] legacy=Ok([0, 0, 0, 2139095040]) actual=Err(InvalidRange { context: \"BoundingSphere::from_points\" })",
+          "R90_BOUNDING_CONSTRUCT impossible_max_low_residual points=[[4286578687, 3212836864, 0], [2139095039, 1065353216, 0]] legacy=Ok([0, 0, 0, 2139095040]) actual=Err(InvalidRange { context: \"BoundingSphere::from_points\" })",
+          "R90_BOUNDING_CONSTRUCT large_diameter points=[[3883925504, 0, 0], [1736441856, 0, 0]] legacy=Ok([0, 0, 0, 2139095040]) actual=Ok([0, 0, 0, 1736441856])",
+          "R90_BOUNDING_CONSTRUCT large_low_residual_upward points=[[3883925504, 3212836864, 0], [1736441856, 1065353216, 0]] legacy=Ok([0, 0, 0, 2139095040]) actual=Ok([0, 0, 0, 1736441857])",
+          "R90_BOUNDING_CONTAINS point_lost_axial_residual sphere=[3212836864, 0, 0, 1736441856] point=[1736441856, 0, 0] legacy_raw=[2139095040, 2139095040] legacy=true actual=false",
+          "R90_BOUNDING_CONTAINS point_lost_perpendicular_residual sphere=[0, 0, 0, 1736441856] point=[1736441856, 1065353216, 0] legacy_raw=[2139095040, 2139095040] legacy=true actual=false",
+          "R90_BOUNDING_CONTAINS point_opposite_maximum sphere=[4286578687, 0, 0, 2139095039] point=[2139095039, 0, 0] legacy_raw=[2139095040, 2139095040] legacy=true actual=false",
+          "R90_BOUNDING_CONTAINS point_outside_large sphere=[0, 0, 0, 1736441856] point=[1744830464, 0, 0] legacy_raw=[2139095040, 2139095040] legacy=true actual=false",
+          "R90_BOUNDING_CONSTRUCT empty points=[] legacy=Err(InsufficientPoints { min: 1, got: 0 }) actual=Err(InsufficientPoints { min: 1, got: 0 })",
+          "R90_BOUNDING_CONSTRUCT first_nan points=[[2143363909, 0, 0], [1065353216, 0, 0]] legacy=Err(NonFiniteInput { context: \"BoundingSphere::from_points\" }) actual=Err(NonFiniteInput { context: \"BoundingSphere::from_points\" })",
+          "R90_BOUNDING_CONSTRUCT late_positive_infinity points=[[0, 0, 0], [0, 2139095040, 0]] legacy=Err(NonFiniteInput { context: \"BoundingSphere::from_points\" }) actual=Err(NonFiniteInput { context: \"BoundingSphere::from_points\" })",
+          "R90_BOUNDING_CONSTRUCT late_negative_infinity points=[[1065353216, 0, 0], [0, 0, 4286578688]] legacy=Err(NonFiniteInput { context: \"BoundingSphere::from_points\" }) actual=Err(NonFiniteInput { context: \"BoundingSphere::from_points\" })",
+          "R90_BOUNDING_NEW new_ordinary input=[1077936128, 3221225472, 1065353216, 1084227584] actual=Ok([1077936128, 3221225472, 1065353216, 1084227584])",
+          "R90_BOUNDING_NEW new_huge input=[2139095039, 4278190080, 0, 2139095039] actual=Ok([2139095039, 4278190080, 0, 2139095039])",
+          "R90_BOUNDING_NEW new_signed_zero input=[2147483648, 2147483648, 2147483648, 2147483648] actual=Ok([2147483648, 2147483648, 2147483648, 2147483648])",
+          "R90_BOUNDING_NEW new_negative_radius input=[0, 0, 0, 3212836864] actual=Err(InvalidRange { context: \"BoundingSphere::new\" })",
+          "R90_BOUNDING_NEW new_nan_radius input=[0, 0, 0, 2143363909] actual=Err(NonFiniteInput { context: \"BoundingSphere::new\" })",
+          "R90_BOUNDING_NEW new_infinite_radius input=[0, 0, 0, 2139095040] actual=Err(NonFiniteInput { context: \"BoundingSphere::new\" })",
+          "R90_BOUNDING_NEW new_nonfinite_center input=[0, 4286578688, 0, 1065353216] actual=Err(NonFiniteInput { context: \"BoundingSphere::new\" })",
+          "R90_BOUNDING_CONSTRUCT ordinary_three_four points=[[3225419776, 3229614080, 0], [1077936128, 1082130432, 0]] legacy=Ok([0, 0, 0, 1084227584]) actual=Ok([0, 0, 0, 1084227584])",
+          "R90_BOUNDING_CONSTRUCT ordinary_translated points=[[1090519040, 3221225472, 1065353216], [1096810496, 1086324736, 1065353216]] legacy=Ok([1093664768, 1073741824, 1065353216, 1084227584]) actual=Ok([1093664768, 1073741824, 1065353216, 1084227584])",
+          "R90_BOUNDING_CONSTRUCT ordinary_singleton points=[[1077936128, 3221225472, 1065353216]] legacy=Ok([1077936128, 3221225472, 1065353216, 0]) actual=Ok([1077936128, 3221225472, 1065353216, 0])",
+          "R90_BOUNDING_CONSTRUCT duplicate_zero points=[[0, 0, 0], [0, 0, 0]] legacy=Ok([0, 0, 0, 0]) actual=Ok([0, 0, 0, 0])",
+          "R90_BOUNDING_CONSTRUCT singleton_signed_zero points=[[2147483648, 2147483648, 2147483648]] legacy=Ok([2147483648, 2147483648, 2147483648, 0]) actual=Ok([2147483648, 2147483648, 2147483648, 0])",
+          "R90_BOUNDING_CONSTRUCT square_finite_large points=[[3632267264, 0, 0], [1484783616, 0, 0]] legacy=Ok([0, 0, 0, 1484783616]) actual=Ok([0, 0, 0, 1484783616])",
+          "R90_BOUNDING_CONSTRUCT square_finite_tiny points=[[2709520384, 0, 0], [562036736, 0, 0]] legacy=Ok([0, 0, 0, 562036736]) actual=Ok([0, 0, 0, 562036736])",
+          "R90_BOUNDING_CONSTRUCT ordinary_nearest_radius_retained points=[[3212836864, 3212836864, 0], [1065353216, 1065353216, 0]] legacy=Ok([0, 0, 0, 1068827891]) actual=Ok([0, 0, 0, 1068827891])",
+          "R90_BOUNDING_CONTAINS point_huge_inside sphere=[0, 0, 0, 1736441856] point=[1728053248, 0, 0] legacy_raw=[2139095040, 2139095040] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_huge_tangent sphere=[0, 0, 0, 1736441856] point=[1736441856, 0, 0] legacy_raw=[2139095040, 2139095040] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_huge_axial_inside sphere=[1065353216, 0, 0, 1736441856] point=[1736441856, 0, 0] legacy_raw=[2139095040, 2139095040] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_ordinary_inside sphere=[0, 0, 0, 1065353216] point=[1056964608, 0, 0] legacy_raw=[1048576000, 1065353224] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_ordinary_tangent sphere=[0, 0, 0, 1065353216] point=[1065353216, 0, 0] legacy_raw=[1065353216, 1065353224] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_ordinary_outside sphere=[0, 0, 0, 1065353216] point=[1073741824, 0, 0] legacy_raw=[1082130432, 1065353224] legacy=false actual=false",
+          "R90_BOUNDING_CONTAINS point_tolerance_retained sphere=[0, 0, 0, 1065353216] point=[1065353217, 0, 0] legacy_raw=[1065353218, 1065353224] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_beyond_tolerance sphere=[0, 0, 0, 1065353216] point=[1065353224, 0, 0] legacy_raw=[1065353232, 1065353224] legacy=false actual=false",
+          "R90_BOUNDING_CONTAINS point_zero_radius_tolerance sphere=[0, 0, 0, 2147483648] point=[973078528, 0, 0] legacy_raw=[880803840, 897988541] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_signed_zero sphere=[2147483648, 2147483648, 2147483648, 2147483648] point=[0, 2147483648, 0] legacy_raw=[0, 897988541] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_nonfinite_ordinary_nan sphere=[0, 0, 0, 1065353216] point=[2143363909, 0, 0] legacy_raw=[2143363909, 1065353224] legacy=false actual=false",
+          "R90_BOUNDING_CONTAINS point_nonfinite_ordinary_infinity sphere=[0, 0, 0, 1065353216] point=[0, 2139095040, 0] legacy_raw=[2139095040, 1065353224] legacy=false actual=false",
+          "R90_BOUNDING_OVERLAP sphere_huge_tangent left=[4269801472, 0, 0, 2122317824] right=[2122317824, 0, 0, 2122317824] legacy_raw=[[2130706432, 2139095040, 2139095040], [2130706432, 2139095040, 2139095040]] legacy=[true, true] actual=[true, true]",
+          "R90_BOUNDING_OVERLAP sphere_maximum_radius_sum_tangent left=[4286578687, 0, 0, 2139095039] right=[2139095039, 0, 0, 2139095039] legacy_raw=[[2139095040, 2139095040, 2139095040], [2139095040, 2139095040, 2139095040]] legacy=[true, true] actual=[true, true]",
+          "R90_BOUNDING_OVERLAP sphere_huge_overlap left=[0, 0, 0, 1736441856] right=[1736441856, 0, 0, 1736441856] legacy_raw=[[1744830464, 2139095040, 2139095040], [1744830464, 2139095040, 2139095040]] legacy=[true, true] actual=[true, true]",
+          "R90_BOUNDING_OVERLAP sphere_ordinary_tangent left=[0, 0, 0, 1065353216] right=[1073741824, 0, 0, 1065353216] legacy_raw=[[1073741824, 1082130432, 1082130434], [1073741824, 1082130432, 1082130434]] legacy=[true, true] actual=[true, true]",
+          "R90_BOUNDING_OVERLAP sphere_ordinary_overlap left=[0, 0, 0, 1065353216] right=[1069547520, 0, 0, 1065353216] legacy_raw=[[1073741824, 1074790400, 1082130434], [1073741824, 1074790400, 1082130434]] legacy=[true, true] actual=[true, true]",
+          "R90_BOUNDING_OVERLAP sphere_ordinary_disjoint left=[0, 0, 0, 1065353216] right=[1077936128, 0, 0, 1065353216] legacy_raw=[[1073741824, 1091567616, 1082130434], [1073741824, 1091567616, 1082130434]] legacy=[false, false] actual=[false, false]",
+          "R90_BOUNDING_OVERLAP sphere_tolerance_retained left=[0, 0, 0, 1065353216] right=[1073741825, 0, 0, 1065353216] legacy_raw=[[1073741824, 1082130434, 1082130434], [1073741824, 1082130434, 1082130434]] legacy=[true, true] actual=[true, true]",
+          "R90_BOUNDING_OVERLAP sphere_zero_signed left=[2147483648, 0, 0, 2147483648] right=[0, 2147483648, 0, 0] legacy_raw=[[0, 0, 897988541], [0, 0, 897988541]] legacy=[true, true] actual=[true, true]",
+          "R90_BOUNDING_OVERLAP sphere_disjoint_large left=[0, 0, 0, 1736441856] right=[1753219072, 0, 0, 1736441856] legacy_raw=[[1744830464, 2139095040, 2139095040], [1744830464, 2139095040, 2139095040]] legacy=[true, true] actual=[false, false]",
+          "R90_BOUNDING_OVERLAP sphere_lost_axial_radius_sum left=[3221225472, 0, 0, 1736441856] right=[1736441856, 0, 0, 1065353216] legacy_raw=[[1736441856, 2139095040, 2139095040], [1736441856, 2139095040, 2139095040]] legacy=[true, true] actual=[false, false]",
+          "R90_BOUNDING_OVERLAP sphere_lost_perpendicular_residual left=[0, 0, 0, 1736441856] right=[1736441856, 1065353216, 0, 0] legacy_raw=[[1736441856, 2139095040, 2139095040], [1736441856, 2139095040, 2139095040]] legacy=[true, true] actual=[false, false]",
+          "R90_BOUNDING_OVERLAP sphere_opposite_maximum left=[4286578687, 0, 0, 2139095039] right=[2139095039, 0, 0, 0] legacy_raw=[[2139095039, 2139095040, 2139095040], [2139095039, 2139095040, 2139095040]] legacy=[true, true] actual=[false, false]",
+          "R90_BOUNDING_CONSTRUCT subnormal_endpoints points=[[0, 0, 0], [1, 0, 0]] legacy=Ok([0, 0, 0, 0]) actual=Ok([0, 0, 0, 1])",
+          "R90_BOUNDING_CONSTRUCT tiny_diameter points=[[2541748224, 0, 0], [394264576, 0, 0]] legacy=Ok([0, 0, 0, 0]) actual=Ok([0, 0, 0, 394264576])",
+          "R90_BOUNDING_CONSTRUCT translated_three_four points=[[2130706432, 3225419776, 3229614080], [2130706432, 1077936128, 1082130432]] legacy=Ok([2139095040, 0, 0, 2139095040]) actual=Ok([2130706432, 0, 0, 1084227584])"
+        ],
+        "summary": {
+          "actualNamed": [
+            [
+              "r90_diagonal_large_upward",
+              "ok"
+            ],
+            [
+              "r90_duplicate_huge_negative",
+              "ok"
+            ],
+            [
+              "r90_duplicate_huge_positive",
+              "ok"
+            ],
+            [
+              "r90_impossible_diagonal_max",
+              "ok"
+            ],
+            [
+              "r90_impossible_max_low_residual",
+              "ok"
+            ],
+            [
+              "r90_large_diameter",
+              "ok"
+            ],
+            [
+              "r90_large_low_residual_upward",
+              "ok"
+            ],
+            [
+              "r90_point_lost_axial_residual",
+              "ok"
+            ],
+            [
+              "r90_point_lost_perpendicular_residual",
+              "ok"
+            ],
+            [
+              "r90_point_opposite_maximum",
+              "ok"
+            ],
+            [
+              "r90_point_outside_large",
+              "ok"
+            ],
+            [
+              "r90_retained_construct_admission",
+              "ok"
+            ],
+            [
+              "r90_retained_direct_new_admission",
+              "ok"
+            ],
+            [
+              "r90_retained_finite_constructions",
+              "ok"
+            ],
+            [
+              "r90_retained_point_queries",
+              "ok"
+            ],
+            [
+              "r90_retained_sphere_queries",
+              "ok"
+            ],
+            [
+              "r90_sphere_disjoint_large",
+              "ok"
+            ],
+            [
+              "r90_sphere_lost_axial_radius_sum",
+              "ok"
+            ],
+            [
+              "r90_sphere_lost_perpendicular_residual",
+              "ok"
+            ],
+            [
+              "r90_sphere_opposite_maximum",
+              "ok"
+            ],
+            [
+              "r90_subnormal_endpoints",
+              "ok"
+            ],
+            [
+              "r90_tiny_diameter",
+              "ok"
+            ],
+            [
+              "r90_translated_three_four",
+              "ok"
+            ]
+          ],
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 23,
+          "status": "ok"
+        }
+      }
+    },
+    "release": {
+      "numerics": {
+        "log": {
+          "bytes": 1695,
+          "sha256": "2707eda46742bb0a32aeafdccda0fa1b25bd5c59af1933607895f7e59d4ae6de"
+        },
+        "prefix": null,
+        "raw": [],
+        "summary": {
+          "actualNamed": [
+            [
+              "inverse_rejects_dependent_axes_without_rejecting_disparate_scales",
+              "ok"
+            ],
+            [
+              "inverse_roundtrips_affine_and_projective_matrices",
+              "ok"
+            ],
+            [
+              "inverse_transpose_preserves_orthogonality_after_nonuniform_scale",
+              "ok"
+            ],
+            [
+              "normalizes_large_tiny_and_subnormal_inputs",
+              "ok"
+            ],
+            [
+              "projection_rejects_degenerate_or_unrepresentable_values",
+              "ok"
+            ],
+            [
+              "quaternion_basis_recovers_arbitrary_half_turns_and_rejects_reflections",
+              "ok"
+            ],
+            [
+              "slerp_obeys_shortest_arc_and_antipodal_equivalence",
+              "ok"
+            ]
+          ],
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 7,
+          "status": "ok"
+        }
+      },
+      "quat": {
+        "log": {
+          "bytes": 994,
+          "sha256": "4e09e327cad6b87f7ab5380bf9c5a65264151ed3d46f287dcf628bff9655c6d8"
+        },
+        "prefix": null,
+        "raw": [],
+        "summary": {
+          "actualNamed": [
+            [
+              "quat::tests::quarter_turn_about_z_maps_x_to_y",
+              "ok"
+            ],
+            [
+              "quat::tests::rejects_non_finite_axis_angle",
+              "ok"
+            ]
+          ],
+          "failed": 0,
+          "filtered": 12,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 2,
+          "status": "ok"
+        }
+      },
+      "r88-homogeneous": {
+        "log": {
+          "bytes": 7170,
+          "sha256": "bc04bfac18607cd594cc989b40a0b51bc5d3cd53a230a1857fd133524ae551e4"
+        },
+        "prefix": "R88_HOMOGENEOUS ",
+        "raw": [
+          "R88_HOMOGENEOUS affine_cancel_overflow matrix=[1904214016, 0, 0, 0, 4051697664, 1065353216, 0, 0, 1065353216, 0, 1065353216, 0, 1065353216, 0, 0, 1065353216] point=[1568669696, 1568669696, 1073741824] raw=[4290772992, 1568669696, 1073741824, 1065353216] hit=Some([1077936128, 1568669696, 1073741824]) bound=Some([[1077936128, 1568669696, 1073741824], [1077936128, 1568669696, 1073741824]]) affine=true",
+          "R88_HOMOGENEOUS projective_w_lost_one matrix=[0, 0, 0, 1065353216, 0, 1065353216, 0, 1065353216, 0, 0, 1065353216, 3212836864, 1065353216, 0, 0, 0] point=[1568669696, 1065353216, 1568669696] raw=[1065353216, 1065353216, 1568669696, 0] hit=Some([1065353216, 1065353216, 1568669696]) bound=None affine=false",
+          "R88_HOMOGENEOUS projective_w_overflow matrix=[0, 0, 0, 1904214016, 0, 1904214016, 0, 0, 0, 0, 1904214016, 0, 1904214016, 0, 0, 0] point=[1568669696, 1577058304, 3707764736] raw=[1904214016, 2139095040, 4286578688, 2139095040] hit=Some([562036736, 1073741824, 3204448256]) bound=None affine=false",
+          "R88_HOMOGENEOUS projective_w_underflow matrix=[0, 0, 0, 226492416, 0, 226492416, 0, 0, 0, 0, 226492416, 0, 226492416, 0, 0, 0] point=[562036736, 570425344, 2701131776] raw=[226492416, 0, 0, 0] hit=Some([1568669696, 1073741824, 3204448256]) bound=None affine=false",
+          "R88_HOMOGENEOUS retained_ordinary_f32_loss matrix=[1065353216, 0, 0, 0, 1065353216, 1065353216, 0, 0, 3212836864, 0, 1065353216, 0, 0, 0, 0, 1065353216] point=[1568669696, 1065353216, 1568669696] raw=[0, 1065353216, 1568669696, 1065353216] hit=Some([0, 1065353216, 1568669696]) bound=Some([[0, 1065353216, 1568669696], [0, 1065353216, 1568669696]]) affine=true",
+          "R88_HOMOGENEOUS retained_ordinary_identity matrix=[1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216] point=[1048576000, 3204448256, 1069547520] raw=[1048576000, 3204448256, 1069547520, 1065353216] hit=Some([1048576000, 3204448256, 1069547520]) bound=Some([[1048576000, 3204448256, 1069547520], [1048576000, 3204448256, 1069547520]]) affine=true",
+          "R88_HOMOGENEOUS retained_ordinary_affine matrix=[1073741824, 0, 0, 0, 0, 3221225472, 0, 0, 0, 0, 1056964608, 0, 1082130432, 3212836864, 1065353216, 1065353216] point=[1065353216, 1073741824, 3229614080] raw=[1086324736, 3231711232, 3212836864, 1065353216] hit=Some([1086324736, 3231711232, 3212836864]) bound=Some([[1086324736, 3231711232, 3212836864], [1086324736, 3231711232, 3212836864]]) affine=true",
+          "R88_HOMOGENEOUS retained_negative_w_signed_zero matrix=[1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 3212836864] point=[0, 1048576000, 3204448256] raw=[0, 1048576000, 3204448256, 3212836864] hit=Some([2147483648, 3196059648, 1056964608]) bound=None affine=false",
+          "R88_HOMOGENEOUS true_w_zero matrix=[0, 0, 0, 1065353216, 0, 1065353216, 0, 0, 0, 0, 1065353216, 3212836864, 1065353216, 0, 0, 0] point=[1568669696, 1065353216, 1568669696] raw=[1065353216, 1065353216, 1568669696, 0] hit=None bound=None affine=false",
+          "R88_HOMOGENEOUS unresolved_row matrix=[0, 0, 0, 1065353216, 0, 1065353216, 0, 1065353216, 0, 0, 1065353216, 1065353216, 1065353216, 0, 0, 4219469824] point=[2071986176, 1568669696, 1065353216] raw=[1065353216, 1568669696, 1065353216, 0] hit=None bound=None affine=false",
+          "R88_HOMOGENEOUS unrepresentable_quotient matrix=[0, 0, 0, 226492416, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 1065353216, 0, 0, 0] point=[562036736, 0, 0] raw=[1065353216, 0, 0, 0] hit=None bound=None affine=false",
+          "R88_HOMOGENEOUS unrepresentable_affine matrix=[1904214016, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216] point=[1568669696, 1073741824, 3225419776] raw=[2139095040, 1073741824, 3225419776, 1065353216] hit=None bound=None affine=true",
+          "R88_HOMOGENEOUS nonfinite_matrix_inf matrix=[2139095040, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216] point=[1065353216, 1073741824, 1077936128] raw=[2139095040, 1073741824, 1077936128, 1065353216] hit=None bound=None affine=false",
+          "R88_HOMOGENEOUS nonfinite_matrix_nan matrix=[2143289344, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216] point=[1065353216, 1073741824, 1077936128] raw=[2143289344, 1073741824, 1077936128, 1065353216] hit=None bound=None affine=false",
+          "R88_HOMOGENEOUS nonfinite_point_inf matrix=[1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216] point=[2139095040, 1073741824, 1077936128] raw=[2139095040, 4290772992, 4290772992, 4290772992] hit=None bound=None affine=true",
+          "R88_HOMOGENEOUS nonfinite_point_nan matrix=[1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216, 0, 0, 0, 0, 1065353216] point=[2143289344, 1073741824, 1077936128] raw=[2143289344, 2143289344, 2143289344, 2143289344] hit=None bound=None affine=true",
+          "R88_HOMOGENEOUS scale_identity_negative_w matrix=[4051697664, 0, 0, 0, 0, 4051697664, 0, 0, 0, 0, 4051697664, 0, 0, 0, 0, 4051697664] point=[1568669696, 3632267264, 897581056] raw=[4286578688, 2139095040, 3883925504, 4051697664] hit=Some([1568669696, 3632267264, 897581056]) bound=None affine=false",
+          "R88_HOMOGENEOUS scale_identity_overflow matrix=[1904214016, 0, 0, 0, 0, 1904214016, 0, 0, 0, 0, 1904214016, 0, 0, 0, 0, 1904214016] point=[1568669696, 3632267264, 897581056] raw=[2139095040, 4286578688, 1736441856, 1904214016] hit=Some([1568669696, 3632267264, 897581056]) bound=None affine=false"
+        ],
+        "summary": {
+          "actualNamed": [
+            [
+              "r88_affine_cancel_overflow",
+              "ok"
+            ],
+            [
+              "r88_projective_w_lost_one",
+              "ok"
+            ],
+            [
+              "r88_projective_w_overflow",
+              "ok"
+            ],
+            [
+              "r88_projective_w_underflow",
+              "ok"
+            ],
+            [
+              "r88_retained_ordinary_and_signed_zero_values",
+              "ok"
+            ],
+            [
+              "r88_retained_true_zero_unresolved_and_invalid_denials",
+              "ok"
+            ],
+            [
+              "r88_scale_identity_negative_w",
+              "ok"
+            ],
+            [
+              "r88_scale_identity_overflow",
+              "ok"
+            ]
+          ],
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 8,
+          "status": "ok"
+        }
+      },
+      "r89-quaternion": {
+        "log": {
+          "bytes": 8764,
+          "sha256": "7976c1b7bd8b879409dc4aa6790657440ecd579872d6dcb22790ac121fbd9292"
+        },
+        "prefix": "R89_QUATERNION ",
+        "raw": [
+          "R89_QUATERNION cycle quaternion=[1056964608, 1056964608, 1056964608, 1056964608] vector=[2130706432, 4278190080, 2122317824] normalized=Some([1056964608, 1056964608, 1056964608, 1056964608]) twice_cross=Some([2134900736, 2122317824, 4286578688]) legacy_raw=Some([4286578688, 2139095040, 4286578688]) old=None actual=Some([2122317824, 2130706432, 4278190080])",
+          "R89_QUATERNION negative_scaled_cycle quaternion=[4278190080, 4278190080, 4278190080, 4278190080] vector=[2130706432, 4269801472, 4278190080] normalized=Some([3204448256, 3204448256, 3204448256, 3204448256]) twice_cross=Some([2122317824, 4286578688, 2134900736]) legacy_raw=Some([4286578688, 2139095040, 2139095040]) old=None actual=Some([4278190080, 2130706432, 4269801472])",
+          "R89_QUATERNION negative_subnormal_y_half quaternion=[0, 0, 2147483649, 0] vector=[2130706432, 1065353216, 4278190080] normalized=Some([0, 0, 3212836864, 0]) twice_cross=Some([2139095040, 0, 2139095040]) legacy_raw=Some([4290772992, 4290772992, 4290772992]) old=None actual=Some([4278190080, 1065353216, 2130706432])",
+          "R89_QUATERNION quarterish_x quaternion=[1065353216, 1065353216, 0, 0] vector=[1065353216, 2132803584, 2132803584] normalized=Some([1060439283, 1060439283, 0, 0]) twice_cross=Some([0, 4284630576, 2137146928]) legacy_raw=Some([1065353216, 4280287232, 2139095040]) old=None actual=Some([1065353216, 4280287231, 2132803584])",
+          "R89_QUATERNION quarterish_z quaternion=[1065353216, 0, 0, 1065353216] vector=[4280287232, 2132803584, 1065353216] normalized=Some([1060439283, 0, 0, 1060439283]) twice_cross=Some([4284630576, 4284630576, 0]) legacy_raw=Some([4286578688, 4280287232, 1065353216]) old=None actual=Some([4280287232, 4280287231, 1065353216])",
+          "R89_QUATERNION identity_huge_signed_zero quaternion=[1065353216, 0, 0, 0] vector=[2130706432, 2147483648, 1065353216] normalized=Some([1065353216, 0, 0, 0]) twice_cross=Some([0, 0, 2147483648]) legacy_raw=Some([2130706432, 0, 1065353216]) old=Some([2130706432, 0, 1065353216]) actual=Some([2130706432, 0, 1065353216])",
+          "R89_QUATERNION ordinary_cycle quaternion=[1056964608, 1056964608, 1056964608, 1056964608] vector=[1065353216, 1073741824, 1077936128] normalized=Some([1056964608, 1056964608, 1056964608, 1056964608]) twice_cross=Some([1065353216, 3221225472, 1065353216]) legacy_raw=Some([1077936128, 1065353216, 1073741824]) old=Some([1077936128, 1065353216, 1073741824]) actual=Some([1077936128, 1065353216, 1073741824])",
+          "R89_QUATERNION retained_finite_loss quaternion=[1056964608, 1056964608, 1056964608, 1056964608] vector=[1317011456, 1065353216, 1073741824] normalized=Some([1056964608, 1056964608, 1056964608, 1056964608]) twice_cross=Some([1065353216, 1317011456, 3464495104]) legacy_raw=Some([0, 1317011456, 0]) old=Some([0, 1317011456, 0]) actual=Some([0, 1317011456, 0])",
+          "R89_QUATERNION ordinary_half_signed_zero quaternion=[0, 0, 0, 1065353216] vector=[1065353216, 2147483648, 1073741824] normalized=Some([0, 0, 0, 1065353216]) twice_cross=Some([0, 1073741824, 2147483648]) legacy_raw=Some([3212836864, 0, 1073741824]) old=Some([3212836864, 0, 1073741824]) actual=Some([3212836864, 0, 1073741824])",
+          "R89_QUATERNION subnormal_vector_half quaternion=[0, 0, 2147483649, 0] vector=[1, 2147483649, 0] normalized=Some([0, 0, 3212836864, 0]) twice_cross=Some([0, 0, 2]) legacy_raw=Some([2147483649, 2147483649, 0]) old=Some([2147483649, 2147483649, 0]) actual=Some([2147483649, 2147483649, 0])",
+          "R89_QUATERNION identity_subnormal_vector quaternion=[1065353216, 0, 0, 0] vector=[1, 2147483649, 2147483648] normalized=Some([1065353216, 0, 0, 0]) twice_cross=Some([0, 0, 2147483648]) legacy_raw=Some([1, 2147483649, 0]) old=Some([1, 2147483649, 0]) actual=Some([1, 2147483649, 0])",
+          "R89_QUATERNION zero_vector quaternion=[1056964608, 1056964608, 1056964608, 1056964608] vector=[0, 0, 0] normalized=Some([1056964608, 1056964608, 1056964608, 1056964608]) twice_cross=Some([0, 0, 0]) legacy_raw=Some([0, 0, 0]) old=Some([0, 0, 0]) actual=Some([0, 0, 0])",
+          "R89_QUATERNION true_narrow_overflow quaternion=[1065353216, 0, 0, 1056964608] vector=[2134900736, 2134900736, 0] normalized=Some([1063581998, 0, 0, 1055193390]) twice_cross=Some([4281055970, 2133572322, 0]) legacy_raw=Some([4263090582, 2139095040, 0]) old=None actual=None",
+          "R89_QUATERNION unresolved_far_low_row quaternion=[1065353216, 1065353216, 0, 0] vector=[1065353216, 2136997888, 226492416] normalized=Some([1060439283, 1060439283, 0, 0]) twice_cross=Some([0, 2377450739, 2139095040]) legacy_raw=Some([4290772992, 4286578688, 2139095040]) old=None actual=None",
+          "R89_QUATERNION nearzero_quaternion_low_row quaternion=[1, 0, 0, 1065353216] vector=[2130706432, 1065353216, 1073741824] normalized=Some([1, 0, 0, 1065353216]) twice_cross=Some([3221225472, 2139095040, 0]) legacy_raw=Some([4286578688, 2139095040, 4290772992]) old=None actual=None",
+          "R89_QUATERNION unresolved_dense_product quaternion=[1065353216, 1065353216, 0, 0] vector=[1065353216, 2132803585, 2132803586] normalized=Some([1060439283, 1060439283, 0, 0]) twice_cross=Some([0, 4284630579, 2137146929]) legacy_raw=Some([1065353216, 4280287234, 2139095040]) old=None actual=None",
+          "R89_QUATERNION unresolved_coefficient quaternion=[0, 1, 0, 1065353216] vector=[2130706432, 1065353216, 1073741824] normalized=Some([0, 1, 0, 1065353216]) twice_cross=Some([3221225472, 2139095040, 2]) legacy_raw=Some([4286578688, 4290772992, 2139095040]) old=None actual=None",
+          "R89_QUATERNION zero_quaternion quaternion=[0, 2147483648, 0, 2147483648] vector=[1065353216, 1073741824, 1077936128] normalized=None twice_cross=None legacy_raw=None old=None actual=None",
+          "R89_QUATERNION nan_quaternion quaternion=[1065353216, 2143289344, 0, 0] vector=[1065353216, 1073741824, 1077936128] normalized=None twice_cross=None legacy_raw=None old=None actual=None",
+          "R89_QUATERNION infinite_quaternion quaternion=[2139095040, 0, 0, 0] vector=[1065353216, 1073741824, 1077936128] normalized=None twice_cross=None legacy_raw=None old=None actual=None",
+          "R89_QUATERNION nan_vector quaternion=[1065353216, 0, 0, 0] vector=[2143289344, 1065353216, 1073741824] normalized=Some([1065353216, 0, 0, 0]) twice_cross=Some([0, 2143289344, 2143289344]) legacy_raw=Some([2143289344, 2143289344, 2143289344]) old=None actual=None",
+          "R89_QUATERNION infinite_vector quaternion=[1065353216, 0, 0, 0] vector=[2139095040, 1065353216, 1073741824] normalized=Some([1065353216, 0, 0, 0]) twice_cross=Some([0, 4290772992, 4290772992]) legacy_raw=Some([4290772992, 4290772992, 4290772992]) old=None actual=None",
+          "R89_QUATERNION x_half quaternion=[0, 1065353216, 0, 0] vector=[1065353216, 4278190080, 1073741824] normalized=Some([0, 1065353216, 0, 0]) twice_cross=Some([0, 3229614080, 4286578688]) legacy_raw=Some([4290772992, 2139095040, 4290772992]) old=None actual=Some([1065353216, 2130706432, 3221225472])",
+          "R89_QUATERNION z_half quaternion=[0, 0, 0, 1065353216] vector=[2130706432, 1065353216, 1073741824] normalized=Some([0, 0, 0, 1065353216]) twice_cross=Some([3221225472, 2139095040, 0]) legacy_raw=Some([4286578688, 4290772992, 4290772992]) old=None actual=Some([4278190080, 3212836864, 1073741824])"
+        ],
+        "summary": {
+          "actualNamed": [
+            [
+              "r89_cycle",
+              "ok"
+            ],
+            [
+              "r89_negative_scaled_cycle",
+              "ok"
+            ],
+            [
+              "r89_negative_subnormal_y_half",
+              "ok"
+            ],
+            [
+              "r89_quarterish_x",
+              "ok"
+            ],
+            [
+              "r89_quarterish_z",
+              "ok"
+            ],
+            [
+              "r89_retained_finite_rotation_words",
+              "ok"
+            ],
+            [
+              "r89_retained_overflow_unresolved_and_invalid_denials",
+              "ok"
+            ],
+            [
+              "r89_x_half",
+              "ok"
+            ],
+            [
+              "r89_z_half",
+              "ok"
+            ]
+          ],
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 9,
+          "status": "ok"
+        }
+      },
+      "r90_bounding_sphere": {
+        "log": {
+          "bytes": 13885,
+          "sha256": "64817de53abff35777c5e30a710e94d609e0aec020b0fa479e4545cba7967751"
+        },
+        "prefix": "R90_BOUNDING_",
+        "raw": [
+          "R90_BOUNDING_CONSTRUCT diagonal_large_upward points=[[3883925504, 3883925504, 0], [1736441856, 1736441856, 0]] legacy=Ok([0, 0, 0, 2139095040]) actual=Ok([0, 0, 0, 1739916532])",
+          "R90_BOUNDING_CONSTRUCT duplicate_huge_negative points=[[4278190080, 0, 0], [4278190080, 0, 0]] legacy=Ok([4286578688, 0, 0, 2139095040]) actual=Ok([4278190080, 0, 0, 0])",
+          "R90_BOUNDING_CONSTRUCT duplicate_huge_positive points=[[2130706432, 0, 0], [2130706432, 0, 0]] legacy=Ok([2139095040, 0, 0, 2139095040]) actual=Ok([2130706432, 0, 0, 0])",
+          "R90_BOUNDING_CONSTRUCT impossible_diagonal_max points=[[4286578687, 4286578687, 0], [2139095039, 2139095039, 0]] legacy=Ok([0, 0, 0, 2139095040]) actual=Err(InvalidRange { context: \"BoundingSphere::from_points\" })",
+          "R90_BOUNDING_CONSTRUCT impossible_max_low_residual points=[[4286578687, 3212836864, 0], [2139095039, 1065353216, 0]] legacy=Ok([0, 0, 0, 2139095040]) actual=Err(InvalidRange { context: \"BoundingSphere::from_points\" })",
+          "R90_BOUNDING_CONSTRUCT large_diameter points=[[3883925504, 0, 0], [1736441856, 0, 0]] legacy=Ok([0, 0, 0, 2139095040]) actual=Ok([0, 0, 0, 1736441856])",
+          "R90_BOUNDING_CONSTRUCT large_low_residual_upward points=[[3883925504, 3212836864, 0], [1736441856, 1065353216, 0]] legacy=Ok([0, 0, 0, 2139095040]) actual=Ok([0, 0, 0, 1736441857])",
+          "R90_BOUNDING_CONTAINS point_lost_axial_residual sphere=[3212836864, 0, 0, 1736441856] point=[1736441856, 0, 0] legacy_raw=[2139095040, 2139095040] legacy=true actual=false",
+          "R90_BOUNDING_CONTAINS point_lost_perpendicular_residual sphere=[0, 0, 0, 1736441856] point=[1736441856, 1065353216, 0] legacy_raw=[2139095040, 2139095040] legacy=true actual=false",
+          "R90_BOUNDING_CONTAINS point_opposite_maximum sphere=[4286578687, 0, 0, 2139095039] point=[2139095039, 0, 0] legacy_raw=[2139095040, 2139095040] legacy=true actual=false",
+          "R90_BOUNDING_CONTAINS point_outside_large sphere=[0, 0, 0, 1736441856] point=[1744830464, 0, 0] legacy_raw=[2139095040, 2139095040] legacy=true actual=false",
+          "R90_BOUNDING_CONSTRUCT empty points=[] legacy=Err(InsufficientPoints { min: 1, got: 0 }) actual=Err(InsufficientPoints { min: 1, got: 0 })",
+          "R90_BOUNDING_CONSTRUCT first_nan points=[[2143363909, 0, 0], [1065353216, 0, 0]] legacy=Err(NonFiniteInput { context: \"BoundingSphere::from_points\" }) actual=Err(NonFiniteInput { context: \"BoundingSphere::from_points\" })",
+          "R90_BOUNDING_CONSTRUCT late_positive_infinity points=[[0, 0, 0], [0, 2139095040, 0]] legacy=Err(NonFiniteInput { context: \"BoundingSphere::from_points\" }) actual=Err(NonFiniteInput { context: \"BoundingSphere::from_points\" })",
+          "R90_BOUNDING_CONSTRUCT late_negative_infinity points=[[1065353216, 0, 0], [0, 0, 4286578688]] legacy=Err(NonFiniteInput { context: \"BoundingSphere::from_points\" }) actual=Err(NonFiniteInput { context: \"BoundingSphere::from_points\" })",
+          "R90_BOUNDING_NEW new_ordinary input=[1077936128, 3221225472, 1065353216, 1084227584] actual=Ok([1077936128, 3221225472, 1065353216, 1084227584])",
+          "R90_BOUNDING_NEW new_huge input=[2139095039, 4278190080, 0, 2139095039] actual=Ok([2139095039, 4278190080, 0, 2139095039])",
+          "R90_BOUNDING_NEW new_signed_zero input=[2147483648, 2147483648, 2147483648, 2147483648] actual=Ok([2147483648, 2147483648, 2147483648, 2147483648])",
+          "R90_BOUNDING_NEW new_negative_radius input=[0, 0, 0, 3212836864] actual=Err(InvalidRange { context: \"BoundingSphere::new\" })",
+          "R90_BOUNDING_NEW new_nan_radius input=[0, 0, 0, 2143363909] actual=Err(NonFiniteInput { context: \"BoundingSphere::new\" })",
+          "R90_BOUNDING_NEW new_infinite_radius input=[0, 0, 0, 2139095040] actual=Err(NonFiniteInput { context: \"BoundingSphere::new\" })",
+          "R90_BOUNDING_NEW new_nonfinite_center input=[0, 4286578688, 0, 1065353216] actual=Err(NonFiniteInput { context: \"BoundingSphere::new\" })",
+          "R90_BOUNDING_CONSTRUCT ordinary_three_four points=[[3225419776, 3229614080, 0], [1077936128, 1082130432, 0]] legacy=Ok([0, 0, 0, 1084227584]) actual=Ok([0, 0, 0, 1084227584])",
+          "R90_BOUNDING_CONSTRUCT ordinary_translated points=[[1090519040, 3221225472, 1065353216], [1096810496, 1086324736, 1065353216]] legacy=Ok([1093664768, 1073741824, 1065353216, 1084227584]) actual=Ok([1093664768, 1073741824, 1065353216, 1084227584])",
+          "R90_BOUNDING_CONSTRUCT ordinary_singleton points=[[1077936128, 3221225472, 1065353216]] legacy=Ok([1077936128, 3221225472, 1065353216, 0]) actual=Ok([1077936128, 3221225472, 1065353216, 0])",
+          "R90_BOUNDING_CONSTRUCT duplicate_zero points=[[0, 0, 0], [0, 0, 0]] legacy=Ok([0, 0, 0, 0]) actual=Ok([0, 0, 0, 0])",
+          "R90_BOUNDING_CONSTRUCT singleton_signed_zero points=[[2147483648, 2147483648, 2147483648]] legacy=Ok([2147483648, 2147483648, 2147483648, 0]) actual=Ok([2147483648, 2147483648, 2147483648, 0])",
+          "R90_BOUNDING_CONSTRUCT square_finite_large points=[[3632267264, 0, 0], [1484783616, 0, 0]] legacy=Ok([0, 0, 0, 1484783616]) actual=Ok([0, 0, 0, 1484783616])",
+          "R90_BOUNDING_CONSTRUCT square_finite_tiny points=[[2709520384, 0, 0], [562036736, 0, 0]] legacy=Ok([0, 0, 0, 562036736]) actual=Ok([0, 0, 0, 562036736])",
+          "R90_BOUNDING_CONSTRUCT ordinary_nearest_radius_retained points=[[3212836864, 3212836864, 0], [1065353216, 1065353216, 0]] legacy=Ok([0, 0, 0, 1068827891]) actual=Ok([0, 0, 0, 1068827891])",
+          "R90_BOUNDING_CONTAINS point_huge_inside sphere=[0, 0, 0, 1736441856] point=[1728053248, 0, 0] legacy_raw=[2139095040, 2139095040] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_huge_tangent sphere=[0, 0, 0, 1736441856] point=[1736441856, 0, 0] legacy_raw=[2139095040, 2139095040] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_huge_axial_inside sphere=[1065353216, 0, 0, 1736441856] point=[1736441856, 0, 0] legacy_raw=[2139095040, 2139095040] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_ordinary_inside sphere=[0, 0, 0, 1065353216] point=[1056964608, 0, 0] legacy_raw=[1048576000, 1065353224] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_ordinary_tangent sphere=[0, 0, 0, 1065353216] point=[1065353216, 0, 0] legacy_raw=[1065353216, 1065353224] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_ordinary_outside sphere=[0, 0, 0, 1065353216] point=[1073741824, 0, 0] legacy_raw=[1082130432, 1065353224] legacy=false actual=false",
+          "R90_BOUNDING_CONTAINS point_tolerance_retained sphere=[0, 0, 0, 1065353216] point=[1065353217, 0, 0] legacy_raw=[1065353218, 1065353224] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_beyond_tolerance sphere=[0, 0, 0, 1065353216] point=[1065353224, 0, 0] legacy_raw=[1065353232, 1065353224] legacy=false actual=false",
+          "R90_BOUNDING_CONTAINS point_zero_radius_tolerance sphere=[0, 0, 0, 2147483648] point=[973078528, 0, 0] legacy_raw=[880803840, 897988541] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_signed_zero sphere=[2147483648, 2147483648, 2147483648, 2147483648] point=[0, 2147483648, 0] legacy_raw=[0, 897988541] legacy=true actual=true",
+          "R90_BOUNDING_CONTAINS point_nonfinite_ordinary_nan sphere=[0, 0, 0, 1065353216] point=[2143363909, 0, 0] legacy_raw=[2143363909, 1065353224] legacy=false actual=false",
+          "R90_BOUNDING_CONTAINS point_nonfinite_ordinary_infinity sphere=[0, 0, 0, 1065353216] point=[0, 2139095040, 0] legacy_raw=[2139095040, 1065353224] legacy=false actual=false",
+          "R90_BOUNDING_OVERLAP sphere_huge_tangent left=[4269801472, 0, 0, 2122317824] right=[2122317824, 0, 0, 2122317824] legacy_raw=[[2130706432, 2139095040, 2139095040], [2130706432, 2139095040, 2139095040]] legacy=[true, true] actual=[true, true]",
+          "R90_BOUNDING_OVERLAP sphere_maximum_radius_sum_tangent left=[4286578687, 0, 0, 2139095039] right=[2139095039, 0, 0, 2139095039] legacy_raw=[[2139095040, 2139095040, 2139095040], [2139095040, 2139095040, 2139095040]] legacy=[true, true] actual=[true, true]",
+          "R90_BOUNDING_OVERLAP sphere_huge_overlap left=[0, 0, 0, 1736441856] right=[1736441856, 0, 0, 1736441856] legacy_raw=[[1744830464, 2139095040, 2139095040], [1744830464, 2139095040, 2139095040]] legacy=[true, true] actual=[true, true]",
+          "R90_BOUNDING_OVERLAP sphere_ordinary_tangent left=[0, 0, 0, 1065353216] right=[1073741824, 0, 0, 1065353216] legacy_raw=[[1073741824, 1082130432, 1082130434], [1073741824, 1082130432, 1082130434]] legacy=[true, true] actual=[true, true]",
+          "R90_BOUNDING_OVERLAP sphere_ordinary_overlap left=[0, 0, 0, 1065353216] right=[1069547520, 0, 0, 1065353216] legacy_raw=[[1073741824, 1074790400, 1082130434], [1073741824, 1074790400, 1082130434]] legacy=[true, true] actual=[true, true]",
+          "R90_BOUNDING_OVERLAP sphere_ordinary_disjoint left=[0, 0, 0, 1065353216] right=[1077936128, 0, 0, 1065353216] legacy_raw=[[1073741824, 1091567616, 1082130434], [1073741824, 1091567616, 1082130434]] legacy=[false, false] actual=[false, false]",
+          "R90_BOUNDING_OVERLAP sphere_tolerance_retained left=[0, 0, 0, 1065353216] right=[1073741825, 0, 0, 1065353216] legacy_raw=[[1073741824, 1082130434, 1082130434], [1073741824, 1082130434, 1082130434]] legacy=[true, true] actual=[true, true]",
+          "R90_BOUNDING_OVERLAP sphere_zero_signed left=[2147483648, 0, 0, 2147483648] right=[0, 2147483648, 0, 0] legacy_raw=[[0, 0, 897988541], [0, 0, 897988541]] legacy=[true, true] actual=[true, true]",
+          "R90_BOUNDING_OVERLAP sphere_disjoint_large left=[0, 0, 0, 1736441856] right=[1753219072, 0, 0, 1736441856] legacy_raw=[[1744830464, 2139095040, 2139095040], [1744830464, 2139095040, 2139095040]] legacy=[true, true] actual=[false, false]",
+          "R90_BOUNDING_OVERLAP sphere_lost_axial_radius_sum left=[3221225472, 0, 0, 1736441856] right=[1736441856, 0, 0, 1065353216] legacy_raw=[[1736441856, 2139095040, 2139095040], [1736441856, 2139095040, 2139095040]] legacy=[true, true] actual=[false, false]",
+          "R90_BOUNDING_OVERLAP sphere_lost_perpendicular_residual left=[0, 0, 0, 1736441856] right=[1736441856, 1065353216, 0, 0] legacy_raw=[[1736441856, 2139095040, 2139095040], [1736441856, 2139095040, 2139095040]] legacy=[true, true] actual=[false, false]",
+          "R90_BOUNDING_OVERLAP sphere_opposite_maximum left=[4286578687, 0, 0, 2139095039] right=[2139095039, 0, 0, 0] legacy_raw=[[2139095039, 2139095040, 2139095040], [2139095039, 2139095040, 2139095040]] legacy=[true, true] actual=[false, false]",
+          "R90_BOUNDING_CONSTRUCT subnormal_endpoints points=[[0, 0, 0], [1, 0, 0]] legacy=Ok([0, 0, 0, 0]) actual=Ok([0, 0, 0, 1])",
+          "R90_BOUNDING_CONSTRUCT tiny_diameter points=[[2541748224, 0, 0], [394264576, 0, 0]] legacy=Ok([0, 0, 0, 0]) actual=Ok([0, 0, 0, 394264576])",
+          "R90_BOUNDING_CONSTRUCT translated_three_four points=[[2130706432, 3225419776, 3229614080], [2130706432, 1077936128, 1082130432]] legacy=Ok([2139095040, 0, 0, 2139095040]) actual=Ok([2130706432, 0, 0, 1084227584])"
+        ],
+        "summary": {
+          "actualNamed": [
+            [
+              "r90_diagonal_large_upward",
+              "ok"
+            ],
+            [
+              "r90_duplicate_huge_negative",
+              "ok"
+            ],
+            [
+              "r90_duplicate_huge_positive",
+              "ok"
+            ],
+            [
+              "r90_impossible_diagonal_max",
+              "ok"
+            ],
+            [
+              "r90_impossible_max_low_residual",
+              "ok"
+            ],
+            [
+              "r90_large_diameter",
+              "ok"
+            ],
+            [
+              "r90_large_low_residual_upward",
+              "ok"
+            ],
+            [
+              "r90_point_lost_axial_residual",
+              "ok"
+            ],
+            [
+              "r90_point_lost_perpendicular_residual",
+              "ok"
+            ],
+            [
+              "r90_point_opposite_maximum",
+              "ok"
+            ],
+            [
+              "r90_point_outside_large",
+              "ok"
+            ],
+            [
+              "r90_retained_construct_admission",
+              "ok"
+            ],
+            [
+              "r90_retained_direct_new_admission",
+              "ok"
+            ],
+            [
+              "r90_retained_finite_constructions",
+              "ok"
+            ],
+            [
+              "r90_retained_point_queries",
+              "ok"
+            ],
+            [
+              "r90_retained_sphere_queries",
+              "ok"
+            ],
+            [
+              "r90_sphere_disjoint_large",
+              "ok"
+            ],
+            [
+              "r90_sphere_lost_axial_radius_sum",
+              "ok"
+            ],
+            [
+              "r90_sphere_lost_perpendicular_residual",
+              "ok"
+            ],
+            [
+              "r90_sphere_opposite_maximum",
+              "ok"
+            ],
+            [
+              "r90_subnormal_endpoints",
+              "ok"
+            ],
+            [
+              "r90_tiny_diameter",
+              "ok"
+            ],
+            [
+              "r90_translated_three_four",
+              "ok"
+            ]
+          ],
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 23,
+          "status": "ok"
+        }
+      }
+    }
+  }
+}

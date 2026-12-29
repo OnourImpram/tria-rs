@@ -1,0 +1,2473 @@
+{
+  "chain": [
+    [
+      "0fcb0f198f3a6fd2eff02341a44e7ed19f1e5ebb",
+      "7d0d16e693e654b9d43104a35dd1425d287dbabe"
+    ],
+    [
+      "a5901c41ca44644df596aa4f90c440eb9e766b1a",
+      "7123f3254fcf1cea20ce711161fbf3f1a0985809"
+    ],
+    [
+      "dee476c85ab76c98053fdf0529093257949a8a63",
+      "e01d3a1850afb16f3da15b0e9f7fc6e1f38e4361"
+    ],
+    [
+      "eee52470ff5aa435c6b93271e918ae0a86987125",
+      "81e16a1d91f1b251d0292625295209d85ab0b5db"
+    ]
+  ],
+  "priorSupplement": {
+    "bytes": 140272,
+    "sha256": "327a2593e26e8f3e5e0c6333e3a35ef38cedbb92bd61839439bec731cd25f2d7"
+  },
+  "retainedSourcePins": {
+    ".gitattributes": {
+      "bytes": 93,
+      "sha256": "9dc9c2061a64d5a0a1ec17d213868a40d36905c3a541f736bb73812a570e8aa3"
+    },
+    "AGENTS.md": {
+      "bytes": 10605,
+      "sha256": "80f180ed5819bf3381266069a235de75da287f1b11c939e8c7dc65a004aae1af"
+    },
+    "Cargo.toml": {
+      "bytes": 409,
+      "sha256": "40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98"
+    },
+    "LICENSE-APACHE": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "LICENSE-MIT": {
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    "apps/studio/Cargo.lock": {
+      "bytes": 43068,
+      "sha256": "a8195ee4b49bc24267c53d8edee20c3c86ae0216827fcb850a46bad77c9e230c"
+    },
+    "apps/studio/Cargo.toml": {
+      "bytes": 1357,
+      "sha256": "ca68972acbf7b64923745436b6692a6c542b3adfba87b058370835c18029680d"
+    },
+    "apps/studio/node_editor.js": {
+      "bytes": 16451,
+      "sha256": "69e6dba521fe67ee496794d31a9802f1884ec473dac087cb315aa3cfaa71adf9"
+    },
+    "apps/studio/src/r73_scene_json_export_tests.rs": {
+      "bytes": 6602,
+      "sha256": "ab8419f3a53ea065cf642e01fa4f031796cf741b6b38cedadd302d5333eb6cb8"
+    },
+    "apps/studio/src/r74_static_glb_export_tests.rs": {
+      "bytes": 9259,
+      "sha256": "385eb9b133655b46bcc92880d0fda4e98bbf5c9f9cf0b45be9000714eb529d6d"
+    },
+    "apps/studio/src/r75_local_gltf_pair_tests.rs": {
+      "bytes": 9976,
+      "sha256": "36b61b74aa93f7f2ec9b526a0ac7a45376ec56ce54a5793a521cc5968225639c"
+    },
+    "apps/studio/src/r76_clip_timeline_tests.rs": {
+      "bytes": 8041,
+      "sha256": "08bd7e5ee80dc5e15bacd1ff0fdf91f905e00f3268e6c2c14b4c901822720e26"
+    },
+    "apps/studio/src/r77_shader_editor_tests.rs": {
+      "bytes": 6194,
+      "sha256": "f2e73b163c2e95c1ff2f2a5da9223ee646849599808851ea456df282577b06cc"
+    },
+    "apps/studio/src/r78_gizmo_controls_tests.rs": {
+      "bytes": 8689,
+      "sha256": "8d9b757d989cc79c768c9cb2685d02053faa8eee402b302e5586e67b19c9e0f0"
+    },
+    "apps/studio/src/r79_post_capability_tests.rs": {
+      "bytes": 3648,
+      "sha256": "7edf1d0d5b4c0ceaedacd6195866f4243afbe6fea44f37edb89ae93d11903aff"
+    },
+    "apps/studio/src/r80_local_translation_tests.rs": {
+      "bytes": 9110,
+      "sha256": "01dc426320f50144ed393ab0de97c3aefe6c0f839ee2e6a052d40b9a0355d302"
+    },
+    "apps/studio/src/r81_frame_selected_tests.rs": {
+      "bytes": 9703,
+      "sha256": "aa71dd53ee56a630f6bbc0f9817c150b2e3d100cabfabfe78a6335a0cce13aa2"
+    },
+    "apps/studio/src/r82_node_rename_tests.rs": {
+      "bytes": 10317,
+      "sha256": "3af9030d96e6bcdba330ad82c1adde610b596f6ec916f2f52d01ff7c96236d3f"
+    },
+    "apps/studio/src/r83_authored_roughness_tests.rs": {
+      "bytes": 15834,
+      "sha256": "946071447d4a1e00aceb0d44dde23b7d2081677207565624755d8742aa3f8fe3"
+    },
+    "apps/studio/src/r84_hierarchy_find_tests.rs": {
+      "bytes": 7892,
+      "sha256": "6e4e4d1dd4582403ca7f7ded2f10563a9f6e37cb9c91aff31e59df08a2aaa37e"
+    },
+    "apps/studio/src/r85_gizmo_cancel_tests.rs": {
+      "bytes": 10942,
+      "sha256": "48b66293f2083eea0984d621efa748e71b4030161c5cc4559a6e5369f4940f0a"
+    },
+    "apps/studio/src/r86_local_ibl_tests.rs": {
+      "bytes": 13618,
+      "sha256": "083ef9abe4267d6c55bd3a5b61811578ac7b630b50b56ee2503a976b57156e81"
+    },
+    "apps/studio/src/r87_local_visibility_tests.rs": {
+      "bytes": 18422,
+      "sha256": "a2aefaaaf406968a36d08318a875cfb432b58b5d0edce482a503d5aaec909821"
+    },
+    "apps/studio/src/r88_clip_preview_tests.rs": {
+      "bytes": 12310,
+      "sha256": "7257611432c1896b511f3c34cfd241cbfe04ab8aa43c915666b71cddc9c8529f"
+    },
+    "apps/studio/src/r89_local_scale_tests.rs": {
+      "bytes": 23807,
+      "sha256": "2c50cdb5bcc2fd367039975063219ac27c921937b8807cdbd808f32a42313b82"
+    },
+    "apps/studio/src/r90_local_rotation_tests.rs": {
+      "bytes": 24708,
+      "sha256": "7152930b2acfa2028d8b76722a4659943a42e4d9f69d12ba2ec334185b6bc857"
+    },
+    "apps/studio/src/scenes.rs": {
+      "bytes": 58116,
+      "sha256": "d42c1469fc46b4ce79f98df45a5950ba5cb939ad8539830e1b0e4172abb22766"
+    },
+    "crates/tria-animation/Cargo.toml": {
+      "bytes": 391,
+      "sha256": "1e4ca5bca35553373bb94cc8b0f93f8837ae690597bdf75311a3290108137c00"
+    },
+    "crates/tria-animation/src/clip.rs": {
+      "bytes": 25039,
+      "sha256": "8487c942ada600cac3558cd5ec51f161c1c8aa3f7e43afbe9707ac0d57fd5902"
+    },
+    "crates/tria-animation/src/ik.rs": {
+      "bytes": 35956,
+      "sha256": "0e8d90fe3f64225ed05500c77a9ce1583ebaa7c47160ff01a9142d0d5c993cad"
+    },
+    "crates/tria-animation/src/lib.rs": {
+      "bytes": 3627,
+      "sha256": "dffb207dd79eefd9572ab61c20f6ba98c5c2ff54f77fb6b30f20d1d30e030ca2"
+    },
+    "crates/tria-animation/src/skin.rs": {
+      "bytes": 10241,
+      "sha256": "00a9b7942b0bf28e80a61ffae49e201b55c188936a3af263cd14277078a58127"
+    },
+    "crates/tria-animation/src/track.rs": {
+      "bytes": 11081,
+      "sha256": "d8afc53677961c01d335b7a7f043806a8559efac101a3e4e695c8a85c5406436"
+    },
+    "crates/tria-assets/Cargo.toml": {
+      "bytes": 1003,
+      "sha256": "06cc2d578f0d167102c4017a7a73de669e35822d7deea0645c3435f2b5b209c4"
+    },
+    "crates/tria-assets/fixtures/gallery.glb": {
+      "bytes": 1075720,
+      "sha256": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365"
+    },
+    "crates/tria-assets/fixtures/ribbon.glb": {
+      "bytes": 2664,
+      "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0"
+    },
+    "crates/tria-assets/src/gltf/access.rs": {
+      "bytes": 16095,
+      "sha256": "d0867cc3193416bd829a8c05a16a63ac8942a5e35d1a69e7f0e2e9627b088e5c"
+    },
+    "crates/tria-assets/src/gltf/camera.rs": {
+      "bytes": 4948,
+      "sha256": "586c03026f86b89069940ed12e01f6aca3b3fde02a3692b5b900e1534d223de3"
+    },
+    "crates/tria-assets/src/gltf/draco.rs": {
+      "bytes": 16333,
+      "sha256": "b49898f82361be455e205170cecae736b52f4c3d475ea80a9ee0a1bb4b2a0c49"
+    },
+    "crates/tria-assets/src/gltf/geometry.rs": {
+      "bytes": 20124,
+      "sha256": "f6adc6fbefd71b1ce3e5c8fc2a2cebee01281ec7e87c2b931ef531de790024a3"
+    },
+    "crates/tria-assets/src/gltf/material.rs": {
+      "bytes": 10083,
+      "sha256": "f0024089f51117f060d3a4c9652807555a549c3470313787b411cd1f125e6d66"
+    },
+    "crates/tria-assets/src/gltf/meshopt.rs": {
+      "bytes": 41013,
+      "sha256": "eef4b317345bccb5d4363f4b9b5ff53fd61e442691805077670a1edddfec2144"
+    },
+    "crates/tria-assets/src/gltf/mod.rs": {
+      "bytes": 45531,
+      "sha256": "1cb055b1278beb329e0f8827f3ac2887e66dbdd63b17cb931bcb7ca2901c500d"
+    },
+    "crates/tria-assets/src/gltf/motion.rs": {
+      "bytes": 18705,
+      "sha256": "2188de529037053ffd49e092788e4365cd9a390076b6243d7ee82cc66415a8f8"
+    },
+    "crates/tria-assets/src/gltf/raw.rs": {
+      "bytes": 13752,
+      "sha256": "da0bd592626c2c1d79341553565a22812b84bdd6048202d4346c98e20a004368"
+    },
+    "crates/tria-assets/src/gltf/variants.rs": {
+      "bytes": 8283,
+      "sha256": "7c50e53517b39f7c8a9c1a107737bc20a7bf5ccdc616e25e0e638b766247841f"
+    },
+    "crates/tria-assets/src/gltf_extensions.rs": {
+      "bytes": 24569,
+      "sha256": "a2dd07b410d21a63b3b58c1b6c91a6df27ed449b425a48c75004dcaa2a8d1123"
+    },
+    "crates/tria-assets/src/image_decoders.rs": {
+      "bytes": 61263,
+      "sha256": "0e2279ebafa857e1eda18d8403f0547d682159d9eb7d8efde0eff56a009dc5b7"
+    },
+    "crates/tria-assets/src/lib.rs": {
+      "bytes": 6075,
+      "sha256": "de4d707fc9f754e1ef5ba01558a1cb93fd98dd474c89e2035911fec42a537bc9"
+    },
+    "crates/tria-assets/src/model.rs": {
+      "bytes": 16971,
+      "sha256": "8290ae5c830667a85baf80d3759d443b7e77d929e7a10e9dc39ff7d13faa2d2a"
+    },
+    "crates/tria-assets/src/obj/mod.rs": {
+      "bytes": 19675,
+      "sha256": "a3e597e0a38e424673b912b3eef6a5cb0e9ced8b07e54e54965d67bd3578ab8e"
+    },
+    "crates/tria-assets/src/obj/mtl.rs": {
+      "bytes": 8664,
+      "sha256": "ce5d61b38a2489250b8001e16ca4def7119b00ef54efd463fcebb321a77da38c"
+    },
+    "crates/tria-assets/src/obj/polygon.rs": {
+      "bytes": 6531,
+      "sha256": "57f171ee47477609dfab2fcbdcea9f2872e9d280e7989b31f936c13e8d954cf3"
+    },
+    "crates/tria-audio/Cargo.toml": {
+      "bytes": 355,
+      "sha256": "d579af41286c59761d94d66c55ead6e6ef2888a39b683a55a9aaa8fda606540c"
+    },
+    "crates/tria-audio/src/lib.rs": {
+      "bytes": 26031,
+      "sha256": "1ff07b0bb3237a9412ea131574b9efda7f24aeddc0ac539d5927804979d18b5a"
+    },
+    "crates/tria-camera/Cargo.toml": {
+      "bytes": 387,
+      "sha256": "2e12f043bd9576c6eddc7957305c0b479957d2af5b13881eb816a96e6c65bb01"
+    },
+    "crates/tria-camera/src/controls.rs": {
+      "bytes": 8396,
+      "sha256": "bcba2e13da363616999d19428d5437fd092e8c13a9457a3ab311c719400a315d"
+    },
+    "crates/tria-camera/src/controls_arcball.rs": {
+      "bytes": 14041,
+      "sha256": "259884e4c48afc9e9c40fb67246365f49f28a254d8d37cc7e6c68d2d674cf40e"
+    },
+    "crates/tria-camera/src/controls_extra.rs": {
+      "bytes": 15403,
+      "sha256": "bbf7d1cf1c0c389a5aa3cafa73549966474dc7ef1efa466b8ba19500925580db"
+    },
+    "crates/tria-camera/src/controls_pointer.rs": {
+      "bytes": 19575,
+      "sha256": "53e049da3c13fc62b2b7d9fe0cf8d4005da0a059516efde0063774ab7452ffbd"
+    },
+    "crates/tria-camera/src/lib.rs": {
+      "bytes": 10341,
+      "sha256": "1746904dd136f748e80162219ed1ccf55938e89ca865d379449619f20245c065"
+    },
+    "crates/tria-camera/src/multiview.rs": {
+      "bytes": 18813,
+      "sha256": "312131ed00e10f7e8f99fcc8471d872bc0b6f4767abe8506862f4820dba5d5e3"
+    },
+    "crates/tria-extras/Cargo.toml": {
+      "bytes": 698,
+      "sha256": "b2f43d53c3907a35fd7459e091e364563c28e995ded3706d6a53bec04dcc7a20"
+    },
+    "crates/tria-extras/src/adapters.rs": {
+      "bytes": 8264,
+      "sha256": "350eeb0dcb585160d3153f6e60136a8db8a8155c31b8219fd475f47adbacec45"
+    },
+    "crates/tria-extras/src/drag.rs": {
+      "bytes": 13284,
+      "sha256": "28c6825c1b261199f94128fc51375a591e967f6767493dee979ddeb045bfd1b9"
+    },
+    "crates/tria-extras/src/gizmo.rs": {
+      "bytes": 34316,
+      "sha256": "cf34d73012fd71dc17c3038f831b2b81886809f8648045f32f6fbc339e33ddd0"
+    },
+    "crates/tria-extras/src/helpers.rs": {
+      "bytes": 14049,
+      "sha256": "f803e1ebb49447c7f4ea9bffbb67a6cb99fe0b99893de1cfd6aa2480e3151107"
+    },
+    "crates/tria-extras/src/history.rs": {
+      "bytes": 20115,
+      "sha256": "9216a5f71756bb4bdb20479d7587a4ecee08c60b200bb1a4e443460c1ec5c3b5"
+    },
+    "crates/tria-extras/src/lib.rs": {
+      "bytes": 8143,
+      "sha256": "8a91543e9ddb70448cf1674273e608bab1c9327614a2037ed57a12077a5cd900"
+    },
+    "crates/tria-geometry/Cargo.toml": {
+      "bytes": 281,
+      "sha256": "32fee19d4108b2d25345c154d7b0533d8ad7de89f771acda94acf8a3430054bf"
+    },
+    "crates/tria-geometry/src/aabb.rs": {
+      "bytes": 4206,
+      "sha256": "9d2f4a615f0237c1b33664c342ad305f71606f53711fbcbc409a2e6561cc93f2"
+    },
+    "crates/tria-geometry/src/advanced.rs": {
+      "bytes": 25996,
+      "sha256": "77052c2aace801c768b62afb59accf0d0cd27d0c623bda70e092d7e5febe3344"
+    },
+    "crates/tria-geometry/src/bvh.rs": {
+      "bytes": 40377,
+      "sha256": "4f78abd40446dbf643066fca2d60a1a8227f2367a1ae7b61c8354cc9e5d21e25"
+    },
+    "crates/tria-geometry/src/bvh/closest_surface.rs": {
+      "bytes": 21376,
+      "sha256": "39ec4f32f3481db9b53741957956bacaaea3ae5f63eb9abedbb727c0d3813cbe"
+    },
+    "crates/tria-geometry/src/compatible_merge.rs": {
+      "bytes": 6442,
+      "sha256": "a367b517273c150027387501c5c4c950e52d277a672c5b025020f72a23dabe8c"
+    },
+    "crates/tria-geometry/src/extrude.rs": {
+      "bytes": 25309,
+      "sha256": "9a82f81ff595b8031219bbde400cd557777c07918e2119b244764e362b3f7141"
+    },
+    "crates/tria-geometry/src/frustum.rs": {
+      "bytes": 8422,
+      "sha256": "2f6101ecf7e59647c82382160441b3d7dfca35b2bbd7566e9ab6e12af2266171"
+    },
+    "crates/tria-geometry/src/lib.rs": {
+      "bytes": 1569,
+      "sha256": "30934a6138204d72c69de553483a969b8a5c6eb4a594634be876dd8debd0b5af"
+    },
+    "crates/tria-geometry/src/mesh.rs": {
+      "bytes": 32898,
+      "sha256": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453"
+    },
+    "crates/tria-geometry/src/pcd.rs": {
+      "bytes": 25917,
+      "sha256": "46822d5fbff731c72a0ad5d3f6cdce03f1f4a14323d02a53c49769a0fba6e39f"
+    },
+    "crates/tria-geometry/src/polygon.rs": {
+      "bytes": 23002,
+      "sha256": "c9eb9187ecef80ecafb25b74c9988618f1728f80c9e9f00fdf9667fa4ca0b9a5"
+    },
+    "crates/tria-geometry/src/primitives.rs": {
+      "bytes": 20985,
+      "sha256": "6fbc538cc140978ef19915da3b6d32117a14b8a10982875f5681eeff7d52fde3"
+    },
+    "crates/tria-geometry/src/procedural_v5.rs": {
+      "bytes": 10064,
+      "sha256": "c68ba9d30626d8de8698b7c88a2440d52fe7568706e32f1d91b76e3724437b38"
+    },
+    "crates/tria-geometry/src/ray.rs": {
+      "bytes": 8563,
+      "sha256": "0dfaf89ccf07bcee5d282d384fb158a724868bec57dc6abc0ded6c7f06816706"
+    },
+    "crates/tria-geometry/src/shapes.rs": {
+      "bytes": 15044,
+      "sha256": "d8170959264ceb007d587a87c4eba9312d4b77bbe88a764cbe780849399aaf0a"
+    },
+    "crates/tria-geometry/src/tangent.rs": {
+      "bytes": 11233,
+      "sha256": "f05735631684a6129ec8c9f5b034213e30314fdf260eec9b91558443b55bfbf6"
+    },
+    "crates/tria-geometry/src/tools.rs": {
+      "bytes": 35104,
+      "sha256": "bfbdf1a0e46ba780729f858432b839967a4e0c6ac204ca5eace4a43f94ebe4db"
+    },
+    "crates/tria-lod/Cargo.toml": {
+      "bytes": 400,
+      "sha256": "e8f017e65376c5c66f7820d8153e41434cd374c401e05e5a869c9f02085af779"
+    },
+    "crates/tria-lod/src/controller.rs": {
+      "bytes": 4848,
+      "sha256": "1e922ff67dd357c070cf77a1a4f6e73580c17af7240970451f343d1ac4c8dbb2"
+    },
+    "crates/tria-lod/src/lib.rs": {
+      "bytes": 15203,
+      "sha256": "818fe8d93afa7c28d20996e83a7cbb88a3b2bf2e271ab3903b51e7b9c3b03ed5"
+    },
+    "crates/tria-lod/src/qem.rs": {
+      "bytes": 15161,
+      "sha256": "d1f11f4f42ca4789cb604b443684d3540cafb0dede527059f34f4664f98867b9"
+    },
+    "crates/tria-math/Cargo.toml": {
+      "bytes": 255,
+      "sha256": "38b07a40611629fc875c3e53b7d4fb61ed56587960a070bf873d2b6968bda8ac"
+    },
+    "crates/tria-math/src/color.rs": {
+      "bytes": 9002,
+      "sha256": "7d0635a9700de3e5827183bb00799a7916405c5bb4557f382ec6969293aed6b6"
+    },
+    "crates/tria-math/src/curve.rs": {
+      "bytes": 19348,
+      "sha256": "6b1f966871e58b0223133601637da725e5403069bd104640f284124cf303aa47"
+    },
+    "crates/tria-math/src/error.rs": {
+      "bytes": 1670,
+      "sha256": "61a0fd4e1186aac646063ff1a0e30106e763ee47af178378e27d63ec7d3a676a"
+    },
+    "crates/tria-math/src/euler.rs": {
+      "bytes": 5090,
+      "sha256": "bab5bec1080f13b83da9738fc89776249a9133e042fba423da11081e87ad3bcc"
+    },
+    "crates/tria-math/src/lib.rs": {
+      "bytes": 692,
+      "sha256": "963b08ad54d4c83bdb1a2120ee97a491b7362c3a2f60d1f38d004fd9893835b9"
+    },
+    "crates/tria-math/src/mat3.rs": {
+      "bytes": 8778,
+      "sha256": "2fe752c45957c63718c6edc7d49542ac666b769ac3db22b663df122439dc7700"
+    },
+    "crates/tria-math/src/quat.rs": {
+      "bytes": 9091,
+      "sha256": "a63913f46f0e3a3100fecd0f4650b3e750d70a826d34c75bda9a750c3b0ec925"
+    },
+    "crates/tria-math/src/vec2.rs": {
+      "bytes": 6495,
+      "sha256": "36ddba69a6bbc5936d86d66f08d29b5f5a9d52d3d41920dfa6383f9a4c27ec25"
+    },
+    "crates/tria-math/src/vec3.rs": {
+      "bytes": 5879,
+      "sha256": "d5929c091070495c80bb399a8060d02057e47697b08b1d4dc57bf5c931842629"
+    },
+    "crates/tria-math/src/vec4.rs": {
+      "bytes": 7049,
+      "sha256": "609e3ff6c0ce3a3300110bbce01cecb974a381e7bd106cd1d5c8ae02e1b2a914"
+    },
+    "crates/tria-particles/Cargo.toml": {
+      "bytes": 311,
+      "sha256": "111509eb68f167f8227b18b380b23168f743e8c96938202fccbfe4006841eaf7"
+    },
+    "crates/tria-particles/src/lib.rs": {
+      "bytes": 22598,
+      "sha256": "95c8fae6dddf62f2451f4b308ab93328f1f4ee60e8d7abc62d318bfc4b114cc6"
+    },
+    "crates/tria-physics/Cargo.toml": {
+      "bytes": 406,
+      "sha256": "7ec174448105f031eda9b9ab08c679e19cefef7e3aa0fd3004636c9ed7b0af04"
+    },
+    "crates/tria-physics/src/bridge.rs": {
+      "bytes": 17258,
+      "sha256": "9ba3561e772374b77e43cc22ac7b55eac9dafee419503472c597ad81567c655c"
+    },
+    "crates/tria-physics/src/collision.rs": {
+      "bytes": 77825,
+      "sha256": "574df4d1c47f2acd0a482a887893bdc9f18a521e84edbe48b9fa9b0332c3b83c"
+    },
+    "crates/tria-physics/src/contact_impulse.rs": {
+      "bytes": 18875,
+      "sha256": "501a5f30544d179353a24d0c6a825cf8b59b27910b00053279b8e4ebe6e274d6"
+    },
+    "crates/tria-physics/src/friction.rs": {
+      "bytes": 10687,
+      "sha256": "af804702c7797fe7d7bee6aca09300e4055eddbb9fd62ec271c23693db97fd18"
+    },
+    "crates/tria-physics/src/joint.rs": {
+      "bytes": 40344,
+      "sha256": "f2fe662c805aa245d280e07556b5b54ae21332f9b31aaae6d2a8a2c277b348e3"
+    },
+    "crates/tria-physics/src/lib.rs": {
+      "bytes": 184112,
+      "sha256": "879cd0c5c93bd2a8fec3189d757e0c1e51586aa8bf265735951082b4094587aa"
+    },
+    "crates/tria-physics/src/mesh.rs": {
+      "bytes": 42597,
+      "sha256": "bbf4f9bce8d7d3169edf8d536a3fe7e723b547db914aeb4f6798f18c3d969bae"
+    },
+    "crates/tria-physics/src/normal.rs": {
+      "bytes": 5252,
+      "sha256": "392c81ad6f2fd5ee3b7bf2a6ac09d955997ddd2547125681c7a59500b772de76"
+    },
+    "crates/tria-physics/src/precision.rs": {
+      "bytes": 3520,
+      "sha256": "2eb70d7923f108dd49a021383125006a21f3f3c51a1864073eb5a94cf943ffda"
+    },
+    "crates/tria-physics/src/primitive_overlap.rs": {
+      "bytes": 26028,
+      "sha256": "6ac73a01abe1dfd48d84716ac4ac8723b16426435b944f22c7b1fbe175a4cebf"
+    },
+    "crates/tria-render/Cargo.toml": {
+      "bytes": 434,
+      "sha256": "fee674d47406c3d3fbc1e17d5ebaeb6ac95ac14d7c7e106a31d08378a5796417"
+    },
+    "crates/tria-render/src/additive_blend.rs": {
+      "bytes": 6376,
+      "sha256": "8fc211006ad8f75486ed74d5f90469c81fef45b734409c19481e83a34d37e823"
+    },
+    "crates/tria-render/src/anisotropy_map.rs": {
+      "bytes": 14610,
+      "sha256": "4aada4476c1b410b6597bbf6ffe68ad64a0561abc3aef835e142dcbf60ce3135"
+    },
+    "crates/tria-render/src/background.rs": {
+      "bytes": 17621,
+      "sha256": "10ddbd0dce1c2db9fd6e2a336f7fcc40fcde244ba5c4a53474acdb0c74b7f8a3"
+    },
+    "crates/tria-render/src/baked_lightmap.rs": {
+      "bytes": 11221,
+      "sha256": "a9aa915970ec6b801b2823e92d5ac9d7e3bd8565805cbe1226609a8996d738a7"
+    },
+    "crates/tria-render/src/bands.rs": {
+      "bytes": 4354,
+      "sha256": "c2c51144e1f4cdd040c82772fc6e94ee9eaba0bf23d594f1c4e63da796ca6ea9"
+    },
+    "crates/tria-render/src/batch.rs": {
+      "bytes": 2778,
+      "sha256": "b988263c271bcf445ae68978132e85eabb210cc042465018ebd310fc874b647e"
+    },
+    "crates/tria-render/src/bump_map.rs": {
+      "bytes": 13423,
+      "sha256": "60ec7d485ca00b7cfbf8f3f5f659b9926ea065c1bd153ecd109bb340e2441612"
+    },
+    "crates/tria-render/src/clearcoat_map.rs": {
+      "bytes": 12071,
+      "sha256": "319fd81f1542f670ec7769570eec858f0f39758f859f9f829c909984b3cead05"
+    },
+    "crates/tria-render/src/clearcoat_normal_map.rs": {
+      "bytes": 12874,
+      "sha256": "498b93a4401ae8448a002f1b45c46bc91f7a633182c8fb7825bf37aa6ee43ed3"
+    },
+    "crates/tria-render/src/clustered.rs": {
+      "bytes": 25431,
+      "sha256": "03dae0119e7cf07620fa4b4bfaabfefb87cdd752090c63c329b3972216adb221"
+    },
+    "crates/tria-render/src/compare.rs": {
+      "bytes": 3695,
+      "sha256": "33dc350e1fee32d1c2880efc8f97b5eb5b6a96e28371c04252dfdc1dc3f1c913"
+    },
+    "crates/tria-render/src/culling.rs": {
+      "bytes": 18835,
+      "sha256": "a99d59291535fb600f5aad5ee2a6522f35be45eb5e3461bf142404ff777c2e21"
+    },
+    "crates/tria-render/src/depth_offset.rs": {
+      "bytes": 6373,
+      "sha256": "489baea7e28a06c9d653b4de11f4753425333abed192fc3b1be2483f5cc34eff"
+    },
+    "crates/tria-render/src/depth_only.rs": {
+      "bytes": 5033,
+      "sha256": "a899c9d7db6487ec12c8fcfd30f45e42548a1d41d1c6264d528d82bc3f51e8de"
+    },
+    "crates/tria-render/src/display_lut.rs": {
+      "bytes": 6212,
+      "sha256": "1da98bbe73a6b5841a506ae8b69b20827376052417a4c457a32e7cf9ed97c2dc"
+    },
+    "crates/tria-render/src/effects.rs": {
+      "bytes": 11007,
+      "sha256": "d4e3fa4e24f88b45e778e051dcb5e749cad1296e874ca165da543a4bebd157a8"
+    },
+    "crates/tria-render/src/environment_yaw.rs": {
+      "bytes": 9291,
+      "sha256": "ca35e4e9d1453a0ae22baf2c420f3c998231552fbfcc8fcc5cdb824d66d0bb6a"
+    },
+    "crates/tria-render/src/error.rs": {
+      "bytes": 10100,
+      "sha256": "60675fca197860f9fbe382a123e2481879f4b5e39a0067271397b8fbd274abfe"
+    },
+    "crates/tria-render/src/flat.rs": {
+      "bytes": 39430,
+      "sha256": "185b071bf6e379dd395b1f0d6fcc6e1a8f96bfd40c1dfbda7866b5614f1ae853"
+    },
+    "crates/tria-render/src/frame.rs": {
+      "bytes": 216711,
+      "sha256": "80bc024c03db59de77f047648b6f3396a337ed709610db1396fe0f1a5022df78"
+    },
+    "crates/tria-render/src/graph.rs": {
+      "bytes": 19955,
+      "sha256": "c8fabe81beb66f5f792a8f3924f94e4db1196993a7c5c27d1698609a7e24f935"
+    },
+    "crates/tria-render/src/ibl.rs": {
+      "bytes": 23614,
+      "sha256": "c1d54608a8bd11afd474304d2c9803c31fceb88cc5eef2b7ea66bc655e0b4303"
+    },
+    "crates/tria-render/src/iridescence_map.rs": {
+      "bytes": 14730,
+      "sha256": "453bb322939ad63d61fc2036c70036213574857280ed171fe611bb8940256dc2"
+    },
+    "crates/tria-render/src/lighting.rs": {
+      "bytes": 21163,
+      "sha256": "aa3f5fe0ccbb358fcd856d14312c106e89bb801b5861680b05ff1f944583b4a4"
+    },
+    "crates/tria-render/src/local_lights.rs": {
+      "bytes": 38529,
+      "sha256": "615e1d4d4209d66b275f3c6dc65ed1d55a4e2a513045fc3ac60c2ac3a9300187"
+    },
+    "crates/tria-render/src/local_shadows.rs": {
+      "bytes": 18824,
+      "sha256": "73dacd881b7270587df7c14d97b894ad20b2bc22f1bc0b275d087c1232864a8f"
+    },
+    "crates/tria-render/src/object_normal_map.rs": {
+      "bytes": 9276,
+      "sha256": "3ee72333b357879ff932613c6c2eedb93b2f9f9d3514b0b45078dbd315b7312e"
+    },
+    "crates/tria-render/src/opacity_mask.rs": {
+      "bytes": 7732,
+      "sha256": "ff6ea242a2e061de8e5f7cc1e95d35a968efef6a6d5fd1d83070b872f80b3bd6"
+    },
+    "crates/tria-render/src/png.rs": {
+      "bytes": 9585,
+      "sha256": "af55afc9f41e260798aea5a9f683695166dc4fe6f0372e1ccd5da828555ce903"
+    },
+    "crates/tria-render/src/post.rs": {
+      "bytes": 37769,
+      "sha256": "ee0c7ffc4e10463d5d44a84ec22bef750b8920181c5974db6239e0cc1b5fd0fa"
+    },
+    "crates/tria-render/src/r50_cpu_unlit_tests.rs": {
+      "bytes": 18166,
+      "sha256": "e81c3a7a31210eac112bae56aa0893858cbeb0da820c7f77495c828ca437ea82"
+    },
+    "crates/tria-render/src/r53_local_light_tests.rs": {
+      "bytes": 19277,
+      "sha256": "e322a7fed6a12e31ae0494d667d5802e7780c1ca890d47db8a2b9356dc5d8b5c"
+    },
+    "crates/tria-render/src/raw_ray.rs": {
+      "bytes": 19400,
+      "sha256": "e6f599e2af0612e9103cf9f246e1ef13803fe8973e8b304bc4f62a8e8eb61b1a"
+    },
+    "crates/tria-render/src/refraction.rs": {
+      "bytes": 17827,
+      "sha256": "997362dbe6370346a2cefd4f4f3379b8af80ba7f2c6fb7459ec93ac22e433e97"
+    },
+    "crates/tria-render/src/shared.rs": {
+      "bytes": 4131,
+      "sha256": "6ef852859cac5c9d1001b62d28f7204a0a4b64e2067a14dea6a8be97cbca1a7c"
+    },
+    "crates/tria-render/src/sheen_map.rs": {
+      "bytes": 11785,
+      "sha256": "a59c3aff22d47823f409dd0a6b900cdf252c3e338e2b82f565722b5d4fc9aeb7"
+    },
+    "crates/tria-render/src/software.rs": {
+      "bytes": 15432,
+      "sha256": "e83f4d25d86c95edb4e23080487d34129860c68a385f3cfcee1b755d506e87e0"
+    },
+    "crates/tria-render/src/specular_map.rs": {
+      "bytes": 12062,
+      "sha256": "5ff3c95882055dd4abff16dd1a0811d212fd7389320344ecd336f6bcac6729ee"
+    },
+    "crates/tria-render/src/store.rs": {
+      "bytes": 6659,
+      "sha256": "4e4eecdf71cc4d47e3a41e9fb83285c68bb6ffd5558fe8de3a226d2876292e30"
+    },
+    "crates/tria-render/src/surface.rs": {
+      "bytes": 16008,
+      "sha256": "3af3d9078b73e5880bf380f480a5bc21a4f8fc5db40521db6e438ebba2cdc994"
+    },
+    "crates/tria-render/src/toon_gradient.rs": {
+      "bytes": 8994,
+      "sha256": "72c5409b5ae05551030dd40fecf9afe80d675f0f4f5e02f407c173a7b2ea4d87"
+    },
+    "crates/tria-render/src/world.rs": {
+      "bytes": 3935,
+      "sha256": "0dd8530f03b51607352260fabc8c3967c030a4ac6adb7a2795462e8d24d0c3a7"
+    },
+    "crates/tria-render/src/world_clip.rs": {
+      "bytes": 13948,
+      "sha256": "b8a4e17e5952338e709c29a2af6f2c70158ee82830079575fde374d75705b880"
+    },
+    "crates/tria-scene/Cargo.toml": {
+      "bytes": 275,
+      "sha256": "f18087df20693b79156444b58ab0a8c054dd868fb36befdecde99bf93e0f1513"
+    },
+    "crates/tria-scene/src/lib.rs": {
+      "bytes": 386,
+      "sha256": "8b350b54d5c22b4982a627002ba9469c34542f91589995bb105e886d89c5698b"
+    },
+    "crates/tria-scene/src/map.rs": {
+      "bytes": 2343,
+      "sha256": "c5b1acc80dbdaa5049408622c1d896a1494eb6c86b7934efc1f21ee80796c306"
+    },
+    "crates/tria-scene/src/node.rs": {
+      "bytes": 3552,
+      "sha256": "380cc793446d042ab8980cc29725fd4b142acb6039e4f6cac204da0037f8573e"
+    },
+    "crates/tria-scene/src/query.rs": {
+      "bytes": 7729,
+      "sha256": "17bc4fe9c89adfa79394a0ef20903c01547b21fcdf7515e9f3fea27baa37051a"
+    },
+    "crates/tria-scene/src/scene.rs": {
+      "bytes": 30079,
+      "sha256": "8b72d34f41840b595885a227b0eeb772402ef50186dff1753fe0ee7a64a42519"
+    },
+    "crates/tria-scene/src/transform.rs": {
+      "bytes": 3937,
+      "sha256": "9dcb7d955fe6cff696ffe2e1234076aca9479da91d25cb2778c2443355353816"
+    },
+    "crates/tria-shader/Cargo.toml": {
+      "bytes": 245,
+      "sha256": "c6e5be8a533a814c154d61f6b4a172e726dddd61a638fcb346d3cb46489dd6c8"
+    },
+    "crates/tria-shader/src/json.rs": {
+      "bytes": 30121,
+      "sha256": "f233c1630d9ff7d38b13756a83b86ff564b8fa6431a64fd9355d23184f9b464c"
+    },
+    "crates/tria-shader/src/lib.rs": {
+      "bytes": 82395,
+      "sha256": "2f49a6a73733f157e26fa7052984b45e4cdd3bb16baa93724be881bb6150a654"
+    },
+    "crates/tria-shadows/Cargo.toml": {
+      "bytes": 374,
+      "sha256": "1f5f76472c2ecd52f0a7ddb358097194b8006128284f565c112ccf4c82e10f7e"
+    },
+    "crates/tria-shadows/src/lib.rs": {
+      "bytes": 15707,
+      "sha256": "e0223603e8ea80502bc69da6ae572df399e0510b60551783a10cc7f64cd120e7"
+    },
+    "crates/tria-splats/Cargo.toml": {
+      "bytes": 503,
+      "sha256": "cacfa7225fcab73c2b0e94938a684915a304f2c7327f7fb72cf1df0f10e62cc8"
+    },
+    "crates/tria-splats/src/lib.rs": {
+      "bytes": 26193,
+      "sha256": "548cd5b55bf786bc243d725b10ca169b965d57a202310944d863f90052376e2d"
+    },
+    "crates/tria-splats/src/ply.rs": {
+      "bytes": 20029,
+      "sha256": "59a05d518837093d2d13c0c0d2b996409492bc3ee736224f43a8cfbf4f262728"
+    },
+    "crates/tria-splats/src/ply/strict.rs": {
+      "bytes": 11500,
+      "sha256": "9f382ed7d7e80ede223acf41a759663b3e2b6d208215e4fd200e96b29e16740b"
+    },
+    "crates/tria-splats/src/spz.rs": {
+      "bytes": 12019,
+      "sha256": "4dde781b5180c034a691c215e98eb94b709bbd54fb9fce9e9ffc4063a1ee7e72"
+    },
+    "crates/tria-text/Cargo.toml": {
+      "bytes": 425,
+      "sha256": "d0bfc2d42784fd7578e3b79568072d9b59bedd68f0c81d50bbf93c6fd7736344"
+    },
+    "crates/tria-text/src/lib.rs": {
+      "bytes": 38065,
+      "sha256": "fa362c0a5f007080ecdf1a4a3fc119cfb7abd162610d4c0df7628dbdf58a5c4e"
+    },
+    "crates/tria-wasm/Cargo.lock": {
+      "bytes": 41589,
+      "sha256": "36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6"
+    },
+    "crates/tria-wasm/Cargo.toml": {
+      "bytes": 1430,
+      "sha256": "1af7f9f9aa08ad5ab9ad5d42cc67d35067aa4d00bd3f3d9a0e89249521ac9d95"
+    },
+    "crates/tria-wasm/src/bench.rs": {
+      "bytes": 14995,
+      "sha256": "6b53f4b3a53c2bb4c1e4add42ceb1a12d7ca1e57d85f44e05a25ced47fb7a196"
+    },
+    "crates/tria-wasm/src/controls.rs": {
+      "bytes": 16914,
+      "sha256": "53700ae6694977ba0209844dbc5d1d5700e0166437423e6bfdb3ef0aa1fe881c"
+    },
+    "crates/tria-wasm/src/controls/r69_orthographic_controls.rs": {
+      "bytes": 6708,
+      "sha256": "0d5a8f47a30cf46eb281649ff17ef37744b6fd058f0e890d8ec78a759c519906"
+    },
+    "crates/tria-wasm/src/controls/r69_orthographic_tests.rs": {
+      "bytes": 5592,
+      "sha256": "304b136e2fad5cf4d277bc1af23d17fa31c0570460fe5484e83d6aeb863110cc"
+    },
+    "crates/tria-wasm/src/controls/r69_splat_camera_boundary.rs": {
+      "bytes": 2168,
+      "sha256": "655b33e6370e88b8c168c60d23ad3bba2875540caeb6c93a62298be6585cc613"
+    },
+    "crates/tria-wasm/src/controls/r77_ortho_bounds_controls.rs": {
+      "bytes": 6691,
+      "sha256": "cc299a9a279a5e1bb7cc02cfac9805eef257b81a8973b281dd6d2253455645c0"
+    },
+    "crates/tria-wasm/src/controls/r77_ortho_bounds_tests.rs": {
+      "bytes": 7040,
+      "sha256": "95aa1b5ee5da2004d6168a393dc4244dcb9c78739d4f5e7b4e7b8a42b0ab1ac6"
+    },
+    "crates/tria-wasm/src/controls/r84_view_matrix_controls.rs": {
+      "bytes": 9885,
+      "sha256": "7c0e5f82bf0bb2676d32cd9065c65b56c5561a84db9029789c573e49041f25c8"
+    },
+    "crates/tria-wasm/src/controls/r84_view_matrix_tests.rs": {
+      "bytes": 4372,
+      "sha256": "88f1a046500d29c3ba90d5ae07957b0d4c4eb9c6d7d48c1e2aba4c2989f059ef"
+    },
+    "crates/tria-wasm/src/engine_tests.rs": {
+      "bytes": 137673,
+      "sha256": "d10336abb3591ac4e900242db5aafea0bf385b283c984db0e68fab45aaa5a478"
+    },
+    "crates/tria-wasm/src/geometry.rs": {
+      "bytes": 54741,
+      "sha256": "ff37a4bc5454add049979513ef72df6b7ad7bf627c6e4cc84fdb6b6e1287ca74"
+    },
+    "crates/tria-wasm/src/geometry/r56_readback_tests.rs": {
+      "bytes": 4274,
+      "sha256": "076b81c4390229e9e3f88909dbb1788bd69ada42cac35a494e1821708997548c"
+    },
+    "crates/tria-wasm/src/geometry/r59_clone_tests.rs": {
+      "bytes": 8513,
+      "sha256": "5949a12e103cb86368faab67343529bffa7fde48faadc4c6992e7c6ccfa8d19d"
+    },
+    "crates/tria-wasm/src/geometry/r62_normals_tests.rs": {
+      "bytes": 9285,
+      "sha256": "f7d55b0d2234b7c236af10792d8065de254588182d9536b4eaea771881f61994"
+    },
+    "crates/tria-wasm/src/geometry/r66_merge_controls.rs": {
+      "bytes": 3919,
+      "sha256": "102cd6ed6710eb2700c23dbf25b84b539b39d727d04b530c7651e467f395f478"
+    },
+    "crates/tria-wasm/src/geometry/r66_merge_tests.rs": {
+      "bytes": 8047,
+      "sha256": "e4fc85ca35d4d498d1693a04c1a5727e74f612a63c97f485b147d473384ea42a"
+    },
+    "crates/tria-wasm/src/geometry/r67_affine_controls.rs": {
+      "bytes": 5439,
+      "sha256": "797c2de6d4147ef49c5745f8fe9592528030ee9d198d4538964cd52ab582fe5e"
+    },
+    "crates/tria-wasm/src/geometry/r67_affine_tests.rs": {
+      "bytes": 7734,
+      "sha256": "b67c4f9c75f5b37a64f5d4e32de96bd9dba51765d6cdb574e64142b544cdef77"
+    },
+    "crates/tria-wasm/src/geometry/r69_stl_controls.rs": {
+      "bytes": 8749,
+      "sha256": "7507f06604ed2c14f28a2b84520af567d3d73f843796f0914bfd0427ef7f2b3b"
+    },
+    "crates/tria-wasm/src/geometry/r69_stl_import_tests.rs": {
+      "bytes": 4087,
+      "sha256": "b321999c07c2a6a63bf2b810e5774d7ac776e9480b7d1a28f5cc63ac52e07c5a"
+    },
+    "crates/tria-wasm/src/geometry/r75_ply_controls.rs": {
+      "bytes": 10492,
+      "sha256": "024848247505e169db966478d55f4b4a00f6125f646e9c797305e7e72708b3ac"
+    },
+    "crates/tria-wasm/src/geometry/r75_ply_import_tests.rs": {
+      "bytes": 5814,
+      "sha256": "d5a8d308c3af26f2d7153f9e7dbd17ba0d4296cd7d6d1c3287182ab0b5224dbb"
+    },
+    "crates/tria-wasm/src/geometry/r76_position_range_controls.rs": {
+      "bytes": 6841,
+      "sha256": "476e3471344eb7a6326591645e04070b742cc8d8685232eb284bb6189795d0c6"
+    },
+    "crates/tria-wasm/src/geometry/r76_position_range_tests.rs": {
+      "bytes": 7119,
+      "sha256": "e9a247761aa1bd4161ae457a10c5c730665ab49580cebbc5453f8e7705e46ae7"
+    },
+    "crates/tria-wasm/src/geometry/r77_ply_export_controls.rs": {
+      "bytes": 7957,
+      "sha256": "4a4ec393d1a6e03d6516fc4804b4f70bd3c9154e21a9b82bef3ff6c5fe0380eb"
+    },
+    "crates/tria-wasm/src/geometry/r77_ply_export_tests.rs": {
+      "bytes": 7820,
+      "sha256": "3afabe4e3bb3dd5516e729eed883b85290e11fa3f9aae9a4064d86167fd7ad44"
+    },
+    "crates/tria-wasm/src/geometry/r79_geometry_attributes_controls.rs": {
+      "bytes": 6239,
+      "sha256": "d6b0da6b33beda8e32ad834f4b0d275f97f46f7f9ab9f2c8e369579df663d740"
+    },
+    "crates/tria-wasm/src/geometry/r79_geometry_attributes_tests.rs": {
+      "bytes": 6165,
+      "sha256": "70715866f90df1607b23014b447ebc2ab815966aad7d900f326dbdca31d701ea"
+    },
+    "crates/tria-wasm/src/geometry/r81_stl_export_controls.rs": {
+      "bytes": 6774,
+      "sha256": "2a49acbe17a9f0aaac75d511dfeb24f8e35b179d0d311d94b64347cabd7df9a2"
+    },
+    "crates/tria-wasm/src/geometry/r81_stl_export_tests.rs": {
+      "bytes": 8056,
+      "sha256": "4e6469c3e8d73e279e9cafdc85764aa027970aa8ac59b41c491d1ee0cd3dbb97"
+    },
+    "crates/tria-wasm/src/geometry/r82_pcd_import_controls.rs": {
+      "bytes": 11477,
+      "sha256": "e43250a118979b7a6456c253b73b631474e7d4761169da8d572d0a8a65fddd40"
+    },
+    "crates/tria-wasm/src/geometry/r82_pcd_import_tests.rs": {
+      "bytes": 4962,
+      "sha256": "e1fbafef6285b7619d578334e02c1695dc700c1b22452ca8a63de4497d31abd8"
+    },
+    "crates/tria-wasm/src/geometry/r84_obj_export_controls.rs": {
+      "bytes": 7203,
+      "sha256": "100fdb87c2c52d55c613c37a37194caaa74dccb07d59f306704d852e4dbf58c6"
+    },
+    "crates/tria-wasm/src/geometry/r84_obj_export_tests.rs": {
+      "bytes": 8323,
+      "sha256": "e9de9d9861937c7c89cc9b28a64e8168f2559d3067a032c06eb262373e431b6d"
+    },
+    "crates/tria-wasm/src/geometry/r86_closest_surface_controls.rs": {
+      "bytes": 9771,
+      "sha256": "87ebbe22bf66a7419d19cf6b01f4573eb1f66dca72aac9f51fd0cadb941e741d"
+    },
+    "crates/tria-wasm/src/geometry/r86_closest_surface_tests.rs": {
+      "bytes": 4822,
+      "sha256": "57fba9aec2932dd0c68c79e50c07bead6b807405f63543ff6e1545b530ec569a"
+    },
+    "crates/tria-wasm/src/geometry/r88_tangent_regeneration_controls.rs": {
+      "bytes": 8901,
+      "sha256": "cdb02928f20e12b3a4d5c1f23f5387011819672011ddaa56bba00ff537deffaf"
+    },
+    "crates/tria-wasm/src/geometry/r88_tangent_regeneration_tests.rs": {
+      "bytes": 9389,
+      "sha256": "b61849915b5cf7780302bdc09f2750974ec2191b8d51a3b332d20f7d538fa3e3"
+    },
+    "crates/tria-wasm/src/geometry/r89_pcd_export_controls.rs": {
+      "bytes": 3300,
+      "sha256": "0dbb74b2c9c98ba9559dda2960ad5a09a88ce244c11df3c51efc6bd19a5c4665"
+    },
+    "crates/tria-wasm/src/geometry/r89_pcd_export_tests.rs": {
+      "bytes": 4770,
+      "sha256": "8a4bba5d951bdf4770f20a7b8e758f170f9cc223bf5172a66612364c3fe5cf15"
+    },
+    "crates/tria-wasm/src/gpu.rs": {
+      "bytes": 7022,
+      "sha256": "b73bbcc864f71e9bae86eaf1caf84a3894eea01fba2d784ee146fcc6c047621f"
+    },
+    "crates/tria-wasm/src/graph/r55_subtree_copy_tests.rs": {
+      "bytes": 4876,
+      "sha256": "e186e7ad58d12639307e29d4d157c91e213f658b886dd4068f18068aa62c9650"
+    },
+    "crates/tria-wasm/src/graph/r70_raw_ray_controls.rs": {
+      "bytes": 7492,
+      "sha256": "385134fcc7c8d962054350163e538d5564accc59531ca3c64850b35977488924"
+    },
+    "crates/tria-wasm/src/graph/r70_raw_ray_tests.rs": {
+      "bytes": 3970,
+      "sha256": "3b05da4eefd13f3df4b22ffcf476b0d002d917d0d189c499ac11ec210bb5ea1f"
+    },
+    "crates/tria-wasm/src/graph/r71_draw_layer_controls.rs": {
+      "bytes": 6734,
+      "sha256": "10f8fbc0bd3f4b8a5eb8f9de294940689e95f5c10fc6c6f351e02a643485df52"
+    },
+    "crates/tria-wasm/src/graph/r71_draw_layer_tests.rs": {
+      "bytes": 5200,
+      "sha256": "44706e8ff67cede29a956bd6bd5b809b4df866f9fcd2dac8df13b57ba0ab1d20"
+    },
+    "crates/tria-wasm/src/graph/r72_local_world_controls.rs": {
+      "bytes": 5319,
+      "sha256": "a81867eb70d7173d11fef28ccf5f13a4cefba8ce907ff59a4fc0999fb552c26d"
+    },
+    "crates/tria-wasm/src/graph/r72_local_world_tests.rs": {
+      "bytes": 4288,
+      "sha256": "98aa9132208c4cee5f601471953bc52f6aef87dd08b2c3f24d2a345473679ba2"
+    },
+    "crates/tria-wasm/src/graph/r74_draw_hits_controls.rs": {
+      "bytes": 9487,
+      "sha256": "3e59d053dfa78ba3214b84278a9074a3c9f4e3f2c911af80e36ba9e73aa65a10"
+    },
+    "crates/tria-wasm/src/graph/r74_draw_hits_tests.rs": {
+      "bytes": 4639,
+      "sha256": "0feae9610d9fc211dd045fdbdde471498e3fa1a6d10f535b91735c91a1dcaa9d"
+    },
+    "crates/tria-wasm/src/graph/r75_geometry_at_controls.rs": {
+      "bytes": 7724,
+      "sha256": "4a6df6e0d2a76923ef5566a24581be5622e4637598e8b70f53d65b11d666016a"
+    },
+    "crates/tria-wasm/src/graph/r75_geometry_at_tests.rs": {
+      "bytes": 8137,
+      "sha256": "416a78ffb6bd53c252bbfa9c76d44d0d5d30cbeaee68e985f8ba4e21cc128796"
+    },
+    "crates/tria-wasm/src/graph/r78_raw_point_pixel_controls.rs": {
+      "bytes": 10035,
+      "sha256": "8fd4d4324c1b2b823a578f4346f8243ed17c9aeb3e6f2089f3ee74b31dab54dd"
+    },
+    "crates/tria-wasm/src/graph/r78_raw_point_pixel_tests.rs": {
+      "bytes": 4814,
+      "sha256": "323960193be60b2bbc969c8e79515b1b04713e87528ec3a5f6f6699ddc7f417a"
+    },
+    "crates/tria-wasm/src/graph/r81_screen_world_controls.rs": {
+      "bytes": 5803,
+      "sha256": "0efc8bf406838bf0616a418de50c17dfee74c23b6626d20bde1c0f903c52bee1"
+    },
+    "crates/tria-wasm/src/graph/r81_screen_world_tests.rs": {
+      "bytes": 3861,
+      "sha256": "2e3543ed3d38f31748bb9462cafee5521bca5350f560261e53aa95fa1c40b132"
+    },
+    "crates/tria-wasm/src/graph/r82_normal_world_controls.rs": {
+      "bytes": 7232,
+      "sha256": "a61a5b200fbeb4ec7e111bd0895c806aba40b7edf693d0b0b5a641b24817f283"
+    },
+    "crates/tria-wasm/src/graph/r82_normal_world_tests.rs": {
+      "bytes": 6304,
+      "sha256": "baa296f2e748aebe4d582783f4e182ae8ce452a66f37aa9ac76cc2c9d582ca15"
+    },
+    "crates/tria-wasm/src/graph/r83_part_layer_controls.rs": {
+      "bytes": 9532,
+      "sha256": "fc1bc13292415e9ee1e4f44ab8c4c8229aa94f65a3de4e98c4e5490ed2fce6f0"
+    },
+    "crates/tria-wasm/src/graph/r83_part_layer_tests.rs": {
+      "bytes": 8691,
+      "sha256": "cb717ba5672803308f705afd7eba1b09ca98797fdc7ab12f9d9cad9921278071"
+    },
+    "crates/tria-wasm/src/graph/r85_draw_surface_controls.rs": {
+      "bytes": 13047,
+      "sha256": "0bbb4aba1db9dc7da4fc46b18ffe6247ebed94e1d5e0c822be3c9b82493bc8e1"
+    },
+    "crates/tria-wasm/src/graph/r85_draw_surface_tests.rs": {
+      "bytes": 5150,
+      "sha256": "ce5ed828a2f3cd0ba15a61bb43f88cac3efb6ea2f906227ad7da82fe59c9a5a7"
+    },
+    "crates/tria-wasm/src/graph/r89_visibility_snapshot_controls.rs": {
+      "bytes": 8531,
+      "sha256": "08cad2cdce1ecda4107d377db1a5c3efc31cb55052b88f124af2c25841021c94"
+    },
+    "crates/tria-wasm/src/graph/r89_visibility_snapshot_tests.rs": {
+      "bytes": 6782,
+      "sha256": "41ea53ea310a85fb74adb7cf0b01d552095d0098a130b2cbff22dbd511d7e86c"
+    },
+    "crates/tria-wasm/src/ids.rs": {
+      "bytes": 3594,
+      "sha256": "6aeffdb2108818e2710e09eb0468023e494a7f458172237cf876c380f5975a28"
+    },
+    "crates/tria-wasm/src/lib.rs": {
+      "bytes": 46971,
+      "sha256": "196ac7ec8f30d4734665d13e27fcf74c1d04b368963318369e315eb30ec5b6ae"
+    },
+    "crates/tria-wasm/src/lights.rs": {
+      "bytes": 28003,
+      "sha256": "d5d7e1dd23288fc03639fc8f4adbfacd102ba43573c2a3d7a6814725dee7a0a1"
+    },
+    "crates/tria-wasm/src/lights/r54_hdr_environment_tests.rs": {
+      "bytes": 8631,
+      "sha256": "523b5ee6d087111a95128b39f591b755a73f8d786aa2b2fa136e1051d4c53f65"
+    },
+    "crates/tria-wasm/src/materials.rs": {
+      "bytes": 15930,
+      "sha256": "f17a56fe6d9917b21f65c501c1a5ffdc7ec1723934af21c8e23c08383f8de957"
+    },
+    "crates/tria-wasm/src/materials/r63_clone_tests.rs": {
+      "bytes": 8725,
+      "sha256": "f901d4cd68039a6a009097ee309aab297896411a533ece4b640c53448353819c"
+    },
+    "crates/tria-wasm/src/models.rs": {
+      "bytes": 69406,
+      "sha256": "6cd8710c51b6fd27d980652a6dfff3597915c427a2cdba83da6736a349ce7136"
+    },
+    "crates/tria-wasm/src/models/r57_variant_tests.rs": {
+      "bytes": 5877,
+      "sha256": "b4482e0cc03af507d8ca2a228688eec98e70e7b1745f7601e0039be5d6789863"
+    },
+    "crates/tria-wasm/src/models/r73_manual_morph_controls.rs": {
+      "bytes": 6476,
+      "sha256": "f3e68788c6c8bb747984ef6e6d7454cc92d5c0b323747f91d99f75e5ddfadac6"
+    },
+    "crates/tria-wasm/src/models/r73_manual_morph_tests.rs": {
+      "bytes": 6393,
+      "sha256": "6f2e08b96f341ad61a13ede91551c15537d4b66dbbd4e1556940a456b614e4c8"
+    },
+    "crates/tria-wasm/src/models/r74_obj_sidecars_controls.rs": {
+      "bytes": 11578,
+      "sha256": "a93b0fb2da355bf4f9dc15c8b30141caa721a96e3c80798423cfee8a8c09f1e4"
+    },
+    "crates/tria-wasm/src/models/r74_obj_sidecars_tests.rs": {
+      "bytes": 9521,
+      "sha256": "06b796957226924140ab6f58e48941550b4f775cfcd05612b75244e7ecb82bda"
+    },
+    "crates/tria-wasm/src/models/r83_authored_cameras_controls.rs": {
+      "bytes": 10739,
+      "sha256": "f94c1e64806bfadb3a3125be1877f5e88114e76c6a8ed6545e9b3e085c65a056"
+    },
+    "crates/tria-wasm/src/models/r83_authored_cameras_tests.rs": {
+      "bytes": 5868,
+      "sha256": "574adeb4bd0f75ce25be14e2215c2c23a175cb037afa9817216de1190a1e84aa"
+    },
+    "crates/tria-wasm/src/models/r85_obj_crossing_tests.rs": {
+      "bytes": 5677,
+      "sha256": "128310d04cf51e3f9bafa7f5148079445c511f9abfe4c926a2752253ed8c5b58"
+    },
+    "crates/tria-wasm/src/models/r87_model_actions_controls.rs": {
+      "bytes": 10553,
+      "sha256": "63bada53cadc5d5bba1a3a63ae1a254d5cdc1989b8f235d1ab8da6b12c270840"
+    },
+    "crates/tria-wasm/src/models/r87_model_actions_tests.rs": {
+      "bytes": 3795,
+      "sha256": "36a366946b52c4502611bc26061aed58558048ac2cdfb351d4ae41a627335553"
+    },
+    "crates/tria-wasm/src/physics.rs": {
+      "bytes": 11661,
+      "sha256": "67fbbd7e6491518e3fdd551e0d8bc4fdb25ba29b11032c76aa39905d71ed63fa"
+    },
+    "crates/tria-wasm/src/post.rs": {
+      "bytes": 5903,
+      "sha256": "59400fcdd88360803164840e2e5b1cdb65a16bdf847b30b64a92926b71d16ee2"
+    },
+    "crates/tria-wasm/src/r53_export_glb_tests.rs": {
+      "bytes": 10442,
+      "sha256": "3985621d187e28e2a300d2aae6e4df3c02c0da56889d3bd72d260ee5e1f2623b"
+    },
+    "crates/tria-wasm/src/r54_imported_animation_export_tests.rs": {
+      "bytes": 3756,
+      "sha256": "17e68cf10e016bfc3e258df2fd058eb9e43852009b152e7b9d576a1291cf404d"
+    },
+    "crates/tria-wasm/src/r76_spz_controls.rs": {
+      "bytes": 6899,
+      "sha256": "97fe83c1744eaba83faf1fc88d2286a21fdfe0e41c2204eb895dbe66a11d451e"
+    },
+    "crates/tria-wasm/src/r76_spz_tests.rs": {
+      "bytes": 5028,
+      "sha256": "29d6ba10c16e9e0f97e0c6bee769ce78cd491ad932aaa4132f4de2b471cf628a"
+    },
+    "crates/tria-wasm/src/textures.rs": {
+      "bytes": 24036,
+      "sha256": "c98207a94e976c7ceeb6e4981937addd07fb19b8aafa39727f33021993b32011"
+    },
+    "crates/tria-wasm/src/textures/r60_readback_tests.rs": {
+      "bytes": 6803,
+      "sha256": "4cee1eedf8e2f32d1326d7db045a4c634ad6c0c27cab250325d3dec577500087"
+    },
+    "crates/tria-wasm/src/textures/r65_clone_controls.rs": {
+      "bytes": 3205,
+      "sha256": "8e8f4ea20e2a8200831a702eb15bd0dbae6b0045cc5decb2c6ca0858a79ec00e"
+    },
+    "crates/tria-wasm/src/textures/r65_clone_tests.rs": {
+      "bytes": 7229,
+      "sha256": "717c9a44ab8880053f34eb37fe2893727eafe4dc383d4fc9f0952c4714ad58dc"
+    },
+    "crates/tria-wasm/src/textures/r68_colorspace_controls.rs": {
+      "bytes": 5304,
+      "sha256": "3c38f2336763122f37cfa49cb92d493165d3f4b17b98c5aa3126040c0ce7cd4b"
+    },
+    "crates/tria-wasm/src/textures/r68_colorspace_tests.rs": {
+      "bytes": 9512,
+      "sha256": "d4d80aa4127975f93f28b2b154cf5d3c0d881d2cf7c807f3f37ed5b00b575e47"
+    },
+    "crates/tria-wasm/src/textures/r80_texture_region_controls.rs": {
+      "bytes": 7065,
+      "sha256": "56da7c141465c088b09c2ccba721f10ce09cbeb4a607e4423c9cd9bfe849cdf9"
+    },
+    "crates/tria-wasm/src/textures/r80_texture_region_tests.rs": {
+      "bytes": 5880,
+      "sha256": "ede774efd918760f56bee67db33075da3fcf4518b49a352833012222c79a3cb6"
+    },
+    "crates/tria-wasm/src/textures/r90_texture_metadata_controls.rs": {
+      "bytes": 6878,
+      "sha256": "ee259497d85e359df471c04dc951032e8a960ed3b70392efdd78e553bf91cffe"
+    },
+    "crates/tria-wasm/src/textures/r90_texture_metadata_tests.rs": {
+      "bytes": 6362,
+      "sha256": "33a901e3d3c5d5ce3dbdf927521e9f129dff1fabc5d6ec57f75206f99bfdd5f9"
+    },
+    "crates/tria-wgpu/Cargo.toml": {
+      "bytes": 1572,
+      "sha256": "c6f6e40845abd6a455d6b502c1560e0d3233538cf376eb5ab4911f85a114c348"
+    },
+    "crates/tria-wgpu/shaders/advanced_v6.wgsl": {
+      "bytes": 19936,
+      "sha256": "efc793ad263bd07f048c442d4b6c2fb066b877871dfe9ab6d44964e73d4d2608"
+    },
+    "crates/tria-wgpu/shaders/baked_lightmap.wgsl": {
+      "bytes": 1398,
+      "sha256": "64be58529d2f5e557e85bcf9c8fd40220cffe482e0c8006892c42b14dcf0e71e"
+    },
+    "crates/tria-wgpu/shaders/clearcoat_factors.wgsl": {
+      "bytes": 1069,
+      "sha256": "be915c0a5a4e84d32821c2612028015259090bd346cee673fea12f924048f02c"
+    },
+    "crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl": {
+      "bytes": 54051,
+      "sha256": "6efe48b65980e4a755ef9c950b48a990918e74eacc9e1fdf9b52bd327624c98b"
+    },
+    "crates/tria-wgpu/shaders/csm_shadow_v5.wgsl": {
+      "bytes": 6167,
+      "sha256": "22c269cbdc112d47e1655c18ca16a9c9ffee1977a08524c72413e3e4a64e40cd"
+    },
+    "crates/tria-wgpu/shaders/display_lut.wgsl": {
+      "bytes": 2894,
+      "sha256": "508a4abf52b2a4e365566d4f835a14db4a83050ca4b89d21cd177824bf984ee2"
+    },
+    "crates/tria-wgpu/shaders/effects_v7.wgsl": {
+      "bytes": 12256,
+      "sha256": "d0852d564092e9ef24a9d807b8ebd1b48426b7f8e18b869040dd4bfb0d9e29ba"
+    },
+    "crates/tria-wgpu/shaders/environment_background.wgsl": {
+      "bytes": 2031,
+      "sha256": "ac77835c75a6f1d4a618dfc05d57ae01e2881499d4d90a0e4e6aba09e95d9948"
+    },
+    "crates/tria-wgpu/shaders/flat.wgsl": {
+      "bytes": 2201,
+      "sha256": "f65a5c8065aa6149b142a1ca4309403afb683c2ff070bf99459d73ab1c04b729"
+    },
+    "crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl": {
+      "bytes": 1611,
+      "sha256": "313a92512a3c38ff53235ffc644ef48aef5dfaa86a387f9eb499b52f69470de5"
+    },
+    "crates/tria-wgpu/shaders/local_lights_v5.wgsl": {
+      "bytes": 9735,
+      "sha256": "9ab527b89243c52faff100530447bee837cd4b9532274b1fe011a5daf742c784"
+    },
+    "crates/tria-wgpu/shaders/opacity_map.wgsl": {
+      "bytes": 937,
+      "sha256": "f447000de90b783d0ab6340650636a6c74c9c83102b18bb437fe0017cc6336af"
+    },
+    "crates/tria-wgpu/shaders/particles_v4.wgsl": {
+      "bytes": 1755,
+      "sha256": "446fce43549e9cb433dfa94ed560cd9ae4a7a62059c40494fd7b0885dfb7a2e4"
+    },
+    "crates/tria-wgpu/shaders/post_v4.wgsl": {
+      "bytes": 17731,
+      "sha256": "414ae55a9e375493f3649199ba2acd76bd30870d0f47b39996d9a753484ff1d1"
+    },
+    "crates/tria-wgpu/shaders/primitives.wgsl": {
+      "bytes": 1869,
+      "sha256": "d53cb1bf2d7e9d71e3b1e405b2a464beadd115733f4dea756c35f3ec690915df"
+    },
+    "crates/tria-wgpu/shaders/screen_refraction.wgsl": {
+      "bytes": 2529,
+      "sha256": "28e43aeae99ec959b5d78d93a7d378f98a6a8f25c5b222b359ddb07a20c31d5a"
+    },
+    "crates/tria-wgpu/shaders/specular_maps.wgsl": {
+      "bytes": 1845,
+      "sha256": "e9bb0f3a480fdc1f6f721be8bec6ac706432db62c37953fb332016d24c0afdaf"
+    },
+    "crates/tria-wgpu/src/additive_blend.rs": {
+      "bytes": 12627,
+      "sha256": "f811bb39c89c7265efe61af3e0a778c1c768ed17a53cc97d9c858f462bd79ae9"
+    },
+    "crates/tria-wgpu/src/background.rs": {
+      "bytes": 14846,
+      "sha256": "dca4dd2f95abf372a7dd757988c6c995573f08394c5802251385b2e9e395463f"
+    },
+    "crates/tria-wgpu/src/baked_lightmap.rs": {
+      "bytes": 28623,
+      "sha256": "322c364b85fb3ed065cb3f53d05593e2eda0f405752b9130f73bbd7b72b54648"
+    },
+    "crates/tria-wgpu/src/cache.rs": {
+      "bytes": 115186,
+      "sha256": "23c078197807ee2e05fece1c7342694f9cb5cbbe448eec785f2470702bef1625"
+    },
+    "crates/tria-wgpu/src/clearcoat_factors.rs": {
+      "bytes": 18488,
+      "sha256": "a37b38c1d0ce83bc840018d547f8488e361a1476be641802e76f2596bb88e2cc"
+    },
+    "crates/tria-wgpu/src/demo.rs": {
+      "bytes": 9557,
+      "sha256": "1db873c32682ef1a09dcbb9b693fdd7ad8295991d1e68b05e0c4ba995282511b"
+    },
+    "crates/tria-wgpu/src/depth_capture.rs": {
+      "bytes": 13724,
+      "sha256": "83e9e180a2d3316f58c2c115db33cc3e74600c55ff4b407f6e4a6b4e04653f03"
+    },
+    "crates/tria-wgpu/src/depth_only.rs": {
+      "bytes": 13907,
+      "sha256": "fa3eb4282e3d427a47af4c8de00735e4ca5401b4a6d4c28ea9208ce154c2a76b"
+    },
+    "crates/tria-wgpu/src/display_capture.rs": {
+      "bytes": 11816,
+      "sha256": "b528291b89f345d686bff8c45b381f62212130da62ec5437bd71a76b2e9ce0a4"
+    },
+    "crates/tria-wgpu/src/display_lut.rs": {
+      "bytes": 18937,
+      "sha256": "73c34ee99ace6309b5f093fc3a89d1d6fbdd861ed4834b065e848a0eabc7f804"
+    },
+    "crates/tria-wgpu/src/display_viewport.rs": {
+      "bytes": 4910,
+      "sha256": "0c832af785da9b6a8dbafa78268d3cae8132fb84e24fcf4f7f6a24eb0ec783b4"
+    },
+    "crates/tria-wgpu/src/draw_upload.rs": {
+      "bytes": 8647,
+      "sha256": "05773a719b1a79935722d692030e00a64fb45016ccfb037a79a0f2e5d6f84719"
+    },
+    "crates/tria-wgpu/src/effects.rs": {
+      "bytes": 28675,
+      "sha256": "356a7cdc66d8447cf2a70efe465baf4cbcf7f4498d4ef3005b1b691dbf0dae4e"
+    },
+    "crates/tria-wgpu/src/gpu_types_v4.rs": {
+      "bytes": 5716,
+      "sha256": "4cae182de30179aa55ae381fb2417969472b33a043b4b918913ad792bb112dd8"
+    },
+    "crates/tria-wgpu/src/gpu_types_v5.rs": {
+      "bytes": 10744,
+      "sha256": "ec1f3d4cc808cce04b2ae4558fd4ef5cf4df3cdfe797538c17bd53c0966ce42f"
+    },
+    "crates/tria-wgpu/src/gpu_types_v6.rs": {
+      "bytes": 3026,
+      "sha256": "a7630a0c7a4b9a74b5f4eb08d9551c8f0256c778c38328fff8bea9a9de72051b"
+    },
+    "crates/tria-wgpu/src/ibl.rs": {
+      "bytes": 18382,
+      "sha256": "882bf1b97684d43adcf55dbefe2101375bce5259cd1b0a641b8d2a7e4019bf4e"
+    },
+    "crates/tria-wgpu/src/lighting_yaw.rs": {
+      "bytes": 8389,
+      "sha256": "70e4676fbabc8f30f94427fad5ed40d09b3537697593e16a734db4c464e18934"
+    },
+    "crates/tria-wgpu/src/material_groups.rs": {
+      "bytes": 8137,
+      "sha256": "898fbf226eb08624c75cc310dcd1655f0119be85b1516319f94206d773b5a14b"
+    },
+    "crates/tria-wgpu/src/opacity_map.rs": {
+      "bytes": 16805,
+      "sha256": "1c88d754c028f56a929c54ef89cbd63195239115b068e8e88e0633ccdad9ea76"
+    },
+    "crates/tria-wgpu/src/pipeline.rs": {
+      "bytes": 69425,
+      "sha256": "865e65dc751f56bace106afa550537eeba953da2bbeb3c4309045f99f474a714"
+    },
+    "crates/tria-wgpu/src/point_shadow_faces.rs": {
+      "bytes": 11005,
+      "sha256": "d0bdacd08b0696ca7989ab0448beec655b4ecac89b27ade3d28123e69ffbeeb9"
+    },
+    "crates/tria-wgpu/src/post_groups.rs": {
+      "bytes": 4391,
+      "sha256": "25dd9c32a03939106e378d9ece82b5225eadeb5a145b6836b29c648246602683"
+    },
+    "crates/tria-wgpu/src/presenter.rs": {
+      "bytes": 16270,
+      "sha256": "830ccd286ccf8eca1abf00570bc31d97c2979feb6d6d7eab1027416de8f3d61e"
+    },
+    "crates/tria-wgpu/src/r44_unlit_tests.rs": {
+      "bytes": 24697,
+      "sha256": "d2941c960b4c691aec9b0ab13126c45824d79e5900ab509fc380411f2865af81"
+    },
+    "crates/tria-wgpu/src/r45_post_tests.rs": {
+      "bytes": 12030,
+      "sha256": "ac623920f8d11a2cf065afdddb1fedc0a1c48e4b41cc62422c1f95c1a44f938c"
+    },
+    "crates/tria-wgpu/src/r46_static_unlit_tests.rs": {
+      "bytes": 20732,
+      "sha256": "929f4f623d2da44e276330a22f5729763cef6a52a2d6c983869f45f00f4cf120"
+    },
+    "crates/tria-wgpu/src/r47_material_memo_tests.rs": {
+      "bytes": 39094,
+      "sha256": "bd763bb9e44e4e23424a338a758f916a9219a3b56221964e91558ba9df831d70"
+    },
+    "crates/tria-wgpu/src/r48_uniform_tests.rs": {
+      "bytes": 15262,
+      "sha256": "d64fd6b53e989b7f4b31ba50c2ad610217fa3c650cd8c897fb142b41712027d5"
+    },
+    "crates/tria-wgpu/src/r51_empty_shadow_tests.rs": {
+      "bytes": 13137,
+      "sha256": "9033651df7550e779222154082ab4d3dcf10bc100548c9031b104ffb6e8e566b"
+    },
+    "crates/tria-wgpu/src/r54_static_bundle_tests.rs": {
+      "bytes": 60733,
+      "sha256": "7632fcf6d93f206ec39752e4bdc90573117e4bdc398fae5ca5a3ce47e0ba33cd"
+    },
+    "crates/tria-wgpu/src/r59_custom_pipeline_retention_tests.rs": {
+      "bytes": 29916,
+      "sha256": "f21384c121ede0ab6cf63ffc268ba6df950da3ee153f08dc82583e33b3d1dacb"
+    },
+    "crates/tria-wgpu/src/r68_shadow_only_map_tests.rs": {
+      "bytes": 32522,
+      "sha256": "131c3b88f20f5a2f6a5fed4fcbddc6d0b320eadb8bf4cdfa80905326f92ac661"
+    },
+    "crates/tria-wgpu/src/r70_baked_level_zero_residency_tests.rs": {
+      "bytes": 16927,
+      "sha256": "b83890a4b411113c27106d7c610b84c3279ed6309c71c46fd2a6d30dec633a44"
+    },
+    "crates/tria-wgpu/src/r71_shared_texture_view_tests.rs": {
+      "bytes": 21502,
+      "sha256": "1573997293d2cb03be25cd9950dcde99f72f9ae784887bd3c69f842258ad3a41"
+    },
+    "crates/tria-wgpu/src/r75_display_lut_pipeline_tests.rs": {
+      "bytes": 17365,
+      "sha256": "5946d66fe5f67796835ea714f8d33130ac3e73b398d585a493aeb6588e64c2c5"
+    },
+    "crates/tria-wgpu/src/r79_material_upload_tests.rs": {
+      "bytes": 18458,
+      "sha256": "a84e6615eb773356cbeaf05d35ad40286620f935984838a4db5d2fcef90df092"
+    },
+    "crates/tria-wgpu/src/r80_splat_sort_tests.rs": {
+      "bytes": 18438,
+      "sha256": "f8523599b9a239c86e2dfb9fc04db2f5bdae4c5dd086488d1b41f28d320cd6ad"
+    },
+    "crates/tria-wgpu/src/r81_point_shadow_face_tests.rs": {
+      "bytes": 20089,
+      "sha256": "27d2853d0998f438d4cb6b6df1fba4c5a0d4370bbd2516d94e7c90bb9654036e"
+    },
+    "crates/tria-wgpu/src/r82_raw_splat_quaternion_tests.rs": {
+      "bytes": 19270,
+      "sha256": "bdb93024f14251ee38b8d9ff436466a9f5c6ddd56c384fbc8a3fd06c50c0255c"
+    },
+    "crates/tria-wgpu/src/r83_background_yaw_tests.rs": {
+      "bytes": 1982,
+      "sha256": "b14cf9593884c4239600024031725dc5d27b58f4bd1d0bb08fa65eea1e1ee699"
+    },
+    "crates/tria-wgpu/src/r85_ibl_yaw_desired.rs": {
+      "bytes": 2181,
+      "sha256": "00283262eee40e9e83c762b32c282297a4c1848c6563848af22254e0a6c91377"
+    },
+    "crates/tria-wgpu/src/r85_ibl_yaw_legacy.rs": {
+      "bytes": 1364,
+      "sha256": "a8ab99ffe6b70f0d15b0d2feae0c4ad1e3c31bf5fc788271952d35c241b3549e"
+    },
+    "crates/tria-wgpu/src/r85_ibl_yaw_support.rs": {
+      "bytes": 41211,
+      "sha256": "ac0ec159d4618f64af63c9ea051c74fd745a25c4b1c31fdb7d50882e56f37ffc"
+    },
+    "crates/tria-wgpu/src/r86_ordinary_depth_graph_tests.rs": {
+      "bytes": 3236,
+      "sha256": "ae5617ec41074ef9da98ba07d8b83045ddaf4ad0a7af6fa8fd7fc0f4665b1fc7"
+    },
+    "crates/tria-wgpu/src/r87_cluster_index_upload_tests.rs": {
+      "bytes": 15048,
+      "sha256": "dd89d849263a058720637bf80332bcf2f1974908b1ea07876b3910bafe07093f"
+    },
+    "crates/tria-wgpu/src/r88_ordinary_full4_depth_graph_tests.rs": {
+      "bytes": 2964,
+      "sha256": "f2abdf4162d2011b39a135df3fb147a20ad551bd62b725b8a3214010d4ff2c3d"
+    },
+    "crates/tria-wgpu/src/readback.rs": {
+      "bytes": 7284,
+      "sha256": "f90b903717f4ab785cde281a36aec25b69ba1ea9c79db9115b1c2b9ea00a60b6"
+    },
+    "crates/tria-wgpu/src/scene.rs": {
+      "bytes": 150363,
+      "sha256": "b8cee47713948f8ca2319aa847c85ba4318d76c5866c22c60b21736391d92d47"
+    },
+    "crates/tria-wgpu/src/shader_compose.rs": {
+      "bytes": 14633,
+      "sha256": "c549702ebd039810440d3b9361359199b6067fe048fcbd0b3ef61c7fe95a7479"
+    },
+    "crates/tria-wgpu/src/specular_maps.rs": {
+      "bytes": 15329,
+      "sha256": "c04cf7ddd14b7dedabcb95da5aa9a7f80c6d1891bc5dc71c734a91fdc41704c4"
+    },
+    "crates/tria-wgpu/src/static_opaque_bundle.rs": {
+      "bytes": 9438,
+      "sha256": "03daff3ba04eb961ee77bb22927dc5b0b3067cdf68a95fdc25f463ee1888ec65"
+    },
+    "crates/tria-wgpu/src/transient.rs": {
+      "bytes": 38794,
+      "sha256": "27c888fb1788ff5cef6d424783eb74c361ab7c62ce80482cb4f7876926c64951"
+    },
+    "crates/tria-wgpu/src/web.rs": {
+      "bytes": 2433,
+      "sha256": "53fa3709be88c44be691c23ed40b7aa5934a929a4e3bfb8ec87b7176199366ba"
+    },
+    "crates/tria-wgpu/tests/r83_gpu_background_yaw_support/mod.rs": {
+      "bytes": 26636,
+      "sha256": "b86181c133b0da43025f62aa7b9b3e1e5c33046ddb91a0d5d7b869a20420f6f1"
+    },
+    "crates/tria/Cargo.toml": {
+      "bytes": 1955,
+      "sha256": "d9bc45597b4e58a5909696da3b5a72fe78783a20f0e830ca4665e40b040f61f3"
+    },
+    "crates/tria/src/app.rs": {
+      "bytes": 25836,
+      "sha256": "50b94b17cc0f4088b90c8c92e298a9ff5b9a6374a9b494c6448eb7ec3d2e4892"
+    },
+    "crates/tria/src/bin/tria.rs": {
+      "bytes": 15534,
+      "sha256": "6d23f3b9e1b17a8ee236577f67f107b49fbd66305808ce58fc469579f2545b83"
+    },
+    "crates/tria/src/export.rs": {
+      "bytes": 87661,
+      "sha256": "9af45b863a960a4640deaa90e57e0a214a7154fabfd9e1bf161faeefe36864e7"
+    },
+    "crates/tria/src/import.rs": {
+      "bytes": 31596,
+      "sha256": "ae85c5cc47733313b7566bcce57dcac8e7395613492b9b7e8a0ccc882a6f21e2"
+    },
+    "crates/tria/src/imported_camera.rs": {
+      "bytes": 5085,
+      "sha256": "4bf08bc7bc795548095654ea8d25dedc9be1f67ad352f32ef086fede520f26c8"
+    },
+    "crates/tria/src/inspect.rs": {
+      "bytes": 67012,
+      "sha256": "0d2e1a66aa3f1d8358e246cd220031d64daae78b9ea625762a1fce0ccce92971"
+    },
+    "crates/tria/src/json.rs": {
+      "bytes": 14031,
+      "sha256": "913a9668714a4ba382c78a38c5928e22fbbd42b40dc3a7dadb318729edd907a6"
+    },
+    "crates/tria/src/mcp.rs": {
+      "bytes": 28824,
+      "sha256": "f7bd9b4134552b83242724a1dbcfe1c71f7ef5635bd1d4f66652f9ba19b2cf2a"
+    },
+    "crates/tria/src/motion.rs": {
+      "bytes": 16480,
+      "sha256": "8f75afc7fa7bd29493a3c6d2ef10a3e0128ec29e29dea56d9ec769990814ada6"
+    },
+    "crates/tria/src/serialize.rs": {
+      "bytes": 56695,
+      "sha256": "af4a17ff804399fe9cf353a99c47b0537c990f3c4472f2b2a384fd5e064015ad"
+    },
+    "crates/tria/src/serialize/fields.rs": {
+      "bytes": 18679,
+      "sha256": "b89fd4d329daf8b4dddbf0aaf65a60bb8c9c9cc021b45c5b49b1c49604decc66"
+    },
+    "crates/tria/src/serialize/mesh.rs": {
+      "bytes": 7590,
+      "sha256": "946205f1d0e4aaab2eb7673ee118656a7f7f682e76dc0e20c70e16ad685a059a"
+    },
+    "crates/tria/src/serialize/sample.json": {
+      "bytes": 5007,
+      "sha256": "94e652cdd862bacc0fc466deec5aea255843a81916488251877a7551e355db17"
+    },
+    "crates/tria/src/serialize/schema.rs": {
+      "bytes": 47401,
+      "sha256": "a36b002df4713f8a76c59555acbaf401a36df2c29a91a7236157775c5fc2ea7b"
+    },
+    "docs/STUDIO-LICENSES.txt": {
+      "bytes": 141696,
+      "sha256": "3c10bb0b1eee79fbe97e9c51020a5c41e88c58b97a62c41ce96e81bb13527e05"
+    },
+    "packages/tria-web/package-lock.json": {
+      "bytes": 745,
+      "sha256": "c881cbc10c80e29ab03fa79b421676351de87f8891149668a4290dd7d2ac7037"
+    },
+    "packages/tria-web/package.json": {
+      "bytes": 1455,
+      "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+    },
+    "packages/tria-web/src/gpu.ts": {
+      "bytes": 17426,
+      "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+    },
+    "packages/tria-web/src/index.ts": {
+      "bytes": 6652,
+      "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+    },
+    "packages/tria-web/test/r83-part-layer-mask.test.mjs": {
+      "bytes": 14632,
+      "sha256": "6d485bf14ab28c3368a0cb3015726415913d80f31f46127c3206c15e6eec0410"
+    },
+    "packages/tria-web/test/r83-part-layer-mask.types.ts": {
+      "bytes": 740,
+      "sha256": "ec114fdadb77b9b60f6cce7313a64971206d1fd85dcb8b96de034ca8677c18cb"
+    },
+    "packages/tria-web/test/r89-visibility-snapshot.test.mjs": {
+      "bytes": 15755,
+      "sha256": "3accb419498130d0cbc05d2ba1a9a3f26144e3663ac8a1b1f877280e5c87534f"
+    },
+    "packages/tria-web/test/r89-visibility-snapshot.types.ts": {
+      "bytes": 974,
+      "sha256": "f876799ff5bad1fa8fae69a268d9c534ab250aa6c04ccdf4722049dedd0917c9"
+    },
+    "packages/tria-web/tsconfig.json": {
+      "bytes": 511,
+      "sha256": "8c556da3e8185816a118a4e1b8f422d85e200f8b0ad8b4cd5c6c22c2ac9a0404"
+    },
+    "rust-toolchain.toml": {
+      "bytes": 123,
+      "sha256": "84ff5e330690bfdb937c84a9fca5010abaf489ff381ff8adb3ce1d957fa672de"
+    },
+    "scripts/artifact_inputs.py": {
+      "bytes": 13766,
+      "sha256": "7433ee28888450c97a0ba28b0e4072f4746fe4fc924e12fc17bb428f99a5775a"
+    },
+    "scripts/license-sources/README.md": {
+      "bytes": 1126,
+      "sha256": "607a231c8b714baebb3aa2d6780924c55fc3e861ed3833979fe22711c8df3068"
+    },
+    "scripts/license-sources/codespan-reporting-0.11.1/LICENSE": {
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "scripts/license-sources/draco-core-2.6.0/LICENSE": {
+      "bytes": 13898,
+      "sha256": "d3709b0fb4b8a94bbb1d02b8a2e484f258b0d9c5c5a01f940391f3fe662cd1a4"
+    },
+    "scripts/license-sources/hexf-parse-0.2.1/CC0-1.0.txt": {
+      "bytes": 6894,
+      "sha256": "40b7eb1e9ca7bd79c4cc334a3cac6258d936c5b4461484dfed40293b9d5b61c2"
+    },
+    "scripts/license-sources/naga-24.0.0/LICENSE.APACHE": {
+      "bytes": 10173,
+      "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+    },
+    "scripts/license-sources/naga-24.0.0/LICENSE.MIT": {
+      "bytes": 1078,
+      "sha256": "c7fea58d1cfe49634cd92e54fc10a9d871f4b275321a4cd8c09e449122caaeb4"
+    },
+    "scripts/license-sources/profiling-1.0.18/LICENSE-APACHE": {
+      "bytes": 10818,
+      "sha256": "10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551"
+    },
+    "scripts/license-sources/profiling-1.0.18/LICENSE-MIT": {
+      "bytes": 1093,
+      "sha256": "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333"
+    },
+    "scripts/license-sources/sources.json": {
+      "bytes": 3396,
+      "sha256": "465bb7dcba129b2e0da09c631ca774dc536b4bf137ad796a1b120b653f56eac9"
+    },
+    "scripts/notices.py": {
+      "bytes": 11975,
+      "sha256": "7e52e7884f4c99fcf10470c691b5582fb73e21f53cc0146d698955aa262c522d"
+    },
+    "scripts/package.py": {
+      "bytes": 27597,
+      "sha256": "08948689474dab46009fc5f0bd431f5beb3ba61936efaf6b2c07bd6c3e036757"
+    },
+    "scripts/studio.py": {
+      "bytes": 5225,
+      "sha256": "6ec2d02b3e9169259b2005f8f36a9d3c67f7437fed7a00c0e6497074d5a9703a"
+    },
+    "scripts/verify-r83-part-layer-mask.py": {
+      "bytes": 15593,
+      "sha256": "0dd45853e0bee026262bb4e726f09b13e2f666e6edc008f9d6e3e070bc899030"
+    },
+    "scripts/verify_bundle.py": {
+      "bytes": 7742,
+      "sha256": "5a7d325da545b60eac61ec20e69b1b841aba705ece9c751dee493243a7ba9d9d"
+    },
+    "scripts/web_sources.py": {
+      "bytes": 8195,
+      "sha256": "7ae3fab1bb8537b59cc1564ee0b0f96c2a92e17fdf4e8720ad5a084ff009158f"
+    }
+  },
+  "schema": "tria-r91-fresh-host-source-pins-v1",
+  "sdkPackage": {
+    "README.md": "6be4b088387603bc4ecd541b52d6baf21602b5384d0334db3f3ebedbb6690cb5",
+    "src/engine.ts": "3954ac0319d86fd964fbd109bc4874a5f0a0ce3c50bb63889531b83747820271",
+    "src/types.ts": "e665138b812d4645313dd8c55b4292fbe70e105e3aed91f79c6ad4791a041f5e"
+  },
+  "sourcePins": {
+    "CHANGELOG.md": {
+      "bytes": 230692,
+      "sha256": "b66a9a4445a25e49363a77d3236b6dc2b677727494bbf2b3eb4e90ee79bee3f2"
+    },
+    "README.md": {
+      "bytes": 25433,
+      "sha256": "3683dce3919de4d3227826da61c084f048a0c3635d354bcf02b8fa319eb507b3"
+    },
+    "apps/studio/index.html": {
+      "bytes": 149493,
+      "sha256": "6874892efbbcbecb393a8c7dbb72a0124ac9d04edd05c108d38277e3abb81428"
+    },
+    "apps/studio/src/browser.rs": {
+      "bytes": 31624,
+      "sha256": "f6cca528549c75139bfa337f01eaec706d64d397b1303876e336bab2889476d4"
+    },
+    "apps/studio/src/lib.rs": {
+      "bytes": 105084,
+      "sha256": "e8ae01c7c257dfbd9ca87ddf3e04f0041363d999642b5b752505bf85ccba8652"
+    },
+    "apps/studio/src/r91_authored_base_color_tests.rs": {
+      "bytes": 18373,
+      "sha256": "efb185c3f0e13eb4b42ce1f6abb36f325d30591c892f2cf6cf0ee29837e0a3aa"
+    },
+    "crates/tria-geometry/src/formats.rs": {
+      "bytes": 88133,
+      "sha256": "f52016ed3fa46e5645449428ecedb50272b0be518dd502430d7f8b1b551fc700"
+    },
+    "crates/tria-geometry/tests/r91_ply_connectivity.rs": {
+      "bytes": 13546,
+      "sha256": "6d76d7f521701827148e2239f67a9b92cec05b6d5bd964c9ae49d099251d3c29"
+    },
+    "crates/tria-math/src/mat4.rs": {
+      "bytes": 22344,
+      "sha256": "a4d05d4cb1ceb93b3d23eccae46d8b2037806150ddf62d34e621828a7299bec6"
+    },
+    "crates/tria-render/src/diffuse_roughness.rs": {
+      "bytes": 12864,
+      "sha256": "510ed60eef42ede81060394a0c37c4709e92bd7189a3ca9160a142dfbb902d23"
+    },
+    "crates/tria-render/src/lib.rs": {
+      "bytes": 4814,
+      "sha256": "5afecdc7924c5e916c1d2307b69bebfff155b65a6e8a9e9abf742d665595b2bb"
+    },
+    "crates/tria-render/src/raster.rs": {
+      "bytes": 276961,
+      "sha256": "14ce4e0ca89d9ef7fb786f40251944e956169c0de3ca88c30b3997685d3fd173"
+    },
+    "crates/tria-render/tests/r91_diffuse_roughness_api.rs": {
+      "bytes": 310,
+      "sha256": "2336f2c2fa2cf57ad1ad2e2c4aedf51adacb71acf2183b7882a80f4321e4bac9"
+    },
+    "crates/tria-render/tests/r91_diffuse_roughness_desired.rs": {
+      "bytes": 23622,
+      "sha256": "06b9adae706dcdefa99e4dd8ebffd3f2b568b18d998f2b14af89965de2a6b7cc"
+    },
+    "crates/tria-render/tests/r91_diffuse_roughness_legacy.rs": {
+      "bytes": 4246,
+      "sha256": "752e74475e0b0bc916e6ab20c3762f4a11bd9f4913da3fa230cd06480fab163e"
+    },
+    "crates/tria-render/tests/r91_diffuse_roughness_support/mod.rs": {
+      "bytes": 23515,
+      "sha256": "9f04be17ffea917ec2cc6726309d79e788c77876c230e8ca2d37aef36dfb18a2"
+    },
+    "crates/tria-wasm/src/graph.rs": {
+      "bytes": 59178,
+      "sha256": "e490507728b5e6c6033a833fd890962fc823384a73aa184342581e3f8a17fc28"
+    },
+    "crates/tria-wasm/src/graph/r91_part_bindings_controls.rs": {
+      "bytes": 2260,
+      "sha256": "b3c53a926c46cec38ed7ed092a2ee714400914188fcef77c6062aa9035fcf8b4"
+    },
+    "crates/tria-wasm/src/graph/r91_part_bindings_tests.rs": {
+      "bytes": 6498,
+      "sha256": "02ae70063330f0660536c0ee909ec4cedb9e9a03fe991ffa1f079ab77fa4948c"
+    },
+    "crates/tria-wgpu/README.md": {
+      "bytes": 9079,
+      "sha256": "b7af52ffaa9eabeeb96be120e1983e1c7fccf37c7aad759acf35023963fd138b"
+    },
+    "crates/tria-wgpu/src/gpu.rs": {
+      "bytes": 290083,
+      "sha256": "8c44255695291e029953b145a49b16bd555631330da830d25859c1994e0b955f"
+    },
+    "crates/tria-wgpu/src/lib.rs": {
+      "bytes": 2686,
+      "sha256": "90b8ca07c5b2105fdde3dfb6004f1e468da19ad8e0be2e06d2de5dd33f722450"
+    },
+    "crates/tria-wgpu/src/screen_refraction.rs": {
+      "bytes": 20989,
+      "sha256": "9c1d5f6c9ed94845e5ff3a026c56c19d8c352d92cab4af1d3d85a3a2a045c821"
+    },
+    "crates/tria-wgpu/tests/r91_gpu_screen_absorption_api.rs": {
+      "bytes": 718,
+      "sha256": "81938184c9d28662ffc3e9f0febc2f178dac046591457b8f6c2c1b7bb21badbd"
+    },
+    "crates/tria-wgpu/tests/r91_gpu_screen_absorption_desired.rs": {
+      "bytes": 1367,
+      "sha256": "ff04109d5625e76788189ac1b9d1392e5d3095097937c86d26d623b452723686"
+    },
+    "crates/tria-wgpu/tests/r91_gpu_screen_absorption_legacy.rs": {
+      "bytes": 339,
+      "sha256": "3752ebbff506c633c0d038ed11bb7bd5eae75c3f908e62163556ebbdb0e0f20f"
+    },
+    "crates/tria-wgpu/tests/r91_gpu_screen_absorption_support/mod.rs": {
+      "bytes": 39490,
+      "sha256": "a413f438206522cb85bd130fdb8f0304622f9823fe223a5b10f1a526cf3eac4c"
+    },
+    "crates/tria/src/lib.rs": {
+      "bytes": 6710,
+      "sha256": "5b1b9a0c52ad7f4a1028ab88bfbdd8ffbb05c915f2caed98759fdb1b4690106c"
+    },
+    "crates/tria/tests/r91_look_at.rs": {
+      "bytes": 23292,
+      "sha256": "9a657a8c8f5e58c5e5b13e21b72910a9bb8cf734af1fd42278c9895b799a00d9"
+    },
+    "docs/ASSETS.md": {
+      "bytes": 110540,
+      "sha256": "779bf3e36e7765b8c4e580a5d9620c14fe2da8dab7ddea7a25fbd39b33534b0a"
+    },
+    "docs/CPU_DIFFUSE_ROUGHNESS.md": {
+      "bytes": 3402,
+      "sha256": "4f1660d06de46f34b707a2efa94563e91cacc84847ada12e6a133de8b24d41d7"
+    },
+    "docs/THREEJS_REFERENCE.md": {
+      "bytes": 64934,
+      "sha256": "0181a26a4a3f787c4aa46d7562ebc06d9b78147cf64566b64acbc4ea72d9649e"
+    },
+    "packages/tria-web/README.md": {
+      "bytes": 111060,
+      "sha256": "6be4b088387603bc4ecd541b52d6baf21602b5384d0334db3f3ebedbb6690cb5"
+    },
+    "packages/tria-web/src/engine.ts": {
+      "bytes": 156426,
+      "sha256": "3954ac0319d86fd964fbd109bc4874a5f0a0ce3c50bb63889531b83747820271"
+    },
+    "packages/tria-web/src/types.ts": {
+      "bytes": 48739,
+      "sha256": "e665138b812d4645313dd8c55b4292fbe70e105e3aed91f79c6ad4791a041f5e"
+    },
+    "packages/tria-web/test/r91-part-bindings.test.mjs": {
+      "bytes": 11482,
+      "sha256": "990829fe1bc39672f880e99d82df6bb7189892b844808225e6e7a4fa167763a9"
+    },
+    "packages/tria-web/test/r91-part-bindings.types.ts": {
+      "bytes": 865,
+      "sha256": "5be6c126f344b199bbb0dc3a297dde6244a20f6245d63a8f0f61fa70ea7eb3f2"
+    },
+    "packages/tria-web/test/r91-ply-connectivity.test.mjs": {
+      "bytes": 10070,
+      "sha256": "b5e736f4979851226c434d079569a6725168c75810fb5aba330be46ae69ef0f5"
+    },
+    "scripts/npm_consumer.py": {
+      "bytes": 189564,
+      "sha256": "6dafedd0dc5b99cbb2dfce5758352cb90f28e05722d86a8c07e174681d0ab010"
+    },
+    "scripts/r91-gpu-screen-absorption/verify.py": {
+      "bytes": 29101,
+      "sha256": "6e7a94ec725f69850b6469d867789258efbd32724e95465a8112f3a38a06df3c"
+    },
+    "scripts/r91-part-bindings-official.mjs": {
+      "bytes": 1293,
+      "sha256": "446120ee009bc0a25700b8ef4e1487fae5a7d8cbf98b674f95f753244ede63ef"
+    },
+    "scripts/r91-ply-connectivity-official.mjs": {
+      "bytes": 2830,
+      "sha256": "46cf45ecc33202d7c3fca71f31a2f1f60d3916411dbc5be0f7bd9af3746aaa1b"
+    },
+    "scripts/r91-studio-authored-base-color/browser.cjs": {
+      "bytes": 44464,
+      "sha256": "63d96083c6bb246310bdc4c457bbec6215c094ab7226aff9fe66f025e8b3aa51"
+    },
+    "scripts/r91-studio-authored-base-color/verify.py": {
+      "bytes": 38975,
+      "sha256": "02ad62faede3254d970df70a50e5ffdd3a2309608ac45f63f01843546b473283"
+    },
+    "scripts/verify-r91-part-bindings.py": {
+      "bytes": 12934,
+      "sha256": "4afa0e936b5386b3d77e7deae60c5b0558fd8e4344a1b438a0fc627f959b18a6"
+    },
+    "scripts/verify-r91-ply-connectivity.py": {
+      "bytes": 18373,
+      "sha256": "3bb4e582b8627a1959e23d80b8ecb96c93f853b5914e351410a0f6a0b69d9744"
+    }
+  },
+  "studio": {
+    "files": {
+      ".gitattributes": "9dc9c2061a64d5a0a1ec17d213868a40d36905c3a541f736bb73812a570e8aa3",
+      "AGENTS.md": "80f180ed5819bf3381266069a235de75da287f1b11c939e8c7dc65a004aae1af",
+      "Cargo.toml": "40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98",
+      "apps/studio/Cargo.lock": "a8195ee4b49bc24267c53d8edee20c3c86ae0216827fcb850a46bad77c9e230c",
+      "apps/studio/Cargo.toml": "ca68972acbf7b64923745436b6692a6c542b3adfba87b058370835c18029680d",
+      "apps/studio/index.html": "6874892efbbcbecb393a8c7dbb72a0124ac9d04edd05c108d38277e3abb81428",
+      "apps/studio/node_editor.js": "69e6dba521fe67ee496794d31a9802f1884ec473dac087cb315aa3cfaa71adf9",
+      "apps/studio/src/browser.rs": "f6cca528549c75139bfa337f01eaec706d64d397b1303876e336bab2889476d4",
+      "apps/studio/src/lib.rs": "e8ae01c7c257dfbd9ca87ddf3e04f0041363d999642b5b752505bf85ccba8652",
+      "apps/studio/src/r73_scene_json_export_tests.rs": "ab8419f3a53ea065cf642e01fa4f031796cf741b6b38cedadd302d5333eb6cb8",
+      "apps/studio/src/r74_static_glb_export_tests.rs": "385eb9b133655b46bcc92880d0fda4e98bbf5c9f9cf0b45be9000714eb529d6d",
+      "apps/studio/src/r75_local_gltf_pair_tests.rs": "36b61b74aa93f7f2ec9b526a0ac7a45376ec56ce54a5793a521cc5968225639c",
+      "apps/studio/src/r76_clip_timeline_tests.rs": "08bd7e5ee80dc5e15bacd1ff0fdf91f905e00f3268e6c2c14b4c901822720e26",
+      "apps/studio/src/r77_shader_editor_tests.rs": "f2e73b163c2e95c1ff2f2a5da9223ee646849599808851ea456df282577b06cc",
+      "apps/studio/src/r78_gizmo_controls_tests.rs": "8d9b757d989cc79c768c9cb2685d02053faa8eee402b302e5586e67b19c9e0f0",
+      "apps/studio/src/r79_post_capability_tests.rs": "7edf1d0d5b4c0ceaedacd6195866f4243afbe6fea44f37edb89ae93d11903aff",
+      "apps/studio/src/r80_local_translation_tests.rs": "01dc426320f50144ed393ab0de97c3aefe6c0f839ee2e6a052d40b9a0355d302",
+      "apps/studio/src/r81_frame_selected_tests.rs": "aa71dd53ee56a630f6bbc0f9817c150b2e3d100cabfabfe78a6335a0cce13aa2",
+      "apps/studio/src/r82_node_rename_tests.rs": "3af9030d96e6bcdba330ad82c1adde610b596f6ec916f2f52d01ff7c96236d3f",
+      "apps/studio/src/r83_authored_roughness_tests.rs": "946071447d4a1e00aceb0d44dde23b7d2081677207565624755d8742aa3f8fe3",
+      "apps/studio/src/r84_hierarchy_find_tests.rs": "6e4e4d1dd4582403ca7f7ded2f10563a9f6e37cb9c91aff31e59df08a2aaa37e",
+      "apps/studio/src/r85_gizmo_cancel_tests.rs": "48b66293f2083eea0984d621efa748e71b4030161c5cc4559a6e5369f4940f0a",
+      "apps/studio/src/r86_local_ibl_tests.rs": "083ef9abe4267d6c55bd3a5b61811578ac7b630b50b56ee2503a976b57156e81",
+      "apps/studio/src/r87_local_visibility_tests.rs": "a2aefaaaf406968a36d08318a875cfb432b58b5d0edce482a503d5aaec909821",
+      "apps/studio/src/r88_clip_preview_tests.rs": "7257611432c1896b511f3c34cfd241cbfe04ab8aa43c915666b71cddc9c8529f",
+      "apps/studio/src/r89_local_scale_tests.rs": "2c50cdb5bcc2fd367039975063219ac27c921937b8807cdbd808f32a42313b82",
+      "apps/studio/src/r90_local_rotation_tests.rs": "7152930b2acfa2028d8b76722a4659943a42e4d9f69d12ba2ec334185b6bc857",
+      "apps/studio/src/r91_authored_base_color_tests.rs": "efb185c3f0e13eb4b42ce1f6abb36f325d30591c892f2cf6cf0ee29837e0a3aa",
+      "apps/studio/src/scenes.rs": "d42c1469fc46b4ce79f98df45a5950ba5cb939ad8539830e1b0e4172abb22766",
+      "crates/tria-animation/Cargo.toml": "1e4ca5bca35553373bb94cc8b0f93f8837ae690597bdf75311a3290108137c00",
+      "crates/tria-animation/src/clip.rs": "8487c942ada600cac3558cd5ec51f161c1c8aa3f7e43afbe9707ac0d57fd5902",
+      "crates/tria-animation/src/ik.rs": "0e8d90fe3f64225ed05500c77a9ce1583ebaa7c47160ff01a9142d0d5c993cad",
+      "crates/tria-animation/src/lib.rs": "dffb207dd79eefd9572ab61c20f6ba98c5c2ff54f77fb6b30f20d1d30e030ca2",
+      "crates/tria-animation/src/skin.rs": "00a9b7942b0bf28e80a61ffae49e201b55c188936a3af263cd14277078a58127",
+      "crates/tria-animation/src/track.rs": "d8afc53677961c01d335b7a7f043806a8559efac101a3e4e695c8a85c5406436",
+      "crates/tria-assets/Cargo.toml": "06cc2d578f0d167102c4017a7a73de669e35822d7deea0645c3435f2b5b209c4",
+      "crates/tria-assets/fixtures/gallery.glb": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365",
+      "crates/tria-assets/fixtures/ribbon.glb": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+      "crates/tria-assets/src/gltf/access.rs": "d0867cc3193416bd829a8c05a16a63ac8942a5e35d1a69e7f0e2e9627b088e5c",
+      "crates/tria-assets/src/gltf/camera.rs": "586c03026f86b89069940ed12e01f6aca3b3fde02a3692b5b900e1534d223de3",
+      "crates/tria-assets/src/gltf/draco.rs": "b49898f82361be455e205170cecae736b52f4c3d475ea80a9ee0a1bb4b2a0c49",
+      "crates/tria-assets/src/gltf/geometry.rs": "f6adc6fbefd71b1ce3e5c8fc2a2cebee01281ec7e87c2b931ef531de790024a3",
+      "crates/tria-assets/src/gltf/material.rs": "f0024089f51117f060d3a4c9652807555a549c3470313787b411cd1f125e6d66",
+      "crates/tria-assets/src/gltf/meshopt.rs": "eef4b317345bccb5d4363f4b9b5ff53fd61e442691805077670a1edddfec2144",
+      "crates/tria-assets/src/gltf/mod.rs": "1cb055b1278beb329e0f8827f3ac2887e66dbdd63b17cb931bcb7ca2901c500d",
+      "crates/tria-assets/src/gltf/motion.rs": "2188de529037053ffd49e092788e4365cd9a390076b6243d7ee82cc66415a8f8",
+      "crates/tria-assets/src/gltf/raw.rs": "da0bd592626c2c1d79341553565a22812b84bdd6048202d4346c98e20a004368",
+      "crates/tria-assets/src/gltf/variants.rs": "7c50e53517b39f7c8a9c1a107737bc20a7bf5ccdc616e25e0e638b766247841f",
+      "crates/tria-assets/src/gltf_extensions.rs": "a2dd07b410d21a63b3b58c1b6c91a6df27ed449b425a48c75004dcaa2a8d1123",
+      "crates/tria-assets/src/image_decoders.rs": "0e2279ebafa857e1eda18d8403f0547d682159d9eb7d8efde0eff56a009dc5b7",
+      "crates/tria-assets/src/lib.rs": "de4d707fc9f754e1ef5ba01558a1cb93fd98dd474c89e2035911fec42a537bc9",
+      "crates/tria-assets/src/model.rs": "8290ae5c830667a85baf80d3759d443b7e77d929e7a10e9dc39ff7d13faa2d2a",
+      "crates/tria-assets/src/obj/mod.rs": "a3e597e0a38e424673b912b3eef6a5cb0e9ced8b07e54e54965d67bd3578ab8e",
+      "crates/tria-assets/src/obj/mtl.rs": "ce5d61b38a2489250b8001e16ca4def7119b00ef54efd463fcebb321a77da38c",
+      "crates/tria-assets/src/obj/polygon.rs": "57f171ee47477609dfab2fcbdcea9f2872e9d280e7989b31f936c13e8d954cf3",
+      "crates/tria-audio/Cargo.toml": "d579af41286c59761d94d66c55ead6e6ef2888a39b683a55a9aaa8fda606540c",
+      "crates/tria-audio/src/lib.rs": "1ff07b0bb3237a9412ea131574b9efda7f24aeddc0ac539d5927804979d18b5a",
+      "crates/tria-camera/Cargo.toml": "2e12f043bd9576c6eddc7957305c0b479957d2af5b13881eb816a96e6c65bb01",
+      "crates/tria-camera/src/controls.rs": "bcba2e13da363616999d19428d5437fd092e8c13a9457a3ab311c719400a315d",
+      "crates/tria-camera/src/controls_arcball.rs": "259884e4c48afc9e9c40fb67246365f49f28a254d8d37cc7e6c68d2d674cf40e",
+      "crates/tria-camera/src/controls_extra.rs": "bbf7d1cf1c0c389a5aa3cafa73549966474dc7ef1efa466b8ba19500925580db",
+      "crates/tria-camera/src/controls_pointer.rs": "53e049da3c13fc62b2b7d9fe0cf8d4005da0a059516efde0063774ab7452ffbd",
+      "crates/tria-camera/src/lib.rs": "1746904dd136f748e80162219ed1ccf55938e89ca865d379449619f20245c065",
+      "crates/tria-camera/src/multiview.rs": "312131ed00e10f7e8f99fcc8471d872bc0b6f4767abe8506862f4820dba5d5e3",
+      "crates/tria-extras/Cargo.toml": "b2f43d53c3907a35fd7459e091e364563c28e995ded3706d6a53bec04dcc7a20",
+      "crates/tria-extras/src/adapters.rs": "350eeb0dcb585160d3153f6e60136a8db8a8155c31b8219fd475f47adbacec45",
+      "crates/tria-extras/src/drag.rs": "28c6825c1b261199f94128fc51375a591e967f6767493dee979ddeb045bfd1b9",
+      "crates/tria-extras/src/gizmo.rs": "cf34d73012fd71dc17c3038f831b2b81886809f8648045f32f6fbc339e33ddd0",
+      "crates/tria-extras/src/helpers.rs": "f803e1ebb49447c7f4ea9bffbb67a6cb99fe0b99893de1cfd6aa2480e3151107",
+      "crates/tria-extras/src/history.rs": "9216a5f71756bb4bdb20479d7587a4ecee08c60b200bb1a4e443460c1ec5c3b5",
+      "crates/tria-extras/src/lib.rs": "8a91543e9ddb70448cf1674273e608bab1c9327614a2037ed57a12077a5cd900",
+      "crates/tria-geometry/Cargo.toml": "32fee19d4108b2d25345c154d7b0533d8ad7de89f771acda94acf8a3430054bf",
+      "crates/tria-geometry/src/aabb.rs": "9d2f4a615f0237c1b33664c342ad305f71606f53711fbcbc409a2e6561cc93f2",
+      "crates/tria-geometry/src/advanced.rs": "77052c2aace801c768b62afb59accf0d0cd27d0c623bda70e092d7e5febe3344",
+      "crates/tria-geometry/src/bvh.rs": "4f78abd40446dbf643066fca2d60a1a8227f2367a1ae7b61c8354cc9e5d21e25",
+      "crates/tria-geometry/src/bvh/closest_surface.rs": "39ec4f32f3481db9b53741957956bacaaea3ae5f63eb9abedbb727c0d3813cbe",
+      "crates/tria-geometry/src/compatible_merge.rs": "a367b517273c150027387501c5c4c950e52d277a672c5b025020f72a23dabe8c",
+      "crates/tria-geometry/src/extrude.rs": "9a82f81ff595b8031219bbde400cd557777c07918e2119b244764e362b3f7141",
+      "crates/tria-geometry/src/formats.rs": "f52016ed3fa46e5645449428ecedb50272b0be518dd502430d7f8b1b551fc700",
+      "crates/tria-geometry/src/frustum.rs": "2f6101ecf7e59647c82382160441b3d7dfca35b2bbd7566e9ab6e12af2266171",
+      "crates/tria-geometry/src/lib.rs": "30934a6138204d72c69de553483a969b8a5c6eb4a594634be876dd8debd0b5af",
+      "crates/tria-geometry/src/mesh.rs": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453",
+      "crates/tria-geometry/src/pcd.rs": "46822d5fbff731c72a0ad5d3f6cdce03f1f4a14323d02a53c49769a0fba6e39f",
+      "crates/tria-geometry/src/polygon.rs": "c9eb9187ecef80ecafb25b74c9988618f1728f80c9e9f00fdf9667fa4ca0b9a5",
+      "crates/tria-geometry/src/primitives.rs": "6fbc538cc140978ef19915da3b6d32117a14b8a10982875f5681eeff7d52fde3",
+      "crates/tria-geometry/src/procedural_v5.rs": "c68ba9d30626d8de8698b7c88a2440d52fe7568706e32f1d91b76e3724437b38",
+      "crates/tria-geometry/src/ray.rs": "0dfaf89ccf07bcee5d282d384fb158a724868bec57dc6abc0ded6c7f06816706",
+      "crates/tria-geometry/src/shapes.rs": "d8170959264ceb007d587a87c4eba9312d4b77bbe88a764cbe780849399aaf0a",
+      "crates/tria-geometry/src/tangent.rs": "f05735631684a6129ec8c9f5b034213e30314fdf260eec9b91558443b55bfbf6",
+      "crates/tria-geometry/src/tools.rs": "bfbdf1a0e46ba780729f858432b839967a4e0c6ac204ca5eace4a43f94ebe4db",
+      "crates/tria-lod/Cargo.toml": "e8f017e65376c5c66f7820d8153e41434cd374c401e05e5a869c9f02085af779",
+      "crates/tria-lod/src/controller.rs": "1e922ff67dd357c070cf77a1a4f6e73580c17af7240970451f343d1ac4c8dbb2",
+      "crates/tria-lod/src/lib.rs": "818fe8d93afa7c28d20996e83a7cbb88a3b2bf2e271ab3903b51e7b9c3b03ed5",
+      "crates/tria-lod/src/qem.rs": "d1f11f4f42ca4789cb604b443684d3540cafb0dede527059f34f4664f98867b9",
+      "crates/tria-math/Cargo.toml": "38b07a40611629fc875c3e53b7d4fb61ed56587960a070bf873d2b6968bda8ac",
+      "crates/tria-math/src/color.rs": "7d0635a9700de3e5827183bb00799a7916405c5bb4557f382ec6969293aed6b6",
+      "crates/tria-math/src/curve.rs": "6b1f966871e58b0223133601637da725e5403069bd104640f284124cf303aa47",
+      "crates/tria-math/src/error.rs": "61a0fd4e1186aac646063ff1a0e30106e763ee47af178378e27d63ec7d3a676a",
+      "crates/tria-math/src/euler.rs": "bab5bec1080f13b83da9738fc89776249a9133e042fba423da11081e87ad3bcc",
+      "crates/tria-math/src/lib.rs": "963b08ad54d4c83bdb1a2120ee97a491b7362c3a2f60d1f38d004fd9893835b9",
+      "crates/tria-math/src/mat3.rs": "2fe752c45957c63718c6edc7d49542ac666b769ac3db22b663df122439dc7700",
+      "crates/tria-math/src/mat4.rs": "a4d05d4cb1ceb93b3d23eccae46d8b2037806150ddf62d34e621828a7299bec6",
+      "crates/tria-math/src/quat.rs": "a63913f46f0e3a3100fecd0f4650b3e750d70a826d34c75bda9a750c3b0ec925",
+      "crates/tria-math/src/vec2.rs": "36ddba69a6bbc5936d86d66f08d29b5f5a9d52d3d41920dfa6383f9a4c27ec25",
+      "crates/tria-math/src/vec3.rs": "d5929c091070495c80bb399a8060d02057e47697b08b1d4dc57bf5c931842629",
+      "crates/tria-math/src/vec4.rs": "609e3ff6c0ce3a3300110bbce01cecb974a381e7bd106cd1d5c8ae02e1b2a914",
+      "crates/tria-particles/Cargo.toml": "111509eb68f167f8227b18b380b23168f743e8c96938202fccbfe4006841eaf7",
+      "crates/tria-particles/src/lib.rs": "95c8fae6dddf62f2451f4b308ab93328f1f4ee60e8d7abc62d318bfc4b114cc6",
+      "crates/tria-physics/Cargo.toml": "7ec174448105f031eda9b9ab08c679e19cefef7e3aa0fd3004636c9ed7b0af04",
+      "crates/tria-physics/src/bridge.rs": "9ba3561e772374b77e43cc22ac7b55eac9dafee419503472c597ad81567c655c",
+      "crates/tria-physics/src/collision.rs": "574df4d1c47f2acd0a482a887893bdc9f18a521e84edbe48b9fa9b0332c3b83c",
+      "crates/tria-physics/src/contact_impulse.rs": "501a5f30544d179353a24d0c6a825cf8b59b27910b00053279b8e4ebe6e274d6",
+      "crates/tria-physics/src/friction.rs": "af804702c7797fe7d7bee6aca09300e4055eddbb9fd62ec271c23693db97fd18",
+      "crates/tria-physics/src/joint.rs": "f2fe662c805aa245d280e07556b5b54ae21332f9b31aaae6d2a8a2c277b348e3",
+      "crates/tria-physics/src/lib.rs": "879cd0c5c93bd2a8fec3189d757e0c1e51586aa8bf265735951082b4094587aa",
+      "crates/tria-physics/src/mesh.rs": "bbf4f9bce8d7d3169edf8d536a3fe7e723b547db914aeb4f6798f18c3d969bae",
+      "crates/tria-physics/src/normal.rs": "392c81ad6f2fd5ee3b7bf2a6ac09d955997ddd2547125681c7a59500b772de76",
+      "crates/tria-physics/src/precision.rs": "2eb70d7923f108dd49a021383125006a21f3f3c51a1864073eb5a94cf943ffda",
+      "crates/tria-physics/src/primitive_overlap.rs": "6ac73a01abe1dfd48d84716ac4ac8723b16426435b944f22c7b1fbe175a4cebf",
+      "crates/tria-render/Cargo.toml": "fee674d47406c3d3fbc1e17d5ebaeb6ac95ac14d7c7e106a31d08378a5796417",
+      "crates/tria-render/src/additive_blend.rs": "8fc211006ad8f75486ed74d5f90469c81fef45b734409c19481e83a34d37e823",
+      "crates/tria-render/src/anisotropy_map.rs": "4aada4476c1b410b6597bbf6ffe68ad64a0561abc3aef835e142dcbf60ce3135",
+      "crates/tria-render/src/background.rs": "10ddbd0dce1c2db9fd6e2a336f7fcc40fcde244ba5c4a53474acdb0c74b7f8a3",
+      "crates/tria-render/src/baked_lightmap.rs": "a9aa915970ec6b801b2823e92d5ac9d7e3bd8565805cbe1226609a8996d738a7",
+      "crates/tria-render/src/bands.rs": "c2c51144e1f4cdd040c82772fc6e94ee9eaba0bf23d594f1c4e63da796ca6ea9",
+      "crates/tria-render/src/batch.rs": "b988263c271bcf445ae68978132e85eabb210cc042465018ebd310fc874b647e",
+      "crates/tria-render/src/bump_map.rs": "60ec7d485ca00b7cfbf8f3f5f659b9926ea065c1bd153ecd109bb340e2441612",
+      "crates/tria-render/src/clearcoat_map.rs": "319fd81f1542f670ec7769570eec858f0f39758f859f9f829c909984b3cead05",
+      "crates/tria-render/src/clearcoat_normal_map.rs": "498b93a4401ae8448a002f1b45c46bc91f7a633182c8fb7825bf37aa6ee43ed3",
+      "crates/tria-render/src/clustered.rs": "03dae0119e7cf07620fa4b4bfaabfefb87cdd752090c63c329b3972216adb221",
+      "crates/tria-render/src/compare.rs": "33dc350e1fee32d1c2880efc8f97b5eb5b6a96e28371c04252dfdc1dc3f1c913",
+      "crates/tria-render/src/culling.rs": "a99d59291535fb600f5aad5ee2a6522f35be45eb5e3461bf142404ff777c2e21",
+      "crates/tria-render/src/depth_offset.rs": "489baea7e28a06c9d653b4de11f4753425333abed192fc3b1be2483f5cc34eff",
+      "crates/tria-render/src/depth_only.rs": "a899c9d7db6487ec12c8fcfd30f45e42548a1d41d1c6264d528d82bc3f51e8de",
+      "crates/tria-render/src/diffuse_roughness.rs": "510ed60eef42ede81060394a0c37c4709e92bd7189a3ca9160a142dfbb902d23",
+      "crates/tria-render/src/display_lut.rs": "1da98bbe73a6b5841a506ae8b69b20827376052417a4c457a32e7cf9ed97c2dc",
+      "crates/tria-render/src/effects.rs": "d4e3fa4e24f88b45e778e051dcb5e749cad1296e874ca165da543a4bebd157a8",
+      "crates/tria-render/src/environment_yaw.rs": "ca35e4e9d1453a0ae22baf2c420f3c998231552fbfcc8fcc5cdb824d66d0bb6a",
+      "crates/tria-render/src/error.rs": "60675fca197860f9fbe382a123e2481879f4b5e39a0067271397b8fbd274abfe",
+      "crates/tria-render/src/flat.rs": "185b071bf6e379dd395b1f0d6fcc6e1a8f96bfd40c1dfbda7866b5614f1ae853",
+      "crates/tria-render/src/frame.rs": "80bc024c03db59de77f047648b6f3396a337ed709610db1396fe0f1a5022df78",
+      "crates/tria-render/src/graph.rs": "c8fabe81beb66f5f792a8f3924f94e4db1196993a7c5c27d1698609a7e24f935",
+      "crates/tria-render/src/ibl.rs": "c1d54608a8bd11afd474304d2c9803c31fceb88cc5eef2b7ea66bc655e0b4303",
+      "crates/tria-render/src/iridescence_map.rs": "453bb322939ad63d61fc2036c70036213574857280ed171fe611bb8940256dc2",
+      "crates/tria-render/src/lib.rs": "5afecdc7924c5e916c1d2307b69bebfff155b65a6e8a9e9abf742d665595b2bb",
+      "crates/tria-render/src/lighting.rs": "aa3f5fe0ccbb358fcd856d14312c106e89bb801b5861680b05ff1f944583b4a4",
+      "crates/tria-render/src/local_lights.rs": "615e1d4d4209d66b275f3c6dc65ed1d55a4e2a513045fc3ac60c2ac3a9300187",
+      "crates/tria-render/src/local_shadows.rs": "73dacd881b7270587df7c14d97b894ad20b2bc22f1bc0b275d087c1232864a8f",
+      "crates/tria-render/src/object_normal_map.rs": "3ee72333b357879ff932613c6c2eedb93b2f9f9d3514b0b45078dbd315b7312e",
+      "crates/tria-render/src/opacity_mask.rs": "ff6ea242a2e061de8e5f7cc1e95d35a968efef6a6d5fd1d83070b872f80b3bd6",
+      "crates/tria-render/src/png.rs": "af55afc9f41e260798aea5a9f683695166dc4fe6f0372e1ccd5da828555ce903",
+      "crates/tria-render/src/post.rs": "ee0c7ffc4e10463d5d44a84ec22bef750b8920181c5974db6239e0cc1b5fd0fa",
+      "crates/tria-render/src/r50_cpu_unlit_tests.rs": "e81c3a7a31210eac112bae56aa0893858cbeb0da820c7f77495c828ca437ea82",
+      "crates/tria-render/src/r53_local_light_tests.rs": "e322a7fed6a12e31ae0494d667d5802e7780c1ca890d47db8a2b9356dc5d8b5c",
+      "crates/tria-render/src/raster.rs": "14ce4e0ca89d9ef7fb786f40251944e956169c0de3ca88c30b3997685d3fd173",
+      "crates/tria-render/src/raw_ray.rs": "e6f599e2af0612e9103cf9f246e1ef13803fe8973e8b304bc4f62a8e8eb61b1a",
+      "crates/tria-render/src/refraction.rs": "997362dbe6370346a2cefd4f4f3379b8af80ba7f2c6fb7459ec93ac22e433e97",
+      "crates/tria-render/src/shared.rs": "6ef852859cac5c9d1001b62d28f7204a0a4b64e2067a14dea6a8be97cbca1a7c",
+      "crates/tria-render/src/sheen_map.rs": "a59c3aff22d47823f409dd0a6b900cdf252c3e338e2b82f565722b5d4fc9aeb7",
+      "crates/tria-render/src/software.rs": "e83f4d25d86c95edb4e23080487d34129860c68a385f3cfcee1b755d506e87e0",
+      "crates/tria-render/src/specular_map.rs": "5ff3c95882055dd4abff16dd1a0811d212fd7389320344ecd336f6bcac6729ee",
+      "crates/tria-render/src/store.rs": "4e4eecdf71cc4d47e3a41e9fb83285c68bb6ffd5558fe8de3a226d2876292e30",
+      "crates/tria-render/src/surface.rs": "3af3d9078b73e5880bf380f480a5bc21a4f8fc5db40521db6e438ebba2cdc994",
+      "crates/tria-render/src/toon_gradient.rs": "72c5409b5ae05551030dd40fecf9afe80d675f0f4f5e02f407c173a7b2ea4d87",
+      "crates/tria-render/src/world.rs": "0dd8530f03b51607352260fabc8c3967c030a4ac6adb7a2795462e8d24d0c3a7",
+      "crates/tria-render/src/world_clip.rs": "b8a4e17e5952338e709c29a2af6f2c70158ee82830079575fde374d75705b880",
+      "crates/tria-scene/Cargo.toml": "f18087df20693b79156444b58ab0a8c054dd868fb36befdecde99bf93e0f1513",
+      "crates/tria-scene/src/lib.rs": "8b350b54d5c22b4982a627002ba9469c34542f91589995bb105e886d89c5698b",
+      "crates/tria-scene/src/map.rs": "c5b1acc80dbdaa5049408622c1d896a1494eb6c86b7934efc1f21ee80796c306",
+      "crates/tria-scene/src/node.rs": "380cc793446d042ab8980cc29725fd4b142acb6039e4f6cac204da0037f8573e",
+      "crates/tria-scene/src/query.rs": "17bc4fe9c89adfa79394a0ef20903c01547b21fcdf7515e9f3fea27baa37051a",
+      "crates/tria-scene/src/scene.rs": "8b72d34f41840b595885a227b0eeb772402ef50186dff1753fe0ee7a64a42519",
+      "crates/tria-scene/src/transform.rs": "9dcb7d955fe6cff696ffe2e1234076aca9479da91d25cb2778c2443355353816",
+      "crates/tria-shader/Cargo.toml": "c6e5be8a533a814c154d61f6b4a172e726dddd61a638fcb346d3cb46489dd6c8",
+      "crates/tria-shader/src/json.rs": "f233c1630d9ff7d38b13756a83b86ff564b8fa6431a64fd9355d23184f9b464c",
+      "crates/tria-shader/src/lib.rs": "2f49a6a73733f157e26fa7052984b45e4cdd3bb16baa93724be881bb6150a654",
+      "crates/tria-shadows/Cargo.toml": "1f5f76472c2ecd52f0a7ddb358097194b8006128284f565c112ccf4c82e10f7e",
+      "crates/tria-shadows/src/lib.rs": "e0223603e8ea80502bc69da6ae572df399e0510b60551783a10cc7f64cd120e7",
+      "crates/tria-splats/Cargo.toml": "cacfa7225fcab73c2b0e94938a684915a304f2c7327f7fb72cf1df0f10e62cc8",
+      "crates/tria-splats/src/lib.rs": "548cd5b55bf786bc243d725b10ca169b965d57a202310944d863f90052376e2d",
+      "crates/tria-splats/src/ply.rs": "59a05d518837093d2d13c0c0d2b996409492bc3ee736224f43a8cfbf4f262728",
+      "crates/tria-splats/src/ply/strict.rs": "9f382ed7d7e80ede223acf41a759663b3e2b6d208215e4fd200e96b29e16740b",
+      "crates/tria-splats/src/spz.rs": "4dde781b5180c034a691c215e98eb94b709bbd54fb9fce9e9ffc4063a1ee7e72",
+      "crates/tria-text/Cargo.toml": "d0bfc2d42784fd7578e3b79568072d9b59bedd68f0c81d50bbf93c6fd7736344",
+      "crates/tria-text/src/lib.rs": "fa362c0a5f007080ecdf1a4a3fc119cfb7abd162610d4c0df7628dbdf58a5c4e",
+      "crates/tria-wgpu/Cargo.toml": "c6f6e40845abd6a455d6b502c1560e0d3233538cf376eb5ab4911f85a114c348",
+      "crates/tria-wgpu/README.md": "b7af52ffaa9eabeeb96be120e1983e1c7fccf37c7aad759acf35023963fd138b",
+      "crates/tria-wgpu/shaders/advanced_v6.wgsl": "efc793ad263bd07f048c442d4b6c2fb066b877871dfe9ab6d44964e73d4d2608",
+      "crates/tria-wgpu/shaders/baked_lightmap.wgsl": "64be58529d2f5e557e85bcf9c8fd40220cffe482e0c8006892c42b14dcf0e71e",
+      "crates/tria-wgpu/shaders/clearcoat_factors.wgsl": "be915c0a5a4e84d32821c2612028015259090bd346cee673fea12f924048f02c",
+      "crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl": "6efe48b65980e4a755ef9c950b48a990918e74eacc9e1fdf9b52bd327624c98b",
+      "crates/tria-wgpu/shaders/csm_shadow_v5.wgsl": "22c269cbdc112d47e1655c18ca16a9c9ffee1977a08524c72413e3e4a64e40cd",
+      "crates/tria-wgpu/shaders/display_lut.wgsl": "508a4abf52b2a4e365566d4f835a14db4a83050ca4b89d21cd177824bf984ee2",
+      "crates/tria-wgpu/shaders/effects_v7.wgsl": "d0852d564092e9ef24a9d807b8ebd1b48426b7f8e18b869040dd4bfb0d9e29ba",
+      "crates/tria-wgpu/shaders/environment_background.wgsl": "ac77835c75a6f1d4a618dfc05d57ae01e2881499d4d90a0e4e6aba09e95d9948",
+      "crates/tria-wgpu/shaders/flat.wgsl": "f65a5c8065aa6149b142a1ca4309403afb683c2ff070bf99459d73ab1c04b729",
+      "crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl": "313a92512a3c38ff53235ffc644ef48aef5dfaa86a387f9eb499b52f69470de5",
+      "crates/tria-wgpu/shaders/local_lights_v5.wgsl": "9ab527b89243c52faff100530447bee837cd4b9532274b1fe011a5daf742c784",
+      "crates/tria-wgpu/shaders/opacity_map.wgsl": "f447000de90b783d0ab6340650636a6c74c9c83102b18bb437fe0017cc6336af",
+      "crates/tria-wgpu/shaders/particles_v4.wgsl": "446fce43549e9cb433dfa94ed560cd9ae4a7a62059c40494fd7b0885dfb7a2e4",
+      "crates/tria-wgpu/shaders/post_v4.wgsl": "414ae55a9e375493f3649199ba2acd76bd30870d0f47b39996d9a753484ff1d1",
+      "crates/tria-wgpu/shaders/primitives.wgsl": "d53cb1bf2d7e9d71e3b1e405b2a464beadd115733f4dea756c35f3ec690915df",
+      "crates/tria-wgpu/shaders/screen_refraction.wgsl": "28e43aeae99ec959b5d78d93a7d378f98a6a8f25c5b222b359ddb07a20c31d5a",
+      "crates/tria-wgpu/shaders/specular_maps.wgsl": "e9bb0f3a480fdc1f6f721be8bec6ac706432db62c37953fb332016d24c0afdaf",
+      "crates/tria-wgpu/src/additive_blend.rs": "f811bb39c89c7265efe61af3e0a778c1c768ed17a53cc97d9c858f462bd79ae9",
+      "crates/tria-wgpu/src/background.rs": "dca4dd2f95abf372a7dd757988c6c995573f08394c5802251385b2e9e395463f",
+      "crates/tria-wgpu/src/baked_lightmap.rs": "322c364b85fb3ed065cb3f53d05593e2eda0f405752b9130f73bbd7b72b54648",
+      "crates/tria-wgpu/src/cache.rs": "23c078197807ee2e05fece1c7342694f9cb5cbbe448eec785f2470702bef1625",
+      "crates/tria-wgpu/src/clearcoat_factors.rs": "a37b38c1d0ce83bc840018d547f8488e361a1476be641802e76f2596bb88e2cc",
+      "crates/tria-wgpu/src/demo.rs": "1db873c32682ef1a09dcbb9b693fdd7ad8295991d1e68b05e0c4ba995282511b",
+      "crates/tria-wgpu/src/depth_capture.rs": "83e9e180a2d3316f58c2c115db33cc3e74600c55ff4b407f6e4a6b4e04653f03",
+      "crates/tria-wgpu/src/depth_only.rs": "fa3eb4282e3d427a47af4c8de00735e4ca5401b4a6d4c28ea9208ce154c2a76b",
+      "crates/tria-wgpu/src/display_capture.rs": "b528291b89f345d686bff8c45b381f62212130da62ec5437bd71a76b2e9ce0a4",
+      "crates/tria-wgpu/src/display_lut.rs": "73c34ee99ace6309b5f093fc3a89d1d6fbdd861ed4834b065e848a0eabc7f804",
+      "crates/tria-wgpu/src/display_viewport.rs": "0c832af785da9b6a8dbafa78268d3cae8132fb84e24fcf4f7f6a24eb0ec783b4",
+      "crates/tria-wgpu/src/draw_upload.rs": "05773a719b1a79935722d692030e00a64fb45016ccfb037a79a0f2e5d6f84719",
+      "crates/tria-wgpu/src/effects.rs": "356a7cdc66d8447cf2a70efe465baf4cbcf7f4498d4ef3005b1b691dbf0dae4e",
+      "crates/tria-wgpu/src/gpu.rs": "8c44255695291e029953b145a49b16bd555631330da830d25859c1994e0b955f",
+      "crates/tria-wgpu/src/gpu_types_v4.rs": "4cae182de30179aa55ae381fb2417969472b33a043b4b918913ad792bb112dd8",
+      "crates/tria-wgpu/src/gpu_types_v5.rs": "ec1f3d4cc808cce04b2ae4558fd4ef5cf4df3cdfe797538c17bd53c0966ce42f",
+      "crates/tria-wgpu/src/gpu_types_v6.rs": "a7630a0c7a4b9a74b5f4eb08d9551c8f0256c778c38328fff8bea9a9de72051b",
+      "crates/tria-wgpu/src/ibl.rs": "882bf1b97684d43adcf55dbefe2101375bce5259cd1b0a641b8d2a7e4019bf4e",
+      "crates/tria-wgpu/src/lib.rs": "90b8ca07c5b2105fdde3dfb6004f1e468da19ad8e0be2e06d2de5dd33f722450",
+      "crates/tria-wgpu/src/lighting_yaw.rs": "70e4676fbabc8f30f94427fad5ed40d09b3537697593e16a734db4c464e18934",
+      "crates/tria-wgpu/src/material_groups.rs": "898fbf226eb08624c75cc310dcd1655f0119be85b1516319f94206d773b5a14b",
+      "crates/tria-wgpu/src/opacity_map.rs": "1c88d754c028f56a929c54ef89cbd63195239115b068e8e88e0633ccdad9ea76",
+      "crates/tria-wgpu/src/pipeline.rs": "865e65dc751f56bace106afa550537eeba953da2bbeb3c4309045f99f474a714",
+      "crates/tria-wgpu/src/point_shadow_faces.rs": "d0bdacd08b0696ca7989ab0448beec655b4ecac89b27ade3d28123e69ffbeeb9",
+      "crates/tria-wgpu/src/post_groups.rs": "25dd9c32a03939106e378d9ece82b5225eadeb5a145b6836b29c648246602683",
+      "crates/tria-wgpu/src/presenter.rs": "830ccd286ccf8eca1abf00570bc31d97c2979feb6d6d7eab1027416de8f3d61e",
+      "crates/tria-wgpu/src/r44_unlit_tests.rs": "d2941c960b4c691aec9b0ab13126c45824d79e5900ab509fc380411f2865af81",
+      "crates/tria-wgpu/src/r45_post_tests.rs": "ac623920f8d11a2cf065afdddb1fedc0a1c48e4b41cc62422c1f95c1a44f938c",
+      "crates/tria-wgpu/src/r46_static_unlit_tests.rs": "929f4f623d2da44e276330a22f5729763cef6a52a2d6c983869f45f00f4cf120",
+      "crates/tria-wgpu/src/r47_material_memo_tests.rs": "bd763bb9e44e4e23424a338a758f916a9219a3b56221964e91558ba9df831d70",
+      "crates/tria-wgpu/src/r48_uniform_tests.rs": "d64fd6b53e989b7f4b31ba50c2ad610217fa3c650cd8c897fb142b41712027d5",
+      "crates/tria-wgpu/src/r51_empty_shadow_tests.rs": "9033651df7550e779222154082ab4d3dcf10bc100548c9031b104ffb6e8e566b",
+      "crates/tria-wgpu/src/r54_static_bundle_tests.rs": "7632fcf6d93f206ec39752e4bdc90573117e4bdc398fae5ca5a3ce47e0ba33cd",
+      "crates/tria-wgpu/src/r59_custom_pipeline_retention_tests.rs": "f21384c121ede0ab6cf63ffc268ba6df950da3ee153f08dc82583e33b3d1dacb",
+      "crates/tria-wgpu/src/r68_shadow_only_map_tests.rs": "131c3b88f20f5a2f6a5fed4fcbddc6d0b320eadb8bf4cdfa80905326f92ac661",
+      "crates/tria-wgpu/src/r70_baked_level_zero_residency_tests.rs": "b83890a4b411113c27106d7c610b84c3279ed6309c71c46fd2a6d30dec633a44",
+      "crates/tria-wgpu/src/r71_shared_texture_view_tests.rs": "1573997293d2cb03be25cd9950dcde99f72f9ae784887bd3c69f842258ad3a41",
+      "crates/tria-wgpu/src/r75_display_lut_pipeline_tests.rs": "5946d66fe5f67796835ea714f8d33130ac3e73b398d585a493aeb6588e64c2c5",
+      "crates/tria-wgpu/src/r79_material_upload_tests.rs": "a84e6615eb773356cbeaf05d35ad40286620f935984838a4db5d2fcef90df092",
+      "crates/tria-wgpu/src/r80_splat_sort_tests.rs": "f8523599b9a239c86e2dfb9fc04db2f5bdae4c5dd086488d1b41f28d320cd6ad",
+      "crates/tria-wgpu/src/r81_point_shadow_face_tests.rs": "27d2853d0998f438d4cb6b6df1fba4c5a0d4370bbd2516d94e7c90bb9654036e",
+      "crates/tria-wgpu/src/r82_raw_splat_quaternion_tests.rs": "bdb93024f14251ee38b8d9ff436466a9f5c6ddd56c384fbc8a3fd06c50c0255c",
+      "crates/tria-wgpu/src/r83_background_yaw_tests.rs": "b14cf9593884c4239600024031725dc5d27b58f4bd1d0bb08fa65eea1e1ee699",
+      "crates/tria-wgpu/src/r85_ibl_yaw_desired.rs": "00283262eee40e9e83c762b32c282297a4c1848c6563848af22254e0a6c91377",
+      "crates/tria-wgpu/src/r85_ibl_yaw_legacy.rs": "a8ab99ffe6b70f0d15b0d2feae0c4ad1e3c31bf5fc788271952d35c241b3549e",
+      "crates/tria-wgpu/src/r85_ibl_yaw_support.rs": "ac0ec159d4618f64af63c9ea051c74fd745a25c4b1c31fdb7d50882e56f37ffc",
+      "crates/tria-wgpu/src/r86_ordinary_depth_graph_tests.rs": "ae5617ec41074ef9da98ba07d8b83045ddaf4ad0a7af6fa8fd7fc0f4665b1fc7",
+      "crates/tria-wgpu/src/r87_cluster_index_upload_tests.rs": "dd89d849263a058720637bf80332bcf2f1974908b1ea07876b3910bafe07093f",
+      "crates/tria-wgpu/src/r88_ordinary_full4_depth_graph_tests.rs": "f2abdf4162d2011b39a135df3fb147a20ad551bd62b725b8a3214010d4ff2c3d",
+      "crates/tria-wgpu/src/readback.rs": "f90b903717f4ab785cde281a36aec25b69ba1ea9c79db9115b1c2b9ea00a60b6",
+      "crates/tria-wgpu/src/scene.rs": "b8cee47713948f8ca2319aa847c85ba4318d76c5866c22c60b21736391d92d47",
+      "crates/tria-wgpu/src/screen_refraction.rs": "9c1d5f6c9ed94845e5ff3a026c56c19d8c352d92cab4af1d3d85a3a2a045c821",
+      "crates/tria-wgpu/src/shader_compose.rs": "c549702ebd039810440d3b9361359199b6067fe048fcbd0b3ef61c7fe95a7479",
+      "crates/tria-wgpu/src/specular_maps.rs": "c04cf7ddd14b7dedabcb95da5aa9a7f80c6d1891bc5dc71c734a91fdc41704c4",
+      "crates/tria-wgpu/src/static_opaque_bundle.rs": "03daff3ba04eb961ee77bb22927dc5b0b3067cdf68a95fdc25f463ee1888ec65",
+      "crates/tria-wgpu/src/transient.rs": "27c888fb1788ff5cef6d424783eb74c361ab7c62ce80482cb4f7876926c64951",
+      "crates/tria-wgpu/src/web.rs": "53fa3709be88c44be691c23ed40b7aa5934a929a4e3bfb8ec87b7176199366ba",
+      "crates/tria-wgpu/tests/r83_gpu_background_yaw_support/mod.rs": "b86181c133b0da43025f62aa7b9b3e1e5c33046ddb91a0d5d7b869a20420f6f1",
+      "crates/tria/Cargo.toml": "d9bc45597b4e58a5909696da3b5a72fe78783a20f0e830ca4665e40b040f61f3",
+      "crates/tria/src/app.rs": "50b94b17cc0f4088b90c8c92e298a9ff5b9a6374a9b494c6448eb7ec3d2e4892",
+      "crates/tria/src/bin/tria.rs": "6d23f3b9e1b17a8ee236577f67f107b49fbd66305808ce58fc469579f2545b83",
+      "crates/tria/src/export.rs": "9af45b863a960a4640deaa90e57e0a214a7154fabfd9e1bf161faeefe36864e7",
+      "crates/tria/src/import.rs": "ae85c5cc47733313b7566bcce57dcac8e7395613492b9b7e8a0ccc882a6f21e2",
+      "crates/tria/src/imported_camera.rs": "4bf08bc7bc795548095654ea8d25dedc9be1f67ad352f32ef086fede520f26c8",
+      "crates/tria/src/inspect.rs": "0d2e1a66aa3f1d8358e246cd220031d64daae78b9ea625762a1fce0ccce92971",
+      "crates/tria/src/json.rs": "913a9668714a4ba382c78a38c5928e22fbbd42b40dc3a7dadb318729edd907a6",
+      "crates/tria/src/lib.rs": "5b1b9a0c52ad7f4a1028ab88bfbdd8ffbb05c915f2caed98759fdb1b4690106c",
+      "crates/tria/src/mcp.rs": "f7bd9b4134552b83242724a1dbcfe1c71f7ef5635bd1d4f66652f9ba19b2cf2a",
+      "crates/tria/src/motion.rs": "8f75afc7fa7bd29493a3c6d2ef10a3e0128ec29e29dea56d9ec769990814ada6",
+      "crates/tria/src/serialize.rs": "af4a17ff804399fe9cf353a99c47b0537c990f3c4472f2b2a384fd5e064015ad",
+      "crates/tria/src/serialize/fields.rs": "b89fd4d329daf8b4dddbf0aaf65a60bb8c9c9cc021b45c5b49b1c49604decc66",
+      "crates/tria/src/serialize/mesh.rs": "946205f1d0e4aaab2eb7673ee118656a7f7f682e76dc0e20c70e16ad685a059a",
+      "crates/tria/src/serialize/sample.json": "94e652cdd862bacc0fc466deec5aea255843a81916488251877a7551e355db17",
+      "crates/tria/src/serialize/schema.rs": "a36b002df4713f8a76c59555acbaf401a36df2c29a91a7236157775c5fc2ea7b",
+      "docs/STUDIO-LICENSES.txt": "3c10bb0b1eee79fbe97e9c51020a5c41e88c58b97a62c41ce96e81bb13527e05",
+      "rust-toolchain.toml": "84ff5e330690bfdb937c84a9fca5010abaf489ff381ff8adb3ce1d957fa672de",
+      "scripts/artifact_inputs.py": "7433ee28888450c97a0ba28b0e4072f4746fe4fc924e12fc17bb428f99a5775a",
+      "scripts/package.py": "08948689474dab46009fc5f0bd431f5beb3ba61936efaf6b2c07bd6c3e036757",
+      "scripts/studio.py": "6ec2d02b3e9169259b2005f8f36a9d3c67f7437fed7a00c0e6497074d5a9703a",
+      "scripts/verify_bundle.py": "5a7d325da545b60eac61ec20e69b1b841aba705ece9c751dee493243a7ba9d9d"
+    },
+    "sha256": "83ae5c3ef0ca230b1009e2c60be9617c2a92f130d33be6dc31f5eab03ce3b607"
+  },
+  "web": {
+    "delta": {
+      "added": [
+        "crates/tria-render/src/diffuse_roughness.rs",
+        "crates/tria-wasm/src/graph/r91_part_bindings_controls.rs",
+        "crates/tria-wasm/src/graph/r91_part_bindings_tests.rs"
+      ],
+      "changed": [
+        "crates/tria-geometry/src/formats.rs",
+        "crates/tria-math/src/mat4.rs",
+        "crates/tria-render/src/lib.rs",
+        "crates/tria-render/src/raster.rs",
+        "crates/tria-wasm/src/graph.rs",
+        "crates/tria-wgpu/README.md",
+        "crates/tria-wgpu/src/gpu.rs",
+        "crates/tria-wgpu/src/lib.rs",
+        "crates/tria-wgpu/src/screen_refraction.rs",
+        "crates/tria/src/lib.rs"
+      ],
+      "removed": []
+    },
+    "snapshot": {
+      "files": {
+        ".gitattributes": "9dc9c2061a64d5a0a1ec17d213868a40d36905c3a541f736bb73812a570e8aa3",
+        "AGENTS.md": "80f180ed5819bf3381266069a235de75da287f1b11c939e8c7dc65a004aae1af",
+        "Cargo.toml": "40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98",
+        "LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "LICENSE-MIT": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227",
+        "crates/tria-animation/Cargo.toml": "1e4ca5bca35553373bb94cc8b0f93f8837ae690597bdf75311a3290108137c00",
+        "crates/tria-animation/src/clip.rs": "8487c942ada600cac3558cd5ec51f161c1c8aa3f7e43afbe9707ac0d57fd5902",
+        "crates/tria-animation/src/ik.rs": "0e8d90fe3f64225ed05500c77a9ce1583ebaa7c47160ff01a9142d0d5c993cad",
+        "crates/tria-animation/src/lib.rs": "dffb207dd79eefd9572ab61c20f6ba98c5c2ff54f77fb6b30f20d1d30e030ca2",
+        "crates/tria-animation/src/skin.rs": "00a9b7942b0bf28e80a61ffae49e201b55c188936a3af263cd14277078a58127",
+        "crates/tria-animation/src/track.rs": "d8afc53677961c01d335b7a7f043806a8559efac101a3e4e695c8a85c5406436",
+        "crates/tria-assets/Cargo.toml": "06cc2d578f0d167102c4017a7a73de669e35822d7deea0645c3435f2b5b209c4",
+        "crates/tria-assets/fixtures/gallery.glb": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365",
+        "crates/tria-assets/fixtures/ribbon.glb": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+        "crates/tria-assets/src/gltf/access.rs": "d0867cc3193416bd829a8c05a16a63ac8942a5e35d1a69e7f0e2e9627b088e5c",
+        "crates/tria-assets/src/gltf/camera.rs": "586c03026f86b89069940ed12e01f6aca3b3fde02a3692b5b900e1534d223de3",
+        "crates/tria-assets/src/gltf/draco.rs": "b49898f82361be455e205170cecae736b52f4c3d475ea80a9ee0a1bb4b2a0c49",
+        "crates/tria-assets/src/gltf/geometry.rs": "f6adc6fbefd71b1ce3e5c8fc2a2cebee01281ec7e87c2b931ef531de790024a3",
+        "crates/tria-assets/src/gltf/material.rs": "f0024089f51117f060d3a4c9652807555a549c3470313787b411cd1f125e6d66",
+        "crates/tria-assets/src/gltf/meshopt.rs": "eef4b317345bccb5d4363f4b9b5ff53fd61e442691805077670a1edddfec2144",
+        "crates/tria-assets/src/gltf/mod.rs": "1cb055b1278beb329e0f8827f3ac2887e66dbdd63b17cb931bcb7ca2901c500d",
+        "crates/tria-assets/src/gltf/motion.rs": "2188de529037053ffd49e092788e4365cd9a390076b6243d7ee82cc66415a8f8",
+        "crates/tria-assets/src/gltf/raw.rs": "da0bd592626c2c1d79341553565a22812b84bdd6048202d4346c98e20a004368",
+        "crates/tria-assets/src/gltf/variants.rs": "7c50e53517b39f7c8a9c1a107737bc20a7bf5ccdc616e25e0e638b766247841f",
+        "crates/tria-assets/src/gltf_extensions.rs": "a2dd07b410d21a63b3b58c1b6c91a6df27ed449b425a48c75004dcaa2a8d1123",
+        "crates/tria-assets/src/image_decoders.rs": "0e2279ebafa857e1eda18d8403f0547d682159d9eb7d8efde0eff56a009dc5b7",
+        "crates/tria-assets/src/lib.rs": "de4d707fc9f754e1ef5ba01558a1cb93fd98dd474c89e2035911fec42a537bc9",
+        "crates/tria-assets/src/model.rs": "8290ae5c830667a85baf80d3759d443b7e77d929e7a10e9dc39ff7d13faa2d2a",
+        "crates/tria-assets/src/obj/mod.rs": "a3e597e0a38e424673b912b3eef6a5cb0e9ced8b07e54e54965d67bd3578ab8e",
+        "crates/tria-assets/src/obj/mtl.rs": "ce5d61b38a2489250b8001e16ca4def7119b00ef54efd463fcebb321a77da38c",
+        "crates/tria-assets/src/obj/polygon.rs": "57f171ee47477609dfab2fcbdcea9f2872e9d280e7989b31f936c13e8d954cf3",
+        "crates/tria-audio/Cargo.toml": "d579af41286c59761d94d66c55ead6e6ef2888a39b683a55a9aaa8fda606540c",
+        "crates/tria-audio/src/lib.rs": "1ff07b0bb3237a9412ea131574b9efda7f24aeddc0ac539d5927804979d18b5a",
+        "crates/tria-camera/Cargo.toml": "2e12f043bd9576c6eddc7957305c0b479957d2af5b13881eb816a96e6c65bb01",
+        "crates/tria-camera/src/controls.rs": "bcba2e13da363616999d19428d5437fd092e8c13a9457a3ab311c719400a315d",
+        "crates/tria-camera/src/controls_arcball.rs": "259884e4c48afc9e9c40fb67246365f49f28a254d8d37cc7e6c68d2d674cf40e",
+        "crates/tria-camera/src/controls_extra.rs": "bbf7d1cf1c0c389a5aa3cafa73549966474dc7ef1efa466b8ba19500925580db",
+        "crates/tria-camera/src/controls_pointer.rs": "53e049da3c13fc62b2b7d9fe0cf8d4005da0a059516efde0063774ab7452ffbd",
+        "crates/tria-camera/src/lib.rs": "1746904dd136f748e80162219ed1ccf55938e89ca865d379449619f20245c065",
+        "crates/tria-camera/src/multiview.rs": "312131ed00e10f7e8f99fcc8471d872bc0b6f4767abe8506862f4820dba5d5e3",
+        "crates/tria-extras/Cargo.toml": "b2f43d53c3907a35fd7459e091e364563c28e995ded3706d6a53bec04dcc7a20",
+        "crates/tria-extras/src/adapters.rs": "350eeb0dcb585160d3153f6e60136a8db8a8155c31b8219fd475f47adbacec45",
+        "crates/tria-extras/src/drag.rs": "28c6825c1b261199f94128fc51375a591e967f6767493dee979ddeb045bfd1b9",
+        "crates/tria-extras/src/gizmo.rs": "cf34d73012fd71dc17c3038f831b2b81886809f8648045f32f6fbc339e33ddd0",
+        "crates/tria-extras/src/helpers.rs": "f803e1ebb49447c7f4ea9bffbb67a6cb99fe0b99893de1cfd6aa2480e3151107",
+        "crates/tria-extras/src/history.rs": "9216a5f71756bb4bdb20479d7587a4ecee08c60b200bb1a4e443460c1ec5c3b5",
+        "crates/tria-extras/src/lib.rs": "8a91543e9ddb70448cf1674273e608bab1c9327614a2037ed57a12077a5cd900",
+        "crates/tria-geometry/Cargo.toml": "32fee19d4108b2d25345c154d7b0533d8ad7de89f771acda94acf8a3430054bf",
+        "crates/tria-geometry/src/aabb.rs": "9d2f4a615f0237c1b33664c342ad305f71606f53711fbcbc409a2e6561cc93f2",
+        "crates/tria-geometry/src/advanced.rs": "77052c2aace801c768b62afb59accf0d0cd27d0c623bda70e092d7e5febe3344",
+        "crates/tria-geometry/src/bvh.rs": "4f78abd40446dbf643066fca2d60a1a8227f2367a1ae7b61c8354cc9e5d21e25",
+        "crates/tria-geometry/src/bvh/closest_surface.rs": "39ec4f32f3481db9b53741957956bacaaea3ae5f63eb9abedbb727c0d3813cbe",
+        "crates/tria-geometry/src/compatible_merge.rs": "a367b517273c150027387501c5c4c950e52d277a672c5b025020f72a23dabe8c",
+        "crates/tria-geometry/src/extrude.rs": "9a82f81ff595b8031219bbde400cd557777c07918e2119b244764e362b3f7141",
+        "crates/tria-geometry/src/formats.rs": "f52016ed3fa46e5645449428ecedb50272b0be518dd502430d7f8b1b551fc700",
+        "crates/tria-geometry/src/frustum.rs": "2f6101ecf7e59647c82382160441b3d7dfca35b2bbd7566e9ab6e12af2266171",
+        "crates/tria-geometry/src/lib.rs": "30934a6138204d72c69de553483a969b8a5c6eb4a594634be876dd8debd0b5af",
+        "crates/tria-geometry/src/mesh.rs": "abc1cf4660d390093426372521a09965303e35911422d6a82132465ce052e453",
+        "crates/tria-geometry/src/pcd.rs": "46822d5fbff731c72a0ad5d3f6cdce03f1f4a14323d02a53c49769a0fba6e39f",
+        "crates/tria-geometry/src/polygon.rs": "c9eb9187ecef80ecafb25b74c9988618f1728f80c9e9f00fdf9667fa4ca0b9a5",
+        "crates/tria-geometry/src/primitives.rs": "6fbc538cc140978ef19915da3b6d32117a14b8a10982875f5681eeff7d52fde3",
+        "crates/tria-geometry/src/procedural_v5.rs": "c68ba9d30626d8de8698b7c88a2440d52fe7568706e32f1d91b76e3724437b38",
+        "crates/tria-geometry/src/ray.rs": "0dfaf89ccf07bcee5d282d384fb158a724868bec57dc6abc0ded6c7f06816706",
+        "crates/tria-geometry/src/shapes.rs": "d8170959264ceb007d587a87c4eba9312d4b77bbe88a764cbe780849399aaf0a",
+        "crates/tria-geometry/src/tangent.rs": "f05735631684a6129ec8c9f5b034213e30314fdf260eec9b91558443b55bfbf6",
+        "crates/tria-geometry/src/tools.rs": "bfbdf1a0e46ba780729f858432b839967a4e0c6ac204ca5eace4a43f94ebe4db",
+        "crates/tria-lod/Cargo.toml": "e8f017e65376c5c66f7820d8153e41434cd374c401e05e5a869c9f02085af779",
+        "crates/tria-lod/src/controller.rs": "1e922ff67dd357c070cf77a1a4f6e73580c17af7240970451f343d1ac4c8dbb2",
+        "crates/tria-lod/src/lib.rs": "818fe8d93afa7c28d20996e83a7cbb88a3b2bf2e271ab3903b51e7b9c3b03ed5",
+        "crates/tria-lod/src/qem.rs": "d1f11f4f42ca4789cb604b443684d3540cafb0dede527059f34f4664f98867b9",
+        "crates/tria-math/Cargo.toml": "38b07a40611629fc875c3e53b7d4fb61ed56587960a070bf873d2b6968bda8ac",
+        "crates/tria-math/src/color.rs": "7d0635a9700de3e5827183bb00799a7916405c5bb4557f382ec6969293aed6b6",
+        "crates/tria-math/src/curve.rs": "6b1f966871e58b0223133601637da725e5403069bd104640f284124cf303aa47",
+        "crates/tria-math/src/error.rs": "61a0fd4e1186aac646063ff1a0e30106e763ee47af178378e27d63ec7d3a676a",
+        "crates/tria-math/src/euler.rs": "bab5bec1080f13b83da9738fc89776249a9133e042fba423da11081e87ad3bcc",
+        "crates/tria-math/src/lib.rs": "963b08ad54d4c83bdb1a2120ee97a491b7362c3a2f60d1f38d004fd9893835b9",
+        "crates/tria-math/src/mat3.rs": "2fe752c45957c63718c6edc7d49542ac666b769ac3db22b663df122439dc7700",
+        "crates/tria-math/src/mat4.rs": "a4d05d4cb1ceb93b3d23eccae46d8b2037806150ddf62d34e621828a7299bec6",
+        "crates/tria-math/src/quat.rs": "a63913f46f0e3a3100fecd0f4650b3e750d70a826d34c75bda9a750c3b0ec925",
+        "crates/tria-math/src/vec2.rs": "36ddba69a6bbc5936d86d66f08d29b5f5a9d52d3d41920dfa6383f9a4c27ec25",
+        "crates/tria-math/src/vec3.rs": "d5929c091070495c80bb399a8060d02057e47697b08b1d4dc57bf5c931842629",
+        "crates/tria-math/src/vec4.rs": "609e3ff6c0ce3a3300110bbce01cecb974a381e7bd106cd1d5c8ae02e1b2a914",
+        "crates/tria-particles/Cargo.toml": "111509eb68f167f8227b18b380b23168f743e8c96938202fccbfe4006841eaf7",
+        "crates/tria-particles/src/lib.rs": "95c8fae6dddf62f2451f4b308ab93328f1f4ee60e8d7abc62d318bfc4b114cc6",
+        "crates/tria-physics/Cargo.toml": "7ec174448105f031eda9b9ab08c679e19cefef7e3aa0fd3004636c9ed7b0af04",
+        "crates/tria-physics/src/bridge.rs": "9ba3561e772374b77e43cc22ac7b55eac9dafee419503472c597ad81567c655c",
+        "crates/tria-physics/src/collision.rs": "574df4d1c47f2acd0a482a887893bdc9f18a521e84edbe48b9fa9b0332c3b83c",
+        "crates/tria-physics/src/contact_impulse.rs": "501a5f30544d179353a24d0c6a825cf8b59b27910b00053279b8e4ebe6e274d6",
+        "crates/tria-physics/src/friction.rs": "af804702c7797fe7d7bee6aca09300e4055eddbb9fd62ec271c23693db97fd18",
+        "crates/tria-physics/src/joint.rs": "f2fe662c805aa245d280e07556b5b54ae21332f9b31aaae6d2a8a2c277b348e3",
+        "crates/tria-physics/src/lib.rs": "879cd0c5c93bd2a8fec3189d757e0c1e51586aa8bf265735951082b4094587aa",
+        "crates/tria-physics/src/mesh.rs": "bbf4f9bce8d7d3169edf8d536a3fe7e723b547db914aeb4f6798f18c3d969bae",
+        "crates/tria-physics/src/normal.rs": "392c81ad6f2fd5ee3b7bf2a6ac09d955997ddd2547125681c7a59500b772de76",
+        "crates/tria-physics/src/precision.rs": "2eb70d7923f108dd49a021383125006a21f3f3c51a1864073eb5a94cf943ffda",
+        "crates/tria-physics/src/primitive_overlap.rs": "6ac73a01abe1dfd48d84716ac4ac8723b16426435b944f22c7b1fbe175a4cebf",
+        "crates/tria-render/Cargo.toml": "fee674d47406c3d3fbc1e17d5ebaeb6ac95ac14d7c7e106a31d08378a5796417",
+        "crates/tria-render/src/additive_blend.rs": "8fc211006ad8f75486ed74d5f90469c81fef45b734409c19481e83a34d37e823",
+        "crates/tria-render/src/anisotropy_map.rs": "4aada4476c1b410b6597bbf6ffe68ad64a0561abc3aef835e142dcbf60ce3135",
+        "crates/tria-render/src/background.rs": "10ddbd0dce1c2db9fd6e2a336f7fcc40fcde244ba5c4a53474acdb0c74b7f8a3",
+        "crates/tria-render/src/baked_lightmap.rs": "a9aa915970ec6b801b2823e92d5ac9d7e3bd8565805cbe1226609a8996d738a7",
+        "crates/tria-render/src/bands.rs": "c2c51144e1f4cdd040c82772fc6e94ee9eaba0bf23d594f1c4e63da796ca6ea9",
+        "crates/tria-render/src/batch.rs": "b988263c271bcf445ae68978132e85eabb210cc042465018ebd310fc874b647e",
+        "crates/tria-render/src/bump_map.rs": "60ec7d485ca00b7cfbf8f3f5f659b9926ea065c1bd153ecd109bb340e2441612",
+        "crates/tria-render/src/clearcoat_map.rs": "319fd81f1542f670ec7769570eec858f0f39758f859f9f829c909984b3cead05",
+        "crates/tria-render/src/clearcoat_normal_map.rs": "498b93a4401ae8448a002f1b45c46bc91f7a633182c8fb7825bf37aa6ee43ed3",
+        "crates/tria-render/src/clustered.rs": "03dae0119e7cf07620fa4b4bfaabfefb87cdd752090c63c329b3972216adb221",
+        "crates/tria-render/src/compare.rs": "33dc350e1fee32d1c2880efc8f97b5eb5b6a96e28371c04252dfdc1dc3f1c913",
+        "crates/tria-render/src/culling.rs": "a99d59291535fb600f5aad5ee2a6522f35be45eb5e3461bf142404ff777c2e21",
+        "crates/tria-render/src/depth_offset.rs": "489baea7e28a06c9d653b4de11f4753425333abed192fc3b1be2483f5cc34eff",
+        "crates/tria-render/src/depth_only.rs": "a899c9d7db6487ec12c8fcfd30f45e42548a1d41d1c6264d528d82bc3f51e8de",
+        "crates/tria-render/src/diffuse_roughness.rs": "510ed60eef42ede81060394a0c37c4709e92bd7189a3ca9160a142dfbb902d23",
+        "crates/tria-render/src/display_lut.rs": "1da98bbe73a6b5841a506ae8b69b20827376052417a4c457a32e7cf9ed97c2dc",
+        "crates/tria-render/src/effects.rs": "d4e3fa4e24f88b45e778e051dcb5e749cad1296e874ca165da543a4bebd157a8",
+        "crates/tria-render/src/environment_yaw.rs": "ca35e4e9d1453a0ae22baf2c420f3c998231552fbfcc8fcc5cdb824d66d0bb6a",
+        "crates/tria-render/src/error.rs": "60675fca197860f9fbe382a123e2481879f4b5e39a0067271397b8fbd274abfe",
+        "crates/tria-render/src/flat.rs": "185b071bf6e379dd395b1f0d6fcc6e1a8f96bfd40c1dfbda7866b5614f1ae853",
+        "crates/tria-render/src/frame.rs": "80bc024c03db59de77f047648b6f3396a337ed709610db1396fe0f1a5022df78",
+        "crates/tria-render/src/graph.rs": "c8fabe81beb66f5f792a8f3924f94e4db1196993a7c5c27d1698609a7e24f935",
+        "crates/tria-render/src/ibl.rs": "c1d54608a8bd11afd474304d2c9803c31fceb88cc5eef2b7ea66bc655e0b4303",
+        "crates/tria-render/src/iridescence_map.rs": "453bb322939ad63d61fc2036c70036213574857280ed171fe611bb8940256dc2",
+        "crates/tria-render/src/lib.rs": "5afecdc7924c5e916c1d2307b69bebfff155b65a6e8a9e9abf742d665595b2bb",
+        "crates/tria-render/src/lighting.rs": "aa3f5fe0ccbb358fcd856d14312c106e89bb801b5861680b05ff1f944583b4a4",
+        "crates/tria-render/src/local_lights.rs": "615e1d4d4209d66b275f3c6dc65ed1d55a4e2a513045fc3ac60c2ac3a9300187",
+        "crates/tria-render/src/local_shadows.rs": "73dacd881b7270587df7c14d97b894ad20b2bc22f1bc0b275d087c1232864a8f",
+        "crates/tria-render/src/object_normal_map.rs": "3ee72333b357879ff932613c6c2eedb93b2f9f9d3514b0b45078dbd315b7312e",
+        "crates/tria-render/src/opacity_mask.rs": "ff6ea242a2e061de8e5f7cc1e95d35a968efef6a6d5fd1d83070b872f80b3bd6",
+        "crates/tria-render/src/png.rs": "af55afc9f41e260798aea5a9f683695166dc4fe6f0372e1ccd5da828555ce903",
+        "crates/tria-render/src/post.rs": "ee0c7ffc4e10463d5d44a84ec22bef750b8920181c5974db6239e0cc1b5fd0fa",
+        "crates/tria-render/src/r50_cpu_unlit_tests.rs": "e81c3a7a31210eac112bae56aa0893858cbeb0da820c7f77495c828ca437ea82",
+        "crates/tria-render/src/r53_local_light_tests.rs": "e322a7fed6a12e31ae0494d667d5802e7780c1ca890d47db8a2b9356dc5d8b5c",
+        "crates/tria-render/src/raster.rs": "14ce4e0ca89d9ef7fb786f40251944e956169c0de3ca88c30b3997685d3fd173",
+        "crates/tria-render/src/raw_ray.rs": "e6f599e2af0612e9103cf9f246e1ef13803fe8973e8b304bc4f62a8e8eb61b1a",
+        "crates/tria-render/src/refraction.rs": "997362dbe6370346a2cefd4f4f3379b8af80ba7f2c6fb7459ec93ac22e433e97",
+        "crates/tria-render/src/shared.rs": "6ef852859cac5c9d1001b62d28f7204a0a4b64e2067a14dea6a8be97cbca1a7c",
+        "crates/tria-render/src/sheen_map.rs": "a59c3aff22d47823f409dd0a6b900cdf252c3e338e2b82f565722b5d4fc9aeb7",
+        "crates/tria-render/src/software.rs": "e83f4d25d86c95edb4e23080487d34129860c68a385f3cfcee1b755d506e87e0",
+        "crates/tria-render/src/specular_map.rs": "5ff3c95882055dd4abff16dd1a0811d212fd7389320344ecd336f6bcac6729ee",
+        "crates/tria-render/src/store.rs": "4e4eecdf71cc4d47e3a41e9fb83285c68bb6ffd5558fe8de3a226d2876292e30",
+        "crates/tria-render/src/surface.rs": "3af3d9078b73e5880bf380f480a5bc21a4f8fc5db40521db6e438ebba2cdc994",
+        "crates/tria-render/src/toon_gradient.rs": "72c5409b5ae05551030dd40fecf9afe80d675f0f4f5e02f407c173a7b2ea4d87",
+        "crates/tria-render/src/world.rs": "0dd8530f03b51607352260fabc8c3967c030a4ac6adb7a2795462e8d24d0c3a7",
+        "crates/tria-render/src/world_clip.rs": "b8a4e17e5952338e709c29a2af6f2c70158ee82830079575fde374d75705b880",
+        "crates/tria-scene/Cargo.toml": "f18087df20693b79156444b58ab0a8c054dd868fb36befdecde99bf93e0f1513",
+        "crates/tria-scene/src/lib.rs": "8b350b54d5c22b4982a627002ba9469c34542f91589995bb105e886d89c5698b",
+        "crates/tria-scene/src/map.rs": "c5b1acc80dbdaa5049408622c1d896a1494eb6c86b7934efc1f21ee80796c306",
+        "crates/tria-scene/src/node.rs": "380cc793446d042ab8980cc29725fd4b142acb6039e4f6cac204da0037f8573e",
+        "crates/tria-scene/src/query.rs": "17bc4fe9c89adfa79394a0ef20903c01547b21fcdf7515e9f3fea27baa37051a",
+        "crates/tria-scene/src/scene.rs": "8b72d34f41840b595885a227b0eeb772402ef50186dff1753fe0ee7a64a42519",
+        "crates/tria-scene/src/transform.rs": "9dcb7d955fe6cff696ffe2e1234076aca9479da91d25cb2778c2443355353816",
+        "crates/tria-shader/Cargo.toml": "c6e5be8a533a814c154d61f6b4a172e726dddd61a638fcb346d3cb46489dd6c8",
+        "crates/tria-shader/src/json.rs": "f233c1630d9ff7d38b13756a83b86ff564b8fa6431a64fd9355d23184f9b464c",
+        "crates/tria-shader/src/lib.rs": "2f49a6a73733f157e26fa7052984b45e4cdd3bb16baa93724be881bb6150a654",
+        "crates/tria-shadows/Cargo.toml": "1f5f76472c2ecd52f0a7ddb358097194b8006128284f565c112ccf4c82e10f7e",
+        "crates/tria-shadows/src/lib.rs": "e0223603e8ea80502bc69da6ae572df399e0510b60551783a10cc7f64cd120e7",
+        "crates/tria-splats/Cargo.toml": "cacfa7225fcab73c2b0e94938a684915a304f2c7327f7fb72cf1df0f10e62cc8",
+        "crates/tria-splats/src/lib.rs": "548cd5b55bf786bc243d725b10ca169b965d57a202310944d863f90052376e2d",
+        "crates/tria-splats/src/ply.rs": "59a05d518837093d2d13c0c0d2b996409492bc3ee736224f43a8cfbf4f262728",
+        "crates/tria-splats/src/ply/strict.rs": "9f382ed7d7e80ede223acf41a759663b3e2b6d208215e4fd200e96b29e16740b",
+        "crates/tria-splats/src/spz.rs": "4dde781b5180c034a691c215e98eb94b709bbd54fb9fce9e9ffc4063a1ee7e72",
+        "crates/tria-text/Cargo.toml": "d0bfc2d42784fd7578e3b79568072d9b59bedd68f0c81d50bbf93c6fd7736344",
+        "crates/tria-text/src/lib.rs": "fa362c0a5f007080ecdf1a4a3fc119cfb7abd162610d4c0df7628dbdf58a5c4e",
+        "crates/tria-wasm/Cargo.lock": "36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6",
+        "crates/tria-wasm/Cargo.toml": "1af7f9f9aa08ad5ab9ad5d42cc67d35067aa4d00bd3f3d9a0e89249521ac9d95",
+        "crates/tria-wasm/src/bench.rs": "6b53f4b3a53c2bb4c1e4add42ceb1a12d7ca1e57d85f44e05a25ced47fb7a196",
+        "crates/tria-wasm/src/controls.rs": "53700ae6694977ba0209844dbc5d1d5700e0166437423e6bfdb3ef0aa1fe881c",
+        "crates/tria-wasm/src/controls/r69_orthographic_controls.rs": "0d5a8f47a30cf46eb281649ff17ef37744b6fd058f0e890d8ec78a759c519906",
+        "crates/tria-wasm/src/controls/r69_orthographic_tests.rs": "304b136e2fad5cf4d277bc1af23d17fa31c0570460fe5484e83d6aeb863110cc",
+        "crates/tria-wasm/src/controls/r69_splat_camera_boundary.rs": "655b33e6370e88b8c168c60d23ad3bba2875540caeb6c93a62298be6585cc613",
+        "crates/tria-wasm/src/controls/r77_ortho_bounds_controls.rs": "cc299a9a279a5e1bb7cc02cfac9805eef257b81a8973b281dd6d2253455645c0",
+        "crates/tria-wasm/src/controls/r77_ortho_bounds_tests.rs": "95aa1b5ee5da2004d6168a393dc4244dcb9c78739d4f5e7b4e7b8a42b0ab1ac6",
+        "crates/tria-wasm/src/controls/r84_view_matrix_controls.rs": "7c0e5f82bf0bb2676d32cd9065c65b56c5561a84db9029789c573e49041f25c8",
+        "crates/tria-wasm/src/controls/r84_view_matrix_tests.rs": "88f1a046500d29c3ba90d5ae07957b0d4c4eb9c6d7d48c1e2aba4c2989f059ef",
+        "crates/tria-wasm/src/engine_tests.rs": "d10336abb3591ac4e900242db5aafea0bf385b283c984db0e68fab45aaa5a478",
+        "crates/tria-wasm/src/geometry.rs": "ff37a4bc5454add049979513ef72df6b7ad7bf627c6e4cc84fdb6b6e1287ca74",
+        "crates/tria-wasm/src/geometry/r56_readback_tests.rs": "076b81c4390229e9e3f88909dbb1788bd69ada42cac35a494e1821708997548c",
+        "crates/tria-wasm/src/geometry/r59_clone_tests.rs": "5949a12e103cb86368faab67343529bffa7fde48faadc4c6992e7c6ccfa8d19d",
+        "crates/tria-wasm/src/geometry/r62_normals_tests.rs": "f7d55b0d2234b7c236af10792d8065de254588182d9536b4eaea771881f61994",
+        "crates/tria-wasm/src/geometry/r66_merge_controls.rs": "102cd6ed6710eb2700c23dbf25b84b539b39d727d04b530c7651e467f395f478",
+        "crates/tria-wasm/src/geometry/r66_merge_tests.rs": "e4fc85ca35d4d498d1693a04c1a5727e74f612a63c97f485b147d473384ea42a",
+        "crates/tria-wasm/src/geometry/r67_affine_controls.rs": "797c2de6d4147ef49c5745f8fe9592528030ee9d198d4538964cd52ab582fe5e",
+        "crates/tria-wasm/src/geometry/r67_affine_tests.rs": "b67c4f9c75f5b37a64f5d4e32de96bd9dba51765d6cdb574e64142b544cdef77",
+        "crates/tria-wasm/src/geometry/r69_stl_controls.rs": "7507f06604ed2c14f28a2b84520af567d3d73f843796f0914bfd0427ef7f2b3b",
+        "crates/tria-wasm/src/geometry/r69_stl_import_tests.rs": "b321999c07c2a6a63bf2b810e5774d7ac776e9480b7d1a28f5cc63ac52e07c5a",
+        "crates/tria-wasm/src/geometry/r75_ply_controls.rs": "024848247505e169db966478d55f4b4a00f6125f646e9c797305e7e72708b3ac",
+        "crates/tria-wasm/src/geometry/r75_ply_import_tests.rs": "d5a8d308c3af26f2d7153f9e7dbd17ba0d4296cd7d6d1c3287182ab0b5224dbb",
+        "crates/tria-wasm/src/geometry/r76_position_range_controls.rs": "476e3471344eb7a6326591645e04070b742cc8d8685232eb284bb6189795d0c6",
+        "crates/tria-wasm/src/geometry/r76_position_range_tests.rs": "e9a247761aa1bd4161ae457a10c5c730665ab49580cebbc5453f8e7705e46ae7",
+        "crates/tria-wasm/src/geometry/r77_ply_export_controls.rs": "4a4ec393d1a6e03d6516fc4804b4f70bd3c9154e21a9b82bef3ff6c5fe0380eb",
+        "crates/tria-wasm/src/geometry/r77_ply_export_tests.rs": "3afabe4e3bb3dd5516e729eed883b85290e11fa3f9aae9a4064d86167fd7ad44",
+        "crates/tria-wasm/src/geometry/r79_geometry_attributes_controls.rs": "d6b0da6b33beda8e32ad834f4b0d275f97f46f7f9ab9f2c8e369579df663d740",
+        "crates/tria-wasm/src/geometry/r79_geometry_attributes_tests.rs": "70715866f90df1607b23014b447ebc2ab815966aad7d900f326dbdca31d701ea",
+        "crates/tria-wasm/src/geometry/r81_stl_export_controls.rs": "2a49acbe17a9f0aaac75d511dfeb24f8e35b179d0d311d94b64347cabd7df9a2",
+        "crates/tria-wasm/src/geometry/r81_stl_export_tests.rs": "4e6469c3e8d73e279e9cafdc85764aa027970aa8ac59b41c491d1ee0cd3dbb97",
+        "crates/tria-wasm/src/geometry/r82_pcd_import_controls.rs": "e43250a118979b7a6456c253b73b631474e7d4761169da8d572d0a8a65fddd40",
+        "crates/tria-wasm/src/geometry/r82_pcd_import_tests.rs": "e1fbafef6285b7619d578334e02c1695dc700c1b22452ca8a63de4497d31abd8",
+        "crates/tria-wasm/src/geometry/r84_obj_export_controls.rs": "100fdb87c2c52d55c613c37a37194caaa74dccb07d59f306704d852e4dbf58c6",
+        "crates/tria-wasm/src/geometry/r84_obj_export_tests.rs": "e9de9d9861937c7c89cc9b28a64e8168f2559d3067a032c06eb262373e431b6d",
+        "crates/tria-wasm/src/geometry/r86_closest_surface_controls.rs": "87ebbe22bf66a7419d19cf6b01f4573eb1f66dca72aac9f51fd0cadb941e741d",
+        "crates/tria-wasm/src/geometry/r86_closest_surface_tests.rs": "57fba9aec2932dd0c68c79e50c07bead6b807405f63543ff6e1545b530ec569a",
+        "crates/tria-wasm/src/geometry/r88_tangent_regeneration_controls.rs": "cdb02928f20e12b3a4d5c1f23f5387011819672011ddaa56bba00ff537deffaf",
+        "crates/tria-wasm/src/geometry/r88_tangent_regeneration_tests.rs": "b61849915b5cf7780302bdc09f2750974ec2191b8d51a3b332d20f7d538fa3e3",
+        "crates/tria-wasm/src/geometry/r89_pcd_export_controls.rs": "0dbb74b2c9c98ba9559dda2960ad5a09a88ce244c11df3c51efc6bd19a5c4665",
+        "crates/tria-wasm/src/geometry/r89_pcd_export_tests.rs": "8a4bba5d951bdf4770f20a7b8e758f170f9cc223bf5172a66612364c3fe5cf15",
+        "crates/tria-wasm/src/gpu.rs": "b73bbcc864f71e9bae86eaf1caf84a3894eea01fba2d784ee146fcc6c047621f",
+        "crates/tria-wasm/src/graph.rs": "e490507728b5e6c6033a833fd890962fc823384a73aa184342581e3f8a17fc28",
+        "crates/tria-wasm/src/graph/r55_subtree_copy_tests.rs": "e186e7ad58d12639307e29d4d157c91e213f658b886dd4068f18068aa62c9650",
+        "crates/tria-wasm/src/graph/r70_raw_ray_controls.rs": "385134fcc7c8d962054350163e538d5564accc59531ca3c64850b35977488924",
+        "crates/tria-wasm/src/graph/r70_raw_ray_tests.rs": "3b05da4eefd13f3df4b22ffcf476b0d002d917d0d189c499ac11ec210bb5ea1f",
+        "crates/tria-wasm/src/graph/r71_draw_layer_controls.rs": "10f8fbc0bd3f4b8a5eb8f9de294940689e95f5c10fc6c6f351e02a643485df52",
+        "crates/tria-wasm/src/graph/r71_draw_layer_tests.rs": "44706e8ff67cede29a956bd6bd5b809b4df866f9fcd2dac8df13b57ba0ab1d20",
+        "crates/tria-wasm/src/graph/r72_local_world_controls.rs": "a81867eb70d7173d11fef28ccf5f13a4cefba8ce907ff59a4fc0999fb552c26d",
+        "crates/tria-wasm/src/graph/r72_local_world_tests.rs": "98aa9132208c4cee5f601471953bc52f6aef87dd08b2c3f24d2a345473679ba2",
+        "crates/tria-wasm/src/graph/r74_draw_hits_controls.rs": "3e59d053dfa78ba3214b84278a9074a3c9f4e3f2c911af80e36ba9e73aa65a10",
+        "crates/tria-wasm/src/graph/r74_draw_hits_tests.rs": "0feae9610d9fc211dd045fdbdde471498e3fa1a6d10f535b91735c91a1dcaa9d",
+        "crates/tria-wasm/src/graph/r75_geometry_at_controls.rs": "4a6df6e0d2a76923ef5566a24581be5622e4637598e8b70f53d65b11d666016a",
+        "crates/tria-wasm/src/graph/r75_geometry_at_tests.rs": "416a78ffb6bd53c252bbfa9c76d44d0d5d30cbeaee68e985f8ba4e21cc128796",
+        "crates/tria-wasm/src/graph/r78_raw_point_pixel_controls.rs": "8fd4d4324c1b2b823a578f4346f8243ed17c9aeb3e6f2089f3ee74b31dab54dd",
+        "crates/tria-wasm/src/graph/r78_raw_point_pixel_tests.rs": "323960193be60b2bbc969c8e79515b1b04713e87528ec3a5f6f6699ddc7f417a",
+        "crates/tria-wasm/src/graph/r81_screen_world_controls.rs": "0efc8bf406838bf0616a418de50c17dfee74c23b6626d20bde1c0f903c52bee1",
+        "crates/tria-wasm/src/graph/r81_screen_world_tests.rs": "2e3543ed3d38f31748bb9462cafee5521bca5350f560261e53aa95fa1c40b132",
+        "crates/tria-wasm/src/graph/r82_normal_world_controls.rs": "a61a5b200fbeb4ec7e111bd0895c806aba40b7edf693d0b0b5a641b24817f283",
+        "crates/tria-wasm/src/graph/r82_normal_world_tests.rs": "baa296f2e748aebe4d582783f4e182ae8ce452a66f37aa9ac76cc2c9d582ca15",
+        "crates/tria-wasm/src/graph/r83_part_layer_controls.rs": "fc1bc13292415e9ee1e4f44ab8c4c8229aa94f65a3de4e98c4e5490ed2fce6f0",
+        "crates/tria-wasm/src/graph/r83_part_layer_tests.rs": "cb717ba5672803308f705afd7eba1b09ca98797fdc7ab12f9d9cad9921278071",
+        "crates/tria-wasm/src/graph/r85_draw_surface_controls.rs": "0bbb4aba1db9dc7da4fc46b18ffe6247ebed94e1d5e0c822be3c9b82493bc8e1",
+        "crates/tria-wasm/src/graph/r85_draw_surface_tests.rs": "ce5ed828a2f3cd0ba15a61bb43f88cac3efb6ea2f906227ad7da82fe59c9a5a7",
+        "crates/tria-wasm/src/graph/r89_visibility_snapshot_controls.rs": "08cad2cdce1ecda4107d377db1a5c3efc31cb55052b88f124af2c25841021c94",
+        "crates/tria-wasm/src/graph/r89_visibility_snapshot_tests.rs": "41ea53ea310a85fb74adb7cf0b01d552095d0098a130b2cbff22dbd511d7e86c",
+        "crates/tria-wasm/src/graph/r91_part_bindings_controls.rs": "b3c53a926c46cec38ed7ed092a2ee714400914188fcef77c6062aa9035fcf8b4",
+        "crates/tria-wasm/src/graph/r91_part_bindings_tests.rs": "02ae70063330f0660536c0ee909ec4cedb9e9a03fe991ffa1f079ab77fa4948c",
+        "crates/tria-wasm/src/ids.rs": "6aeffdb2108818e2710e09eb0468023e494a7f458172237cf876c380f5975a28",
+        "crates/tria-wasm/src/lib.rs": "196ac7ec8f30d4734665d13e27fcf74c1d04b368963318369e315eb30ec5b6ae",
+        "crates/tria-wasm/src/lights.rs": "d5d7e1dd23288fc03639fc8f4adbfacd102ba43573c2a3d7a6814725dee7a0a1",
+        "crates/tria-wasm/src/lights/r54_hdr_environment_tests.rs": "523b5ee6d087111a95128b39f591b755a73f8d786aa2b2fa136e1051d4c53f65",
+        "crates/tria-wasm/src/materials.rs": "f17a56fe6d9917b21f65c501c1a5ffdc7ec1723934af21c8e23c08383f8de957",
+        "crates/tria-wasm/src/materials/r63_clone_tests.rs": "f901d4cd68039a6a009097ee309aab297896411a533ece4b640c53448353819c",
+        "crates/tria-wasm/src/models.rs": "6cd8710c51b6fd27d980652a6dfff3597915c427a2cdba83da6736a349ce7136",
+        "crates/tria-wasm/src/models/r57_variant_tests.rs": "b4482e0cc03af507d8ca2a228688eec98e70e7b1745f7601e0039be5d6789863",
+        "crates/tria-wasm/src/models/r73_manual_morph_controls.rs": "f3e68788c6c8bb747984ef6e6d7454cc92d5c0b323747f91d99f75e5ddfadac6",
+        "crates/tria-wasm/src/models/r73_manual_morph_tests.rs": "6f2e08b96f341ad61a13ede91551c15537d4b66dbbd4e1556940a456b614e4c8",
+        "crates/tria-wasm/src/models/r74_obj_sidecars_controls.rs": "a93b0fb2da355bf4f9dc15c8b30141caa721a96e3c80798423cfee8a8c09f1e4",
+        "crates/tria-wasm/src/models/r74_obj_sidecars_tests.rs": "06b796957226924140ab6f58e48941550b4f775cfcd05612b75244e7ecb82bda",
+        "crates/tria-wasm/src/models/r83_authored_cameras_controls.rs": "f94c1e64806bfadb3a3125be1877f5e88114e76c6a8ed6545e9b3e085c65a056",
+        "crates/tria-wasm/src/models/r83_authored_cameras_tests.rs": "574adeb4bd0f75ce25be14e2215c2c23a175cb037afa9817216de1190a1e84aa",
+        "crates/tria-wasm/src/models/r85_obj_crossing_tests.rs": "128310d04cf51e3f9bafa7f5148079445c511f9abfe4c926a2752253ed8c5b58",
+        "crates/tria-wasm/src/models/r87_model_actions_controls.rs": "63bada53cadc5d5bba1a3a63ae1a254d5cdc1989b8f235d1ab8da6b12c270840",
+        "crates/tria-wasm/src/models/r87_model_actions_tests.rs": "36a366946b52c4502611bc26061aed58558048ac2cdfb351d4ae41a627335553",
+        "crates/tria-wasm/src/physics.rs": "67fbbd7e6491518e3fdd551e0d8bc4fdb25ba29b11032c76aa39905d71ed63fa",
+        "crates/tria-wasm/src/post.rs": "59400fcdd88360803164840e2e5b1cdb65a16bdf847b30b64a92926b71d16ee2",
+        "crates/tria-wasm/src/r53_export_glb_tests.rs": "3985621d187e28e2a300d2aae6e4df3c02c0da56889d3bd72d260ee5e1f2623b",
+        "crates/tria-wasm/src/r54_imported_animation_export_tests.rs": "17e68cf10e016bfc3e258df2fd058eb9e43852009b152e7b9d576a1291cf404d",
+        "crates/tria-wasm/src/r76_spz_controls.rs": "97fe83c1744eaba83faf1fc88d2286a21fdfe0e41c2204eb895dbe66a11d451e",
+        "crates/tria-wasm/src/r76_spz_tests.rs": "29d6ba10c16e9e0f97e0c6bee769ce78cd491ad932aaa4132f4de2b471cf628a",
+        "crates/tria-wasm/src/textures.rs": "c98207a94e976c7ceeb6e4981937addd07fb19b8aafa39727f33021993b32011",
+        "crates/tria-wasm/src/textures/r60_readback_tests.rs": "4cee1eedf8e2f32d1326d7db045a4c634ad6c0c27cab250325d3dec577500087",
+        "crates/tria-wasm/src/textures/r65_clone_controls.rs": "8e8f4ea20e2a8200831a702eb15bd0dbae6b0045cc5decb2c6ca0858a79ec00e",
+        "crates/tria-wasm/src/textures/r65_clone_tests.rs": "717c9a44ab8880053f34eb37fe2893727eafe4dc383d4fc9f0952c4714ad58dc",
+        "crates/tria-wasm/src/textures/r68_colorspace_controls.rs": "3c38f2336763122f37cfa49cb92d493165d3f4b17b98c5aa3126040c0ce7cd4b",
+        "crates/tria-wasm/src/textures/r68_colorspace_tests.rs": "d4d80aa4127975f93f28b2b154cf5d3c0d881d2cf7c807f3f37ed5b00b575e47",
+        "crates/tria-wasm/src/textures/r80_texture_region_controls.rs": "56da7c141465c088b09c2ccba721f10ce09cbeb4a607e4423c9cd9bfe849cdf9",
+        "crates/tria-wasm/src/textures/r80_texture_region_tests.rs": "ede774efd918760f56bee67db33075da3fcf4518b49a352833012222c79a3cb6",
+        "crates/tria-wasm/src/textures/r90_texture_metadata_controls.rs": "ee259497d85e359df471c04dc951032e8a960ed3b70392efdd78e553bf91cffe",
+        "crates/tria-wasm/src/textures/r90_texture_metadata_tests.rs": "33a901e3d3c5d5ce3dbdf927521e9f129dff1fabc5d6ec57f75206f99bfdd5f9",
+        "crates/tria-wgpu/Cargo.toml": "c6f6e40845abd6a455d6b502c1560e0d3233538cf376eb5ab4911f85a114c348",
+        "crates/tria-wgpu/README.md": "b7af52ffaa9eabeeb96be120e1983e1c7fccf37c7aad759acf35023963fd138b",
+        "crates/tria-wgpu/shaders/advanced_v6.wgsl": "efc793ad263bd07f048c442d4b6c2fb066b877871dfe9ab6d44964e73d4d2608",
+        "crates/tria-wgpu/shaders/baked_lightmap.wgsl": "64be58529d2f5e557e85bcf9c8fd40220cffe482e0c8006892c42b14dcf0e71e",
+        "crates/tria-wgpu/shaders/clearcoat_factors.wgsl": "be915c0a5a4e84d32821c2612028015259090bd346cee673fea12f924048f02c",
+        "crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl": "6efe48b65980e4a755ef9c950b48a990918e74eacc9e1fdf9b52bd327624c98b",
+        "crates/tria-wgpu/shaders/csm_shadow_v5.wgsl": "22c269cbdc112d47e1655c18ca16a9c9ffee1977a08524c72413e3e4a64e40cd",
+        "crates/tria-wgpu/shaders/display_lut.wgsl": "508a4abf52b2a4e365566d4f835a14db4a83050ca4b89d21cd177824bf984ee2",
+        "crates/tria-wgpu/shaders/effects_v7.wgsl": "d0852d564092e9ef24a9d807b8ebd1b48426b7f8e18b869040dd4bfb0d9e29ba",
+        "crates/tria-wgpu/shaders/environment_background.wgsl": "ac77835c75a6f1d4a618dfc05d57ae01e2881499d4d90a0e4e6aba09e95d9948",
+        "crates/tria-wgpu/shaders/flat.wgsl": "f65a5c8065aa6149b142a1ca4309403afb683c2ff070bf99459d73ab1c04b729",
+        "crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl": "313a92512a3c38ff53235ffc644ef48aef5dfaa86a387f9eb499b52f69470de5",
+        "crates/tria-wgpu/shaders/local_lights_v5.wgsl": "9ab527b89243c52faff100530447bee837cd4b9532274b1fe011a5daf742c784",
+        "crates/tria-wgpu/shaders/opacity_map.wgsl": "f447000de90b783d0ab6340650636a6c74c9c83102b18bb437fe0017cc6336af",
+        "crates/tria-wgpu/shaders/particles_v4.wgsl": "446fce43549e9cb433dfa94ed560cd9ae4a7a62059c40494fd7b0885dfb7a2e4",
+        "crates/tria-wgpu/shaders/post_v4.wgsl": "414ae55a9e375493f3649199ba2acd76bd30870d0f47b39996d9a753484ff1d1",
+        "crates/tria-wgpu/shaders/primitives.wgsl": "d53cb1bf2d7e9d71e3b1e405b2a464beadd115733f4dea756c35f3ec690915df",
+        "crates/tria-wgpu/shaders/screen_refraction.wgsl": "28e43aeae99ec959b5d78d93a7d378f98a6a8f25c5b222b359ddb07a20c31d5a",
+        "crates/tria-wgpu/shaders/specular_maps.wgsl": "e9bb0f3a480fdc1f6f721be8bec6ac706432db62c37953fb332016d24c0afdaf",
+        "crates/tria-wgpu/src/additive_blend.rs": "f811bb39c89c7265efe61af3e0a778c1c768ed17a53cc97d9c858f462bd79ae9",
+        "crates/tria-wgpu/src/background.rs": "dca4dd2f95abf372a7dd757988c6c995573f08394c5802251385b2e9e395463f",
+        "crates/tria-wgpu/src/baked_lightmap.rs": "322c364b85fb3ed065cb3f53d05593e2eda0f405752b9130f73bbd7b72b54648",
+        "crates/tria-wgpu/src/cache.rs": "23c078197807ee2e05fece1c7342694f9cb5cbbe448eec785f2470702bef1625",
+        "crates/tria-wgpu/src/clearcoat_factors.rs": "a37b38c1d0ce83bc840018d547f8488e361a1476be641802e76f2596bb88e2cc",
+        "crates/tria-wgpu/src/demo.rs": "1db873c32682ef1a09dcbb9b693fdd7ad8295991d1e68b05e0c4ba995282511b",
+        "crates/tria-wgpu/src/depth_capture.rs": "83e9e180a2d3316f58c2c115db33cc3e74600c55ff4b407f6e4a6b4e04653f03",
+        "crates/tria-wgpu/src/depth_only.rs": "fa3eb4282e3d427a47af4c8de00735e4ca5401b4a6d4c28ea9208ce154c2a76b",
+        "crates/tria-wgpu/src/display_capture.rs": "b528291b89f345d686bff8c45b381f62212130da62ec5437bd71a76b2e9ce0a4",
+        "crates/tria-wgpu/src/display_lut.rs": "73c34ee99ace6309b5f093fc3a89d1d6fbdd861ed4834b065e848a0eabc7f804",
+        "crates/tria-wgpu/src/display_viewport.rs": "0c832af785da9b6a8dbafa78268d3cae8132fb84e24fcf4f7f6a24eb0ec783b4",
+        "crates/tria-wgpu/src/draw_upload.rs": "05773a719b1a79935722d692030e00a64fb45016ccfb037a79a0f2e5d6f84719",
+        "crates/tria-wgpu/src/effects.rs": "356a7cdc66d8447cf2a70efe465baf4cbcf7f4498d4ef3005b1b691dbf0dae4e",
+        "crates/tria-wgpu/src/gpu.rs": "8c44255695291e029953b145a49b16bd555631330da830d25859c1994e0b955f",
+        "crates/tria-wgpu/src/gpu_types_v4.rs": "4cae182de30179aa55ae381fb2417969472b33a043b4b918913ad792bb112dd8",
+        "crates/tria-wgpu/src/gpu_types_v5.rs": "ec1f3d4cc808cce04b2ae4558fd4ef5cf4df3cdfe797538c17bd53c0966ce42f",
+        "crates/tria-wgpu/src/gpu_types_v6.rs": "a7630a0c7a4b9a74b5f4eb08d9551c8f0256c778c38328fff8bea9a9de72051b",
+        "crates/tria-wgpu/src/ibl.rs": "882bf1b97684d43adcf55dbefe2101375bce5259cd1b0a641b8d2a7e4019bf4e",
+        "crates/tria-wgpu/src/lib.rs": "90b8ca07c5b2105fdde3dfb6004f1e468da19ad8e0be2e06d2de5dd33f722450",
+        "crates/tria-wgpu/src/lighting_yaw.rs": "70e4676fbabc8f30f94427fad5ed40d09b3537697593e16a734db4c464e18934",
+        "crates/tria-wgpu/src/material_groups.rs": "898fbf226eb08624c75cc310dcd1655f0119be85b1516319f94206d773b5a14b",
+        "crates/tria-wgpu/src/opacity_map.rs": "1c88d754c028f56a929c54ef89cbd63195239115b068e8e88e0633ccdad9ea76",
+        "crates/tria-wgpu/src/pipeline.rs": "865e65dc751f56bace106afa550537eeba953da2bbeb3c4309045f99f474a714",
+        "crates/tria-wgpu/src/point_shadow_faces.rs": "d0bdacd08b0696ca7989ab0448beec655b4ecac89b27ade3d28123e69ffbeeb9",
+        "crates/tria-wgpu/src/post_groups.rs": "25dd9c32a03939106e378d9ece82b5225eadeb5a145b6836b29c648246602683",
+        "crates/tria-wgpu/src/presenter.rs": "830ccd286ccf8eca1abf00570bc31d97c2979feb6d6d7eab1027416de8f3d61e",
+        "crates/tria-wgpu/src/r44_unlit_tests.rs": "d2941c960b4c691aec9b0ab13126c45824d79e5900ab509fc380411f2865af81",
+        "crates/tria-wgpu/src/r45_post_tests.rs": "ac623920f8d11a2cf065afdddb1fedc0a1c48e4b41cc62422c1f95c1a44f938c",
+        "crates/tria-wgpu/src/r46_static_unlit_tests.rs": "929f4f623d2da44e276330a22f5729763cef6a52a2d6c983869f45f00f4cf120",
+        "crates/tria-wgpu/src/r47_material_memo_tests.rs": "bd763bb9e44e4e23424a338a758f916a9219a3b56221964e91558ba9df831d70",
+        "crates/tria-wgpu/src/r48_uniform_tests.rs": "d64fd6b53e989b7f4b31ba50c2ad610217fa3c650cd8c897fb142b41712027d5",
+        "crates/tria-wgpu/src/r51_empty_shadow_tests.rs": "9033651df7550e779222154082ab4d3dcf10bc100548c9031b104ffb6e8e566b",
+        "crates/tria-wgpu/src/r54_static_bundle_tests.rs": "7632fcf6d93f206ec39752e4bdc90573117e4bdc398fae5ca5a3ce47e0ba33cd",
+        "crates/tria-wgpu/src/r59_custom_pipeline_retention_tests.rs": "f21384c121ede0ab6cf63ffc268ba6df950da3ee153f08dc82583e33b3d1dacb",
+        "crates/tria-wgpu/src/r68_shadow_only_map_tests.rs": "131c3b88f20f5a2f6a5fed4fcbddc6d0b320eadb8bf4cdfa80905326f92ac661",
+        "crates/tria-wgpu/src/r70_baked_level_zero_residency_tests.rs": "b83890a4b411113c27106d7c610b84c3279ed6309c71c46fd2a6d30dec633a44",
+        "crates/tria-wgpu/src/r71_shared_texture_view_tests.rs": "1573997293d2cb03be25cd9950dcde99f72f9ae784887bd3c69f842258ad3a41",
+        "crates/tria-wgpu/src/r75_display_lut_pipeline_tests.rs": "5946d66fe5f67796835ea714f8d33130ac3e73b398d585a493aeb6588e64c2c5",
+        "crates/tria-wgpu/src/r79_material_upload_tests.rs": "a84e6615eb773356cbeaf05d35ad40286620f935984838a4db5d2fcef90df092",
+        "crates/tria-wgpu/src/r80_splat_sort_tests.rs": "f8523599b9a239c86e2dfb9fc04db2f5bdae4c5dd086488d1b41f28d320cd6ad",
+        "crates/tria-wgpu/src/r81_point_shadow_face_tests.rs": "27d2853d0998f438d4cb6b6df1fba4c5a0d4370bbd2516d94e7c90bb9654036e",
+        "crates/tria-wgpu/src/r82_raw_splat_quaternion_tests.rs": "bdb93024f14251ee38b8d9ff436466a9f5c6ddd56c384fbc8a3fd06c50c0255c",
+        "crates/tria-wgpu/src/r83_background_yaw_tests.rs": "b14cf9593884c4239600024031725dc5d27b58f4bd1d0bb08fa65eea1e1ee699",
+        "crates/tria-wgpu/src/r85_ibl_yaw_desired.rs": "00283262eee40e9e83c762b32c282297a4c1848c6563848af22254e0a6c91377",
+        "crates/tria-wgpu/src/r85_ibl_yaw_legacy.rs": "a8ab99ffe6b70f0d15b0d2feae0c4ad1e3c31bf5fc788271952d35c241b3549e",
+        "crates/tria-wgpu/src/r85_ibl_yaw_support.rs": "ac0ec159d4618f64af63c9ea051c74fd745a25c4b1c31fdb7d50882e56f37ffc",
+        "crates/tria-wgpu/src/r86_ordinary_depth_graph_tests.rs": "ae5617ec41074ef9da98ba07d8b83045ddaf4ad0a7af6fa8fd7fc0f4665b1fc7",
+        "crates/tria-wgpu/src/r87_cluster_index_upload_tests.rs": "dd89d849263a058720637bf80332bcf2f1974908b1ea07876b3910bafe07093f",
+        "crates/tria-wgpu/src/r88_ordinary_full4_depth_graph_tests.rs": "f2abdf4162d2011b39a135df3fb147a20ad551bd62b725b8a3214010d4ff2c3d",
+        "crates/tria-wgpu/src/readback.rs": "f90b903717f4ab785cde281a36aec25b69ba1ea9c79db9115b1c2b9ea00a60b6",
+        "crates/tria-wgpu/src/scene.rs": "b8cee47713948f8ca2319aa847c85ba4318d76c5866c22c60b21736391d92d47",
+        "crates/tria-wgpu/src/screen_refraction.rs": "9c1d5f6c9ed94845e5ff3a026c56c19d8c352d92cab4af1d3d85a3a2a045c821",
+        "crates/tria-wgpu/src/shader_compose.rs": "c549702ebd039810440d3b9361359199b6067fe048fcbd0b3ef61c7fe95a7479",
+        "crates/tria-wgpu/src/specular_maps.rs": "c04cf7ddd14b7dedabcb95da5aa9a7f80c6d1891bc5dc71c734a91fdc41704c4",
+        "crates/tria-wgpu/src/static_opaque_bundle.rs": "03daff3ba04eb961ee77bb22927dc5b0b3067cdf68a95fdc25f463ee1888ec65",
+        "crates/tria-wgpu/src/transient.rs": "27c888fb1788ff5cef6d424783eb74c361ab7c62ce80482cb4f7876926c64951",
+        "crates/tria-wgpu/src/web.rs": "53fa3709be88c44be691c23ed40b7aa5934a929a4e3bfb8ec87b7176199366ba",
+        "crates/tria-wgpu/tests/r83_gpu_background_yaw_support/mod.rs": "b86181c133b0da43025f62aa7b9b3e1e5c33046ddb91a0d5d7b869a20420f6f1",
+        "crates/tria/Cargo.toml": "d9bc45597b4e58a5909696da3b5a72fe78783a20f0e830ca4665e40b040f61f3",
+        "crates/tria/src/app.rs": "50b94b17cc0f4088b90c8c92e298a9ff5b9a6374a9b494c6448eb7ec3d2e4892",
+        "crates/tria/src/bin/tria.rs": "6d23f3b9e1b17a8ee236577f67f107b49fbd66305808ce58fc469579f2545b83",
+        "crates/tria/src/export.rs": "9af45b863a960a4640deaa90e57e0a214a7154fabfd9e1bf161faeefe36864e7",
+        "crates/tria/src/import.rs": "ae85c5cc47733313b7566bcce57dcac8e7395613492b9b7e8a0ccc882a6f21e2",
+        "crates/tria/src/imported_camera.rs": "4bf08bc7bc795548095654ea8d25dedc9be1f67ad352f32ef086fede520f26c8",
+        "crates/tria/src/inspect.rs": "0d2e1a66aa3f1d8358e246cd220031d64daae78b9ea625762a1fce0ccce92971",
+        "crates/tria/src/json.rs": "913a9668714a4ba382c78a38c5928e22fbbd42b40dc3a7dadb318729edd907a6",
+        "crates/tria/src/lib.rs": "5b1b9a0c52ad7f4a1028ab88bfbdd8ffbb05c915f2caed98759fdb1b4690106c",
+        "crates/tria/src/mcp.rs": "f7bd9b4134552b83242724a1dbcfe1c71f7ef5635bd1d4f66652f9ba19b2cf2a",
+        "crates/tria/src/motion.rs": "8f75afc7fa7bd29493a3c6d2ef10a3e0128ec29e29dea56d9ec769990814ada6",
+        "crates/tria/src/serialize.rs": "af4a17ff804399fe9cf353a99c47b0537c990f3c4472f2b2a384fd5e064015ad",
+        "crates/tria/src/serialize/fields.rs": "b89fd4d329daf8b4dddbf0aaf65a60bb8c9c9cc021b45c5b49b1c49604decc66",
+        "crates/tria/src/serialize/mesh.rs": "946205f1d0e4aaab2eb7673ee118656a7f7f682e76dc0e20c70e16ad685a059a",
+        "crates/tria/src/serialize/sample.json": "94e652cdd862bacc0fc466deec5aea255843a81916488251877a7551e355db17",
+        "crates/tria/src/serialize/schema.rs": "a36b002df4713f8a76c59555acbaf401a36df2c29a91a7236157775c5fc2ea7b",
+        "rust-toolchain.toml": "84ff5e330690bfdb937c84a9fca5010abaf489ff381ff8adb3ce1d957fa672de",
+        "scripts/artifact_inputs.py": "7433ee28888450c97a0ba28b0e4072f4746fe4fc924e12fc17bb428f99a5775a",
+        "scripts/license-sources/README.md": "607a231c8b714baebb3aa2d6780924c55fc3e861ed3833979fe22711c8df3068",
+        "scripts/license-sources/codespan-reporting-0.11.1/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "scripts/license-sources/draco-core-2.6.0/LICENSE": "d3709b0fb4b8a94bbb1d02b8a2e484f258b0d9c5c5a01f940391f3fe662cd1a4",
+        "scripts/license-sources/hexf-parse-0.2.1/CC0-1.0.txt": "40b7eb1e9ca7bd79c4cc334a3cac6258d936c5b4461484dfed40293b9d5b61c2",
+        "scripts/license-sources/naga-24.0.0/LICENSE.APACHE": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+        "scripts/license-sources/naga-24.0.0/LICENSE.MIT": "c7fea58d1cfe49634cd92e54fc10a9d871f4b275321a4cd8c09e449122caaeb4",
+        "scripts/license-sources/profiling-1.0.18/LICENSE-APACHE": "10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551",
+        "scripts/license-sources/profiling-1.0.18/LICENSE-MIT": "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333",
+        "scripts/license-sources/sources.json": "465bb7dcba129b2e0da09c631ca774dc536b4bf137ad796a1b120b653f56eac9",
+        "scripts/notices.py": "7e52e7884f4c99fcf10470c691b5582fb73e21f53cc0146d698955aa262c522d",
+        "scripts/package.py": "08948689474dab46009fc5f0bd431f5beb3ba61936efaf6b2c07bd6c3e036757",
+        "scripts/verify_bundle.py": "5a7d325da545b60eac61ec20e69b1b841aba705ece9c751dee493243a7ba9d9d",
+        "scripts/web_sources.py": "7ae3fab1bb8537b59cc1564ee0b0f96c2a92e17fdf4e8720ad5a084ff009158f"
+      },
+      "sha256": "c6ff61246a6d20e79ee749a9784c40daade5285c61ade3a670a20dda2a905c1b"
+    }
+  }
+}

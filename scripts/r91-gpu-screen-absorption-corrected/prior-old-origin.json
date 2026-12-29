@@ -1,0 +1,58 @@
+{
+  "currentSharedArtifact": "r91-official-three-188-corrected",
+  "currentSharedProducer": "r188-shared-source",
+  "priorActualTypedDenials": 0,
+  "priorArtifact": 18116401553,
+  "priorCanonical": "dee476c85ab76c98053fdf0529093257949a8a63",
+  "priorCanonicalTree": "e01d3a1850afb16f3da15b0e9f7fc6e1f38e4361",
+  "priorConclusion": "success",
+  "priorHelper": "67bdbee1b16b13e76da2ea9a3a717171727bb6de",
+  "priorHelperTree": "fcc93d357c44ec9d3c31e7750c0f2530857bb063",
+  "priorIndependent": {
+    "bytes": 125718,
+    "sha256": "2a326562da667782611a83e11733363b149e403945062345fab64a6d69128f18"
+  },
+  "priorJob": 162263550094,
+  "priorJobLog": {
+    "bytes": 463697,
+    "sha256": "7ff66f5c756381ca197a31abf0541b4aa1ffd544d0997c25fbda55f26f22a290"
+  },
+  "priorManifest": {
+    "bytes": 35532,
+    "sha256": "54307fb81af560695271c27246dc2424e939ced2207f44098bcf27c52e80401f"
+  },
+  "priorOfficialArtifact": 18116800631,
+  "priorOfficialInner": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+  },
+  "priorOfficialOuter": {
+    "bytes": 4489862,
+    "sha256": "4891b77b93672126cdf445873f6021bdedce275774c8ad6f299da62ac3935955"
+  },
+  "priorOfficialProducerJob": 162263337834,
+  "priorOfficialProducerLog": {
+    "bytes": 103614,
+    "sha256": "3f6522bd50471ae14cff50e046361669407ca1e98884f3b827bc88862ae779a8"
+  },
+  "priorOldNoCallPairs": 28,
+  "priorOuter": {
+    "bytes": 256368,
+    "sha256": "f1c2b80e79fd6ac54f413284b29eb81a21d6d363b15cbed3d5bff469a127b7bc"
+  },
+  "priorPrimary": {
+    "bytes": 62797,
+    "sha256": "7ef1928988618aa0f91da582f08797de5028f5a175712efcade0306af27bd998"
+  },
+  "priorPrimaryBytes": 3271712,
+  "priorPrimaryRaw": 201,
+  "priorRetainedBytes": 3801888,
+  "priorRetainedRaw": 72,
+  "priorRun": 52452975914,
+  "priorSourceReceipt": {
+    "bytes": 646,
+    "sha256": "04eb78d26768de258e85ce6533e9eb24642a612563c6a35c459c0c4587e5954b"
+  },
+  "schema": "tria-r91-gpu-screen-absorption-prior-old-origin-v1",
+  "scope": "Existing actual old missing API and healthy R55 raw; no old rerun or physical GPU claim."
+}
