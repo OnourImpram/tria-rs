@@ -309,7 +309,9 @@ export type TextureMaterialSlot =
 
 /** An independent observation of one registered material's use of a texture view. */
 export interface TextureMaterialUse {
+  /** Live registered material ID. */
   readonly materialId: MaterialId;
+  /** Authored slots referencing this exact texture view, in fixed order. */
   readonly slots: readonly TextureMaterialSlot[];
 }
 
