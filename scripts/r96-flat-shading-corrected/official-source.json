@@ -1,0 +1,43 @@
+{
+  "modules": {
+    "package/src/materials/MeshNormalMaterial.js": {
+      "bytes": 4979,
+      "sha256": "c0fc73aa76687695e2e99e83ae9d15ffa3c52b85d167bac303c8c1b676092bfc"
+    },
+    "package/src/materials/MeshStandardMaterial.js": {
+      "bytes": 14332,
+      "sha256": "4a8bfcf2afdf38c00c013e58bee18d2031b1cb35595a367d33ad0b3691b35b2b"
+    },
+    "package/src/renderers/shaders/ShaderChunk/normal_fragment_begin.glsl.js": {
+      "bytes": 1267,
+      "sha256": "528bc133122cd63341c01e568b69a12034bfd6efb8ff031bb3d13e4bb09cbe2b"
+    },
+    "package/src/renderers/shaders/ShaderChunk/normal_pars_fragment.glsl.js": {
+      "bytes": 165,
+      "sha256": "e171ed98c15cb8fff0fa55c21258d3884a15841ab29d3b9318f61da8fab7f131"
+    },
+    "package/src/renderers/shaders/ShaderChunk/normal_vertex.glsl.js": {
+      "bytes": 365,
+      "sha256": "dc2bb76df6c6829d909b155f0936793c26b097394e0d43911eb51a3279696c9b"
+    },
+    "package/src/renderers/shaders/ShaderLib/meshnormal.glsl.js": {
+      "bytes": 1859,
+      "sha256": "3fc3202f96d8031f29444df6d80becc0d1bea99be87be8dafcc5b6b3efd67150"
+    },
+    "package/src/renderers/webgl/WebGLProgram.js": {
+      "bytes": 30349,
+      "sha256": "00450b11908e1c524ffe376ab87ab42134f5a4d65e936c4c20e916fbf7ef0a9b"
+    },
+    "package/src/renderers/webgl/WebGLPrograms.js": {
+      "bytes": 23555,
+      "sha256": "2d2cdafc5c126be6af3d5bae7ba6bb5227b5449609aec99367267a0029743aca"
+    }
+  },
+  "schema": "tria-r96-flat-shading-official-source-v1",
+  "tar": {
+    "bytes": 4490394,
+    "name": "three-0.188.0.tgz",
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9",
+    "version": "0.188.0"
+  }
+}

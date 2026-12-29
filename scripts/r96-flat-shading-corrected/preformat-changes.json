@@ -1,0 +1,7 @@
+{
+  "crates/tria-geometry/src/lib.rs": "b45715543bff61c443a9ff19d311daa27da4402aa31e9b5a4da930590f2d5514",
+  "crates/tria-geometry/src/vtk.rs": "3a7faae34e85937ac22c430600e4e989feb409c03e984f164aec2dfe83ee7c31",
+  "crates/tria-render/src/flat_shading.rs": "bf7839784e5c3dfdbe0fb87bf9c2717715a2229c0bf31d431d4b13f223d5622d",
+  "crates/tria-render/src/lib.rs": "83af08b59d61e16b9d311205be59f25f0dbb44150ea18d1b4c84827a45c0031b",
+  "crates/tria-render/src/raster.rs": "280b92e3b59a1c95340d1da40f91ff91c0d0f09f525c244b2813c6962109da24"
+}

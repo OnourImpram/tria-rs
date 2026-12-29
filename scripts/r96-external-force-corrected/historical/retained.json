@@ -1,0 +1,135 @@
+{
+  "r16_mass_admission": {
+    "literalRows": [],
+    "names": [
+      "checked_constructor_rejects_nonfinite_inverse_mass_before_world_mutation",
+      "checked_constructor_preserves_valid_legacy_values_and_zero_static_mass",
+      "checked_constructor_distinguishes_bad_dimensions_mass_and_inertia",
+      "checked_constructor_retains_legacy_minimum_extents_and_spherical_capsule"
+    ],
+    "source": "crates/tria-physics/tests/r16_mass_admission.rs",
+    "sourcePin": {
+      "blob": "0540224f63646d8e973905bda1c766935ec0b3db",
+      "bytes": 5441,
+      "mode": "100644",
+      "sha256": "11e44e1293f2a8f99e0c6bd8c141f3415a9272ea7980d83d3d9044dca85dd708"
+    }
+  },
+  "r19_capsule_inertia": {
+    "literalRows": [],
+    "names": [
+      "ordinary_capsules_match_uniform_solid_principal_moment_oracle",
+      "zero_height_capsule_is_exactly_isotropic_at_representable_scales",
+      "arbitrary_rotated_capsule_impulse_matches_analytic_tensor_under_translation",
+      "spherical_capsule_plane_has_one_contact_and_same_position_correction",
+      "spherical_capsule_and_sphere_replay_same_plane_contact_dynamics",
+      "positive_half_height_keeps_both_distinct_horizontal_plane_contacts"
+    ],
+    "source": "crates/tria-physics/tests/r19_capsule_inertia.rs",
+    "sourcePin": {
+      "blob": "9f3909599c5965ef2f52210d0f03ecb925c3711e",
+      "bytes": 8765,
+      "mode": "100644",
+      "sha256": "a213d1d250d1c3332c976706ed6330ae428390e7f71b1df805bc7f9a73a0e6c7"
+    }
+  },
+  "r26_joint_wake": {
+    "literalRows": [],
+    "names": [
+      "external_impulse_and_force_wake_free_joint_island_before_constraints",
+      "energetic_contact_wakes_whole_joint_island_before_contact_joint_iterations",
+      "commanded_kinematic_joint_wakes_sleeping_load_and_connected_peer_before_substeps"
+    ],
+    "source": "crates/tria-physics/tests/r26_joint_wake.rs",
+    "sourcePin": {
+      "blob": "267ee05069b59d467035fc3a6560faa7f436d0f5",
+      "bytes": 7417,
+      "mode": "100644",
+      "sha256": "840d934770770cac3db4b1722813d5d298de127ba709c51d5231ccccc2c9cf00"
+    }
+  },
+  "r73_impulse_linear_supplement": {
+    "literalRows": [
+      "R73_IMPULSE_LINEAR_ROW case=recoverable-linear linear=7f000000,00000000,00000000 angular=3e800000,bf000000,3f400000 sleeping=false timer=00000000 other_state_exact=true",
+      "R73_IMPULSE_LINEAR_ROW case=unrepresentable-linear linear=00000000,00000000,00000000 angular=00000000,00000000,00000000 sleeping=true timer=3f400000 other_state_exact=true"
+    ],
+    "names": [
+      "r73_supplement_linear_product_overflow_recovers_finite_final_sum",
+      "r73_supplement_unrepresentable_linear_rejects_finite_angular_response"
+    ],
+    "source": "crates/tria-physics/tests/r73_impulse_linear_supplement.rs",
+    "sourcePin": {
+      "blob": "62da2efb581efc7f3ab23efc60e37a4baf4b373f",
+      "bytes": 3385,
+      "mode": "100644",
+      "sha256": "6e6ae754884225c5bfed00983435ab7dc20a0a06a53c4cc0db11f31f74199e3d"
+    }
+  },
+  "r73_offcenter_impulse_desired": {
+    "literalRows": [
+      "R73_IMPULSE_ROW case=sliver linear=452ab000,452aaaab,00000000 angular=00000000,00000000,3f000000 sleeping=false timer=00000000 other_state_exact=true",
+      "R73_IMPULSE_ROW case=partial linear=452ab000,452aaaab,00000000 angular=c5800000,45800400,3f000000 sleeping=false timer=00000000 other_state_exact=true",
+      "R73_IMPULSE_ROW case=mirror-translated linear=c52ab000,452aaaab,00000000 angular=00000000,00000000,bf000000 sleeping=false timer=00000000 other_state_exact=true",
+      "R73_IMPULSE_ROW case=wide-arm linear=00000000,02aaaaab,00000000 angular=00000000,00000000,43000000 sleeping=false timer=00000000 other_state_exact=true",
+      "R73_IMPULSE_ROW case=wide-cross linear=00000000,34aaaaab,00000000 angular=00000000,00000000,5d000000 sleeping=false timer=00000000 other_state_exact=true",
+      "R73_IMPULSE_ROW case=locked linear=00000000,70aaaaab,00000000 angular=00000000,00000000,00000000 sleeping=false timer=00000000 other_state_exact=true",
+      "R73_IMPULSE_ROW case=unrepresentable linear=00000000,00000000,00000000 angular=00000000,00000000,00000000 sleeping=true timer=3f400000 other_state_exact=true"
+    ],
+    "names": [
+      "r73_desired_nonzero_torque_survives_rounded_product_cancellation",
+      "r73_desired_finite_results_survive_wide_arm_and_cross",
+      "r73_desired_locked_inertia_does_not_poison_linear_impulse",
+      "r73_desired_unrepresentable_result_leaves_complete_body_untouched"
+    ],
+    "source": "crates/tria-physics/tests/r73_offcenter_impulse_desired.rs",
+    "sourcePin": {
+      "blob": "49320cdbfbd46ea4404145f9554283c0056a5a81",
+      "bytes": 4822,
+      "mode": "100644",
+      "sha256": "bfea4d9779c8287abe247428a8d9ca892f39d06d1a271912733092182b6fd6f5"
+    }
+  },
+  "r73_offcenter_impulse_legacy": {
+    "literalRows": [
+      "R73_IMPULSE_ROW case=ordinary linear=40000000,00000000,bf800000 angular=c10c0000,c0800000,c0c80000 sleeping=false timer=00000000 other_state_exact=true",
+      "R73_IMPULSE_ROW case=rotated linear=3f8aaaab,be555556,402aaaab angular=3ff33333,3fc00000,bf83c3c4 sleeping=false timer=00000000 other_state_exact=true",
+      "R73_IMPULSE_ROW case=center linear=3f800000,00000000,c0000000 angular=00000000,00000000,00000000 sleeping=false timer=00000000 other_state_exact=true",
+      "R73_IMPULSE_ROW case=parallel linear=3f800000,40000000,40400000 angular=00000000,00000000,00000000 sleeping=false timer=00000000 other_state_exact=true",
+      "R73_IMPULSE_ROW case=zero linear=00000000,00000000,00000000 angular=00000000,00000000,00000000 sleeping=false timer=00000000 other_state_exact=true",
+      "R73_IMPULSE_ROW case=static linear=00000000,00000000,00000000 angular=00000000,00000000,00000000 sleeping=true timer=3f400000 other_state_exact=true",
+      "R73_IMPULSE_ROW case=kinematic linear=3f800000,40000000,40400000 angular=3e800000,00000000,00000000 sleeping=false timer=3e000000 other_state_exact=true",
+      "R73_IMPULSE_ROW case=invalid-impulse linear=00000000,00000000,00000000 angular=00000000,00000000,00000000 sleeping=true timer=3f400000 other_state_exact=true",
+      "R73_IMPULSE_ROW case=invalid-point linear=00000000,00000000,00000000 angular=00000000,00000000,00000000 sleeping=true timer=3f400000 other_state_exact=true"
+    ],
+    "names": [
+      "r73_prior_ordinary_and_rotated_bit_exact_impulses",
+      "r73_prior_center_parallel_and_zero_impulses_wake",
+      "r73_prior_immovable_and_nonfinite_commands_are_noops"
+    ],
+    "source": "crates/tria-physics/tests/r73_offcenter_impulse_legacy.rs",
+    "sourcePin": {
+      "blob": "e9320959906d85f767b5c22c37d27f5d8fa40600",
+      "bytes": 4752,
+      "mode": "100644",
+      "sha256": "b22f25885b58f4b956932fd69f173e91207369c99c0afc6d0812db7bbff694fa"
+    }
+  },
+  "r9_sleep_audit": {
+    "literalRows": [],
+    "names": [
+      "slow_lift_wakes_and_carries_sleeping_load",
+      "slow_conveyor_keeps_load_awake_even_with_short_sleep_timer",
+      "moving_sensor_does_not_wake_a_sleeping_solid_load",
+      "load_replays_and_can_sleep_again_after_lift_stops",
+      "slow_angular_kinematic_motion_also_wakes_and_moves_the_load",
+      "driven_contact_wakes_joint_connected_dynamic_island"
+    ],
+    "source": "crates/tria-physics/tests/r9_sleep_audit.rs",
+    "sourcePin": {
+      "blob": "e2b13c9d526e8d80cbd1e485e1f9d16c15aa14b6",
+      "bytes": 6078,
+      "mode": "100644",
+      "sha256": "b8fb52c7ca3fdc8626bf832501c4f124752513e7688b60ed14ad8d3bb31673aa"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "archive": {
+    "bytes": 646618,
+    "sha256": "87b7276c3b8174bdfcc4aca69be246998ad05b4e894369d0ac54f3ac0ffec00a"
+  },
+  "artifact": 18188157366,
+  "conclusion": "success",
+  "helper": "bb3ed8d906cda006cc72884b18e7da0ebc0732f5",
+  "job": 162843565379,
+  "log": {
+    "bytes": 79961,
+    "sha256": "712135bb6922998883e9106c9d4f37d64b5a3ee4244959a6cc0805629fdb4ec9"
+  },
+  "normalized": "b05e8f90a4636aa6d782eca81d97be64c9bf6cf1",
+  "patch": {
+    "bytes": 673081,
+    "sha256": "0fb0daf1adec4e20d93d050450e80d1aafb7e0e9fef5392bace80606f45861c6"
+  },
+  "preformat": "9b67b4566b882fa39c8d4ab965faa7c73aa503d6",
+  "receipt": {
+    "bytes": 12968,
+    "sha256": "8c0ace839b9ae57f9b3fe9601152da98610ad492cc3d12966e9633c7832aaf7d"
+  },
+  "rows": {
+    "bytes": 12862,
+    "sha256": "09e7fd3ceff8d01f69294d94f4aa4fbfce4a282297c0e53db9c221addb106a8b"
+  },
+  "run": 52623457249,
+  "sourceTree": "34b96b47441748cd727ce4971a61f3b81d351295"
+}

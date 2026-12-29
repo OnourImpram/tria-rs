@@ -1,0 +1,133 @@
+{
+  "all390FocusedSourceExact": true,
+  "baseSource": {
+    "bytes": 43257,
+    "sha256": "40ca15b3c1d8e897d34657c347b296df7d4e3c3711f8ffcccdb616cff2bc1ee8"
+  },
+  "canonicalSiblings": [
+    {
+      "commit": "7b95a74b82483605d5a48d68efc9426ca6cbc601",
+      "parents": [
+        "d7da43f150bd43a88bb3b0325ce34152840814c6"
+      ],
+      "tree": "2d93a058a61005eedf65e9984d922b32a26387ca"
+    },
+    {
+      "commit": "16052fdee92c183db97ee680232a52a4716eabbf",
+      "parents": [
+        "d7da43f150bd43a88bb3b0325ce34152840814c6"
+      ],
+      "tree": "7cce0fec5f1d722b681f9193cdd1e35ce343dfdc"
+    },
+    {
+      "commit": "bba91041f6e66e7aeda3653d8ce0d0a5c39e5c79",
+      "parents": [
+        "d7da43f150bd43a88bb3b0325ce34152840814c6"
+      ],
+      "tree": "a2e96d9635c45e06477097aca02c879badaf15ec"
+    }
+  ],
+  "effectiveCanonical": {
+    "commit": "bba91041f6e66e7aeda3653d8ce0d0a5c39e5c79",
+    "parents": [
+      "d7da43f150bd43a88bb3b0325ce34152840814c6"
+    ],
+    "tree": "a2e96d9635c45e06477097aca02c879badaf15ec"
+  },
+  "fixtureOnlyChangesExcludedFromCPUClosure": {
+    "16052fdee92c183db97ee680232a52a4716eabbf..bba91041f6e66e7aeda3653d8ce0d0a5c39e5c79": {
+      "crates/tria-wgpu/tests/r96_gpu_view_depth_fog_support/mod.rs": {
+        "after": {
+          "bytes": 45857,
+          "gitBlob": "cca4bf7061682b27794f3dbdad7b2fc6d070ebd6",
+          "sha256": "e92fce3e99dd94a9b0c2802175be5ba0c3ba48c7d8746ce71f8fc7419b28e4a8"
+        },
+        "before": {
+          "bytes": 43980,
+          "gitBlob": "3d3f36e0cabb47f1e40affd4b1c7001e3b55836d",
+          "sha256": "5b9986995b81512b0fa60e98c836123d9d6a897b82ec7a3600a450cec0ba809a"
+        }
+      },
+      "scripts/r96-gpu-view-depth-fog/verify.py": {
+        "after": {
+          "bytes": 27266,
+          "gitBlob": "23bdcd4349c568ec717f2119a641db26512e145f",
+          "sha256": "0d9261ebed1f56eabb3f8d423d6a521a471ea93f94c52af644232ae5ddf0dba4"
+        },
+        "before": {
+          "bytes": 24740,
+          "gitBlob": "0faa1b7902900e5c6927898f843531270e806ae5",
+          "sha256": "73100177e39cb73f5afa917d73751b43ab4b555cdedfbaef760c853634197d01"
+        }
+      }
+    },
+    "7b95a74b82483605d5a48d68efc9426ca6cbc601..16052fdee92c183db97ee680232a52a4716eabbf": {
+      "crates/tria-wgpu/tests/r96_gpu_view_depth_fog_support/mod.rs": {
+        "after": {
+          "bytes": 43980,
+          "gitBlob": "3d3f36e0cabb47f1e40affd4b1c7001e3b55836d",
+          "sha256": "5b9986995b81512b0fa60e98c836123d9d6a897b82ec7a3600a450cec0ba809a"
+        },
+        "before": {
+          "bytes": 43978,
+          "gitBlob": "6a6ffc7e23f2a6972364effdc60ed109efbc3a61",
+          "sha256": "e09dcb9443497ac2654d25cbfc64f6cf2777d073bef325971c0632447b1ff6bc"
+        }
+      },
+      "scripts/r96-gpu-view-depth-fog/verify.py": {
+        "after": {
+          "bytes": 24740,
+          "gitBlob": "0faa1b7902900e5c6927898f843531270e806ae5",
+          "sha256": "73100177e39cb73f5afa917d73751b43ab4b555cdedfbaef760c853634197d01"
+        },
+        "before": {
+          "bytes": 24201,
+          "gitBlob": "e56197d5c48fda95528f5342250170fd9704ccb7",
+          "sha256": "41144fbc1834c78aed6aa0c4e8c42e5fa81194470b99eddd7e2b169942a04b74"
+        }
+      }
+    }
+  },
+  "focusedSource": {
+    "bytes": 44086,
+    "sha256": "714f47becf1973617fa90af66845b12f2c69f3394f386de9c17e36a4fd199c17"
+  },
+  "noRepeatedCPUOldRuntime": true,
+  "oldActualIdentity": [
+    {
+      "commit": "d7da43f150bd43a88bb3b0325ce34152840814c6",
+      "parents": [
+        "0731e1a952ef822f22d5fb06f9b22034133d00d1",
+        "7e6af450d0ca9b3cb2981cd956347fc719072e8a"
+      ],
+      "tree": "db55b58e6f302ae1adfcb36ed650deeb72778d31"
+    },
+    {
+      "commit": "7b95a74b82483605d5a48d68efc9426ca6cbc601",
+      "parents": [
+        "d7da43f150bd43a88bb3b0325ce34152840814c6"
+      ],
+      "tree": "2d93a058a61005eedf65e9984d922b32a26387ca"
+    },
+    {
+      "commit": "9493710f6c0c87c9ad4273486def7e5ae64c3e49",
+      "parents": [
+        "7b95a74b82483605d5a48d68efc9426ca6cbc601"
+      ],
+      "tree": "3ccb25f3a29cb3d59e25d6f665285d917742f564"
+    },
+    {
+      "commit": "153e315884b2743e609c86856f6a74b991c5b779",
+      "parents": [
+        "7b95a74b82483605d5a48d68efc9426ca6cbc601"
+      ],
+      "tree": "45b29d8ff53f177899ee5ac9368bb3380c8b0e8f"
+    }
+  ],
+  "oldSourceOnly": true,
+  "priorIndependentActual": {
+    "bytes": 561647,
+    "sha256": "f33dcdcca665b4d984991c43f13339784fa8b58eaf2dc29d67a7e7595bfcda37"
+  },
+  "schema": "tria-r96-flat-shading-old-source-carryforward-v1"
+}
