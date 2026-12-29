@@ -1,0 +1,1793 @@
+{
+  "cases": [
+    "smooth-below",
+    "smooth-near",
+    "smooth-quarter",
+    "smooth-mid",
+    "smooth-three-quarter",
+    "smooth-far",
+    "smooth-above",
+    "exp2-near",
+    "exp2-mid",
+    "exp2-far",
+    "exp2-saturated",
+    "zero-density",
+    "negative-zero-density",
+    "replace-near",
+    "radial-linear",
+    "radial-exp",
+    "radial-exp2",
+    "legacy-unlit",
+    "ortho-equal-depth",
+    "perspective-equal-depth",
+    "perspective-slope",
+    "ortho-slope",
+    "rotated-camera",
+    "scaled-model",
+    "two-bindings",
+    "hidden",
+    "cap",
+    "vertex-color",
+    "hdr",
+    "lit-standard",
+    "lit-ggx",
+    "unbound-legacy"
+  ],
+  "changed": [
+    "smooth-quarter",
+    "smooth-mid",
+    "smooth-three-quarter",
+    "smooth-far",
+    "smooth-above",
+    "exp2-near",
+    "exp2-mid",
+    "exp2-far",
+    "exp2-saturated",
+    "zero-density",
+    "negative-zero-density",
+    "replace-near",
+    "radial-linear",
+    "radial-exp",
+    "radial-exp2",
+    "legacy-unlit",
+    "ortho-equal-depth",
+    "perspective-equal-depth",
+    "perspective-slope",
+    "ortho-slope",
+    "rotated-camera",
+    "scaled-model",
+    "two-bindings",
+    "cap",
+    "vertex-color",
+    "hdr",
+    "lit-standard",
+    "lit-ggx",
+    "unbound-legacy"
+  ],
+  "desiredRawPerProfile": 136,
+  "nearHalfCode": [],
+  "oldRawPerProfile": 248,
+  "rawBytesEach": 16384,
+  "rows": {
+    "atomic-sentinel": {
+      "analyticDepth": "8d3f88e86c42a4d4e70ead1f9868d82bf547441ea908777946c27d7e1508c7c4",
+      "coverage": 0,
+      "rgba": "103e7fa56c974027b1133d72f70e59c40c20751244914d1bc23731d880d0e0fd"
+    },
+    "baked-cap": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "385e6f1b84916a00833a70c3b761a01eaac1b86893c4f8ad53afdd44ef232aea",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-exp2-far": {
+      "analyticDepth": "25ecf138daf2028e9be2e50b1fb690db499f8a7be83dca0f1bd6cdd6a6216cd6",
+      "coverage": 128,
+      "left": [
+        219,
+        139,
+        185,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "8fb6088a7f1b1baaaf2155eaa95d201439b5886e79c74a06e8d96c449fd4936c",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-exp2-mid": {
+      "analyticDepth": "2c2176471f2c6dd9a3c03f279fe3935c1810b4afea6a0a3b99e461cf47f358d0",
+      "coverage": 128,
+      "left": [
+        153,
+        166,
+        159,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "cc58f1e5c5c6c5f9cf76f4084b9caa8c2371cf893923cb4f025c8efdf44fda91",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-exp2-near": {
+      "analyticDepth": "dcbe6beb566c7c8ca0ac6a0fd87b51dc3c5e6328da7fd8e54ac03fdbb48bfb82",
+      "coverage": 128,
+      "left": [
+        116,
+        181,
+        144,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "ebe1454da45155864c1d7239fddc137f2fc4f00c173d58e4ce34df9a2314297b",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-exp2-saturated": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        225,
+        137,
+        188,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "541c9c82097819da891aa481065e47427ad4fa05fa0a6d083187d24f4adbd69b",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-hdr": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        255,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "f4af1779c4051198d5a402585dacfc059bf0dc557190e1db81dfc68733b39b27",
+      "right": [
+        255,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-hidden": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-legacy-unlit": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "385e6f1b84916a00833a70c3b761a01eaac1b86893c4f8ad53afdd44ef232aea",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-lit-ggx": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        127,
+        164,
+        255
+      ],
+      "margin": 0.023005345573110958,
+      "rgba": "6227becfbc4ff69569bbd203fc2d3ce7555a665074efc708349c60235b373be6",
+      "right": [
+        100,
+        116,
+        140,
+        255
+      ]
+    },
+    "baked-lit-standard": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        157,
+        125,
+        163,
+        255
+      ],
+      "margin": 0.1848481277347389,
+      "rgba": "035129c627cc83a8fbd875fde3ec99df37ec649fccac0675084e2a9cef3da351",
+      "right": [
+        90,
+        113,
+        138,
+        255
+      ]
+    },
+    "baked-negative-zero-density": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.004390890698147132,
+      "rgba": "b78325a6cb60c777f8c64bbfd180580498c2c4e5ba27c4958d5d75dee4a871bb",
+      "right": [
+        113,
+        153,
+        199,
+        255
+      ]
+    },
+    "baked-ortho-equal-depth": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.26189652420541165,
+      "rgba": "b9146ec1ebd7aa98f1dfbe27c35def410610329f74beba9e289c3d24942182b6",
+      "right": [
+        162,
+        162,
+        162,
+        255
+      ]
+    },
+    "baked-perspective-equal-depth": {
+      "analyticDepth": "211b41d4c3cb72e94aec5fb47478cc28dc855f6014e538ac723458aea114f4c3",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.26189652420541165,
+      "rgba": "b9146ec1ebd7aa98f1dfbe27c35def410610329f74beba9e289c3d24942182b6",
+      "right": [
+        162,
+        162,
+        162,
+        255
+      ]
+    },
+    "baked-radial-exp": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.02632903632070338,
+      "rgba": "3e9f805c3184ac760d590f1901348d14814c186a30fe1ea5dfecec9abc0d8dd5",
+      "right": [
+        110,
+        161,
+        188,
+        255
+      ]
+    },
+    "baked-radial-exp2": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        178,
+        156,
+        169,
+        255
+      ],
+      "margin": 0.006326204032120586,
+      "rgba": "e210f3f9a52a64294b19263eb39f6ab65e52f6fe043e2273f198a50254eb6a58",
+      "right": [
+        105,
+        173,
+        169,
+        255
+      ]
+    },
+    "baked-radial-linear": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.004390890698147132,
+      "rgba": "23b7be1e0a3fb56534d1619378d798e0463f94d820e20e1573ccadc718799946",
+      "right": [
+        113,
+        153,
+        199,
+        255
+      ]
+    },
+    "baked-replace-near": {
+      "analyticDepth": "dcbe6beb566c7c8ca0ac6a0fd87b51dc3c5e6328da7fd8e54ac03fdbb48bfb82",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.01140112925475023,
+      "rgba": "e0f029cd804c7dd010bfe71ec32bf679e1aaca97711c4a3d5f691e088cee9ce6",
+      "right": [
+        105,
+        175,
+        165,
+        255
+      ]
+    },
+    "baked-rotated-camera": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "385e6f1b84916a00833a70c3b761a01eaac1b86893c4f8ad53afdd44ef232aea",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-scaled-model": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "385e6f1b84916a00833a70c3b761a01eaac1b86893c4f8ad53afdd44ef232aea",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-smooth-above": {
+      "analyticDepth": "25ecf138daf2028e9be2e50b1fb690db499f8a7be83dca0f1bd6cdd6a6216cd6",
+      "coverage": 128,
+      "left": [
+        225,
+        137,
+        188,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "541c9c82097819da891aa481065e47427ad4fa05fa0a6d083187d24f4adbd69b",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-smooth-below": {
+      "analyticDepth": "dcbe6beb566c7c8ca0ac6a0fd87b51dc3c5e6328da7fd8e54ac03fdbb48bfb82",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-smooth-far": {
+      "analyticDepth": "ddc82c4c2d7366fa3f5358d78d5a6cca0891821296484b4f9ff49a646fd142c6",
+      "coverage": 128,
+      "left": [
+        225,
+        137,
+        188,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "541c9c82097819da891aa481065e47427ad4fa05fa0a6d083187d24f4adbd69b",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-smooth-mid": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "385e6f1b84916a00833a70c3b761a01eaac1b86893c4f8ad53afdd44ef232aea",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-smooth-near": {
+      "analyticDepth": "aefebb7a9804f1cc3bfcfc6c899eed3427e8583447fc9de7155dcc6446079455",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-smooth-quarter": {
+      "analyticDepth": "2c2176471f2c6dd9a3c03f279fe3935c1810b4afea6a0a3b99e461cf47f358d0",
+      "coverage": 128,
+      "left": [
+        119,
+        180,
+        145,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "37695c4e39f0004e97e15def03e2d18970e7bd68553baff9fd5972b5c2468d0b",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-smooth-three-quarter": {
+      "analyticDepth": "4279cdfbc9798b6a98c268f9eb40d7dd2adbc7bbcdb3b11be2b2dcdbec04355f",
+      "coverage": 128,
+      "left": [
+        205,
+        145,
+        180,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "1cfe6148d94312bd6ea03e4d99dbebbd66e22e70f36637b699c0025fd87f6372",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-two-bindings": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.06301930912255216,
+      "rgba": "7074f5365ccdb49a35f891dcd3a9bf7b7f28c128170207f5d94ff71e43d3d6de",
+      "right": [
+        115,
+        135,
+        204,
+        255
+      ]
+    },
+    "baked-unbound-legacy": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "385e6f1b84916a00833a70c3b761a01eaac1b86893c4f8ad53afdd44ef232aea",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-vertex-color": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "385e6f1b84916a00833a70c3b761a01eaac1b86893c4f8ad53afdd44ef232aea",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "baked-zero-density": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.004390890698147132,
+      "rgba": "b78325a6cb60c777f8c64bbfd180580498c2c4e5ba27c4958d5d75dee4a871bb",
+      "right": [
+        113,
+        153,
+        199,
+        255
+      ]
+    },
+    "desired-cap": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "385e6f1b84916a00833a70c3b761a01eaac1b86893c4f8ad53afdd44ef232aea",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-empty": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-exp2-far": {
+      "analyticDepth": "25ecf138daf2028e9be2e50b1fb690db499f8a7be83dca0f1bd6cdd6a6216cd6",
+      "coverage": 128,
+      "left": [
+        219,
+        139,
+        185,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "8fb6088a7f1b1baaaf2155eaa95d201439b5886e79c74a06e8d96c449fd4936c",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-exp2-mid": {
+      "analyticDepth": "2c2176471f2c6dd9a3c03f279fe3935c1810b4afea6a0a3b99e461cf47f358d0",
+      "coverage": 128,
+      "left": [
+        153,
+        166,
+        159,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "cc58f1e5c5c6c5f9cf76f4084b9caa8c2371cf893923cb4f025c8efdf44fda91",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-exp2-near": {
+      "analyticDepth": "dcbe6beb566c7c8ca0ac6a0fd87b51dc3c5e6328da7fd8e54ac03fdbb48bfb82",
+      "coverage": 128,
+      "left": [
+        116,
+        181,
+        144,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "ebe1454da45155864c1d7239fddc137f2fc4f00c173d58e4ce34df9a2314297b",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-exp2-saturated": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        225,
+        137,
+        188,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "541c9c82097819da891aa481065e47427ad4fa05fa0a6d083187d24f4adbd69b",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-hdr": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        255,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "f4af1779c4051198d5a402585dacfc059bf0dc557190e1db81dfc68733b39b27",
+      "right": [
+        255,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-hidden": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-legacy-unlit": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "385e6f1b84916a00833a70c3b761a01eaac1b86893c4f8ad53afdd44ef232aea",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-lit-ggx": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        127,
+        164,
+        255
+      ],
+      "margin": 0.023005345573110958,
+      "rgba": "6227becfbc4ff69569bbd203fc2d3ce7555a665074efc708349c60235b373be6",
+      "right": [
+        100,
+        116,
+        140,
+        255
+      ]
+    },
+    "desired-lit-standard": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        157,
+        125,
+        163,
+        255
+      ],
+      "margin": 0.1848481277347389,
+      "rgba": "035129c627cc83a8fbd875fde3ec99df37ec649fccac0675084e2a9cef3da351",
+      "right": [
+        90,
+        113,
+        138,
+        255
+      ]
+    },
+    "desired-negative-zero-density": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.004390890698147132,
+      "rgba": "b78325a6cb60c777f8c64bbfd180580498c2c4e5ba27c4958d5d75dee4a871bb",
+      "right": [
+        113,
+        153,
+        199,
+        255
+      ]
+    },
+    "desired-ortho-equal-depth": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.26189652420541165,
+      "rgba": "b9146ec1ebd7aa98f1dfbe27c35def410610329f74beba9e289c3d24942182b6",
+      "right": [
+        162,
+        162,
+        162,
+        255
+      ]
+    },
+    "desired-ortho-slope": {
+      "analyticDepth": "fea8dd863b36749ce14a581b36be90a6f0b307c31934447f8c1f72a2776ddbed",
+      "coverage": 128,
+      "left": [
+        174,
+        158,
+        167,
+        255
+      ],
+      "margin": 0.002921930359974567,
+      "rgba": "d0ee3c8527fec72a430104a837c92ca2253b1c600d93b3a72f12f2b1bb23fc27",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-perspective-equal-depth": {
+      "analyticDepth": "211b41d4c3cb72e94aec5fb47478cc28dc855f6014e538ac723458aea114f4c3",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.26189652420541165,
+      "rgba": "b9146ec1ebd7aa98f1dfbe27c35def410610329f74beba9e289c3d24942182b6",
+      "right": [
+        162,
+        162,
+        162,
+        255
+      ]
+    },
+    "desired-perspective-slope": {
+      "analyticDepth": "b4b176f154546a6aa4f05c7739c0ae43c0bde92e87763ceb7c9c7c8c751fe98f",
+      "coverage": 128,
+      "left": [
+        126,
+        177,
+        148,
+        255
+      ],
+      "margin": 0.006605242150271806,
+      "rgba": "8a385e7050de1b846ef14c39607b2a01472cad0855a884b94b625c930fbeec53",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-radial-exp": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.02632903632070338,
+      "rgba": "3e9f805c3184ac760d590f1901348d14814c186a30fe1ea5dfecec9abc0d8dd5",
+      "right": [
+        110,
+        161,
+        188,
+        255
+      ]
+    },
+    "desired-radial-exp2": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        178,
+        156,
+        169,
+        255
+      ],
+      "margin": 0.006326204032120586,
+      "rgba": "e210f3f9a52a64294b19263eb39f6ab65e52f6fe043e2273f198a50254eb6a58",
+      "right": [
+        105,
+        173,
+        169,
+        255
+      ]
+    },
+    "desired-radial-linear": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.004390890698147132,
+      "rgba": "23b7be1e0a3fb56534d1619378d798e0463f94d820e20e1573ccadc718799946",
+      "right": [
+        113,
+        153,
+        199,
+        255
+      ]
+    },
+    "desired-replace-near": {
+      "analyticDepth": "dcbe6beb566c7c8ca0ac6a0fd87b51dc3c5e6328da7fd8e54ac03fdbb48bfb82",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.01140112925475023,
+      "rgba": "e0f029cd804c7dd010bfe71ec32bf679e1aaca97711c4a3d5f691e088cee9ce6",
+      "right": [
+        105,
+        175,
+        165,
+        255
+      ]
+    },
+    "desired-rotated-camera": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "385e6f1b84916a00833a70c3b761a01eaac1b86893c4f8ad53afdd44ef232aea",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-scaled-model": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "385e6f1b84916a00833a70c3b761a01eaac1b86893c4f8ad53afdd44ef232aea",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-smooth-above": {
+      "analyticDepth": "25ecf138daf2028e9be2e50b1fb690db499f8a7be83dca0f1bd6cdd6a6216cd6",
+      "coverage": 128,
+      "left": [
+        225,
+        137,
+        188,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "541c9c82097819da891aa481065e47427ad4fa05fa0a6d083187d24f4adbd69b",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-smooth-below": {
+      "analyticDepth": "dcbe6beb566c7c8ca0ac6a0fd87b51dc3c5e6328da7fd8e54ac03fdbb48bfb82",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-smooth-far": {
+      "analyticDepth": "ddc82c4c2d7366fa3f5358d78d5a6cca0891821296484b4f9ff49a646fd142c6",
+      "coverage": 128,
+      "left": [
+        225,
+        137,
+        188,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "541c9c82097819da891aa481065e47427ad4fa05fa0a6d083187d24f4adbd69b",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-smooth-mid": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "385e6f1b84916a00833a70c3b761a01eaac1b86893c4f8ad53afdd44ef232aea",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-smooth-near": {
+      "analyticDepth": "aefebb7a9804f1cc3bfcfc6c899eed3427e8583447fc9de7155dcc6446079455",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-smooth-quarter": {
+      "analyticDepth": "2c2176471f2c6dd9a3c03f279fe3935c1810b4afea6a0a3b99e461cf47f358d0",
+      "coverage": 128,
+      "left": [
+        119,
+        180,
+        145,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "37695c4e39f0004e97e15def03e2d18970e7bd68553baff9fd5972b5c2468d0b",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-smooth-three-quarter": {
+      "analyticDepth": "4279cdfbc9798b6a98c268f9eb40d7dd2adbc7bbcdb3b11be2b2dcdbec04355f",
+      "coverage": 128,
+      "left": [
+        205,
+        145,
+        180,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "1cfe6148d94312bd6ea03e4d99dbebbd66e22e70f36637b699c0025fd87f6372",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-two-bindings": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.06301930912255216,
+      "rgba": "7074f5365ccdb49a35f891dcd3a9bf7b7f28c128170207f5d94ff71e43d3d6de",
+      "right": [
+        115,
+        135,
+        204,
+        255
+      ]
+    },
+    "desired-unbound-legacy": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "385e6f1b84916a00833a70c3b761a01eaac1b86893c4f8ad53afdd44ef232aea",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-vertex-color": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "385e6f1b84916a00833a70c3b761a01eaac1b86893c4f8ad53afdd44ef232aea",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "desired-zero-density": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.004390890698147132,
+      "rgba": "b78325a6cb60c777f8c64bbfd180580498c2c4e5ba27c4958d5d75dee4a871bb",
+      "right": [
+        113,
+        153,
+        199,
+        255
+      ]
+    },
+    "old-cap": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-exp2-far": {
+      "analyticDepth": "25ecf138daf2028e9be2e50b1fb690db499f8a7be83dca0f1bd6cdd6a6216cd6",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-exp2-mid": {
+      "analyticDepth": "2c2176471f2c6dd9a3c03f279fe3935c1810b4afea6a0a3b99e461cf47f358d0",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-exp2-near": {
+      "analyticDepth": "dcbe6beb566c7c8ca0ac6a0fd87b51dc3c5e6328da7fd8e54ac03fdbb48bfb82",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-exp2-saturated": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-hdr": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        255,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "f0ed98eb114b03be410d80d5778099d6031bb73d63c8283c370c8a1ec060ea85",
+      "right": [
+        255,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-hidden": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-legacy-unlit": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-lit-ggx": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        100,
+        116,
+        140,
+        255
+      ],
+      "margin": 0.023005345573110958,
+      "rgba": "2684c4d419c08c0a9f898a9eac66cd8689c7e9c5e5b973094b2fe8f3ae403f79",
+      "right": [
+        100,
+        116,
+        140,
+        255
+      ]
+    },
+    "old-lit-standard": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        90,
+        113,
+        138,
+        255
+      ],
+      "margin": 0.29544623909950474,
+      "rgba": "2d8cc6dbb7ab17a2dedb481e5480921b416f64a3cd48a224a9bbcdf21569e128",
+      "right": [
+        90,
+        113,
+        138,
+        255
+      ]
+    },
+    "old-negative-zero-density": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        116,
+        144,
+        210,
+        255
+      ],
+      "margin": 0.004390890698147132,
+      "rgba": "4a31a38f78a1b5ee0f72122551af5d263e714f28c3735cc399b52ced47c82abe",
+      "right": [
+        113,
+        153,
+        199,
+        255
+      ]
+    },
+    "old-ortho-equal-depth": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        116,
+        144,
+        210,
+        255
+      ],
+      "margin": 0.004390890698147132,
+      "rgba": "4a31a38f78a1b5ee0f72122551af5d263e714f28c3735cc399b52ced47c82abe",
+      "right": [
+        113,
+        153,
+        199,
+        255
+      ]
+    },
+    "old-ortho-slope": {
+      "analyticDepth": "fea8dd863b36749ce14a581b36be90a6f0b307c31934447f8c1f72a2776ddbed",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-perspective-equal-depth": {
+      "analyticDepth": "211b41d4c3cb72e94aec5fb47478cc28dc855f6014e538ac723458aea114f4c3",
+      "coverage": 128,
+      "left": [
+        116,
+        144,
+        210,
+        255
+      ],
+      "margin": 0.004390890698147132,
+      "rgba": "4a31a38f78a1b5ee0f72122551af5d263e714f28c3735cc399b52ced47c82abe",
+      "right": [
+        113,
+        153,
+        199,
+        255
+      ]
+    },
+    "old-perspective-slope": {
+      "analyticDepth": "b4b176f154546a6aa4f05c7739c0ae43c0bde92e87763ceb7c9c7c8c751fe98f",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-radial-exp": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        112,
+        156,
+        195,
+        255
+      ],
+      "margin": 0.011162131186097213,
+      "rgba": "84529fe6f374a91c7275ab203f9acaf52e6bebbd8d1ca9ba97a1a89945f29089",
+      "right": [
+        110,
+        161,
+        188,
+        255
+      ]
+    },
+    "old-radial-exp2": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        108,
+        167,
+        180,
+        255
+      ],
+      "margin": 0.00517078588768527,
+      "rgba": "ff049ea6e90ca78cc868f35ec69e78b6eca7cf1bef036b793964aa9e758d73fd",
+      "right": [
+        105,
+        173,
+        169,
+        255
+      ]
+    },
+    "old-radial-linear": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        116,
+        144,
+        210,
+        255
+      ],
+      "margin": 0.004390890698147132,
+      "rgba": "4a31a38f78a1b5ee0f72122551af5d263e714f28c3735cc399b52ced47c82abe",
+      "right": [
+        113,
+        153,
+        199,
+        255
+      ]
+    },
+    "old-replace-near": {
+      "analyticDepth": "dcbe6beb566c7c8ca0ac6a0fd87b51dc3c5e6328da7fd8e54ac03fdbb48bfb82",
+      "coverage": 128,
+      "left": [
+        110,
+        160,
+        190,
+        255
+      ],
+      "margin": 0.008189507629893455,
+      "rgba": "11fb31a9fa37d85e7cb7bd60285582bc6f37aa2c5eea2a73e1d771d35975171a",
+      "right": [
+        105,
+        175,
+        165,
+        255
+      ]
+    },
+    "old-rotated-camera": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-scaled-model": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-smooth-above": {
+      "analyticDepth": "25ecf138daf2028e9be2e50b1fb690db499f8a7be83dca0f1bd6cdd6a6216cd6",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-smooth-below": {
+      "analyticDepth": "dcbe6beb566c7c8ca0ac6a0fd87b51dc3c5e6328da7fd8e54ac03fdbb48bfb82",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-smooth-far": {
+      "analyticDepth": "ddc82c4c2d7366fa3f5358d78d5a6cca0891821296484b4f9ff49a646fd142c6",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-smooth-mid": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-smooth-near": {
+      "analyticDepth": "aefebb7a9804f1cc3bfcfc6c899eed3427e8583447fc9de7155dcc6446079455",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-smooth-quarter": {
+      "analyticDepth": "2c2176471f2c6dd9a3c03f279fe3935c1810b4afea6a0a3b99e461cf47f358d0",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-smooth-three-quarter": {
+      "analyticDepth": "4279cdfbc9798b6a98c268f9eb40d7dd2adbc7bbcdb3b11be2b2dcdbec04355f",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-two-bindings": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-unbound-legacy": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        116,
+        144,
+        210,
+        255
+      ],
+      "margin": 0.006744998053818563,
+      "rgba": "ffafa1a8ebefdd190bcdd87a98e5bc5d40299728a1640e4ba800e7d869b7171e",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-vertex-color": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        99,
+        188,
+        137,
+        255
+      ],
+      "margin": 0.016030678374619356,
+      "rgba": "09d3825c193293a3876498e226db28879c8ddf4c096a9c8fb07bbdf9ffd6d8e5",
+      "right": [
+        99,
+        188,
+        137,
+        255
+      ]
+    },
+    "old-zero-density": {
+      "analyticDepth": "d3700c442b3d5cddea8279bc0db553f9c128f748e2f3bb88f690ee38912cf249",
+      "coverage": 128,
+      "left": [
+        116,
+        144,
+        210,
+        255
+      ],
+      "margin": 0.004390890698147132,
+      "rgba": "4a31a38f78a1b5ee0f72122551af5d263e714f28c3735cc399b52ced47c82abe",
+      "right": [
+        113,
+        153,
+        199,
+        255
+      ]
+    }
+  },
+  "unchanged": [
+    "smooth-below",
+    "smooth-near",
+    "hidden"
+  ]
+}

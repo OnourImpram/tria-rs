@@ -1,0 +1,182 @@
+{
+  "V1": "e0ac98b310f71cc1a9965a564c9c57d208a52043",
+  "V1Tree": "fbc1d1b15370dd1ee43030f994654a14009f5b40",
+  "V2": "7d15aded588f780d98c9562ab13826fd7a444203",
+  "V2Tree": "c26c92f4cf0bc4837676e65caf8d18ca364766fb",
+  "V3": "d1d0e15deef285e73ecb1634e075e166db0b77f2",
+  "V3Tree": "b51b12e7bb92079ed8352d8c01a7ec896a3c7f57",
+  "allCrateSourceLiteral": 1050,
+  "allOtherTrackedGitBlobModeDiskLiteral": 5824,
+  "changedStudioOnly": {
+    "apps/studio/src/r95_restore_imported_transform_tests.rs": {
+      "after": {
+        "blob": "4526261c77cb5748d6213b451402c7658828d180",
+        "bytes": 21108,
+        "mode": "100644",
+        "sha256": "dc8df2dc4c5c87c68a99e25b8486f6cfd3f793ed40620acc172ad7de8b703c72"
+      },
+      "before": {
+        "blob": "c98e3a655b5fc6d6a19b1411de81fce435f3f5bb",
+        "bytes": 21107,
+        "mode": "100644",
+        "sha256": "a5624dc7cba4cb1e92360f28a3d43ba56ceb2449f983a4ffab1312e5b27aefda"
+      }
+    },
+    "scripts/r95-studio-imported-transform/browser.cjs": {
+      "after": {
+        "blob": "99dac94b6540930d8b01f51dadd58b167de9e9c8",
+        "bytes": 49127,
+        "mode": "100644",
+        "sha256": "e2fc437d6183c79638fa9209d53cb2230d718734deb6e31db1aec65790720a61"
+      },
+      "before": {
+        "blob": "74885121c4e52fc1888e0683884693e0823cc318",
+        "bytes": 49102,
+        "mode": "100644",
+        "sha256": "d5127cf305b12ee49166e4e08476b616ef4d6f56914d32ccc2435c30937bffb3"
+      }
+    },
+    "scripts/r95-studio-imported-transform/verify-imported-transform.py": {
+      "after": {
+        "blob": "a4be649b9ed71cd536c784f86de68f1ff2e3af27",
+        "bytes": 40789,
+        "mode": "100644",
+        "sha256": "eac38fbb8894e97001a5a535e4ed6556cc4120fe9b427bf118677a9df79fd3d0"
+      },
+      "before": {
+        "blob": "f436c79b40164f700cb33087ea6218003bdf891e",
+        "bytes": 40725,
+        "mode": "100644",
+        "sha256": "807fa859cda6e060ecfdf28fee0983103db1aeef93c48fa043dab27426ee8b5e"
+      }
+    }
+  },
+  "cpu": {
+    "all381Literal": true,
+    "sourceMap": {
+      "bytes": 43052,
+      "sha256": "df9a6f159975686555fd472bfa12c1b2209b4c358d4663eb4863021671f613b2"
+    }
+  },
+  "exactV2V3StudioStaticMaterialAndGuardInverse": true,
+  "gpu": {
+    "incoming1063": 1063,
+    "literalNativeAndOtherSourceRows": 1062,
+    "nativeRaw404Retained472AndOldNoCall115Carry": true,
+    "noGPUFixtureOrProductChanged": true,
+    "originalActualArchive": {
+      "bytes": 704406,
+      "sha256": "1d8e1bfebc266508d737e65a2769bc8dc1daa20f5f78b439c77b0e34bc29e0bf"
+    },
+    "originalActualFormalSourceAndPrimary": {
+      "primary-receipt.json": {
+        "bytes": 188174,
+        "sha256": "9f35fcced07a3fc611239530ab78361b83dec3951d4dfe1a35786f91c4a18575"
+      },
+      "retained-receipt.json": {
+        "bytes": 78646,
+        "sha256": "5cf11bf74653d647b6ae393c9096a9a0f793f1678a51009edf5d8795a5c4d889"
+      },
+      "source-before.json": {
+        "bytes": 869,
+        "sha256": "605d4aa685d191458de544de0ab1b7109c90371dcb4c9de9aed717cc445593ac"
+      }
+    },
+    "originalActualReceipt": {
+      "bytes": 407040,
+      "sha256": "d567280ac50a7d6cedcfd1254270666091b43ed7e00a73cef570ebb2771eb059"
+    },
+    "singleChangedBroadProvenanceOnlyRow": "scripts/r95-studio-imported-transform/verify-imported-transform.py",
+    "sourceMap": {
+      "bytes": 252435,
+      "sha256": "1fc5b1eb53210013d2de0598d46cc83e3fecece43b5d6e181e2c3b65625682ae"
+    }
+  },
+  "math": {
+    "literalFullScope": true,
+    "projectedAll79": {
+      "bytes": 7078,
+      "entries": 79,
+      "sha256": "ff18a3248af5d3dee4193852bd02af07f286b6f2634c22071e849aba8be60cac"
+    },
+    "sourceMap": {
+      "bytes": 18002,
+      "sha256": "75db1116872c37547038ab57adee1e1f5f972222d3044f9017cb513c4c477d47"
+    }
+  },
+  "noRuntimeProviderOrProduct": true,
+  "other": {
+    "sdk": {
+      "allLiteralV1V3": true,
+      "allRows": 432,
+      "fixtures": 9,
+      "nativeProjection": {
+        "base": {
+          "bytes": 59404,
+          "sha256": "ac9eaa4d0027125153f2037725bc829e1c10323e3d34f483ed2bba6a9eaacdd5"
+        },
+        "canonical": {
+          "bytes": 59594,
+          "sha256": "05d395f918670f240de56277c9add0d3313797c6b4fa81722e14ee50821c7e48"
+        },
+        "compileProjected": {
+          "bytes": 59555,
+          "sha256": "baf0f4d27edfb5654f1b6a973eafad11827c3886b8243ee895183eb1e1d9c7a7"
+        },
+        "healthyProjected": {
+          "bytes": 59504,
+          "sha256": "0d1493e2047e37b23261ce508d82d96e9fa3cf75cde88860229ee9c5b3218829"
+        },
+        "literalAppended": "\n#[cfg(test)]\nmod r95_vertex_attribute_range_controls;\n\n#[cfg(test)]\nmod r95_vertex_attribute_range_tests;\n\n#[cfg(test)]\nmod r95_xyz_import_controls;\n\n#[cfg(test)]\nmod r95_xyz_import_tests;\n",
+        "otherDesired": "#[cfg(test)]\nmod r95_xyz_import_tests;\n",
+        "ownDesired": "#[cfg(test)]\nmod r95_vertex_attribute_range_tests;\n"
+      },
+      "oldActualScope": "source-only carry; does not relabel any SDK/Node failed outcome",
+      "retained": 423,
+      "sourcePins": {
+        "bytes": 71965,
+        "sha256": "0483dbd7ee777bca9cfcbd65cd5310754d1ba9d29f3aacf697b66ae13fb8ebcd"
+      }
+    },
+    "xyz": {
+      "allLiteralV1V3": true,
+      "allRows": 502,
+      "fixtures": 14,
+      "nativeProjection": {
+        "base": {
+          "bytes": 59404,
+          "sha256": "ac9eaa4d0027125153f2037725bc829e1c10323e3d34f483ed2bba6a9eaacdd5"
+        },
+        "canonical": {
+          "bytes": 59594,
+          "sha256": "05d395f918670f240de56277c9add0d3313797c6b4fa81722e14ee50821c7e48"
+        },
+        "compile": {
+          "bytes": 59543,
+          "sha256": "0fce4a939edeff9e4ce2d51863b02a0e29a4bd75d15f4cd4de6104c08349e769"
+        },
+        "healthy": {
+          "bytes": 59504,
+          "sha256": "0d1493e2047e37b23261ce508d82d96e9fa3cf75cde88860229ee9c5b3218829"
+        },
+        "literalSuffix": "\n#[cfg(test)]\nmod r95_vertex_attribute_range_controls;\n\n#[cfg(test)]\nmod r95_vertex_attribute_range_tests;\n\n#[cfg(test)]\nmod r95_xyz_import_controls;\n\n#[cfg(test)]\nmod r95_xyz_import_tests;\n",
+        "otherDesired": "#[cfg(test)]\nmod r95_vertex_attribute_range_tests;\n",
+        "ownDesired": "#[cfg(test)]\nmod r95_xyz_import_tests;\n"
+      },
+      "oldActualScope": "source-only carry; does not relabel any SDK/Node failed outcome",
+      "retained": 488,
+      "sourcePins": {
+        "bytes": 83784,
+        "sha256": "e4b6848ef22b8ea704032ad18903a247da2174f371d1f4d83a4eaf41dd11dcb4"
+      }
+    }
+  },
+  "previousV1V3Carry": {
+    "bytes": 6419,
+    "sha256": "cc72dcc9617bf83b72dc46765e6d2aaba234449e8c6da60a9356d50f659e2ad0"
+  },
+  "sameAllTrackedPathSet": 5827,
+  "schema": "tria-r95-old-v1-v2-v3-canonical-independent-source-carryforward-v1",
+  "scope": "Source identity only: exact direct V1 to V3, V2 and V3 Studio fixture-only revisions, original actual lane outcomes unchanged. GPU and Math admitted old actual scope carries by literal native source, no new GPU/math/CPU/XYZ/SDK runtime or provider. SDK actual failed Node scope is not admitted by source identity. Studio native/browser actual needs targeted V3.",
+  "soleV3Parent": "7d15aded588f780d98c9562ab13826fd7a444203"
+}

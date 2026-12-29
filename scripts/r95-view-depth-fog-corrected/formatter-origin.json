@@ -1,0 +1,174 @@
+{
+  "actualFormatterConclusion": "success",
+  "allActualFormatterRowsExact": true,
+  "focusedFormatterRows": {
+    "crates/tria-geometry/src/lib.rs": {
+      "after": "425fb6ea5a6df989325e73124cca8ad70ea50128313ab264de7d045cfda1e8b2",
+      "after_blob": "4f1b4589e1307cfaa6389e9141a9275a4812cdcb",
+      "after_bytes": 1651,
+      "before": "425fb6ea5a6df989325e73124cca8ad70ea50128313ab264de7d045cfda1e8b2",
+      "before_blob": "4f1b4589e1307cfaa6389e9141a9275a4812cdcb",
+      "before_bytes": 1651,
+      "changed": false,
+      "path": "crates/tria-geometry/src/lib.rs"
+    },
+    "crates/tria-geometry/src/xyz.rs": {
+      "after": "93bf574a8fa7896c7c4f2d0aacb354a956e9dbaf8310b7428484ceba687bf24f",
+      "after_blob": "242ee6257e91750abf32cb7828b57789c788ab82",
+      "after_bytes": 7282,
+      "before": "5ab1e65fd0c767e9034be5a8cba492ba6f002b739e40512ca44c77b16450c010",
+      "before_blob": "a5d218e8607239c2d5659e8a001b762edd26f5ee",
+      "before_bytes": 7317,
+      "changed": true,
+      "path": "crates/tria-geometry/src/xyz.rs"
+    },
+    "crates/tria-geometry/tests/r95_xyz_import.rs": {
+      "after": "c2210671b54a25e8dc8e63419f34a8852bec38199599425d0dec1c37cde11d23",
+      "after_blob": "3758d96accbcdff3f06f4bc3afb295b40bfd1d57",
+      "after_bytes": 1879,
+      "before": "9954abfc494371293d06e101dedd3666082c20cc952e4ce2f921f083700089e0",
+      "before_blob": "67b094fcdad64005e52c1494bc899a44c05cc5d4",
+      "before_bytes": 1626,
+      "changed": true,
+      "path": "crates/tria-geometry/tests/r95_xyz_import.rs"
+    },
+    "crates/tria-geometry/tests/r95_xyz_import_controls.rs": {
+      "after": "c0fc532855dfc96f04d7def1481d502b409e792ac6d25922d12b22bb3c3910a0",
+      "after_blob": "f3d2428fd2acf276b22dea9ca8d85d7fbffb8341",
+      "after_bytes": 1737,
+      "before": "b74b8f7bc7eababc337f4aa0fdfef421923f0c4860386f2abca4b4500ac1e6ec",
+      "before_blob": "e010e381403bda22ce140557d8d4932eb7612e8e",
+      "before_bytes": 1617,
+      "changed": true,
+      "path": "crates/tria-geometry/tests/r95_xyz_import_controls.rs"
+    },
+    "crates/tria-geometry/tests/r95_xyz_import_support/mod.rs": {
+      "after": "da85011985d2bc0dafcbf378e1d06d0121bdcd183fc0059734e249ea110b936b",
+      "after_blob": "e351e40dd245db795e380f530cc28bab4b473147",
+      "after_bytes": 14995,
+      "before": "660e40ea09b59e71c3b0d6d08c31d88d73c214bc3bf52be677787dca4bda1ab4",
+      "before_blob": "9e4b206276d0e46e11f233593dd3d914fb1ef4eb",
+      "before_bytes": 12674,
+      "changed": true,
+      "path": "crates/tria-geometry/tests/r95_xyz_import_support/mod.rs"
+    },
+    "crates/tria-math/src/curve.rs": {
+      "after": "325fa9b758fd848d717a885d711bfb3e79cdd232cdc297f3eb1a889d3e0c7c18",
+      "after_blob": "bc246794ebc03ebafd284c70c0876f6a2ea17d16",
+      "after_bytes": 26196,
+      "before": "ec4acfc93dc0e912a40ac7ef265d4c8346c1e2d104b558ed26d6c145b37b5527",
+      "before_blob": "c85b7601eec85fba5fa68bdcdb6e2c1ca93d2023",
+      "before_bytes": 26150,
+      "changed": true,
+      "path": "crates/tria-math/src/curve.rs"
+    },
+    "crates/tria-render/src/lib.rs": {
+      "after": "059e164d1fdcf819dd58de4f7c12e59aea1d2c9f6aaeab1c74d34875e4f9ca61",
+      "after_blob": "29ac74af2e6cbd9962e2acc526227dcc1599cfe1",
+      "after_bytes": 5256,
+      "before": "bfd3e6d511d25d97280515cfec921d2ab9004ca066af26b14771248fae01b86b",
+      "before_blob": "008f9d17275130073960daab85a9dae4001584e9",
+      "before_bytes": 5263,
+      "changed": true,
+      "path": "crates/tria-render/src/lib.rs"
+    },
+    "crates/tria-render/src/raster.rs": {
+      "after": "d09ee557b2db7ea6a278dd6acd13b307250c6e57ae6075e7f375a111d03972e4",
+      "after_blob": "1d877c0959ee5951b7e4df05a767a402e980b4f1",
+      "after_bytes": 286812,
+      "before": "930413929d0205bb8a232b1b4d052419337ff2d09dcea138fc2bdeb53bde5eef",
+      "before_blob": "85aab0cb8d9e6962cd2d7abd3f78c32d97344171",
+      "before_bytes": 286796,
+      "changed": true,
+      "path": "crates/tria-render/src/raster.rs"
+    },
+    "crates/tria-render/src/view_depth_fog.rs": {
+      "after": "c0b3686f699707202587d256662ce5bace6dd3f78f707a32a3a823e8fba2e6d1",
+      "after_blob": "86df6f4f954172d95d1724f7c90e2208e1eb2e75",
+      "after_bytes": 18111,
+      "before": "b47ec02c4346e98d4a3e9bc8ca6c8cd9835e7860be9412176339bc3f85fce5ee",
+      "before_blob": "465ba8102334086d8e545262b79b89c20133a696",
+      "before_bytes": 17559,
+      "changed": true,
+      "path": "crates/tria-render/src/view_depth_fog.rs"
+    },
+    "crates/tria-render/tests/r95_view_depth_fog_api.rs": {
+      "after": "1995f1ced81b272812727867192ce0f141209d14c831c2ca2e414833360de0ca",
+      "after_blob": "8d98af05ef0a619f4ac026d9309833e244ed119b",
+      "after_bytes": 309,
+      "before": "1995f1ced81b272812727867192ce0f141209d14c831c2ca2e414833360de0ca",
+      "before_blob": "8d98af05ef0a619f4ac026d9309833e244ed119b",
+      "before_bytes": 309,
+      "changed": false,
+      "path": "crates/tria-render/tests/r95_view_depth_fog_api.rs"
+    },
+    "crates/tria-render/tests/r95_view_depth_fog_desired.rs": {
+      "after": "0861f9e8d94df0190ec52f00fedd4467ae58a6c85a1bcf8e5f9d011e36b10909",
+      "after_blob": "5b9bf86c978169f34625724887b29ea599573a17",
+      "after_bytes": 15627,
+      "before": "827a816c5950c3201b3ec609c0a3fa271a0a283f757b7e71b0cc0fcca04cd274",
+      "before_blob": "0f54d4dcd871a17b614e63386a5eaa7b9bf67056",
+      "before_bytes": 11911,
+      "changed": true,
+      "path": "crates/tria-render/tests/r95_view_depth_fog_desired.rs"
+    },
+    "crates/tria-render/tests/r95_view_depth_fog_legacy.rs": {
+      "after": "08bc4cc9a0509f424c3c0a052adea432ca74c8537596da6fd9ffa69b6affc46e",
+      "after_blob": "5ae81afd60c518b8a26adea82e6aa1b6567cb8a6",
+      "after_bytes": 952,
+      "before": "644c59c171dcbea1d139d45d8d6f2854d9245b70e958698c8bb7baac7599ac1a",
+      "before_blob": "e365e0280cebabbedbdf46df38f660be024b8861",
+      "before_bytes": 927,
+      "changed": true,
+      "path": "crates/tria-render/tests/r95_view_depth_fog_legacy.rs"
+    },
+    "crates/tria-render/tests/r95_view_depth_fog_support/mod.rs": {
+      "after": "931e0963c4817d122672acd65c8f40414eaad627a5c00b67579de7f1ff90c1fe",
+      "after_blob": "e9e29f1d375c0b9ba50122d2d61b82e2f0a46f0a",
+      "after_bytes": 15179,
+      "before": "c467c6db2e6689da158de10f391013140440004987e9cc08ed658d6e7381f54b",
+      "before_blob": "d383a8e67e3e33b26156bdc3702652c67240f3c5",
+      "before_bytes": 13066,
+      "changed": true,
+      "path": "crates/tria-render/tests/r95_view_depth_fog_support/mod.rs"
+    }
+  },
+  "formatterArtifact": 18174785153,
+  "formatterChanged": 26,
+  "formatterHelper": {
+    "commit": "2cfb586d7e5eaee58eeb29cd1d356413563dfeb9",
+    "tree": "818fd4281016541b4a121b1485a8477ee9198662"
+  },
+  "formatterJob": 162725614924,
+  "formatterRows": 31,
+  "formatterRun": 52589103880,
+  "normalized": {
+    "commit": "bfae96e64d42de842e57aca5f409b1b2f1ca1697",
+    "tree": "395df1fc5e709a960ad18cbec401bad2360fab70"
+  },
+  "normalizedSource": {
+    "bytes": 43257,
+    "sha256": "40ca15b3c1d8e897d34657c347b296df7d4e3c3711f8ffcccdb616cff2bc1ee8"
+  },
+  "originalLog": {
+    "bytes": 78973,
+    "sha256": "ab949915dd1d9f2a682ac37000233727bd9eb789b431bd5f5cd02c7624b47678"
+  },
+  "originalZip": {
+    "bytes": 577434,
+    "sha256": "082d328c80e5ef44da8b17a87497a6f963845ca9bd540900df11c9f1871f7e09"
+  },
+  "preformat": {
+    "commit": "ec0b4e36683425f7389351e8a9380bb0fb081468",
+    "tree": "3c5d10305b62da9ebfcb57a9b0a1df0ef2df635b"
+  },
+  "rootReceipt": {
+    "bytes": 13297,
+    "sha256": "cd59ba84f4ee6feeab21d1060563a0f7c879baaeb76ff799125ffb0d0c87c475"
+  },
+  "rootRows": {
+    "bytes": 13300,
+    "sha256": "4729d03019b5c985c1455da969b9abc026db069b714d051de9d030ba7b4c1fdc"
+  },
+  "schema": "tria-r95-view-depth-fog-formatter-origin-v1"
+}

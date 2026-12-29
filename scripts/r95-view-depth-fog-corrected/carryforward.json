@@ -1,0 +1,119 @@
+{
+  "actualOriginalCPUFromV1Only": true,
+  "all381GitBlobModeAndDiskBytesLiteralSixDirectTrees": true,
+  "baseSource": {
+    "bytes": 42215,
+    "sha256": "6e5ca02807221d766332c2393b276c67356f3240dc9f93c32a2117f94c425d68"
+  },
+  "desiredNotRun": true,
+  "fixtureOnlyChangesExcludedFromCPUClosure": {
+    "7d15aded588f780d98c9562ab13826fd7a444203..d1d0e15deef285e73ecb1634e075e166db0b77f2": {
+      "apps/studio/src/r95_restore_imported_transform_tests.rs": {
+        "after": {
+          "bytes": 21108,
+          "gitBlob": "4526261c77cb5748d6213b451402c7658828d180",
+          "sha256": "dc8df2dc4c5c87c68a99e25b8486f6cfd3f793ed40620acc172ad7de8b703c72"
+        },
+        "before": {
+          "bytes": 21107,
+          "gitBlob": "c98e3a655b5fc6d6a19b1411de81fce435f3f5bb",
+          "sha256": "a5624dc7cba4cb1e92360f28a3d43ba56ceb2449f983a4ffab1312e5b27aefda"
+        }
+      },
+      "scripts/r95-studio-imported-transform/verify-imported-transform.py": {
+        "after": {
+          "bytes": 40789,
+          "gitBlob": "a4be649b9ed71cd536c784f86de68f1ff2e3af27",
+          "sha256": "eac38fbb8894e97001a5a535e4ed6556cc4120fe9b427bf118677a9df79fd3d0"
+        },
+        "before": {
+          "bytes": 40765,
+          "gitBlob": "eaae565243f1bc8f51fceec968b32444f8a79fc1",
+          "sha256": "85130f3b65ece19df5ae26bac68a3ef03fc770a443c86c334b8da6b340485e10"
+        }
+      }
+    },
+    "e0ac98b310f71cc1a9965a564c9c57d208a52043..7d15aded588f780d98c9562ab13826fd7a444203": {
+      "scripts/r95-studio-imported-transform/browser.cjs": {
+        "after": {
+          "bytes": 49127,
+          "gitBlob": "99dac94b6540930d8b01f51dadd58b167de9e9c8",
+          "sha256": "e2fc437d6183c79638fa9209d53cb2230d718734deb6e31db1aec65790720a61"
+        },
+        "before": {
+          "bytes": 49102,
+          "gitBlob": "74885121c4e52fc1888e0683884693e0823cc318",
+          "sha256": "d5127cf305b12ee49166e4e08476b616ef4d6f56914d32ccc2435c30937bffb3"
+        }
+      },
+      "scripts/r95-studio-imported-transform/verify-imported-transform.py": {
+        "after": {
+          "bytes": 40765,
+          "gitBlob": "eaae565243f1bc8f51fceec968b32444f8a79fc1",
+          "sha256": "85130f3b65ece19df5ae26bac68a3ef03fc770a443c86c334b8da6b340485e10"
+        },
+        "before": {
+          "bytes": 40725,
+          "gitBlob": "f436c79b40164f700cb33087ea6218003bdf891e",
+          "sha256": "807fa859cda6e060ecfdf28fee0983103db1aeef93c48fa043dab27426ee8b5e"
+        }
+      }
+    }
+  },
+  "focusedSource": {
+    "bytes": 43052,
+    "sha256": "df9a6f159975686555fd472bfa12c1b2209b4c358d4663eb4863021671f613b2"
+  },
+  "noRepeatedCPUOldRuntime": true,
+  "oldApiBothRed": true,
+  "oldHealthyBoth": true,
+  "priorIndependentActual": {
+    "bytes": 411887,
+    "sha256": "6cb09e6cdc35cc3ea5ee20e5e48e8bd29f1e225f969e7f5138d98a149afc8cb8"
+  },
+  "schema": "tria-r95-cpu-old-v1-v2-v3-carryforward-v1",
+  "sourceChain": [
+    {
+      "commit": "e0ac98b310f71cc1a9965a564c9c57d208a52043",
+      "parents": [
+        "0731e1a952ef822f22d5fb06f9b22034133d00d1"
+      ],
+      "tree": "fbc1d1b15370dd1ee43030f994654a14009f5b40"
+    },
+    {
+      "commit": "13d5c0e9ad16fde2a9d873ceeb3236c366701212",
+      "parents": [
+        "e0ac98b310f71cc1a9965a564c9c57d208a52043"
+      ],
+      "tree": "6079cd90dd5b9ccda58c9077bca73fd6e39859f9"
+    },
+    {
+      "commit": "7d15aded588f780d98c9562ab13826fd7a444203",
+      "parents": [
+        "e0ac98b310f71cc1a9965a564c9c57d208a52043"
+      ],
+      "tree": "c26c92f4cf0bc4837676e65caf8d18ca364766fb"
+    },
+    {
+      "commit": "daa1a12d56d78009c2781d1594fbd1bf81953bc1",
+      "parents": [
+        "7d15aded588f780d98c9562ab13826fd7a444203"
+      ],
+      "tree": "da9176d35a59c3f445711509f03bcc579fc4bc6a"
+    },
+    {
+      "commit": "d1d0e15deef285e73ecb1634e075e166db0b77f2",
+      "parents": [
+        "7d15aded588f780d98c9562ab13826fd7a444203"
+      ],
+      "tree": "b51b12e7bb92079ed8352d8c01a7ec896a3c7f57"
+    },
+    {
+      "commit": "d0de762f8ced66cd083b36417182868f9f67f68e",
+      "parents": [
+        "d1d0e15deef285e73ecb1634e075e166db0b77f2"
+      ],
+      "tree": "12e3b561c6834ddb40afabe0c73d4371d81f6d56"
+    }
+  ]
+}

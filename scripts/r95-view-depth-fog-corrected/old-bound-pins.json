@@ -1,0 +1,66 @@
+{
+  "acceptedMain": {
+    "commit": "0731e1a952ef822f22d5fb06f9b22034133d00d1",
+    "parents": [
+      "3b525c95b7b272b73f0997abf4ec4d05ad6b2012",
+      "91f0577899ab085e36129fde8802df24066a8734"
+    ],
+    "tree": "fba0c244d55cec7f75e333a726ad1a1f27dfd27b"
+  },
+  "baseSource": {
+    "bytes": 42215,
+    "sha256": "6e5ca02807221d766332c2393b276c67356f3240dc9f93c32a2117f94c425d68"
+  },
+  "canonical": {
+    "commit": "e0ac98b310f71cc1a9965a564c9c57d208a52043",
+    "parents": [
+      "0731e1a952ef822f22d5fb06f9b22034133d00d1"
+    ],
+    "tree": "fbc1d1b15370dd1ee43030f994654a14009f5b40"
+  },
+  "canonicalSource": {
+    "bytes": 43052,
+    "sha256": "df9a6f159975686555fd472bfa12c1b2209b4c358d4663eb4863021671f613b2"
+  },
+  "crossOwnerPins": {
+    "bytes": 673,
+    "sha256": "3428df9f1206877cbbf30829f3c185feb65cea944e611d7736128a73279d7b85"
+  },
+  "fixturePins": {
+    "bytes": 906,
+    "sha256": "f9b214936272801497e7db92c62eeeb9180ba2118cad789d4013345dc2c89a4c"
+  },
+  "mainAdmission": {
+    "accepted": true,
+    "commit": "0731e1a952ef822f22d5fb06f9b22034133d00d1",
+    "evidence": {
+      "finalGpuCrossjoin": {
+        "bytes": 29315,
+        "sha256": "af6b5322878f04fa36e5b009b34a9473ee3c144b2e454635dc1dbb5d3efba331"
+      },
+      "independentLedger": {
+        "bytes": 11692,
+        "sha256": "886a23e39378bac2cbd0f0517316c6d102fc36ebba5684195aaa5844d76dfae3"
+      },
+      "liveExact": 37,
+      "pagesRun": 52562774215,
+      "pagesSuccess": 2,
+      "physicalBytes": 42289978,
+      "physicalGitlessExact": true,
+      "physicalSha256": "6c797e827129a779dbe13f756538c9c7cb18446550a194d8becbd4730d48ced2",
+      "qualityRun": 52562774195,
+      "qualitySuccess": 7,
+      "sdk": {
+        "installed": 531,
+        "source": 899
+      }
+    },
+    "schema": "tria-r94-root-accepted-main-admission-v1",
+    "tree": "fba0c244d55cec7f75e333a726ad1a1f27dfd27b"
+  },
+  "prior": {
+    "bytes": 152907,
+    "sha256": "92596e49847f7a9ac4a35c2b7b1c9fe00ab8edae5c855f74f514003316b21901"
+  },
+  "schema": "tria-r95-view-depth-fog-old-bound-pins-v1"
+}

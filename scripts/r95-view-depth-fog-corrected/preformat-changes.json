@@ -1,0 +1,8 @@
+{
+  "crates/tria-geometry/src/lib.rs": "425fb6ea5a6df989325e73124cca8ad70ea50128313ab264de7d045cfda1e8b2",
+  "crates/tria-geometry/src/xyz.rs": "5ab1e65fd0c767e9034be5a8cba492ba6f002b739e40512ca44c77b16450c010",
+  "crates/tria-math/src/curve.rs": "ec4acfc93dc0e912a40ac7ef265d4c8346c1e2d104b558ed26d6c145b37b5527",
+  "crates/tria-render/src/lib.rs": "bfd3e6d511d25d97280515cfec921d2ab9004ca066af26b14771248fae01b86b",
+  "crates/tria-render/src/raster.rs": "930413929d0205bb8a232b1b4d052419337ff2d09dcea138fc2bdeb53bde5eef",
+  "crates/tria-render/src/view_depth_fog.rs": "b47ec02c4346e98d4a3e9bc8ca6c8cd9835e7860be9412176339bc3f85fce5ee"
+}

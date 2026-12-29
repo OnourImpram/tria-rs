@@ -1,0 +1,89 @@
+{
+  "classification": "All six exact scoped old observations independently admitted; original whole V1 and V2 provider failures remain failures. This is not corrected-product evidence.",
+  "base": {
+    "commit": "0731e1a952ef822f22d5fb06f9b22034133d00d1",
+    "tree": "fba0c244d55cec7f75e333a726ad1a1f27dfd27b"
+  },
+  "effectiveCanonical": {
+    "commit": "d1d0e15deef285e73ecb1634e075e166db0b77f2",
+    "tree": "b51b12e7bb92079ed8352d8c01a7ec896a3c7f57"
+  },
+  "v1": {
+    "run": 52577234163,
+    "canonical": "e0ac98b310f71cc1a9965a564c9c57d208a52043",
+    "helper": "13d5c0e9ad16fde2a9d873ceeb3236c366701212",
+    "providerSuccess": 6,
+    "providerFailure": 2
+  },
+  "v2": {
+    "run": 52580461044,
+    "canonical": "7d15aded588f780d98c9562ab13826fd7a444203",
+    "helper": "daa1a12d56d78009c2781d1594fbd1bf81953bc1",
+    "providerSuccess": 1,
+    "providerFailure": 1
+  },
+  "v3": {
+    "run": 52583018801,
+    "canonical": "d1d0e15deef285e73ecb1634e075e166db0b77f2",
+    "helper": "d0de762f8ced66cd083b36417182868f9f67f68e",
+    "providerSuccess": 1,
+    "providerFailure": 0
+  },
+  "scope": {
+    "CPU": {
+      "job": 162685129745,
+      "art": 18166524776,
+      "archive": "8b00a48e61a684bde3547ce369c13b56c266a871e697cb30e2ea9ee62e8cb32a",
+      "independent": "6cb09e6cdc35cc3ea5ee20e5e48e8bd29f1e225f969e7f5138d98a149afc8cb8",
+      "admitted": true
+    },
+    "GPU": {
+      "job": 162685129570,
+      "art": 18168461872,
+      "archive": "1d8e1bfebc266508d737e65a2769bc8dc1daa20f5f78b439c77b0e34bc29e0bf",
+      "independent": "d567280ac50a7d6cedcfd1254270666091b43ed7e00a73cef570ebb2771eb059",
+      "admitted": true
+    },
+    "Math": {
+      "job": 162685129665,
+      "art": 18167423688,
+      "archive": "9592c74cc8162ff09d09713e6dd977f586d9b1e2bf5e8cd9983d3ca809f67178",
+      "independent": "f16257359cdceb19e44954a11e44d6899a17144624380153261b57855f859277",
+      "admitted": true
+    },
+    "XYZ": {
+      "native": 18168762790,
+      "node": 18167243297,
+      "official": 18168591332,
+      "independent": "c835d9264753fede20d79dbf4b57ff5e69ae4ece418eba4a8c924c190a5476be",
+      "admitted": true
+    },
+    "SDK": {
+      "native": 18168172063,
+      "official": 18167757572,
+      "v1PartialNode": 18166434703,
+      "v2Setup": 18169479818,
+      "v2Continuation": 18168478475,
+      "v1Independent": "26598e2e509b2d67e8186f5085f6d51e371ab747897b0e3428c41e9bb187d039",
+      "v2Independent": "16886919d2311dcd3f701a0defcd33567ef8b01c58037d73c6884744e69f6293",
+      "admitted": true
+    },
+    "Studio": {
+      "v1FailedPartial": 18169830566,
+      "v2FailedPartial": 18169202674,
+      "v3Job": 162704575069,
+      "v3Actual": 18171511076,
+      "v3Archive": "9fc46c3b61d058fc2dfdee338d287f6250e54b24f92fe404e20c5db2f1e45e95",
+      "v3Independent": "0ef9d0d56ef9c287b82c833ef1be1e3d302628f1f304757faf29128c70940524",
+      "v3Peer": "c80254e56ec4a13f7f5e407b42bef9b24cf662c2752b9ec11088a03123166f8a",
+      "frozenReceipt": "2f538cd462c7992ed7e46fdf4636de2616e48dd98419512ce45383d2cde1feb1",
+      "admitted": true
+    }
+  },
+  "sourceCarryforward": {
+    "all5824OtherV1ToV3TrackedLiteral": true,
+    "all1050CrateFilesLiteral": true,
+    "independent": "408951e6823245486f1b92c31a60e0a83b780b8e9839123b555cde854c2e11ae",
+    "onlyStudioFixturePathsChanged": true
+  }
+}

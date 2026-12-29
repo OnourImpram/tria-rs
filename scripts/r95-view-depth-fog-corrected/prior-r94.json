@@ -1,0 +1,3504 @@
+{
+  "actualMainPendingAcceptance": {
+    "commit": "0731e1a952ef822f22d5fb06f9b22034133d00d1",
+    "parents": [
+      "3b525c95b7b272b73f0997abf4ec4d05ad6b2012",
+      "91f0577899ab085e36129fde8802df24066a8734"
+    ],
+    "tree": "fba0c244d55cec7f75e333a726ad1a1f27dfd27b"
+  },
+  "actualMarkers": {
+    "debug": {
+      "r94_desired_classic_direct_atomic_denials": [
+        "R94_CLASSIC_DENIAL case=ordinal workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=ordinal workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=duplicate workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=duplicate workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=request-cap workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=request-cap workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-nan workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-nan workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-nan workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-nan workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-inf workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-inf workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-inf workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-inf workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-negative workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-negative workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-negative workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-negative workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-high workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-high workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-high workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-high workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-nan workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-nan workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-inf workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-inf workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-negative workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-negative workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-zero workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-zero workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-below workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-below workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-high workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-high workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=physical workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=physical workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=unlit workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=unlit workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=metallic workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=metallic workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=blend workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=blend workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=alpha-mask workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=alpha-mask workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=double-sided workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=double-sided workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=transmission workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=transmission workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=clearcoat workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=clearcoat workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=anisotropy workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=anisotropy workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=sheen workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=sheen workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=iridescence workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=iridescence workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=emission workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=emission workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=base-map workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=base-map workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=normal-map workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=normal-map workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=mr-map workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=mr-map workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=ao-map workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=ao-map workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=emission-map workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=emission-map workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=matcap workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=matcap workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=reflected workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=reflected workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=selected workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=selected workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=caster workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=caster workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=lines workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=lines workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=morph workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=morph workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=skin-stream workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=skin-stream workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=active-skin workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=active-skin workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=vertex-alpha workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=vertex-alpha workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=zero-normal workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=zero-normal workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=opposed-normal-chart workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=opposed-normal-chart workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=ambient workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=ambient workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=point workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=point workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=light-count workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=light-count workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=radiance workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=radiance workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=sun-radiance workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=sun-radiance workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shadow-pass workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shadow-pass workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=taa workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=taa workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=tone-map workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=tone-map workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=frame-first workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=frame-first workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=hidden-invalid workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=hidden-invalid workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=late-invalid workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=late-invalid workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_ATOMIC workers=1 target=exact",
+        "R94_CLASSIC_ATOMIC workers=4 target=exact"
+      ],
+      "r94_desired_classic_direct_complete_panels": [
+        "R94_CLASSIC_DESIRED case=lambert workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=front-phong workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=exponent-one workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=exponent-32 workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=exponent-128 workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tail-eight workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tail-32 workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tail-128 workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=half-strength workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=zero-strength workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=signed-zero workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=spec-only workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=zero-f0-grazing workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=grazing-lambert workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=backlit workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=horizon workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=no-light workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tilted workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=rotated workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=nonuniform workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=vertex-color workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=ignored-pbr workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=two-bindings workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=hidden workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=cap workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=perspective workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=sun-directionals workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=unbound-legacy workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=unbound-physical workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=empty workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=lambert workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=front-phong workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=exponent-one workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=exponent-32 workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=exponent-128 workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tail-eight workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tail-32 workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tail-128 workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=half-strength workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=zero-strength workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=signed-zero workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=spec-only workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=zero-f0-grazing workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=grazing-lambert workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=backlit workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=horizon workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=no-light workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tilted workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=rotated workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=nonuniform workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=vertex-color workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=ignored-pbr workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=two-bindings workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=hidden workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=cap workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=perspective workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=sun-directionals workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=unbound-legacy workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=unbound-physical workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=empty workers=4 lighting_depth_queries=exact"
+      ],
+      "r94_legacy_existing_classic_reference_panels": [
+        "R94_CLASSIC_LEGACY case=lambert workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=front-phong workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=exponent-one workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=exponent-32 workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=exponent-128 workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tail-eight workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tail-32 workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tail-128 workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=half-strength workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=zero-strength workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=signed-zero workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=spec-only workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=zero-f0-grazing workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=grazing-lambert workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=backlit workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=horizon workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=no-light workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tilted workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=rotated workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=nonuniform workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=vertex-color workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=ignored-pbr workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=two-bindings workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=hidden workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=cap workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=perspective workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=sun-directionals workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=unbound-legacy workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=unbound-physical workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=lambert workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=front-phong workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=exponent-one workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=exponent-32 workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=exponent-128 workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tail-eight workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tail-32 workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tail-128 workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=half-strength workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=zero-strength workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=signed-zero workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=spec-only workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=zero-f0-grazing workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=grazing-lambert workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=backlit workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=horizon workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=no-light workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tilted workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=rotated workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=nonuniform workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=vertex-color workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=ignored-pbr workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=two-bindings workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=hidden workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=cap workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=perspective workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=sun-directionals workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=unbound-legacy workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=unbound-physical workers=4 old_baked_raw=exact"
+      ]
+    },
+    "release": {
+      "r94_desired_classic_direct_atomic_denials": [
+        "R94_CLASSIC_DENIAL case=ordinal workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=ordinal workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=duplicate workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=duplicate workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=request-cap workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=request-cap workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-nan workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-nan workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-nan workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-nan workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-inf workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-inf workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-inf workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-inf workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-negative workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-negative workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-negative workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-negative workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-high workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=color-high workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-high workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=strength-high workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-nan workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-nan workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-inf workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-inf workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-negative workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-negative workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-zero workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-zero workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-below workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-below workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-high workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shininess-high workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=physical workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=physical workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=unlit workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=unlit workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=metallic workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=metallic workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=blend workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=blend workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=alpha-mask workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=alpha-mask workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=double-sided workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=double-sided workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=transmission workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=transmission workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=clearcoat workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=clearcoat workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=anisotropy workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=anisotropy workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=sheen workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=sheen workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=iridescence workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=iridescence workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=emission workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=emission workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=base-map workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=base-map workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=normal-map workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=normal-map workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=mr-map workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=mr-map workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=ao-map workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=ao-map workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=emission-map workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=emission-map workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=matcap workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=matcap workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=reflected workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=reflected workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=selected workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=selected workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=caster workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=caster workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=lines workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=lines workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=morph workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=morph workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=skin-stream workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=skin-stream workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=active-skin workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=active-skin workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=vertex-alpha workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=vertex-alpha workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=zero-normal workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=zero-normal workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=opposed-normal-chart workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=opposed-normal-chart workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=ambient workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=ambient workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=point workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=point workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=light-count workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=light-count workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=radiance workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=radiance workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=sun-radiance workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=sun-radiance workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shadow-pass workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=shadow-pass workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=taa workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=taa workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=tone-map workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=tone-map workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=frame-first workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=frame-first workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=hidden-invalid workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=hidden-invalid workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=late-invalid workers=1 typed=exact atomic=exact",
+        "R94_CLASSIC_DENIAL case=late-invalid workers=4 typed=exact atomic=exact",
+        "R94_CLASSIC_ATOMIC workers=1 target=exact",
+        "R94_CLASSIC_ATOMIC workers=4 target=exact"
+      ],
+      "r94_desired_classic_direct_complete_panels": [
+        "R94_CLASSIC_DESIRED case=lambert workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=front-phong workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=exponent-one workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=exponent-32 workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=exponent-128 workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tail-eight workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tail-32 workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tail-128 workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=half-strength workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=zero-strength workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=signed-zero workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=spec-only workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=zero-f0-grazing workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=grazing-lambert workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=backlit workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=horizon workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=no-light workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tilted workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=rotated workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=nonuniform workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=vertex-color workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=ignored-pbr workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=two-bindings workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=hidden workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=cap workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=perspective workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=sun-directionals workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=unbound-legacy workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=unbound-physical workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=empty workers=1 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=lambert workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=front-phong workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=exponent-one workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=exponent-32 workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=exponent-128 workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tail-eight workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tail-32 workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tail-128 workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=half-strength workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=zero-strength workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=signed-zero workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=spec-only workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=zero-f0-grazing workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=grazing-lambert workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=backlit workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=horizon workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=no-light workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=tilted workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=rotated workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=nonuniform workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=vertex-color workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=ignored-pbr workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=two-bindings workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=hidden workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=cap workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=perspective workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=sun-directionals workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=unbound-legacy workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=unbound-physical workers=4 lighting_depth_queries=exact",
+        "R94_CLASSIC_DESIRED case=empty workers=4 lighting_depth_queries=exact"
+      ],
+      "r94_legacy_existing_classic_reference_panels": [
+        "R94_CLASSIC_LEGACY case=lambert workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=front-phong workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=exponent-one workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=exponent-32 workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=exponent-128 workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tail-eight workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tail-32 workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tail-128 workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=half-strength workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=zero-strength workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=signed-zero workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=spec-only workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=zero-f0-grazing workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=grazing-lambert workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=backlit workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=horizon workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=no-light workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tilted workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=rotated workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=nonuniform workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=vertex-color workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=ignored-pbr workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=two-bindings workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=hidden workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=cap workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=perspective workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=sun-directionals workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=unbound-legacy workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=unbound-physical workers=1 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=lambert workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=front-phong workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=exponent-one workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=exponent-32 workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=exponent-128 workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tail-eight workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tail-32 workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tail-128 workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=half-strength workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=zero-strength workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=signed-zero workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=spec-only workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=zero-f0-grazing workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=grazing-lambert workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=backlit workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=horizon workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=no-light workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=tilted workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=rotated workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=nonuniform workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=vertex-color workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=ignored-pbr workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=two-bindings workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=hidden workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=cap workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=perspective workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=sun-directionals workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=unbound-legacy workers=4 old_baked_raw=exact",
+        "R94_CLASSIC_LEGACY case=unbound-physical workers=4 old_baked_raw=exact"
+      ]
+    }
+  },
+  "currentRaw": {
+    "debug/atomic-sentinel-w1.depth": {
+      "bytes": 16384,
+      "sha256": "8d3f88e86c42a4d4e70ead1f9868d82bf547441ea908777946c27d7e1508c7c4"
+    },
+    "debug/atomic-sentinel-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "103e7fa56c974027b1133d72f70e59c40c20751244914d1bc23731d880d0e0fd"
+    },
+    "debug/atomic-sentinel-w4.depth": {
+      "bytes": 16384,
+      "sha256": "8d3f88e86c42a4d4e70ead1f9868d82bf547441ea908777946c27d7e1508c7c4"
+    },
+    "debug/atomic-sentinel-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "103e7fa56c974027b1133d72f70e59c40c20751244914d1bc23731d880d0e0fd"
+    },
+    "debug/baked-backlit-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-backlit-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/baked-backlit-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-backlit-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/baked-cap-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-cap-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "debug/baked-cap-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-cap-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "debug/baked-exponent-128-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-exponent-128-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "afcfc6e5432fb8ad4d6c84fd5c2b670cc1054794d0c91b989aec164adeaf4bc7"
+    },
+    "debug/baked-exponent-128-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-exponent-128-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "afcfc6e5432fb8ad4d6c84fd5c2b670cc1054794d0c91b989aec164adeaf4bc7"
+    },
+    "debug/baked-exponent-32-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-exponent-32-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "106628535963f11031028300946ea60d433dde424150c179abe75236f2b70e9f"
+    },
+    "debug/baked-exponent-32-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-exponent-32-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "106628535963f11031028300946ea60d433dde424150c179abe75236f2b70e9f"
+    },
+    "debug/baked-exponent-one-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-exponent-one-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "45ce8c05c4a2be9c3e125fa89c8f2cdcd76991747a844f14d6ffcc1562999cc9"
+    },
+    "debug/baked-exponent-one-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-exponent-one-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "45ce8c05c4a2be9c3e125fa89c8f2cdcd76991747a844f14d6ffcc1562999cc9"
+    },
+    "debug/baked-front-phong-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-front-phong-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "debug/baked-front-phong-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-front-phong-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "debug/baked-grazing-lambert-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-grazing-lambert-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "1ef15f490055195314eb36643cee1f917b1e17a23e5bebb1a89fb9a89f0512e9"
+    },
+    "debug/baked-grazing-lambert-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-grazing-lambert-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "1ef15f490055195314eb36643cee1f917b1e17a23e5bebb1a89fb9a89f0512e9"
+    },
+    "debug/baked-half-strength-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-half-strength-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "d6d4224368c44b61580367b345f29bb9e00393b0ebba8da0da3e5bb1b2bc459c"
+    },
+    "debug/baked-half-strength-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-half-strength-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "d6d4224368c44b61580367b345f29bb9e00393b0ebba8da0da3e5bb1b2bc459c"
+    },
+    "debug/baked-hidden-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-hidden-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/baked-hidden-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-hidden-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/baked-horizon-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-horizon-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/baked-horizon-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-horizon-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/baked-ignored-pbr-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-ignored-pbr-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "0a096865a392358cab3579acf0a0cf6b7a41c54b68c69864d5332529ab065cb3"
+    },
+    "debug/baked-ignored-pbr-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-ignored-pbr-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "0a096865a392358cab3579acf0a0cf6b7a41c54b68c69864d5332529ab065cb3"
+    },
+    "debug/baked-lambert-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-lambert-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "debug/baked-lambert-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-lambert-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "debug/baked-no-light-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-no-light-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/baked-no-light-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-no-light-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/baked-nonuniform-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-nonuniform-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "debug/baked-nonuniform-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-nonuniform-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "debug/baked-rotated-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-rotated-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "debug/baked-rotated-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-rotated-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "debug/baked-signed-zero-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-signed-zero-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "debug/baked-signed-zero-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-signed-zero-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "debug/baked-spec-only-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-spec-only-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "5f57daa4008ef510df127fb22cd65d95c46c45aba810be1b544112fe14fcad0a"
+    },
+    "debug/baked-spec-only-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-spec-only-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "5f57daa4008ef510df127fb22cd65d95c46c45aba810be1b544112fe14fcad0a"
+    },
+    "debug/baked-sun-directionals-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-sun-directionals-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "3ff57c7f78aa8fee4d3715570a54b8c1377dfb4e6739c3b2e5c8c9299a83bb84"
+    },
+    "debug/baked-sun-directionals-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-sun-directionals-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "3ff57c7f78aa8fee4d3715570a54b8c1377dfb4e6739c3b2e5c8c9299a83bb84"
+    },
+    "debug/baked-tail-128-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-tail-128-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4aff576cb6d7559aeaa2e5acd465ad42f21f1619e4987e657e69f5d6ebe84c78"
+    },
+    "debug/baked-tail-128-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-tail-128-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4aff576cb6d7559aeaa2e5acd465ad42f21f1619e4987e657e69f5d6ebe84c78"
+    },
+    "debug/baked-tail-32-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-tail-32-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e9516f652eb70784f5924bad92792ab6295d29e8545443a122ab08ae9e0fe368"
+    },
+    "debug/baked-tail-32-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-tail-32-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e9516f652eb70784f5924bad92792ab6295d29e8545443a122ab08ae9e0fe368"
+    },
+    "debug/baked-tail-eight-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-tail-eight-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "101d2574235acb69b856f873a5a5114b8aa91016f9e6a7b08d8ccbfdf02a8d21"
+    },
+    "debug/baked-tail-eight-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-tail-eight-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "101d2574235acb69b856f873a5a5114b8aa91016f9e6a7b08d8ccbfdf02a8d21"
+    },
+    "debug/baked-tilted-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-tilted-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "debug/baked-tilted-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-tilted-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "debug/baked-two-bindings-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-two-bindings-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "d4cb817dd519601cf63774e50b8088c9d29b9ddf0a01c62b14a91f568b6c4381"
+    },
+    "debug/baked-two-bindings-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-two-bindings-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "d4cb817dd519601cf63774e50b8088c9d29b9ddf0a01c62b14a91f568b6c4381"
+    },
+    "debug/baked-unbound-legacy-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-unbound-legacy-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "368cdb0768da5457a5572d207f31620efd434066d1da3bca7a0e785732e2e9d6"
+    },
+    "debug/baked-unbound-legacy-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-unbound-legacy-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "368cdb0768da5457a5572d207f31620efd434066d1da3bca7a0e785732e2e9d6"
+    },
+    "debug/baked-unbound-physical-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-unbound-physical-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "b50ffc12bdf22549093960b5a0f793dbd09a4d4590c705cf258324a5095db634"
+    },
+    "debug/baked-unbound-physical-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-unbound-physical-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "b50ffc12bdf22549093960b5a0f793dbd09a4d4590c705cf258324a5095db634"
+    },
+    "debug/baked-vertex-color-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-vertex-color-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "debug/baked-vertex-color-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-vertex-color-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "debug/baked-zero-f0-grazing-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-zero-f0-grazing-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "06092638a528506d25d3050249e5d12bb8701209a52ef8d78ee44468c449c660"
+    },
+    "debug/baked-zero-f0-grazing-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-zero-f0-grazing-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "06092638a528506d25d3050249e5d12bb8701209a52ef8d78ee44468c449c660"
+    },
+    "debug/baked-zero-strength-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-zero-strength-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "debug/baked-zero-strength-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/baked-zero-strength-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "debug/desired-backlit-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-backlit-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/desired-backlit-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-backlit-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/desired-cap-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-cap-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "debug/desired-cap-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-cap-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "debug/desired-empty-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-empty-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/desired-empty-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-empty-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/desired-exponent-128-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-exponent-128-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "afcfc6e5432fb8ad4d6c84fd5c2b670cc1054794d0c91b989aec164adeaf4bc7"
+    },
+    "debug/desired-exponent-128-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-exponent-128-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "afcfc6e5432fb8ad4d6c84fd5c2b670cc1054794d0c91b989aec164adeaf4bc7"
+    },
+    "debug/desired-exponent-32-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-exponent-32-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "106628535963f11031028300946ea60d433dde424150c179abe75236f2b70e9f"
+    },
+    "debug/desired-exponent-32-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-exponent-32-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "106628535963f11031028300946ea60d433dde424150c179abe75236f2b70e9f"
+    },
+    "debug/desired-exponent-one-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-exponent-one-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "45ce8c05c4a2be9c3e125fa89c8f2cdcd76991747a844f14d6ffcc1562999cc9"
+    },
+    "debug/desired-exponent-one-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-exponent-one-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "45ce8c05c4a2be9c3e125fa89c8f2cdcd76991747a844f14d6ffcc1562999cc9"
+    },
+    "debug/desired-front-phong-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-front-phong-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "debug/desired-front-phong-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-front-phong-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "debug/desired-grazing-lambert-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-grazing-lambert-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "1ef15f490055195314eb36643cee1f917b1e17a23e5bebb1a89fb9a89f0512e9"
+    },
+    "debug/desired-grazing-lambert-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-grazing-lambert-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "1ef15f490055195314eb36643cee1f917b1e17a23e5bebb1a89fb9a89f0512e9"
+    },
+    "debug/desired-half-strength-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-half-strength-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "d6d4224368c44b61580367b345f29bb9e00393b0ebba8da0da3e5bb1b2bc459c"
+    },
+    "debug/desired-half-strength-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-half-strength-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "d6d4224368c44b61580367b345f29bb9e00393b0ebba8da0da3e5bb1b2bc459c"
+    },
+    "debug/desired-hidden-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-hidden-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/desired-hidden-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-hidden-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/desired-horizon-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-horizon-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/desired-horizon-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-horizon-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/desired-ignored-pbr-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-ignored-pbr-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "0a096865a392358cab3579acf0a0cf6b7a41c54b68c69864d5332529ab065cb3"
+    },
+    "debug/desired-ignored-pbr-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-ignored-pbr-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "0a096865a392358cab3579acf0a0cf6b7a41c54b68c69864d5332529ab065cb3"
+    },
+    "debug/desired-lambert-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-lambert-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "debug/desired-lambert-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-lambert-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "debug/desired-no-light-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-no-light-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/desired-no-light-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-no-light-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/desired-nonuniform-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-nonuniform-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "debug/desired-nonuniform-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-nonuniform-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "debug/desired-perspective-w1.depth": {
+      "bytes": 16384,
+      "sha256": "44ebec37afd047c23b169d137a8bc10c5088c42ae05177be9fd4bea1434ac27e"
+    },
+    "debug/desired-perspective-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fd5b579cad02df87f78ebc60710f3ef58a0b5b4c3ffa80418dd935d49617355f"
+    },
+    "debug/desired-perspective-w4.depth": {
+      "bytes": 16384,
+      "sha256": "44ebec37afd047c23b169d137a8bc10c5088c42ae05177be9fd4bea1434ac27e"
+    },
+    "debug/desired-perspective-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fd5b579cad02df87f78ebc60710f3ef58a0b5b4c3ffa80418dd935d49617355f"
+    },
+    "debug/desired-rotated-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-rotated-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "debug/desired-rotated-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-rotated-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "debug/desired-signed-zero-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-signed-zero-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "debug/desired-signed-zero-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-signed-zero-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "debug/desired-spec-only-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-spec-only-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "5f57daa4008ef510df127fb22cd65d95c46c45aba810be1b544112fe14fcad0a"
+    },
+    "debug/desired-spec-only-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-spec-only-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "5f57daa4008ef510df127fb22cd65d95c46c45aba810be1b544112fe14fcad0a"
+    },
+    "debug/desired-sun-directionals-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-sun-directionals-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "3ff57c7f78aa8fee4d3715570a54b8c1377dfb4e6739c3b2e5c8c9299a83bb84"
+    },
+    "debug/desired-sun-directionals-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-sun-directionals-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "3ff57c7f78aa8fee4d3715570a54b8c1377dfb4e6739c3b2e5c8c9299a83bb84"
+    },
+    "debug/desired-tail-128-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-tail-128-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4aff576cb6d7559aeaa2e5acd465ad42f21f1619e4987e657e69f5d6ebe84c78"
+    },
+    "debug/desired-tail-128-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-tail-128-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4aff576cb6d7559aeaa2e5acd465ad42f21f1619e4987e657e69f5d6ebe84c78"
+    },
+    "debug/desired-tail-32-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-tail-32-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e9516f652eb70784f5924bad92792ab6295d29e8545443a122ab08ae9e0fe368"
+    },
+    "debug/desired-tail-32-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-tail-32-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e9516f652eb70784f5924bad92792ab6295d29e8545443a122ab08ae9e0fe368"
+    },
+    "debug/desired-tail-eight-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-tail-eight-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "101d2574235acb69b856f873a5a5114b8aa91016f9e6a7b08d8ccbfdf02a8d21"
+    },
+    "debug/desired-tail-eight-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-tail-eight-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "101d2574235acb69b856f873a5a5114b8aa91016f9e6a7b08d8ccbfdf02a8d21"
+    },
+    "debug/desired-tilted-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-tilted-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "debug/desired-tilted-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-tilted-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "debug/desired-two-bindings-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-two-bindings-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "d4cb817dd519601cf63774e50b8088c9d29b9ddf0a01c62b14a91f568b6c4381"
+    },
+    "debug/desired-two-bindings-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-two-bindings-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "d4cb817dd519601cf63774e50b8088c9d29b9ddf0a01c62b14a91f568b6c4381"
+    },
+    "debug/desired-unbound-legacy-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-unbound-legacy-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "368cdb0768da5457a5572d207f31620efd434066d1da3bca7a0e785732e2e9d6"
+    },
+    "debug/desired-unbound-legacy-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-unbound-legacy-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "368cdb0768da5457a5572d207f31620efd434066d1da3bca7a0e785732e2e9d6"
+    },
+    "debug/desired-unbound-physical-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-unbound-physical-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "b50ffc12bdf22549093960b5a0f793dbd09a4d4590c705cf258324a5095db634"
+    },
+    "debug/desired-unbound-physical-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-unbound-physical-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "b50ffc12bdf22549093960b5a0f793dbd09a4d4590c705cf258324a5095db634"
+    },
+    "debug/desired-vertex-color-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-vertex-color-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "debug/desired-vertex-color-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-vertex-color-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "debug/desired-zero-f0-grazing-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-zero-f0-grazing-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "06092638a528506d25d3050249e5d12bb8701209a52ef8d78ee44468c449c660"
+    },
+    "debug/desired-zero-f0-grazing-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-zero-f0-grazing-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "06092638a528506d25d3050249e5d12bb8701209a52ef8d78ee44468c449c660"
+    },
+    "debug/desired-zero-strength-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-zero-strength-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "debug/desired-zero-strength-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/desired-zero-strength-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "debug/old-backlit-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-backlit-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/old-backlit-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-backlit-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/old-cap-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-cap-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-cap-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-cap-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-exponent-128-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-exponent-128-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-exponent-128-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-exponent-128-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-exponent-32-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-exponent-32-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-exponent-32-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-exponent-32-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-exponent-one-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-exponent-one-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-exponent-one-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-exponent-one-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-front-phong-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-front-phong-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-front-phong-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-front-phong-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-grazing-lambert-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-grazing-lambert-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "a74965999fdbb778fdd5757390e7abcf0f9085e4fc8fba8568d1b50c4cdcdc85"
+    },
+    "debug/old-grazing-lambert-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-grazing-lambert-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "a74965999fdbb778fdd5757390e7abcf0f9085e4fc8fba8568d1b50c4cdcdc85"
+    },
+    "debug/old-half-strength-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-half-strength-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-half-strength-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-half-strength-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-hidden-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-hidden-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-hidden-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-hidden-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-horizon-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-horizon-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/old-horizon-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-horizon-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/old-ignored-pbr-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-ignored-pbr-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4186ff81d315bc5f7532c798c300442174d1d3b9f2294db848566ba7497843dc"
+    },
+    "debug/old-ignored-pbr-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-ignored-pbr-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4186ff81d315bc5f7532c798c300442174d1d3b9f2294db848566ba7497843dc"
+    },
+    "debug/old-lambert-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-lambert-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-lambert-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-lambert-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-no-light-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-no-light-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/old-no-light-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-no-light-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "debug/old-nonuniform-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-nonuniform-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "debug/old-nonuniform-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-nonuniform-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "debug/old-perspective-w1.depth": {
+      "bytes": 16384,
+      "sha256": "44ebec37afd047c23b169d137a8bc10c5088c42ae05177be9fd4bea1434ac27e"
+    },
+    "debug/old-perspective-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "9bfacaa40c16f09c505f8024832fd0fb7981e8086a9d7e5b43d7286494671f60"
+    },
+    "debug/old-perspective-w4.depth": {
+      "bytes": 16384,
+      "sha256": "44ebec37afd047c23b169d137a8bc10c5088c42ae05177be9fd4bea1434ac27e"
+    },
+    "debug/old-perspective-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "9bfacaa40c16f09c505f8024832fd0fb7981e8086a9d7e5b43d7286494671f60"
+    },
+    "debug/old-rotated-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-rotated-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "debug/old-rotated-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-rotated-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "debug/old-signed-zero-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-signed-zero-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-signed-zero-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-signed-zero-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-spec-only-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-spec-only-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "49017aca5e295372143efc1747ba40fa40e4a030414b22518704dbe0e2188362"
+    },
+    "debug/old-spec-only-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-spec-only-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "49017aca5e295372143efc1747ba40fa40e4a030414b22518704dbe0e2188362"
+    },
+    "debug/old-sun-directionals-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-sun-directionals-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4f9ca8677c0be7c3d46761ee23dbf8840b61a6c117586537ba58b418df4a8450"
+    },
+    "debug/old-sun-directionals-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-sun-directionals-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4f9ca8677c0be7c3d46761ee23dbf8840b61a6c117586537ba58b418df4a8450"
+    },
+    "debug/old-tail-128-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-tail-128-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "debug/old-tail-128-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-tail-128-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "debug/old-tail-32-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-tail-32-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "debug/old-tail-32-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-tail-32-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "debug/old-tail-eight-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-tail-eight-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "debug/old-tail-eight-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-tail-eight-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "debug/old-tilted-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-tilted-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "debug/old-tilted-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-tilted-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "debug/old-two-bindings-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-two-bindings-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-two-bindings-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-two-bindings-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-unbound-legacy-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-unbound-legacy-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "368cdb0768da5457a5572d207f31620efd434066d1da3bca7a0e785732e2e9d6"
+    },
+    "debug/old-unbound-legacy-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-unbound-legacy-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "368cdb0768da5457a5572d207f31620efd434066d1da3bca7a0e785732e2e9d6"
+    },
+    "debug/old-unbound-physical-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-unbound-physical-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fdb97727ef35a8e886a994aea87e5aae197d9cb2166adc02efd48345402a20c6"
+    },
+    "debug/old-unbound-physical-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-unbound-physical-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fdb97727ef35a8e886a994aea87e5aae197d9cb2166adc02efd48345402a20c6"
+    },
+    "debug/old-vertex-color-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-vertex-color-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-vertex-color-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-vertex-color-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-zero-f0-grazing-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-zero-f0-grazing-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "a74965999fdbb778fdd5757390e7abcf0f9085e4fc8fba8568d1b50c4cdcdc85"
+    },
+    "debug/old-zero-f0-grazing-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-zero-f0-grazing-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "a74965999fdbb778fdd5757390e7abcf0f9085e4fc8fba8568d1b50c4cdcdc85"
+    },
+    "debug/old-zero-strength-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-zero-strength-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "debug/old-zero-strength-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "debug/old-zero-strength-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/atomic-sentinel-w1.depth": {
+      "bytes": 16384,
+      "sha256": "8d3f88e86c42a4d4e70ead1f9868d82bf547441ea908777946c27d7e1508c7c4"
+    },
+    "release/atomic-sentinel-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "103e7fa56c974027b1133d72f70e59c40c20751244914d1bc23731d880d0e0fd"
+    },
+    "release/atomic-sentinel-w4.depth": {
+      "bytes": 16384,
+      "sha256": "8d3f88e86c42a4d4e70ead1f9868d82bf547441ea908777946c27d7e1508c7c4"
+    },
+    "release/atomic-sentinel-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "103e7fa56c974027b1133d72f70e59c40c20751244914d1bc23731d880d0e0fd"
+    },
+    "release/baked-backlit-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-backlit-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/baked-backlit-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-backlit-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/baked-cap-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-cap-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "release/baked-cap-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-cap-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "release/baked-exponent-128-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-exponent-128-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "afcfc6e5432fb8ad4d6c84fd5c2b670cc1054794d0c91b989aec164adeaf4bc7"
+    },
+    "release/baked-exponent-128-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-exponent-128-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "afcfc6e5432fb8ad4d6c84fd5c2b670cc1054794d0c91b989aec164adeaf4bc7"
+    },
+    "release/baked-exponent-32-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-exponent-32-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "106628535963f11031028300946ea60d433dde424150c179abe75236f2b70e9f"
+    },
+    "release/baked-exponent-32-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-exponent-32-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "106628535963f11031028300946ea60d433dde424150c179abe75236f2b70e9f"
+    },
+    "release/baked-exponent-one-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-exponent-one-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "45ce8c05c4a2be9c3e125fa89c8f2cdcd76991747a844f14d6ffcc1562999cc9"
+    },
+    "release/baked-exponent-one-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-exponent-one-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "45ce8c05c4a2be9c3e125fa89c8f2cdcd76991747a844f14d6ffcc1562999cc9"
+    },
+    "release/baked-front-phong-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-front-phong-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "release/baked-front-phong-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-front-phong-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "release/baked-grazing-lambert-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-grazing-lambert-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "1ef15f490055195314eb36643cee1f917b1e17a23e5bebb1a89fb9a89f0512e9"
+    },
+    "release/baked-grazing-lambert-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-grazing-lambert-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "1ef15f490055195314eb36643cee1f917b1e17a23e5bebb1a89fb9a89f0512e9"
+    },
+    "release/baked-half-strength-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-half-strength-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "d6d4224368c44b61580367b345f29bb9e00393b0ebba8da0da3e5bb1b2bc459c"
+    },
+    "release/baked-half-strength-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-half-strength-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "d6d4224368c44b61580367b345f29bb9e00393b0ebba8da0da3e5bb1b2bc459c"
+    },
+    "release/baked-hidden-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-hidden-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/baked-hidden-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-hidden-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/baked-horizon-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-horizon-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/baked-horizon-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-horizon-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/baked-ignored-pbr-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-ignored-pbr-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "0a096865a392358cab3579acf0a0cf6b7a41c54b68c69864d5332529ab065cb3"
+    },
+    "release/baked-ignored-pbr-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-ignored-pbr-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "0a096865a392358cab3579acf0a0cf6b7a41c54b68c69864d5332529ab065cb3"
+    },
+    "release/baked-lambert-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-lambert-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "release/baked-lambert-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-lambert-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "release/baked-no-light-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-no-light-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/baked-no-light-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-no-light-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/baked-nonuniform-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-nonuniform-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "release/baked-nonuniform-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-nonuniform-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "release/baked-rotated-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-rotated-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "release/baked-rotated-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-rotated-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "release/baked-signed-zero-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-signed-zero-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "release/baked-signed-zero-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-signed-zero-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "release/baked-spec-only-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-spec-only-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "5f57daa4008ef510df127fb22cd65d95c46c45aba810be1b544112fe14fcad0a"
+    },
+    "release/baked-spec-only-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-spec-only-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "5f57daa4008ef510df127fb22cd65d95c46c45aba810be1b544112fe14fcad0a"
+    },
+    "release/baked-sun-directionals-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-sun-directionals-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "3ff57c7f78aa8fee4d3715570a54b8c1377dfb4e6739c3b2e5c8c9299a83bb84"
+    },
+    "release/baked-sun-directionals-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-sun-directionals-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "3ff57c7f78aa8fee4d3715570a54b8c1377dfb4e6739c3b2e5c8c9299a83bb84"
+    },
+    "release/baked-tail-128-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-tail-128-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4aff576cb6d7559aeaa2e5acd465ad42f21f1619e4987e657e69f5d6ebe84c78"
+    },
+    "release/baked-tail-128-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-tail-128-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4aff576cb6d7559aeaa2e5acd465ad42f21f1619e4987e657e69f5d6ebe84c78"
+    },
+    "release/baked-tail-32-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-tail-32-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e9516f652eb70784f5924bad92792ab6295d29e8545443a122ab08ae9e0fe368"
+    },
+    "release/baked-tail-32-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-tail-32-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e9516f652eb70784f5924bad92792ab6295d29e8545443a122ab08ae9e0fe368"
+    },
+    "release/baked-tail-eight-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-tail-eight-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "101d2574235acb69b856f873a5a5114b8aa91016f9e6a7b08d8ccbfdf02a8d21"
+    },
+    "release/baked-tail-eight-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-tail-eight-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "101d2574235acb69b856f873a5a5114b8aa91016f9e6a7b08d8ccbfdf02a8d21"
+    },
+    "release/baked-tilted-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-tilted-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "release/baked-tilted-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-tilted-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "release/baked-two-bindings-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-two-bindings-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "d4cb817dd519601cf63774e50b8088c9d29b9ddf0a01c62b14a91f568b6c4381"
+    },
+    "release/baked-two-bindings-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-two-bindings-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "d4cb817dd519601cf63774e50b8088c9d29b9ddf0a01c62b14a91f568b6c4381"
+    },
+    "release/baked-unbound-legacy-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-unbound-legacy-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "368cdb0768da5457a5572d207f31620efd434066d1da3bca7a0e785732e2e9d6"
+    },
+    "release/baked-unbound-legacy-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-unbound-legacy-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "368cdb0768da5457a5572d207f31620efd434066d1da3bca7a0e785732e2e9d6"
+    },
+    "release/baked-unbound-physical-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-unbound-physical-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "b50ffc12bdf22549093960b5a0f793dbd09a4d4590c705cf258324a5095db634"
+    },
+    "release/baked-unbound-physical-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-unbound-physical-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "b50ffc12bdf22549093960b5a0f793dbd09a4d4590c705cf258324a5095db634"
+    },
+    "release/baked-vertex-color-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-vertex-color-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "release/baked-vertex-color-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-vertex-color-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "release/baked-zero-f0-grazing-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-zero-f0-grazing-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "06092638a528506d25d3050249e5d12bb8701209a52ef8d78ee44468c449c660"
+    },
+    "release/baked-zero-f0-grazing-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-zero-f0-grazing-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "06092638a528506d25d3050249e5d12bb8701209a52ef8d78ee44468c449c660"
+    },
+    "release/baked-zero-strength-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-zero-strength-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "release/baked-zero-strength-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/baked-zero-strength-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "release/desired-backlit-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-backlit-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/desired-backlit-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-backlit-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/desired-cap-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-cap-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "release/desired-cap-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-cap-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "release/desired-empty-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-empty-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/desired-empty-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-empty-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/desired-exponent-128-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-exponent-128-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "afcfc6e5432fb8ad4d6c84fd5c2b670cc1054794d0c91b989aec164adeaf4bc7"
+    },
+    "release/desired-exponent-128-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-exponent-128-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "afcfc6e5432fb8ad4d6c84fd5c2b670cc1054794d0c91b989aec164adeaf4bc7"
+    },
+    "release/desired-exponent-32-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-exponent-32-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "106628535963f11031028300946ea60d433dde424150c179abe75236f2b70e9f"
+    },
+    "release/desired-exponent-32-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-exponent-32-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "106628535963f11031028300946ea60d433dde424150c179abe75236f2b70e9f"
+    },
+    "release/desired-exponent-one-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-exponent-one-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "45ce8c05c4a2be9c3e125fa89c8f2cdcd76991747a844f14d6ffcc1562999cc9"
+    },
+    "release/desired-exponent-one-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-exponent-one-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "45ce8c05c4a2be9c3e125fa89c8f2cdcd76991747a844f14d6ffcc1562999cc9"
+    },
+    "release/desired-front-phong-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-front-phong-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "release/desired-front-phong-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-front-phong-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "release/desired-grazing-lambert-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-grazing-lambert-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "1ef15f490055195314eb36643cee1f917b1e17a23e5bebb1a89fb9a89f0512e9"
+    },
+    "release/desired-grazing-lambert-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-grazing-lambert-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "1ef15f490055195314eb36643cee1f917b1e17a23e5bebb1a89fb9a89f0512e9"
+    },
+    "release/desired-half-strength-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-half-strength-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "d6d4224368c44b61580367b345f29bb9e00393b0ebba8da0da3e5bb1b2bc459c"
+    },
+    "release/desired-half-strength-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-half-strength-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "d6d4224368c44b61580367b345f29bb9e00393b0ebba8da0da3e5bb1b2bc459c"
+    },
+    "release/desired-hidden-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-hidden-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/desired-hidden-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-hidden-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/desired-horizon-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-horizon-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/desired-horizon-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-horizon-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/desired-ignored-pbr-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-ignored-pbr-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "0a096865a392358cab3579acf0a0cf6b7a41c54b68c69864d5332529ab065cb3"
+    },
+    "release/desired-ignored-pbr-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-ignored-pbr-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "0a096865a392358cab3579acf0a0cf6b7a41c54b68c69864d5332529ab065cb3"
+    },
+    "release/desired-lambert-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-lambert-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "release/desired-lambert-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-lambert-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "release/desired-no-light-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-no-light-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/desired-no-light-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-no-light-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/desired-nonuniform-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-nonuniform-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "release/desired-nonuniform-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-nonuniform-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "release/desired-perspective-w1.depth": {
+      "bytes": 16384,
+      "sha256": "44ebec37afd047c23b169d137a8bc10c5088c42ae05177be9fd4bea1434ac27e"
+    },
+    "release/desired-perspective-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fd5b579cad02df87f78ebc60710f3ef58a0b5b4c3ffa80418dd935d49617355f"
+    },
+    "release/desired-perspective-w4.depth": {
+      "bytes": 16384,
+      "sha256": "44ebec37afd047c23b169d137a8bc10c5088c42ae05177be9fd4bea1434ac27e"
+    },
+    "release/desired-perspective-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fd5b579cad02df87f78ebc60710f3ef58a0b5b4c3ffa80418dd935d49617355f"
+    },
+    "release/desired-rotated-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-rotated-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "release/desired-rotated-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-rotated-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "release/desired-signed-zero-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-signed-zero-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "release/desired-signed-zero-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-signed-zero-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "release/desired-spec-only-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-spec-only-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "5f57daa4008ef510df127fb22cd65d95c46c45aba810be1b544112fe14fcad0a"
+    },
+    "release/desired-spec-only-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-spec-only-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "5f57daa4008ef510df127fb22cd65d95c46c45aba810be1b544112fe14fcad0a"
+    },
+    "release/desired-sun-directionals-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-sun-directionals-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "3ff57c7f78aa8fee4d3715570a54b8c1377dfb4e6739c3b2e5c8c9299a83bb84"
+    },
+    "release/desired-sun-directionals-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-sun-directionals-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "3ff57c7f78aa8fee4d3715570a54b8c1377dfb4e6739c3b2e5c8c9299a83bb84"
+    },
+    "release/desired-tail-128-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-tail-128-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4aff576cb6d7559aeaa2e5acd465ad42f21f1619e4987e657e69f5d6ebe84c78"
+    },
+    "release/desired-tail-128-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-tail-128-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4aff576cb6d7559aeaa2e5acd465ad42f21f1619e4987e657e69f5d6ebe84c78"
+    },
+    "release/desired-tail-32-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-tail-32-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e9516f652eb70784f5924bad92792ab6295d29e8545443a122ab08ae9e0fe368"
+    },
+    "release/desired-tail-32-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-tail-32-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e9516f652eb70784f5924bad92792ab6295d29e8545443a122ab08ae9e0fe368"
+    },
+    "release/desired-tail-eight-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-tail-eight-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "101d2574235acb69b856f873a5a5114b8aa91016f9e6a7b08d8ccbfdf02a8d21"
+    },
+    "release/desired-tail-eight-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-tail-eight-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "101d2574235acb69b856f873a5a5114b8aa91016f9e6a7b08d8ccbfdf02a8d21"
+    },
+    "release/desired-tilted-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-tilted-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "release/desired-tilted-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-tilted-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661"
+    },
+    "release/desired-two-bindings-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-two-bindings-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "d4cb817dd519601cf63774e50b8088c9d29b9ddf0a01c62b14a91f568b6c4381"
+    },
+    "release/desired-two-bindings-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-two-bindings-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "d4cb817dd519601cf63774e50b8088c9d29b9ddf0a01c62b14a91f568b6c4381"
+    },
+    "release/desired-unbound-legacy-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-unbound-legacy-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "368cdb0768da5457a5572d207f31620efd434066d1da3bca7a0e785732e2e9d6"
+    },
+    "release/desired-unbound-legacy-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-unbound-legacy-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "368cdb0768da5457a5572d207f31620efd434066d1da3bca7a0e785732e2e9d6"
+    },
+    "release/desired-unbound-physical-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-unbound-physical-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "b50ffc12bdf22549093960b5a0f793dbd09a4d4590c705cf258324a5095db634"
+    },
+    "release/desired-unbound-physical-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-unbound-physical-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "b50ffc12bdf22549093960b5a0f793dbd09a4d4590c705cf258324a5095db634"
+    },
+    "release/desired-vertex-color-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-vertex-color-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "release/desired-vertex-color-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-vertex-color-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b"
+    },
+    "release/desired-zero-f0-grazing-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-zero-f0-grazing-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "06092638a528506d25d3050249e5d12bb8701209a52ef8d78ee44468c449c660"
+    },
+    "release/desired-zero-f0-grazing-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-zero-f0-grazing-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "06092638a528506d25d3050249e5d12bb8701209a52ef8d78ee44468c449c660"
+    },
+    "release/desired-zero-strength-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-zero-strength-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "release/desired-zero-strength-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/desired-zero-strength-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28"
+    },
+    "release/old-backlit-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-backlit-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/old-backlit-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-backlit-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/old-cap-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-cap-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-cap-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-cap-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-exponent-128-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-exponent-128-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-exponent-128-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-exponent-128-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-exponent-32-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-exponent-32-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-exponent-32-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-exponent-32-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-exponent-one-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-exponent-one-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-exponent-one-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-exponent-one-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-front-phong-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-front-phong-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-front-phong-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-front-phong-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-grazing-lambert-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-grazing-lambert-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "a74965999fdbb778fdd5757390e7abcf0f9085e4fc8fba8568d1b50c4cdcdc85"
+    },
+    "release/old-grazing-lambert-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-grazing-lambert-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "a74965999fdbb778fdd5757390e7abcf0f9085e4fc8fba8568d1b50c4cdcdc85"
+    },
+    "release/old-half-strength-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-half-strength-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-half-strength-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-half-strength-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-hidden-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-hidden-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-hidden-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-hidden-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-horizon-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-horizon-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/old-horizon-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-horizon-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/old-ignored-pbr-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-ignored-pbr-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4186ff81d315bc5f7532c798c300442174d1d3b9f2294db848566ba7497843dc"
+    },
+    "release/old-ignored-pbr-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-ignored-pbr-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4186ff81d315bc5f7532c798c300442174d1d3b9f2294db848566ba7497843dc"
+    },
+    "release/old-lambert-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-lambert-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-lambert-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-lambert-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-no-light-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-no-light-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/old-no-light-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-no-light-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "release/old-nonuniform-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-nonuniform-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "release/old-nonuniform-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-nonuniform-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "release/old-perspective-w1.depth": {
+      "bytes": 16384,
+      "sha256": "44ebec37afd047c23b169d137a8bc10c5088c42ae05177be9fd4bea1434ac27e"
+    },
+    "release/old-perspective-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "9bfacaa40c16f09c505f8024832fd0fb7981e8086a9d7e5b43d7286494671f60"
+    },
+    "release/old-perspective-w4.depth": {
+      "bytes": 16384,
+      "sha256": "44ebec37afd047c23b169d137a8bc10c5088c42ae05177be9fd4bea1434ac27e"
+    },
+    "release/old-perspective-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "9bfacaa40c16f09c505f8024832fd0fb7981e8086a9d7e5b43d7286494671f60"
+    },
+    "release/old-rotated-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-rotated-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "release/old-rotated-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-rotated-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "release/old-signed-zero-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-signed-zero-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-signed-zero-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-signed-zero-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-spec-only-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-spec-only-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "49017aca5e295372143efc1747ba40fa40e4a030414b22518704dbe0e2188362"
+    },
+    "release/old-spec-only-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-spec-only-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "49017aca5e295372143efc1747ba40fa40e4a030414b22518704dbe0e2188362"
+    },
+    "release/old-sun-directionals-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-sun-directionals-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "4f9ca8677c0be7c3d46761ee23dbf8840b61a6c117586537ba58b418df4a8450"
+    },
+    "release/old-sun-directionals-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-sun-directionals-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "4f9ca8677c0be7c3d46761ee23dbf8840b61a6c117586537ba58b418df4a8450"
+    },
+    "release/old-tail-128-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-tail-128-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "release/old-tail-128-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-tail-128-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "release/old-tail-32-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-tail-32-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "release/old-tail-32-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-tail-32-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "release/old-tail-eight-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-tail-eight-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "release/old-tail-eight-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-tail-eight-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "release/old-tilted-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-tilted-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "release/old-tilted-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-tilted-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "release/old-two-bindings-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-two-bindings-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-two-bindings-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-two-bindings-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-unbound-legacy-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-unbound-legacy-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "368cdb0768da5457a5572d207f31620efd434066d1da3bca7a0e785732e2e9d6"
+    },
+    "release/old-unbound-legacy-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-unbound-legacy-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "368cdb0768da5457a5572d207f31620efd434066d1da3bca7a0e785732e2e9d6"
+    },
+    "release/old-unbound-physical-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-unbound-physical-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "fdb97727ef35a8e886a994aea87e5aae197d9cb2166adc02efd48345402a20c6"
+    },
+    "release/old-unbound-physical-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-unbound-physical-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "fdb97727ef35a8e886a994aea87e5aae197d9cb2166adc02efd48345402a20c6"
+    },
+    "release/old-vertex-color-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-vertex-color-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-vertex-color-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-vertex-color-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-zero-f0-grazing-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-zero-f0-grazing-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "a74965999fdbb778fdd5757390e7abcf0f9085e4fc8fba8568d1b50c4cdcdc85"
+    },
+    "release/old-zero-f0-grazing-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-zero-f0-grazing-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "a74965999fdbb778fdd5757390e7abcf0f9085e4fc8fba8568d1b50c4cdcdc85"
+    },
+    "release/old-zero-strength-w1.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-zero-strength-w1.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "release/old-zero-strength-w4.depth": {
+      "bytes": 16384,
+      "sha256": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5"
+    },
+    "release/old-zero-strength-w4.rgba": {
+      "bytes": 16384,
+      "sha256": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    }
+  },
+  "focusedSource": {
+    "bytes": 42215,
+    "sha256": "6e5ca02807221d766332c2393b276c67356f3240dc9f93c32a2117f94c425d68"
+  },
+  "historicalR93NotRerun": true,
+  "original": {
+    "archive": {
+      "bytes": 586168,
+      "sha256": "9bd66fbb330d709724ba4a29125582ffb56887a9c45df903e0f1af1417e4ab7b"
+    },
+    "artifact": 18154197713,
+    "job": 162571322579,
+    "log": {
+      "bytes": 90346,
+      "sha256": "8a04edb540a0a8df7e884d48d8c64b3e5562c2d562e1876f1f8186d6e7d87983"
+    },
+    "run": 52544644691,
+    "terminal": "FAILURE"
+  },
+  "originalCrcMembers": 1703,
+  "originalHostedVerifierExit": 1,
+  "originalIndependentReceipt": {
+    "bytes": 414489,
+    "sha256": "a5b67fc4c2a59255fa390557ba3d121be436800f6d8a664f7ebc18b96b4182fa"
+  },
+  "originalManifestMembers": 1702,
+  "originalNativeRunnerExit": 0,
+  "schema": "tria-r95-retained-r94-admitted-current-actual-compact-v1",
+  "sourceChain": [
+    {
+      "commit": "0731e1a952ef822f22d5fb06f9b22034133d00d1",
+      "parents": [
+        "3b525c95b7b272b73f0997abf4ec4d05ad6b2012",
+        "91f0577899ab085e36129fde8802df24066a8734"
+      ],
+      "tree": "fba0c244d55cec7f75e333a726ad1a1f27dfd27b"
+    },
+    {
+      "commit": "91f0577899ab085e36129fde8802df24066a8734",
+      "parents": [
+        "aa3764b2e4edfe97101aaeddc032ad12443b7c0e"
+      ],
+      "tree": "fba0c244d55cec7f75e333a726ad1a1f27dfd27b"
+    },
+    {
+      "commit": "e00163c1a66841b53da345f77080dd4bcaa7f4b2",
+      "parents": [
+        "0552894606e4dd8cc866a47a5c5e21cd0e2738ab"
+      ],
+      "tree": "11523de2f607d22a468859e495087d206b6a9c2e"
+    },
+    {
+      "commit": "8df185ea4204d18843762394486e2ca5784a3dd4",
+      "parents": [
+        "e00163c1a66841b53da345f77080dd4bcaa7f4b2"
+      ],
+      "tree": "f24696574c1403f57ccb4617ec4c9e389a0052d2"
+    },
+    {
+      "commit": "9fb36aa71b0a03410a38946e3b7bee393108e24b",
+      "parents": [
+        "e00163c1a66841b53da345f77080dd4bcaa7f4b2"
+      ],
+      "tree": "dfed21349c95e31ea68528a1f3d76462adb663b0"
+    },
+    {
+      "commit": "aa3764b2e4edfe97101aaeddc032ad12443b7c0e",
+      "parents": [
+        "9fb36aa71b0a03410a38946e3b7bee393108e24b"
+      ],
+      "tree": "4ededecd8fa3e056465ec9056ee8e883754f4792"
+    },
+    {
+      "commit": "a36d56fc0d3b0528568466151aa1d4c3f919e119",
+      "parents": [
+        "aa3764b2e4edfe97101aaeddc032ad12443b7c0e"
+      ],
+      "tree": "5966ee96e1903b33fadac620b6d0377f601c10fb"
+    }
+  ],
+  "supplement": {
+    "archive": {
+      "bytes": 56261,
+      "sha256": "8f8373b1c918fb809d50f42fb77d57d9e170afe63ed452ce03b318dc221a5d92"
+    },
+    "artifact": 18156956428,
+    "crcMembers": 17,
+    "job": 162587805258,
+    "log": {
+      "bytes": 85494,
+      "sha256": "8eaca1ba6233a0b9782401c6fc24f49a5c0842cc05b0c99bf8819aff75260a8f"
+    },
+    "manifestMembers": 16,
+    "noNativeRerun": true,
+    "repairReceipt": {
+      "bytes": 453865,
+      "sha256": "a3bb4b11d2a438b1028bb3ae6b93502e8669e416afb77c6ed6142ee1f6cdc370"
+    },
+    "run": 52549495373,
+    "sourceCarryforward": {
+      "all374CpuSourcePathsGitAndDiskLiteral": true,
+      "currentSupplementHelper": {
+        "commit": "a36d56fc0d3b0528568466151aa1d4c3f919e119",
+        "object": {
+          "bytes": 275,
+          "sha256": "eb5f026ed154bdc4cb316fc1ea77b000917f0615e0856837b870aed25f37207b"
+        },
+        "parents": [
+          "aa3764b2e4edfe97101aaeddc032ad12443b7c0e"
+        ],
+        "tree": "5966ee96e1903b33fadac620b6d0377f601c10fb"
+      },
+      "newNativeRuntime": false,
+      "normalizedEffectiveV2": {
+        "commit": "aa3764b2e4edfe97101aaeddc032ad12443b7c0e",
+        "object": {
+          "bytes": 275,
+          "sha256": "544776dd13c6839b463e769782b8f51039ce2fa416647e74989c015ba3a90131"
+        },
+        "parents": [
+          "9fb36aa71b0a03410a38946e3b7bee393108e24b"
+        ],
+        "tree": "4ededecd8fa3e056465ec9056ee8e883754f4792"
+      },
+      "normalizedV1": {
+        "commit": "e00163c1a66841b53da345f77080dd4bcaa7f4b2",
+        "object": {
+          "bytes": 261,
+          "sha256": "d7c8f87f63ba1a40f0065db6640a9403e5a0e1e9d2db081319b3d04319e7a031"
+        },
+        "parents": [
+          "0552894606e4dd8cc866a47a5c5e21cd0e2738ab"
+        ],
+        "tree": "11523de2f607d22a468859e495087d206b6a9c2e"
+      },
+      "normalizedV2FixtureIntermediary": {
+        "commit": "9fb36aa71b0a03410a38946e3b7bee393108e24b",
+        "object": {
+          "bytes": 279,
+          "sha256": "dc41873d310daa1fc7d6fd7d6690031538e3850544b7fbef7dc0d17d8c17f134"
+        },
+        "parents": [
+          "e00163c1a66841b53da345f77080dd4bcaa7f4b2"
+        ],
+        "tree": "dfed21349c95e31ea68528a1f3d76462adb663b0"
+      },
+      "oneApprovedUncompiledCrossOwnerFixture": {
+        "after": {
+          "bytes": 4709,
+          "sha256": "3c02231ea663f9edd0304b122bc65365fe66c8543428d9f114c3baa4490833a2"
+        },
+        "before": {
+          "bytes": 4709,
+          "sha256": "d5a9d8d5a40d947d72af44cf970d74ab17499d0541552a1e0be570296851d059"
+        },
+        "path": "crates/tria-wasm/src/geometry/r94_ply_edge_export_tests.rs"
+      },
+      "oneApprovedUncompiledCrossOwnerTypeDoc": {
+        "after": {
+          "bytes": 49306,
+          "sha256": "1620e4bdad92b8856fcf1893301ac98fb6da8e0ce1afa4c1c3421b3b9c028212"
+        },
+        "before": {
+          "bytes": 49191,
+          "sha256": "8ef5507669e88ea1cb8054d3949986fc68ca721e03508dd6c651a65c23ed00a4"
+        },
+        "path": "packages/tria-web/src/types.ts"
+      },
+      "originalSourceHelper": {
+        "commit": "8df185ea4204d18843762394486e2ca5784a3dd4",
+        "object": {
+          "bytes": 296,
+          "sha256": "27bada15cf2b32cb3a3feab905c58230f5f7b178aaf7a6f4c329cb7a1594717b"
+        },
+        "parents": [
+          "e00163c1a66841b53da345f77080dd4bcaa7f4b2"
+        ],
+        "tree": "f24696574c1403f57ccb4617ec4c9e389a0052d2"
+      },
+      "sourceBeforeAfterReplay": {
+        "bytes": 2423,
+        "sha256": "54c313e8a9d0a64a3e30b1cb5a331df431838cba937b013d93f4316fcf253e0c"
+      },
+      "sourceManifest": {
+        "bytes": 42215,
+        "sha256": "6e5ca02807221d766332c2393b276c67356f3240dc9f93c32a2117f94c425d68"
+      }
+    },
+    "terminal": "SUCCESS"
+  },
+  "supplementIndependentReceipt": {
+    "bytes": 13942,
+    "sha256": "a1c5b08b6fe50883aad58349d587b5496819a3146f6a99f70042ddaaa1ea97fd"
+  }
+}

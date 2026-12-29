@@ -1,0 +1,41 @@
+{
+  "modules": {
+    "package/src/renderers/shaders/ShaderChunk/fog_fragment.glsl.js": {
+      "bytes": 303,
+      "sha256": "611d35fe58f82cd1ba3f85da61206351b6fb7be95a100fbb7b3800018072309a"
+    },
+    "package/src/renderers/shaders/ShaderChunk/fog_vertex.glsl.js": {
+      "bytes": 83,
+      "sha256": "8d7433a889503ceee56f505e4642f570ce079cb187c13ba545e28fe17476a9b8"
+    },
+    "package/src/renderers/shaders/ShaderLib/meshbasic.glsl.js": {
+      "bytes": 2720,
+      "sha256": "da0944dc1e73d0d77a5cde9b93f7d1bdc5c1e825e28e8c582ab1f06692992495"
+    },
+    "package/src/renderers/shaders/ShaderLib/meshphysical.glsl.js": {
+      "bytes": 5491,
+      "sha256": "f562d3e6cf8b9ea69b0302a6be8af54a70afa890a6bca9a44673844df37d3777"
+    },
+    "package/src/renderers/shaders/UniformsUtils.js": {
+      "bytes": 2980,
+      "sha256": "2f5bb9c21190ba37cd5d80d9eb8501e4ff06ac91e678dc7d59dcc80f6b53011e"
+    },
+    "package/src/renderers/webgl/WebGLMaterials.js": {
+      "bytes": 14600,
+      "sha256": "149021273d1557a9dd672add990647609ec3fab5d302e752629f3f309a06daae"
+    },
+    "package/src/scenes/Fog.js": {
+      "bytes": 2016,
+      "sha256": "76621fe49f8cab60854fece08ab94560d7aed7e5aa54f4528f9bc24d29cf02b1"
+    },
+    "package/src/scenes/FogExp2.js": {
+      "bytes": 1607,
+      "sha256": "c1fbafffb04670fc17fc64ec313c5209a0bdc7191a064fd50d8a3e8ac30ff43c"
+    }
+  },
+  "schema": "r95-view-depth-fog-official-r188-source-v1",
+  "tar": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+  }
+}

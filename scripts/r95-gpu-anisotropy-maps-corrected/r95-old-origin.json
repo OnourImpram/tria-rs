@@ -1,0 +1,126 @@
+{
+  "schema": "tria-r95-gpu-prior-r95-old-genuine-actual-origin-v1",
+  "run": 52577234163,
+  "job": 162685129570,
+  "artifact": 18168461872,
+  "conclusion": "success",
+  "helper": "13d5c0e9ad16fde2a9d873ceeb3236c366701212",
+  "helperTree": "6079cd90dd5b9ccda58c9077bca73fd6e39859f9",
+  "oldCanonical": "e0ac98b310f71cc1a9965a564c9c57d208a52043",
+  "oldCanonicalTree": "fbc1d1b15370dd1ee43030f994654a14009f5b40",
+  "canonical": "d1d0e15deef285e73ecb1634e075e166db0b77f2",
+  "canonicalTree": "b51b12e7bb92079ed8352d8c01a7ec896a3c7f57",
+  "archive": {
+    "bytes": 704406,
+    "sha256": "1d8e1bfebc266508d737e65a2769bc8dc1daa20f5f78b439c77b0e34bc29e0bf"
+  },
+  "manifest": {
+    "bytes": 106823,
+    "sha256": "622a0a315d81087fe543d1314783d3cff3f13bcb602bb2cda59f285ddf7023b2"
+  },
+  "crc": 976,
+  "manifestRows": 975,
+  "log": {
+    "bytes": 1448890,
+    "sha256": "9a4330fba87d135674718c6e24ec0aba0463521fee95af5818b655f28933dfc3"
+  },
+  "independent": {
+    "bytes": 407040,
+    "sha256": "d567280ac50a7d6cedcfd1254270666091b43ed7e00a73cef570ebb2771eb059"
+  },
+  "independentGzip": {
+    "bytes": 31543,
+    "sha256": "84db39156b745fbcc1dd276514fa646078be35d76cadc078d8c473a7a2d85507"
+  },
+  "independentEncoded": {
+    "bytes": 42060,
+    "sha256": "3b6016250646830eaddfb7a237b48f43c9c29b9a8b392152f62071d6f4d0b542"
+  },
+  "memberPins": {
+    "r95-old-primary": {
+      "raw": {
+        "bytes": 188174,
+        "sha256": "9f35fcced07a3fc611239530ab78361b83dec3951d4dfe1a35786f91c4a18575"
+      },
+      "gzip": {
+        "bytes": 10698,
+        "sha256": "f3b01a68eabb624678622348b1475a1626acea7fbe9c43d969f2988990d08d97"
+      },
+      "encoded": {
+        "bytes": 14264,
+        "sha256": "34f6716055d1be83f3f91bd50ad804296d5116aebfba83e05c296bcef63f0977"
+      },
+      "archiveMember": "primary-receipt.json"
+    },
+    "r95-old-source": {
+      "raw": {
+        "bytes": 869,
+        "sha256": "605d4aa685d191458de544de0ab1b7109c90371dcb4c9de9aed717cc445593ac"
+      },
+      "gzip": {
+        "bytes": 531,
+        "sha256": "5c1745b427f0f0940a7b50e456c2c861516744d91209fd6c2bac914cfe6fef82"
+      },
+      "encoded": {
+        "bytes": 708,
+        "sha256": "930ac42d9f3f010e1e99da9780e6715c94c21937d57365fed27ad686ef046352"
+      },
+      "archiveMember": "source-before.json"
+    },
+    "r95-old-retained": {
+      "raw": {
+        "bytes": 78646,
+        "sha256": "5cf11bf74653d647b6ae393c9096a9a0f793f1678a51009edf5d8795a5c4d889"
+      },
+      "gzip": {
+        "bytes": 5940,
+        "sha256": "a5bf0f0a89a967c7d740107aff5e3d790cb20fdf7d6976dafe547d7404fc5dce"
+      },
+      "encoded": {
+        "bytes": 7920,
+        "sha256": "1fc07fdae38446a802226872c03ff87f9a72cdeaf4beb3bcfe27094800c1af92"
+      },
+      "archiveMember": "retained-receipt.json"
+    },
+    "r95-old-r94-current": {
+      "raw": {
+        "bytes": 141280,
+        "sha256": "e1b43656e7c66beca2eed2b1e2a20aa844f19ec8d127a786b9b39e46f3122bf7"
+      },
+      "gzip": {
+        "bytes": 9816,
+        "sha256": "d20efd5ca4085fbcc0697ff25388675217cd3d47eed7c3cd7756dfc447a03681"
+      },
+      "encoded": {
+        "bytes": 13088,
+        "sha256": "e66bbb2785286d33bde9d90094da01d1f0aea1a6e74533b9ebdb2dc9ee68f0b3"
+      },
+      "archiveMember": "r94-current-receipt.json"
+    }
+  },
+  "oldCarryforward": {
+    "bytes": 7204,
+    "sha256": "408951e6823245486f1b92c31a60e0a83b780b8e9839123b555cde854c2e11ae"
+  },
+  "official": {
+    "priorRun": 52577234163,
+    "priorProducerJob": 162684529110,
+    "priorArtifact": 18168776113,
+    "priorConclusion": "success",
+    "priorOuter": {
+      "bytes": 4489862,
+      "sha256": "33e7f1ed19f41af85ec2a6c451673b020600a09600a29b79b6616cc52ea7b0cb"
+    },
+    "priorLog": {
+      "bytes": 105939,
+      "sha256": "c9f9a072d4f2f8817a67af40c52fa996ea745b2ad15970999f4829d87ec9a1ba"
+    },
+    "priorInner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "currentSharedArtifact": "r95-official-three-188-corrected",
+    "currentSharedProducer": "r188-shared-source"
+  },
+  "scope": "Exact admitted V1 actual GPU old success, 404 raw and 115 no-call distinct from actual typed; V1 to V3 native source literal. R94 genuine historical archive and same-host old helper retained 472 raw; new helper reruns retained R94 desired only."
+}
