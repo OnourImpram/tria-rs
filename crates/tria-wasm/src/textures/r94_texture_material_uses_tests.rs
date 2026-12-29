@@ -17,7 +17,7 @@ const AFTER_REMOVE:[u32;4]=[1,52,2,1];
 fn r94_texture_material_uses_native_ordered_owned_and_bounded(){
     let mut f=fixture();
     assert_existing(&f.e);
-    let frame=image(&mut f,RED);
+    let frame=super::r94_texture_material_uses_controls::image(&mut f,RED);
     let s=state(&f.e);
     let textures=[0,1,2,3].map(|id|view(&f.e,id));
     let materials=[0,1,2,3,5].map(|id|material(&f.e,id));
@@ -39,7 +39,7 @@ fn r94_texture_material_uses_native_ordered_owned_and_bounded(){
     for (id,a) in [0,1,2,3,5].into_iter().zip(materials){
         assert!(Arc::ptr_eq(&a,&material(&f.e,id)));
     }
-    assert_eq!(image(&mut f,RED),frame);
+    assert_eq!(super::r94_texture_material_uses_controls::image(&mut f,RED),frame);
     println!("R94_TEXTURE_USES_NATIVE INITIAL_PACKET {:?}",[T0.to_vec(),T1.to_vec(),T2.to_vec(),vec![]]);
     println!("R94_TEXTURE_USES_NATIVE ORDERED exact_rows=true all_live_budget=true distinct_material_handles=true independent_texture_view=true one_material_multiple_slots=true owned=true no_mutation=true");
 }
@@ -61,7 +61,7 @@ fn r94_texture_material_uses_native_live_edits_and_retirement(){
     assert_eq!(snapshot(&f.e,0,4).unwrap(),AFTER_REMOVE);
     assert!(Arc::ptr_eq(&peer,&view(&f.e,1)));
     assert_eq!(peer.rgba(),RED);
-    assert_eq!(image(&mut f,GREEN),expected(GREEN));
+    assert_eq!(super::r94_texture_material_uses_controls::image(&mut f,GREEN),expected(GREEN));
     release_data(&mut f.e);
     f.e.set_texture_color_space(0,"srgb").unwrap();
     assert_eq!(snapshot(&f.e,0,4).unwrap(),[2,1]);

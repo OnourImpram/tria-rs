@@ -38,7 +38,7 @@ def provenance(a,d):
  assert input_snapshot(B,names,'studio')==b['inputs']
  for n,h in files.items():assert H(G(B,'show','HEAD:'+n))==H(safe(B/n))==h,n
  assert b['outputs']=={'dist/Tria-Studio.html':H(studio)}
- m=re.search(rb"const wasmGz = Uint8Array\.from\(atob\('([A-Za-z0-9+/=]+)'\)\)",studio);assert m
+ m=re.search(rb"const wasmGz = Uint8Array\.from\(atob\('([A-Za-z0-9+/=]+)'\)",studio);assert m
  with gzip.GzipFile(fileobj=io.BytesIO(base64.b64decode(m[1],validate=True)))as z:wasm=z.read(64*1024*1024+1)
  assert len(wasm)<=64*1024*1024 and wasm[:8]==b'\0asm\1\0\0\0'and H(wasm)==b['embedded_wasm_sha256']
  built={**pair(studio),'bindingSha256':H(bb),'bindingBytes':len(bb),'embeddedWasmSha256':H(wasm),'inputCount':len(files),'inputSha256':b['inputs']['sha256']};assert built==s['built']
