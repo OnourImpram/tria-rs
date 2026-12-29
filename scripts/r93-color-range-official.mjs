@@ -1,0 +1,27 @@
+// Official r188 source-only positive controls: no renderer/transport parity.
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+const THREE=await import(pathToFileURL(resolve(process.argv[2],"build/three.module.js")).href);
+assert.equal(THREE.REVISION,"188");
+const R=[1,0,0,1],G=[0,1,0,1],B=[0,0,1,1],M=[0,0,1,0];
+const repeat=(x,n)=>Array.from({length:n},()=>x).flat();
+const colors=c=>[...repeat(R,3),...repeat(c,3)];
+const geometry=new THREE.BufferGeometry();
+geometry.setAttribute("position",new THREE.Float32BufferAttribute([-.5,-.625,0,-.25,-.625,0,-.375,-.375,0,.25,-.625,0,.5,-.625,0,.375,-.375,0],3));
+geometry.setAttribute("color",new THREE.Float32BufferAttribute(colors(G),4));
+geometry.setIndex([0,1,2,3,4,5]);
+const clone=geometry.clone(),attribute=geometry.getAttribute("color"),original=[...attribute.array];
+const rows=[];const snap=name=>({name,colors:[...attribute.array],clone:[...clone.getAttribute("color").array],range:attribute.updateRanges.map(x=>({...x})),version:attribute.version});
+rows.push(snap("before"));
+for(let i=3;i<6;i++)attribute.setXYZW(i,...B);
+attribute.addUpdateRange(12,12);attribute.needsUpdate=true;
+assert.deepEqual([...attribute.array],colors(B));assert.deepEqual([...clone.getAttribute("color").array],original);assert.equal(attribute.version,1);
+assert.deepEqual(attribute.updateRanges,[{start:12,count:12}]);rows.push(snap("blue"));
+attribute.clearUpdateRanges();for(let i=3;i<6;i++)attribute.setXYZW(i,...M);
+attribute.addUpdateRange(12,12);attribute.needsUpdate=true;
+assert.deepEqual([...attribute.array],colors(M));assert.deepEqual([...clone.getAttribute("color").array],original);assert.equal(attribute.version,2);
+rows.push(snap("mask"));
+const z=new THREE.Float32BufferAttribute([0,0,0,0],4);z.setXYZW(0,0,0,0,-0);assert(Object.is(z.getW(0),-0));
+const material=new THREE.MeshBasicMaterial({vertexColors:true});assert.equal(material.vertexColors,true);
+console.log(JSON.stringify({scope:"r188 ordinary BufferGeometry RGBA attribute range and clone only",revision:THREE.REVISION,rows,negativeZero:Object.is(z.getW(0),-0),vertexColors:material.vertexColors,noRenderer:true,noNativeBudgetOrTransportParity:true}));

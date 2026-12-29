@@ -2809,3 +2809,6 @@ mod r91_authored_base_color_tests;
 
 #[cfg(test)]
 mod r92_hierarchy_disclosure_tests;
+
+#[cfg(test)]
+mod r93_frame_group_tests;

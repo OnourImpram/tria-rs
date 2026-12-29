@@ -1376,3 +1376,9 @@ mod r92_stl_magics_export_controls;
 
 #[cfg(test)]
 mod r92_stl_magics_export_tests;
+
+#[cfg(test)]
+mod r93_color_range_controls;
+
+#[cfg(test)]
+mod r93_color_range_tests;
