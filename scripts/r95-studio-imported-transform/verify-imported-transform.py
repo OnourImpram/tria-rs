@@ -52,7 +52,7 @@ def provenance(a,d):
 NAMES=['R95Parent', 'R95Target', 'R95Leaf', 'R95Hidden', 'R95Peer']
 PARENTS=[None,0,1,1,0]
 RENAMED="R95TargetEdited"
-WIRES={'negative': {'bytes': 2196, 'sha256': '1ca98ff6863718ef5e43ad073d6890c706e9b237f04cb2029dee576f07f0b72d'}, 'singular': {'bytes': 2208, 'sha256': '4bd466e546f00dc843e687372ef04c77bc0a9e54b240d376633929206bd6b9ad'}, 'static': {'bytes': 2192, 'sha256': '057a86f2b445f551d4b590533b353b4e057f7f3423e142336ce6abd675cfbb71'}, 'zero': {'bytes': 2192, 'sha256': '1f63177ad5dd8fcb849d36232387c35913f573e68f686b7a498afb1a57d3c48a'}}
+WIRES={'negative': {'bytes': 2196, 'sha256': '1ca98ff6863718ef5e43ad073d6890c706e9b237f04cb2029dee576f07f0b72d'}, 'singular': {'bytes': 2208, 'sha256': '4bd466e546f00dc843e687372ef04c77bc0a9e54b240d376633929206bd6b9ad'}, 'static': {'bytes': 2196, 'sha256': 'baa65ec92297dbad15665eeed292ed6266dbedbca008d0a5782aeaf3465aa566'}, 'zero': {'bytes': 2192, 'sha256': '1f63177ad5dd8fcb849d36232387c35913f573e68f686b7a498afb1a57d3c48a'}}
 NATIVE_ROWS=['selected', 'translated', 'translation-undone', 'translation-redone', 'scaled', 'rotated', 'ready', 'reference-restored', 'reference-undo', 'reference-redo', 'returned', 'fresh', 'singular-edited']
 COMMON=['builtin', 'builtin-selected', 'local', 'selected', 'translation-draft', 'translated', 'translation-undone', 'translation-redone', 'scaled', 'rotated', 'hidden-selected', 'hidden', 'renamed', 'material', 'peer-selected', 'peer-edited', 'parent-selected', 'parent-framed', 'ready', 'ready-whole', 'ready-branch', 'gizmo-ready', 'gizmo-held', 'gizmo-cancelled', 'gizmo-hidden', 'manual-restored', 'manual-whole', 'manual-branch', 'manual-undone', 'returned', 'peer-tombstoned', 'peer-undone', 'fresh', 'fresh-selected', 'negative-selected', 'zero-selected', 'singular-selected', 'singular-hidden', 'singular-target', 'singular-gizmo-ready', 'singular-gizmo-held', 'singular-gizmo-committed', 'singular-edited', 'animated', 'animated-selected']
 DENIALS=['builtin-denied', 'no-selection-denied', 'unchanged-redo', 'hidden-denied', 'stale-id', 'drag-denied', 'unknown-id', 'negative-id', 'fraction-id', 'unsafe-id', 'nan-id', 'inf-id', 'rounded-translation', 'rounded-scale', 'rounded-quaternion', 'stale-tuple', 'nan-value', 'infinite-value', 'huge-value', 'zero-scale', 'zero-quaternion', 'unchanged-restored', 'antipodal-noop', 'tombstone-denied', 'prior-id-denied', 'negative-source', 'zero-source', 'hidden-singular-denied', 'animated-denied']
@@ -120,7 +120,7 @@ def authored_wire(raw,k):
  colors=[[.75,.25,.125,1],[.125,.75,.25,1],[.125,.25,.75,1],[.75,.75,.125,1]]
  for i,m in enumerate(j['meshes']):
   p=m['primitives'][0];assert p['attributes']=={'POSITION':0,'NORMAL':1}and p['indices']==2 and p['material']==i
-  a=j['materials'][i];assert a['doubleSided']is True and a['pbrMetallicRoughness']=={'baseColorFactor':colors[i],'metallicFactor':.25,'roughnessFactor':.5}
+  a=j['materials'][i];assert a['doubleSided']is (not (k=='static' and i==0)) and a['pbrMetallicRoughness']=={'baseColorFactor':colors[i],'metallicFactor':.25,'roughnessFactor':.5}
 def named(j,n):
  rows=[x for x in j['nodes']if x['name']==n];assert len(rows)==1,n;return rows[0]
 def target_glb(raw,current,renamed=True,hidden=True,branch=False,peer=True,color=True):
