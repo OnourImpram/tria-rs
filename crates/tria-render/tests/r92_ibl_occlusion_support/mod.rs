@@ -645,8 +645,8 @@ pub fn physical_baked(c: &str) -> Option<Frame> {
     let env = f.environment.as_mut().unwrap();
     let a = 0.25;
     if c == "diffuse-quarter" {
-        for i in 0..3 {
-            env.sh9.sh_coefficients[0][i] = (l00(c)[i] * multi(a, albedo(c)[i])) as f32;
+        for (i, coefficient) in env.sh9.sh_coefficients[0].iter_mut().enumerate() {
+            *coefficient = (l00(c)[i] * multi(a, albedo(c)[i])) as f32;
         }
     } else {
         let s = spec_visibility(normal(c)[2], a, roughness(c));
