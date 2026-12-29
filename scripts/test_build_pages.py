@@ -116,6 +116,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r92-studio-hierarchy-disclosure/browser.cjs",
                          "scripts/r92-studio-hierarchy-disclosure/verify.py",
                          "apps/studio/src/r92_hierarchy_disclosure_tests.rs",
+                         "scripts/r93-studio-frame-group/browser.cjs",
+                         "scripts/r93-studio-frame-group/verify-frame-group.py",
+                         "apps/studio/src/r93_frame_group_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -2329,6 +2332,101 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify.py"), "--self-test"], text=True)
         self.assertIn("R92 pure parser contracts reject malformed buffers/IDs/GLBs/tree/selection and incomplete inventories. No runtime claim.", proof)
+
+
+    def test_permanent_studio_frame_group_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio view-only hierarchy disclosure and native parent history reference\n'
+        start = '      - name: Actual Studio selected meshless group camera framing and native visible-bound reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Group camera framing must reuse the existing bound fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        for exact in (
+            "assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')",
+            "assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "assert run>0 and attempt>0 and job=='build'",
+            "origin={'schema':'tria-r93-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},",
+            'capture "$E/native.stdout" "$E/native.stderr" "$E/native.exit" env TRIA_R93_FRAME_GROUP_NATIVE_OUT="$E/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r93_frame_group_tests::r93_native_visible_group_bounds_existing_camera_reference -- --exact --nocapture --test-threads=1',
+            "assert (c,t)==(host['commit'],host['tree']) and c==os.environ['GITHUB_SHA'] and not g('status','--porcelain','--untracked-files=no')",
+            'assert p.is_file() and not p.is_symlink() and p.resolve()==p,p',
+            "n=e/'native';rows=['whole', 'hidden', 'child-prepared', 'child-framed', 'child-returned', 'group-prepared', 'reference-framed', 'reference-restored', 'empty', 'group-hidden', 'group-visible-restored', 'fresh']",
+            "wire={'r93-frame-group.glb':{'bytes':2100,'sha256':'d0f0b5bc6e9d81c7e9089e9ea4d06ec5ed6901848f11a0e0874f5c2ada859e1b'}}",
+            "wanted={f'{k}.{x}' for k in rows for x in ('rgba','json','glb','tree.json')}|{'oracle.json'}|set(wire)",
+            'assert len(wanted)==50 and {p.name for p in n.iterdir()}==wanted and all(p.is_file() and not p.is_symlink() for p in n.iterdir())',
+            "assert read_regular(e/'native.exit')==b'0\\n'",
+            "assert [x.split('R93_FRAME_GROUP_NATIVE ',1)[1] for x in ls if 'R93_FRAME_GROUP_NATIVE ' in x]==rows",
+            "assert [x.split('R93_FRAME_GROUP_CONTROL ',1)[1].encode() for x in ls if 'R93_FRAME_GROUP_CONTROL ' in x]==[oracle]",
+            "assert o['schema']=='tria-r93-native-frame-group-reference-v1' and o['viewport']==[128,96] and o['rows']==rows",
+            "assert all(o[k] is True for k in ('nativeReferenceOnly','actualDirectMeshFrameReturn','meshlessGroupDirectDenied','hiddenAndOutsideExcluded','allGroupVerticesInside','cameraOnlyDocumentGlbTreeExact','fullReferenceRestoreExact','visibilityUndoAndFreshExact'))",
+            "assert sum('test result: ok. 1 passed; 0 failed; 0 ignored;' in x for x in ls)==1",
+            'assert {k:files[k] for k in wire}==wire',
+            "ori={'schema':'tria-r93-native-frame-group-origin-v1','mode':'fresh_for_observation','source':{'commit':c,'tree':t},'nativeExit':0,'oracle':files['oracle.json'],'files':files,'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}}",
+            'capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r93-studio-frame-group/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"',
+            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r93-studio-frame-group/verify-frame-group.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" --expected-host "$E/expected-host.json" --oracle "$E/native" --native-origin "$E/native-origin.json" --expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" --expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" --evidence "$E/raw"',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "assert set(r)=={'actualTargetLanes','allExact','browserEvidenceFiles','classification','native','noJs','raw','scope','source','studio','views'}",
+            "assert r['classification']=='observed_meshless_group_camera_frame' and r['allExact'] is True and r['actualTargetLanes']==2",
+            "assert r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "assert a['schema']=='tria-r93-studio-frame-group-v1' and a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and a['playwright']=='1.62.1' and r['noJs']==len(a['noJs'])==2",
+            "assert {k:v for k,v in n.items() if k!='freshNodeIds'}=={'files':50,'completeCpuRgba':12,'nativeReferenceOnly':True,'actualDirectMeshFrameReturn':True,'meshlessGroupDirectDenied':True,'hiddenAndOutsideExcluded':True,'allGroupVerticesInside':True,'cameraOnlyDocumentGlbTreeExact':True,'fullReferenceRestoreExact':True,'visibilityUndoAndFreshExact':True}",
+            "common=['builtin', 'builtin-selected', 'local', 'outlier-selected', 'outlier-hidden', 'group-default', 'child', 'child-prepared', 'child-framed', 'child-returned', 'group-prepared', 'group-folded', 'gizmo-ready', 'gizmo-held', 'gizmo-cancelled', 'gizmo-hidden', 'group-unfolded', 'left-hidden', 'nested-hidden', 'empty-visible-group', 'group-visible-restored', 'empty-selected', 'group-hide', 'group-hidden', 'group-hide-undo', 'fresh']",
+            "desired=['builtin-denied', 'no-selection-denied', 'hidden-outlier-denied', 'leaf-denied', 'stale-denied', 'unknown-denied', 'negative-denied', 'fraction-denied', 'unsafe-denied', 'nan-denied', 'infinite-denied', 'active-drag-denied', 'group-framed', 'repeat-denied', 'legacy-active-denied', 'group-returned', 'group-framed-reset', 'reset-after-group', 'group-reprepared', 'all-hidden-denied', 'empty-denied', 'hidden-group-denied', 'group-framed-fresh']",
+            "denials=['builtin-denied', 'no-selection-denied', 'hidden-outlier-denied', 'leaf-denied', 'stale-denied', 'unknown-denied', 'negative-denied', 'fraction-denied', 'unsafe-denied', 'nan-denied', 'infinite-denied', 'active-drag-denied', 'repeat-denied', 'legacy-active-denied', 'all-hidden-denied', 'empty-denied', 'hidden-group-denied']",
+            "assert len(r['views'])==len(a['lanes'])==2",
+            "assert {k:x for k,x in v.items() if k not in ('nativeIds','freshIds')}=={'view':view,'actualTarget':True,'retainedDirectMeshFrameReturn':True,'retainedHierarchyVisibilityGesture':True,'visibleGroupBoundsFit':True,'cameraOnlyFullDocumentGlbTreeExact':True,'pausedReturnFullRawExact':True,'actualTypedDenials':17,'rawFiles':193}",
+            "assert l['view']==view and l['want'] is True and set(l['caps'])==set(common+desired) and l['downloads']==0 and l['oldDirectGroupDenied'] is True",
+            "assert [d['name'] for d in l['denials']]==denials and len(l['denials'])==17",
+            "assert r['browserEvidenceFiles']==386",
+            "assert {k:r['source'][k] for k in host}==host and {k:a['source'][k] for k in host}==host and r['studio']==a['source']['built']==built",
+            "assert origin['source']=={'commit':host['commit'],'tree':host['tree']} and origin['compileOrigin']=={k:host[k] for k in ('runId','attempt','job')}",
+            "assert c==os.environ['GITHUB_SHA']==host['commit']==host['buildCommit'] and t==host['tree']==host['buildTree'] and not g('status','--porcelain','--untracked-files=no')",
+            "assert (len(sb),hashlib.sha256(sb).hexdigest())==(built['bytes'],built['sha256']) and (len(bb),hashlib.sha256(bb).hexdigest())==(built['bindingBytes'],built['bindingSha256'])",
+            'assert len(native)==50 and len(rawfiles)==386 and len(native)+len(rawfiles)==436',
+            'assert all(p.is_file() and not p.is_symlink() for p in native+rawfiles)',
+            "assert sum(p.suffix=='.rgba' for p in native)==12",
+            "assert sum(p.suffix=='.json' for p in native)==25",
+            "assert sum(p.suffix=='.glb' for p in native)==13",
+            "assert sum(p.suffix=='.rgba' for p in rawfiles)==98",
+            "assert sum(p.suffix=='.json' for p in rawfiles)==196",
+            "assert sum(p.suffix=='.glb' for p in rawfiles)==92",
+            "expected={f'{v}-{k}.{x}'for v in ('desktop','mobile')for k in common+desired for x in ('rgba','json','tree.json')}|{f'{v}-{k}.glb'for v in ('desktop','mobile')for k in common+desired if not k.startswith('builtin')}",
+            'assert len(expected)==386 and {p.name for p in rawfiles}==expected',
+            "meta={'expected-host.json','origin.json','rustc.txt','cargo.txt','node.txt','npm.txt','native.stdout','native.stderr','native.exit','native-origin.json','pure.log','actual.json','actual.stderr','actual.exit','receipt.json','guard.stderr','guard.exit'}",
+            'assert len(meta)==17 and {p.name for p in e.iterdir() if p.is_file()}==meta',
+            "assert sum(p.is_file() for p in e.rglob('*'))==453",
+            'test -z "$(git status --porcelain --untracked-files=no)"',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host current observations")
+        self.assertNotIn('corrected-host/', step)
+        self.assertIn("- 'scripts/r93-studio-frame-group/**'", workflow)
+        folder = ROOT / "scripts/r93-studio-frame-group"
+        pins = {
+            "browser.cjs": "d0ad4768ec672f2334f23b486a663d9316bf7aa5be2803d53fa74b86fb8e5094",
+            "verify-frame-group.py": "30ad9903924536b40c7d5ebed2db671f063b4def16b47687aedf2a570bb798e4",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native_fixture = ROOT / "apps/studio/src/r93_frame_group_tests.rs"
+        self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
+                         "39c2fa92f7de6fac5c4f7b9b124e327303e1b33adf30adaac03b92a291e8aa81")
+        subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-frame-group.py"), "--self-test"], text=True)
+        self.assertIn("R93 parser-only: CPU buffers, imported IDs, GLB, hierarchy visibility and wrong group camera rejected. No runtime claim.", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

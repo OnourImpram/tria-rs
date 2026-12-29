@@ -138,7 +138,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -195,16 +195,19 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   geometry ID. Explicitly bind a material/node and release unused geometry;
   no URL fetch, texture attribution, material blending, or Gaussian-splat
   inference is performed. `engine.splats.loadPly` remains a separate API.
-- `engine.geometries.fromPcd(bytes)` reads caller-owned ordinary unorganized
-  PCD v0.7 ASCII, little-endian binary or field-major LZF `binary_compressed`
+- `engine.geometries.fromPcd(bytes)` reads caller-owned ordinary PCD v0.7
+  ASCII, little-endian binary or field-major LZF `binary_compressed`
   as independently owned local point geometry on both CPU-capable entries.
   The actual ArrayBuffer or Uint8Array view is capped at 8 MiB before WASM
   copying. The existing native parser also enforces a 16 KiB header, 250,000
   points and 7,000,000 decoded compressed bytes. Scalar F32 xyz, complete
   optional authored normal triples and optional packed opaque U32/F32 RGB
   are retained in original order with identity indices, zero UVs and linear
-  vertex RGBA when RGB is present. No welding, sensor-pose transform,
-  arbitrary attributes, organized cloud, network fetch or Gaussian inference.
+  vertex RGBA when RGB is present. Positive WIDTH × HEIGHT must equal POINTS
+  without overflow; organized grids flatten in original row-major order,
+  with no retained grid metadata. The bounded exporter still emits HEIGHT 1.
+  No welding, sensor-pose transform, arbitrary attributes, network fetch or
+  Gaussian inference.
   Bind a node and material explicitly; malformed or oversized input consumes
   no geometry ID. These are format admission limits, not total process-memory
   guarantees.
@@ -722,6 +725,35 @@ must also fit this budget. Input copying and the native whole-mesh rebuild
 need additional temporary memory. Invalid input is rejected before the
 resource changes. No rendering, GPU sub-buffer upload or performance
 guarantee is implied.
+
+### Edit only a contiguous vertex-color range
+
+Both SDK entries can update an existing authored RGBA color stream without
+sending the whole stream from JavaScript. The offset is a zero-based stored
+vertex index. Supply the explicit whole-payload budget in bytes.
+
+```ts
+const painted = engine.geometries.create({
+  positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+  colors: [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1],
+});
+engine.geometries.updateColorsRange(painted, 1, [0, 1, 1, 0.5], 1024);
+```
+
+An ordinary number array or Float32Array contains nonempty RGBA quads.
+Finite Float32 values are not clamped; colors and alpha are stored as supplied
+after Float32 conversion. The existing stream and range must fit the live
+static triangles, lines or points. Missing color streams and skin or morph
+streams are rejected. All existing bindings keep the same geometry ID and
+other stored streams (including hidden complementary UV0), while independent
+clones and older owned snapshots remain unchanged. The stored alpha
+classification is refreshed; geometric picking retains its existing policy.
+An exact bitwise no-op preserves the allocation and primitive cache.
+
+The required `maxBytes` is a whole represented static mesh budget, at most
+64 MiB. The input also fits that budget. Snapshot copying and the native
+whole-mesh replacement need additional temporary memory; no rendering or
+GPU sub-buffer upload is performed.
 
 ### Combine compatible local geometry pieces
 

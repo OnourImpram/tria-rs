@@ -1282,7 +1282,65 @@ impl Exhibit {
             let extent = mesh.bounds()?.transformed(node.world)?;
             bounds = Some(bounds.map_or(extent, |prior| prior.union(extent)));
         }
-        let bounds = bounds?;
+        self.frame_bounds_view(id, bounds?)
+    }
+
+    /// Resolve the camera fit of a selected meshless, visible static local
+    /// group, following the authoritative parent links rather than the UI's
+    /// disclosure or indentation. Only contributing descendant draws count.
+    fn selected_group_frame_view(&self) -> Option<(NodeId, Vec3, f32)> {
+        let id = self.chosen?;
+        if id.get() > 9_007_199_254_740_991
+            || self.history.is_tombstoned(id)
+            || !self.stage.node_bindings(id).is_empty()
+            || !self.can_export_static_glb()
+        {
+            return None;
+        }
+        // World nodes are in parent-before-child order and include inherited
+        // visibility. Membership is only used for ancestry, never iteration
+        // order; a hidden or tombstoned parent excludes its whole branch.
+        let mut members = std::collections::HashSet::new();
+        let mut bounds: Option<Aabb> = None;
+        for node in self.stage.scene.world_nodes().ok()? {
+            if node.id == id {
+                if !node.visible {
+                    return None;
+                }
+                members.insert(id);
+                continue;
+            }
+            if !node.parent.is_some_and(|parent| members.contains(&parent))
+                || !node.visible
+                || self.history.is_tombstoned(node.id)
+            {
+                continue;
+            }
+            members.insert(node.id);
+            // Match frame extraction: a singular draw contributes no geometry.
+            if node.world.inverse_transpose_affine().is_none() {
+                continue;
+            }
+            for binding in self.stage.node_bindings(node.id) {
+                if binding.layer_mask & self.stage.layer_mask == 0 {
+                    continue;
+                }
+                let mesh = self.stage.meshes.get(binding.mesh)?;
+                if mesh.indices().is_empty() {
+                    continue;
+                }
+                // An unrepresentable contribution must not silently yield a
+                // smaller fit. Reject the complete camera action atomically.
+                let extent = mesh.bounds()?.transformed(node.world)?;
+                bounds = Some(bounds.map_or(extent, |prior| prior.union(extent)));
+            }
+        }
+        self.frame_bounds_view(id, bounds?)
+    }
+
+    // Shared sphere fit for the existing direct mesh and meshless group
+    // actions. This does not alter the current camera or saved previous view.
+    fn frame_bounds_view(&self, id: NodeId, bounds: Aabb) -> Option<(NodeId, Vec3, f32)> {
         let focus = bounds.center();
         let radius = bounds.half_extents().length();
         // Use the same sphere fit as local asset import, with zoom reset to
@@ -1326,6 +1384,20 @@ impl Exhibit {
         )
     }
 
+    /// Studio browser readback of a supported selected meshless group and
+    /// the same single camera-frame slot used by direct mesh framing.
+    #[cfg(target_arch = "wasm32")]
+    fn frame_group_selection_state_json(&self) -> String {
+        let node = self.selected_group_frame_view().map_or_else(
+            || "null".to_string(),
+            |(id, _, _)| format!(r#""{}""#, id.get()),
+        );
+        format!(
+            r#"{{"nodeId":{node},"active":{}}}"#,
+            self.previous_frame_view.is_some()
+        )
+    }
+
     /// Frame a visible selected direct static local mesh without editing the
     /// scene or touching selection/history. The caller supplies orbit/zoom.
     pub fn frame_selected_local_mesh(&mut self, raw_id: u64) -> bool {
@@ -1333,6 +1405,25 @@ impl Exhibit {
             return false;
         }
         let Some((id, focus, distance)) = self.selected_frame_view() else {
+            return false;
+        };
+        if id.get() != raw_id {
+            return false;
+        }
+        self.previous_frame_view = Some((self.focus, self.distance));
+        self.focus = focus;
+        self.distance = distance;
+        true
+    }
+
+    /// Frame the visible contributing mesh descendants of the exact selected
+    /// meshless static local group, without editing scene, selection or history.
+    /// Shares the one previous-view slot with direct mesh framing.
+    pub fn frame_selected_local_group(&mut self, raw_id: u64) -> bool {
+        if self.previous_frame_view.is_some() || self.gizmo.is_dragging() {
+            return false;
+        }
+        let Some((id, focus, distance)) = self.selected_group_frame_view() else {
             return false;
         };
         if id.get() != raw_id {
@@ -2809,3 +2900,6 @@ mod r91_authored_base_color_tests;
 
 #[cfg(test)]
 mod r92_hierarchy_disclosure_tests;
+
+#[cfg(test)]
+mod r93_frame_group_tests;

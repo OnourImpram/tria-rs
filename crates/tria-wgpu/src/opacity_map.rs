@@ -154,6 +154,8 @@ pub(crate) struct RecordMap<'a> {
     specular: Option<Vec<crate::specular_maps::GpuDrawSpecularMaps<'a>>>,
     #[cfg(not(target_arch = "wasm32"))]
     diffuse_roughness: Option<Vec<crate::diffuse_roughness::GpuDrawDiffuseRoughness<'a>>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    ibl_occlusion: Option<Vec<usize>>,
 }
 
 impl<'a> RecordMap<'a> {
@@ -239,6 +241,7 @@ impl<'a> RecordMap<'a> {
             clearcoat: false,
             specular: None,
             diffuse_roughness: None,
+            ibl_occlusion: None,
         })
     }
 
@@ -257,6 +260,7 @@ impl<'a> RecordMap<'a> {
             clearcoat: true,
             specular: None,
             diffuse_roughness: None,
+            ibl_occlusion: None,
         }
     }
 
@@ -280,6 +284,7 @@ impl<'a> RecordMap<'a> {
             clearcoat: false,
             specular: Some(requests),
             diffuse_roughness: None,
+            ibl_occlusion: None,
         }
     }
 
@@ -303,12 +308,39 @@ impl<'a> RecordMap<'a> {
             clearcoat: false,
             specular: None,
             diffuse_roughness: Some(requests),
+            ibl_occlusion: None,
         }
     }
 
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn is_diffuse_roughness(&self) -> bool {
         self.diffuse_roughness.is_some()
+    }
+
+    // This variant reuses only the original packed record observer. Its
+    // selected pipeline binds the already-resident ordinary material AO.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn for_ibl_occlusion(requests: Vec<usize>, by_draw: HashMap<usize, usize>) -> Self {
+        let records = Vec::with_capacity(requests.len());
+        Self {
+            requests: Vec::new(),
+            by_draw,
+            records,
+            clearcoat: false,
+            specular: None,
+            diffuse_roughness: None,
+            ibl_occlusion: Some(requests),
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn is_ibl_occlusion(&self) -> bool {
+        self.ibl_occlusion.is_some()
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn ibl_selection(&self) -> crate::ibl_occlusion::Selection {
+        crate::ibl_occlusion::Selection::new(self.records.iter().map(|r| r.index))
     }
 
     pub(crate) fn observe(&mut self, draw: &Draw, index: u32, textures: MaterialTexKey) {
@@ -322,6 +354,19 @@ impl<'a> RecordMap<'a> {
     }
 
     pub(crate) fn complete(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(requests) = &self.ibl_occlusion {
+            return self.records.len() == requests.len()
+                && self.records.windows(2).all(|w| w[0].index < w[1].index)
+                && self.records.iter().all(|r| r.request < requests.len())
+                && self
+                    .records
+                    .iter()
+                    .map(|r| requests[r.request])
+                    .collect::<HashSet<_>>()
+                    .len()
+                    == requests.len();
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(requests) = &self.diffuse_roughness {
             return self.records.len() == requests.len()

@@ -674,6 +674,25 @@ impl Studio {
         Ok(self.exhibit.frame_selected_local_mesh(raw_id as u64))
     }
 
+    /// Authoritative selected meshless static group's camera-frame state.
+    pub fn frame_group_selection_state_json(&self) -> String {
+        self.exhibit.frame_group_selection_state_json()
+    }
+
+    /// Frame only the exact selected meshless static local group. Check the
+    /// original browser number before conversion; invalid or stale IDs are inert.
+    pub fn frame_selected_local_group(
+        &mut self,
+        raw_id: f64,
+    ) -> std::result::Result<bool, JsValue> {
+        if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
+            return Err(js(
+                "Frame group node ID must be a non-negative safe integer",
+            ));
+        }
+        Ok(self.exhibit.frame_selected_local_group(raw_id as u64))
+    }
+
     /// Restore the native camera focus/distance saved by the last frame action.
     pub fn restore_previous_view(&mut self) -> bool {
         self.exhibit.restore_previous_view()
