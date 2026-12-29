@@ -3,6 +3,17 @@
 ## [Unreleased]
 
 
+### Round 95: explicit view-depth fog, certified uniform curve recovery, XYZ points, owned vertex ranges, native mapped anisotropy and Studio imported transforms
+
+- Add opt-in native CPU view-depth fog for bounded selected draws, with explicit near/far smoothstep or exponential-squared distance and retained ordinary radial fog.
+- Recover selected exceptional finite uniform Catmull–Rom evaluations with conservative certified widened arithmetic while preserving ordinary finite results and nonuniform curves.
+- Add explicit bounded local ASCII XYZ point-cloud import for native and both Web entries, with uniform position-only or position plus byte RGB rows.
+- Expose bounded owned selected vertex-attribute ranges for registered static geometry in both Web entries, without changing the whole-snapshot APIs.
+- Add explicit native Full1/Full4 anisotropy-map sampling for admitted static direct-light draws using authored tangent bases and independent UV bindings.
+- Add explicit undoable restore of eligible selected local GLB nodes to their original imported local transform; unrelated authored edits and the ordinary export/history routes remain independent.
+
+- [Original old observations](https://github.com/OnourImpram/tria-rs/actions/runs/52577234163) retain six successful and two failed provider jobs. [Targeted V2](https://github.com/OnourImpram/tria-rs/actions/runs/52580461044) completed the three missing strict SDK declaration checks while preserving its original shared-Node failure; the Studio V2 browser observation remained incomplete. [Targeted Studio V3](https://github.com/OnourImpram/tria-rs/actions/runs/52583018801) passed fresh affected native and both browser lanes after the isolated static target material became eligible for the existing color-control test. It verified 59 native and 360 browser files, 440 manifest entries, and 109 prior fixture-variant comparisons, preserving both prior failures. Four full-size desktop pixel comparisons differed at seven pixels each; no all-image identity or performance equivalence is claimed. All six selected old gaps were independently admitted; this was not corrected-product, physical GPU or publication evidence.
+
 ### Round 94: bounded classic direct lighting, plane recovery, explicit PLY edges, material-use snapshots, native mapped sheen and branch GLB
 
 - Add explicit native CPU [classic direct lighting](docs/CPU_CLASSIC_DIRECT_LIGHTING.md) for admitted static opaque Standard directional draws, retaining existing ordinary material and geometry paths.

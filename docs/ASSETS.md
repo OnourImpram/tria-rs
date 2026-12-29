@@ -84,6 +84,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | Wavefront OBJ | Polygon faces, explicit polylines and point elements, objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit face normals and smoothing groups | Each `o` or `g` starts a mesh; each material or face/line/point topology change retires a primitive. Generated face smoothing spans UV seams, material and topology batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. Point elements are position-only references. Backslash immediately before LF or CRLF (outside comments) joins a logical statement. No implicit vertex-only point clouds or free-form geometry. |
 | Binary and ASCII STL | Native `parse_stl` and Web `engine.geometries.fromStl(bytes)` retain indexed positions, flat/fallback normals and explicit Magics-style binary facet colors in linear RGBA when the header contains a complete `COLOR=RGBA` marker | Web source bytes limited to 8 MiB, independent static geometry only. Unmarked/partial-marker binary and ASCII files remain colorless. No inferred VisCAM/SolidView convention or automatic material blending; explicit bounded Magics-style export is described below. |
 | Ordinary PCD v0.7 | Native `tria_geometry::parse_pcd(bytes)` reads bounded ASCII, uncompressed little-endian binary or LZF field-major `binary_compressed` ordered points with complete F32 xyz, optional complete F32 normals, and explicit opaque packed U32/F32 `rgb` | Entire file up to 8 MiB, ASCII header up to 16 KiB, 250,000 points, compressed decoded bytes up to 7,000,000 with exact size-prefix and token validation, scalar size 4/count 1, arbitrary admitted field order, positive WIDTH × HEIGHT = POINTS (checked), omitted or identity VIEWPOINT. Organized grids flatten in original row-major order; no grid metadata, nonidentity pose, unknown fields, extra RGB high byte, automatic scene/URL/splat loading. Explicit bounded local PCD export is described below. |
+| Ordinary headerless ASCII XYZ or XYZRGB | Native `tria_geometry::parse_xyz(bytes)` and Web `engine.geometries.fromXyz(bytes)` read finite decimal xyz or xyz plus opaque unsigned sRGB byte triples into owned ordered points. | Complete source up to 8 MiB, each physical line up to 4096 bytes excluding its LF/CRLF terminator, 1–250,000 data rows of uniform width 3 or 6. Space, tab, blank lines, full-line comments and final unterminated line only. Identity indices, no welding, zero normals/UVs, optional linear RGBA; no header, arbitrary attributes, implicit format/scene/URL/splat inference. |
 | Ordinary ASCII and binary PLY | Native `parse_ply`, opt-in `parse_ply_with_limits`, and Web `engine.geometries.fromPly(bytes)` retain supported geometry/topology, authored normals, UVs, linear vertex RGBA and face seams | Fixed Web 8 MiB exact source view plus separate logical header/record/scalar/index/vertex budgets; static geometry only. No automatic materials, texture lookup or Gaussian-splat inference. |
 | Bounded ordinary local binary PLY export | Native `to_ply_bounded(mesh, max_bytes)` and both CPU-capable Web entries' `engine.geometries.exportPly(id, maxBytes)` return owned little-endian file bytes with stored positions, normals, file-oriented primary UV, optional float sRGB RGB/linear alpha, ordered nonempty triangle faces or exact identity-indexed nonempty points | Entire file up to 8 MiB, 250,000 stored vertices and 750,000 index items; checked/fallible file allocation. Reject lines, empty triangles, nonidentity point indices, tangent/extra UV/skin/morph streams and out-of-[0,1] linear RGBA rather than silently dropping/clamping. Historical native `to_ply` behavior stays unchanged. Local geometry only, no scene/material/pose, URL/download or arbitrary PLY round-trip parity. |
 | Bounded explicit edge-only local binary PLY export | Native `to_ply_edges_bounded(mesh, max_bytes)` and both CPU-capable Web entries' `engine.geometries.exportPlyEdges(id, maxBytes)` return owned little-endian PLY with all stored positions, normals, file-oriented primary UV, optional float sRGB RGB/linear alpha and ordered uint `vertex1` / `vertex2` pairs including unused vertices, repeated/reversed pairs and self pairs. | Required complete file cap 0–8 MiB, at most 250,000 stored vertices and 750,000 index items, checked extent and fallible output reserve. Only nonempty LineList; no extra vertex streams, out-of-range linear RGBA, per-edge attributes, mixed topology, scene/material/pose or network/download. The existing ordinary PLY and STL writers still reject lines. |
@@ -148,6 +149,40 @@ returns nonindexed Points and
 Tria returns explicit identity indices. They do not imply renderer, transform,
 metadata, malformed-file, loader-completeness or physical-GPU parity.
 
+
+### Native ordinary XYZ / XYZRGB point-cloud import
+
+`tria_geometry::parse_xyz(&bytes)` accepts explicit caller-owned headerless
+ordinary ASCII XYZ or XYZRGB. Every data row contains either three finite
+represented F32 decimal coordinates (optional sign, decimal point and
+scientific exponent), or exactly those three coordinates followed by three
+unsigned decimal RGB bytes in 0–255. Leading RGB zeroes are permitted; mixed
+widths, alpha, intensity, headers, inline comments, malformed numbers,
+nonfinite represented coordinates and additional columns are rejected.
+
+The complete source is limited to 8 MiB and each physical line to 4096 bytes
+excluding LF/CRLF; a final line may end without a newline. Only ASCII printable
+characters and horizontal tab are accepted within a line, including ignored
+comments. Space, tab, blank lines and full-line `#` comments are admitted.
+Bare CR, BOM and non-ASCII or other control bytes are rejected. The native
+reader validates every one of 1–250,000 data rows before allocating output
+streams, then emits the same ordered points into an independently owned
+`MeshData` with `PointList` topology and identity indices. Represented position
+bits including negative zero and coincident rows survive without welding;
+missing normals/UVs are positive zero. Optional RGB becomes the same
+represented linear RGBA lattice as PCD, with alpha exactly 1. No scene, node,
+material, sensor pose, URL, automatic format detection or Gaussian-splat
+resource is inferred. Both CPU-capable Web entries provide the explicit
+caller-byte `engine.geometries.fromXyz(bytes)`; the actual ordinary
+ArrayBuffer/Uint8Array view is capped before WASM copying and shared backing
+buffers are rejected. Invalid input consumes no geometry ID.
+
+The supported comparison to Three.js r188 XYZLoader is ordinary valid
+ordered positions and optional RGB data only; Three's geometry is nonindexed
+and does not supply normals or UVs. Midtone RGB differs at the represented
+f32 versus f64 transfer rounding boundary, not by a new color policy.
+There is no malformed-file, cap, extra-attribute, exporter, renderer or
+physical-GPU parity claim.
 
 ### Bounded ordinary binary PCD export
 

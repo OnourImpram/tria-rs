@@ -187,6 +187,10 @@ export interface GeometryAttributeSnapshot extends GeometryMeshSnapshot {
   readonly tangents: Float32Array | null;
 }
 
+/** One represented stored static local vertex stream for a bounded owned range read. */
+export type GeometryVertexAttribute =
+  "positions" | "normals" | "uvs" | "uvs1" | "sourceUv0" | "colors" | "tangents";
+
 /** Owned closest point on one stored static indexed triangle surface. */
 export interface GeometryClosestSurfacePoint {
   /** Triangle ordinal in the original stored index buffer. */

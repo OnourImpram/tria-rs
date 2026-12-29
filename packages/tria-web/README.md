@@ -138,7 +138,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -211,6 +211,19 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   Bind a node and material explicitly; malformed or oversized input consumes
   no geometry ID. These are format admission limits, not total process-memory
   guarantees.
+- `engine.geometries.fromXyz(bytes)` reads caller-owned headerless ordinary
+  ASCII XYZ or XYZRGB point geometry on either CPU-capable entry. The exact
+  ordinary ArrayBuffer or Uint8Array view is capped at 8 MiB before WASM
+  copying; shared backing buffers are rejected. Every physical line is at
+  most 4096 bytes excluding LF/CRLF; a final unterminated line is accepted.
+  Space, tab, blank lines and full-line `#` comments are allowed. All 1–250,000
+  data rows must have uniform width: three finite decimal F32 coordinates,
+  or those coordinates and three unsigned decimal sRGB bytes (0–255).
+  Independent owned local PointList geometry retains represented coordinate
+  bits, signed zero, row order and coincident points with identity indices,
+  zero normals/UVs and optional opaque linear RGBA. No welding, scene,
+  material, pose, URL, automatic format detection or splat inference.
+  Malformed or over-limit input consumes no geometry ID.
 - `engine.geometries.exportPcd(id, maxBytes)` returns an owned ordinary binary
   PCD v0.7 `Uint8Array` on either CPU-capable Web entry. It copies one stored
   nonempty local static identity-indexed PointList, up to 250,000 points. The
@@ -372,6 +385,19 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   payload must fit an integer budget from zero to 64 MiB (header and temporary
   transport memory are additional), in both Web entry points. This is not a live
   Three.js buffer attribute object or arbitrary custom attribute interface.
+- `engine.geometries.readAttributeRange(id, attribute, firstVertex, vertexCount, maxBytes)`
+  reads only the selected stored static local vertex interval into an owned flat
+  `Float32Array`. The `GeometryVertexAttribute` selector is `positions` or
+  `normals` (3 floats per vertex), `uvs`, `uvs1` or `sourceUv0` (2),
+  or `colors` or `tangents` (4). This uses the same stored meanings as
+  `readAttributes`, including signed zeros and authored non-unit values. The
+  required integer byte budget is 0 to 64 MiB for just the selected float32 payload
+  (temporary transport memory is additional), not the whole geometry. A valid
+  empty interval, including at the vertex count, returns an empty array; an absent
+  optional stream fails even for an empty interval. Invalid or retired IDs,
+  out-of-range intervals, skin/morph streams and invalid transport are rejected.
+  Returned arrays remain owned after later edits, removal or disposal. No whole
+  mesh copy, indices, render, GPU-buffer readback, pose sampling or mutation.
 - `engine.geometries.recomputeTangents(id, maxBytes)` regenerates or replaces the
   stored xyzw tangent stream of a nonempty static indexed triangle geometry
   in either Web entry, using the existing native calculation on its base

@@ -546,6 +546,54 @@ impl Studio {
             .map_err(js)
     }
 
+    /// Studio-only imported and current represented local TRS, or null.
+    pub fn selected_imported_transform_json(&self) -> String {
+        self.exhibit.selected_imported_transform_json()
+    }
+
+    /// Restore the exact selected node's imported local TRS. The caller
+    /// supplies only an exact f64 compare token for the current transform.
+    #[allow(clippy::too_many_arguments)]
+    pub fn restore_selected_imported_transform(
+        &mut self,
+        raw_id: f64,
+        tx: f64,
+        ty: f64,
+        tz: f64,
+        qx: f64,
+        qy: f64,
+        qz: f64,
+        qw: f64,
+        sx: f64,
+        sy: f64,
+        sz: f64,
+    ) -> std::result::Result<bool, JsValue> {
+        if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
+            return Err(js("Imported transform node ID must be a non-negative safe integer"));
+        }
+        let largest = f64::from(f32::MAX);
+        if ![tx, ty, tz]
+            .into_iter()
+            .all(|v| v.is_finite() && v.abs() <= largest)
+            || !Exhibit::local_rotation_values_are_unit([qx, qy, qz, qw])
+            || ![sx, sy, sz]
+                .into_iter()
+                .all(|v| v.is_finite() && v > 0.0 && v <= largest && (v as f32) > 0.0)
+        {
+            return Err(js(
+                "Imported transform requires finite represented translation, unit quaternion and positive scale",
+            ));
+        }
+        // Do not narrow the expected token: an f64 value which rounds to the
+        // current f32 is still stale if it differs from its exact promotion.
+        self.exhibit
+            .restore_selected_imported_transform(
+                raw_id as u64,
+                [tx, ty, tz, qx, qy, qz, qw, sx, sy, sz],
+            )
+            .map_err(js)
+    }
+
     /// Studio-only selected static local node name draft source, or null.
     pub fn selected_local_name_json(&self) -> String {
         self.exhibit.selected_local_name_json()

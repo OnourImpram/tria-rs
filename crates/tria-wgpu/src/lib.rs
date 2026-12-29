@@ -1,6 +1,8 @@
 #![doc = include_str!("../README.md")]
 
 mod additive_blend;
+#[cfg(not(target_arch = "wasm32"))]
+mod anisotropy_maps;
 mod background;
 mod baked_lightmap;
 mod cache;
@@ -46,6 +48,8 @@ mod web;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use additive_blend::GpuAdditiveBlendError;
+#[cfg(not(target_arch = "wasm32"))]
+pub use anisotropy_maps::{GpuAnisotropyMapsError, GpuDrawAnisotropyMap};
 #[cfg(not(target_arch = "wasm32"))]
 pub use background::GpuEnvironmentBackgroundYawError;
 pub use background::{

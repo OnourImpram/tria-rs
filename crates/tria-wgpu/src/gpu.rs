@@ -16,6 +16,8 @@ use wgpu::{Device, Queue, TextureFormat};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::additive_blend::GpuAdditiveBlendError;
 #[cfg(not(target_arch = "wasm32"))]
+use crate::anisotropy_maps::{self, GpuAnisotropyMapsError, GpuDrawAnisotropyMap};
+#[cfg(not(target_arch = "wasm32"))]
 use crate::background::GpuEnvironmentBackgroundYawError;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::clearcoat_factors::{self, GpuClearcoatFactorsError, GpuDrawClearcoatFactors};
@@ -332,6 +334,8 @@ pub struct Renderer {
     #[cfg(not(target_arch = "wasm32"))]
     clearcoat_factors_pipeline: Option<baked_lightmap::Pipeline>,
     #[cfg(not(target_arch = "wasm32"))]
+    anisotropy_maps_pipeline: Option<baked_lightmap::Pipeline>,
+    #[cfg(not(target_arch = "wasm32"))]
     sheen_maps_pipeline: Option<baked_lightmap::Pipeline>,
     #[cfg(not(target_arch = "wasm32"))]
     specular_maps_pipeline: Option<baked_lightmap::Pipeline>,
@@ -621,6 +625,8 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             clearcoat_factors_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
+            anisotropy_maps_pipeline: None,
+            #[cfg(not(target_arch = "wasm32"))]
             sheen_maps_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
             specular_maps_pipeline: None,
@@ -822,6 +828,7 @@ impl Renderer {
         {
             self.additive_blend_pipeline = None;
             self.clearcoat_factors_pipeline = None;
+            self.anisotropy_maps_pipeline = None;
             self.specular_maps_pipeline = None;
             self.sheen_maps_pipeline = None;
             self.diffuse_roughness_pipeline = None;
@@ -899,6 +906,7 @@ impl Renderer {
             {
                 self.additive_blend_pipeline = None;
                 self.clearcoat_factors_pipeline = None;
+                self.anisotropy_maps_pipeline = None;
                 self.specular_maps_pipeline = None;
                 self.sheen_maps_pipeline = None;
                 self.diffuse_roughness_pipeline = None;
@@ -1870,6 +1878,82 @@ impl Renderer {
         result.map(|(stats, _, _)| stats).map_err(E::Gpu)
     }
 
+    /// Render explicit native anisotropy maps on selected original static draws.
+    /// The linear RG8 lattice rotates the authored tangent-space direction,
+    /// B multiplies the authored strength, and alpha is ignored. Unbound
+    /// ordinary draws and the existing direct BRDF remain unchanged.
+    /// Empty requests delegate to ordinary rendering, including Tier1.
+    ///
+    /// Nonempty requests require Full1/Full4, a supported direct-light
+    /// orthographic profile, a validated authored tangent basis and a
+    /// single-layer single-mip sRGBA8 target. Limits are 256 requests,
+    /// 16 MiB of unique logical source RGBA8 and 4,194,304 output pixels.
+    /// Portable denials precede submission; a native completion check
+    /// reports observed backend failures without promising frame rollback
+    /// or physical memory measurements.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_anisotropy_maps(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        requests: &[GpuDrawAnisotropyMap<'_>],
+    ) -> Result<Stats, GpuAnisotropyMapsError> {
+        use GpuAnisotropyMapsError as E;
+        if requests.is_empty() {
+            return self.render(frame, target).map_err(E::Gpu);
+        }
+        if self.tier != RenderTier::WebGpuFull {
+            return Err(E::UnsupportedTier);
+        }
+        if self.hdr_format != HDR_FORMAT
+            || self.format != TextureFormat::Rgba8UnormSrgb
+            || !matches!(self.effective_samples, 1 | 4)
+            || self.options.shadow_size != 0
+            || !clearcoat_factors::supported_gpu(&self._adapter, &self.device)
+        {
+            return Err(E::UnsupportedProfile);
+        }
+        if target.format() != self.format
+            || target.sample_count() != 1
+            || target.dimension() != wgpu::TextureDimension::D2
+            || target.depth_or_array_layers() != 1
+            || target.mip_level_count() != 1
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+        {
+            return Err(E::Gpu(GpuError::InvalidTarget));
+        }
+        frame.validate().map_err(|e| E::Gpu(GpuError::Frame(e)))?;
+        if !clearcoat_factors::supported_frame(frame) {
+            return Err(E::UnsupportedProfile);
+        }
+        check_extent(&self.device, target.width(), target.height())?;
+        if !clearcoat_factors::within_target_budget(target.width(), target.height()) {
+            return Err(E::ResourceBudget);
+        }
+        let plan = anisotropy_maps::admit(frame, requests, &self.device)?;
+        let result = self.render_inner_options(
+            frame,
+            target,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            Some(plan),
+            None,
+            None,
+            None,
+            None,
+        );
+        if result.is_err() {
+            // Discard tentative private pipeline/source cache state even if
+            // a failure occurred after resource staging but before submission.
+            self.clear_cache();
+        }
+        result.map(|(stats, _, _)| stats).map_err(E::Gpu)
+    }
+
     /// Render explicit independent direct diffuse roughness on selected
     /// original static Physical draws. A represented scalar in [0, 1] may
     /// multiply the borrowed linear nearest level-zero red channel.
@@ -2312,6 +2396,12 @@ impl Renderer {
         #[cfg(target_arch = "wasm32")]
         let strict_clearcoat = false;
         #[cfg(not(target_arch = "wasm32"))]
+        let strict_anisotropy = opacity_plan
+            .as_ref()
+            .is_some_and(opacity_map::RecordMap::is_anisotropy);
+        #[cfg(target_arch = "wasm32")]
+        let strict_anisotropy = false;
+        #[cfg(not(target_arch = "wasm32"))]
         let strict_sheen = opacity_plan
             .as_ref()
             .is_some_and(opacity_map::RecordMap::is_sheen);
@@ -2347,6 +2437,7 @@ impl Renderer {
         self.ibl.begin_yaw_frame();
         #[cfg(not(target_arch = "wasm32"))]
         if strict_clearcoat
+            || strict_anisotropy
             || strict_specular
             || strict_sheen
             || strict_diffuse
@@ -2399,6 +2490,8 @@ impl Renderer {
                     "unreliable specular map frame boundary"
                 } else if strict_sheen {
                     "unreliable sheen map frame boundary"
+                } else if strict_anisotropy {
+                    "unreliable anisotropy map frame boundary"
                 } else if strict_clearcoat {
                     "unreliable clearcoat factor frame boundary"
                 } else {
@@ -2544,6 +2637,8 @@ impl Renderer {
                 "specular map prepared record mismatch"
             } else if strict_sheen {
                 "sheen map prepared record mismatch"
+            } else if strict_anisotropy {
+                "anisotropy map prepared record mismatch"
             } else if strict_clearcoat {
                 "clearcoat factor prepared record mismatch"
             } else {
@@ -2746,6 +2841,10 @@ impl Renderer {
                 self.sheen_maps_pipeline.get_or_insert_with(|| {
                     sheen_maps::pipeline(&self.device, &self.pipelines, self.effective_samples)
                 })
+            } else if strict_anisotropy {
+                self.anisotropy_maps_pipeline.get_or_insert_with(|| {
+                    anisotropy_maps::pipeline(&self.device, &self.pipelines, self.effective_samples)
+                })
             } else if strict_clearcoat {
                 self.clearcoat_factors_pipeline.get_or_insert_with(|| {
                     clearcoat_factors::pipeline(
@@ -2815,6 +2914,8 @@ impl Renderer {
                     "specular map color draw count overflow"
                 } else if strict_sheen {
                     "sheen map color draw count overflow"
+                } else if strict_anisotropy {
+                    "anisotropy map color draw count overflow"
                 } else if strict_clearcoat {
                     "clearcoat factor color draw count overflow"
                 } else {
@@ -3488,6 +3589,10 @@ impl Renderer {
                     opacity_bindings
                         .as_ref()
                         .zip(self.sheen_maps_pipeline.as_ref())
+                } else if strict_anisotropy {
+                    opacity_bindings
+                        .as_ref()
+                        .zip(self.anisotropy_maps_pipeline.as_ref())
                 } else if strict_clearcoat {
                     opacity_bindings
                         .as_ref()
@@ -4671,6 +4776,7 @@ impl Renderer {
             || strict_additive
             || strict_lighting_yaw
             || strict_clearcoat
+            || strict_anisotropy
             || strict_specular
             || strict_sheen
             || strict_diffuse
@@ -4680,6 +4786,7 @@ impl Renderer {
             let command = encoder.finish();
             #[cfg(not(target_arch = "wasm32"))]
             if strict_clearcoat
+                || strict_anisotropy
                 || strict_specular
                 || strict_sheen
                 || strict_diffuse
@@ -4702,6 +4809,8 @@ impl Renderer {
                         "unreliable sheen map pre-submission boundary"
                     } else if strict_screen_absorption {
                         "unreliable screen absorption pre-submission boundary"
+                    } else if strict_anisotropy {
+                        "unreliable anisotropy map pre-submission boundary"
                     } else if strict_clearcoat {
                         "unreliable clearcoat factor pre-submission boundary"
                     } else if strict_ibl_occlusion {
@@ -4791,6 +4900,8 @@ impl Renderer {
                     "unreliable specular map submission"
                 } else if strict_sheen {
                     "unreliable sheen map submission"
+                } else if strict_anisotropy {
+                    "unreliable anisotropy map submission"
                 } else if strict_clearcoat {
                     "unreliable clearcoat factor submission"
                 } else {

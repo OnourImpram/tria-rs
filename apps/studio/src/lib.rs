@@ -110,6 +110,9 @@ pub struct Exhibit {
     #[cfg(target_arch = "wasm32")]
     authored_roughness_owners:
         std::collections::HashMap<tria::render::Handle<Material>, Option<NodeId>>,
+    // Exact represented local TRS from the actual admitted imported scene.
+    #[cfg(target_arch = "wasm32")]
+    original_imported_transforms: std::collections::HashMap<NodeId, Transform>,
     stage: Stage,
     motion: Motion,
     active_clip: usize,
@@ -157,6 +160,8 @@ impl Exhibit {
             static_local_glb: false,
             #[cfg(target_arch = "wasm32")]
             authored_roughness_owners: Default::default(),
+            #[cfg(target_arch = "wasm32")]
+            original_imported_transforms: Default::default(),
             stage: built.stage,
             motion: built.motion,
             active_clip: 0,
@@ -315,6 +320,34 @@ impl Exhibit {
             LocalAsset::Gltf(parsed) => Imported::from_parsed_gltf(parsed)?,
             LocalAsset::Obj(asset) => Imported::from_asset(asset)?,
         };
+        #[cfg(target_arch = "wasm32")]
+        let original_imported_transforms = {
+            let mut originals = std::collections::HashMap::new();
+            if static_local_glb {
+                // Use the real Imported::stage IDs, never the validation-only
+                // instance above. Excluded source nodes have no live ID.
+                let count = model
+                    .nodes
+                    .iter()
+                    .flatten()
+                    .try_fold(0usize, |count, _| count.checked_add(1))
+                    .filter(|&count| count <= limits.max_entries)
+                    .ok_or("Imported transform snapshot exceeds the entry limit")?;
+                originals.try_reserve(count)?;
+                for &id in model.nodes.iter().flatten() {
+                    let transform = *model
+                        .stage
+                        .scene
+                        .node(id)
+                        .ok_or("Imported transform snapshot node is missing")?
+                        .transform();
+                    if originals.insert(id, transform).is_some() {
+                        return Err("Imported transform snapshot has duplicate node IDs".into());
+                    }
+                }
+            }
+            originals
+        };
         model.stage.environment = Some(IblData::procedural_studio(1.05));
         model.stage.post_process = InspectorSettings::default().post;
         if model.motion.clips().next().is_some() {
@@ -353,6 +386,8 @@ impl Exhibit {
             static_local_glb,
             #[cfg(target_arch = "wasm32")]
             authored_roughness_owners,
+            #[cfg(target_arch = "wasm32")]
+            original_imported_transforms,
             stage: model.stage,
             motion: model.motion,
             active_clip: 0,
@@ -399,6 +434,8 @@ impl Exhibit {
             static_local_glb: false,
             #[cfg(target_arch = "wasm32")]
             authored_roughness_owners: Default::default(),
+            #[cfg(target_arch = "wasm32")]
+            original_imported_transforms: Default::default(),
             stage: built.stage,
             motion: Motion::default(),
             active_clip: 0,
@@ -514,6 +551,8 @@ impl Exhibit {
             static_local_glb: false,
             #[cfg(target_arch = "wasm32")]
             authored_roughness_owners: Default::default(),
+            #[cfg(target_arch = "wasm32")]
+            original_imported_transforms: Default::default(),
             stage,
             motion: Motion::default(),
             active_clip: 0,
@@ -1760,6 +1799,141 @@ impl Exhibit {
                     .transform()
                     .matrix()
                     .ok_or("Invalid local subtree child transform")?;
+                pending.push((child, world.mul_mat4(child_local)));
+            }
+        }
+        self.history.execute(
+            &mut self.stage,
+            EditCommand::SetTransform {
+                node: id,
+                before,
+                after,
+                transaction_id: None,
+            },
+        )?;
+        Ok(true)
+    }
+
+    // Read the actual represented TRS without decomposing or normalizing it.
+    // Promote every f32 component to f64 before JSON formatting, canonicalizing
+    // signed zero only for this numerical compare-and-apply token.
+    #[cfg(target_arch = "wasm32")]
+    fn imported_transform_components(transform: Transform) -> [f64; 10] {
+        let [tx, ty, tz] = transform.translation().to_array();
+        let q = transform.rotation();
+        let [sx, sy, sz] = transform.scale().to_array();
+        [tx, ty, tz, q.x, q.y, q.z, q.w, sx, sy, sz]
+            .map(|value| if value == 0.0 { 0.0 } else { f64::from(value) })
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn imported_transform_changed(original: Transform, current: Transform) -> bool {
+        let q = original.rotation();
+        original.translation() != current.translation()
+            || original.scale() != current.scale()
+            || (current.rotation() != q
+                && current.rotation() != Quat::new(-q.w, -q.x, -q.y, -q.z))
+    }
+
+    /// A visible selected static local node with both eligible represented TRS
+    /// values and an original snapshot from this exact imported scene.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_imported_transform(&self) -> Option<(NodeId, Transform, Transform)> {
+        let (id, current) = self.selected_static_local_rotation()?;
+        let original = *self.original_imported_transforms.get(&id)?;
+        (original.translation().is_finite()
+            && original
+                .scale()
+                .to_array()
+                .into_iter()
+                .all(|v| v.is_finite() && v > 0.0)
+            && Self::local_rotation_is_unit(original.rotation()))
+        .then_some((id, original, current))
+    }
+
+    /// Original imported and current local TRS (glTF XYZW), not world values.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_imported_transform_json(&self) -> String {
+        let Some((id, original, current)) = self.selected_imported_transform() else {
+            return "null".to_string();
+        };
+        let encode = |transform| {
+            let v = Self::imported_transform_components(transform);
+            format!(
+                r#"{{"translation":{:?},"rotation":{:?},"scale":{:?}}}"#,
+                &v[..3],
+                &v[3..7],
+                &v[7..]
+            )
+        };
+        format!(
+            r#"{{"nodeId":"{}","original":{},"current":{},"changed":{}}}"#,
+            id.get(),
+            encode(original),
+            encode(current),
+            Self::imported_transform_changed(original, current)
+        )
+    }
+
+    /// Compare the exact current represented values, then restore the one
+    /// original local transform. All descendants (including hidden ones) must
+    /// remain representable before recording the existing history command.
+    #[cfg(target_arch = "wasm32")]
+    fn restore_selected_imported_transform(
+        &mut self,
+        raw_id: u64,
+        expected: [f64; 10],
+    ) -> Result<bool> {
+        if self.gizmo.is_dragging() {
+            return Ok(false);
+        }
+        let Some((id, after, before)) = self.selected_imported_transform() else {
+            return Ok(false);
+        };
+        if id.get() != raw_id
+            || Self::imported_transform_components(before) != expected
+            || !Self::imported_transform_changed(after, before)
+        {
+            return Ok(false);
+        }
+        let local = after
+            .matrix()
+            .ok_or("Imported transform would produce an invalid world transform")?;
+        let scene = &self.stage.scene;
+        let node = scene
+            .node(id)
+            .ok_or("Selected imported node no longer exists")?;
+        let valid_world = |world: Mat4| {
+            world.is_finite() && world.is_affine() && world.inverse().is_some()
+        };
+        let world = match node.parent() {
+            Some(parent) => {
+                let parent_world = scene.world_matrix(parent)?;
+                if !valid_world(parent_world) {
+                    return Err("Imported transform requires an invertible parent world".into());
+                }
+                parent_world.mul_mat4(local)
+            }
+            None => local,
+        };
+        let mut pending = vec![(id, world)];
+        while let Some((node_id, world)) = pending.pop() {
+            if !valid_world(world) {
+                return Err(
+                    "Imported transform would produce a non-finite or non-invertible world subtree"
+                        .into(),
+                );
+            }
+            let node = scene
+                .node(node_id)
+                .ok_or("Imported subtree node no longer exists")?;
+            for &child in node.children() {
+                let child_local = scene
+                    .node(child)
+                    .ok_or("Imported subtree child no longer exists")?
+                    .transform()
+                    .matrix()
+                    .ok_or("Imported subtree child has an invalid world transform")?;
                 pending.push((child, world.mul_mat4(child_local)));
             }
         }
