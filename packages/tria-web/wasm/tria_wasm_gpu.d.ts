@@ -536,6 +536,13 @@ export class TriaEngine {
    */
   geometry_mesh_snapshot(id: number, max_bytes: number): Uint8Array;
   /**
+   * Copies one stored nonempty static local line mesh as owned binary
+   * little-endian edge-only PLY. The complete file fits max_bytes (at most
+   * 8 MiB), 250,000 stored vertices and 750,000 index items. Retains every
+   * ordered pair and all supported vertex attributes without scene mutation.
+   */
+  export_geometry_ply_edges(id: number, max_bytes: number): Uint8Array;
+  /**
    * Copies one stored nonempty local triangle geometry to owned Magics-style
    * binary STL with exactly representable facet RGB and common alpha8.
    * The complete file fits max_bytes, at most 8 MiB, and 250,000 stored vertices.
@@ -770,6 +777,16 @@ export class TriaEngine {
    * filter policy. Pixel data and resource IDs stay unchanged.
    */
   set_texture_sampling(id: number, wrap_u?: string | null, wrap_v?: string | null, sampling?: string | null): void;
+  /**
+   * Returns owned ordered pairs of registered material IDs and authored
+   * texture-slot masks for the live texture view. Bits zero through five
+   * identify base color, normal, metallic-roughness, occlusion, emissive
+   * and matcap slots respectively. The budget admits the complete live
+   * material registry (zero through 65536 entries), not just matches.
+   * This observes material handles, including unbound or hidden users,
+   * without reading texels, rendering or changing the scene.
+   */
+  texture_material_uses(id: number, max_materials: number): Uint32Array;
   /**
    * Edits a nonempty top-first RGBA8 rectangle of a live decoded level-zero
    * texture without changing its size, ID or material bindings. The entire
@@ -1260,6 +1277,7 @@ export interface InitOutput {
   readonly triaengine_export_geometry_obj: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_export_geometry_pcd: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_export_geometry_ply: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_export_geometry_ply_edges: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_export_geometry_stl: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_export_geometry_stl_magics: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_export_png: (a: number, b: number) => void;
@@ -1404,6 +1422,7 @@ export interface InitOutput {
   readonly triaengine_stop_clips: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_stop_controls: (a: number) => void;
   readonly triaengine_telemetry_json: (a: number, b: number) => void;
+  readonly triaengine_texture_material_uses: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_texture_metadata_snapshot: (a: number, b: number, c: number) => void;
   readonly triaengine_texture_pixel_snapshot: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_texture_size: (a: number, b: number, c: number) => void;
@@ -1424,13 +1443,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2042: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1918: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3346: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3337: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2435: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2347: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8891: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_3361: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3352: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2450: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2362: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2057: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1933: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8905: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

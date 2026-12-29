@@ -44,6 +44,7 @@ export const triaengine_euler_rotation: (a: number, b: number, c: number, d: num
 export const triaengine_export_geometry_obj: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_export_geometry_pcd: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_export_geometry_ply: (a: number, b: number, c: number) => [number, number, number, number];
+export const triaengine_export_geometry_ply_edges: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_export_geometry_stl: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_export_geometry_stl_magics: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_export_png: (a: number) => [number, number, number, number];
@@ -163,6 +164,7 @@ export const triaengine_step_particles_batch: (a: number, b: number) => [number,
 export const triaengine_step_physics: (a: number, b: number) => [number, number, number];
 export const triaengine_stop_controls: (a: number) => void;
 export const triaengine_telemetry_json: (a: number) => [number, number];
+export const triaengine_texture_material_uses: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_texture_metadata_snapshot: (a: number, b: number) => [number, number, number, number];
 export const triaengine_texture_pixel_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_texture_size: (a: number, b: number) => [number, number, number, number];

@@ -138,7 +138,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -240,6 +240,19 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   No world/pose bake, scene or material export, texture lookup, GPU upload,
   network request or automatic download occurs. This is a file-byte budget,
   not total transport/process memory or a lossless arbitrary PLY conversion.
+- `engine.geometries.exportPlyEdges(id, maxBytes)` is a separate opt-in edge-only
+  PLY writer for one stored nonempty static local line geometry on either
+  CPU-capable entry. It returns an owned binary little-endian `Uint8Array`.
+  Every stored vertex (including unused vertices) and ordered line pair
+  (including duplicates, reversals and self pairs) is retained, with positions,
+  normals, file-oriented primary UV and optional float sRGB RGB/linear alpha.
+  The required complete integer file cap is 0 to 8 MiB, with at most 250,000
+  stored vertices and 750,000 index items. Other topology, extra vertex streams
+  and colors outside linear [0, 1] are rejected. Returned bytes are independent
+  of later edits, removal or disposal and can be read by the ordinary
+  `fromPly(bytes)` edge-only route. The existing `exportPly` still rejects lines;
+  there is no scene/material/pose, per-edge attribute, mixed-topology, network or
+  automatic download behavior. The byte cap is not a process-memory guarantee.
 - `engine.geometries.exportStl(id, maxBytes = 8 * 1024 * 1024)` returns an owned
   binary STL `Uint8Array` for one stored nonempty static local triangle geometry
   on either CPU-capable entry. The complete file must fit the integer byte budget
@@ -1514,6 +1527,22 @@ imported complementary UV selection and explicit level-zero linear filtering.
 It does not change existing material bindings. After explicit rebinding,
 pixel, sampler or color-space edits affect only their texture ID and its users. Each
 texture is released separately when its own material references are gone.
+
+To inspect references before rebinding or removing a live texture, use
+`textures.materialUses(id, maxMaterials)`. The owned records are ordered by
+material ID, with one record per registered material handle and its authored
+texture slots in the fixed order: `texture`, `normalTexture`,
+`metallicRoughnessTexture`, `occlusionTexture`, `emissiveTexture`, `matcapTexture`.
+A material referenced by several nodes still appears once; hidden, unbound
+and imported materials count if registered and live. Independently cloned
+texture views are distinct even when they share immutable texels. The
+required whole-number budget (0–65536) covers **all** live material IDs,
+including unrelated materials, not just matches. Zero admits only an empty
+registry. Invalid/retired IDs, an exceeded budget or inconsistent registrations
+throw without changing the engine. Repeating the query observes current
+bindings without modifying earlier returned records. This is not a draw-use
+count, texture-pixel/decode operation, GPU residency query or disposal action.
+
 The clone API is for decoded level-zero textures, not compressed textures or
 stored mip pyramids. It does not guarantee shared GPU allocations or clone a
 browser image, video clock or render target.

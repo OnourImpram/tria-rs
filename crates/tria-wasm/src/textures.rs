@@ -1,5 +1,5 @@
 //! Images for materials.
-use std::sync::Arc;
+use std::{collections::HashSet, sync::Arc};
 
 use tria::render::{AddressMode, ColorSpace, Material, Texture, TextureFilter};
 use wasm_bindgen::prelude::*;
@@ -432,6 +432,68 @@ impl TriaEngine {
         Ok(packet)
     }
 
+    /// Returns owned ordered pairs of registered material IDs and authored
+    /// texture-slot masks for the live texture view. Bits zero through five
+    /// identify base color, normal, metallic-roughness, occlusion, emissive
+    /// and matcap slots respectively. The budget admits the complete live
+    /// material registry (zero through 65536 entries), not just matches.
+    /// This observes material handles, including unbound or hidden users,
+    /// without reading texels, rendering or changing the scene.
+    pub fn texture_material_uses(&self, id: u32, max_materials: u32) -> Result<Vec<u32>> {
+        if max_materials > 65536 {
+            return Err("material snapshot limit must be from 0 to 65536".into());
+        }
+        let texture = self.textures.get(id)?;
+        let count = self.materials.len();
+        if count > max_materials as usize {
+            return Err("material snapshot limit exceeded".into());
+        }
+
+        // Distinct registered handles may share the same Material Arc. They
+        // are independent material IDs, but registering the same handle
+        // twice would make this registry ambiguous.
+        let mut seen = HashSet::new();
+        seen.try_reserve(count)?;
+        let mut rows = Vec::new();
+        rows.try_reserve_exact(count)?;
+        for (material_id, &handle) in self.materials.iter() {
+            if !seen.insert(handle) {
+                return Err("ambiguous material registration".into());
+            }
+            let material = self
+                .stage
+                .materials
+                .get(handle)
+                .ok_or("missing registered material")?;
+            let mut mask = 0;
+            // Compare outer texture views, not their potentially shared
+            // immutable pixels, and do not copy the material or its images.
+            for (bit, slot) in [
+                &material.texture,
+                &material.normal_texture,
+                &material.metallic_roughness_texture,
+                &material.occlusion_texture,
+                &material.emissive_texture,
+                &material.matcap_texture,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                if slot
+                    .as_ref()
+                    .is_some_and(|image| Arc::ptr_eq(image, texture))
+                {
+                    mask |= 1 << bit;
+                }
+            }
+            if mask != 0 {
+                rows.push([material_id, mask]);
+            }
+        }
+        rows.sort_unstable_by_key(|row| row[0]);
+        Ok(rows.into_flattened())
+    }
+
     /// `[width, height]` of a texture.
     pub fn texture_size(&self, id: u32) -> Result<Vec<u32>> {
         let texture = self.textures.get(id)?;
@@ -617,3 +679,9 @@ mod r80_texture_region_tests;
 mod r90_texture_metadata_controls;
 #[cfg(test)]
 mod r90_texture_metadata_tests;
+
+#[cfg(test)]
+mod r94_texture_material_uses_controls;
+
+#[cfg(test)]
+mod r94_texture_material_uses_tests;

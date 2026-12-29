@@ -362,13 +362,55 @@ impl<'a> GlbExport<'a> {
     /// Intended for glTF readers, including `Imported::glb` within its supported surface.
     /// Stages beyond the default import budget need `Imported::glb_with_limits`.
     pub fn to_bytes(&self) -> Result<Vec<u8>, ExportError> {
+        self.write_bytes(None)
+    }
+
+    /// Writes a visible branch with its local transforms and transform-only
+    /// ancestor shells, preserving its placement in the original scene.
+    /// The selected node and its visible descendants use the ordinary mesh
+    /// writer, including layer filtering. Ancestor meshes, siblings, other
+    /// roots, stage lights, cameras, animations and supplied skins are omitted.
+    /// The original stage and its process-local node IDs are not modified.
+    /// Like the ordinary writer, this is not lossless source-format recovery.
+    pub fn visible_branch(stage: &'a Stage, root: NodeId) -> Result<Vec<u8>, ExportError> {
+        let scene = &stage.scene;
+        let unavailable = || invalid("selected branch", "node", "must be visible in the scene");
+        let node = scene
+            .node(root)
+            .filter(|n| n.is_visible())
+            .ok_or_else(unavailable)?;
+        let mut parent = node.parent();
+        let mut shells = HashSet::new();
+        while let Some(id) = parent {
+            if id == root || !shells.insert(id) {
+                return Err(unavailable());
+            }
+            parent = scene
+                .node(id)
+                .filter(|n| n.is_visible())
+                .ok_or_else(unavailable)?
+                .parent();
+        }
+        Self::new(stage).write_bytes(Some((root, &shells)))
+    }
+
+    fn write_bytes(
+        &self,
+        branch: Option<(NodeId, &HashSet<NodeId>)>,
+    ) -> Result<Vec<u8>, ExportError> {
         let mut out = Writer::default();
         let scene = &self.stage.scene;
         let mut order = Vec::new();
         let mut world = Vec::new();
         let roots = scene.roots().iter().rev();
-        let mut pending: Vec<_> = roots.map(|id| (*id, Mat4::IDENTITY)).collect();
-        while let Some((id, above)) = pending.pop() {
+        let mut pending: Vec<_> = roots
+            .map(|id| (*id, Mat4::IDENTITY, branch.is_none()))
+            .collect();
+        while let Some((id, above, in_branch)) = pending.pop() {
+            let in_branch = in_branch || branch.is_some_and(|(root, _)| root == id);
+            if !in_branch && !branch.is_some_and(|(_, shells)| shells.contains(&id)) {
+                continue;
+            }
             if let Some(node) = scene.node(id).filter(|n| n.is_visible()) {
                 let placed = place(node, above)?;
                 order.push(id);
@@ -378,7 +420,12 @@ impl<'a> GlbExport<'a> {
                     world: placed,
                     visible: true,
                 });
-                pending.extend(node.children().iter().rev().map(|c| (*c, placed)));
+                pending.extend(
+                    node.children()
+                        .iter()
+                        .rev()
+                        .map(|c| (*c, placed, in_branch)),
+                );
             }
         }
         let index: HashMap<NodeId, usize> = order.iter().copied().zip(0..).collect();
@@ -420,6 +467,13 @@ impl<'a> GlbExport<'a> {
                 let _ = write!(json, ",\"children\":{children:?}");
             }
             json.push_str(&placement(*node.transform()));
+            // Ancestors preserve only their local placement and included
+            // children. Their meshes must not allocate resources in the file.
+            if branch.is_some_and(|(_, shells)| shells.contains(id)) {
+                json.push('}');
+                out.nodes.push(json);
+                continue;
+            }
             #[cfg(feature = "assets")]
             if let Some(camera) = camera_bindings.get(id) {
                 let _ = write!(json, r#","camera":{camera}"#);
@@ -470,7 +524,15 @@ impl<'a> GlbExport<'a> {
         for animation in &self.animations {
             out.animation(animation, find, &target_counts)?;
         }
-        out.lights(self.lighting_rig.unwrap_or(&self.stage.lights))?;
+        if branch.is_none() {
+            out.lights(self.lighting_rig.unwrap_or(&self.stage.lights))?;
+        } else if target_counts.is_empty() {
+            return Err(invalid(
+                "selected branch",
+                "meshes",
+                "must include visible geometry",
+            ));
+        }
         if let Some(camera) = self.camera {
             out.camera(camera)?;
         }

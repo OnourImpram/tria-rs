@@ -1,0 +1,28 @@
+// r188 positive-only ordinary material and texture reference identity, no renderer or disposal parity.
+import assert from "node:assert/strict";
+import {pathToFileURL} from "node:url";
+import {resolve} from "node:path";
+const THREE=await import(pathToFileURL(resolve(process.argv[2],"build/three.module.js")).href);
+assert.equal(THREE.REVISION,"188");
+const texture=new THREE.DataTexture(Uint8Array.of(255,0,0,255),1,1);
+const independent=texture.clone();
+assert.notStrictEqual(texture,independent);assert.strictEqual(texture.source,independent.source);
+const material=new THREE.MeshStandardMaterial({map:texture,normalMap:texture,metalnessMap:texture,roughnessMap:texture,aoMap:texture,emissiveMap:texture});
+const clone=material.clone();
+assert.notStrictEqual(material,clone);
+const properties=["map","normalMap","metalnessMap","roughnessMap","aoMap","emissiveMap"];
+const labels=m=>properties.map(n=>m[n]===texture?0:m[n]===independent?1:m[n]===null?-1:99);
+const rows=[];
+assert.deepEqual(labels(material),[0,0,0,0,0,0]);assert.deepEqual(labels(clone),[0,0,0,0,0,0]);
+rows.push({name:"initial",source:labels(material),clone:labels(clone)});
+clone.map=independent;clone.normalMap=null;clone.aoMap=null;
+assert.deepEqual(labels(material),[0,0,0,0,0,0]);assert.deepEqual(labels(clone),[1,-1,0,0,-1,0]);rows.push({name:"rebound",source:labels(material),clone:labels(clone)});
+clone.metalnessMap=null;clone.roughnessMap=null;clone.emissiveMap=null;
+assert.deepEqual(labels(clone),[1,-1,-1,-1,-1,-1]);rows.push({name:"detached",source:labels(material),clone:labels(clone)});
+const matcap=new THREE.MeshMatcapMaterial({matcap:texture,map:texture,normalMap:texture}),matcapClone=matcap.clone();
+assert.notStrictEqual(matcap,matcapClone);
+const capLabels=m=>[m.matcap,m.map,m.normalMap].map(x=>x===texture?0:x===independent?1:x===null?-1:99);
+assert.deepEqual(capLabels(matcap),[0,0,0]);assert.deepEqual(capLabels(matcapClone),[0,0,0]);rows.push({name:"matcap-initial",source:capLabels(matcap),clone:capLabels(matcapClone)});
+matcapClone.matcap=independent;matcapClone.normalMap=null;assert.deepEqual(capLabels(matcap),[0,0,0]);assert.deepEqual(capLabels(matcapClone),[1,0,-1]);
+rows.push({name:"matcap-rebound",source:capLabels(matcap),clone:capLabels(matcapClone)});
+console.log(JSON.stringify({scope:"r188 ordinary material texture reference identity only",revision:THREE.REVISION,rows,distinctTexture:true,sharedSource:true,distinctMaterial:true,noRenderer:true,noNativeReverseLookupBudgetOrDisposalParity:true}));

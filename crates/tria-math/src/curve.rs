@@ -260,6 +260,29 @@ pub struct Plane {
     pub d: f32,
 }
 
+// Promoted products of finite represented f32 values are exact in f64.
+// Keep a high word and one exact residual; if any secondary or final
+// residual would be lost, leave the exceptional calculation uncertified.
+fn plane_certified_numerator(normal: Vec3, point: Vec3, d: f32) -> Option<f64> {
+    if !normal.is_finite() || normal == Vec3::ZERO || !point.is_finite() || !d.is_finite() {
+        return None;
+    }
+    let [nx, ny, nz] = normal.to_array().map(f64::from);
+    let [x, y, z] = point.to_array().map(f64::from);
+    let (mut high, mut low) = (0.0, 0.0);
+    for term in [nx * x, ny * y, nz * z, f64::from(d)] {
+        let (sum, error) = sphere_two_sum(high, term);
+        let (residual, secondary) = sphere_two_sum(low, error);
+        if secondary != 0.0 {
+            return None;
+        }
+        high = sum;
+        low = residual;
+    }
+    let (sum, remainder) = sphere_two_sum(high, low);
+    (remainder == 0.0 && sum.is_finite()).then_some(sum)
+}
+
 impl Plane {
     /// Creates a plane from a normal and offset `d`, normalizing the normal.
     pub fn new(normal: Vec3, d: f32) -> Result<Self, MathError> {
@@ -275,6 +298,10 @@ impl Plane {
     }
 
     /// Creates a plane passing through `point` with the given `normal`.
+    ///
+    /// Preserves the ordinary finite offset. For an overflowing offset,
+    /// retries with the certified widened sum of the represented terms.
+    /// Returns [`MathError::InvalidRange`] if no finite offset can be recovered.
     pub fn from_point_normal(point: Vec3, normal: Vec3) -> Result<Self, MathError> {
         if !point.is_finite() || !normal.is_finite() {
             return Err(MathError::NonFiniteInput {
@@ -284,28 +311,63 @@ impl Plane {
         let n = normal.try_normalize().ok_or(MathError::DegenerateInput {
             context: "Plane::from_point_normal",
         })?;
-        Ok(Self {
-            normal: n,
-            d: -n.dot(point),
-        })
+        let d = -n.dot(point);
+        if d.is_finite() {
+            return Ok(Self { normal: n, d });
+        }
+        let d = plane_certified_numerator(n, point, 0.0)
+            .map(|value| (-value) as f32)
+            .filter(|value| value.is_finite())
+            .ok_or(MathError::InvalidRange {
+                context: "Plane::from_point_normal",
+            })?;
+        Ok(Self { normal: n, d })
     }
 
     /// Signed distance from `point` to the plane.
+    ///
+    /// Preserves the ordinary finite result. For a nonfinite intermediate,
+    /// retries with the certified widened sum; an uncertified or nonfinite
+    /// narrowed result retains the original result.
     #[must_use]
     #[inline]
     pub fn distance_to_point(&self, point: Vec3) -> f32 {
-        self.normal.dot(point) + self.d
+        let distance = self.normal.dot(point) + self.d;
+        if distance.is_finite() {
+            return distance;
+        }
+        plane_certified_numerator(self.normal, point, self.d)
+            .map(|value| value as f32)
+            .filter(|value| value.is_finite())
+            .unwrap_or(distance)
     }
 
     /// Intersects a ray `(origin, direction)` with the plane, returning hit distance `t >= 0`.
+    ///
+    /// Preserves the ordinary hit and denominator tolerance. A failed hit
+    /// with an overflowing numerator and finite admissible denominator may
+    /// recover using a certified widened numerator before division.
     #[must_use]
     pub fn intersect_ray(&self, origin: Vec3, direction: Vec3) -> Option<f32> {
         let denom = self.normal.dot(direction);
         if denom.abs() <= 1e-6 {
             return None;
         }
-        let t = -(self.normal.dot(origin) + self.d) / denom;
-        (t >= 0.0 && t.is_finite()).then_some(t)
+        let numerator = self.normal.dot(origin) + self.d;
+        let t = -numerator / denom;
+        if t >= 0.0 && t.is_finite() {
+            return Some(t);
+        }
+        if numerator.is_finite() || !denom.is_finite() || !direction.is_finite() {
+            return None;
+        }
+        let t = -plane_certified_numerator(self.normal, origin, self.d)? / f64::from(denom);
+        // Reject a behind-origin hit before narrowing could round it to -0.
+        if t < 0.0 {
+            return None;
+        }
+        let t = t as f32;
+        t.is_finite().then_some(t)
     }
 }
 
