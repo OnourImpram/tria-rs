@@ -110,6 +110,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r90-studio-local-rotation/rotation-browser.cjs",
                          "scripts/r90-studio-local-rotation/verify-rotation.py",
                          "apps/studio/src/r90_local_rotation_tests.rs",
+                         "scripts/r91-studio-authored-base-color/browser.cjs",
+                         "scripts/r91-studio-authored-base-color/verify.py",
+                         "apps/studio/src/r91_authored_base_color_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -2133,6 +2136,109 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "rotation-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-rotation.py"), "--self-test"], text=True)
         self.assertIn("R90 local rotation pure fixture edge and fixed evidence inventory: PASS", proof)
+
+
+    def test_permanent_studio_authored_base_color_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio precise authored parent-local rotation and native subtree reference\n'
+        start = '      - name: Actual Studio undoable selected authored base color and native linear reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Authored base color evidence must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        commands = (
+            "capture \"$E/native.stdout\" \"$E/native.stderr\" \"$E/native.exit\" env TRIA_R91_BASE_COLOR_NATIVE_OUT=\"$E/native\" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r91_authored_base_color_tests::r91_native_base_color_existing_history_linear_reference -- --exact --nocapture --test-threads=1",
+            "capture \"$E/actual.json\" \"$E/actual.stderr\" \"$E/actual.exit\" node scripts/r91-studio-authored-base-color/browser.cjs \"$ROOT\" \"$ROOT\" \"$P\" \"$B\" \"$E/origin.json\" \"$E/native\" \"$E/raw\"",
+            "capture \"$E/receipt.json\" \"$E/guard.stderr\" \"$E/guard.exit\" python3 -B scripts/r91-studio-authored-base-color/verify.py --expect desired --raw \"$E/actual.json\" --runner-exit \"$E/actual.exit\" --test-source \"$ROOT\" --build-source \"$ROOT\" --pages \"$P\" --binding \"$B\" --origin \"$E/origin.json\" --expected-origin-sha \"$(sha256sum \"$E/origin.json\" | cut -d ' ' -f 1)\" --expected-host \"$E/expected-host.json\" --oracle \"$E/native\" --native-origin \"$E/native-origin.json\" --expected-oracle-sha \"$(sha256sum \"$E/native/oracle.json\" | cut -d ' ' -f 1)\" --expected-native-origin-sha \"$(sha256sum \"$E/native-origin.json\" | cut -d ' ' -f 1)\" --evidence \"$E/raw\"",
+        )
+        self.assertEqual(len(commands), 3)
+        for command in commands:
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(commands[0]), step.index(commands[1]))
+        self.assertLess(step.index(commands[1]), step.index(commands[2]))
+        for exact in (
+            "E=\"$RUNNER_TEMP/pages-browser-evidence/studio-authored-base-color\"",
+            "P=\"$ROOT/pages\"; B=\"$RUNNER_TEMP/studio-pages.build.json\"",
+            "test ! -e \"$E\"",
+            "if ! (cd \"$E\" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi",
+            "trap finish EXIT",
+            "assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')",
+            "verify_binding(root,names,'studio',record,{STUDIO:studio})",
+            "static=collect_pages_static(root,names);verify_output(static,pages,validate_landing(static))",
+            "assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "assert run>0 and attempt>0 and job=='build'",
+            "origin={'schema':'tria-r91-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},",
+            "test \"$(cat \"$E/native.exit\")\" = 0",
+            "assert (c,t)==(host['commit'],host['tree']) and c==os.environ['GITHUB_SHA'] and not g('status','--porcelain','--untracked-files=no')",
+            "assert p.is_file() and not p.is_symlink() and p.resolve()==p,p",
+            "n=e/'native';rows=['before', 'roughness-edited', 'roughness-undo', 'roughness-redo', 'roughness-restored', 'temporary', 'temporary-reset', 'reference-edited', 'reference-undo', 'reference-redo', 'fresh']",
+            "wire={'r91-base-color.glb': {'bytes': 1444, 'sha256': '8e16013fd705ca52dcfa08c3e0e9d347ffec5056db9c15ba60d260032253f741'}, 'r91-animated.glb': {'bytes': 1876, 'sha256': '952c9716f5b3746442087271d8fa92f0f07e5f725dbb06fb5382afa0a771eb7e'}, 'r91-unsupported.glb': {'bytes': 2300, 'sha256': '91a2256440f2f9df8b833581a5d15e40cddf0b09befd90518497279f86a8b3f0'}}",
+            "assert len(wanted)==37 and {p.name for p in n.iterdir()}==wanted and all(p.is_file() and not p.is_symlink() for p in n.iterdir())",
+            "assert read_regular(e/'native.exit')==b'0\\n'",
+            "assert [x.split('R91_BASE_COLOR_NATIVE ',1)[1] for x in ls if 'R91_BASE_COLOR_NATIVE ' in x]==rows",
+            "assert [x.split('R91_BASE_COLOR_CONTROL ',1)[1].encode() for x in ls if 'R91_BASE_COLOR_CONTROL ' in x]==[oracle]",
+            "assert o['schema']=='tria-r91-native-base-color-reference-v1' and o['viewport']==[128,96] and o['rows']==rows",
+            "assert all(o[k] is True for k in ('oneExistingHistoryCommand','nativeReferenceOnly','uniqueAndSharedHandlesExact','temporaryOverrideNotAuthored','oldRoughnessHistoryExact','earlierFrameImmutable','completeUndoRedoExact','animatedStaticExportDenied','unsupportedBindingsAdmitted'))",
+            "assert sum('test result: ok. 1 passed; 0 failed; 0 ignored;' in x for x in ls)==1",
+            "assert {k:files[k] for k in wire}==wire",
+            "ori={'schema':'tria-r91-native-base-color-origin-v1','mode':'fresh_for_observation','source':{'commit':c,'tree':t},'nativeExit':0,'oracle':files['oracle.json'],'files':files,'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}}",
+            "[[ \"$(cat \"$E/actual.exit\")\" = 0 && \"$(cat \"$E/guard.exit\")\" = 0 && ! -s \"$E/actual.stderr\" && ! -s \"$E/guard.stderr\" ]]",
+            "assert set(r)=={'actualTargetLanes','allExact','browserEvidenceFiles','classification','native','noJs','raw','scope','source','studio','views'}",
+            "assert r['classification']=='observed_selected_authored_base_color' and r['allExact'] is True and r['actualTargetLanes']==2",
+            "assert r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "assert a['schema']=='tria-r91-studio-authored-base-color-v1' and a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and a['playwright']=='1.62.1' and r['noJs']==len(a['noJs'])==2",
+            "assert {k:v for k,v in n.items() if k!='freshNodeIds'}=={'files':37,'completeCpuRgba':11,'nativeReferenceOnly':True,'oldRoughnessHistoryExact':True,'completeMaterialOnlyEdit':True,'completeUndoRedoExact':True}",
+            "denials=['builtin-denied', 'animated-denied', 'multi-denied', 'unlit-denied', 'texture-denied', 'no-target', 'shared-a-denied', 'shared-b-denied', 'temporary-denied', 'active-drag', 'stale-selection', 'stale-after-apply', 'wrong-id', 'unknown-id', 'wrong-expected', 'rounded-stale-expected', 'no-op', 'rounded-noop', 'negative-id', 'fractional-id', 'oversize-id', 'nan-id', 'infinite-id', 'negative-next', 'over-one-next', 'negative-rounded-zero', 'over-one-rounded', 'nan-next', 'infinite-next', 'negative-expected', 'over-one-expected', 'nan-expected', 'prior-id', 'hidden-ancestor', 'deleted-shared', 'detached-share-denied']",
+            "assert len(r['views'])==len(a['lanes'])==2",
+            "assert v=={'view':view,'actualTarget':True,'completeRows':78,'rawFiles':232,'typedDenials':36,'retainedHealthy':True,'completeMaterialOnlyEdit':True,'nativeUndoRedoExact':True}",
+            "assert l['view']==view and l['want'] is True and len(l['denials'])==36 and [d['name'] for d in l['denials']]==denials and l['downloadCount']==len(l['downloads'])==4",
+            "all_ids=l['ids']+l['freshIds'];assert len(l['ids'])==len(l['freshIds'])==4 and all_ids==sorted(set(all_ids)) and all(type(x) is int and 0<x<2**53 for x in all_ids)",
+            "assert r['browserEvidenceFiles']==464",
+            "assert {k:r['source'][k] for k in host}==host and {k:a['source'][k] for k in host}==host and r['studio']==a['source']['built']==origin['studio']",
+            "assert origin['source']=={'commit':host['commit'],'tree':host['tree']} and origin['compileOrigin']=={k:host[k] for k in ('runId','attempt','job')}",
+            "assert c==os.environ['GITHUB_SHA']==host['commit']==host['buildCommit'] and t==host['tree']==host['buildTree'] and not g('status','--porcelain','--untracked-files=no')",
+            "assert (len(sb),hashlib.sha256(sb).hexdigest())==(built['bytes'],built['sha256']) and (len(bb),hashlib.sha256(bb).hexdigest())==(built['bindingBytes'],built['bindingSha256'])",
+            "assert len(native)==37 and len(rawfiles)==464 and len(native)+len(rawfiles)==501",
+            "assert all(p.is_file() and not p.is_symlink() for p in native+rawfiles)",
+            "assert sum(p.suffix=='.rgba' for p in native)==11",
+            "assert sum(p.suffix=='.json' for p in native)==12",
+            "assert sum(p.suffix=='.glb' for p in native)==14",
+            "assert sum(p.suffix=='.rgba' for p in rawfiles)==156",
+            "assert sum(p.suffix=='.json' for p in rawfiles)==160",
+            "assert sum(p.suffix=='.glb' for p in rawfiles)==148",
+            "assert len(meta)==17 and {p.name for p in e.iterdir() if p.is_file()}==meta",
+            "assert sum(p.is_file() for p in e.rglob('*'))==518",
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host current observations")
+        self.assertNotIn('corrected-host/', step, "Isolated proof helpers are not permanent runtime")
+        self.assertIn("- 'scripts/r91-studio-authored-base-color/**'", workflow)
+        folder = ROOT / "scripts/r91-studio-authored-base-color"
+        pins = {
+            "browser.cjs": "63d96083c6bb246310bdc4c457bbec6215c094ab7226aff9fe66f025e8b3aa51",
+            "verify.py": "02ad62faede3254d970df70a50e5ffdd3a2309608ac45f63f01843546b473283",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native_fixture = ROOT / "apps/studio/src/r91_authored_base_color_tests.rs"
+        self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
+                         "efb185c3f0e13eb4b42ce1f6abb36f325d30591c892f2cf6cf0ee29837e0a3aa")
+        subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify.py"), "--self-test"], text=True)
+        self.assertIn("R91 parser-only: strict scalar/vector, raw and IDs; represented boundaries and evidence inventory. No runtime claim.", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

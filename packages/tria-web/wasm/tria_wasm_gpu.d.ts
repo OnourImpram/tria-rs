@@ -385,6 +385,16 @@ export class TriaEngine {
    */
   duplicate_unskinned_subtree(source: number, parent?: number | null): Uint32Array;
   /**
+   * One owned, ordered packet of a live node's authored draw attachments:
+   * `[part index, geometry id, material id, layer mask]` per part.
+   *
+   * The explicit limits are 1..=4096 parts and 1..=65536 live geometry plus
+   * material registrations. A group returns no rows without scanning resources.
+   * Missing, ambiguous or stale selected resources fail without partial output.
+   * Visibility, pose, active masks and rendering are not evaluated.
+   */
+  node_part_bindings_snapshot(id: number, max_parts: number, max_resources: number): Uint32Array;
+  /**
    * Sets the layer mask of one zero-based draw attachment on a live mesh
    * node. Preserves the order and all other fields of every attachment,
    * including skin and morph bindings, as well as authored visibility.
@@ -1280,6 +1290,7 @@ export interface InitOutput {
   readonly triaengine_node_materials: (a: number, b: number, c: number) => void;
   readonly triaengine_node_name: (a: number, b: number, c: number) => void;
   readonly triaengine_node_parent: (a: number, b: number, c: number) => void;
+  readonly triaengine_node_part_bindings_snapshot: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_node_receives_shadow: (a: number, b: number, c: number) => void;
   readonly triaengine_node_values: (a: number, b: number, c: number) => void;
   readonly triaengine_node_visibility_snapshot: (a: number, b: number, c: number, d: number) => void;
@@ -1380,13 +1391,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2409: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2321: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3320: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3311: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2016: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1892: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8865: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2424: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2336: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2031: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1907: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3335: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3326: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8880: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

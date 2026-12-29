@@ -368,8 +368,18 @@ impl Mat4 {
     }
 
     /// Right-handed view matrix looking from `eye` toward `target`.
+    ///
+    /// Preserves the ordinary finite view. If that path fails for finite
+    /// inputs, retries using certified widened displacement and unnormalized
+    /// cross products, then widened unit axes and certified translation sums
+    /// of the narrowed basis. Degenerate, uncertified or non-finite results
+    /// remain denied.
     #[must_use]
     pub fn look_at_rh(eye: Vec3, target: Vec3, up: Vec3) -> Option<Self> {
+        Self::look_at_legacy(eye, target, up).or_else(|| Self::look_at_wide(eye, target, up))
+    }
+
+    fn look_at_legacy(eye: Vec3, target: Vec3, up: Vec3) -> Option<Self> {
         let forward = (target - eye).try_normalize()?;
         let side = forward.cross(up.try_normalize()?).try_normalize()?;
         let corrected_up = side.cross(forward);
@@ -390,6 +400,75 @@ impl Mat4 {
             -side.dot(eye),
             -corrected_up.dot(eye),
             forward.dot(eye),
+            1.0,
+        ]);
+        matrix.is_finite().then_some(matrix)
+    }
+
+    fn look_at_wide(eye: Vec3, target: Vec3, up: Vec3) -> Option<Self> {
+        if !eye.is_finite() || !target.is_finite() || !up.is_finite() {
+            return None;
+        }
+
+        let eye = eye.to_array().map(f64::from);
+        let target = target.to_array().map(f64::from);
+        let up = up.to_array().map(f64::from);
+        let difference = |i: usize| {
+            let (sum, residual) = point_two_sum(target[i], -eye[i]);
+            (residual == 0.0).then_some(sum)
+        };
+        let delta = [difference(0)?, difference(1)?, difference(2)?];
+
+        // Cross the certified unnormalized displacement and authored up:
+        // normalizing both first can erase a small but nonzero determinant.
+        // The fused residual records each widened product before subtraction.
+        let cross = |i: usize, j: usize| {
+            let a = delta[i] * up[j];
+            let b = delta[j] * up[i];
+            certified_point_sum([
+                a,
+                delta[i].mul_add(up[j], -a),
+                -b,
+                -delta[j].mul_add(up[i], -b),
+            ])
+        };
+        let forward = look_at_unit(delta)?;
+        let side = look_at_unit([cross(1, 2)?, cross(2, 0)?, cross(0, 1)?])?;
+        let corrected_up = [
+            side[1] * forward[2] - side[2] * forward[1],
+            side[2] * forward[0] - side[0] * forward[2],
+            side[0] * forward[1] - side[1] * forward[0],
+        ];
+        let side = side.map(|v| v as f32);
+        let corrected_up = corrected_up.map(|v| v as f32);
+        let forward = forward.map(|v| v as f32);
+
+        // Translation must correspond to the represented output basis; its
+        // finite sum can survive individually overflowing f32 dot products.
+        let dot = |axis: [f32; 3]| {
+            certified_point_sum([
+                f64::from(axis[0]) * eye[0],
+                f64::from(axis[1]) * eye[1],
+                f64::from(axis[2]) * eye[2],
+                0.0,
+            ])
+        };
+        let matrix = Self::from_cols([
+            side[0],
+            corrected_up[0],
+            -forward[0],
+            0.0,
+            side[1],
+            corrected_up[1],
+            -forward[1],
+            0.0,
+            side[2],
+            corrected_up[2],
+            -forward[2],
+            0.0,
+            -dot(side)? as f32,
+            -dot(corrected_up)? as f32,
+            dot(forward)? as f32,
             1.0,
         ]);
         matrix.is_finite().then_some(matrix)
@@ -450,8 +529,13 @@ impl Mat4 {
     }
 }
 
-// Error-free TwoSum within the exponent range of the four promoted f32
-// products and their partial sums/residuals.
+fn look_at_unit(vector: [f64; 3]) -> Option<[f64; 3]> {
+    let length = vector[0].hypot(vector[1]).hypot(vector[2]);
+    (length > 0.0 && length.is_finite()).then(|| vector.map(|value| value / length))
+}
+
+// Error-free TwoSum within the exponent range of the promoted f32 products,
+// certified displacements, and their widened partial sums/residuals.
 fn point_two_sum(a: f64, b: f64) -> (f64, f64) {
     let sum = a + b;
     let b_virtual = sum - a;

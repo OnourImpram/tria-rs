@@ -61,6 +61,8 @@ pub use gpu::{GpuError, Options, Renderer, Stats};
 pub use lighting_yaw::GpuEnvironmentLightingYawError;
 #[cfg(not(target_arch = "wasm32"))]
 pub use opacity_map::{GpuDrawOpacityMask, GpuOpacityMaskError};
+#[cfg(not(target_arch = "wasm32"))]
+pub use screen_refraction::GpuScreenRefractionAbsorptionError;
 pub use screen_refraction::{GpuScreenRefractionFallback, GpuScreenRefractionStatus};
 #[cfg(not(target_arch = "wasm32"))]
 mod readback;

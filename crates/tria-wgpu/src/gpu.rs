@@ -32,6 +32,8 @@ use crate::lighting_yaw::{self, GpuEnvironmentLightingYawError};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::opacity_map::{GpuDrawOpacityMask, GpuOpacityMaskError};
 #[cfg(not(target_arch = "wasm32"))]
+use crate::screen_refraction::GpuScreenRefractionAbsorptionError;
+#[cfg(not(target_arch = "wasm32"))]
 use crate::specular_maps::{self, GpuDrawSpecularMaps, GpuSpecularMapsError};
 
 use crate::{
@@ -316,6 +318,8 @@ pub struct Renderer {
     static_unlit_draw_group: Option<wgpu::BindGroup>,
     static_opaque_bundle: static_opaque_bundle::State,
     screen_refraction_pipeline: Option<screen_refraction::Pipeline>,
+    #[cfg(not(target_arch = "wasm32"))]
+    screen_absorption_pipeline: Option<screen_refraction::Pipeline>,
     background_pipeline: Option<background::Pipeline>,
     baked_lightmap_pipeline: Option<baked_lightmap::Pipeline>,
     opacity_mask_pipeline: Option<baked_lightmap::Pipeline>,
@@ -597,6 +601,8 @@ impl Renderer {
             static_unlit_draw_group: None,
             static_opaque_bundle: static_opaque_bundle::State::default(),
             screen_refraction_pipeline: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            screen_absorption_pipeline: None,
             background_pipeline: None,
             baked_lightmap_pipeline: None,
             opacity_mask_pipeline: None,
@@ -799,6 +805,7 @@ impl Renderer {
             self.additive_blend_pipeline = None;
             self.clearcoat_factors_pipeline = None;
             self.specular_maps_pipeline = None;
+            self.screen_absorption_pipeline = None;
             self.display_lut_pipeline = None;
         }
         self.cache.clear();
@@ -872,6 +879,7 @@ impl Renderer {
                 self.additive_blend_pipeline = None;
                 self.clearcoat_factors_pipeline = None;
                 self.specular_maps_pipeline = None;
+                self.screen_absorption_pipeline = None;
             }
             if self.pool.as_ref().is_some_and(|p| {
                 #[cfg(not(target_arch = "wasm32"))]
@@ -924,6 +932,90 @@ impl Renderer {
                     .expect("explicit screen refraction request"),
             )
         })
+    }
+
+    /// Submit explicit colored absorption of the selected smooth screen-transmitted
+    /// light on native admitted Full1 HDR. The existing bounded opaque snapshot,
+    /// guarded exit sample and one glass draw are reused. Linear attenuation
+    /// color is in [0, 1]; distance must be positive finite or +infinity.
+    /// The represented nonnegative ray length is the traveled world distance.
+    ///
+    /// Zero length, +infinity, and exactly neutral represented factors retain the
+    /// literal existing optical shader. Valid unsupported profiles report the
+    /// existing no-optical or legacy fallback, without changing device or samples.
+    /// Direct/IBL reflection, diffuse, emissive, alpha and depth keep the existing
+    /// equations. This is not a general volume or multilayer transmission model.
+    ///
+    /// Portable denials precede target writes. Observed backend errors,
+    /// including an already consumed diagnostic, never certify completion.
+    /// An error observed after submission is not a rollback.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_screen_refraction_absorption(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        settings: ScreenRefractionSettings,
+        attenuation_color: [f32; 3],
+        attenuation_distance: f32,
+    ) -> Result<(Stats, GpuScreenRefractionStatus), GpuScreenRefractionAbsorptionError> {
+        let factors = screen_refraction::absorption_factors(
+            settings,
+            attenuation_color,
+            attenuation_distance,
+        )?;
+        if target.format() != self.format
+            || target.sample_count() != 1
+            || target.dimension() != wgpu::TextureDimension::D2
+            || target.depth_or_array_layers() != 1
+            || target.mip_level_count() != 1
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+        {
+            return Err(GpuError::InvalidTarget.into());
+        }
+        let (width, height) = (target.width(), target.height());
+        check_extent(&self.device, width, height)?;
+        frame.validate().map_err(GpuError::Frame)?;
+        let _ = self.device.poll(wgpu::Maintain::Wait);
+        if !self.check_frame_errors()? {
+            return Err(GpuError::Backend(
+                "unreliable screen absorption frame boundary".to_owned(),
+            )
+            .into());
+        }
+        let view = target.create_view(&wgpu::TextureViewDescriptor {
+            mip_level_count: Some(1),
+            ..Default::default()
+        });
+        let (stats, status, _) = self.draw_view_inner(
+            frame,
+            &view,
+            width,
+            height,
+            true,
+            NativeRenderProfile {
+                screen_refraction: Some(settings),
+                ..Default::default()
+            },
+            &[],
+            None,
+            None,
+            None,
+            None,
+            false,
+            None,
+            None,
+            None,
+            None,
+            Some(factors),
+        )?;
+        Ok((
+            stats,
+            status
+                .screen_refraction
+                .expect("explicit screen absorption request"),
+        ))
     }
 
     /// Submit explicit native rendering options independently. A supplied
@@ -1158,6 +1250,8 @@ impl Renderer {
             None,
             #[cfg(not(target_arch = "wasm32"))]
             None,
+            #[cfg(not(target_arch = "wasm32"))]
+            None,
         )?;
         Ok(capture)
     }
@@ -1241,6 +1335,8 @@ impl Renderer {
             None,
             None,
             Some(&mut capture),
+            #[cfg(not(target_arch = "wasm32"))]
+            None,
         )?;
         Ok((
             stats,
@@ -1332,6 +1428,8 @@ impl Renderer {
             None,
             None,
             Some(&mut capture),
+            #[cfg(not(target_arch = "wasm32"))]
+            None,
         )?;
         Ok((
             stats,
@@ -1398,6 +1496,8 @@ impl Renderer {
             true,
             None,
             None,
+            None,
+            #[cfg(not(target_arch = "wasm32"))]
             None,
             #[cfg(not(target_arch = "wasm32"))]
             None,
@@ -1882,6 +1982,8 @@ impl Renderer {
             lighting_yaw,
             #[cfg(not(target_arch = "wasm32"))]
             None,
+            #[cfg(not(target_arch = "wasm32"))]
+            None,
         )
     }
 
@@ -1911,6 +2013,8 @@ impl Renderer {
             None,
             #[cfg(not(target_arch = "wasm32"))]
             None,
+            #[cfg(not(target_arch = "wasm32"))]
+            None,
         )
         .map(|(stats, _, _)| stats)
     }
@@ -1934,7 +2038,14 @@ impl Renderer {
         mut additive_plan: Option<&mut additive_blend::RecordMap>,
         lighting_yaw: Option<LightingYawPlan>,
         #[cfg(not(target_arch = "wasm32"))] depth_capture_out: Option<&mut Option<GpuDepthCapture>>,
+        #[cfg(not(target_arch = "wasm32"))] screen_absorption: Option<[f32; 3]>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
+        #[cfg(not(target_arch = "wasm32"))]
+        let strict_screen_absorption = screen_absorption.is_some();
+        #[cfg(target_arch = "wasm32")]
+        let strict_screen_absorption = false;
+        #[cfg(not(target_arch = "wasm32"))]
+        let screen_medium = screen_absorption.filter(|factors| *factors != [1.0; 3]);
         let strict_display = display_plan.is_some();
         let strict_opacity = opacity_plan.is_some();
         #[cfg(not(target_arch = "wasm32"))]
@@ -1960,10 +2071,15 @@ impl Renderer {
         #[cfg(not(target_arch = "wasm32"))]
         self.ibl.begin_yaw_frame();
         #[cfg(not(target_arch = "wasm32"))]
-        if strict_clearcoat || strict_specular {
+        if strict_clearcoat || strict_specular || strict_screen_absorption {
             let _ = self.device.poll(wgpu::Maintain::Wait);
         }
         let trustworthy = self.check_frame_errors()?;
+        if strict_screen_absorption && !trustworthy {
+            return Err(GpuError::Backend(
+                "unreliable screen absorption frame boundary".to_owned(),
+            ));
+        }
         if strict_depth_capture && !trustworthy {
             return Err(GpuError::Backend(
                 "unreliable opaque depth capture frame boundary".to_owned(),
@@ -2589,14 +2705,31 @@ impl Renderer {
         }
 
         if let Some(active) = screen {
-            let optical = self.screen_refraction_pipeline.get_or_insert_with(|| {
-                screen_refraction::Pipeline::new(&self.device, &self.pipelines)
-            });
-            self.queue.write_buffer(
-                &optical.uniform,
-                0,
-                bytemuck::bytes_of(&[active.ray_length, 0.0_f32, 0.0, 0.0]),
+            #[cfg(not(target_arch = "wasm32"))]
+            let (optical, parameters) = if let Some([r, g, b]) = screen_medium {
+                (
+                    self.screen_absorption_pipeline.get_or_insert_with(|| {
+                        screen_refraction::Pipeline::new_absorption(&self.device, &self.pipelines)
+                    }),
+                    [active.ray_length, r, g, b],
+                )
+            } else {
+                (
+                    self.screen_refraction_pipeline.get_or_insert_with(|| {
+                        screen_refraction::Pipeline::new(&self.device, &self.pipelines)
+                    }),
+                    [active.ray_length, 0.0_f32, 0.0, 0.0],
+                )
+            };
+            #[cfg(target_arch = "wasm32")]
+            let (optical, parameters) = (
+                self.screen_refraction_pipeline.get_or_insert_with(|| {
+                    screen_refraction::Pipeline::new(&self.device, &self.pipelines)
+                }),
+                [active.ray_length, 0.0_f32, 0.0, 0.0],
             );
+            self.queue
+                .write_buffer(&optical.uniform, 0, bytemuck::bytes_of(&parameters));
         }
         let background_active = if let Some(active) = background {
             match background::Pipeline::prepare(
@@ -3548,6 +3681,13 @@ impl Renderer {
             }
             if Some(pass_id) == plan.pass_screen_glass {
                 let active = screen.expect("active screen glass");
+                #[cfg(not(target_arch = "wasm32"))]
+                let optical = if screen_medium.is_some() {
+                    self.screen_absorption_pipeline.as_ref().unwrap()
+                } else {
+                    self.screen_refraction_pipeline.as_ref().unwrap()
+                };
+                #[cfg(target_arch = "wasm32")]
                 let optical = self.screen_refraction_pipeline.as_ref().unwrap();
                 let batch = &data.batches[active.batch_index];
                 let mesh = self.cache.mesh(batch.key.mesh);
@@ -4123,11 +4263,12 @@ impl Renderer {
             || strict_lighting_yaw
             || strict_clearcoat
             || strict_specular
+            || strict_screen_absorption
             || ibl_recovery_pending
         {
             let command = encoder.finish();
             #[cfg(not(target_arch = "wasm32"))]
-            if strict_clearcoat || strict_specular {
+            if strict_clearcoat || strict_specular || strict_screen_absorption {
                 let _ = self.device.poll(wgpu::Maintain::Wait);
             }
             if !self.check_frame_errors()? {
@@ -4138,6 +4279,8 @@ impl Renderer {
                         "unreliable additive blend pre-submission boundary"
                     } else if strict_specular {
                         "unreliable specular map pre-submission boundary"
+                    } else if strict_screen_absorption {
+                        "unreliable screen absorption pre-submission boundary"
                     } else if strict_clearcoat {
                         "unreliable clearcoat factor pre-submission boundary"
                     } else {
@@ -4162,6 +4305,7 @@ impl Renderer {
             || strict_background
             || strict_additive
             || strict_lighting_yaw
+            || strict_screen_absorption
             || ibl_recovery_pending
         {
             let _ = self.device.poll(wgpu::Maintain::Wait);
@@ -4180,6 +4324,10 @@ impl Renderer {
             self.static_opaque_bundle = next_bundle;
             self.cache
                 .retain_submitted_custom_pipelines(&self.pipelines, &data);
+        } else if strict_screen_absorption {
+            return Err(GpuError::Backend(
+                "unreliable screen absorption submission".to_owned(),
+            ));
         } else if strict_depth_capture {
             return Err(GpuError::Backend(
                 "unreliable opaque depth capture submission".to_owned(),

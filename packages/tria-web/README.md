@@ -187,8 +187,11 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   retained records (1 million), source vertices (250,000), scalar reads
   (4 million, including ignored fields and list counts), conservative index
   items (750,000), output vertices (500,000 across both seam phases), and
-  selected face/strip index-list corners (1,024). These are logical limits,
-  not total process-memory guarantees. Invalid or oversized input consumes no
+  selected face/strip index-list corners (1,024). Selected ordinary face/strip
+  counts and indices require parsed integral values in declared integer scalar
+  domains; signed strip restart is retained. Existing selected corner-UV,
+  face-color, edge and ignored-list rules stay unchanged. These are logical
+  limits, not total process-memory guarantees. Invalid or oversized input consumes no
   geometry ID. Explicitly bind a material/node and release unused geometry;
   no URL fetch, texture attribution, material blending, or Gaussian-splat
   inference is performed. `engine.splats.loadPly` remains a separate API.
@@ -937,7 +940,19 @@ resources on that node fail atomically. Material reassignment preserves the
 masks; setMesh replaces the draw with an all-layer attachment by its existing
 contract.
 
-This is one stage-wide filter, not per-camera layers, authored scene-query
+For a single aligned authored attachment read, use
+`engine.scene.partBindings(nodeId, maxParts, maxResources)` on either Web SDK
+entry. Every owned `NodePartBinding` record contains its original
+`partIndex`, `geometryId`, `materialId` and unsigned `layerMask`, including
+zero-mask, hidden and inactive attachments. Supply an explicit integer
+part budget of 1 through 4096 and a resource budget of 1 through 65536;
+the latter counts all live registered geometries plus materials for a
+nonempty node. An empty group returns an empty array without scanning
+resources. Missing, ambiguous or stale selected resources or exceeded
+budgets throw without a partial snapshot. This is a read-only authored
+binding query, not a draw, posed geometry inspection or visibility test.
+
+The active draw mask is one stage-wide filter, not per-camera layers, authored scene-query
 metadata or a separate raycaster layer setting. It leaves authored visibility
 and world bounds intact and does not toggle lights, particles or splats.
 GLB snapshots include only mesh attachments admitted by the active mask;
