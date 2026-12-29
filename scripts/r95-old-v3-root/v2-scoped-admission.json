@@ -1,0 +1,38 @@
+{
+  "classification": "Original V1 and V2 failed whole provider preserved, SDK V2 strict-only complete. Only Studio changed test fixture requires fresh affected native and browser observation.",
+  "originalV2Run": 52580461044,
+  "originalV2Helper": "daa1a12d56d78009c2781d1594fbd1bf81953bc1",
+  "originalV2Canonical": "7d15aded588f780d98c9562ab13826fd7a444203",
+  "originalV2ProviderSuccess": 1,
+  "originalV2ProviderFailure": 1,
+  "v3Canonical": "d1d0e15deef285e73ecb1634e075e166db0b77f2",
+  "targetedJobs": [
+    "r95-studio-old-v3"
+  ],
+  "SDK": {
+    "job": 162695759783,
+    "setupArtifact": 18169479818,
+    "setupArchiveSha256": "1a5c635e3394583ac91fa852f8a6a38eabecf6e75e012696a543935aa6da69a3",
+    "continuationArtifact": 18168478475,
+    "continuationArchiveSha256": "c184b08b7bba1edc202f388201b28c431381fcd6862d19b09f9c64f40d4ed35f",
+    "independentReceiptSha256": "16886919d2311dcd3f701a0defcd33567ef8b01c58037d73c6884744e69f6293",
+    "scopeComplete": true,
+    "actualNewStrictModes": 3,
+    "allFourActualAcrossV1V2": true
+  },
+  "Studio": {
+    "failedJob": 162695760258,
+    "partialArtifact": 18169202674,
+    "partialArchiveSha256": "7279271d1a2ddcdc468cf6e5c91bbe915d7962aeb77ea35ed39ba0b2a54535b3",
+    "independentReceiptSha256": "98326e3ef78478507bea46e0eafeb23bf1660c92dcbc33102863147b63680ada",
+    "reciprocalReceiptSha256": "802bb94a73e14bb71e97bbab7a4ab869595e9f8e6ece333663c3564cd17c7271",
+    "status": "original native59 literal carried into V2, desktop50 partial and 46 prior literal, no browser lane completion; exact existing color eligibility requires single-sided material",
+    "v3OneMaterialFlag": [
+      "materials",
+      0,
+      "doubleSided"
+    ],
+    "freshAffectedNativeAndBrowserRequired": true,
+    "retainBothFailedProviderOutcomes": true
+  }
+}

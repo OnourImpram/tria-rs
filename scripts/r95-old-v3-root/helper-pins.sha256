@@ -1,0 +1,13 @@
+b229950b0ee2c0242af7a909903f3f05a3a39e7d2254abc7033dbce66158e160  scripts/r95-old-v3-root/canonical-v3-map.json
+df8ea45eccfba3ac9bf5e7eff7ad2c9952e021c61a55358eecd147e4450b823c  scripts/r95-old-v3-root/v2-scoped-admission.json
+581a18773b9992b5640ab8e1eca22eb57c580527cad205dc9cf2bc7606ad33cd  scripts/r95-old-v3-root/verify.sh
+fa301816da41b9f7a26819ac62ca367df14b721ee00201ab9f49f1234bc7bd15  scripts/r95-studio-imported-transform-old-v3/prior-guards-independent.actual.json
+70d410bc2244e2a32972f7bbd703710889e587171e1066de80e4d781aa766bd8  scripts/r95-studio-imported-transform-old-v3/prior-live-join.json
+41ff518b90ac4a8d9bbbee28220fb99400787e0de582ef6ba21e8fcd59c05f2a  scripts/r95-studio-imported-transform-old-v3/prior-pages-checkpoint.json
+79743da955907cf612dc79288bb72dac908ca1e459ab5803697d69986f96cfae  scripts/r95-studio-imported-transform-old-v3/prior-scope-raw.json
+80e42d180a0432a504b197491a76f05f73769139b37103050c03c0b703c11a5f  scripts/r95-studio-imported-transform-old-v3/prior-studio-pages.build.json
+408e0f76ba2b851618921a0a30d6c391a033a6786e2b4a4e726a59cf09afb155  scripts/r95-studio-imported-transform-old-v3/prior-v1-partial.json
+98326e3ef78478507bea46e0eafeb23bf1660c92dcbc33102863147b63680ada  scripts/r95-studio-imported-transform-old-v3/prior-v2-partial.json
+ca10c0302c6a5e7f69fb5b01f682adb03ff4ef3a5c549c8916dac348f6b273de  scripts/r95-studio-imported-transform-old-v3/run.sh
+2d05b2c2ead5f05e4862b3c6c378ddae9d19bebbbb4b4b400cb7fb9d59f6dfa0  scripts/r95-studio-imported-transform-old-v3/source-pins.json
+edbe6d54bb57a4942011cfea566f8f430ea2190f2674960823ea85a157573aa3  scripts/r95-studio-imported-transform-old-v3/verify.py

@@ -1,0 +1,84 @@
+{
+  "browserCjsUnchanged": {
+    "blob": "99dac94b6540930d8b01f51dadd58b167de9e9c8",
+    "bytes": 49127,
+    "sha256": "e2fc437d6183c79638fa9209d53cb2230d718734deb6e31db1aec65790720a61"
+  },
+  "changedStaticTargetMaterialPath": [
+    "materials",
+    0,
+    "doubleSided"
+  ],
+  "classification": "R95 V3 test-only exact one material eligibility correction; original V1/V2 native and partial failures preserved; fresh impacted observations required",
+  "files": {
+    "apps/studio/src/r95_restore_imported_transform_tests.rs": {
+      "after": {
+        "blob": "4526261c77cb5748d6213b451402c7658828d180",
+        "bytes": 21108,
+        "sha256": "dc8df2dc4c5c87c68a99e25b8486f6cfd3f793ed40620acc172ad7de8b703c72"
+      },
+      "before": {
+        "blob": "c98e3a655b5fc6d6a19b1411de81fce435f3f5bb",
+        "bytes": 21107,
+        "sha256": "a5624dc7cba4cb1e92360f28a3d43ba56ceb2449f983a4ffab1312e5b27aefda"
+      },
+      "exactInverse": true,
+      "status": "M"
+    },
+    "scripts/r95-studio-imported-transform/verify-imported-transform.py": {
+      "after": {
+        "blob": "a4be649b9ed71cd536c784f86de68f1ff2e3af27",
+        "bytes": 40789,
+        "sha256": "eac38fbb8894e97001a5a535e4ed6556cc4120fe9b427bf118677a9df79fd3d0"
+      },
+      "before": {
+        "blob": "eaae565243f1bc8f51fceec968b32444f8a79fc1",
+        "bytes": 40765,
+        "sha256": "85130f3b65ece19df5ae26bac68a3ef03fc770a443c86c334b8da6b340485e10"
+      },
+      "exactInverse": true,
+      "status": "M"
+    }
+  },
+  "new": false,
+  "noProductRuntimeProvider": true,
+  "old": true,
+  "parentCanonical": "7d15aded588f780d98c9562ab13826fd7a444203",
+  "parentTree": "c26c92f4cf0bc4837676e65caf8d18ca364766fb",
+  "patch": {
+    "blob": "a428dfd5749e39a51a2ec0f15ebc74db66170c57",
+    "bytes": 14165,
+    "sha256": "9521346e156f4b68780fb7a249e5da4b7da57f3a9ba0a916f7b4f2891b355111"
+  },
+  "staticWire": {
+    "after": {
+      "blob": "32477be0a0efce87a61d5978be001bcf65a2d284",
+      "bytes": 2196,
+      "sha256": "baa65ec92297dbad15665eeed292ed6266dbedbca008d0a5782aeaf3465aa566"
+    },
+    "allOtherParsedJSONLiteral": true,
+    "before": {
+      "blob": "19ea8d8e87f77464ed2e9697f2f83807069a3a76",
+      "bytes": 2192,
+      "sha256": "057a86f2b445f551d4b590533b353b4e057f7f3423e142336ce6abd675cfbb71"
+    },
+    "completeBINIdentical": true
+  },
+  "unchangedWires": {
+    "negative": {
+      "blob": "5f75a7d07e0314276cc636e6e9057e99884bb7ee",
+      "bytes": 2196,
+      "sha256": "1ca98ff6863718ef5e43ad073d6890c706e9b237f04cb2029dee576f07f0b72d"
+    },
+    "singular": {
+      "blob": "6fddacb4bb1bd13cede5626b96b1dcc358853ca6",
+      "bytes": 2208,
+      "sha256": "4bd466e546f00dc843e687372ef04c77bc0a9e54b240d376633929206bd6b9ad"
+    },
+    "zero": {
+      "blob": "907d1d77fae8dcb5ccb4358d225544b964f4a4b7",
+      "bytes": 2192,
+      "sha256": "1f63177ad5dd8fcb849d36232387c35913f573e68f686b7a498afb1a57d3c48a"
+    }
+  }
+}
