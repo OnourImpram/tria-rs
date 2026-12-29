@@ -79,10 +79,7 @@ fn channel(word: &str) -> Result<u8> {
 // The first walk validates all fields, including those in the final row,
 // without allocating an output stream. The second uses exactly this parser
 // to fill the admitted extents in the original record order.
-fn walk(
-    bytes: &[u8],
-    mut emit: impl FnMut([f32; 3], Option<[u8; 3]>),
-) -> Result<(usize, bool)> {
+fn walk(bytes: &[u8], mut emit: impl FnMut([f32; 3], Option<[u8; 3]>)) -> Result<(usize, bool)> {
     let mut count = 0;
     let mut mode = None;
     for physical in bytes.split_inclusive(|&b| b == b'\n') {
@@ -176,11 +173,7 @@ pub fn parse_xyz(bytes: &[u8]) -> Result<MeshData> {
     let (count, colored) = walk(bytes, |_, _| {})?;
     let mut vertices = reserve(count)?;
     let mut indices = reserve(count)?;
-    let mut colors = if colored {
-        Some(reserve(count)?)
-    } else {
-        None
-    };
+    let mut colors = if colored { Some(reserve(count)?) } else { None };
     let emitted = walk(bytes, |xyz, rgb| {
         // The validated point count is below the u32 identity-index extent.
         indices.push(vertices.len() as u32);

@@ -1104,7 +1104,9 @@ impl TriaEngine {
             if stream.len() != vertex_len {
                 return Err(Failure("invalid geometry attribute stream length".into()));
             }
-            let selected = stream.get(range).ok_or("geometry attribute range out of bounds")?;
+            let selected = stream
+                .get(range)
+                .ok_or("geometry attribute range out of bounds")?;
             copy_rows(selected.iter().copied(), elements)
         }
 
@@ -1141,8 +1143,14 @@ impl TriaEngine {
             .get(range.clone())
             .ok_or("geometry attribute range out of bounds")?;
         match attribute {
-            0 => copy_rows(selected.iter().map(|vertex| vertex.position.to_array()), elements),
-            1 => copy_rows(selected.iter().map(|vertex| vertex.normal.to_array()), elements),
+            0 => copy_rows(
+                selected.iter().map(|vertex| vertex.position.to_array()),
+                elements,
+            ),
+            1 => copy_rows(
+                selected.iter().map(|vertex| vertex.normal.to_array()),
+                elements,
+            ),
             2 => copy_rows(selected.iter().map(|vertex| vertex.uv), elements),
             3 => copy_optional(mesh.uv1(), vertices.len(), range, elements),
             4 => copy_optional(mesh.source_uv0(), vertices.len(), range, elements),

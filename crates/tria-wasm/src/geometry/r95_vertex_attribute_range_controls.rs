@@ -83,8 +83,18 @@ pub(super) fn basic(e: &mut TriaEngine, p: &[f32], i: &[u32], kind: &str) -> u32
 }
 
 pub(super) fn whole_blue(e: &mut TriaEngine, g: u32) {
-    e.update_geometry(g, None, None, None, None, None, Some(colors(BLUE)), None, None)
-        .unwrap();
+    e.update_geometry(
+        g,
+        None,
+        None,
+        None,
+        None,
+        None,
+        Some(colors(BLUE)),
+        None,
+        None,
+    )
+    .unwrap();
 }
 
 pub(super) fn words(xs: &[f32]) -> Vec<u32> {
@@ -97,7 +107,15 @@ pub(super) fn packet(c: [f32; 4]) -> Vec<u8> {
     for x in [1_u32, 0, 6, 6, 15] {
         b.extend(x.to_le_bytes());
     }
-    for x in P.into_iter().chain(N).chain(U).chain(U1).chain(U0).chain(colors(c)).chain(T) {
+    for x in P
+        .into_iter()
+        .chain(N)
+        .chain(U)
+        .chain(U1)
+        .chain(U0)
+        .chain(colors(c))
+        .chain(T)
+    {
         b.extend(x.to_le_bytes());
     }
     for x in I {
@@ -122,10 +140,25 @@ pub(super) fn fixture() -> Fixture {
     e.set_post_process("toneMap", &[5.]).unwrap();
     let g = authored(&mut e);
     let copy = e.clone_geometry(g).unwrap();
-    let nodes = [("left", g, -1.), ("right", g, 1.), ("clone", copy, 0.)].map(|(name, geometry, x)| {
-        let material = e.set_material(None, "unlit,baseColor,alphaCutoff", &[1., 1., 1., 1., 1., 0.5]).unwrap();
-        e.add_node(name, None, Some(geometry), Some(material), &[x, 0., 0., 0., 0., 0., 1., 1., 1., 1.], true).unwrap()
-    });
+    let nodes =
+        [("left", g, -1.), ("right", g, 1.), ("clone", copy, 0.)].map(|(name, geometry, x)| {
+            let material = e
+                .set_material(
+                    None,
+                    "unlit,baseColor,alphaCutoff",
+                    &[1., 1., 1., 1., 1., 0.5],
+                )
+                .unwrap();
+            e.add_node(
+                name,
+                None,
+                Some(geometry),
+                Some(material),
+                &[x, 0., 0., 0., 0., 0., 1., 1., 1., 1.],
+                true,
+            )
+            .unwrap()
+        });
     Fixture { e, g, copy, nodes }
 }
 
@@ -170,8 +203,19 @@ pub(super) fn image(f: &mut Fixture, blue: bool) -> Vec<u8> {
     }
     assert_eq!(actual, expected);
     let [a, b, c] = f.nodes;
-    for (x, y, n) in [(15, 48, Some(a)), (33, 48, Some(a)), (63, 48, Some(b)), (81, 48, Some(b)), (39, 48, Some(c)), (57, 48, Some(c)), (57, 30, None)] {
-        assert_eq!(f.e.pick_pixel(x, y).unwrap().first().copied(), n.map(f64::from));
+    for (x, y, n) in [
+        (15, 48, Some(a)),
+        (33, 48, Some(a)),
+        (63, 48, Some(b)),
+        (81, 48, Some(b)),
+        (39, 48, Some(c)),
+        (57, 48, Some(c)),
+        (57, 30, None),
+    ] {
+        assert_eq!(
+            f.e.pick_pixel(x, y).unwrap().first().copied(),
+            n.map(f64::from)
+        );
     }
     actual
 }
@@ -188,7 +232,11 @@ fn r95_vertex_attribute_range_native_existing_whole_read() {
     assert_eq!(static_mesh_payload(&old), Some(PAYLOAD as usize));
     let mut invalid = old.as_ref().clone();
     assert!(invalid.set_uv1(Some(vec![[0., 0.]; 5])).is_err());
-    assert!(invalid.set_colors(Some(vec![[f32::NAN, 0., 0., 1.]; 6])).is_err());
+    assert!(
+        invalid
+            .set_colors(Some(vec![[f32::NAN, 0., 0., 1.]; 6]))
+            .is_err()
+    );
     assert_eq!(&invalid, old.as_ref());
     for cap in [0, 8, 12, 16, PAYLOAD - 1] {
         assert!(f.e.geometry_attributes_snapshot(f.g, cap).is_err());
@@ -202,7 +250,10 @@ fn r95_vertex_attribute_range_native_existing_whole_read() {
     assert_eq!(f.e.telemetry_json(), telemetry);
     let blue = f.e.geometry_attributes_snapshot(f.g, PAYLOAD).unwrap();
     assert_eq!(blue, packet(BLUE));
-    assert_eq!(f.e.geometry_attributes_snapshot(f.copy, PAYLOAD).unwrap(), p);
+    assert_eq!(
+        f.e.geometry_attributes_snapshot(f.copy, PAYLOAD).unwrap(),
+        p
+    );
     assert!(Arc::ptr_eq(&old, &allocation(&f.e, f.copy)));
     assert_eq!(p, packet(GREEN));
     let blue_frame = image(&mut f, true);
@@ -210,5 +261,7 @@ fn r95_vertex_attribute_range_native_existing_whole_read() {
     println!("R95_VERTEX_RANGE_NATIVE CONTROL_BLUE_PACKET {blue:?}");
     println!("R95_VERTEX_RANGE_NATIVE CONTROL_RGBA {before_frame:?}");
     println!("R95_VERTEX_RANGE_NATIVE CONTROL_BLUE_RGBA {blue_frame:?}");
-    println!("R95_VERTEX_RANGE_NATIVE CONTROL full_payload=504 small_whole_caps_denied=true owned=true authored_bits=true clone=true safe_setter_denials=2 no_read_mutation=true");
+    println!(
+        "R95_VERTEX_RANGE_NATIVE CONTROL full_payload=504 small_whole_caps_denied=true owned=true authored_bits=true clone=true safe_setter_denials=2 no_read_mutation=true"
+    );
 }

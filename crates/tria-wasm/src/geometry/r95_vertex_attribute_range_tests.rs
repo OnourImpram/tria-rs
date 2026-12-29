@@ -16,7 +16,15 @@ fn r95_vertex_attribute_range_native_exact_selected_streams() {
     let a = allocation(&f.e, f.g);
     let cache = f.e.shapes.clone();
     let c = colors(GREEN);
-    let streams: [(&[f32], usize); 7] = [(&P, 3), (&N, 3), (&U, 2), (&U1, 2), (&U0, 2), (&c, 4), (&T, 4)];
+    let streams: [(&[f32], usize); 7] = [
+        (&P, 3),
+        (&N, 3),
+        (&U, 2),
+        (&U1, 2),
+        (&U0, 2),
+        (&c, 4),
+        (&T, 4),
+    ];
     let mut observed = Vec::new();
     for (attr, (stream, width)) in streams.into_iter().enumerate() {
         let attr = attr as u32;
@@ -31,7 +39,10 @@ fn r95_vertex_attribute_range_native_exact_selected_streams() {
         assert!(read(&f.e, f.g, attr, 1, 2, (width * 8 - 1) as u32).is_err());
         let two_words = words(&two);
         two.fill(987.);
-        assert_eq!(words(&read(&f.e, f.g, attr, 1, 2, (width * 8) as u32).unwrap()), two_words);
+        assert_eq!(
+            words(&read(&f.e, f.g, attr, 1, 2, (width * 8) as u32).unwrap()),
+            two_words
+        );
         observed.push([words(&first), two_words, words(&last)]);
     }
     assert_eq!(state(&f), before);
@@ -40,7 +51,9 @@ fn r95_vertex_attribute_range_native_exact_selected_streams() {
     assert!(Arc::ptr_eq(&a, &allocation(&f.e, f.g)));
     assert!(Arc::ptr_eq(&a, &allocation(&f.e, f.copy)));
     println!("R95_VERTEX_RANGE_NATIVE RANGES {observed:?}");
-    println!("R95_VERTEX_RANGE_NATIVE SELECTED seven_streams=true selected_budget_only=true signed_bits=true first_last_empty=true owned=true no_frame_or_id_mutation=true");
+    println!(
+        "R95_VERTEX_RANGE_NATIVE SELECTED seven_streams=true selected_budget_only=true signed_bits=true first_last_empty=true owned=true no_frame_or_id_mutation=true"
+    );
 }
 
 #[test]
@@ -92,9 +105,22 @@ fn r95_vertex_attribute_range_native_topologies_and_lifetime() {
     assert_eq!(words(&owned_retired), words(&old));
     assert_eq!(f.e.primitive_geometry("box").unwrap(), cube);
     let _ = image(&mut f, true);
-    println!("R95_VERTEX_RANGE_NATIVE TOPOLOGY {:?}", [words(&l), words(&q), words(&w)]);
-    println!("R95_VERTEX_RANGE_NATIVE EDIT {:?}", [words(&old), words(&changed), words(&still), words(&owned_retired)]);
-    println!("R95_VERTEX_RANGE_NATIVE LIFETIME line_point_empty=true optional_present_empty=true wide_vertices=4097 selected_12=true shared_update=true cloned_and_retired_owned=true");
+    println!(
+        "R95_VERTEX_RANGE_NATIVE TOPOLOGY {:?}",
+        [words(&l), words(&q), words(&w)]
+    );
+    println!(
+        "R95_VERTEX_RANGE_NATIVE EDIT {:?}",
+        [
+            words(&old),
+            words(&changed),
+            words(&still),
+            words(&owned_retired)
+        ]
+    );
+    println!(
+        "R95_VERTEX_RANGE_NATIVE LIFETIME line_point_empty=true optional_present_empty=true wide_vertices=4097 selected_12=true shared_update=true cloned_and_retired_owned=true"
+    );
 }
 
 #[test]
@@ -113,7 +139,11 @@ fn r95_vertex_attribute_range_native_exact_atomic_denials() {
     replace(&mut f.e, weight, w);
     let morph = authored(&mut f.e);
     let mut m = allocation(&f.e, morph).as_ref().clone();
-    m.set_morph_targets(vec![MorphTarget { name: Some("base".into()), ..Default::default() }]).unwrap();
+    m.set_morph_targets(vec![MorphTarget {
+        name: Some("base".into()),
+        ..Default::default()
+    }])
+    .unwrap();
     replace(&mut f.e, morph, m);
     let missing = authored(&mut f.e);
     let missing_handle = handle(&f.e, missing);
@@ -155,5 +185,7 @@ fn r95_vertex_attribute_range_native_exact_atomic_denials() {
         }
     }
     assert_eq!(f.e.clone_geometry(f.g).unwrap(), cached + 1);
-    println!("R95_VERTEX_RANGE_NATIVE DENIALS typed=20 exact_u32_and_caps=true absent_and_deforming=true stale_stage_handle=true cache_and_arcs=true no_render_or_id_consumed=true");
+    println!(
+        "R95_VERTEX_RANGE_NATIVE DENIALS typed=20 exact_u32_and_caps=true absent_and_deforming=true stale_stage_handle=true cache_and_arcs=true no_render_or_id_consumed=true"
+    );
 }

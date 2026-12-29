@@ -1831,8 +1831,7 @@ impl Exhibit {
         let q = original.rotation();
         original.translation() != current.translation()
             || original.scale() != current.scale()
-            || (current.rotation() != q
-                && current.rotation() != Quat::new(-q.w, -q.x, -q.y, -q.z))
+            || (current.rotation() != q && current.rotation() != Quat::new(-q.w, -q.x, -q.y, -q.z))
     }
 
     /// A visible selected static local node with both eligible represented TRS
@@ -1903,9 +1902,8 @@ impl Exhibit {
         let node = scene
             .node(id)
             .ok_or("Selected imported node no longer exists")?;
-        let valid_world = |world: Mat4| {
-            world.is_finite() && world.is_affine() && world.inverse().is_some()
-        };
+        let valid_world =
+            |world: Mat4| world.is_finite() && world.is_affine() && world.inverse().is_some();
         let world = match node.parent() {
             Some(parent) => {
                 let parent_world = scene.world_matrix(parent)?;

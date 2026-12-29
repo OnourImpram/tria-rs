@@ -569,7 +569,9 @@ impl Studio {
         sz: f64,
     ) -> std::result::Result<bool, JsValue> {
         if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
-            return Err(js("Imported transform node ID must be a non-negative safe integer"));
+            return Err(js(
+                "Imported transform node ID must be a non-negative safe integer",
+            ));
         }
         let largest = f64::from(f32::MAX);
         if ![tx, ty, tz]

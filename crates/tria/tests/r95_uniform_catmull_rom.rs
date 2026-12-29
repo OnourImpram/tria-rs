@@ -606,22 +606,10 @@ const TUBE_RADIUS: u32 = 0x76800000;
 const TUBE_TANGENT: Words = [0x00000000, 0x3f800000, 0x00000000];
 const TUBE_OLD_TANGENT: Words = [0x00000000, 0x00000000, 0x3f800000];
 const TUBE_INDICES: [u32; 96] = [
-    0, 1, 5, 5, 1, 6,
-    1, 2, 6, 6, 2, 7,
-    2, 3, 7, 7, 3, 8,
-    3, 4, 8, 8, 4, 9,
-    5, 6, 10, 10, 6, 11,
-    6, 7, 11, 11, 7, 12,
-    7, 8, 12, 12, 8, 13,
-    8, 9, 13, 13, 9, 14,
-    10, 11, 15, 15, 11, 16,
-    11, 12, 16, 16, 12, 17,
-    12, 13, 17, 17, 13, 18,
-    13, 14, 18, 18, 14, 19,
-    15, 16, 20, 20, 16, 21,
-    16, 17, 21, 21, 17, 22,
-    17, 18, 22, 22, 18, 23,
-    18, 19, 23, 23, 19, 24,
+    0, 1, 5, 5, 1, 6, 1, 2, 6, 6, 2, 7, 2, 3, 7, 7, 3, 8, 3, 4, 8, 8, 4, 9, 5, 6, 10, 10, 6, 11, 6,
+    7, 11, 11, 7, 12, 7, 8, 12, 12, 8, 13, 8, 9, 13, 13, 9, 14, 10, 11, 15, 15, 11, 16, 11, 12, 16,
+    16, 12, 17, 12, 13, 17, 17, 13, 18, 13, 14, 18, 18, 14, 19, 15, 16, 20, 20, 16, 21, 16, 17, 21,
+    21, 17, 22, 17, 18, 22, 22, 18, 23, 18, 19, 23, 23, 19, 24,
 ];
 // END INDEPENDENT TUBE WORDS
 
@@ -648,13 +636,7 @@ fn point_words(points: &[Vec3]) -> Vec<Words> {
 
 // Compatibility observer: retain the exact original f32 operation order,
 // including open ghost points. It is not the independent required oracle.
-fn legacy_point(
-    points: &[Vec3],
-    closed: bool,
-    kind: CatmullRomType,
-    tension: f32,
-    t: f32,
-) -> Vec3 {
+fn legacy_point(points: &[Vec3], closed: bool, kind: CatmullRomType, tension: f32, t: f32) -> Vec3 {
     let n = points.len();
     let t = t.clamp(0.0, 1.0);
     let segs = if closed { n } else { n - 1 };
@@ -696,7 +678,11 @@ fn legacy_point(
             c0 + c1 * u + c2 * u2 + c3 * u3
         }
         CatmullRomType::Centripetal | CatmullRomType::Chordal => {
-            let alpha = if kind == CatmullRomType::Centripetal { 0.5 } else { 1.0 };
+            let alpha = if kind == CatmullRomType::Centripetal {
+                0.5
+            } else {
+                1.0
+            };
             let knot = |ti: f32, a: Vec3, b: Vec3| {
                 let d = (b - a).length().max(1e-5);
                 ti + d.powf(alpha)
@@ -729,7 +715,11 @@ fn run_point(case: Case) {
     let before = point_words(curve.points());
     let t = f32::from_bits(case.t);
     let legacy = words(legacy_point(
-        &authored, case.closed, case.kind, f32::from_bits(case.tension), t,
+        &authored,
+        case.closed,
+        case.kind,
+        f32::from_bits(case.tension),
+        t,
     ));
     let actual = words(curve.point_at(t));
     let after = point_words(curve.points());
@@ -747,8 +737,17 @@ fn run_point(case: Case) {
     });
     println!(
         "R95_CURVE_POINT {} points_before={:?} points_after={:?} closed={} kind={:?} tension={} t={} legacy={:?} actual={:?} compared={:?} required={:?}",
-        case.name, before, after, curve.is_closed(), case.kind, curve.tension().to_bits(),
-        case.t, legacy, actual, compared, case.required,
+        case.name,
+        before,
+        after,
+        curve.is_closed(),
+        case.kind,
+        curve.tension().to_bits(),
+        case.t,
+        legacy,
+        actual,
+        compared,
+        case.required,
     );
     assert_eq!(before.as_slice(), case.points);
     assert_eq!(after, before);
@@ -791,7 +790,11 @@ struct AnalyticLine;
 
 impl SampleCurve3 for AnalyticLine {
     fn sample_point(&self, t: f32) -> Vec3 {
-        Vec3::new(f32::from_bits(0x7f000000), f32::from_bits(0x7d800000) * t, 0.0)
+        Vec3::new(
+            f32::from_bits(0x7f000000),
+            f32::from_bits(0x7d800000) * t,
+            0.0,
+        )
     }
 
     fn sample_tangent(&self, _t: f32) -> Vec3 {
@@ -851,10 +854,19 @@ fn r95_curve_samples_and_tangents() {
     assert_eq!(after, before);
     assert_eq!(curve.tension().to_bits(), 0x3f000000);
     assert!(!curve.is_closed());
-    assert_eq!(params.map(|t| words(legacy.sample_point(t))), TUBE_OLD_POINTS);
-    assert_eq!(params.map(|t| words(legacy.sample_tangent(t))), [TUBE_OLD_TANGENT; 5]);
+    assert_eq!(
+        params.map(|t| words(legacy.sample_point(t))),
+        TUBE_OLD_POINTS
+    );
+    assert_eq!(
+        params.map(|t| words(legacy.sample_tangent(t))),
+        [TUBE_OLD_TANGENT; 5]
+    );
     assert_eq!(params.map(|t| words(analytic.sample_point(t))), TUBE_POINTS);
-    assert_eq!(params.map(|t| words(analytic.sample_tangent(t))), [TUBE_TANGENT; 5]);
+    assert_eq!(
+        params.map(|t| words(analytic.sample_tangent(t))),
+        [TUBE_TANGENT; 5]
+    );
     assert_ne!(old, required);
     assert_eq!(actual, required, "R95_CURVE_SAMPLES_REQUIRED");
 }
@@ -898,7 +910,12 @@ fn r95_curve_tube_consumer() {
     let before = point_words(curve.points());
     let radius = f32::from_bits(TUBE_RADIUS);
     let actual = mesh_words(tube_along_curve(&curve, 4, radius, 4));
-    let legacy = mesh_words(tube_along_curve(&LegacyLine(TUBE_AUTHORED.map(vec)), 4, radius, 4));
+    let legacy = mesh_words(tube_along_curve(
+        &LegacyLine(TUBE_AUTHORED.map(vec)),
+        4,
+        radius,
+        4,
+    ));
     let required = mesh_words(tube_along_curve(&AnalyticLine, 4, radius, 4));
     let after = point_words(curve.points());
     println!(
@@ -1005,8 +1022,12 @@ fn r95_curve_retained_typed_inputs() {
         CatmullRomCurve3::new(vec![], false, kind).unwrap_err(),
         CatmullRomCurve3::new(vec![invalid], false, kind).unwrap_err(),
         CatmullRomCurve3::new(vec![Vec3::ZERO, invalid], false, kind).unwrap_err(),
-        CatmullRomCurve3::new(vec![Vec3::ZERO, Vec3::new(f32::INFINITY, 0.0, 0.0)], true, kind)
-            .unwrap_err(),
+        CatmullRomCurve3::new(
+            vec![Vec3::ZERO, Vec3::new(f32::INFINITY, 0.0, 0.0)],
+            true,
+            kind,
+        )
+        .unwrap_err(),
     ];
     let tensions = [f32::NAN, f32::INFINITY, f32::NEG_INFINITY]
         .map(|v| tube_curve().with_tension(v).unwrap_err());
@@ -1023,21 +1044,34 @@ fn r95_curve_retained_typed_inputs() {
         "R95_CURVE_TYPED constructors={:?} tensions={:?} tube_errors={:?}",
         constructors, tensions, tube_errors,
     );
-    assert_eq!(constructors, [
-        MathError::InsufficientPoints { min: 2, got: 0 },
-        MathError::InsufficientPoints { min: 2, got: 1 },
-        MathError::NonFiniteInput { context: "CatmullRomCurve3::new" },
-        MathError::NonFiniteInput { context: "CatmullRomCurve3::new" },
-    ]);
-    assert_eq!(tensions, [MathError::NonFiniteInput {
-        context: "CatmullRomCurve3::with_tension",
-    }; 3]);
-    assert_eq!(tube_errors, [
-        MeshError::InvalidPrimitive,
-        MeshError::InvalidPrimitive,
-        MeshError::InvalidPrimitive,
-        MeshError::InvalidPrimitive,
-        MeshError::InvalidPrimitive,
-        MeshError::TooManyVertices,
-    ]);
+    assert_eq!(
+        constructors,
+        [
+            MathError::InsufficientPoints { min: 2, got: 0 },
+            MathError::InsufficientPoints { min: 2, got: 1 },
+            MathError::NonFiniteInput {
+                context: "CatmullRomCurve3::new"
+            },
+            MathError::NonFiniteInput {
+                context: "CatmullRomCurve3::new"
+            },
+        ]
+    );
+    assert_eq!(
+        tensions,
+        [MathError::NonFiniteInput {
+            context: "CatmullRomCurve3::with_tension",
+        }; 3]
+    );
+    assert_eq!(
+        tube_errors,
+        [
+            MeshError::InvalidPrimitive,
+            MeshError::InvalidPrimitive,
+            MeshError::InvalidPrimitive,
+            MeshError::InvalidPrimitive,
+            MeshError::InvalidPrimitive,
+            MeshError::TooManyVertices,
+        ]
+    );
 }

@@ -266,10 +266,16 @@ fn certified_cardinal_lane(
     };
     let t0 = cardinal_exact_product(cardinal_exact_sum(p2, -p0)?, tension)?;
     let t1 = cardinal_exact_product(cardinal_exact_sum(p3, -p1)?, tension)?;
-    let c2 = cardinal_exact_sum(cardinal_exact_product(p1, -3.0)?, cardinal_exact_product(p2, 3.0)?)?;
+    let c2 = cardinal_exact_sum(
+        cardinal_exact_product(p1, -3.0)?,
+        cardinal_exact_product(p2, 3.0)?,
+    )?;
     let c2 = cardinal_exact_sum(c2, -cardinal_exact_product(t0, 2.0)?)?;
     let c2 = cardinal_exact_sum(c2, -t1)?;
-    let c3 = cardinal_exact_sum(cardinal_exact_product(p1, 2.0)?, -cardinal_exact_product(p2, 2.0)?)?;
+    let c3 = cardinal_exact_sum(
+        cardinal_exact_product(p1, 2.0)?,
+        -cardinal_exact_product(p2, 2.0)?,
+    )?;
     let c3 = cardinal_exact_sum(cardinal_exact_sum(c3, t0)?, t1)?;
     let value = cardinal_exact_sum(cardinal_exact_product(c3, u)?, c2)?;
     let value = cardinal_exact_sum(cardinal_exact_product(value, u)?, t0)?;

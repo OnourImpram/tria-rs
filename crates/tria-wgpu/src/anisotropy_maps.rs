@@ -14,7 +14,8 @@ use tria_render::{
 use wgpu::Device;
 
 use crate::{
-    GpuError, baked_lightmap, clearcoat_factors, opacity_map, pipeline::Pipelines,
+    GpuError, baked_lightmap, clearcoat_factors, opacity_map,
+    pipeline::Pipelines,
     shader_compose::{RenderTier, compose_pbr_wgsl},
 };
 
@@ -68,7 +69,9 @@ impl std::fmt::Display for GpuAnisotropyMapsError {
             Self::InvalidDraw(i) => write!(f, "absent or filtered anisotropy map draw {i}"),
             Self::DuplicateDraw(i) => write!(f, "duplicate anisotropy map for draw {i}"),
             Self::UnsupportedSurface(i) => write!(f, "unsupported anisotropy map surface {i}"),
-            Self::InvalidTangentBasis(i) => write!(f, "invalid authored anisotropy basis for draw {i}"),
+            Self::InvalidTangentBasis(i) => {
+                write!(f, "invalid authored anisotropy basis for draw {i}")
+            }
             Self::MissingSecondaryUv(i) => {
                 write!(f, "anisotropy map draw {i} has no complementary UV")
             }
@@ -260,10 +263,11 @@ fn well_conditioned_triangle(normal: [RepresentedAxis; 3], tangent: [Represented
     }
     let mut pairs = [([0.0; 3], 0.0, 0.0); 9];
     let mut witness_sum = [0.0; 3];
-    for (pair, (n, t)) in pairs
-        .iter_mut()
-        .zip(normal.iter().flat_map(|n| tangent.iter().map(move |t| (n, t))))
-    {
+    for (pair, (n, t)) in pairs.iter_mut().zip(
+        normal
+            .iter()
+            .flat_map(|n| tangent.iter().map(move |t| (n, t))),
+    ) {
         let c = cross(n.value, t.value);
         let length = dot(c, c).sqrt();
         let scale = n.length * t.length;
@@ -426,8 +430,16 @@ fn compose() -> String {
         let bent = cross(cross(aniso_across, v), aniso_across);
         mirror_n = safe_unit(mix(bent, n, pow(1.0 - stretch * (1.0 - roughness), 4.0)));
     }"#;
-    assert_eq!(source.matches(entry).count(), 1, "anisotropy map entry seam");
-    assert_eq!(source.matches(stretch).count(), 1, "anisotropy map lobe seam");
+    assert_eq!(
+        source.matches(entry).count(),
+        1,
+        "anisotropy map entry seam"
+    );
+    assert_eq!(
+        source.matches(stretch).count(),
+        1,
+        "anisotropy map lobe seam"
+    );
     source = source.replacen(
         entry,
         "fn fs_anisotropy_maps(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {\n    let mat = fetch_material(p.mat_index);",
@@ -514,35 +526,74 @@ mod tests {
     #[test]
     fn r95_anisotropy_admission_basis_and_limits() {
         let axis = |n| world_axis(Mat4::IDENTITY, n).unwrap();
-        let n = [axis([0.0, 0.0, 1.0]), axis([0.0, 0.0, 2.0]), axis([0.0, 0.0, 1.25])];
-        let t = [axis([1.0, 0.0, 0.0]), axis([1.25, 0.0, 0.0]), axis([1.5, 0.0, 0.0])];
+        let n = [
+            axis([0.0, 0.0, 1.0]),
+            axis([0.0, 0.0, 2.0]),
+            axis([0.0, 0.0, 1.25]),
+        ];
+        let t = [
+            axis([1.0, 0.0, 0.0]),
+            axis([1.25, 0.0, 0.0]),
+            axis([1.5, 0.0, 0.0]),
+        ];
         assert!(well_conditioned_triangle(n, t));
         assert!(!well_conditioned_triangle(
             [axis([0.0, 0.0, 1.0 / 16_777_216.0]), n[1], n[2]],
             t,
         ));
-        assert!(!well_conditioned_triangle(n, [axis([0.25, 0.0, 0.0]), t[1], t[2]]));
-        assert!(!well_conditioned_triangle(n, [axis([0.0, 0.0, 1.0]), t[1], t[2]]));
-        assert!(!well_conditioned_triangle(n, [axis([-1.0, 0.0, 0.0]), t[1], t[2]]));
-        assert!(!well_conditioned_triangle([axis([0.0, 0.0, -1.0]), n[1], n[2]], t));
+        assert!(!well_conditioned_triangle(
+            n,
+            [axis([0.25, 0.0, 0.0]), t[1], t[2]]
+        ));
+        assert!(!well_conditioned_triangle(
+            n,
+            [axis([0.0, 0.0, 1.0]), t[1], t[2]]
+        ));
+        assert!(!well_conditioned_triangle(
+            n,
+            [axis([-1.0, 0.0, 0.0]), t[1], t[2]]
+        ));
+        assert!(!well_conditioned_triangle(
+            [axis([0.0, 0.0, -1.0]), n[1], n[2]],
+            t
+        ));
         assert!(positive_model(Mat4::IDENTITY));
         let positive = Mat4::from_cols([
-            0.0, 2.0, 0.0, 0.0, -0.5, 0.0, 0.0, 0.0,
-            0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+            0.0, 2.0, 0.0, 0.0, -0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ]);
         assert!(positive_model(positive));
         let uncertain = Mat4::from_cols([
-            1.0, 1.0, 0.0, 0.0, 1.0, 1.0 + 1.0 / 1_048_576.0, 0.0, 0.0,
-            0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0 + 1.0 / 1_048_576.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
         ]);
         assert!(crate::scene::upper3_det(uncertain) > 0.0);
         assert!(!positive_model(uncertain));
         assert!(world_axis(Mat4::IDENTITY, [0.0; 3]).is_none());
         assert!(world_axis(Mat4::IDENTITY, [f32::MAX, 0.0, 0.0]).is_none());
         let max = clearcoat_factors::uv_max([[0.5, 0.5], [-2.0, 1.0]].into_iter()).unwrap();
-        assert!(clearcoat_factors::bounded_transform(TextureTransform::default(), max));
+        assert!(clearcoat_factors::bounded_transform(
+            TextureTransform::default(),
+            max
+        ));
         assert!(!clearcoat_factors::bounded_transform(
-            TextureTransform { scale: [f32::MAX, 1.0], ..Default::default() },
+            TextureTransform {
+                scale: [f32::MAX, 1.0],
+                ..Default::default()
+            },
             max,
         ));
         assert!(baked_lightmap::limits_eligible(&Limits::default()));

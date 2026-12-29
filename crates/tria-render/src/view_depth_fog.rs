@@ -161,10 +161,7 @@ fn srgb_decode(v: f64) -> f64 {
 }
 
 fn view_depth(row: [f64; 4], world: Vec3) -> f64 {
-    row[0] * f64::from(world.x)
-        + row[1] * f64::from(world.y)
-        + row[2] * f64::from(world.z)
-        + row[3]
+    row[0] * f64::from(world.x) + row[1] * f64::from(world.y) + row[2] * f64::from(world.z) + row[3]
 }
 
 impl PreparedViewDepthFog {
@@ -205,9 +202,7 @@ fn unit_color(color: [f32; 3]) -> bool {
 }
 
 fn valid_range(near: f32, far: f32) -> bool {
-    (0.0..=MAX_COORDINATE).contains(&near)
-        && (0.0..=MAX_COORDINATE).contains(&far)
-        && near < far
+    (0.0..=MAX_COORDINATE).contains(&near) && (0.0..=MAX_COORDINATE).contains(&far) && near < far
 }
 
 fn valid_density(density: f32) -> bool {
@@ -288,7 +283,10 @@ fn supported_frame(frame: &Frame) -> bool {
 fn supported_surface(draw: &Draw) -> bool {
     let m = &draw.material;
     draw.mesh.topology() == Topology::TriangleList
-        && matches!(m.effective_shading_model(), ShadingModel::Unlit | ShadingModel::Standard)
+        && matches!(
+            m.effective_shading_model(),
+            ShadingModel::Unlit | ShadingModel::Standard
+        )
         && !m.transparent()
         && m.base_color[3] == 1.0
         && m.alpha_cutoff.is_none()
@@ -315,7 +313,9 @@ fn supported_surface(draw: &Draw) -> bool {
         && draw.morph_weights.is_empty()
         && draw.mesh.morph_targets().is_empty()
         && draw.mesh.colors().is_none_or(|colors| {
-            colors.iter().all(|c| c[3] == 1.0 && c[..3].iter().all(|v| (0.0..=1.0).contains(v)))
+            colors
+                .iter()
+                .all(|c| c[3] == 1.0 && c[..3].iter().all(|v| (0.0..=1.0).contains(v)))
         })
         && bump_map::positive_static_model(draw)
         && draw.model.elements.into_iter().all(bounded)
@@ -343,7 +343,12 @@ fn validate_chart(
     // The generic raster basis evaluates the normal-UV transform even when
     // no texture samples it. Bound this ordinary intermediate too.
     let uv_transform = draw.material.normal_uv;
-    if !uv_transform.scale.into_iter().chain(uv_transform.offset).all(bounded) {
+    if !uv_transform
+        .scale
+        .into_iter()
+        .chain(uv_transform.offset)
+        .all(bounded)
+    {
         return Err(Error::UnsupportedSurface { draw_index });
     }
     for (vertex_index, v) in vertices.iter().enumerate() {
@@ -364,7 +369,10 @@ fn validate_chart(
                 return Err(Error::UnsupportedSurface { draw_index });
             }
         }
-        let invalid_depth = Error::InvalidDepth { draw_index, vertex_index };
+        let invalid_depth = Error::InvalidDepth {
+            draw_index,
+            vertex_index,
+        };
         let Some(p) = draw.model.transform_point(v.position) else {
             return Err(invalid_depth);
         };
@@ -390,7 +398,10 @@ fn validate_chart(
             else {
                 return Err(Error::UnsupportedSurface { draw_index });
             };
-            if [a.dot(b), a.dot(c), b.dot(c)].into_iter().any(|v| v <= 1.0 / 1024.0) {
+            if [a.dot(b), a.dot(c), b.dot(c)]
+                .into_iter()
+                .any(|v| v <= 1.0 / 1024.0)
+            {
                 return Err(Error::UnsupportedSurface { draw_index });
             }
         }
@@ -404,7 +415,9 @@ pub(crate) fn prepare(
 ) -> Result<Vec<PreparedViewDepthFog>, CpuViewDepthFogError> {
     use CpuViewDepthFogError as Error;
     if requests.len() > MAX_REQUESTS {
-        return Err(Error::TooManyDraws { count: requests.len() });
+        return Err(Error::TooManyDraws {
+            count: requests.len(),
+        });
     }
     if !supported_frame(frame) {
         return Err(Error::UnsupportedFrame);
@@ -412,14 +425,19 @@ pub(crate) fn prepare(
     let view = frame.view.elements;
     let row = [view[2], view[6], view[10], view[14]].map(|v| -f64::from(v));
     let mut prepared = Vec::new();
-    prepared.try_reserve_exact(requests.len()).map_err(|_| FrameError::Size)?;
+    prepared
+        .try_reserve_exact(requests.len())
+        .map_err(|_| FrameError::Size)?;
     let mut vertices = 0_usize;
     let mut indices = 0_usize;
     // Original ordinals, including layer-hidden and neutral requests, all
     // complete admission before the existing framebuffer begins rendering.
     for &request in requests {
         let draw_index = request.draw_index;
-        let draw = frame.draws.get(draw_index).ok_or(Error::InvalidDraw { draw_index })?;
+        let draw = frame
+            .draws
+            .get(draw_index)
+            .ok_or(Error::InvalidDraw { draw_index })?;
         let (color, falloff) = match request.profile {
             CpuViewDepthFogProfile::Smoothstep { color, near, far } => {
                 if !unit_color(color) {
@@ -428,7 +446,13 @@ pub(crate) fn prepare(
                 if !valid_range(near, far) {
                     return Err(Error::InvalidRange { draw_index });
                 }
-                (color, Falloff::Smoothstep { near: f64::from(near), span: f64::from(far) - f64::from(near) })
+                (
+                    color,
+                    Falloff::Smoothstep {
+                        near: f64::from(near),
+                        span: f64::from(far) - f64::from(near),
+                    },
+                )
             }
             CpuViewDepthFogProfile::Exp2 { color, density } => {
                 if !unit_color(color) {
@@ -437,11 +461,20 @@ pub(crate) fn prepare(
                 if !valid_density(density) {
                     return Err(Error::InvalidDensity { draw_index });
                 }
-                (color, Falloff::Exp2 { density: f64::from(density) })
+                (
+                    color,
+                    Falloff::Exp2 {
+                        density: f64::from(density),
+                    },
+                )
             }
         };
-        vertices = vertices.checked_add(draw.mesh.vertices().len()).ok_or(FrameError::Size)?;
-        indices = indices.checked_add(draw.mesh.indices().len()).ok_or(FrameError::Size)?;
+        vertices = vertices
+            .checked_add(draw.mesh.vertices().len())
+            .ok_or(FrameError::Size)?;
+        indices = indices
+            .checked_add(draw.mesh.indices().len())
+            .ok_or(FrameError::Size)?;
         if vertices > MAX_VERTICES || indices > MAX_INDICES || !supported_surface(draw) {
             return Err(Error::UnsupportedSurface { draw_index });
         }
@@ -455,8 +488,13 @@ pub(crate) fn prepare(
         });
     }
     prepared.sort_unstable_by_key(|binding| binding.draw_index);
-    if let Some(pair) = prepared.windows(2).find(|p| p[0].draw_index == p[1].draw_index) {
-        return Err(Error::DuplicateDraw { draw_index: pair[0].draw_index });
+    if let Some(pair) = prepared
+        .windows(2)
+        .find(|p| p[0].draw_index == p[1].draw_index)
+    {
+        return Err(Error::DuplicateDraw {
+            draw_index: pair[0].draw_index,
+        });
     }
     Ok(prepared)
 }

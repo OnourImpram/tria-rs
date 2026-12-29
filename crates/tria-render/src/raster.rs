@@ -14,14 +14,14 @@ use crate::{
     CpuDrawBumpMap, CpuDrawClassicDirectLighting, CpuDrawClearcoatMaps, CpuDrawClearcoatNormalMap,
     CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawDepthOffset, CpuDrawDiffuseRoughness,
     CpuDrawIridescenceMaps, CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawSheenMaps,
-    CpuDrawSpecularMaps, CpuDrawToonGradient, CpuDrawViewDepthFog, CpuEnvironmentYaw, CpuEnvironmentYawError,
-    CpuIblOcclusionError, CpuIridescenceMapError, CpuObjectNormalMapError, CpuOpacityMaskError,
-    CpuSheenMapError, CpuSpecularMapError, CpuToonGradientError, CpuViewDepthFogError, CpuWorldClipError,
-    CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus,
-    EnvironmentLighting, FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material,
-    NativeRenderProfile, NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig,
-    RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
-    additive_blend,
+    CpuDrawSpecularMaps, CpuDrawToonGradient, CpuDrawViewDepthFog, CpuEnvironmentYaw,
+    CpuEnvironmentYawError, CpuIblOcclusionError, CpuIridescenceMapError, CpuObjectNormalMapError,
+    CpuOpacityMaskError, CpuSheenMapError, CpuSpecularMapError, CpuToonGradientError,
+    CpuViewDepthFogError, CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings,
+    DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame,
+    FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
+    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
+    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     anisotropy_map::{self, PreparedAnisotropyMap},
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
@@ -3363,7 +3363,8 @@ impl SoftwareFramebuffer {
                 )
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
-            for (draw, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, mesh) in &mut batch
+            for (draw, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, mesh) in
+                &mut batch
             {
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
