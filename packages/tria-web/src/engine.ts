@@ -88,6 +88,7 @@ import type {
   SpotLightOptions,
   SunShadowOptions,
   TextureId,
+  TextureMetadata,
   TextureOptions,
   TexturePixelSnapshot,
   TextureSamplingOptions,
@@ -1255,6 +1256,52 @@ export class Textures {
       wrapU: wraps[u], wrapV: wraps[v],
       filter: sampling === 0 ? "linear" : "nearest",
       linearLevelZero: flag === 1,
+    };
+  }
+
+  /**
+   * Returns an owned, constant-size observation of the live stored texture.
+   * This includes dimensions, sampler/color interpretation, stored and
+   * theoretical mip counts, storage family and a cached decoded alpha proof.
+   * No texel copy, decoding, upload, filtering, GPU readback or rendering.
+   * Invalid or retired IDs throw; earlier records remain independent.
+   */
+  getMetadata(id: TextureId): TextureMetadata {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(id) || id < 0 || id > 0xffffffff) {
+      throw new TypeError("textureId must be an unsigned 32-bit integer");
+    }
+    const rawPacket = this.raw.texture_metadata_snapshot(id);
+    assertEngineLive(this.raw);
+    const packet = localTypedView(rawPacket, "Uint32Array");
+    const invalid = () => new Error("invalid texture metadata snapshot packet");
+    if (!packet || !arrayBufferBytes(packet.buffer) || packet.length !== 12) {
+      throw invalid();
+    }
+    const width = packet[0], height = packet[1], color = packet[2];
+    const u = packet[3], v = packet[4], sampling = packet[5], flag = packet[6];
+    const storedMipLevels = packet[7], maxMipLevels = packet[8], storage = packet[9];
+    const knownAlpha = packet[10], alpha = packet[11];
+    const pixels = width * height;
+    if (width === 0 || height === 0 || !Number.isSafeInteger(pixels) ||
+        pixels > 64 * 1024 * 1024 ||
+        color > 1 || u > 2 || v > 2 || sampling > 1 || flag > 1 ||
+        (flag === 1 && sampling !== 0) ||
+        maxMipLevels !== 32 - Math.clz32(Math.max(width, height)) ||
+        storedMipLevels < 1 || storedMipLevels > maxMipLevels ||
+        storage > 3 || knownAlpha > 1 || alpha > 255 ||
+        (knownAlpha === 0 && alpha !== 0) ||
+        (storage !== 0 && (width % 4 !== 0 || height % 4 !== 0 || knownAlpha !== 0))) {
+      throw invalid();
+    }
+    const wraps = ["repeat", "mirror", "clamp"] as const;
+    const formats = ["rgba8", "bc7-rgba", "etc2-rgba8", "astc-4x4-rgba"] as const;
+    return {
+      width, height, colorSpace: color === 0 ? "srgb" : "linear",
+      wrapU: wraps[u], wrapV: wraps[v],
+      filter: sampling === 0 ? "linear" : "nearest", linearLevelZero: flag === 1,
+      storedMipLevels, maxMipLevels, storageFormat: formats[storage],
+      constantAlphaByte: knownAlpha === 1 ? alpha : null,
     };
   }
 

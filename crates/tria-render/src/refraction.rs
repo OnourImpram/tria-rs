@@ -1,9 +1,11 @@
 //! Bounded opt-in CPU screen-space dielectric transmission. The ordinary
 //! renderer never allocates these immutable opaque scene snapshots.
+use std::fmt;
+
 use tria_geometry::Topology;
 use tria_math::{Mat4, Vec3};
 
-use crate::{Draw, Fog, Frame, ShadingModel, ToneMapMode};
+use crate::{Draw, Fog, Frame, FrameError, ShadingModel, ToneMapMode};
 
 /// Maximum additional logical CPU snapshot bytes for this opt-in profile.
 ///
@@ -21,6 +23,90 @@ pub struct ScreenRefractionSettings {
     /// Finite nonnegative world-space ray length through the smooth surface.
     /// Zero samples straight through; positive values shift the scene sample.
     pub ray_length: f32,
+}
+
+/// Invalid explicit smooth-screen absorption settings or ordinary frame failure.
+///
+/// Options are validated before any framebuffer writes, even if the valid
+/// frame would otherwise take the legacy or no-optical-draw route.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ScreenRefractionAbsorptionError {
+    /// A linear attenuation color component is not finite in [0, 1].
+    InvalidAttenuationColor,
+    /// Attenuation distance is not positive finite or positive infinity.
+    InvalidAttenuationDistance,
+    /// World-space traveled ray length is negative or nonfinite.
+    InvalidRayLength,
+    /// Ordinary frame validation, allocation or rendering failure.
+    Frame(FrameError),
+}
+
+impl fmt::Display for ScreenRefractionAbsorptionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidAttenuationColor => {
+                f.write_str("screen refraction absorption color requires finite linear RGB in [0, 1]")
+            }
+            Self::InvalidAttenuationDistance => {
+                f.write_str("screen refraction absorption distance requires a positive finite value or positive infinity")
+            }
+            Self::InvalidRayLength => {
+                f.write_str("screen refraction absorption requires a finite nonnegative world-space ray length")
+            }
+            Self::Frame(source) => write!(f, "screen refraction absorption: {source}"),
+        }
+    }
+}
+
+impl std::error::Error for ScreenRefractionAbsorptionError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Frame(source) => Some(source),
+            _ => None,
+        }
+    }
+}
+
+impl From<FrameError> for ScreenRefractionAbsorptionError {
+    fn from(source: FrameError) -> Self {
+        Self::Frame(source)
+    }
+}
+
+// Validate every option even for a neutral medium or unsupported optical draw.
+// The represented f32 ratio can underflow or overflow in f32, but not in f64.
+// Precompute these linear factors once per render, never per fragment.
+pub(crate) fn absorption_factors(
+    settings: ScreenRefractionSettings,
+    color: [f32; 3],
+    distance: f32,
+) -> Result<Option<[f32; 3]>, ScreenRefractionAbsorptionError> {
+    use ScreenRefractionAbsorptionError as Error;
+    if !color.into_iter().all(|c| (0. ..=1.).contains(&c)) {
+        return Err(Error::InvalidAttenuationColor);
+    }
+    if distance.is_nan() || distance <= 0. {
+        return Err(Error::InvalidAttenuationDistance);
+    }
+    let length = settings.ray_length;
+    if !length.is_finite() || length < 0. {
+        return Err(Error::InvalidRayLength);
+    }
+    if length == 0. || distance == f32::INFINITY {
+        return Ok(None);
+    }
+    let ratio = f64::from(length) / f64::from(distance);
+    let factors = color.map(|c| {
+        if c == 0. {
+            0.
+        } else if c == 1. {
+            1.
+        } else {
+            f64::from(c).powf(ratio) as f32
+        }
+    });
+    // An exactly neutral represented result takes the literal old path.
+    Ok((factors != [1.; 3]).then_some(factors))
 }
 
 /// Why an explicitly requested CPU screen-refraction profile retained the
@@ -67,6 +153,7 @@ pub(crate) struct OpaqueSnapshot {
     size: [usize; 2],
     vp: Mat4,
     ray_length: f32,
+    absorption: Option<[f32; 3]>,
     color: Vec<[f32; 4]>,
     depth: Vec<f32>,
 }
@@ -289,9 +376,16 @@ impl OpaqueSnapshot {
             size,
             vp: frame.unjittered_view_projection(),
             ray_length: settings.ray_length,
+            absorption: None,
             color,
             depth,
         })
+    }
+
+    /// Attach the separately validated, precomputed medium only to this snapshot.
+    pub(crate) fn with_absorption(mut self, factors: Option<[f32; 3]>) -> Self {
+        self.absorption = factors;
+        self
     }
 
     /// Exact one-time copy after ordinary opaque drawing and before the
@@ -309,10 +403,29 @@ impl OpaqueSnapshot {
         (a == 1. && [r, g, b].into_iter().all(f32::is_finite)).then_some([r, g, b])
     }
 
+    /// Return the selected captured scene RGB, with an optional linear medium.
+    /// An invalid sample stays None so ordinary legacy fragment shading is unchanged.
+    pub(crate) fn behind(
+        &self,
+        pixel: [usize; 2],
+        entry_depth: f32,
+        pos: Vec3,
+        normal: Vec3,
+        view: Vec3,
+        ior: f32,
+    ) -> Option<[f32; 3]> {
+        let rgb = self.sample_behind(pixel, entry_depth, pos, normal, view, ior)?;
+        Some(if let Some(factors) = self.absorption {
+            std::array::from_fn(|c| rgb[c] * factors[c])
+        } else {
+            rgb
+        })
+    }
+
     /// Project a clear dielectric ray exit into the immutable opaque image.
     /// Unknown/offscreen/foreground exits use the straight-through current
     /// pixel, never stale data or edge clamping.
-    pub(crate) fn behind(
+    fn sample_behind(
         &self,
         pixel: [usize; 2],
         entry_depth: f32,

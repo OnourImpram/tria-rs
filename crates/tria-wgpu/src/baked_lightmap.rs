@@ -333,9 +333,51 @@ impl Pipeline {
             },
             count: None,
         });
+        Self::with_entries(device, pipe, samples, source, fragment_entry, labels, &entries)
+    }
+
+    /// Native independent dual-chart variant. Existing private one-chart
+    /// layouts and all ordinary pipeline state remain unchanged.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn new_dual_variant(
+        device: &Device,
+        pipe: &Pipelines,
+        samples: u32,
+        source: String,
+        fragment_entry: &str,
+        labels: [&str; 4],
+    ) -> Self {
+        let f = wgpu::ShaderStages::FRAGMENT;
+        let mut entries = Vec::with_capacity(15);
+        for slot in 0..7 {
+            entries.push(tex2d_entry(slot * 2, f));
+            entries.push(sampler_entry(slot * 2 + 1, f));
+        }
+        entries.push(wgpu::BindGroupLayoutEntry {
+            binding: 14,
+            visibility: f,
+            ty: wgpu::BindingType::Buffer {
+                ty: wgpu::BufferBindingType::Uniform,
+                has_dynamic_offset: false,
+                min_binding_size: wgpu::BufferSize::new(64),
+            },
+            count: None,
+        });
+        Self::with_entries(device, pipe, samples, source, fragment_entry, labels, &entries)
+    }
+
+    fn with_entries(
+        device: &Device,
+        pipe: &Pipelines,
+        samples: u32,
+        source: String,
+        fragment_entry: &str,
+        labels: [&str; 4],
+        entries: &[wgpu::BindGroupLayoutEntry],
+    ) -> Self {
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some(labels[0]),
-            entries: &entries,
+            entries,
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some(labels[1]),
@@ -469,6 +511,58 @@ impl Pipeline {
             entries: &entries,
         })
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    fn bind_dual_group(
+        &self,
+        device: &Device,
+        cache: &Cache,
+        textures: MaterialTexKey,
+        sources: [Option<&Arc<Texture>>; 2],
+        uniform: [f32; 16],
+    ) -> wgpu::BindGroup {
+        let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Tria immutable specular binding"),
+            contents: bytemuck::cast_slice(&uniform),
+            usage: wgpu::BufferUsages::UNIFORM,
+        });
+        let mut entries = Vec::with_capacity(15);
+        for (slot, key) in textures.into_iter().enumerate() {
+            let (view, sampler) = cache.tex_view_and_sampler(key, slot == 1);
+            entries.push(wgpu::BindGroupEntry {
+                binding: (slot * 2) as u32,
+                resource: wgpu::BindingResource::TextureView(view),
+            });
+            entries.push(wgpu::BindGroupEntry {
+                binding: (slot * 2 + 1) as u32,
+                resource: wgpu::BindingResource::Sampler(sampler),
+            });
+        }
+        for (slot, source) in sources.into_iter().enumerate() {
+            // Absent slots are disabled in the immutable uniform; bind the
+            // ordinary white fallback without allocating a source.
+            let (view, sampler) = source.map_or_else(
+                || cache.tex_view_and_sampler(0, false),
+                |source| cache.baked_texture_view_and_sampler(source),
+            );
+            entries.push(wgpu::BindGroupEntry {
+                binding: 10 + (slot * 2) as u32,
+                resource: wgpu::BindingResource::TextureView(view),
+            });
+            entries.push(wgpu::BindGroupEntry {
+                binding: 11 + (slot * 2) as u32,
+                resource: wgpu::BindingResource::Sampler(sampler),
+            });
+        }
+        entries.push(wgpu::BindGroupEntry {
+            binding: 14,
+            resource: buffer.as_entire_binding(),
+        });
+        device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("Tria frame-local independent specular group"),
+            layout: &self.layout,
+            entries: &entries,
+        })
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
@@ -476,6 +570,23 @@ struct GroupKey {
     textures: MaterialTexKey,
     source: usize,
     uniform: [u32; 8],
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+struct DualGroupKey {
+    textures: MaterialTexKey,
+    sources: [Option<usize>; 2],
+    uniform: [u32; 16],
+}
+
+/// One actually packed original dual-chart record.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) struct DualChartRecord<'a> {
+    pub(crate) record: u32,
+    pub(crate) textures: MaterialTexKey,
+    pub(crate) sources: [Option<&'a Arc<Texture>>; 2],
+    pub(crate) uniform: [f32; 16],
 }
 
 pub(crate) type DrawRuns = Vec<(Range<u32>, Option<usize>)>;
@@ -564,6 +675,41 @@ impl FrameBindings {
                 index
             });
             records.push((record, index));
+        }
+        Ok(Self { groups, records })
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn from_dual_chart_records<'a>(
+        device: &Device,
+        queue: &Queue,
+        pipeline: &Pipeline,
+        cache: &mut Cache,
+        stats: &mut Stats,
+        chart_records: impl ExactSizeIterator<Item = DualChartRecord<'a>>,
+    ) -> Result<Self, GpuError> {
+        let mut groups = Vec::new();
+        let mut records = Vec::with_capacity(chart_records.len());
+        let mut keys = HashMap::new();
+        for record in chart_records {
+            for source in record.sources.into_iter().flatten() {
+                // Same Arc across either slot reuses the existing cached
+                // level-zero resource. No additional texture clone or upload.
+                cache.ensure_baked_texture(device, queue, source, stats)?;
+            }
+            let key = DualGroupKey {
+                textures: record.textures,
+                sources: record.sources.map(|s| s.map(|source| Arc::as_ptr(source) as usize)),
+                uniform: record.uniform.map(f32::to_bits),
+            };
+            let index = *keys.entry(key).or_insert_with(|| {
+                let index = groups.len();
+                groups.push(pipeline.bind_dual_group(
+                    device, cache, record.textures, record.sources, record.uniform,
+                ));
+                index
+            });
+            records.push((record.record, index));
         }
         Ok(Self { groups, records })
     }

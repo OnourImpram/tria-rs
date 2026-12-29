@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Round 90: screen absorption, extreme sphere bounds, DDS RGB, texture metadata, specular maps and local rotation
+
+- Add opt-in native CPU screen-space travel absorption using bounded authored linear transmittance and the existing opaque snapshot. Preserve ordinary screen refraction and rendering paths.
+- Recover narrowly exceptional finite represented bounding-sphere constructions and overflowed valid queries with exact promoted comparisons; retain ordinary finite behavior and typed unrepresentable-range rejection.
+- Admit only the bounded, tightly packed legacy native DDS BGR24/BGRA32 profiles with exact masks, preserving straight alpha and existing BC1/BC3 semantics.
+- Both Web SDK entries expose an owned fixed-size authored texture metadata record, without reading decoded pixels, requesting device state or altering the retained texture.
+- Add explicit native GPU Full specular intensity and color maps within the admitted static opaque draw, texture and target limits. Existing ordinary material routes remain separate.
+- Studio supports explicit authored local quaternion editing for eligible selected static local GLB nodes, with stale/no-op checks and finite invertible subtree admission before one undoable edit.
+
+- The [original old-proof run](https://github.com/OnourImpram/tria-rs/actions/runs/52430028003) retains three failed hosted verification jobs. The CPU original contains 784 complete raw color/depth buffers and both genuine missing API diagnostics; the helper's compiler display-width classifier rejected the exact truncated source line. Independent pure replay of complete originals admitted the scoped old evidence under a narrowly corrected classifier.
+- The Studio original contains 35 native and 184 browser raw files; its frozen verifier incorrectly rejected the legitimate first visible built-in node's integer ID zero. A narrow built-in-only verifier repair independently replayed the entire archived evidence without another native/browser execution, retaining strict positive imported identifiers and eight mutated denials. The original hosted failure remains recorded.
+- DDS's first native attempt passed 15 retained tests before its output reporter guard rejected a successful-name list. The [targeted native recovery](https://github.com/OnourImpram/tria-rs/actions/runs/52431656889) changed only the affected test output transport: the independent actual result includes 32 healthy and three intended missing-scope failures in each debug/release profile. The original partial and separate official decoder positives remain preserved.
+- Physics, GPU and SDK old-version proofs passed their genuine hosted and independent raw/source gates. These observations establish scoped old gaps and retained behavior, not corrected runtime, physical GPU measurements or general Three.js parity. Corrected runtime, platform, package, live browser and release gates remain separate.
+
 ### Round 89: mapped film factors, bounded PCD output, quaternion recovery, authored visibility, clearcoat factors and local scale
 
 - Add explicitly borrowed [native CPU iridescence factor maps](docs/CPU_IRIDESCENCE_MAPS.md) with independent linear R intensity and G thickness inputs for the admitted direct-light scope. Retain ordinary scalar rendering; no spectral or general texture-material parity claim.

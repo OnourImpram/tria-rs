@@ -285,7 +285,12 @@ def verify(a,d):
   b,bs,an,ans,neg,z,zh,zp,zr,local,child,parent,again=[rows[n]for n in COMMON_ROWS[:13]]
   for n in (b,bs,an,ans,neg,z,zh,local):target(n[0],want)
   assert b[0]['nativeName']=='' or b[0]['nativeName'] is None or not b[0]['nativeName'];assert not b[0]['staticExport']
-  for key,row in [('builtin',bs),('animated',ans),('negative',neg),('zero',z),('zeroParent',zp)]:picked(A[key],row,idval(A[key]['id']),view,A[key]['index'])
+  # Built-in scenes may legitimately allocate NodeId(0); still bind the exact prior visible named row.
+  bi=next(i for i,n in enumerate(b[0]['tree']) if n['visible'] is True and isinstance(n['name'],str) and n['name'])
+  bn=b[0]['tree'][bi];bid=bn['id']
+  assert type(bid) is int and 0<=bid<2**53 and type(A['builtin']['id']) is int and A['builtin']['id']==bid and type(A['builtin']['index']) is int and A['builtin']['index']==bi and A['builtin']['name']==bn['name']
+  picked(A['builtin'],bs,bid,view,bi)
+  for key,row in [('animated',ans),('negative',neg),('zero',z),('zeroParent',zp)]:picked(A[key],row,idval(A[key]['id']),view,A[key]['index'])
   equal(b,bs,False);equal(an,ans,False);history_at(z,False,False)
   button(A['hideZero'],'toggle-local-visibility',view);assert zh[0]['visibility']['localVisible'] is False;history_at(zh,True,False)
   target(zp[0],want,A['zeroParent']['id'],IDENTITY);equal(zh,zp,False);history_at(zp,True,False);button(A['zeroUndo'],'undo-edit',view);history_at(zr,False,True);equal(z,zr,False)

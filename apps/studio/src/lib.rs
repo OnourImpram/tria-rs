@@ -1550,6 +1550,141 @@ impl Exhibit {
         Ok(true)
     }
 
+    /// Accept a unit quaternion with a small squared-norm rounding allowance.
+    /// Check every original component before narrowing it to the stored f32.
+    #[cfg(target_arch = "wasm32")]
+    fn local_rotation_values_are_unit(values: [f64; 4]) -> bool {
+        values
+            .into_iter()
+            .all(|value| (-1.0..=1.0).contains(&value))
+            && (values.into_iter().map(|value| value * value).sum::<f64>() - 1.0).abs()
+                <= 1.0e-5
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn local_rotation_is_unit(rotation: Quat) -> bool {
+        Self::local_rotation_values_are_unit(
+            [rotation.x, rotation.y, rotation.z, rotation.w].map(f64::from),
+        )
+    }
+
+    /// A visible static local target with positive authored scale and a
+    /// finite unit local rotation. Do not decompose its world transform.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_static_local_rotation(&self) -> Option<(NodeId, Transform)> {
+        let (id, transform) = self.selected_static_local_scale()?;
+        Self::local_rotation_is_unit(transform.rotation()).then_some((id, transform))
+    }
+
+    /// Browser readback of the exact selected ID and authored local
+    /// quaternion in glTF XYZW order, rather than world Euler angles.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_local_rotation_json(&self) -> String {
+        let Some((id, transform)) = self.selected_static_local_rotation() else {
+            return "null".to_string();
+        };
+        let rotation = transform.rotation();
+        // Return exact represented f32 values without changing quaternion sign.
+        // Canonicalize signed zero as in the other local numeric readbacks.
+        let [x, y, z, w] = [rotation.x, rotation.y, rotation.z, rotation.w]
+            .map(|value| if value == 0.0 { 0.0 } else { f64::from(value) });
+        format!(
+            r#"{{"nodeId":"{}","rotation":[{x},{y},{z},{w}]}}"#,
+            id.get()
+        )
+    }
+
+    /// Commit one explicit authored parent-local orientation edit. Preserve
+    /// the raw prior quaternion, local translation/scale, and existing history
+    /// on every denial, including equal or antipodal orientations.
+    #[cfg(target_arch = "wasm32")]
+    fn apply_selected_local_rotation(
+        &mut self,
+        raw_id: u64,
+        expected: Quat,
+        rotation: Quat,
+    ) -> Result<bool> {
+        if self.gizmo.is_dragging()
+            || !Self::local_rotation_is_unit(expected)
+            || !Self::local_rotation_is_unit(rotation)
+        {
+            return Ok(false);
+        }
+        let Some((id, before)) = self.selected_static_local_rotation() else {
+            return Ok(false);
+        };
+        let prior = before.rotation();
+        let antipode = |q: Quat| Quat::new(-q.w, -q.x, -q.y, -q.z);
+        if id.get() != raw_id
+            || prior != expected
+            || rotation == prior
+            || rotation == antipode(prior)
+        {
+            return Ok(false);
+        }
+        let rotation = rotation
+            .try_normalize()
+            .filter(|&q| Self::local_rotation_is_unit(q))
+            .ok_or("Local rotation requires a representable unit quaternion")?;
+        let prior_unit = prior
+            .try_normalize()
+            .ok_or("Invalid prior local rotation quaternion")?;
+        if rotation == prior
+            || rotation == antipode(prior)
+            || rotation == prior_unit
+            || rotation == antipode(prior_unit)
+        {
+            return Ok(false);
+        }
+
+        let mut after = before;
+        after.set_rotation(rotation);
+        let local = after
+            .matrix()
+            .ok_or("Local rotation would produce an invalid world transform")?;
+        let scene = &self.stage.scene;
+        let node = scene
+            .node(id)
+            .ok_or("Selected local node no longer exists")?;
+        let world = match node.parent() {
+            Some(parent) => scene.world_matrix(parent)?.mul_mat4(local),
+            None => local,
+        };
+        // Test the complete affected subtree, even hidden descendants, before
+        // recording the single existing transform command.
+        let mut pending = vec![(id, world)];
+        while let Some((node_id, world)) = pending.pop() {
+            if !world.is_finite() || !world.is_affine() || world.inverse().is_none() {
+                return Err(
+                    "Local rotation would produce a non-finite or non-invertible world subtree"
+                        .into(),
+                );
+            }
+            let node = scene
+                .node(node_id)
+                .ok_or("Local subtree node no longer exists")?;
+            for &child in node.children() {
+                let child_local = scene
+                    .node(child)
+                    .ok_or("Local subtree child no longer exists")?
+                    .transform()
+                    .matrix()
+                    .ok_or("Invalid local subtree child transform")?;
+                pending.push((child, world.mul_mat4(child_local)));
+            }
+        }
+        self.history.execute(
+            &mut self.stage,
+            EditCommand::SetTransform {
+                node: id,
+                before,
+                after,
+                transaction_id: None,
+            },
+        )?;
+        Ok(true)
+    }
+
     /// Resolve the exact selected visible node of an admitted static local
     /// binary glTF scene. Names are metadata, never selection identifiers.
     #[cfg(target_arch = "wasm32")]

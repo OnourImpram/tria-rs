@@ -150,6 +150,8 @@ pub(crate) struct RecordMap<'a> {
     records: Vec<Record>,
     #[cfg(not(target_arch = "wasm32"))]
     clearcoat: bool,
+    #[cfg(not(target_arch = "wasm32"))]
+    specular: Option<Vec<crate::specular_maps::GpuDrawSpecularMaps<'a>>>,
 }
 
 impl<'a> RecordMap<'a> {
@@ -233,6 +235,7 @@ impl<'a> RecordMap<'a> {
             by_draw,
             records: Vec::with_capacity(requests.len()),
             clearcoat: false,
+            specular: None,
         })
     }
 
@@ -249,12 +252,35 @@ impl<'a> RecordMap<'a> {
             by_draw,
             records,
             clearcoat: true,
+            specular: None,
         }
     }
 
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn is_clearcoat(&self) -> bool {
         self.clearcoat
+    }
+
+    /// Independent two-slot specular map admission shares only original
+    /// immutable draw linkage, never the opacity or clearcoat chart payload.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn for_specular(
+        requests: Vec<crate::specular_maps::GpuDrawSpecularMaps<'a>>,
+        by_draw: HashMap<usize, usize>,
+    ) -> Self {
+        let records = Vec::with_capacity(requests.len());
+        Self {
+            requests: Vec::new(),
+            by_draw,
+            records,
+            clearcoat: false,
+            specular: Some(requests),
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn is_specular(&self) -> bool {
+        self.specular.is_some()
     }
 
     pub(crate) fn observe(&mut self, draw: &Draw, index: u32, textures: MaterialTexKey) {
@@ -268,6 +294,14 @@ impl<'a> RecordMap<'a> {
     }
 
     pub(crate) fn complete(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(requests) = &self.specular {
+            return self.records.len() == requests.len()
+                && self.records.windows(2).all(|w| w[0].index < w[1].index)
+                && self.records.iter().all(|r| r.request < requests.len())
+                && self.records.iter().map(|r| requests[r.request].draw_index)
+                    .collect::<HashSet<_>>().len() == requests.len();
+        }
         self.records.len() == self.requests.len()
             && self.records.windows(2).all(|w| w[0].index < w[1].index)
             && self
@@ -277,6 +311,35 @@ impl<'a> RecordMap<'a> {
                 .collect::<HashSet<_>>()
                 .len()
                 == self.requests.len()
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn specular_bindings(
+        &self,
+        device: &Device,
+        queue: &Queue,
+        pipeline: &baked_lightmap::Pipeline,
+        cache: &mut Cache,
+        stats: &mut Stats,
+    ) -> Result<baked_lightmap::FrameBindings, GpuError> {
+        let requests = self.specular.as_ref()
+            .ok_or(GpuError::InvalidFrame("missing prepared specular map requests"))?;
+        baked_lightmap::FrameBindings::from_dual_chart_records(
+            device,
+            queue,
+            pipeline,
+            cache,
+            stats,
+            self.records.iter().map(|r| {
+                let binding = requests[r.request];
+                baked_lightmap::DualChartRecord {
+                    record: r.index,
+                    textures: r.textures,
+                    sources: [binding.intensity.map(|m| m.source), binding.color.map(|m| m.source)],
+                    uniform: crate::specular_maps::uniform(binding),
+                }
+            }),
+        )
     }
 
     pub(crate) fn bindings(

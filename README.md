@@ -118,6 +118,8 @@ The [GPU guide](crates/tria-wgpu/README.md) shows how the same `frame` goes to a
 
 [Borrowed native CPU iridescence factor maps](docs/CPU_IRIDESCENCE_MAPS.md) independently sample strength R and thickness G with explicit charts; the existing scalar lobe is retained. Native GPU Full material rendering can explicitly sample packed linear RG clearcoat factors under the admitted draw, texture and target limits. A narrowly certified quaternion rotation retry handles selected finite represented results when the ordinary arithmetic was unresolved. Both [Web SDK entries](packages/tria-web/README.md) expose bounded local binary PCD export and owned authored hierarchy visibility snapshots. Studio supports explicit undoable positive local scale for eligible selected static local GLB nodes, rejecting nonfinite or noninvertible subtree transforms before editing. These are scoped contracts, not universal Three.js parity.
 
+Round 90 extends these explicit scopes with native CPU absorption of captured screen transmission, exceptional represented finite bounding-sphere arithmetic, tightly packed native DDS BGR24/BGRA32 decoding, owned stored texture metadata on both Web entries, native Full GPU specular intensity/color maps, and one undoable authored local rotation in Studio. See the [feature matrix](docs/THREEJS_REFERENCE.md) and [change history](CHANGELOG.md) for precise admission and validation boundaries.
+
 `LoopRunner` calls a game in fixed steps, whatever the frame rate is:
 
 ```rust

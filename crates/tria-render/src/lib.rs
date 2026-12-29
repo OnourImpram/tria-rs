@@ -101,8 +101,8 @@ mod environment_yaw;
 pub use environment_yaw::{CpuEnvironmentYaw, CpuEnvironmentYawError, CpuYawBackground};
 mod refraction;
 pub use refraction::{
-    SCREEN_REFRACTION_MAX_SNAPSHOT_BYTES, ScreenRefractionFallback, ScreenRefractionSettings,
-    ScreenRefractionStatus,
+    SCREEN_REFRACTION_MAX_SNAPSHOT_BYTES, ScreenRefractionAbsorptionError,
+    ScreenRefractionFallback, ScreenRefractionSettings, ScreenRefractionStatus,
 };
 #[doc(hidden)]
 pub use refraction::{ScreenRefractionAdmission, screen_refraction_admission};

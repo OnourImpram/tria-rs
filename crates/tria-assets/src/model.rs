@@ -359,7 +359,8 @@ impl Asset {
 }
 
 /// Decode one PNG, JPEG, WebP, supported TGA, ordinary Windows BMP24 or
-/// single-level legacy DDS DXT1/BC1 or DXT5/BC3 image into owned RGBA8 within these limits.
+/// single-level legacy DDS DXT1/BC1, DXT5/BC3, tightly packed BGR24 or BGRA32
+/// image into owned RGBA8 within these limits.
 /// A KTX2 image needs the `ktx2` feature.
 pub fn decode_image(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     if bytes.len() > limits.max_buffer_bytes {
