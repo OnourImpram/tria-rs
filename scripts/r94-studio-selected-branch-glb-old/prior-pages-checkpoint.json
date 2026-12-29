@@ -1,0 +1,484 @@
+{
+  "actual": {
+    "all102ScopedSdkOriginalMembers70PackageSealedPriorAndTenCurrentPromotedGeneratedExact": true,
+    "all32PriorPrGuardNamesAndSourceClosureLiteral": true,
+    "all67ActualPngDecoded": true,
+    "allCurrentFrozenGuards": 32,
+    "allCurrentGuardReceiptsLiteralReplay": true,
+    "allNineActualCanonicalInstalledLessons": true,
+    "allOtherHistoricalAndScopedRawLiteral": true,
+    "browserCRC": 5520,
+    "clipboard12": 12,
+    "currentPRMainChangedPngRecordedSeparately": 22,
+    "currentStudioScopeViaPriorPRDirectRawExactChainOnly": true,
+    "historicalChangedPngRecordedSeparately": 19,
+    "hostedPure71": 71,
+    "manifestFiles": 29,
+    "manifestRows": 5437,
+    "newBrowser386": 386,
+    "newGuardLogExact": {
+      "firstLine": 9960,
+      "lines": 169
+    },
+    "newNative50": 50,
+    "newNoJs2": 2,
+    "newRaw436LiteralScopedOriginal": 436,
+    "newScope454": 454,
+    "newTypedDenialsPerViewport17": 17,
+    "noHistoricalOrSameTreeRawDifferences": false,
+    "noJsVisibleScenes10": 10,
+    "onlyExactR65NonGatingHistoricalDiagnostic": {
+      "current": {
+        "bytes": 471120,
+        "sha256": "ff8318691072f0fc67a5ccdd419aa74f118ef468fa91fb8014f250f7886ae118"
+      },
+      "currentActualGuardUnchangedRequired": true,
+      "currentMainActual": {
+        "frame": {
+          "backend": "CPU \u00b7 Rust/WASM",
+          "bytes": 471120,
+          "file": "native-interact-narrow.rgba",
+          "height": 390,
+          "name": "glTF PBR Gallery",
+          "scene": 0,
+          "serial": 57,
+          "sha256": "ff8318691072f0fc67a5ccdd419aa74f118ef468fa91fb8014f250f7886ae118",
+          "uniqueColors": 22808,
+          "width": 302
+        },
+        "resetState": {
+          "autoDisabled": false,
+          "backend": "CPU \u00b7 Rust/WASM",
+          "engine": "cpu",
+          "gen": 0,
+          "hasGpu": false,
+          "hash": "#cpu",
+          "notice": "GPU unavailable; running real Rust/WASM CPU renderer. R65 controlled long reason 0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABC",
+          "noticeHidden": false,
+          "pitch": 0.28,
+          "playLabel": "Play",
+          "playing": false,
+          "scene": 0,
+          "sceneParam": "gltf-pbr-gallery",
+          "serial": 57,
+          "share": "cpu",
+          "state": "Init",
+          "t": 0,
+          "timeText": "0.00s",
+          "yaw": 0.65,
+          "zoom": 1
+        },
+        "zoomedSerial": 56
+      },
+      "differentFullPixels": 66827,
+      "exactPreviouslyAdmittedPair": true,
+      "frozenPrimarySourceSha256": "3d7b36e1cacddad376c0b927ea95209cb3ef5e5b35ce13f30ba496748f2b85b2",
+      "frozenTransitionSourceSha256": "7c5f676f07887ae2cfe86b139ba2da54030fc2548abd6b0551cb7046f36a0554",
+      "fullPixels": 117780,
+      "historicalComparisonExplicitlyNotAPassCriterion": true,
+      "noCausalClaim": true,
+      "noToleranceOrGeneralCrossBuildEquivalence": true,
+      "path": "pages-browser-evidence/studio-notice/native-interact-narrow.rgba",
+      "preservedPriorPRDiagnostic": {
+        "current": {
+          "bytes": 471120,
+          "sha256": "ff8318691072f0fc67a5ccdd419aa74f118ef468fa91fb8014f250f7886ae118"
+        },
+        "currentActualGuardUnchangedRequired": true,
+        "currentPRActual": {
+          "frame": {
+            "backend": "CPU \u00b7 Rust/WASM",
+            "bytes": 471120,
+            "file": "native-interact-narrow.rgba",
+            "height": 390,
+            "name": "glTF PBR Gallery",
+            "scene": 0,
+            "serial": 55,
+            "sha256": "ff8318691072f0fc67a5ccdd419aa74f118ef468fa91fb8014f250f7886ae118",
+            "uniqueColors": 22808,
+            "width": 302
+          },
+          "resetState": {
+            "autoDisabled": false,
+            "backend": "CPU \u00b7 Rust/WASM",
+            "engine": "cpu",
+            "gen": 0,
+            "hasGpu": false,
+            "hash": "#cpu",
+            "notice": "GPU unavailable; running real Rust/WASM CPU renderer. R65 controlled long reason 0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABC",
+            "noticeHidden": false,
+            "pitch": 0.28,
+            "playLabel": "Play",
+            "playing": false,
+            "scene": 0,
+            "sceneParam": "gltf-pbr-gallery",
+            "serial": 55,
+            "share": "cpu",
+            "state": "Init",
+            "t": 0,
+            "timeText": "0.00s",
+            "yaw": 0.65,
+            "zoom": 1
+          },
+          "zoomedSerial": 54
+        },
+        "differentFullPixels": 66827,
+        "exactReverseOfPriorAdmittedDiagnostic": true,
+        "frozenPrimarySourceSha256": "3d7b36e1cacddad376c0b927ea95209cb3ef5e5b35ce13f30ba496748f2b85b2",
+        "frozenTransitionSourceSha256": "7c5f676f07887ae2cfe86b139ba2da54030fc2548abd6b0551cb7046f36a0554",
+        "fullPixels": 117780,
+        "historicalComparisonExplicitlyNotAPassCriterion": true,
+        "noCausalClaim": true,
+        "noToleranceOrGeneralCrossBuildEquivalence": true,
+        "path": "pages-browser-evidence/studio-notice/native-interact-narrow.rgba",
+        "prior": {
+          "bytes": 471120,
+          "sha256": "2eb5063d4382888b667083c0bffd8779519e95abe5187c72e134cf51ca4e93bd"
+        },
+        "priorMainActual": {
+          "frame": {
+            "backend": "CPU \u00b7 Rust/WASM",
+            "bytes": 471120,
+            "file": "native-interact-narrow.rgba",
+            "height": 390,
+            "name": "glTF PBR Gallery",
+            "scene": 0,
+            "serial": 57,
+            "sha256": "2eb5063d4382888b667083c0bffd8779519e95abe5187c72e134cf51ca4e93bd",
+            "uniqueColors": 29909,
+            "width": 302
+          },
+          "resetState": {
+            "autoDisabled": false,
+            "backend": "CPU \u00b7 Rust/WASM",
+            "engine": "cpu",
+            "gen": 0,
+            "hasGpu": false,
+            "hash": "#cpu",
+            "notice": "GPU unavailable; running real Rust/WASM CPU renderer. R65 controlled long reason 0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABC",
+            "noticeHidden": false,
+            "pitch": 0.28,
+            "playLabel": "Play",
+            "playing": false,
+            "scene": 0,
+            "sceneParam": "gltf-pbr-gallery",
+            "serial": 58,
+            "share": "cpu",
+            "state": "Init",
+            "t": 0,
+            "timeText": "0.00s",
+            "yaw": 0.65,
+            "zoom": 1
+          },
+          "zoomedSerial": 56
+        }
+      },
+      "prior": {
+        "bytes": 471120,
+        "sha256": "2eb5063d4382888b667083c0bffd8779519e95abe5187c72e134cf51ca4e93bd"
+      },
+      "priorActual": {
+        "frame": {
+          "backend": "CPU \u00b7 Rust/WASM",
+          "bytes": 471120,
+          "file": "native-interact-narrow.rgba",
+          "height": 390,
+          "name": "glTF PBR Gallery",
+          "scene": 0,
+          "serial": 57,
+          "sha256": "2eb5063d4382888b667083c0bffd8779519e95abe5187c72e134cf51ca4e93bd",
+          "uniqueColors": 29909,
+          "width": 302
+        },
+        "resetState": {
+          "autoDisabled": false,
+          "backend": "CPU \u00b7 Rust/WASM",
+          "engine": "cpu",
+          "gen": 0,
+          "hasGpu": false,
+          "hash": "#cpu",
+          "notice": "GPU unavailable; running real Rust/WASM CPU renderer. R65 controlled long reason 0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABC",
+          "noticeHidden": false,
+          "pitch": 0.28,
+          "playLabel": "Play",
+          "playing": false,
+          "scene": 0,
+          "sceneParam": "gltf-pbr-gallery",
+          "serial": 58,
+          "share": "cpu",
+          "state": "Init",
+          "t": 0,
+          "timeText": "0.00s",
+          "yaw": 0.65,
+          "zoom": 1
+        },
+        "zoomedSerial": 56
+      },
+      "priorReference": "R92 accepted main"
+    },
+    "previewDeploymentFiles37": 37,
+    "priorCompleteRawCompared2983": 2983,
+    "priorCompleteRawLiteral": 2982,
+    "priorCorrectedSdkExactIndependentReceipt": {
+      "bytes": 1148690,
+      "sha256": "5cc72d87e797bd5a1fb1122f25c0623f4056e6612b580c43fad306a3eae04b64"
+    },
+    "priorCorrectedSdkOriginalAdmitted": {
+      "bytes": 6695776,
+      "sha256": "e27bf44b34204de08596e3ddca0073912a5fb9a1f73a51a5e12a150087e8953f"
+    },
+    "priorCorrectedSdkOriginalDirectReread": false,
+    "priorCorrectedStudioOriginalAdmitted": {
+      "bytes": 6906985,
+      "sha256": "242156f96576d7330f42652880c0cf43455d3825f12167f932ec833c2ded5d07"
+    },
+    "priorCorrectedStudioOriginalDirectReread": null,
+    "priorInheritedScopedRawCompared4527": 4527,
+    "priorInheritedScopedRawLiteral4527": 4527,
+    "priorPrPreview36Literal": true,
+    "priorSameTreePrOriginalDirectRawRead": true,
+    "priorSameTreePrRawBytes": 2186217432,
+    "priorSameTreePrRawCompared4988": 4988,
+    "priorSameTreePrRawLiteral": 4988,
+    "sourceChecksums5762": 5762,
+    "sourceFiles5763": 5763,
+    "standardDownloads55": 55,
+    "staticSource35Literal": true,
+    "uncompressedBytes": 2226211335
+  },
+  "checkout": "3b525c95b7b272b73f0997abf4ec4d05ad6b2012",
+  "corrected": {
+    "currentMainNewFreshScope": true,
+    "currentStudioAndWholeSharedSuccess": true,
+    "originalCPUFailedVerifierRetained": true
+  },
+  "currentStudio": {
+    "bindingBytes": 34761,
+    "bindingSha256": "914c8c145343e01186001d4b5d3f06312ac8d7d01eece0b9010844eed6d7dab0",
+    "bytes": 3578863,
+    "crossBuildHtmlWasmDifferent": true,
+    "embeddedWasmSha256": "df2ac69529566f1ffed9e76f91842e75e9f5047e2426ffa41c2edf9aa8c6eff2",
+    "inputCount": 292,
+    "inputSha256": "5934f258c4beba6966908e8b087e5ec56f49b1bda2000e2e10fecf9c46c9e315",
+    "noCausalOrGeneralEquivalence": true,
+    "pairSpecificStructuralForensicSeparate": true,
+    "rawCompiledIntermediateNotRetained": true,
+    "recordedCompiledIntermediateSha256": "372a4ff8033e08633853dcd46a7905e304a7fcd9d0ac6096a3e13d53e81d4727",
+    "sha256": "d5f20a1767e4571608df04ad1d142dc8fff51fefb60c2729819b327e20a645a2"
+  },
+  "live": {
+    "all37Http200": true,
+    "independentLocalTarToHttpsDigestReceipt": true,
+    "noAdditionalNetworkOrBodyReread": true,
+    "rootSoleDirect": {
+      "bytes": 19227,
+      "local": "tria-r93-main-actual/live-https-actual.json",
+      "sha256": "5095c3e58c738d0ee3ac3211dc9946c05fc908b951936b6618c15536bd518590"
+    },
+    "totalBytes": 4335572
+  },
+  "maps": {
+    "binding": {
+      "actual": {
+        "bytes": 34761,
+        "sha256": "914c8c145343e01186001d4b5d3f06312ac8d7d01eece0b9010844eed6d7dab0"
+      },
+      "path": "/agent_notes/tria-r93-main-pages-binding-independent-actual-map.json"
+    },
+    "guards": {
+      "actual": {
+        "bytes": 319718,
+        "sha256": "42b628bfd0c0c51ec344002d2ac328212b719820a2a1aace51aaaa484093d81e"
+      },
+      "path": "/agent_notes/tria-r93-main-pages-guards-independent-actual-map.json"
+    },
+    "live": {
+      "actual": {
+        "bytes": 18037,
+        "sha256": "07a75d58beeeffab80571637c21b3b51cc645145b82effde108b4a365572b0ad"
+      },
+      "path": "/agent_notes/tria-r93-main-pages-live-independent-actual-map.json"
+    },
+    "stream": {
+      "actual": {
+        "bytes": 5254947,
+        "sha256": "5cad86a6b67b1aec5704fbc762c6d20dbd00852cee1f694a22257bbd02c81141"
+      },
+      "path": "/agent_notes/tria-r93-main-pages-stream-independent-actual-map.json"
+    }
+  },
+  "noProviderBrowserCompileByAuditor": true,
+  "parents": [
+    "5bfa7b5177bfd65b0f041a8860b88cca199b2974",
+    "aa903e4343b900a142ff1ce402ca76859b259e49"
+  ],
+  "priorPR61": {
+    "checkout": "bcb5f300fab1b384de85f2e38032e0f7e4cc8f49",
+    "checkpoint": {
+      "bytes": 7404,
+      "sha256": "aec3c08e3185ad51640e4d1be55d25025cca06d22cd5d68902e89172d63e488a"
+    },
+    "currentStudio": {
+      "bindingBytes": 34761,
+      "bindingSha256": "642b7a334ce66eb4dd4f2d8e1edb4dd54405dddd803042d5d56e53ab98a23c7b",
+      "bytes": 3578851,
+      "embeddedWasmSha256": "14361b2862141f614337782a0cb8090d9f0c72b0eca8c9f0f398ae98ae0f2300",
+      "inputCount": 292,
+      "inputSha256": "5934f258c4beba6966908e8b087e5ec56f49b1bda2000e2e10fecf9c46c9e315",
+      "sha256": "0ef5aad39a123ab55dba7d90418b911806bb41b3ed014d2884627440eb896839"
+    },
+    "guards": {
+      "bytes": 313373,
+      "sha256": "24c4eaebc5ed97d0e0eed73835f74f16bd343158e518555e591e56b039019583"
+    },
+    "preservedExactHistoricalDiagnostic": {
+      "current": {
+        "bytes": 471120,
+        "sha256": "ff8318691072f0fc67a5ccdd419aa74f118ef468fa91fb8014f250f7886ae118"
+      },
+      "currentActualGuardUnchangedRequired": true,
+      "currentPRActual": {
+        "frame": {
+          "backend": "CPU \u00b7 Rust/WASM",
+          "bytes": 471120,
+          "file": "native-interact-narrow.rgba",
+          "height": 390,
+          "name": "glTF PBR Gallery",
+          "scene": 0,
+          "serial": 55,
+          "sha256": "ff8318691072f0fc67a5ccdd419aa74f118ef468fa91fb8014f250f7886ae118",
+          "uniqueColors": 22808,
+          "width": 302
+        },
+        "resetState": {
+          "autoDisabled": false,
+          "backend": "CPU \u00b7 Rust/WASM",
+          "engine": "cpu",
+          "gen": 0,
+          "hasGpu": false,
+          "hash": "#cpu",
+          "notice": "GPU unavailable; running real Rust/WASM CPU renderer. R65 controlled long reason 0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABC",
+          "noticeHidden": false,
+          "pitch": 0.28,
+          "playLabel": "Play",
+          "playing": false,
+          "scene": 0,
+          "sceneParam": "gltf-pbr-gallery",
+          "serial": 55,
+          "share": "cpu",
+          "state": "Init",
+          "t": 0,
+          "timeText": "0.00s",
+          "yaw": 0.65,
+          "zoom": 1
+        },
+        "zoomedSerial": 54
+      },
+      "differentFullPixels": 66827,
+      "exactReverseOfPriorAdmittedDiagnostic": true,
+      "frozenPrimarySourceSha256": "3d7b36e1cacddad376c0b927ea95209cb3ef5e5b35ce13f30ba496748f2b85b2",
+      "frozenTransitionSourceSha256": "7c5f676f07887ae2cfe86b139ba2da54030fc2548abd6b0551cb7046f36a0554",
+      "fullPixels": 117780,
+      "historicalComparisonExplicitlyNotAPassCriterion": true,
+      "noCausalClaim": true,
+      "noToleranceOrGeneralCrossBuildEquivalence": true,
+      "path": "pages-browser-evidence/studio-notice/native-interact-narrow.rgba",
+      "prior": {
+        "bytes": 471120,
+        "sha256": "2eb5063d4382888b667083c0bffd8779519e95abe5187c72e134cf51ca4e93bd"
+      },
+      "priorMainActual": {
+        "frame": {
+          "backend": "CPU \u00b7 Rust/WASM",
+          "bytes": 471120,
+          "file": "native-interact-narrow.rgba",
+          "height": 390,
+          "name": "glTF PBR Gallery",
+          "scene": 0,
+          "serial": 57,
+          "sha256": "2eb5063d4382888b667083c0bffd8779519e95abe5187c72e134cf51ca4e93bd",
+          "uniqueColors": 29909,
+          "width": 302
+        },
+        "resetState": {
+          "autoDisabled": false,
+          "backend": "CPU \u00b7 Rust/WASM",
+          "engine": "cpu",
+          "gen": 0,
+          "hasGpu": false,
+          "hash": "#cpu",
+          "notice": "GPU unavailable; running real Rust/WASM CPU renderer. R65 controlled long reason 0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABC",
+          "noticeHidden": false,
+          "pitch": 0.28,
+          "playLabel": "Play",
+          "playing": false,
+          "scene": 0,
+          "sceneParam": "gltf-pbr-gallery",
+          "serial": 58,
+          "share": "cpu",
+          "state": "Init",
+          "t": 0,
+          "timeText": "0.00s",
+          "yaw": 0.65,
+          "zoom": 1
+        },
+        "zoomedSerial": 56
+      }
+    },
+    "sameTreeRawCompared": 4988,
+    "sameTreeRawLiteral": 4988,
+    "stream": {
+      "bytes": 5108815,
+      "sha256": "6008f24a1a2bdd5a7240994a89ed24bbcb4b5582ef89b2f56730eae7bb6cfbb1"
+    }
+  },
+  "provider": {
+    "attempt": 1,
+    "browser": {
+      "artifact": 18147010250,
+      "bytes": 152317798,
+      "sha256": "9eb91aecc3ce080d09dd2d0fc0e3214e11a175e3232814291a813446a8fd23f3"
+    },
+    "browserArtifact": 18147010250,
+    "build": "success",
+    "deploy": "success",
+    "deployJob": 162503583019,
+    "deployLog": {
+      "bytes": 4355,
+      "sha256": "5182295f2aaec5c5edf558cdf4bc070fe2ff77a74ba4d4deb2d946792f56ee5d"
+    },
+    "deployment": {
+      "artifact": 18146885702,
+      "bytes": 2889670,
+      "sha256": "b626e6b1515b13a3dcff3a48680e3e9e27ae4ec05b6cb9b9a4a4db7649625400"
+    },
+    "deploymentTar": {
+      "bytes": 4372480,
+      "sha256": "03dd251c4b8872a536df9559a4f50155abc53278d791d98b7295bab2e5d7c7c5"
+    },
+    "job": 162494802746,
+    "log": {
+      "bytes": 833725,
+      "sha256": "d5de0490de5940ffe93bf9a3af24069674323aa1589c5b51e8e0882ab984a0da"
+    },
+    "previewArtifact": 18146885702,
+    "run": 52522379623
+  },
+  "schema": "R93-main-Pages-independent-complete-actual-PASS-v1",
+  "scope": "Exact main Pages successful build/deployment, all32 frozen current actual guard replays, deployed TAR37 to root sole actual HTTPS, complete same-tree PR original raw direct comparison with one precise historically known non-gating R65 pair only. No generic compositor or cross-build equivalence; overall main platform release separately admitted.",
+  "sourceClosures": {
+    "crates": {
+      "count": 1027,
+      "sha256": "7357fdfa5fe2964424c45d29157a26ea67d961ca3d6c2b08924035f8c5c3a9b3"
+    },
+    "studio": {
+      "count": 292,
+      "sha256": "5934f258c4beba6966908e8b087e5ec56f49b1bda2000e2e10fecf9c46c9e315"
+    },
+    "web": {
+      "count": 383,
+      "sha256": "01eef3a8359148a74fe2eb9ffe73fc500a13de5343d01c4e7bea8463a91ecad7"
+    }
+  },
+  "tree": "cf855da086c16c0bd4e1155e61cb7d9a460918e1"
+}

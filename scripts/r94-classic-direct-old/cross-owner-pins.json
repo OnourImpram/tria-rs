@@ -1,0 +1,17 @@
+{
+  "crates/tria-geometry/tests/r94_ply_edge_export.rs": {
+    "bytes": 5135,
+    "gitBlob": "9cf1a3a9029f121fbfadf9d61c8264c7d26a2128",
+    "sha256": "0cbcfc4b394be5fe01f3a45e1e99c6ace76b05353cc73ba50702ed3acd5382d9"
+  },
+  "crates/tria-geometry/tests/r94_ply_edge_export_controls.rs": {
+    "bytes": 1941,
+    "gitBlob": "74f691fca029179ea1aacaa48756e2d92373637e",
+    "sha256": "e61bb0b50530c614534d351dd8828e8d50bba9e601d985fa00d196bb258bb7b2"
+  },
+  "crates/tria-geometry/tests/r94_ply_edge_export_support/mod.rs": {
+    "bytes": 3731,
+    "gitBlob": "b1a373e8efaaea7bf7a31da369a136b840a3127c",
+    "sha256": "50326798003bfd400f27c5affbb773216594ad240b031637e0df3f67319f3e5d"
+  }
+}

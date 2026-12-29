@@ -1,0 +1,42 @@
+{
+  "modules": {
+    "package/src/renderers/shaders/ShaderChunk/lights_phong_pars_fragment.glsl.js": {
+      "bytes": 1335,
+      "sha256": "f8be7271fc207651837930583b74e08f95fca5d951af2af6a16ad1fa00ac4871"
+    },
+    "package/src/renderers/shaders/ShaderChunk/bsdfs.glsl.js": {
+      "bytes": 845,
+      "sha256": "a9ed310493241cbbd14e58dbdc37e3fcfac42779c8a0e45f58dacd405185df51"
+    },
+    "package/src/renderers/shaders/ShaderChunk/lights_lambert_pars_fragment.glsl.js": {
+      "bytes": 1064,
+      "sha256": "4550b02e83fa8ffd5064449e33bf97457878edefc633eb4ca35034bf8c43c08d"
+    },
+    "package/src/renderers/shaders/ShaderChunk/common.glsl.js": {
+      "bytes": 3640,
+      "sha256": "6525fd3046be23b6de6072e526067b0579dc1c82db41085f79bda2035d31d2b1"
+    },
+    "package/src/renderers/shaders/ShaderChunk/lights_phong_fragment.glsl.js": {
+      "bytes": 222,
+      "sha256": "a800314e97ceafdef9d52e5a8d5e8413a5ec321d105f485ec71e738cc9e89e72"
+    },
+    "package/src/materials/MeshPhongMaterial.js": {
+      "bytes": 13673,
+      "sha256": "60b452ac230e831db63c3acd281d30e0eddd8f2bd678d1f0809c79d50b6170d8"
+    }
+  },
+  "tar": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+  },
+  "priorCorrectedArchive": {
+    "bytes": 4489862,
+    "sha256": "0dafad3a568dfac67ac4693a1db0d8d6b6b71aaca515122a5e661eca1bee6896",
+    "artifact": 18138467961
+  },
+  "priorOldArchive": {
+    "bytes": 4489862,
+    "sha256": "bf0ea222e8eb907bd3375ce483ea214d5e8c17d69be4103b2b2802ac0d49ffec",
+    "artifact": 18137595124
+  }
+}

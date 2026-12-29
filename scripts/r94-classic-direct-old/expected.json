@@ -1,0 +1,951 @@
+{
+  "cases": {
+    "backlit": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": false,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        8,
+        24,
+        0,
+        0.0
+      ],
+      "desiredMidRGB": [
+        0,
+        0,
+        0
+      ],
+      "desiredMinMargin": 0.5,
+      "desiredRgba": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.0
+      ],
+      "oldMidRGB": [
+        0,
+        0,
+        0
+      ],
+      "oldMinMargin": 0.5,
+      "oldRgba": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "cap": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "desiredMidRGB": [
+        72,
+        72,
+        48
+      ],
+      "desiredMinMargin": 0.13453904513578152,
+      "desiredRgba": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "oldMidRGB": [
+        71,
+        64,
+        27
+      ],
+      "oldMinMargin": 0.13453904513578152,
+      "oldRgba": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "exponent-128": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        8,
+        24,
+        0,
+        0.36345275415953515
+      ],
+      "desiredMidRGB": [
+        162,
+        162,
+        155
+      ],
+      "desiredMinMargin": 0.06512856252243182,
+      "desiredRgba": "afcfc6e5432fb8ad4d6c84fd5c2b670cc1054794d0c91b989aec164adeaf4bc7",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "oldMidRGB": [
+        71,
+        64,
+        27
+      ],
+      "oldMinMargin": 0.13453904513578152,
+      "oldRgba": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "exponent-32": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        8,
+        24,
+        2,
+        0.08953887347584945
+      ],
+      "desiredMidRGB": [
+        99,
+        99,
+        84
+      ],
+      "desiredMinMargin": 0.09424471167213255,
+      "desiredRgba": "106628535963f11031028300946ea60d433dde424150c179abe75236f2b70e9f",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "oldMidRGB": [
+        71,
+        64,
+        27
+      ],
+      "oldMinMargin": 0.13453904513578152,
+      "oldRgba": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "exponent-one": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        8,
+        24,
+        0,
+        0.04725790542804833
+      ],
+      "desiredMidRGB": [
+        61,
+        61,
+        29
+      ],
+      "desiredMinMargin": 0.10433880805430107,
+      "desiredRgba": "45ce8c05c4a2be9c3e125fa89c8f2cdcd76991747a844f14d6ffcc1562999cc9",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "oldMidRGB": [
+        71,
+        64,
+        27
+      ],
+      "oldMinMargin": 0.13453904513578152,
+      "oldRgba": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "front-phong": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "desiredMidRGB": [
+        72,
+        72,
+        48
+      ],
+      "desiredMinMargin": 0.13453904513578152,
+      "desiredRgba": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "oldMidRGB": [
+        71,
+        64,
+        27
+      ],
+      "oldMinMargin": 0.13453904513578152,
+      "oldRgba": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "grazing-lambert": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        8,
+        24,
+        0,
+        0.014005635169671689
+      ],
+      "desiredMidRGB": [
+        31,
+        31,
+        6
+      ],
+      "desiredMinMargin": 0.08704149414493045,
+      "desiredRgba": "1ef15f490055195314eb36643cee1f917b1e17a23e5bebb1a89fb9a89f0512e9",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        1,
+        0.08785569625910938
+      ],
+      "oldMidRGB": [
+        113,
+        84,
+        56
+      ],
+      "oldMinMargin": 0.13051517234779908,
+      "oldRgba": "a74965999fdbb778fdd5757390e7abcf0f9085e4fc8fba8568d1b50c4cdcdc85"
+    },
+    "half-strength": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        8,
+        24,
+        1,
+        0.052228988343200944
+      ],
+      "desiredMidRGB": [
+        65,
+        65,
+        36
+      ],
+      "desiredMinMargin": 0.10515754227805019,
+      "desiredRgba": "d6d4224368c44b61580367b345f29bb9e00393b0ebba8da0da3e5bb1b2bc459c",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "oldMidRGB": [
+        71,
+        64,
+        27
+      ],
+      "oldMinMargin": 0.13453904513578152,
+      "oldRgba": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "hidden": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": false,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        8,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "desiredMidRGB": [
+        71,
+        64,
+        27
+      ],
+      "desiredMinMargin": 0.13453904513578152,
+      "desiredRgba": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "oldMidRGB": [
+        71,
+        64,
+        27
+      ],
+      "oldMinMargin": 0.13453904513578152,
+      "oldRgba": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "horizon": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": false,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        8,
+        24,
+        0,
+        0.0
+      ],
+      "desiredMidRGB": [
+        0,
+        0,
+        0
+      ],
+      "desiredMinMargin": 0.5,
+      "desiredRgba": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.0
+      ],
+      "oldMidRGB": [
+        0,
+        0,
+        0
+      ],
+      "oldMinMargin": 0.5,
+      "oldRgba": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "ignored-pbr": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        0,
+        0.0401788620348045
+      ],
+      "desiredMidRGB": [
+        72,
+        72,
+        48
+      ],
+      "desiredMinMargin": 0.035409620814590426,
+      "desiredRgba": "0a096865a392358cab3579acf0a0cf6b7a41c54b68c69864d5332529ab065cb3",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.0401788620348045
+      ],
+      "oldMidRGB": [
+        56,
+        56,
+        17
+      ],
+      "oldMinMargin": 0.035409620814590426,
+      "oldRgba": "4186ff81d315bc5f7532c798c300442174d1d3b9f2294db848566ba7497843dc"
+    },
+    "lambert": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        8,
+        24,
+        2,
+        0.0049735919716217296
+      ],
+      "desiredMidRGB": [
+        56,
+        56,
+        15
+      ],
+      "desiredMinMargin": 0.008023425736515932,
+      "desiredRgba": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "oldMidRGB": [
+        71,
+        64,
+        27
+      ],
+      "oldMinMargin": 0.13453904513578152,
+      "oldRgba": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "no-light": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": false,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        8,
+        24,
+        0,
+        0.0
+      ],
+      "desiredMidRGB": [
+        0,
+        0,
+        0
+      ],
+      "desiredMinMargin": 0.5,
+      "desiredRgba": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.0
+      ],
+      "oldMidRGB": [
+        0,
+        0,
+        0
+      ],
+      "oldMinMargin": 0.5,
+      "oldRgba": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "nonuniform": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        0,
+        0.04295559749809376
+      ],
+      "desiredMidRGB": [
+        67,
+        67,
+        40
+      ],
+      "desiredMinMargin": 0.04510727887820565,
+      "desiredRgba": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.04295559749809376
+      ],
+      "oldMidRGB": [
+        58,
+        57,
+        18
+      ],
+      "oldMinMargin": 0.04510727887820565,
+      "oldRgba": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "perspective": {
+      "analyticDepth": "44ebec37afd047c23b169d137a8bc10c5088c42ae05177be9fd4bea1434ac27e",
+      "changed": true,
+      "coverage": 128,
+      "desiredMarginLocation": [
+        44,
+        31,
+        1,
+        0.03885721924685966
+      ],
+      "desiredMidRGB": [
+        55,
+        55,
+        25
+      ],
+      "desiredMinMargin": 0.010961116889198763,
+      "desiredRgba": "fd5b579cad02df87f78ebc60710f3ef58a0b5b4c3ffa80418dd935d49617355f",
+      "hasBaked": false,
+      "oldMarginLocation": [
+        44,
+        31,
+        1,
+        0.03885721924685966
+      ],
+      "oldMidRGB": [
+        50,
+        50,
+        13
+      ],
+      "oldMinMargin": 0.010961116889198763,
+      "oldRgba": "9bfacaa40c16f09c505f8024832fd0fb7981e8086a9d7e5b43d7286494671f60"
+    },
+    "rotated": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        0,
+        0.04295559749809376
+      ],
+      "desiredMidRGB": [
+        67,
+        67,
+        40
+      ],
+      "desiredMinMargin": 0.04510727887820565,
+      "desiredRgba": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.04295559749809376
+      ],
+      "oldMidRGB": [
+        58,
+        57,
+        18
+      ],
+      "oldMinMargin": 0.04510727887820565,
+      "oldRgba": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "signed-zero": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        8,
+        24,
+        2,
+        0.0049735919716217296
+      ],
+      "desiredMidRGB": [
+        56,
+        56,
+        15
+      ],
+      "desiredMinMargin": 0.008023425736515932,
+      "desiredRgba": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "oldMidRGB": [
+        71,
+        64,
+        27
+      ],
+      "oldMinMargin": 0.13453904513578152,
+      "oldRgba": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "spec-only": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        1,
+        0.01273239544735163
+      ],
+      "desiredMidRGB": [
+        44,
+        44,
+        44
+      ],
+      "desiredMinMargin": 0.14386016047787464,
+      "desiredRgba": "5f57daa4008ef510df127fb22cd65d95c46c45aba810be1b544112fe14fcad0a",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        1,
+        0.01273239544735163
+      ],
+      "oldMidRGB": [
+        44,
+        30,
+        19
+      ],
+      "oldMinMargin": 0.14386016047787464,
+      "oldRgba": "49017aca5e295372143efc1747ba40fa40e4a030414b22518704dbe0e2188362"
+    },
+    "sun-directionals": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        1,
+        0.07121777416972623
+      ],
+      "desiredMidRGB": [
+        51,
+        86,
+        58
+      ],
+      "desiredMinMargin": 0.049430395142039174,
+      "desiredRgba": "3ff57c7f78aa8fee4d3715570a54b8c1377dfb4e6739c3b2e5c8c9299a83bb84",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        1,
+        0.07121777416972623
+      ],
+      "oldMidRGB": [
+        47,
+        75,
+        32
+      ],
+      "oldMinMargin": 0.049430395142039174,
+      "oldRgba": "4f9ca8677c0be7c3d46761ee23dbf8840b61a6c117586537ba58b418df4a8450"
+    },
+    "tail-128": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        1,
+        0.03246110780851157
+      ],
+      "desiredMidRGB": [
+        50,
+        50,
+        14
+      ],
+      "desiredMinMargin": 0.029804457626084968,
+      "desiredRgba": "4aff576cb6d7559aeaa2e5acd465ad42f21f1619e4987e657e69f5d6ebe84c78",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        1,
+        0.03246110780851157
+      ],
+      "oldMidRGB": [
+        52,
+        50,
+        15
+      ],
+      "oldMinMargin": 0.029804457626084968,
+      "oldRgba": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "tail-32": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        1,
+        0.03246110780851157
+      ],
+      "desiredMidRGB": [
+        59,
+        59,
+        35
+      ],
+      "desiredMinMargin": 0.029804457626084968,
+      "desiredRgba": "e9516f652eb70784f5924bad92792ab6295d29e8545443a122ab08ae9e0fe368",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        1,
+        0.03246110780851157
+      ],
+      "oldMidRGB": [
+        52,
+        50,
+        15
+      ],
+      "oldMinMargin": 0.029804457626084968,
+      "oldRgba": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "tail-eight": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        1,
+        0.03246110780851157
+      ],
+      "desiredMidRGB": [
+        60,
+        60,
+        35
+      ],
+      "desiredMinMargin": 0.029804457626084968,
+      "desiredRgba": "101d2574235acb69b856f873a5a5114b8aa91016f9e6a7b08d8ccbfdf02a8d21",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        1,
+        0.03246110780851157
+      ],
+      "oldMidRGB": [
+        52,
+        50,
+        15
+      ],
+      "oldMinMargin": 0.029804457626084968,
+      "oldRgba": "fc23d36bfb161d58d1545d0484ad35ffe8ed267669414468b30cd31271706f37"
+    },
+    "tilted": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        0,
+        0.04295559749809376
+      ],
+      "desiredMidRGB": [
+        67,
+        67,
+        40
+      ],
+      "desiredMinMargin": 0.04510727887820565,
+      "desiredRgba": "e718ba7a485c622aa12df3aac468e06fc44b638a69c3724ae76236c87948a661",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.04295559749809376
+      ],
+      "oldMidRGB": [
+        58,
+        57,
+        18
+      ],
+      "oldMinMargin": 0.04510727887820565,
+      "oldRgba": "8b71ac3a626cbf94413c38da91c54e5caff8c7a2f4b4413b2beef5815256a51a"
+    },
+    "two-bindings": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        2,
+        0.0049735919716217296
+      ],
+      "desiredMidRGB": [
+        72,
+        72,
+        48
+      ],
+      "desiredMinMargin": 0.008023425736515932,
+      "desiredRgba": "d4cb817dd519601cf63774e50b8088c9d29b9ddf0a01c62b14a91f568b6c4381",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "oldMidRGB": [
+        71,
+        64,
+        27
+      ],
+      "oldMinMargin": 0.13453904513578152,
+      "oldRgba": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "unbound-legacy": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": false,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        8,
+        24,
+        0,
+        0.011217747556488501
+      ],
+      "desiredMidRGB": [
+        27,
+        27,
+        5
+      ],
+      "desiredMinMargin": 0.10087603498640973,
+      "desiredRgba": "368cdb0768da5457a5572d207f31620efd434066d1da3bca7a0e785732e2e9d6",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        2,
+        0.0013716684432260753
+      ],
+      "oldMidRGB": [
+        27,
+        27,
+        5
+      ],
+      "oldMinMargin": 0.01909885305262815,
+      "oldRgba": "368cdb0768da5457a5572d207f31620efd434066d1da3bca7a0e785732e2e9d6"
+    },
+    "unbound-physical": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        2,
+        0.5
+      ],
+      "desiredMidRGB": [
+        72,
+        72,
+        48
+      ],
+      "desiredMinMargin": 0.016030678374619356,
+      "desiredRgba": "b50ffc12bdf22549093960b5a0f793dbd09a4d4590c705cf258324a5095db634",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        40,
+        24,
+        2,
+        0.5
+      ],
+      "oldMidRGB": [
+        71,
+        64,
+        27
+      ],
+      "oldMinMargin": 0.016030678374619356,
+      "oldRgba": "fdb97727ef35a8e886a994aea87e5aae197d9cb2166adc02efd48345402a20c6"
+    },
+    "vertex-color": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "desiredMidRGB": [
+        72,
+        72,
+        48
+      ],
+      "desiredMinMargin": 0.13453904513578152,
+      "desiredRgba": "bf4197a325180e52a63bd1137e0db85039de2760b2d76dc6a1d2071b57c2e70b",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "oldMidRGB": [
+        71,
+        64,
+        27
+      ],
+      "oldMinMargin": 0.13453904513578152,
+      "oldRgba": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    },
+    "zero-f0-grazing": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        40,
+        24,
+        1,
+        0.08785569625910938
+      ],
+      "desiredMidRGB": [
+        43,
+        38,
+        14
+      ],
+      "desiredMinMargin": 0.13051517234779908,
+      "desiredRgba": "06092638a528506d25d3050249e5d12bb8701209a52ef8d78ee44468c449c660",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        1,
+        0.08785569625910938
+      ],
+      "oldMidRGB": [
+        113,
+        84,
+        56
+      ],
+      "oldMinMargin": 0.13051517234779908,
+      "oldRgba": "a74965999fdbb778fdd5757390e7abcf0f9085e4fc8fba8568d1b50c4cdcdc85"
+    },
+    "zero-strength": {
+      "analyticDepth": "fec83f15af1168811004578fdb291637e70267bc75e0350182bd7114fcd7d9a5",
+      "changed": true,
+      "coverage": 512,
+      "desiredMarginLocation": [
+        8,
+        24,
+        2,
+        0.0049735919716217296
+      ],
+      "desiredMidRGB": [
+        56,
+        56,
+        15
+      ],
+      "desiredMinMargin": 0.008023425736515932,
+      "desiredRgba": "4310dfe11ad14e8e897ab4d52e78bfa3c502276ce0207b939807a995cc37bb28",
+      "hasBaked": true,
+      "oldMarginLocation": [
+        8,
+        24,
+        0,
+        0.06366197723675814
+      ],
+      "oldMidRGB": [
+        71,
+        64,
+        27
+      ],
+      "oldMinMargin": 0.13453904513578152,
+      "oldRgba": "af7d6f63892f9f038446a6951e2944b21b2e6d09ea4157cc8a717435f8b3627c"
+    }
+  },
+  "depthTolerance": 2e-06,
+  "minimumHalfCodeMargin": [
+    0.008023425736515932,
+    [
+      "lambert",
+      "desired",
+      [
+        8,
+        24,
+        2,
+        0.0049735919716217296
+      ]
+    ]
+  ],
+  "schema": "tria-r94-classic-direct-independent-oracle-v1",
+  "size": [
+    64,
+    64
+  ]
+}

@@ -1,0 +1,14 @@
+37c6849dc1f148191690b4382774647dc699dde0ece6423960259382e68408b6  scripts/r94-classic-direct-old/base-source.sha256
+221d433334c79cd379a89af0d67c4d72203394ed3b9c785624db76c7a0a1ba2b  scripts/r94-classic-direct-old/bound-pins.json
+bfe95e0b86cdb40a8cf631e97c44115d270d661d7cb7ea65937ce6e3a4f861f3  scripts/r94-classic-direct-old/cross-owner-pins.json
+71898abe6d5d7a3c1b92466bc86f8874a934ab2ce15d46d3233e65db17400363  scripts/r94-classic-direct-old/expected.json
+edbabe04ef87040a96fb4a9442b5347bde9bf9c99dea23d1d59159273908d14e  scripts/r94-classic-direct-old/fixture-pins.json
+9a9755789db7d1240950a2c15ffcbc7be3b90caa845a39460b09201b705efed4  scripts/r94-classic-direct-old/official-source.json
+0b0d58286c71132b12abd40da9b4fb7adada4646bad765b774b90e3c261cc8ae  scripts/r94-classic-direct-old/oracle.py
+259a7dbee57ac73fee5773d5a1cc33df47005c58e953f0f10c3adcc08900adc4  scripts/r94-classic-direct-old/prior-r93.json
+179bfa178039f144b88d54ad1d8b304708a16ff857781d003da089f4ad6259f9  scripts/r94-classic-direct-old/raw_guard.py
+e91641c40e49fc3682a8bd35f9de127270470621a519c8e15cc1c51d197fd7f6  scripts/r94-classic-direct-old/run.sh
+4a519658983a414bc5947e08de5b555a0ab0919d8ae72a9cb271ba17b8590aff  scripts/r94-classic-direct-old/source.sha256
+94c30c4837e5e842b7a7ca5c85f8c413c1db114d92ec61e26968ab7cce8f6745  scripts/r94-classic-direct-old/verify-official.py
+e55ad1a40e3e62c7200ee2ee80a8326204e3beb5a7d28218cbaef936a9efc80b  scripts/r94-classic-direct-old/verify-source.py
+866e6052e1b184b5689fd1cdde40b8a48ea16f768702391a6289a221a4136e3b  scripts/r94-classic-direct-old/verify.py

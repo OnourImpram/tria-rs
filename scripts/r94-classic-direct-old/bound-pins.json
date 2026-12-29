@@ -1,0 +1,31 @@
+{
+  "baseSource": {
+    "bytes": 41256,
+    "sha256": "37c6849dc1f148191690b4382774647dc699dde0ece6423960259382e68408b6"
+  },
+  "canonical": {
+    "commit": "d3a90af81661d5ac10ca9b97020cd17813b21905",
+    "parents": [
+      "3b525c95b7b272b73f0997abf4ec4d05ad6b2012"
+    ],
+    "tree": "2d1863b594547b0ccc7e087f597107ce52704a9c"
+  },
+  "canonicalSource": {
+    "bytes": 42108,
+    "sha256": "4a519658983a414bc5947e08de5b555a0ab0919d8ae72a9cb271ba17b8590aff"
+  },
+  "crossOwnerPins": {
+    "bytes": 687,
+    "sha256": "bfe95e0b86cdb40a8cf631e97c44115d270d661d7cb7ea65937ce6e3a4f861f3"
+  },
+  "fixturePins": {
+    "bytes": 907,
+    "sha256": "edbabe04ef87040a96fb4a9442b5347bde9bf9c99dea23d1d59159273908d14e"
+  },
+  "prior": {
+    "bytes": 176964,
+    "sha256": "259a7dbee57ac73fee5773d5a1cc33df47005c58e953f0f10c3adcc08900adc4"
+  },
+  "rootGuardSha256": "9735fa9f2fdb143ef5a1fe04e99d847dc4e162f8b0e6ecee087d5d1598153783",
+  "schema": "tria-r94-classic-direct-old-bound-pins-v1"
+}
