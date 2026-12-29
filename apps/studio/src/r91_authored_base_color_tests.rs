@@ -6,9 +6,17 @@ const BEFORE: [f32; 4] = [0.875, 0.25, 0.125, 1.0];
 const AFTER: [f32; 4] = [0.125, 0.75, 0.875, 1.0];
 const SHARED: [f32; 4] = [0.25, 0.5, 0.875, 1.0];
 const ROWS: [&str; 11] = [
-    "before", "roughness-edited", "roughness-undo", "roughness-redo",
-    "roughness-restored", "temporary", "temporary-reset", "reference-edited",
-    "reference-undo", "reference-redo", "fresh",
+    "before",
+    "roughness-edited",
+    "roughness-undo",
+    "roughness-redo",
+    "roughness-restored",
+    "temporary",
+    "temporary-reset",
+    "reference-edited",
+    "reference-undo",
+    "reference-redo",
+    "fresh",
 ];
 const POS: [[f32; 3]; 6] = [
     [0.5, 0.0, 0.0],
@@ -149,7 +157,12 @@ fn ids(e: &Exhibit) -> [NodeId; 4] {
     }
     ids
 }
-fn material_handle(e: &Exhibit, nodes: [NodeId; 4], rough: f32, color: [f32; 4]) -> tria::render::Handle<Material> {
+fn material_handle(
+    e: &Exhibit,
+    nodes: [NodeId; 4],
+    rough: f32,
+    color: [f32; 4],
+) -> tria::render::Handle<Material> {
     let b = e.stage.node_bindings(nodes[1]);
     let a = e.stage.node_bindings(nodes[2]);
     let c = e.stage.node_bindings(nodes[3]);
@@ -158,7 +171,11 @@ fn material_handle(e: &Exhibit, nodes: [NodeId; 4], rough: f32, color: [f32; 4])
     let handle = b[0].material;
     assert_ne!(handle, a[0].material);
     assert_eq!(a[0].material, c[0].material);
-    for (binding, r, m, rgb) in [(b[0], rough, 0.75, color), (a[0], 0.5, 0.5, SHARED), (c[0], 0.5, 0.5, SHARED)] {
+    for (binding, r, m, rgb) in [
+        (b[0], rough, 0.75, color),
+        (a[0], 0.5, 0.5, SHARED),
+        (c[0], 0.5, 0.5, SHARED),
+    ] {
         let material = e.stage.materials.get(binding.material).unwrap();
         material.validate().unwrap();
         assert_eq!(material.effective_shading_model(), ShadingModel::Standard);
@@ -211,7 +228,10 @@ fn capture(
         (nodes[3], 1.25, 0.5, SHARED),
     ] {
         let d = f.draws.iter().find(|d| d.node == id).unwrap();
-        assert_eq!(d.model.transform_point(Vec3::ZERO).unwrap(), Vec3::new(x, 0.0, 0.0));
+        assert_eq!(
+            d.model.transform_point(Vec3::ZERO).unwrap(),
+            Vec3::new(x, 0.0, 0.0)
+        );
         assert_eq!(d.material.roughness, r);
         assert_eq!(d.material.base_color, rgba);
     }
@@ -237,7 +257,11 @@ fn capture(
     assert_eq!(a.nodes[4].name, "sun");
     assert_eq!(a.nodes[4].light, Some(0));
     assert_eq!(a.scenes[0].roots, vec![0, 2, 3, 4]);
-    for (i, rgba, r, m) in [(1, color, authored, 0.75), (2, SHARED, 0.5, 0.5), (3, SHARED, 0.5, 0.5)] {
+    for (i, rgba, r, m) in [
+        (1, color, authored, 0.75),
+        (2, SHARED, 0.5, 0.5),
+        (3, SHARED, 0.5, 0.5),
+    ] {
         let n = a.nodes.iter().find(|n| n.name == NAMES[i]).unwrap();
         let prim = &a.meshes[n.mesh.unwrap()].primitives[0];
         let mat = &a.materials[prim.material.unwrap()];
@@ -252,11 +276,16 @@ fn capture(
 fn edit(e: &mut Exhibit, h: tria::render::Handle<Material>, changed: Material) {
     changed.validate().unwrap();
     let before = (**e.stage.materials.get(h).unwrap()).clone();
-    e.history.execute(&mut e.stage, EditCommand::SetMaterial {
-        handle: h,
-        before: Box::new(before),
-        after: Box::new(changed),
-    }).unwrap();
+    e.history
+        .execute(
+            &mut e.stage,
+            EditCommand::SetMaterial {
+                handle: h,
+                before: Box::new(before),
+                after: Box::new(changed),
+            },
+        )
+        .unwrap();
 }
 
 #[test]
@@ -302,24 +331,44 @@ fn r91_native_base_color_existing_history_linear_reference() {
     rd.materials[i].roughness = 0.125;
     assert_eq!(d, rd);
     assert!(e.undo().unwrap());
-    assert_eq!(capture(&mut e, &out, ROWS[2], nodes, 0.125, 0.125, BEFORE), baseline);
+    assert_eq!(
+        capture(&mut e, &out, ROWS[2], nodes, 0.125, 0.125, BEFORE),
+        baseline
+    );
     assert!(e.redo().unwrap());
-    assert_eq!(capture(&mut e, &out, ROWS[3], nodes, 0.875, 0.875, BEFORE), re);
+    assert_eq!(
+        capture(&mut e, &out, ROWS[3], nodes, 0.875, 0.875, BEFORE),
+        re
+    );
     assert!(e.undo().unwrap());
-    assert_eq!(capture(&mut e, &out, ROWS[4], nodes, 0.125, 0.125, BEFORE), baseline);
+    assert_eq!(
+        capture(&mut e, &out, ROWS[4], nodes, 0.125, 0.125, BEFORE),
+        baseline
+    );
     assert_eq!((e.history.undo_len(), e.history.redo_len()), (0, 1));
     let original = Arc::clone(e.stage.materials.get(handle).unwrap());
     let (earlier, _) = e.frame_sized(128, 96, 0.0, 0.0, 0.0, 1.0, -0.28).unwrap();
     let settings = e.settings.material;
-    e.set_material_override(MaterialOverride { active: true, roughness: 0.875, metallic: 0.75, ..settings });
+    e.set_material_override(MaterialOverride {
+        active: true,
+        roughness: 0.875,
+        metallic: 0.75,
+        ..settings
+    });
     let temp = capture(&mut e, &out, ROWS[5], nodes, 0.125, 0.875, BEFORE);
     assert_ne!(temp.0, baseline.0);
     assert_eq!(temp.1, baseline.1);
     assert_eq!(temp.2, baseline.2);
     assert_eq!((e.history.undo_len(), e.history.redo_len()), (0, 1));
-    assert!(Arc::ptr_eq(&original, e.stage.materials.get(handle).unwrap()));
+    assert!(Arc::ptr_eq(
+        &original,
+        e.stage.materials.get(handle).unwrap()
+    ));
     e.set_material_override(settings);
-    assert_eq!(capture(&mut e, &out, ROWS[6], nodes, 0.125, 0.125, BEFORE), baseline);
+    assert_eq!(
+        capture(&mut e, &out, ROWS[6], nodes, 0.125, 0.125, BEFORE),
+        baseline
+    );
     // The reference edits only the authored linear RGB. It deliberately uses
     // existing SetMaterial, not the absent future selection/compare-and-apply API.
     let mut changed = (*original).clone();
@@ -328,8 +377,20 @@ fn r91_native_base_color_existing_history_linear_reference() {
     assert_eq!((e.history.undo_len(), e.history.redo_len()), (1, 0));
     assert_eq!(material_handle(&e, nodes, 0.125, AFTER), handle);
     assert_eq!(original.base_color, BEFORE);
-    assert_eq!(earlier.draws.iter().find(|d| d.node == nodes[1]).unwrap().material.base_color, BEFORE);
-    assert!(!Arc::ptr_eq(&original, e.stage.materials.get(handle).unwrap()));
+    assert_eq!(
+        earlier
+            .draws
+            .iter()
+            .find(|d| d.node == nodes[1])
+            .unwrap()
+            .material
+            .base_color,
+        BEFORE
+    );
+    assert!(!Arc::ptr_eq(
+        &original,
+        e.stage.materials.get(handle).unwrap()
+    ));
     let edited = capture(&mut e, &out, ROWS[7], nodes, 0.125, 0.125, AFTER);
     assert_ne!(edited.0, baseline.0);
     assert_ne!(edited.1, baseline.1);
@@ -341,19 +402,35 @@ fn r91_native_base_color_existing_history_linear_reference() {
     assert_eq!(a, d);
     assert!(e.undo().unwrap());
     assert_eq!((e.history.undo_len(), e.history.redo_len()), (0, 1));
-    assert_eq!(capture(&mut e, &out, ROWS[8], nodes, 0.125, 0.125, BEFORE), baseline);
+    assert_eq!(
+        capture(&mut e, &out, ROWS[8], nodes, 0.125, 0.125, BEFORE),
+        baseline
+    );
     assert!(e.redo().unwrap());
     assert_eq!((e.history.undo_len(), e.history.redo_len()), (1, 0));
-    assert_eq!(capture(&mut e, &out, ROWS[9], nodes, 0.125, 0.125, AFTER), edited);
+    assert_eq!(
+        capture(&mut e, &out, ROWS[9], nodes, 0.125, 0.125, AFTER),
+        edited
+    );
     let mut fresh = Exhibit::load(&glb).unwrap();
     let fids = ids(&fresh);
     assert!(nodes[3].get() < fids[0].get());
     assert_eq!(fresh.select_hierarchy_node_raw(fids[1].get()), NAMES[1]);
     assert!(!fresh.can_undo() && !fresh.can_redo());
-    assert_eq!(capture(&mut fresh, &out, ROWS[10], fids, 0.125, 0.125, BEFORE), baseline);
+    assert_eq!(
+        capture(&mut fresh, &out, ROWS[10], fids, 0.125, 0.125, BEFORE),
+        baseline
+    );
     let oracle = format!(
         r#"{{"schema":"tria-r91-native-base-color-reference-v1","viewport":[128,96],"ids":[{},{},{},{}],"freshIds":[{},{},{},{}],"nativeReferenceOnly":true,"uniqueAndSharedHandlesExact":true,"temporaryOverrideNotAuthored":true,"oldRoughnessHistoryExact":true,"oneExistingHistoryCommand":true,"earlierFrameImmutable":true,"completeUndoRedoExact":true,"animatedStaticExportDenied":true,"unsupportedBindingsAdmitted":true,"rows":["before","roughness-edited","roughness-undo","roughness-redo","roughness-restored","temporary","temporary-reset","reference-edited","reference-undo","reference-redo","fresh"]}}"#,
-        nodes[0].get(),nodes[1].get(),nodes[2].get(),nodes[3].get(),fids[0].get(),fids[1].get(),fids[2].get(),fids[3].get(),
+        nodes[0].get(),
+        nodes[1].get(),
+        nodes[2].get(),
+        nodes[3].get(),
+        fids[0].get(),
+        fids[1].get(),
+        fids[2].get(),
+        fids[3].get(),
     );
     save(&out, "oracle.json", oracle.as_bytes());
     println!("R91_BASE_COLOR_CONTROL {oracle}");

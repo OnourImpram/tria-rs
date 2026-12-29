@@ -229,7 +229,9 @@ fn sheet(x: [f32; 2], y: [f32; 2], z: f32, tilt: f32, m: Material) -> Draw {
         vec![0, 1, 2, 0, 2, 3],
     )
     .unwrap();
-    let n = Scene::new().add_root(Node::new("R91 independent optical sheet")).unwrap();
+    let n = Scene::new()
+        .add_root(Node::new("R91 independent optical sheet"))
+        .unwrap();
     Draw::new(n, Arc::new(mesh), Arc::new(m), Mat4::IDENTITY)
         .unwrap()
         .with_shadows(NO_SHADOWS)
@@ -237,7 +239,13 @@ fn sheet(x: [f32; 2], y: [f32; 2], z: f32, tilt: f32, m: Material) -> Draw {
 fn panel(c: Panel, baked: bool) -> Frame {
     let mut f = camera(c.perspective);
     // Full opaque scene, not clear-only color. Exact authored center rectangle.
-    f.draws.push(sheet([-10.0, 10.0], [-10.0, 10.0], -2.0, 0.0, color(c.source)));
+    f.draws.push(sheet(
+        [-10.0, 10.0],
+        [-10.0, 10.0],
+        -2.0,
+        0.0,
+        color(c.source),
+    ));
     let extent = if c.perspective { 2.0 } else { 0.5 };
     let mut m = glass(1.0);
     if c.partial {
@@ -249,7 +257,8 @@ fn panel(c: Panel, baked: bool) -> Frame {
         m = color(c.baked);
         f.ambient = [0.0; 3];
     }
-    f.draws.push(sheet([-extent, extent], [-extent, extent], 0.0, 0.0, m));
+    f.draws
+        .push(sheet([-extent, extent], [-extent, extent], 0.0, 0.0, m));
     f.validate().unwrap();
     f
 }
@@ -261,13 +270,23 @@ fn renderer(mode: &str, samples: u32, tier1: bool) -> Renderer {
         force_tier1: tier1,
     }))
     .unwrap();
-    assert_eq!(r.tier(), if tier1 { RenderTier::WebGl2Downlevel } else { RenderTier::WebGpuFull });
+    assert_eq!(
+        r.tier(),
+        if tier1 {
+            RenderTier::WebGl2Downlevel
+        } else {
+            RenderTier::WebGpuFull
+        }
+    );
     assert_eq!(r.sample_count(), samples);
     assert_eq!(r.hdr_format(), wgpu::TextureFormat::Rgba16Float);
     assert_eq!(r.format(), FORMAT);
     let a = r.adapter_info();
     if std::env::var_os("TRIA_R91_SCREEN_ABSORPTION_EVIDENCE").is_some() {
-        assert_eq!((a.backend, a.device_type), (wgpu::Backend::Vulkan, wgpu::DeviceType::Cpu));
+        assert_eq!(
+            (a.backend, a.device_type),
+            (wgpu::Backend::Vulkan, wgpu::DeviceType::Cpu)
+        );
         assert!(a.name.to_lowercase().contains("llvmpipe"));
     }
     println!("R91_ADAPTER mode={mode} samples={samples} info={a:?}");
@@ -275,19 +294,31 @@ fn renderer(mode: &str, samples: u32, tier1: bool) -> Renderer {
 }
 
 fn target(
-    r: &Renderer, size: Size, format: wgpu::TextureFormat, renderable: bool,
-    layers: u32, mips: u32,
+    r: &Renderer,
+    size: Size,
+    format: wgpu::TextureFormat,
+    renderable: bool,
+    layers: u32,
+    mips: u32,
 ) -> wgpu::Texture {
     r.device().create_texture(&wgpu::TextureDescriptor {
         label: Some("R91 caller color target"),
-        size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: layers },
+        size: wgpu::Extent3d {
+            width: size[0],
+            height: size[1],
+            depth_or_array_layers: layers,
+        },
         mip_level_count: mips,
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
         format,
         usage: wgpu::TextureUsages::COPY_SRC
             | wgpu::TextureUsages::COPY_DST
-            | if renderable { wgpu::TextureUsages::RENDER_ATTACHMENT } else { wgpu::TextureUsages::empty() },
+            | if renderable {
+                wgpu::TextureUsages::RENDER_ATTACHMENT
+            } else {
+                wgpu::TextureUsages::empty()
+            },
         view_formats: &[],
     })
 }
@@ -305,7 +336,11 @@ fn subcopy(t: &wgpu::Texture, mip: u32, layer: u32) -> wgpu::TexelCopyTextureInf
     wgpu::TexelCopyTextureInfo {
         texture: t,
         mip_level: mip,
-        origin: wgpu::Origin3d { x: 0, y: 0, z: layer },
+        origin: wgpu::Origin3d {
+            x: 0,
+            y: 0,
+            z: layer,
+        },
         aspect: wgpu::TextureAspect::All,
     }
 }
@@ -316,8 +351,13 @@ fn seed(r: &Renderer, t: &wgpu::Texture) -> Vec<u8> {
         for layer in 0..t.depth_or_array_layers() {
             let bytes = SENTINEL.repeat((e.width * e.height) as usize);
             r.queue().write_texture(
-                subcopy(t, mip, layer), &bytes,
-                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(e.width * 4), rows_per_image: Some(e.height) },
+                subcopy(t, mip, layer),
+                &bytes,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(e.width * 4),
+                    rows_per_image: Some(e.height),
+                },
                 e,
             );
             expected.extend(bytes);
@@ -340,13 +380,20 @@ fn read(r: &Renderer, t: &wgpu::Texture) -> Vec<u8> {
                 usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
                 mapped_at_creation: false,
             });
-            let mut enc = r.device().create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
+            let mut enc = r
+                .device()
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
             enc.copy_texture_to_buffer(
                 subcopy(t, mip, layer),
                 wgpu::TexelCopyBufferInfo {
                     buffer: &b,
-                    layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(stride), rows_per_image: Some(e.height) },
-                }, e,
+                    layout: wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some(stride),
+                        rows_per_image: Some(e.height),
+                    },
+                },
+                e,
             );
             r.queue().submit([enc.finish()]);
             let slice = b.slice(..);
@@ -380,18 +427,42 @@ fn ordinary(r: &mut Renderer, f: &Frame, t: &wgpu::Texture) -> (Vec<u8>, Stats) 
     (read(r, t), s)
 }
 fn applied(size: Size) -> Status {
-    Status::Applied { snapshot_bytes: size[0] as usize * size[1] as usize * 12 }
+    Status::Applied {
+        snapshot_bytes: size[0] as usize * size[1] as usize * 12,
+    }
 }
-fn old(r: &mut Renderer, f: &Frame, t: &wgpu::Texture, length: f32, want: Status) -> (Vec<u8>, Stats) {
-    let (stats, actual) = r.render_with_screen_refraction(f, t, ScreenRefractionSettings { ray_length: length }).unwrap();
+fn old(
+    r: &mut Renderer,
+    f: &Frame,
+    t: &wgpu::Texture,
+    length: f32,
+    want: Status,
+) -> (Vec<u8>, Stats) {
+    let (stats, actual) = r
+        .render_with_screen_refraction(f, t, ScreenRefractionSettings { ray_length: length })
+        .unwrap();
     assert_eq!(actual, want);
     (read(r, t), stats)
 }
 fn new(
-    call: Route, r: &mut Renderer, f: &Frame, t: &wgpu::Texture,
-    c: Panel, want: Status,
+    call: Route,
+    r: &mut Renderer,
+    f: &Frame,
+    t: &wgpu::Texture,
+    c: Panel,
+    want: Status,
 ) -> (Vec<u8>, Stats) {
-    let (stats, status) = call(r, f, t, ScreenRefractionSettings { ray_length: c.length }, c.medium, c.distance).unwrap();
+    let (stats, status) = call(
+        r,
+        f,
+        t,
+        ScreenRefractionSettings {
+            ray_length: c.length,
+        },
+        c.medium,
+        c.distance,
+    )
+    .unwrap();
     assert_eq!(status, want);
     (read(r, t), stats)
 }
@@ -414,12 +485,19 @@ fn encoded(c: Rgb) -> Pixel {
     // from uniform authored swatches in R88. Reassert in this same run.
     // Ideal rounded sRGB for 0.5 is 188; this actual native route measured 187.
     let v = c.map(|x| {
-        if x == 0.0 { 0 }
-        else if x == 0.25 { 137 }
-        else if x == 0.5 { 187 }
-        else if x == 0.75 { 225 }
-        else if x == 1.0 { 255 }
-        else { panic!("not an independently selected dyadic calibration value") }
+        if x == 0.0 {
+            0
+        } else if x == 0.25 {
+            137
+        } else if x == 0.5 {
+            187
+        } else if x == 0.75 {
+            225
+        } else if x == 1.0 {
+            255
+        } else {
+            panic!("not an independently selected dyadic calibration value")
+        }
     });
     [v[0], v[1], v[2], 255]
 }
@@ -432,7 +510,11 @@ fn panel_exact(data: &[u8], size: Size, outside: Rgb, inside: Rgb) {
     assert_eq!(data.len(), (size[0] * size[1] * 4) as usize);
     for y in 0..size[1] {
         for x in 0..size[0] {
-            let want = if in_center(size, x, y) { inside } else { outside };
+            let want = if in_center(size, x, y) {
+                inside
+            } else {
+                outside
+            };
             assert_eq!(pixel(data, size, x, y), encoded(want));
         }
     }
@@ -444,7 +526,8 @@ fn calibration(r: &mut Renderer, t: &wgpu::Texture) {
     for (i, value) in colors.into_iter().enumerate() {
         let lo = bounds[i] as f32 / 32.0 - 1.0;
         let hi = bounds[i + 1] as f32 / 32.0 - 1.0;
-        f.draws.push(sheet([lo, hi], [-1.0, 1.0], -2.0, 0.0, color([value; 3])));
+        f.draws
+            .push(sheet([lo, hi], [-1.0, 1.0], -2.0, 0.0, color([value; 3])));
     }
     let (a, _) = ordinary(r, &f, t);
     let (b, _) = ordinary(r, &f, t);
@@ -487,7 +570,11 @@ fn observe_panel(r: &mut Renderer, t: &wgpu::Texture, c: Panel, route: Option<Ro
         assert_eq!(work(sa), work(s));
         assert_eq!(work(sr), work(s));
     }
-    println!("R91_PANEL name={} gap={gap} actual_absorption={} work_exact=true", c.name, route.is_some());
+    println!(
+        "R91_PANEL name={} gap={gap} actual_absorption={} work_exact=true",
+        c.name,
+        route.is_some()
+    );
 }
 
 #[derive(Clone, Copy)]
@@ -502,16 +589,50 @@ struct Bent {
     visible: usize,
 }
 const BEND: Bent = Bent {
-    name: "bend-left", tilt: 0.75, swap: false, blocker: 0, length: 1.0,
-    source_x: 25, old_center: RED, visible: 1024,
+    name: "bend-left",
+    tilt: 0.75,
+    swap: false,
+    blocker: 0,
+    length: 1.0,
+    source_x: 25,
+    old_center: RED,
+    visible: 1024,
 };
 const BENDS: [Bent; 6] = [
     BEND,
-    Bent { name: "bend-right", tilt: -0.75, source_x: 39, old_center: BLUE, ..BEND },
-    Bent { name: "bend-swap", swap: true, old_center: BLUE, ..BEND },
-    Bent { name: "exit-blocked", blocker: 1, old_center: BLUE, visible: 992, ..BEND },
-    Bent { name: "center-blocked", blocker: 2, old_center: GREEN, visible: 1008, ..BEND },
-    Bent { name: "offscreen-exit", length: 64.0, old_center: BLUE, ..BEND },
+    Bent {
+        name: "bend-right",
+        tilt: -0.75,
+        source_x: 39,
+        old_center: BLUE,
+        ..BEND
+    },
+    Bent {
+        name: "bend-swap",
+        swap: true,
+        old_center: BLUE,
+        ..BEND
+    },
+    Bent {
+        name: "exit-blocked",
+        blocker: 1,
+        old_center: BLUE,
+        visible: 992,
+        ..BEND
+    },
+    Bent {
+        name: "center-blocked",
+        blocker: 2,
+        old_center: GREEN,
+        visible: 1008,
+        ..BEND
+    },
+    Bent {
+        name: "offscreen-exit",
+        length: 64.0,
+        old_center: BLUE,
+        ..BEND
+    },
 ];
 fn blocker_rect(c: Bent) -> Option<[u32; 4]> {
     match c.blocker {
@@ -529,10 +650,26 @@ fn bent_source(c: Bent, attenuated: bool) -> Frame {
     let boundary = if c.tilt > 0.0 { -0.125 } else { 0.125 };
     let (left, right) = if c.swap { (BLUE, RED) } else { (RED, BLUE) };
     let tint = |rgb: Rgb| {
-        if attenuated { [rgb[0] * 0.5, rgb[1], rgb[2] * 0.25] } else { rgb }
+        if attenuated {
+            [rgb[0] * 0.5, rgb[1], rgb[2] * 0.25]
+        } else {
+            rgb
+        }
     };
-    f.draws.push(sheet([-10.0, boundary], [-10.0, 10.0], -2.0, 0.0, color(tint(left))));
-    f.draws.push(sheet([boundary, 10.0], [-10.0, 10.0], -2.0, 0.0, color(tint(right))));
+    f.draws.push(sheet(
+        [-10.0, boundary],
+        [-10.0, 10.0],
+        -2.0,
+        0.0,
+        color(tint(left)),
+    ));
+    f.draws.push(sheet(
+        [boundary, 10.0],
+        [-10.0, 10.0],
+        -2.0,
+        0.0,
+        color(tint(right)),
+    ));
     if let Some([l, t, r, b]) = blocker_rect(c) {
         let x = [l as f32 / 32.0 - 1.0, r as f32 / 32.0 - 1.0];
         let y = [1.0 - b as f32 / 32.0, 1.0 - t as f32 / 32.0];
@@ -541,7 +678,8 @@ fn bent_source(c: Bent, attenuated: bool) -> Frame {
     f
 }
 fn with_glass(mut f: Frame, c: Bent) -> Frame {
-    f.draws.push(sheet([-0.5, 0.5], [-0.5, 0.5], 0.0, c.tilt, glass(1.5)));
+    f.draws
+        .push(sheet([-0.5, 0.5], [-0.5, 0.5], 0.0, c.tilt, glass(1.5)));
     f.validate().unwrap();
     f
 }
@@ -558,7 +696,13 @@ fn bent_expected(a: &[u8], b: &[u8], source: &[u8], baked_source: &[u8], c: Bent
     for y in 0..64 {
         for x in 0..64 {
             let front = blocker_rect(c).is_some_and(|q| inside(q, x, y));
-            let src = if front { GREEN } else if x < boundary { left } else { right };
+            let src = if front {
+                GREEN
+            } else if x < boundary {
+                left
+            } else {
+                right
+            };
             assert_eq!(pixel(source, DIM, x, y), encoded(src));
             assert_eq!(pixel(baked_source, DIM, x, y), attenuate(encoded(src)));
             let previous = pixel(a, DIM, x, y);
@@ -598,8 +742,12 @@ fn observe_bent(r: &mut Renderer, t: &wgpu::Texture, c: Bent, route: Option<Rout
     let (again, sr) = old(r, &f, t, c.length, applied(DIM));
     let (baked, _) = old(r, &baked_f, t, c.length, applied(DIM));
     for (role, data) in [
-        ("source", &source_image), ("baked-source", &tinted_image), ("ordinary", &ordinary_image),
-        ("old-optical", &a), ("old-repeat", &again), ("baked-optical", &baked),
+        ("source", &source_image),
+        ("baked-source", &tinted_image),
+        ("ordinary", &ordinary_image),
+        ("old-optical", &a),
+        ("old-repeat", &again),
+        ("baked-optical", &baked),
     ] {
         raw("full1", c.name, role, data);
     }
@@ -613,7 +761,12 @@ fn observe_bent(r: &mut Renderer, t: &wgpu::Texture, c: Bent, route: Option<Rout
         assert_eq!(pixel(&source_image, DIM, x, 32), encoded(GREEN));
     }
     if let Some(call) = route {
-        let medium = Panel { medium: [0.5, 1.0, 0.25], length: c.length, distance: c.length, ..UNIT };
+        let medium = Panel {
+            medium: [0.5, 1.0, 0.25],
+            length: c.length,
+            distance: c.length,
+            ..UNIT
+        };
         for role in ["absorbed", "absorbed-repeat"] {
             let (got, s) = new(call, r, &f, t, medium, applied(DIM));
             raw("full1", c.name, role, &got);
@@ -621,13 +774,26 @@ fn observe_bent(r: &mut Renderer, t: &wgpu::Texture, c: Bent, route: Option<Rout
             assert_eq!(work(s), work(stats));
         }
     }
-    println!("R91_BENT name={} unit_snell_x={} observed_center={:?} gap={} actual_absorption={} work_exact=true", c.name, c.source_x, pixel(&a, DIM, 32, 32), c.visible, route.is_some());
+    println!(
+        "R91_BENT name={} unit_snell_x={} observed_center={:?} gap={} actual_absorption={} work_exact=true",
+        c.name,
+        c.source_x,
+        pixel(&a, DIM, 32, 32),
+        c.visible,
+        route.is_some()
+    );
 }
 
 fn reflection(r: &mut Renderer, t: &wgpu::Texture, environment: bool, route: Option<Route>) {
-    let name = if environment { "reflection-ibl" } else { "reflection-direct" };
+    let name = if environment {
+        "reflection-ibl"
+    } else {
+        "reflection-direct"
+    };
     let mut reference = camera(false);
-    reference.draws.push(sheet([-10.0, 10.0], [-10.0, 10.0], -2.0, 0.0, color(BLACK)));
+    reference
+        .draws
+        .push(sheet([-10.0, 10.0], [-10.0, 10.0], -2.0, 0.0, color(BLACK)));
     let mut m = glass(1.5);
     m.base_color = [0.0, 0.0, 0.0, 1.0];
     m.specular = 1.0;
@@ -635,17 +801,27 @@ fn reflection(r: &mut Renderer, t: &wgpu::Texture, environment: bool, route: Opt
     if environment {
         reference.environment = Some(IblData::procedural_studio(1.0));
     } else {
-        reference.sun = Sun { direction: Vec3::new(0.03, 0.0, 1.0), color: WHITE };
+        reference.sun = Sun {
+            direction: Vec3::new(0.03, 0.0, 1.0),
+            color: WHITE,
+        };
         reference.lights.sun = Some(reference.sun);
     }
-    reference.draws.push(sheet([-0.5, 0.5], [-0.5, 0.5], 0.0, 0.0, m));
+    reference
+        .draws
+        .push(sheet([-0.5, 0.5], [-0.5, 0.5], 0.0, 0.0, m));
     let mut f = reference.clone();
     Arc::make_mut(&mut f.draws.last_mut().unwrap().material).transmission = 1.0;
     let (b, _) = ordinary(r, &reference, t);
     let (ordinary_image, os) = ordinary(r, &f, t);
     let (a, s) = old(r, &f, t, 1.0, applied(DIM));
     let (again, sr) = old(r, &f, t, 1.0, applied(DIM));
-    for (role, data) in [("opaque-reference", &b), ("ordinary", &ordinary_image), ("old-optical", &a), ("old-repeat", &again)] {
+    for (role, data) in [
+        ("opaque-reference", &b),
+        ("ordinary", &ordinary_image),
+        ("old-optical", &a),
+        ("old-repeat", &again),
+    ] {
         raw("full1", name, role, data);
     }
     assert_eq!(a, b);
@@ -655,7 +831,10 @@ fn reflection(r: &mut Renderer, t: &wgpu::Texture, environment: bool, route: Opt
     assert_eq!(work(os), work(s));
     assert_eq!(work(sr), work(s));
     if let Some(call) = route {
-        let c = Panel { medium: BLACK, ..UNIT };
+        let c = Panel {
+            medium: BLACK,
+            ..UNIT
+        };
         for role in ["absorbed", "absorbed-repeat"] {
             let (got, stats) = new(call, r, &f, t, c, applied(DIM));
             raw("full1", name, role, &got);
@@ -663,7 +842,10 @@ fn reflection(r: &mut Renderer, t: &wgpu::Texture, environment: bool, route: Opt
             assert_eq!(work(stats), work(s));
         }
     }
-    println!("R91_REFLECTION name={name} positive=true actual_absorption={} exact=true", route.is_some());
+    println!(
+        "R91_REFLECTION name={name} positive=true actual_absorption={} exact=true",
+        route.is_some()
+    );
 }
 
 fn fallback_frame(name: &str) -> (Frame, Status, &'static str) {
@@ -680,44 +862,86 @@ fn fallback_frame(name: &str) -> (Frame, Status, &'static str) {
         }
         "rough" => {
             Arc::make_mut(&mut f.draws.last_mut().unwrap().material).roughness = 0.5;
-            (Status::LegacyFallback(Fallback::Profile(P::UnsupportedMaterial)), "UnsupportedMaterial")
+            (
+                Status::LegacyFallback(Fallback::Profile(P::UnsupportedMaterial)),
+                "UnsupportedMaterial",
+            )
         }
         "metal" => {
             Arc::make_mut(&mut f.draws.last_mut().unwrap().material).metallic = 1.0;
-            (Status::LegacyFallback(Fallback::Profile(P::UnsupportedMaterial)), "UnsupportedMaterial")
+            (
+                Status::LegacyFallback(Fallback::Profile(P::UnsupportedMaterial)),
+                "UnsupportedMaterial",
+            )
         }
         "two-glass" => {
             f.draws.push(f.draws.last().unwrap().clone());
-            (Status::LegacyFallback(Fallback::Profile(P::UnsupportedScene)), "UnsupportedScene")
+            (
+                Status::LegacyFallback(Fallback::Profile(P::UnsupportedScene)),
+                "UnsupportedScene",
+            )
         }
         "mixed-blend" => {
-            f.draws.push(sheet([-0.25, 0.25], [-0.25, 0.25], 1.0, 0.0, Material {
-                base_color: [0.0, 1.0, 0.0, 0.5],
-                unlit: true, blend: true, ..Default::default()
-            }));
-            (Status::LegacyFallback(Fallback::Profile(P::UnsupportedScene)), "UnsupportedScene")
+            f.draws.push(sheet(
+                [-0.25, 0.25],
+                [-0.25, 0.25],
+                1.0,
+                0.0,
+                Material {
+                    base_color: [0.0, 1.0, 0.0, 0.5],
+                    unlit: true,
+                    blend: true,
+                    ..Default::default()
+                },
+            ));
+            (
+                Status::LegacyFallback(Fallback::Profile(P::UnsupportedScene)),
+                "UnsupportedScene",
+            )
         }
         "jitter" => {
             f.apply_subpixel_jitter([0.01, 0.0]).unwrap();
-            (Status::LegacyFallback(Fallback::Profile(P::UnsupportedCamera)), "UnsupportedCamera")
+            (
+                Status::LegacyFallback(Fallback::Profile(P::UnsupportedCamera)),
+                "UnsupportedCamera",
+            )
         }
         "post" => {
             f.post_process = PostProcessConfig::default();
-            (Status::LegacyFallback(Fallback::Profile(P::UnsupportedPost)), "UnsupportedPost")
+            (
+                Status::LegacyFallback(Fallback::Profile(P::UnsupportedPost)),
+                "UnsupportedPost",
+            )
         }
-        "full4" => (Status::LegacyFallback(Fallback::UnsupportedSamples), "UnsupportedSamples"),
-        "tier1" => (Status::LegacyFallback(Fallback::UnsupportedTier), "UnsupportedTier"),
+        "full4" => (
+            Status::LegacyFallback(Fallback::UnsupportedSamples),
+            "UnsupportedSamples",
+        ),
+        "tier1" => (
+            Status::LegacyFallback(Fallback::UnsupportedTier),
+            "UnsupportedTier",
+        ),
         _ => unreachable!(),
     };
     f.validate().unwrap();
     (f, want, label)
 }
-fn observe_fallback(r: &mut Renderer, t: &wgpu::Texture, mode: &str, name: &str, route: Option<Route>) {
+fn observe_fallback(
+    r: &mut Renderer,
+    t: &wgpu::Texture,
+    mode: &str,
+    name: &str,
+    route: Option<Route>,
+) {
     let (f, want, label) = fallback_frame(name);
     let (ordinary_image, os) = ordinary(r, &f, t);
     let (a, s) = old(r, &f, t, UNIT.length, want);
     let (again, sr) = old(r, &f, t, UNIT.length, want);
-    for (role, data) in [("ordinary", &ordinary_image), ("old-fallback", &a), ("old-repeat", &again)] {
+    for (role, data) in [
+        ("ordinary", &ordinary_image),
+        ("old-fallback", &a),
+        ("old-repeat", &again),
+    ] {
         raw(mode, name, role, data);
     }
     assert_eq!(a, ordinary_image);
@@ -732,21 +956,44 @@ fn observe_fallback(r: &mut Renderer, t: &wgpu::Texture, mode: &str, name: &str,
             assert_eq!(work(stats), work(s));
         }
     }
-    println!("R91_FALLBACK mode={mode} name={name} status={label} actual_absorption={} ordinary_exact=true", route.is_some());
+    println!(
+        "R91_FALLBACK mode={mode} name={name} status={label} actual_absorption={} ordinary_exact=true",
+        route.is_some()
+    );
 }
 
 const DENIALS: [&str; 23] = [
-    "color-nan-r", "color-inf-g", "color-neg-inf-b", "color-negative", "color-above-one",
-    "color-zero-path", "color-hidden", "color-no-optical", "distance-nan", "distance-zero",
-    "distance-negative-zero", "distance-negative", "distance-neg-inf", "ray-negative",
-    "ray-nan", "ray-inf", "ray-neg-inf", "ray-white", "invalid-frame",
-    "wrong-format", "missing-render-usage", "array-target", "mip-target",
+    "color-nan-r",
+    "color-inf-g",
+    "color-neg-inf-b",
+    "color-negative",
+    "color-above-one",
+    "color-zero-path",
+    "color-hidden",
+    "color-no-optical",
+    "distance-nan",
+    "distance-zero",
+    "distance-negative-zero",
+    "distance-negative",
+    "distance-neg-inf",
+    "ray-negative",
+    "ray-nan",
+    "ray-inf",
+    "ray-neg-inf",
+    "ray-white",
+    "invalid-frame",
+    "wrong-format",
+    "missing-render-usage",
+    "array-target",
+    "mip-target",
 ];
 fn real_fault(r: &Renderer) {
-    let _invalid = r.device().create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some("R91 genuine consumed backend diagnostic"),
-        source: wgpu::ShaderSource::Wgsl("not valid WGSL".into()),
-    });
+    let _invalid = r
+        .device()
+        .create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("R91 genuine consumed backend diagnostic"),
+            source: wgpu::ShaderSource::Wgsl("not valid WGSL".into()),
+        });
     let _ = r.device().poll(wgpu::Maintain::Wait);
     assert!(matches!(r.check_errors(), Err(GpuError::Backend(_))));
     assert!(r.check_errors().is_ok());
@@ -759,29 +1006,103 @@ fn denial(r: &mut Renderer, mode: &str, name: &str, route: Option<Route>) {
     let mut layers = 1;
     let mut mips = 1;
     let expected = match name {
-        "color-nan-r" => { c.medium[0] = f32::NAN; "InvalidAttenuationColor" }
-        "color-inf-g" => { c.medium[1] = f32::INFINITY; "InvalidAttenuationColor" }
-        "color-neg-inf-b" => { c.medium[2] = f32::NEG_INFINITY; "InvalidAttenuationColor" }
-        "color-negative" => { c.medium[0] = -0.25; "InvalidAttenuationColor" }
-        "color-above-one" => { c.medium[1] = 1.25; "InvalidAttenuationColor" }
-        "color-zero-path" => { c.medium[2] = f32::NAN; c.length = 0.0; "InvalidAttenuationColor" }
-        "color-hidden" => { c.medium[0] = f32::NAN; f.draws.last_mut().unwrap().layer_mask = 0; "InvalidAttenuationColor" }
-        "color-no-optical" => { c.medium[0] = f32::NAN; f.draws.pop().unwrap(); "InvalidAttenuationColor" }
-        "distance-nan" => { c.distance = f32::NAN; "InvalidAttenuationDistance" }
-        "distance-zero" => { c.distance = 0.0; "InvalidAttenuationDistance" }
-        "distance-negative-zero" => { c.distance = -0.0; "InvalidAttenuationDistance" }
-        "distance-negative" => { c.distance = -1.0; "InvalidAttenuationDistance" }
-        "distance-neg-inf" => { c.distance = f32::NEG_INFINITY; "InvalidAttenuationDistance" }
-        "ray-negative" => { c.length = -1.0; "InvalidRayLength" }
-        "ray-nan" => { c.length = f32::NAN; "InvalidRayLength" }
-        "ray-inf" => { c.length = f32::INFINITY; c.distance = f32::INFINITY; "InvalidRayLength" }
-        "ray-neg-inf" => { c.length = f32::NEG_INFINITY; "InvalidRayLength" }
-        "ray-white" => { c.length = -1.0; c.medium = WHITE; "InvalidRayLength" }
-        "invalid-frame" => { f.clear[0] = f32::NAN; "Frame" }
-        "wrong-format" => { format = wgpu::TextureFormat::Rgba8Unorm; "InvalidTarget" }
-        "missing-render-usage" => { renderable = false; "InvalidTarget" }
-        "array-target" => { layers = 2; "InvalidTarget" }
-        "mip-target" => { mips = 2; "InvalidTarget" }
+        "color-nan-r" => {
+            c.medium[0] = f32::NAN;
+            "InvalidAttenuationColor"
+        }
+        "color-inf-g" => {
+            c.medium[1] = f32::INFINITY;
+            "InvalidAttenuationColor"
+        }
+        "color-neg-inf-b" => {
+            c.medium[2] = f32::NEG_INFINITY;
+            "InvalidAttenuationColor"
+        }
+        "color-negative" => {
+            c.medium[0] = -0.25;
+            "InvalidAttenuationColor"
+        }
+        "color-above-one" => {
+            c.medium[1] = 1.25;
+            "InvalidAttenuationColor"
+        }
+        "color-zero-path" => {
+            c.medium[2] = f32::NAN;
+            c.length = 0.0;
+            "InvalidAttenuationColor"
+        }
+        "color-hidden" => {
+            c.medium[0] = f32::NAN;
+            f.draws.last_mut().unwrap().layer_mask = 0;
+            "InvalidAttenuationColor"
+        }
+        "color-no-optical" => {
+            c.medium[0] = f32::NAN;
+            f.draws.pop().unwrap();
+            "InvalidAttenuationColor"
+        }
+        "distance-nan" => {
+            c.distance = f32::NAN;
+            "InvalidAttenuationDistance"
+        }
+        "distance-zero" => {
+            c.distance = 0.0;
+            "InvalidAttenuationDistance"
+        }
+        "distance-negative-zero" => {
+            c.distance = -0.0;
+            "InvalidAttenuationDistance"
+        }
+        "distance-negative" => {
+            c.distance = -1.0;
+            "InvalidAttenuationDistance"
+        }
+        "distance-neg-inf" => {
+            c.distance = f32::NEG_INFINITY;
+            "InvalidAttenuationDistance"
+        }
+        "ray-negative" => {
+            c.length = -1.0;
+            "InvalidRayLength"
+        }
+        "ray-nan" => {
+            c.length = f32::NAN;
+            "InvalidRayLength"
+        }
+        "ray-inf" => {
+            c.length = f32::INFINITY;
+            c.distance = f32::INFINITY;
+            "InvalidRayLength"
+        }
+        "ray-neg-inf" => {
+            c.length = f32::NEG_INFINITY;
+            "InvalidRayLength"
+        }
+        "ray-white" => {
+            c.length = -1.0;
+            c.medium = WHITE;
+            "InvalidRayLength"
+        }
+        "invalid-frame" => {
+            f.clear[0] = f32::NAN;
+            "Frame"
+        }
+        "wrong-format" => {
+            format = wgpu::TextureFormat::Rgba8Unorm;
+            "InvalidTarget"
+        }
+        "missing-render-usage" => {
+            renderable = false;
+            "InvalidTarget"
+        }
+        "array-target" => {
+            layers = 2;
+            "InvalidTarget"
+        }
+        "mip-target" => {
+            mips = 2;
+            "InvalidTarget"
+        }
         "consumed-backend" => "Backend",
         _ => unreachable!(),
     };
@@ -796,12 +1117,30 @@ fn denial(r: &mut Renderer, mode: &str, name: &str, route: Option<Route>) {
         println!("R91_BACKEND mode={mode} real_callback=true consumed_once=true");
     }
     // Old no-call is not an observed old typed rejection.
-    let observed = route.map(|call| call(r, &f, &t, ScreenRefractionSettings { ray_length: c.length }, c.medium, c.distance).unwrap_err());
+    let observed = route.map(|call| {
+        call(
+            r,
+            &f,
+            &t,
+            ScreenRefractionSettings {
+                ray_length: c.length,
+            },
+            c.medium,
+            c.distance,
+        )
+        .unwrap_err()
+    });
     let after = read(r, &t);
     raw(mode, name, "deny-after", &after);
     assert_eq!(after, before);
-    if let Some(value) = observed { assert_eq!(value, expected); }
-    println!("R91_DENIAL mode={mode} name={name} expected={expected} observed={} bytes={} unchanged=true", observed.unwrap_or("not-called"), before.len());
+    if let Some(value) = observed {
+        assert_eq!(value, expected);
+    }
+    println!(
+        "R91_DENIAL mode={mode} name={name} expected={expected} observed={} bytes={} unchanged=true",
+        observed.unwrap_or("not-called"),
+        before.len()
+    );
 }
 fn recovery_after_fault(r: &mut Renderer, t: &wgpu::Texture, route: Option<Route>) {
     let f = panel(UNIT, false);
@@ -815,7 +1154,10 @@ fn recovery_after_fault(r: &mut Renderer, t: &wgpu::Texture, route: Option<Route
     let (a, _) = old(r, &f, t, UNIT.length, applied(DIM));
     raw("full1", "post-fault", "old-optical", &a);
     panel_exact(&a, DIM, UNIT.source, UNIT.old);
-    println!("R91_RECOVERY actual_absorption={} exact=true", route.is_some());
+    println!(
+        "R91_RECOVERY actual_absorption={} exact=true",
+        route.is_some()
+    );
 }
 fn lifecycle(r: &mut Renderer, route: Option<Route>) {
     // Same caller target and same actual renderer, no ordinary renders between
@@ -829,7 +1171,13 @@ fn lifecycle(r: &mut Renderer, route: Option<Route>) {
     let (oa, sa) = old(r, &a, &t, UNIT.length, applied(size));
     let (ob, sb) = old(r, &b, &t, TINTED.length, applied(size));
     let (oa2, sa2) = old(r, &a, &t, UNIT.length, applied(size));
-    for (role, data) in [("a-baked", &ra), ("b-baked", &rb), ("a-old", &oa), ("b-old", &ob), ("a-old-repeat", &oa2)] {
+    for (role, data) in [
+        ("a-baked", &ra),
+        ("b-baked", &rb),
+        ("a-old", &oa),
+        ("b-old", &ob),
+        ("a-old-repeat", &oa2),
+    ] {
         raw("full1", "lifecycle", role, data);
     }
     panel_exact(&ra, size, UNIT.source, UNIT.baked);
@@ -867,7 +1215,10 @@ fn lifecycle(r: &mut Renderer, route: Option<Route>) {
     let (repeat, _) = ordinary(r, &a, &t);
     raw("full1", "lifecycle", "ordinary-repeat", &repeat);
     assert_eq!(plain, repeat);
-    println!("R91_LIFECYCLE size=65x33 actual_absorption={} aba_exact=true old_return_exact=true ordinary_exact=true", route.is_some());
+    println!(
+        "R91_LIFECYCLE size=65x33 actual_absorption={} aba_exact=true old_return_exact=true ordinary_exact=true",
+        route.is_some()
+    );
 }
 
 /// Execute frozen genuine old and desired actual optical evidence and controls.
@@ -875,14 +1226,29 @@ pub fn run(route: Option<Route>) {
     let mut r = renderer("full1", 1, false);
     let t = color_target(&r, DIM);
     calibration(&mut r, &t);
-    for c in PANELS { observe_panel(&mut r, &t, c, route); }
-    for c in BENDS { observe_bent(&mut r, &t, c, route); }
+    for c in PANELS {
+        observe_panel(&mut r, &t, c, route);
+    }
+    for c in BENDS {
+        observe_bent(&mut r, &t, c, route);
+    }
     reflection(&mut r, &t, false, route);
     reflection(&mut r, &t, true, route);
-    for name in ["no-optical", "hidden", "rough", "metal", "two-glass", "mixed-blend", "jitter", "post"] {
+    for name in [
+        "no-optical",
+        "hidden",
+        "rough",
+        "metal",
+        "two-glass",
+        "mixed-blend",
+        "jitter",
+        "post",
+    ] {
         observe_fallback(&mut r, &t, "full1", name, route);
     }
-    for name in DENIALS { denial(&mut r, "full1", name, route); }
+    for name in DENIALS {
+        denial(&mut r, "full1", name, route);
+    }
     denial(&mut r, "full1", "consumed-backend", route);
     recovery_after_fault(&mut r, &t, route);
     lifecycle(&mut r, route);
@@ -893,5 +1259,8 @@ pub fn run(route: Option<Route>) {
         denial(&mut r, mode, "color-nan-r", route);
         denial(&mut r, mode, "ray-inf", route);
     }
-    println!("R91_TERMINAL desired={} panels=15 bent=6 reflection=2 fallback=10 denials=28", route.is_some());
+    println!(
+        "R91_TERMINAL desired={} panels=15 bent=6 reflection=2 fallback=10 denials=28",
+        route.is_some()
+    );
 }

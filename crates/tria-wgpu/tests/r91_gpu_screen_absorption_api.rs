@@ -1,7 +1,9 @@
 //! Compile-only test-first explicit native GPU screen absorption.
 #![cfg(not(target_arch = "wasm32"))]
 use tria_render::{Frame, ScreenRefractionSettings};
-use tria_wgpu::{GpuScreenRefractionAbsorptionError, GpuScreenRefractionStatus, Renderer, Stats, wgpu};
+use tria_wgpu::{
+    GpuScreenRefractionAbsorptionError, GpuScreenRefractionStatus, Renderer, Stats, wgpu,
+};
 
 /// Type-check the native Full1 screen-transmitted RGB absorption signature.
 pub fn r91_screen_absorption_api(

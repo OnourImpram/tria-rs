@@ -958,8 +958,11 @@ impl Renderer {
         attenuation_color: [f32; 3],
         attenuation_distance: f32,
     ) -> Result<(Stats, GpuScreenRefractionStatus), GpuScreenRefractionAbsorptionError> {
-        let factors =
-            screen_refraction::absorption_factors(settings, attenuation_color, attenuation_distance)?;
+        let factors = screen_refraction::absorption_factors(
+            settings,
+            attenuation_color,
+            attenuation_distance,
+        )?;
         if target.format() != self.format
             || target.sample_count() != 1
             || target.dimension() != wgpu::TextureDimension::D2

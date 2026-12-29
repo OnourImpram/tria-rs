@@ -83,12 +83,12 @@ impl std::fmt::Display for GpuScreenRefractionAbsorptionError {
             Self::InvalidAttenuationColor => {
                 f.write_str("screen absorption color requires finite linear RGB in [0, 1]")
             }
-            Self::InvalidAttenuationDistance => {
-                f.write_str("screen absorption distance requires positive finite or positive infinity")
-            }
-            Self::InvalidRayLength => {
-                f.write_str("screen absorption requires a finite nonnegative world-space ray length")
-            }
+            Self::InvalidAttenuationDistance => f.write_str(
+                "screen absorption distance requires positive finite or positive infinity",
+            ),
+            Self::InvalidRayLength => f.write_str(
+                "screen absorption requires a finite nonnegative world-space ray length",
+            ),
             Self::Gpu(error) => std::fmt::Display::fmt(error, f),
         }
     }

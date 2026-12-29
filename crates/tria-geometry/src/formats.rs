@@ -1343,10 +1343,8 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
                     // The existing corner-UV and face-color profiles already
                     // validate their selected connectivity with specific errors.
                     // Only the ordinary bounded route adds this admission check.
-                    let strict_connectivity = limits.is_some()
-                        && face_index
-                        && !element.corner_uv
-                        && !element.face_color;
+                    let strict_connectivity =
+                        limits.is_some() && face_index && !element.corner_uv && !element.face_color;
                     if strict_connectivity && !count_kind.contains_integer(count) {
                         return bad(
                             "PLY connectivity list count must be an integer of its declared type",

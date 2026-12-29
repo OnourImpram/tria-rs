@@ -649,7 +649,9 @@ impl Studio {
             .chain(rgb)
             .all(|v| (0.0..=1.0).contains(&v))
         {
-            return Err(js("Authored linear RGB must be finite and between zero and one"));
+            return Err(js(
+                "Authored linear RGB must be finite and between zero and one",
+            ));
         }
         self.exhibit
             .apply_selected_authored_base_color(raw_id as u64, expected, rgb)

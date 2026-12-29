@@ -159,13 +159,7 @@ pub(crate) const LAMBERT_THRESHOLD: f32 = 1.0e-7;
 /// Evaluate represented dot products and polynomial compensation in f64, then
 /// narrow each finite channel once. The caller supplies the ordinary direct
 /// Fresnel and metallic weights outside this function.
-pub(crate) fn direct_eon(
-    albedo: [f32; 3],
-    roughness: f32,
-    n: Vec3,
-    l: Vec3,
-    v: Vec3,
-) -> [f32; 3] {
+pub(crate) fn direct_eon(albedo: [f32; 3], roughness: f32, n: Vec3, l: Vec3, v: Vec3) -> [f32; 3] {
     use std::f64::consts::PI;
     const EPSILON: f64 = 1.0e-7;
     let r = f64::from(roughness);
@@ -191,8 +185,7 @@ pub(crate) fn direct_eon(
     albedo.map(|rho| {
         let rho = f64::from(rho);
         let single = rho * a * (1.0 + r * q) / PI;
-        let multi = rho * rho * average / (1.0 - rho * (1.0 - average)).max(EPSILON)
-            / PI
+        let multi = rho * rho * average / (1.0 - rho * (1.0 - average)).max(EPSILON) / PI
             * directional_share;
         (single + multi) as f32
     })

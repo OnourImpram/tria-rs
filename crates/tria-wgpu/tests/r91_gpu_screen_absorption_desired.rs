@@ -14,7 +14,8 @@ fn request(
     color: [f32; 3],
     distance: f32,
 ) -> Result<(Stats, GpuScreenRefractionStatus), &'static str> {
-    renderer.render_with_screen_refraction_absorption(frame, target, settings, color, distance)
+    renderer
+        .render_with_screen_refraction_absorption(frame, target, settings, color, distance)
         .map_err(|e| match e {
             E::InvalidAttenuationColor => "InvalidAttenuationColor",
             E::InvalidAttenuationDistance => "InvalidAttenuationDistance",
