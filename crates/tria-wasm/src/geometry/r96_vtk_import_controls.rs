@@ -677,7 +677,7 @@ pub(super) fn assert_bound(m: &MeshData, n: usize, ni: usize) {
         assert_eq!(v.normal.to_array().map(f32::to_bits), [0; 3]);
         assert_eq!(v.uv.map(f32::to_bits), [0; 2]);
     }
-    for tri in m.indices().chunks_exact(3) {
+    for tri in m.indices().as_chunks::<3>().0 {
         assert_eq!(tri, &[0, 1, 2]);
     }
     m.validate().unwrap();

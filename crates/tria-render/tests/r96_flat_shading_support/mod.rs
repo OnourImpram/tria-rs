@@ -263,7 +263,7 @@ pub fn baked(case: &str, c: &Chart) -> Frame {
         let src = &c.frame.draws[i].mesh;
         let mut vertices = Vec::with_capacity(src.indices().len());
         let mut colors = Vec::with_capacity(src.indices().len());
-        for (tri, ids) in src.indices().chunks_exact(3).enumerate() {
+        for (tri, ids) in src.indices().as_chunks::<3>().0.iter().enumerate() {
             let normal = Vec3::from_array(local_direction(case, tri / 2).map(|v| v as f32));
             for &id in ids {
                 let mut v = src.vertices()[id as usize];

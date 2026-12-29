@@ -133,7 +133,7 @@ pub(super) fn legacy(e: &TriaEngine, kind: u32, id: u32) -> Vec<u32> {
         for row in e
             .node_part_bindings_snapshot(n, 4096, CAP)
             .unwrap()
-            .chunks_exact(4)
+            .as_chunks::<4>().0
         {
             if row[1 + kind as usize] == id {
                 out.extend_from_slice(&[n, row[0], row[3]]);
