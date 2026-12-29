@@ -135,7 +135,9 @@ pub(crate) fn supported_gpu(adapter: &Adapter, device: &Device) -> bool {
                     features
                         .allowed_usages
                         .contains(TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST)
-                        && features.flags.contains(TextureFormatFeatureFlags::FILTERABLE)
+                        && features
+                            .flags
+                            .contains(TextureFormatFeatureFlags::FILTERABLE)
                 })
             })
 }
@@ -218,28 +220,55 @@ pub(crate) fn admit<'a>(
     let mut bytes = 0;
     for (request_index, request) in requests.iter().enumerate() {
         let index = request.draw_index;
-        let draw = frame.draws.get(index)
+        let draw = frame
+            .draws
+            .get(index)
             .filter(|d| d.layer_mask & frame.layer_mask != 0 && !d.mesh.indices().is_empty())
             .ok_or(E::InvalidDraw(index))?;
-        if by_draw.insert(draw as *const Draw as usize, request_index).is_some() {
+        if by_draw
+            .insert(draw as *const Draw as usize, request_index)
+            .is_some()
+        {
             return Err(E::DuplicateDraw(index));
         }
         if request.intensity.is_none() && request.color.is_none() {
             return Err(E::MissingMaps(index));
         }
         if draw.material.unlit
-            || !matches!(draw.material.shading_model, ShadingModel::Standard | ShadingModel::Physical)
+            || !matches!(
+                draw.material.shading_model,
+                ShadingModel::Standard | ShadingModel::Physical
+            )
         {
             return Err(E::UnsupportedSurface(index));
         }
         if let Some(map) = request.intensity {
-            admit_map(draw, index, CpuSpecularMapSlot::Intensity, map, device, &mut sources, &mut bytes)?;
+            admit_map(
+                draw,
+                index,
+                CpuSpecularMapSlot::Intensity,
+                map,
+                device,
+                &mut sources,
+                &mut bytes,
+            )?;
         }
         if let Some(map) = request.color {
-            admit_map(draw, index, CpuSpecularMapSlot::Color, map, device, &mut sources, &mut bytes)?;
+            admit_map(
+                draw,
+                index,
+                CpuSpecularMapSlot::Color,
+                map,
+                device,
+                &mut sources,
+                &mut bytes,
+            )?;
         }
     }
-    Ok(opacity_map::RecordMap::for_specular(requests.to_vec(), by_draw))
+    Ok(opacity_map::RecordMap::for_specular(
+        requests.to_vec(),
+        by_draw,
+    ))
 }
 
 fn map_uniform(map: Option<GpuSpecularMap<'_>>) -> [f32; 8] {
@@ -249,9 +278,18 @@ fn map_uniform(map: Option<GpuSpecularMap<'_>>) -> [f32; 8] {
     let t = map.transform;
     let (sin, cos) = t.rotation.sin_cos();
     [
-        t.offset[0], t.offset[1], t.scale[0], t.scale[1],
-        sin, cos, 1.0,
-        if map.uv == CpuSpecularMapUv::Complementary { 1.0 } else { 0.0 },
+        t.offset[0],
+        t.offset[1],
+        t.scale[0],
+        t.scale[1],
+        sin,
+        cos,
+        1.0,
+        if map.uv == CpuSpecularMapUv::Complementary {
+            1.0
+        } else {
+            0.0
+        },
     ]
 }
 
@@ -265,7 +303,11 @@ pub(crate) fn uniform(request: GpuDrawSpecularMaps<'_>) -> [f32; 16] {
 fn compose() -> String {
     let mut source = compose_pbr_wgsl(RenderTier::WebGpuFull).into_owned();
     let seam = "fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {\n    let mat = fetch_material(p.mat_index);";
-    assert_eq!(source.matches(seam).count(), 1, "specular map shader seam changed");
+    assert_eq!(
+        source.matches(seam).count(),
+        1,
+        "specular map shader seam changed"
+    );
     source = source.replacen(
         seam,
         "fn fs_specular_maps(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {\n    var mat = fetch_material(p.mat_index);\n    mat.iridescence_params = vec4<f32>(mat.iridescence_params.xyz, mat.iridescence_params.w * independent_specular_intensity(p.uv));\n    mat.uv_rot1 = vec4<f32>(mat.uv_rot1.x, mat.uv_rot1.yzw * independent_specular_color(p.uv));",
@@ -306,15 +348,28 @@ mod tests {
         let info = naga::valid::Validator::new(
             naga::valid::ValidationFlags::all(),
             naga::valid::Capabilities::all(),
-        ).validate(&module).unwrap();
-        let private: Vec<_> = module.global_variables.iter().filter_map(|(h, v)| {
-            let b = v.binding.as_ref()?;
-            (b.group == 2 && b.binding >= 10).then_some((h, b.binding))
-        }).collect();
+        )
+        .validate(&module)
+        .unwrap();
+        let private: Vec<_> = module
+            .global_variables
+            .iter()
+            .filter_map(|(h, v)| {
+                let b = v.binding.as_ref()?;
+                (b.group == 2 && b.binding >= 10).then_some((h, b.binding))
+            })
+            .collect();
         let mut ids: Vec<_> = private.iter().map(|(_, id)| *id).collect();
         ids.sort_unstable();
         assert_eq!(ids, [10, 11, 12, 13, 14]);
-        assert_eq!(module.entry_points.iter().filter(|e| e.name == "fs_specular_maps").count(), 1);
+        assert_eq!(
+            module
+                .entry_points
+                .iter()
+                .filter(|e| e.name == "fs_specular_maps")
+                .count(),
+            1
+        );
         for (i, ep) in module.entry_points.iter().enumerate() {
             for &(h, _) in &private {
                 assert_eq!(
@@ -323,8 +378,13 @@ mod tests {
                 );
             }
         }
-        assert!(source.contains("textureSampleLevel(t_specular_intensity, s_specular_intensity, coord, 0.0).a"));
-        assert!(source.contains("textureSampleLevel(t_specular_color, s_specular_color, coord, 0.0).rgb"));
+        assert!(source.contains(
+            "textureSampleLevel(t_specular_intensity, s_specular_intensity, coord, 0.0).a"
+        ));
+        assert!(
+            source
+                .contains("textureSampleLevel(t_specular_color, s_specular_color, coord, 0.0).rgb")
+        );
     }
 
     #[test]
@@ -347,15 +407,34 @@ mod tests {
             ..Limits::default()
         }));
         let max = clearcoat_factors::uv_max([[0.0, 0.0], [2.0, -4.0]].into_iter()).unwrap();
-        let good = TextureTransform { offset: [0.5, -0.25], scale: [-2.0, 0.5], rotation: 0.75 };
+        let good = TextureTransform {
+            offset: [0.5, -0.25],
+            scale: [-2.0, 0.5],
+            rotation: 0.75,
+        };
         assert!(clearcoat_factors::bounded_transform(good, max));
-        assert!(!clearcoat_factors::bounded_transform(TextureTransform {
-            scale: [f32::MAX, 1.0], ..good
-        }, max));
-        assert!(!clearcoat_factors::bounded_transform(TextureTransform {
-            rotation: f32::NAN, ..good
-        }, max));
+        assert!(!clearcoat_factors::bounded_transform(
+            TextureTransform {
+                scale: [f32::MAX, 1.0],
+                ..good
+            },
+            max
+        ));
+        assert!(!clearcoat_factors::bounded_transform(
+            TextureTransform {
+                rotation: f32::NAN,
+                ..good
+            },
+            max
+        ));
         assert!(clearcoat_factors::uv_max([[f32::MAX, 0.0]].into_iter()).is_none());
-        assert_eq!(uniform(GpuDrawSpecularMaps { draw_index: 0, intensity: None, color: None }), [0.0; 16]);
+        assert_eq!(
+            uniform(GpuDrawSpecularMaps {
+                draw_index: 0,
+                intensity: None,
+                color: None
+            }),
+            [0.0; 16]
+        );
     }
 }

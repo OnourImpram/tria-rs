@@ -1557,8 +1557,7 @@ impl Exhibit {
         values
             .into_iter()
             .all(|value| (-1.0..=1.0).contains(&value))
-            && (values.into_iter().map(|value| value * value).sum::<f64>() - 1.0).abs()
-                <= 1.0e-5
+            && (values.into_iter().map(|value| value * value).sum::<f64>() - 1.0).abs() <= 1.0e-5
     }
 
     #[cfg(target_arch = "wasm32")]

@@ -333,7 +333,15 @@ impl Pipeline {
             },
             count: None,
         });
-        Self::with_entries(device, pipe, samples, source, fragment_entry, labels, &entries)
+        Self::with_entries(
+            device,
+            pipe,
+            samples,
+            source,
+            fragment_entry,
+            labels,
+            &entries,
+        )
     }
 
     /// Native independent dual-chart variant. Existing private one-chart
@@ -363,7 +371,15 @@ impl Pipeline {
             },
             count: None,
         });
-        Self::with_entries(device, pipe, samples, source, fragment_entry, labels, &entries)
+        Self::with_entries(
+            device,
+            pipe,
+            samples,
+            source,
+            fragment_entry,
+            labels,
+            &entries,
+        )
     }
 
     fn with_entries(
@@ -699,13 +715,19 @@ impl FrameBindings {
             }
             let key = DualGroupKey {
                 textures: record.textures,
-                sources: record.sources.map(|s| s.map(|source| Arc::as_ptr(source) as usize)),
+                sources: record
+                    .sources
+                    .map(|s| s.map(|source| Arc::as_ptr(source) as usize)),
                 uniform: record.uniform.map(f32::to_bits),
             };
             let index = *keys.entry(key).or_insert_with(|| {
                 let index = groups.len();
                 groups.push(pipeline.bind_dual_group(
-                    device, cache, record.textures, record.sources, record.uniform,
+                    device,
+                    cache,
+                    record.textures,
+                    record.sources,
+                    record.uniform,
                 ));
                 index
             });

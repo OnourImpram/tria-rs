@@ -533,7 +533,9 @@ impl Studio {
             let [x, y, z, w] = values.map(|value| value as f32);
             let rotation = Quat::new(w, x, y, z);
             if !Exhibit::local_rotation_is_unit(rotation) {
-                return Err(js("Local rotation quaternion must remain unit in the f32 range"));
+                return Err(js(
+                    "Local rotation quaternion must remain unit in the f32 range",
+                ));
             }
             Ok(rotation)
         };

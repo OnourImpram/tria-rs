@@ -325,8 +325,16 @@ fn r90_dds_rgb_malformed_and_caps() {
             bgr[..127].to_vec(),
             decode("invalid or truncated DDS header"),
         ),
-        ("header-size", patch(&bgr, 4, 123), decode("invalid DDS header sizes")),
-        ("pixel-format-size", patch(&bgr, 76, 31), decode("invalid DDS header sizes")),
+        (
+            "header-size",
+            patch(&bgr, 4, 123),
+            decode("invalid DDS header sizes"),
+        ),
+        (
+            "pixel-format-size",
+            patch(&bgr, 76, 31),
+            decode("invalid DDS header sizes"),
+        ),
         ("flags-missing-pitch", patch(&bgr, 8, 0x1007), flags()),
         ("flags-missing-format", patch(&bgr, 8, 0xf), flags()),
         ("flags-mixed", patch(&bgr, 8, 0x8100f), flags()),
@@ -341,21 +349,37 @@ fn r90_dds_rgb_malformed_and_caps() {
         ("caps4", patch(&bgr, 120, 1), profile()),
         ("bgr-pf-flags", patch(&bgr, 80, 0x41), layout()),
         ("bgra-pf-flags", patch(&bgra, 80, 0x40), layout()),
-        ("fourcc", patch(&bgra, 84, u32::from_le_bytes(*b"DXT5")), layout()),
+        (
+            "fourcc",
+            patch(&bgra, 84, u32::from_le_bytes(*b"DXT5")),
+            layout(),
+        ),
         ("bit-count", patch(&bgr, 88, 16), layout()),
         ("red-mask", patch(&bgr, 92, 0xff), layout()),
         ("green-mask", patch(&bgr, 96, 0xff0000), layout()),
         ("blue-mask", patch(&bgra, 100, 0xff00), layout()),
         ("bgr-alpha-mask", patch(&bgr, 104, 0xff000000), layout()),
         ("bgra-alpha-mask", patch(&bgra, 104, 0), layout()),
-        ("zero-width", patch(&bgr, 16, 0), decode("zero-sized DDS image")),
-        ("zero-height", patch(&bgra, 12, 0), decode("zero-sized DDS image")),
+        (
+            "zero-width",
+            patch(&bgr, 16, 0),
+            decode("zero-sized DDS image"),
+        ),
+        (
+            "zero-height",
+            patch(&bgra, 12, 0),
+            decode("zero-sized DDS image"),
+        ),
         ("huge-width", patch(&bgr, 16, u32::MAX), dim()),
         ("huge-height", patch(&bgra, 12, u32::MAX), dim()),
         ("pitch-short", patch(&bgr, 20, 8), pitch()),
         ("pitch-long", patch(&bgr, 20, 12), pitch()),
         ("pitch-zero", patch(&bgra, 20, 0), pitch()),
-        ("truncated-payload", bgra[..bgra.len() - 1].to_vec(), payload()),
+        (
+            "truncated-payload",
+            bgra[..bgra.len() - 1].to_vec(),
+            payload(),
+        ),
         ("extra-payload", extra, payload()),
     ] {
         missing += denial(name, &wire, bounds(3, 2, wire.len()), error);
@@ -365,31 +389,46 @@ fn r90_dds_rgb_malformed_and_caps() {
         (
             "dimension-cap",
             bgra.clone(),
-            Limits { max_image_dimension: 2, ..cap },
+            Limits {
+                max_image_dimension: 2,
+                ..cap
+            },
             dim(),
         ),
         (
             "pixel-cap",
             bgra.clone(),
-            Limits { max_image_pixels: 5, ..cap },
+            Limits {
+                max_image_pixels: 5,
+                ..cap
+            },
             AssetError::Limit("DDS image pixels"),
         ),
         (
             "encoded-cap",
             bgra.clone(),
-            Limits { max_buffer_bytes: bgra.len() - 1, ..cap },
+            Limits {
+                max_buffer_bytes: bgra.len() - 1,
+                ..cap
+            },
             AssetError::Limit("encoded image bytes"),
         ),
         (
             "encoded-cap-short-header",
             bgra[..127].to_vec(),
-            Limits { max_buffer_bytes: 126, ..cap },
+            Limits {
+                max_buffer_bytes: 126,
+                ..cap
+            },
             AssetError::Limit("encoded image bytes"),
         ),
         (
             "huge-grid-pixel-cap",
             patch(&patch(&bgra, 16, u32::MAX), 12, u32::MAX),
-            Limits { max_image_dimension: u32::MAX, ..cap },
+            Limits {
+                max_image_dimension: u32::MAX,
+                ..cap
+            },
             AssetError::Limit("DDS image pixels"),
         ),
     ] {
@@ -593,8 +632,12 @@ fn r90_dds_rgb_mtl_stage_and_glb() {
         assert_eq!(
             b.decode_texture_with_limits(
                 slot,
-                Limits { max_buffer_bytes: saved.len() - 1, ..bounds(3, 2, saved.len()) },
-            ).unwrap_err(),
+                Limits {
+                    max_buffer_bytes: saved.len() - 1,
+                    ..bounds(3, 2, saved.len())
+                },
+            )
+            .unwrap_err(),
             AssetError::Limit("encoded image bytes")
         );
         match (

@@ -299,8 +299,13 @@ impl<'a> RecordMap<'a> {
             return self.records.len() == requests.len()
                 && self.records.windows(2).all(|w| w[0].index < w[1].index)
                 && self.records.iter().all(|r| r.request < requests.len())
-                && self.records.iter().map(|r| requests[r.request].draw_index)
-                    .collect::<HashSet<_>>().len() == requests.len();
+                && self
+                    .records
+                    .iter()
+                    .map(|r| requests[r.request].draw_index)
+                    .collect::<HashSet<_>>()
+                    .len()
+                    == requests.len();
         }
         self.records.len() == self.requests.len()
             && self.records.windows(2).all(|w| w[0].index < w[1].index)
@@ -322,8 +327,9 @@ impl<'a> RecordMap<'a> {
         cache: &mut Cache,
         stats: &mut Stats,
     ) -> Result<baked_lightmap::FrameBindings, GpuError> {
-        let requests = self.specular.as_ref()
-            .ok_or(GpuError::InvalidFrame("missing prepared specular map requests"))?;
+        let requests = self.specular.as_ref().ok_or(GpuError::InvalidFrame(
+            "missing prepared specular map requests",
+        ))?;
         baked_lightmap::FrameBindings::from_dual_chart_records(
             device,
             queue,
@@ -335,7 +341,10 @@ impl<'a> RecordMap<'a> {
                 baked_lightmap::DualChartRecord {
                     record: r.index,
                     textures: r.textures,
-                    sources: [binding.intensity.map(|m| m.source), binding.color.map(|m| m.source)],
+                    sources: [
+                        binding.intensity.map(|m| m.source),
+                        binding.color.map(|m| m.source),
+                    ],
                     uniform: crate::specular_maps::uniform(binding),
                 }
             }),

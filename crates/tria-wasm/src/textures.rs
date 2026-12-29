@@ -402,7 +402,10 @@ impl TriaEngine {
             None => 0,
             Some((CompressedFormat::Bc7RgbaUnorm | CompressedFormat::Bc7RgbaUnormSrgb, _)) => 1,
             Some((CompressedFormat::Etc2Rgba8Unorm | CompressedFormat::Etc2Rgba8UnormSrgb, _)) => 2,
-            Some((CompressedFormat::Astc4x4RgbaUnorm | CompressedFormat::Astc4x4RgbaUnormSrgb, _)) => 3,
+            Some((
+                CompressedFormat::Astc4x4RgbaUnorm | CompressedFormat::Astc4x4RgbaUnormSrgb,
+                _,
+            )) => 3,
         };
         // The compressed CPU placeholder is not evidence of source alpha.
         let alpha = if storage == 0 {

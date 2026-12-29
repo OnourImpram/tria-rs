@@ -41,73 +41,113 @@ struct NewCase {
 const CONSTRUCT: [ConstructCase; 22] = [
     ConstructCase {
         name: "duplicate_huge_positive",
-        points: &[[0x7f000000, 0x00000000, 0x00000000], [0x7f000000, 0x00000000, 0x00000000]],
+        points: &[
+            [0x7f000000, 0x00000000, 0x00000000],
+            [0x7f000000, 0x00000000, 0x00000000],
+        ],
         old: Ok([0x7f800000, 0x00000000, 0x00000000, 0x7f800000]),
         required: Ok([0x7f000000, 0x00000000, 0x00000000, 0x00000000]),
     },
     ConstructCase {
         name: "duplicate_huge_negative",
-        points: &[[0xff000000, 0x00000000, 0x00000000], [0xff000000, 0x00000000, 0x00000000]],
+        points: &[
+            [0xff000000, 0x00000000, 0x00000000],
+            [0xff000000, 0x00000000, 0x00000000],
+        ],
         old: Ok([0xff800000, 0x00000000, 0x00000000, 0x7f800000]),
         required: Ok([0xff000000, 0x00000000, 0x00000000, 0x00000000]),
     },
     ConstructCase {
         name: "translated_three_four",
-        points: &[[0x7f000000, 0xc0400000, 0xc0800000], [0x7f000000, 0x40400000, 0x40800000]],
+        points: &[
+            [0x7f000000, 0xc0400000, 0xc0800000],
+            [0x7f000000, 0x40400000, 0x40800000],
+        ],
         old: Ok([0x7f800000, 0x00000000, 0x00000000, 0x7f800000]),
         required: Ok([0x7f000000, 0x00000000, 0x00000000, 0x40a00000]),
     },
     ConstructCase {
         name: "large_diameter",
-        points: &[[0xe7800000, 0x00000000, 0x00000000], [0x67800000, 0x00000000, 0x00000000]],
+        points: &[
+            [0xe7800000, 0x00000000, 0x00000000],
+            [0x67800000, 0x00000000, 0x00000000],
+        ],
         old: Ok([0x00000000, 0x00000000, 0x00000000, 0x7f800000]),
         required: Ok([0x00000000, 0x00000000, 0x00000000, 0x67800000]),
     },
     ConstructCase {
         name: "tiny_diameter",
-        points: &[[0x97800000, 0x00000000, 0x00000000], [0x17800000, 0x00000000, 0x00000000]],
+        points: &[
+            [0x97800000, 0x00000000, 0x00000000],
+            [0x17800000, 0x00000000, 0x00000000],
+        ],
         old: Ok([0x00000000, 0x00000000, 0x00000000, 0x00000000]),
         required: Ok([0x00000000, 0x00000000, 0x00000000, 0x17800000]),
     },
     ConstructCase {
         name: "subnormal_endpoints",
-        points: &[[0x00000000, 0x00000000, 0x00000000], [0x00000001, 0x00000000, 0x00000000]],
+        points: &[
+            [0x00000000, 0x00000000, 0x00000000],
+            [0x00000001, 0x00000000, 0x00000000],
+        ],
         old: Ok([0x00000000, 0x00000000, 0x00000000, 0x00000000]),
         required: Ok([0x00000000, 0x00000000, 0x00000000, 0x00000001]),
     },
     ConstructCase {
         name: "diagonal_large_upward",
-        points: &[[0xe7800000, 0xe7800000, 0x00000000], [0x67800000, 0x67800000, 0x00000000]],
+        points: &[
+            [0xe7800000, 0xe7800000, 0x00000000],
+            [0x67800000, 0x67800000, 0x00000000],
+        ],
         old: Ok([0x00000000, 0x00000000, 0x00000000, 0x7f800000]),
         required: Ok([0x00000000, 0x00000000, 0x00000000, 0x67b504f4]),
     },
     ConstructCase {
         name: "large_low_residual_upward",
-        points: &[[0xe7800000, 0xbf800000, 0x00000000], [0x67800000, 0x3f800000, 0x00000000]],
+        points: &[
+            [0xe7800000, 0xbf800000, 0x00000000],
+            [0x67800000, 0x3f800000, 0x00000000],
+        ],
         old: Ok([0x00000000, 0x00000000, 0x00000000, 0x7f800000]),
         required: Ok([0x00000000, 0x00000000, 0x00000000, 0x67800001]),
     },
     ConstructCase {
         name: "impossible_diagonal_max",
-        points: &[[0xff7fffff, 0xff7fffff, 0x00000000], [0x7f7fffff, 0x7f7fffff, 0x00000000]],
+        points: &[
+            [0xff7fffff, 0xff7fffff, 0x00000000],
+            [0x7f7fffff, 0x7f7fffff, 0x00000000],
+        ],
         old: Ok([0x00000000, 0x00000000, 0x00000000, 0x7f800000]),
-        required: Err(MathError::InvalidRange { context: "BoundingSphere::from_points" }),
+        required: Err(MathError::InvalidRange {
+            context: "BoundingSphere::from_points",
+        }),
     },
     ConstructCase {
         name: "impossible_max_low_residual",
-        points: &[[0xff7fffff, 0xbf800000, 0x00000000], [0x7f7fffff, 0x3f800000, 0x00000000]],
+        points: &[
+            [0xff7fffff, 0xbf800000, 0x00000000],
+            [0x7f7fffff, 0x3f800000, 0x00000000],
+        ],
         old: Ok([0x00000000, 0x00000000, 0x00000000, 0x7f800000]),
-        required: Err(MathError::InvalidRange { context: "BoundingSphere::from_points" }),
+        required: Err(MathError::InvalidRange {
+            context: "BoundingSphere::from_points",
+        }),
     },
     ConstructCase {
         name: "ordinary_three_four",
-        points: &[[0xc0400000, 0xc0800000, 0x00000000], [0x40400000, 0x40800000, 0x00000000]],
+        points: &[
+            [0xc0400000, 0xc0800000, 0x00000000],
+            [0x40400000, 0x40800000, 0x00000000],
+        ],
         old: Ok([0x00000000, 0x00000000, 0x00000000, 0x40a00000]),
         required: Ok([0x00000000, 0x00000000, 0x00000000, 0x40a00000]),
     },
     ConstructCase {
         name: "ordinary_translated",
-        points: &[[0x41000000, 0xc0000000, 0x3f800000], [0x41600000, 0x40c00000, 0x3f800000]],
+        points: &[
+            [0x41000000, 0xc0000000, 0x3f800000],
+            [0x41600000, 0x40c00000, 0x3f800000],
+        ],
         old: Ok([0x41300000, 0x40000000, 0x3f800000, 0x40a00000]),
         required: Ok([0x41300000, 0x40000000, 0x3f800000, 0x40a00000]),
     },
@@ -119,7 +159,10 @@ const CONSTRUCT: [ConstructCase; 22] = [
     },
     ConstructCase {
         name: "duplicate_zero",
-        points: &[[0x00000000, 0x00000000, 0x00000000], [0x00000000, 0x00000000, 0x00000000]],
+        points: &[
+            [0x00000000, 0x00000000, 0x00000000],
+            [0x00000000, 0x00000000, 0x00000000],
+        ],
         old: Ok([0x00000000, 0x00000000, 0x00000000, 0x00000000]),
         required: Ok([0x00000000, 0x00000000, 0x00000000, 0x00000000]),
     },
@@ -131,19 +174,28 @@ const CONSTRUCT: [ConstructCase; 22] = [
     },
     ConstructCase {
         name: "square_finite_large",
-        points: &[[0xd8800000, 0x00000000, 0x00000000], [0x58800000, 0x00000000, 0x00000000]],
+        points: &[
+            [0xd8800000, 0x00000000, 0x00000000],
+            [0x58800000, 0x00000000, 0x00000000],
+        ],
         old: Ok([0x00000000, 0x00000000, 0x00000000, 0x58800000]),
         required: Ok([0x00000000, 0x00000000, 0x00000000, 0x58800000]),
     },
     ConstructCase {
         name: "square_finite_tiny",
-        points: &[[0xa1800000, 0x00000000, 0x00000000], [0x21800000, 0x00000000, 0x00000000]],
+        points: &[
+            [0xa1800000, 0x00000000, 0x00000000],
+            [0x21800000, 0x00000000, 0x00000000],
+        ],
         old: Ok([0x00000000, 0x00000000, 0x00000000, 0x21800000]),
         required: Ok([0x00000000, 0x00000000, 0x00000000, 0x21800000]),
     },
     ConstructCase {
         name: "ordinary_nearest_radius_retained",
-        points: &[[0xbf800000, 0xbf800000, 0x00000000], [0x3f800000, 0x3f800000, 0x00000000]],
+        points: &[
+            [0xbf800000, 0xbf800000, 0x00000000],
+            [0x3f800000, 0x3f800000, 0x00000000],
+        ],
         old: Ok([0x00000000, 0x00000000, 0x00000000, 0x3fb504f3]),
         required: Ok([0x00000000, 0x00000000, 0x00000000, 0x3fb504f3]),
     },
@@ -155,21 +207,42 @@ const CONSTRUCT: [ConstructCase; 22] = [
     },
     ConstructCase {
         name: "first_nan",
-        points: &[[0x7fc12345, 0x00000000, 0x00000000], [0x3f800000, 0x00000000, 0x00000000]],
-        old: Err(MathError::NonFiniteInput { context: "BoundingSphere::from_points" }),
-        required: Err(MathError::NonFiniteInput { context: "BoundingSphere::from_points" }),
+        points: &[
+            [0x7fc12345, 0x00000000, 0x00000000],
+            [0x3f800000, 0x00000000, 0x00000000],
+        ],
+        old: Err(MathError::NonFiniteInput {
+            context: "BoundingSphere::from_points",
+        }),
+        required: Err(MathError::NonFiniteInput {
+            context: "BoundingSphere::from_points",
+        }),
     },
     ConstructCase {
         name: "late_positive_infinity",
-        points: &[[0x00000000, 0x00000000, 0x00000000], [0x00000000, 0x7f800000, 0x00000000]],
-        old: Err(MathError::NonFiniteInput { context: "BoundingSphere::from_points" }),
-        required: Err(MathError::NonFiniteInput { context: "BoundingSphere::from_points" }),
+        points: &[
+            [0x00000000, 0x00000000, 0x00000000],
+            [0x00000000, 0x7f800000, 0x00000000],
+        ],
+        old: Err(MathError::NonFiniteInput {
+            context: "BoundingSphere::from_points",
+        }),
+        required: Err(MathError::NonFiniteInput {
+            context: "BoundingSphere::from_points",
+        }),
     },
     ConstructCase {
         name: "late_negative_infinity",
-        points: &[[0x3f800000, 0x00000000, 0x00000000], [0x00000000, 0x00000000, 0xff800000]],
-        old: Err(MathError::NonFiniteInput { context: "BoundingSphere::from_points" }),
-        required: Err(MathError::NonFiniteInput { context: "BoundingSphere::from_points" }),
+        points: &[
+            [0x3f800000, 0x00000000, 0x00000000],
+            [0x00000000, 0x00000000, 0xff800000],
+        ],
+        old: Err(MathError::NonFiniteInput {
+            context: "BoundingSphere::from_points",
+        }),
+        required: Err(MathError::NonFiniteInput {
+            context: "BoundingSphere::from_points",
+        }),
     },
 ];
 
@@ -394,22 +467,30 @@ const NEW: [NewCase; 7] = [
     NewCase {
         name: "new_negative_radius",
         input: [0x00000000, 0x00000000, 0x00000000, 0xbf800000],
-        required: Err(MathError::InvalidRange { context: "BoundingSphere::new" }),
+        required: Err(MathError::InvalidRange {
+            context: "BoundingSphere::new",
+        }),
     },
     NewCase {
         name: "new_nan_radius",
         input: [0x00000000, 0x00000000, 0x00000000, 0x7fc12345],
-        required: Err(MathError::NonFiniteInput { context: "BoundingSphere::new" }),
+        required: Err(MathError::NonFiniteInput {
+            context: "BoundingSphere::new",
+        }),
     },
     NewCase {
         name: "new_infinite_radius",
         input: [0x00000000, 0x00000000, 0x00000000, 0x7f800000],
-        required: Err(MathError::NonFiniteInput { context: "BoundingSphere::new" }),
+        required: Err(MathError::NonFiniteInput {
+            context: "BoundingSphere::new",
+        }),
     },
     NewCase {
         name: "new_nonfinite_center",
         input: [0x00000000, 0xff800000, 0x00000000, 0x3f800000],
-        required: Err(MathError::NonFiniteInput { context: "BoundingSphere::new" }),
+        required: Err(MathError::NonFiniteInput {
+            context: "BoundingSphere::new",
+        }),
     },
 ];
 
@@ -480,11 +561,7 @@ fn observe_construct(case: &ConstructCase) {
         "old diagnostic {}",
         case.name
     );
-    assert_eq!(
-        actual, case.required,
-        "R90_BOUNDING_REQUIRED {}",
-        case.name
-    );
+    assert_eq!(actual, case.required, "R90_BOUNDING_REQUIRED {}", case.name);
 }
 
 fn observe_contains(case: &ContainsCase) {
@@ -498,16 +575,17 @@ fn observe_contains(case: &ContainsCase) {
     let actual = s.contains_point(p);
     println!(
         "R90_BOUNDING_CONTAINS {} sphere={:?} point={:?} legacy_raw={:?} legacy={} actual={}",
-        case.name, sphere_words(s), point_words(p), raw, legacy, actual
+        case.name,
+        sphere_words(s),
+        point_words(p),
+        raw,
+        legacy,
+        actual
     );
     assert_eq!(sphere_words(s), case.sphere);
     assert_eq!(point_words(p), case.point);
     assert_eq!(legacy, case.old, "old diagnostic {}", case.name);
-    assert_eq!(
-        actual, case.required,
-        "R90_BOUNDING_REQUIRED {}",
-        case.name
-    );
+    assert_eq!(actual, case.required, "R90_BOUNDING_REQUIRED {}", case.name);
 }
 
 fn overlap_diagnostic(a: BoundingSphere, b: BoundingSphere) -> ([u32; 3], bool) {
@@ -527,16 +605,17 @@ fn observe_overlap(case: &OverlapCase) {
     let actual = [a.intersects_sphere(&b), b.intersects_sphere(&a)];
     println!(
         "R90_BOUNDING_OVERLAP {} left={:?} right={:?} legacy_raw={:?} legacy={:?} actual={:?}",
-        case.name, sphere_words(a), sphere_words(b), [ab_raw, ba_raw], legacy, actual
+        case.name,
+        sphere_words(a),
+        sphere_words(b),
+        [ab_raw, ba_raw],
+        legacy,
+        actual
     );
     assert_eq!(sphere_words(a), case.left);
     assert_eq!(sphere_words(b), case.right);
     assert_eq!(legacy, case.old, "old diagnostic {}", case.name);
-    assert_eq!(
-        actual, case.required,
-        "R90_BOUNDING_REQUIRED {}",
-        case.name
-    );
+    assert_eq!(actual, case.required, "R90_BOUNDING_REQUIRED {}", case.name);
 }
 
 fn observe_new(case: &NewCase) {
@@ -545,11 +624,7 @@ fn observe_new(case: &NewCase) {
         "R90_BOUNDING_NEW {} input={:?} actual={:?}",
         case.name, case.input, actual
     );
-    assert_eq!(
-        actual, case.required,
-        "R90_BOUNDING_REQUIRED {}",
-        case.name
-    );
+    assert_eq!(actual, case.required, "R90_BOUNDING_REQUIRED {}", case.name);
 }
 
 #[test]

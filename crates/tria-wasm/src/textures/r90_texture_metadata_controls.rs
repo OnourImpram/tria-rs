@@ -100,7 +100,10 @@ fn r90_texture_metadata_native_existing_controls() {
         e.texture_pixel_snapshot(id, 16).unwrap(),
         packet([2, 2, 1, 0, 2, 0, 1], &VARY)
     );
-    println!("R90_TEXTURE_META_NATIVE CONTROL_PACKET varying bytes={:?}", e.texture_pixel_snapshot(id, 16).unwrap());
+    println!(
+        "R90_TEXTURE_META_NATIVE CONTROL_PACKET varying bytes={:?}",
+        e.texture_pixel_snapshot(id, 16).unwrap()
+    );
     e.set_texture_sampling(id, None, None, Some("nearest".into()))
         .unwrap();
     assert!(!view(&e, id).linear_level_zero());
@@ -115,7 +118,10 @@ fn r90_texture_metadata_native_existing_controls() {
         e.texture_pixel_snapshot(id, 8).unwrap(),
         packet([2, 1, 1, 0, 2, 1, 0], &ZERO)
     );
-    println!("R90_TEXTURE_META_NATIVE CONTROL_PACKET zero bytes={:?}", e.texture_pixel_snapshot(id, 8).unwrap());
+    println!(
+        "R90_TEXTURE_META_NATIVE CONTROL_PACKET zero bytes={:?}",
+        e.texture_pixel_snapshot(id, 8).unwrap()
+    );
     assert!(Arc::ptr_eq(
         held_material(&e, m).texture.as_ref().unwrap(),
         &view(&e, id)
@@ -135,11 +141,13 @@ fn r90_texture_metadata_native_existing_controls() {
         e.texture_pixel_snapshot(levels, 60).unwrap(),
         packet([3, 5, 0, 0, 0, 1, 0], &[7, 11, 19, 37].repeat(15))
     );
-    println!("R90_TEXTURE_META_NATIVE CONTROL_PACKET mip bytes={:?}", e.texture_pixel_snapshot(levels, 60).unwrap());
-    let compressed_id = e.textures.insert(Arc::new(compressed(
-        CompressedFormat::Bc7RgbaUnorm,
-        2,
-    )));
+    println!(
+        "R90_TEXTURE_META_NATIVE CONTROL_PACKET mip bytes={:?}",
+        e.texture_pixel_snapshot(levels, 60).unwrap()
+    );
+    let compressed_id = e
+        .textures
+        .insert(Arc::new(compressed(CompressedFormat::Bc7RgbaUnorm, 2)));
     let gpu = view(&e, compressed_id);
     assert_eq!(e.texture_size(compressed_id).unwrap(), [8, 4]);
     assert_eq!(gpu.rgba(), [255; 4]);
@@ -147,12 +155,21 @@ fn r90_texture_metadata_native_existing_controls() {
     assert_eq!((gpu.mip_levels(), gpu.max_mip_levels()), (2, 4));
     assert_eq!(gpu.compressed_data().unwrap().1[0].data, [17; 32]);
     assert_eq!(gpu.compressed_data().unwrap().1[1].data, [18; 16]);
-    assert!(e.texture_pixel_snapshot(compressed_id, CAP).unwrap_err().0.contains("compressed"));
+    assert!(
+        e.texture_pixel_snapshot(compressed_id, CAP)
+            .unwrap_err()
+            .0
+            .contains("compressed")
+    );
     assert!(Arc::ptr_eq(&gpu, &view(&e, compressed_id)));
     assert!(e.remove_texture(id).is_err());
     e.remove_texture(clone).unwrap();
     assert!(e.texture_size(clone).is_err());
-    let next = e.create_texture(2, 1, ZERO.to_vec(), "srgb", "repeat", "repeat").unwrap();
+    let next = e
+        .create_texture(2, 1, ZERO.to_vec(), "srgb", "repeat", "repeat")
+        .unwrap();
     assert_eq!((levels, compressed_id, next), (2, 3, 4));
-    println!("R90_TEXTURE_META_NATIVE CONTROL old_pixels=true owned_clone=true live_material=true alpha255_none_zero=true explicit_linear_zero=true stored_mips3=true compressed2_of4=true placeholder_denied=true monotone_ids=true no_render=true");
+    println!(
+        "R90_TEXTURE_META_NATIVE CONTROL old_pixels=true owned_clone=true live_material=true alpha255_none_zero=true explicit_linear_zero=true stored_mips3=true compressed2_of4=true placeholder_denied=true monotone_ids=true no_render=true"
+    );
 }

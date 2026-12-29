@@ -1634,7 +1634,9 @@ impl Renderer {
             || target.dimension() != wgpu::TextureDimension::D2
             || target.depth_or_array_layers() != 1
             || target.mip_level_count() != 1
-            || !target.usage().contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
         {
             return Err(E::Gpu(GpuError::InvalidTarget));
         }
@@ -2295,11 +2297,7 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             let pipeline = if strict_specular {
                 self.specular_maps_pipeline.get_or_insert_with(|| {
-                    specular_maps::pipeline(
-                        &self.device,
-                        &self.pipelines,
-                        self.effective_samples,
-                    )
+                    specular_maps::pipeline(&self.device, &self.pipelines, self.effective_samples)
                 })
             } else if strict_clearcoat {
                 self.clearcoat_factors_pipeline.get_or_insert_with(|| {
@@ -2321,11 +2319,19 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             let bindings = if strict_specular {
                 map.specular_bindings(
-                    &self.device, &self.queue, pipeline, &mut self.cache, &mut data.stats,
+                    &self.device,
+                    &self.queue,
+                    pipeline,
+                    &mut self.cache,
+                    &mut data.stats,
                 )
             } else {
                 map.bindings(
-                    &self.device, &self.queue, pipeline, &mut self.cache, &mut data.stats,
+                    &self.device,
+                    &self.queue,
+                    pipeline,
+                    &mut self.cache,
+                    &mut data.stats,
                 )
             }?;
             #[cfg(target_arch = "wasm32")]
