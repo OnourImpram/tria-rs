@@ -1,0 +1,111 @@
+{
+  "actualExit": 101,
+  "all10InheritedOnlyExact": true,
+  "allExact": true,
+  "allFiveConsequentialStrictAndHardJoinsFailed": true,
+  "allMembers": {
+    "packages/tria-web/wasm/BUILD_BINDING.json": {
+      "bytes": 44637,
+      "sha256": "e031bcd471523eea19d102fca9fbb88c8fd2f401fa1c583eaf417047e2fbf071"
+    },
+    "packages/tria-web/wasm/SOURCES.sha256": {
+      "bytes": 38924,
+      "sha256": "37c867c9d087a772a00c3acfd2bf85137652baedaa9d3454ca91a647be39baa9"
+    },
+    "packages/tria-web/wasm/tria_wasm.d.ts": {
+      "bytes": 65188,
+      "sha256": "a1af5042b07ed0b0770b3178c39874787c51324c96b5bac45a65b0c3bd50d64d"
+    },
+    "packages/tria-web/wasm/tria_wasm.js": {
+      "bytes": 116244,
+      "sha256": "f264e1dc4f4c513eb9ed34441a6438e2402894c9a1fa7040c03dc3c6c0e79740"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+      "bytes": 2407545,
+      "sha256": "dd862776948ee581213ccb4cb6bd83c0ec9a9da6a6e21209ee2d4feb5b54b9b9"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+      "bytes": 19723,
+      "sha256": "fe2c5c9ffb624733d21806b97a852762c5453bfba86830786d5fe499977a90fe"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+      "bytes": 74518,
+      "sha256": "e60bf11b3d533d934767efc45d4fcedd7bd30f3e588979ca850c17dbad1cf0cf"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.js": {
+      "bytes": 327559,
+      "sha256": "563e8ef2d19d9ec96427b6757088825488d81ce29c80c212aa28cc8062661644"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 5569325,
+      "sha256": "1863a80260383ee4b2704bd8218e8352837e72bb89985b342b2d05d3930045ac"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+      "bytes": 22496,
+      "sha256": "445b5f33a9861033f4a51c273e2ffd73644644d9e5569ff867ccd2918243b541"
+    }
+  },
+  "artifact": 18097707136,
+  "checkout": "903cb3d8632b032103a713687e43dacdd8941578",
+  "crc": 10,
+  "diagnosedFixture": {
+    "diagnosticClass": "dead_code",
+    "errors": [
+      "error: constant `BLACK` is never used",
+      "error: constant `GREEN` is never used",
+      "error: could not compile `tria-wgpu` (test \"r89_gpu_clearcoat_factors_desired\") due to 2 previous errors",
+      "error: could not compile `tria-wgpu` (test \"r89_gpu_clearcoat_factors_legacy\") due to 2 previous errors"
+    ],
+    "lines": [
+      35,
+      36
+    ],
+    "path": "crates/tria-wgpu/tests/r89_gpu_clearcoat_factors_support/mod.rs",
+    "source": {
+      "bytes": 29717,
+      "sha256": "e25fbe43772b15e73ef249fcc657c33238229b677c42b67dbd82da59d01c95bd"
+    }
+  },
+  "failedStrictCommand": "cargo clippy --locked --manifest-path crates/tria-wgpu/Cargo.toml --workspace --all-features --all-targets -- -D warnings",
+  "job": 162120517625,
+  "newCanonicalPackExecuted": false,
+  "newFocusedPcdOwnerExecuted": false,
+  "newFocusedSdkOwnerExecuted": false,
+  "newSdkRuntimeExecuted": false,
+  "newStudioCompileExecuted": false,
+  "newStudioObservationExecuted": false,
+  "newTypeScriptEmissionExecuted": false,
+  "newWebCompileExecuted": false,
+  "noNewProducerExecuted": true,
+  "normalized": "9daa6348d09721a5ddeb38f68c4fcae11f565c62",
+  "normalizedTree": "5c453b746fa07a1f0628af83652980dfc6c01550",
+  "original": {
+    "bytes": 2919695,
+    "sha256": "d425b9c48ab4f6f98364211835d586e5ae843cb89b310546682acc5d6c6f14dc"
+  },
+  "priorR88Actual": {
+    "acceptedMain": "6ed7ff8397fcfb49ac061867947e83d28545a8fa",
+    "acceptedMainLinuxJob": 162059560062,
+    "acceptedMainQualityRun": 52392274954,
+    "acceptedMainTree": "44542958b40ee8b7e568b28ce1d5b079bb2ef201",
+    "artifact": 18085799038,
+    "job": 162019092195,
+    "original": {
+      "bytes": 6391321,
+      "sha256": "2792fca5d74e8e0a0918539902f1ba0def765d4fc1a61020f3eb4ce68cf1762b"
+    },
+    "priorV1FailureRetained": true,
+    "run": 52380384382,
+    "scopedProducerConclusion": "success",
+    "wholeProviderConclusion": "success"
+  },
+  "providerConclusion": "failure",
+  "providerLog": {
+    "bytes": 178875,
+    "sha256": "948402527e3f892a78b9f5b29aa28548940b0d0892c1a68d73b173dd69ef7073"
+  },
+  "run": 52410332349,
+  "schema": "tria-r89-fresh-web-v1-failure-independent-v1",
+  "studioUploadNoArtifact": true,
+  "tree": "2d936c9924f8fb22f6cb8522942e2b5770235490"
+}

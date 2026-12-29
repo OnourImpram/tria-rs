@@ -1,0 +1,312 @@
+{
+  "all10InheritedOnlyExact": true,
+  "allExact": true,
+  "allMembers": {
+    "dist/r89-combined-fresh-web/pcd-export/manifest.json": {
+      "bytes": 477,
+      "sha256": "d21612d864fc7c3db231d9272bb63569de10e281a70265c2f91bdc8748333ebf"
+    },
+    "dist/r89-combined-fresh-web/pcd-export/prior-binding.json": {
+      "bytes": 643,
+      "sha256": "190a186a5a18a72aee205ab7047751850dd7dded7f3d8c8803c0d050304aba38"
+    },
+    "dist/r89-combined-fresh-web/pcd-export/source-pin.json": {
+      "bytes": 8994,
+      "sha256": "574f0191dd0f1ef2eccb01be888abb4a2d954964e8fa2bc5c650cdc54b2a2229"
+    },
+    "dist/r89-combined-fresh-web/pcd-export/summary.json": {
+      "bytes": 210,
+      "sha256": "ae50ec230bece5501749bb98cd71fdce631cc580f90e856378da5390da602ff8"
+    },
+    "dist/r89-combined-fresh-web/standalone-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r89-combined-fresh-web/standalone-clippy.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "dist/r89-combined-fresh-web/standalone-clippy.log": {
+      "bytes": 4686,
+      "sha256": "f11ce2366c6eec104a0330727e492836fe69f5fd5023f0f6d5fca2399fc1eb31"
+    },
+    "dist/r89-combined-fresh-web/standalone-fmt-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r89-combined-fresh-web/standalone-fmt.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r89-combined-fresh-web/standalone-fmt.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "dist/r89-combined-fresh-web/studio-check-commands.txt": {
+      "bytes": 324,
+      "sha256": "6184b0684f558527ff75d08db78844e5a29d15704a1863b4d9420bc1038b5811"
+    },
+    "dist/r89-combined-fresh-web/studio-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r89-combined-fresh-web/studio-clippy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r89-combined-fresh-web/studio-clippy.log": {
+      "bytes": 6020,
+      "sha256": "f7c154b618e04756fbe4ea4e9899a1850178d8dc12a574876e519d2c45362a56"
+    },
+    "dist/r89-combined-fresh-web/studio-fmt-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r89-combined-fresh-web/studio-fmt.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r89-combined-fresh-web/studio-fmt.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "dist/r89-combined-fresh-web/studio-wasm-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r89-combined-fresh-web/studio-wasm-clippy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r89-combined-fresh-web/studio-wasm-clippy.log": {
+      "bytes": 4492,
+      "sha256": "523ab7983aeae4467998fa7086f241dd1405cbeca2ba6e3c63de0883853853b3"
+    },
+    "dist/r89-combined-fresh-web/visibility-snapshot/manifest.json": {
+      "bytes": 646,
+      "sha256": "6f94ae58e1983ad182af8875f29d059c276e4f6cb5c08e364e5f762736b16a59"
+    },
+    "dist/r89-combined-fresh-web/visibility-snapshot/official-old-reference.json": {
+      "bytes": 8763,
+      "sha256": "e3f98ecbc9a7d3eb36066539c573d5533f0801eb7c2985b23a16a36f806347ed"
+    },
+    "dist/r89-combined-fresh-web/visibility-snapshot/old-node-origin.json": {
+      "bytes": 658,
+      "sha256": "24aa818624220454b0e9f16a133fd2c55307fb6c682e92e11ef38b0d3fa19760"
+    },
+    "dist/r89-combined-fresh-web/visibility-snapshot/source-pin.json": {
+      "bytes": 6585,
+      "sha256": "3fe566f6cc37a22ff2138c70fffbec43933887fdafc169f2b978547cfc25f541"
+    },
+    "dist/r89-combined-fresh-web/visibility-snapshot/summary.json": {
+      "bytes": 211,
+      "sha256": "6227263689aaa4609182e617a211c966c6fc82cf947f81c94aec06a264415fc5"
+    },
+    "packages/tria-web/wasm/BUILD_BINDING.json": {
+      "bytes": 44637,
+      "sha256": "e031bcd471523eea19d102fca9fbb88c8fd2f401fa1c583eaf417047e2fbf071"
+    },
+    "packages/tria-web/wasm/SOURCES.sha256": {
+      "bytes": 38924,
+      "sha256": "37c867c9d087a772a00c3acfd2bf85137652baedaa9d3454ca91a647be39baa9"
+    },
+    "packages/tria-web/wasm/tria_wasm.d.ts": {
+      "bytes": 65188,
+      "sha256": "a1af5042b07ed0b0770b3178c39874787c51324c96b5bac45a65b0c3bd50d64d"
+    },
+    "packages/tria-web/wasm/tria_wasm.js": {
+      "bytes": 116244,
+      "sha256": "f264e1dc4f4c513eb9ed34441a6438e2402894c9a1fa7040c03dc3c6c0e79740"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+      "bytes": 2407545,
+      "sha256": "dd862776948ee581213ccb4cb6bd83c0ec9a9da6a6e21209ee2d4feb5b54b9b9"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+      "bytes": 19723,
+      "sha256": "fe2c5c9ffb624733d21806b97a852762c5453bfba86830786d5fe499977a90fe"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+      "bytes": 74518,
+      "sha256": "e60bf11b3d533d934767efc45d4fcedd7bd30f3e588979ca850c17dbad1cf0cf"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.js": {
+      "bytes": 327559,
+      "sha256": "563e8ef2d19d9ec96427b6757088825488d81ce29c80c212aa28cc8062661644"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 5569325,
+      "sha256": "1863a80260383ee4b2704bd8218e8352837e72bb89985b342b2d05d3930045ac"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+      "bytes": 22496,
+      "sha256": "445b5f33a9861033f4a51c273e2ffd73644644d9e5569ff867ccd2918243b541"
+    }
+  },
+  "artifact": 18100240023,
+  "bothOwnerPartialInconclusiveNotCurrent": true,
+  "checkout": "49dd109ed020a4f999cb62294c0ad0b0a83bc12f",
+  "crc": 35,
+  "diagnosedFixture": {
+    "column": 5,
+    "diagnosticClass": "unused_imports",
+    "errors": [
+      "error: unused import: `super::*`",
+      "error: could not compile `tria-wasm` (lib test) due to 1 previous error"
+    ],
+    "inWebCompilerInputs": true,
+    "line": 3,
+    "path": "crates/tria-wasm/src/geometry/r89_pcd_export_controls.rs",
+    "removed": "use super::*;\n",
+    "source": {
+      "bytes": 3314,
+      "sha256": "afe3eaad9d35df8020968ca6e1d1c3570117b0660081aa41696db7bfe384f157"
+    }
+  },
+  "gpuStrictActualSuccess": true,
+  "gpuStrictLogSlice": {
+    "bytes": 12503,
+    "sha256": "24220262587426966ccbbac96e7f174c9ce3e2bca289e7ad0b697d9642d3e7d4"
+  },
+  "inheritedFromPriorR88": {
+    "acceptedMain": "6ed7ff8397fcfb49ac061867947e83d28545a8fa",
+    "acceptedMainLinuxJob": 162059560062,
+    "acceptedMainQualityRun": 52392274954,
+    "acceptedMainTree": "44542958b40ee8b7e568b28ce1d5b079bb2ef201",
+    "artifact": 18085799038,
+    "job": 162019092195,
+    "original": {
+      "bytes": 6391321,
+      "sha256": "2792fca5d74e8e0a0918539902f1ba0def765d4fc1a61020f3eb4ce68cf1762b"
+    },
+    "priorV1FailureRetained": true,
+    "run": 52380384382,
+    "scopedProducerConclusion": "success",
+    "wholeProviderConclusion": "success"
+  },
+  "job": 162126848402,
+  "newCanonicalPackExecuted": false,
+  "newFocusedPcdOwnerRuntimeExecuted": false,
+  "newFocusedSdkOwnerRuntimeExecuted": false,
+  "newSdkRuntimeExecuted": false,
+  "newStudioCompileExecuted": true,
+  "newStudioObservationExecuted": true,
+  "newTypeScriptEmissionExecuted": false,
+  "newWebCompileExecuted": false,
+  "noCurrentWebProducerExecuted": true,
+  "noProviderNoRuntimeVerify": true,
+  "normalized": "d60b65b47bbbe375428fbf4fb1bb555793285b6c",
+  "normalizedTree": "8be8c8f30de706397113b7b48e51dd4a33bb1dbf",
+  "original": {
+    "bytes": 2937168,
+    "sha256": "eaf0559212c16932c6c463f678d569961c5a63d2166ed40af32c5cfc3226937c"
+  },
+  "pcdHistoricalV1V2AllThreeArchivesExact": true,
+  "pcdOwnerPartial": {
+    "manifest.json": {
+      "bytes": 477,
+      "sha256": "d21612d864fc7c3db231d9272bb63569de10e281a70265c2f91bdc8748333ebf"
+    },
+    "prior-binding.json": {
+      "bytes": 643,
+      "sha256": "190a186a5a18a72aee205ab7047751850dd7dded7f3d8c8803c0d050304aba38"
+    },
+    "source-pin.json": {
+      "bytes": 8994,
+      "sha256": "574f0191dd0f1ef2eccb01be888abb4a2d954964e8fa2bc5c650cdc54b2a2229"
+    },
+    "summary.json": {
+      "bytes": 210,
+      "sha256": "ae50ec230bece5501749bb98cd71fdce631cc580f90e856378da5390da602ff8"
+    }
+  },
+  "priorNativeScopedSuccessRetained": true,
+  "priorV1FailureRetained": true,
+  "providerConclusion": "failure",
+  "providerLog": {
+    "bytes": 285024,
+    "sha256": "a791798b4576f7ce391a79567a071981d3047a312ba7b86859d79eb2ba4f6564"
+  },
+  "run": 52412225115,
+  "schema": "tria-r89-fresh-web-v2-failure-independent-v1",
+  "standaloneClippyCommandExit": 101,
+  "standaloneClippyTeeExit": 0,
+  "standaloneFmtActualSuccess": true,
+  "standaloneObserverShellExit": 1,
+  "standaloneProviderOutcome": "failure",
+  "studioActualCount": 500,
+  "studioObservedActualSuccess": true,
+  "studioOriginalArtifact": 18099156894,
+  "studioPriorBrowser432": true,
+  "studioPriorNative38": true,
+  "studioSeparateHardJoinSuccess": true,
+  "studioStrictAllThreeActualSuccess": true,
+  "studioStrictFiles": {
+    "studio-check-commands.txt": {
+      "bytes": 324,
+      "sha256": "6184b0684f558527ff75d08db78844e5a29d15704a1863b4d9420bc1038b5811"
+    },
+    "studio-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "studio-clippy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "studio-clippy.log": {
+      "bytes": 6020,
+      "sha256": "f7c154b618e04756fbe4ea4e9899a1850178d8dc12a574876e519d2c45362a56"
+    },
+    "studio-fmt-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "studio-fmt.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "studio-fmt.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "studio-wasm-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "studio-wasm-clippy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "studio-wasm-clippy.log": {
+      "bytes": 4492,
+      "sha256": "523ab7983aeae4467998fa7086f241dd1405cbeca2ba6e3c63de0883853853b3"
+    }
+  },
+  "tree": "cd6f31cbaf5b5784e9a6e451a1fb6db33c7b8de4",
+  "visibilityHistoricalOld58AllSixExact": true,
+  "visibilityOwnerPartial": {
+    "manifest.json": {
+      "bytes": 646,
+      "sha256": "6f94ae58e1983ad182af8875f29d059c276e4f6cb5c08e364e5f762736b16a59"
+    },
+    "official-old-reference.json": {
+      "bytes": 8763,
+      "sha256": "e3f98ecbc9a7d3eb36066539c573d5533f0801eb7c2985b23a16a36f806347ed"
+    },
+    "old-node-origin.json": {
+      "bytes": 658,
+      "sha256": "24aa818624220454b0e9f16a133fd2c55307fb6c682e92e11ef38b0d3fa19760"
+    },
+    "source-pin.json": {
+      "bytes": 6585,
+      "sha256": "3fe566f6cc37a22ff2138c70fffbec43933887fdafc169f2b978547cfc25f541"
+    },
+    "summary.json": {
+      "bytes": 211,
+      "sha256": "6227263689aaa4609182e617a211c966c6fc82cf947f81c94aec06a264415fc5"
+    }
+  },
+  "webCompilerInputCount": 364,
+  "webCompilerInputSha256": "e59c2886e38ceefbb20e8268d7572acfe1ecc401d80aa626431417ac5658c0ad"
+}
