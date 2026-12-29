@@ -58,6 +58,7 @@ import type {
   MaterialOptions,
   MaterialValues,
   NodeId,
+  NodePartBinding,
   NodeVisibility,
   NodeOptions,
   NodeShadowOptions,
@@ -2689,6 +2690,49 @@ export class Scene {
   /** Geometries of a node, one for each part. Empty for a group. */
   getGeometries(nodeId: NodeId): GeometryId[] {
     return [...this.raw.node_geometries(checkId("nodeId", nodeId))];
+  }
+
+  /**
+   * Owned, aligned authored geometry/material/mask rows in the original part
+   * order of one live node, including hidden or inactive attachments.
+   * Explicit limits count 1..4096 parts and 1..65536 live registered geometries
+   * plus materials; an empty group needs no resource scan. Invalid/stale IDs,
+   * missing or ambiguous registrations and exceeded limits throw without a
+   * partial snapshot. Does not evaluate transforms, pose or rendering.
+   */
+  partBindings(nodeId: NodeId, maxParts: number, maxResources: number): NodePartBinding[] {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(nodeId) || nodeId < 0 || nodeId > 0xffffffff) {
+      throw new TypeError("`nodeId` must be an unsigned 32-bit integer");
+    }
+    if (!Number.isInteger(maxParts) || maxParts < 1 || maxParts > 4096) {
+      throw new TypeError("part snapshot limit must be an integer from 1 to 4096");
+    }
+    if (!Number.isInteger(maxResources) || maxResources < 1 || maxResources > 65536) {
+      throw new TypeError("resource snapshot limit must be an integer from 1 to 65536");
+    }
+    const rawPacket = this.raw.node_part_bindings_snapshot(nodeId, maxParts, maxResources);
+    assertEngineLive(this.raw);
+    const packet = localTypedView(rawPacket, "Uint32Array");
+    const invalid = () => new Error("invalid authored part binding snapshot packet");
+    if (!packet || !arrayBufferBytes(packet.buffer) || packet.length % 4 !== 0 ||
+        packet.length / 4 > maxParts) {
+      throw invalid();
+    }
+    const result: NodePartBinding[] = [];
+    const geometries = new Set<GeometryId>();
+    const materials = new Set<MaterialId>();
+    for (let i = 0; i < packet.length; i += 4) {
+      const partIndex = packet[i], geometryId = packet[i + 1], materialId = packet[i + 2];
+      if (partIndex !== i / 4) throw invalid();
+      geometries.add(geometryId);
+      materials.add(materialId);
+      // Native checks the full live registry budget. The returned distinct
+      // IDs are a lower bound, which can be checked without querying it again.
+      if (geometries.size + materials.size > maxResources) throw invalid();
+      result.push({ partIndex, geometryId, materialId, layerMask: packet[i + 3] });
+    }
+    return result;
   }
 
   /**

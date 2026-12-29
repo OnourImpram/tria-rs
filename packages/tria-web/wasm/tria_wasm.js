@@ -1077,6 +1077,28 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * One owned, ordered packet of a live node's authored draw attachments:
+     * `[part index, geometry id, material id, layer mask]` per part.
+     *
+     * The explicit limits are 1..=4096 parts and 1..=65536 live geometry plus
+     * material registrations. A group returns no rows without scanning resources.
+     * Missing, ambiguous or stale selected resources fail without partial output.
+     * Visibility, pose, active masks and rendering are not evaluated.
+     * @param {number} id
+     * @param {number} max_parts
+     * @param {number} max_resources
+     * @returns {Uint32Array}
+     */
+    node_part_bindings_snapshot(id, max_parts, max_resources) {
+        const ret = wasm.triaengine_node_part_bindings_snapshot(this.__wbg_ptr, id, max_parts, max_resources);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
      * Sets the layer mask of one zero-based draw attachment on a live mesh
      * node. Preserves the order and all other fields of every attachment,
      * including skin and morph bindings, as well as authored visibility.

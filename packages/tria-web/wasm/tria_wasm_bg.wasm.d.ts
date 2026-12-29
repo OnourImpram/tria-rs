@@ -84,6 +84,7 @@ export const triaengine_node_local_to_world: (a: number, b: number, c: number, d
 export const triaengine_node_materials: (a: number, b: number) => [number, number, number, number];
 export const triaengine_node_name: (a: number, b: number) => [number, number, number, number];
 export const triaengine_node_parent: (a: number, b: number) => [number, number, number];
+export const triaengine_node_part_bindings_snapshot: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const triaengine_node_receives_shadow: (a: number, b: number) => [number, number, number];
 export const triaengine_node_values: (a: number, b: number) => [number, number, number, number];
 export const triaengine_node_visibility_snapshot: (a: number, b: number, c: number) => [number, number, number, number];

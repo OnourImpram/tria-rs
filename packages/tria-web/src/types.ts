@@ -755,6 +755,18 @@ export interface NodeValues {
   readonly materials: readonly MaterialId[];
 }
 
+/** One owned authored draw attachment. Fields are independent of render visibility. */
+export interface NodePartBinding {
+  /** Original zero-based index in the node's authored draw-attachment order. */
+  readonly partIndex: number;
+  /** Current registered geometry ID for this attachment. */
+  readonly geometryId: GeometryId;
+  /** Current registered material ID for this attachment. */
+  readonly materialId: MaterialId;
+  /** Authored unsigned 32-bit draw-layer mask, including zero or the high bit. */
+  readonly layerMask: number;
+}
+
 /** Owned authored visibility record, independent of rendered visibility. */
 export interface NodeVisibility {
   /** Current node ID. */

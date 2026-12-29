@@ -59,6 +59,93 @@ pub enum GpuScreenRefractionStatus {
 use GpuScreenRefractionFallback as Fallback;
 use GpuScreenRefractionStatus as Status;
 
+/// Invalid explicit native smooth-screen absorption settings or ordinary GPU failure.
+///
+/// All medium options are checked even for a neutral or legacy-fallback frame.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum GpuScreenRefractionAbsorptionError {
+    /// A linear attenuation color component is not finite in [0, 1].
+    InvalidAttenuationColor,
+    /// Attenuation distance is not positive finite or positive infinity.
+    InvalidAttenuationDistance,
+    /// World-space traveled ray length is negative or nonfinite.
+    InvalidRayLength,
+    /// Ordinary frame, target, allocation or graphics backend failure.
+    Gpu(crate::GpuError),
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl std::fmt::Display for GpuScreenRefractionAbsorptionError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidAttenuationColor => {
+                f.write_str("screen absorption color requires finite linear RGB in [0, 1]")
+            }
+            Self::InvalidAttenuationDistance => f.write_str(
+                "screen absorption distance requires positive finite or positive infinity",
+            ),
+            Self::InvalidRayLength => f.write_str(
+                "screen absorption requires a finite nonnegative world-space ray length",
+            ),
+            Self::Gpu(error) => std::fmt::Display::fmt(error, f),
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl std::error::Error for GpuScreenRefractionAbsorptionError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Gpu(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl From<crate::GpuError> for GpuScreenRefractionAbsorptionError {
+    fn from(error: crate::GpuError) -> Self {
+        Self::Gpu(error)
+    }
+}
+
+// Validate before any frame resource work. Use the represented inputs in f64
+// so even the ratio of MAX and the smallest positive f32 stays finite. Keep
+// exact zero/one cases and both signed zeros out of powf.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn absorption_factors(
+    settings: ScreenRefractionSettings,
+    color: [f32; 3],
+    distance: f32,
+) -> Result<[f32; 3], GpuScreenRefractionAbsorptionError> {
+    use GpuScreenRefractionAbsorptionError as Error;
+    if !color.into_iter().all(|c| (0.0..=1.0).contains(&c)) {
+        return Err(Error::InvalidAttenuationColor);
+    }
+    if distance.is_nan() || distance <= 0.0 {
+        return Err(Error::InvalidAttenuationDistance);
+    }
+    let length = settings.ray_length;
+    if !length.is_finite() || length < 0.0 {
+        return Err(Error::InvalidRayLength);
+    }
+    if length == 0.0 || distance == f32::INFINITY {
+        return Ok([1.0; 3]);
+    }
+    let ratio = f64::from(length) / f64::from(distance);
+    Ok(color.map(|c| {
+        if c == 0.0 {
+            0.0
+        } else if c == 1.0 {
+            1.0
+        } else {
+            f64::from(c).powf(ratio) as f32
+        }
+    }))
+}
+
 pub(crate) struct Capabilities<'a> {
     pub adapter: &'a Adapter,
     pub device: &'a Device,
@@ -221,6 +308,18 @@ fn compose() -> String {
     src
 }
 
+// Reuse the exact admitted R55 shader and layout in a distinct native
+// variant. The uniform's former padding carries precomputed linear RGB
+// factors only here; the old shader never reads it.
+#[cfg(not(target_arch = "wasm32"))]
+fn compose_absorption() -> String {
+    replace_once(
+        compose(),
+        "scene_sample.rgb * albedo * transmission * (vec3<f32>(1.0) - f)",
+        "(scene_sample.rgb * u_screen_refraction.yzw) * albedo * transmission * (vec3<f32>(1.0) - f)",
+    )
+}
+
 pub(crate) struct Pipeline {
     pub pipeline: wgpu::RenderPipeline,
     layout: BindGroupLayout,
@@ -228,6 +327,15 @@ pub(crate) struct Pipeline {
 }
 impl Pipeline {
     pub fn new(device: &Device, pipe: &Pipelines) -> Self {
+        Self::from_source(device, pipe, compose())
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn new_absorption(device: &Device, pipe: &Pipelines) -> Self {
+        Self::from_source(device, pipe, compose_absorption())
+    }
+
+    fn from_source(device: &Device, pipe: &Pipelines, source: String) -> Self {
         let f = wgpu::ShaderStages::FRAGMENT;
         let mut entries = Vec::with_capacity(13);
         for slot in 0..5 {
@@ -275,7 +383,7 @@ impl Pipeline {
         });
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Tria screen glass shader"),
-            source: wgpu::ShaderSource::Wgsl(compose().into()),
+            source: wgpu::ShaderSource::Wgsl(source.into()),
         });
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("Tria screen glass cull"),

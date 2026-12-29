@@ -349,6 +349,16 @@ export class TriaEngine {
    */
   duplicate_unskinned_subtree(source: number, parent?: number | null): Uint32Array;
   /**
+   * One owned, ordered packet of a live node's authored draw attachments:
+   * `[part index, geometry id, material id, layer mask]` per part.
+   *
+   * The explicit limits are 1..=4096 parts and 1..=65536 live geometry plus
+   * material registrations. A group returns no rows without scanning resources.
+   * Missing, ambiguous or stale selected resources fail without partial output.
+   * Visibility, pose, active masks and rendering are not evaluated.
+   */
+  node_part_bindings_snapshot(id: number, max_parts: number, max_resources: number): Uint32Array;
+  /**
    * Sets the layer mask of one zero-based draw attachment on a live mesh
    * node. Preserves the order and all other fields of every attachment,
    * including skin and morph bindings, as well as authored visibility.
@@ -1092,6 +1102,7 @@ export interface InitOutput {
   readonly triaengine_node_materials: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_name: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_parent: (a: number, b: number) => [number, number, number];
+  readonly triaengine_node_part_bindings_snapshot: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_node_receives_shadow: (a: number, b: number) => [number, number, number];
   readonly triaengine_node_values: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_visibility_snapshot: (a: number, b: number, c: number) => [number, number, number, number];

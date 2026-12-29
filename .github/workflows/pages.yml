@@ -58,6 +58,7 @@ on:
       - 'scripts/r88-studio-clip-preview/**'
       - 'scripts/r89-studio-local-scale/**'
       - 'scripts/r90-studio-local-rotation/**'
+      - 'scripts/r91-studio-authored-base-color/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
       - 'scripts/artifact_inputs.py'
@@ -2484,6 +2485,140 @@ jobs:
           meta={'expected-host.json','origin.json','rustc.txt','cargo.txt','node.txt','npm.txt','native.stdout','native.stderr','native.exit','native-origin.json','pure.log','actual.json','actual.stderr','actual.exit','receipt.json','guard.stderr','guard.exit'}
           assert len(meta)==17 and {p.name for p in e.iterdir() if p.is_file()}==meta
           assert sum(p.is_file() for p in e.rglob('*'))==478
+          PY
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Actual Studio undoable selected authored base color and native linear reference
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-authored-base-color"
+          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          test ! -e "$E"
+          mkdir -p "$E"
+          # Use the existing bound Pages/Studio build and preserve partial evidence.
+          finish() {
+            local rc=$?
+            trap - EXIT
+            if ! (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi
+            exit "$rc"
+          }
+          trap finish EXIT
+          python3 -B - "$ROOT" "$P" "$B" "$E" <<'PY'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          root,pages,binding_path,evidence=map(Path,sys.argv[1:])
+          root=root.resolve();pages=pages.resolve();binding_path=binding_path.resolve();evidence=evidence.resolve()
+          h=lambda b:hashlib.sha256(b).hexdigest()
+          git=lambda *a:subprocess.check_output(['git','-C',str(root),*a])
+          commit,tree=git('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+          assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')
+          sys.path.insert(0,str(root/'scripts'))
+          from artifact_inputs import verify_binding
+          from package import project,validate_studio,STUDIO
+          from build_pages import collect_pages_static,validate_landing,verify_output
+          studio=pages/'studio/index.html';bb=binding_path.read_bytes();record=json.loads(bb)
+          names={n for n,_ in project(root)}
+          verify_binding(root,names,'studio',record,{STUDIO:studio})
+          static=collect_pages_static(root,names);verify_output(static,pages,validate_landing(static))
+          embedded=validate_studio(studio);sb=studio.read_bytes()
+          assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded
+          for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name
+          run,attempt,job=int(os.environ['GITHUB_RUN_ID']),int(os.environ['GITHUB_RUN_ATTEMPT']),os.environ['GITHUB_JOB']
+          assert run>0 and attempt>0 and job=='build'
+          host={'commit':commit,'tree':tree,'buildCommit':commit,'buildTree':tree,'runId':run,'attempt':attempt,'job':job}
+          built={'bytes':len(sb),'sha256':h(sb),'bindingSha256':h(bb),'bindingBytes':len(bb),'embeddedWasmSha256':embedded,
+                 'inputCount':len(record['inputs']['files']),'inputSha256':record['inputs']['sha256']}
+          origin={'schema':'tria-r91-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},
+                  'compileOrigin':{'runId':run,'attempt':attempt,'job':job},'studio':built}
+          (evidence/'expected-host.json').write_text(json.dumps(host,sort_keys=True,indent=2)+'\n')
+          (evidence/'origin.json').write_text(json.dumps(origin,sort_keys=True,indent=2)+'\n')
+          PY
+          rustc -Vv > "$E/rustc.txt"; cargo -V > "$E/cargo.txt"
+          node --version > "$E/node.txt"; npm --version > "$E/npm.txt"
+          capture() {
+            local stdout="$1" stderr="$2" exitfile="$3" rc=0; shift 3
+            "$@" > "$stdout" 2> "$stderr" || rc=$?
+            printf '%s\n' "$rc" > "$exitfile"
+          }
+          # Independently execute the native CPU oracle; reuse the existing bound Pages build.
+          test ! -e "$E/native"
+          capture "$E/native.stdout" "$E/native.stderr" "$E/native.exit" env TRIA_R91_BASE_COLOR_NATIVE_OUT="$E/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r91_authored_base_color_tests::r91_native_base_color_existing_history_linear_reference -- --exact --nocapture --test-threads=1
+          cat "$E/native.stdout" "$E/native.stderr"
+          test "$(cat "$E/native.exit")" = 0
+          python3 -B - "$ROOT" "$E" <<'PY'
+          import hashlib,json,subprocess,sys,os
+          from pathlib import Path
+          root,e=map(Path,sys.argv[1:]);root=root.resolve();e=e.resolve()
+          host=json.loads((e/'expected-host.json').read_bytes())
+          g=lambda *a:subprocess.check_output(['git','-C',str(root),*a],env={**os.environ,'GIT_NO_LAZY_FETCH':'1'})
+          c,t=g('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+          assert (c,t)==(host['commit'],host['tree']) and c==os.environ['GITHUB_SHA'] and not g('status','--porcelain','--untracked-files=no')
+          pair=lambda b:{'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          def read_regular(p):
+              assert p.is_file() and not p.is_symlink() and p.resolve()==p,p
+              return p.read_bytes()
+          n=e/'native';rows=['before', 'roughness-edited', 'roughness-undo', 'roughness-redo', 'roughness-restored', 'temporary', 'temporary-reset', 'reference-edited', 'reference-undo', 'reference-redo', 'fresh']
+          wire={'r91-base-color.glb': {'bytes': 1444, 'sha256': '8e16013fd705ca52dcfa08c3e0e9d347ffec5056db9c15ba60d260032253f741'}, 'r91-animated.glb': {'bytes': 1876, 'sha256': '952c9716f5b3746442087271d8fa92f0f07e5f725dbb06fb5382afa0a771eb7e'}, 'r91-unsupported.glb': {'bytes': 2300, 'sha256': '91a2256440f2f9df8b833581a5d15e40cddf0b09befd90518497279f86a8b3f0'}}
+          wanted={f'{k}.{x}' for k in rows for x in ('rgba','json','glb')}|{'oracle.json'}|set(wire)
+          assert len(wanted)==37 and {p.name for p in n.iterdir()}==wanted and all(p.is_file() and not p.is_symlink() for p in n.iterdir())
+          assert read_regular(e/'native.exit')==b'0\n'
+          ls=read_regular(e/'native.stdout').decode().splitlines()
+          assert [x.split('R91_BASE_COLOR_NATIVE ',1)[1] for x in ls if 'R91_BASE_COLOR_NATIVE ' in x]==rows
+          oracle=read_regular(n/'oracle.json');o=json.loads(oracle)
+          assert [x.split('R91_BASE_COLOR_CONTROL ',1)[1].encode() for x in ls if 'R91_BASE_COLOR_CONTROL ' in x]==[oracle]
+          assert o['schema']=='tria-r91-native-base-color-reference-v1' and o['viewport']==[128,96] and o['rows']==rows
+          assert all(o[k] is True for k in ('oneExistingHistoryCommand','nativeReferenceOnly','uniqueAndSharedHandlesExact','temporaryOverrideNotAuthored','oldRoughnessHistoryExact','earlierFrameImmutable','completeUndoRedoExact','animatedStaticExportDenied','unsupportedBindingsAdmitted'))
+          assert sum('test result: ok. 1 passed; 0 failed; 0 ignored;' in x for x in ls)==1
+          files={k:pair(read_regular(n/k)) for k in sorted(wanted)}
+          assert {k:files[k] for k in wire}==wire
+          ori={'schema':'tria-r91-native-base-color-origin-v1','mode':'fresh_for_observation','source':{'commit':c,'tree':t},'nativeExit':0,'oracle':files['oracle.json'],'files':files,'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}}
+          (e/'native-origin.json').write_text(json.dumps(ori,sort_keys=True,indent=2)+'\n')
+          PY
+          node --check scripts/r91-studio-authored-base-color/browser.cjs
+          python3 -B scripts/r91-studio-authored-base-color/verify.py --self-test | tee "$E/pure.log"
+          test ! -e "$E/raw"
+          capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r91-studio-authored-base-color/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"
+          capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r91-studio-authored-base-color/verify.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d ' ' -f 1)" --expected-host "$E/expected-host.json" --oracle "$E/native" --native-origin "$E/native-origin.json" --expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d ' ' -f 1)" --expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d ' ' -f 1)" --evidence "$E/raw"
+          cat "$E/actual.stderr" "$E/guard.stderr" "$E/receipt.json"
+          [[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]
+          python3 -B - "$ROOT" "$P" "$B" "$E" <<'PY'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          root,pages,b,e=map(Path,sys.argv[1:])
+          raw=(e/'actual.json').read_bytes();a=json.loads(raw);r=json.loads((e/'receipt.json').read_bytes())
+          assert set(r)=={'actualTargetLanes','allExact','browserEvidenceFiles','classification','native','noJs','raw','scope','source','studio','views'}
+          assert r['classification']=='observed_selected_authored_base_color' and r['allExact'] is True and r['actualTargetLanes']==2
+          assert r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+          assert a['schema']=='tria-r91-studio-authored-base-color-v1' and a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and a['playwright']=='1.62.1' and r['noJs']==len(a['noJs'])==2
+          n=r['native'];ids=n['freshNodeIds'];assert len(ids)==8 and ids==sorted(set(ids)) and all(type(x) is int and 0<x<2**53 for x in ids)
+          assert {k:v for k,v in n.items() if k!='freshNodeIds'}=={'files':37,'completeCpuRgba':11,'nativeReferenceOnly':True,'oldRoughnessHistoryExact':True,'completeMaterialOnlyEdit':True,'completeUndoRedoExact':True}
+          denials=['builtin-denied', 'animated-denied', 'multi-denied', 'unlit-denied', 'texture-denied', 'no-target', 'shared-a-denied', 'shared-b-denied', 'temporary-denied', 'active-drag', 'stale-selection', 'stale-after-apply', 'wrong-id', 'unknown-id', 'wrong-expected', 'rounded-stale-expected', 'no-op', 'rounded-noop', 'negative-id', 'fractional-id', 'oversize-id', 'nan-id', 'infinite-id', 'negative-next', 'over-one-next', 'negative-rounded-zero', 'over-one-rounded', 'nan-next', 'infinite-next', 'negative-expected', 'over-one-expected', 'nan-expected', 'prior-id', 'hidden-ancestor', 'deleted-shared', 'detached-share-denied']
+          assert len(r['views'])==len(a['lanes'])==2
+          for v,l,view in zip(r['views'],a['lanes'],('desktop','mobile'),strict=True):
+              assert v=={'view':view,'actualTarget':True,'completeRows':78,'rawFiles':232,'typedDenials':36,'retainedHealthy':True,'completeMaterialOnlyEdit':True,'nativeUndoRedoExact':True}
+              assert l['view']==view and l['want'] is True and len(l['denials'])==36 and [d['name'] for d in l['denials']]==denials and l['downloadCount']==len(l['downloads'])==4
+              all_ids=l['ids']+l['freshIds'];assert len(l['ids'])==len(l['freshIds'])==4 and all_ids==sorted(set(all_ids)) and all(type(x) is int and 0<x<2**53 for x in all_ids)
+          assert r['browserEvidenceFiles']==464
+          host=json.loads((e/'expected-host.json').read_bytes());origin=json.loads((e/'origin.json').read_bytes())
+          assert {k:r['source'][k] for k in host}==host and {k:a['source'][k] for k in host}==host and r['studio']==a['source']['built']==origin['studio']
+          assert origin['source']=={'commit':host['commit'],'tree':host['tree']} and origin['compileOrigin']=={k:host[k] for k in ('runId','attempt','job')}
+          g=lambda *a:subprocess.check_output(['git','-C',str(root),*a])
+          c,t=g('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+          assert c==os.environ['GITHUB_SHA']==host['commit']==host['buildCommit'] and t==host['tree']==host['buildTree'] and not g('status','--porcelain','--untracked-files=no')
+          sb=(pages/'studio/index.html').read_bytes();bb=b.read_bytes();built=origin['studio']
+          assert (len(sb),hashlib.sha256(sb).hexdigest())==(built['bytes'],built['sha256']) and (len(bb),hashlib.sha256(bb).hexdigest())==(built['bindingBytes'],built['bindingSha256'])
+          native=list((e/'native').iterdir());rawfiles=list((e/'raw').iterdir())
+          assert len(native)==37 and len(rawfiles)==464 and len(native)+len(rawfiles)==501
+          assert all(p.is_file() and not p.is_symlink() for p in native+rawfiles)
+          assert sum(p.suffix=='.rgba' for p in native)==11
+          assert sum(p.suffix=='.json' for p in native)==12
+          assert sum(p.suffix=='.glb' for p in native)==14
+          assert sum(p.suffix=='.rgba' for p in rawfiles)==156
+          assert sum(p.suffix=='.json' for p in rawfiles)==160
+          assert sum(p.suffix=='.glb' for p in rawfiles)==148
+          meta={'expected-host.json','origin.json','rustc.txt','cargo.txt','node.txt','npm.txt','native.stdout','native.stderr','native.exit','native-origin.json','pure.log','actual.json','actual.stderr','actual.exit','receipt.json','guard.stderr','guard.exit'}
+          assert len(meta)==17 and {p.name for p in e.iterdir() if p.is_file()}==meta
+          assert sum(p.is_file() for p in e.rglob('*'))==518
           PY
           test -z "$(git status --porcelain --untracked-files=no)"
       - uses: actions/upload-artifact@v4

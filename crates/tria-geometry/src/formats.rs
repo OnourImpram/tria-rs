@@ -1206,8 +1206,10 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
 
 /// Reads ordinary ASCII or binary PLY using the existing mesh semantics,
 /// with additional explicit logical input, work and output admission limits.
-/// Reuses the native decoder, including its topology and corner attributes;
-/// this is not the separate Gaussian-splat reader.
+/// Reuses the native decoder, including its topology and corner attributes.
+/// Ordinary selected face/strip connectivity requires parsed integral counts
+/// and items in their declared integer domains; the legacy unbounded reader
+/// keeps its prior interpretation. This is not the Gaussian-splat reader.
 pub fn parse_ply_with_limits(bytes: &[u8], limits: PlyImportLimits) -> Result<MeshData> {
     parse_ply_inner(bytes, Some(limits))
 }
@@ -1337,8 +1339,18 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
                     if !(0.0..=65_536.0).contains(&count) {
                         return bad(format!("a PLY list has {count} entries"));
                     }
-                    let items = count as usize;
                     let face_index = is_face && property.name.starts_with("vertex_ind");
+                    // The existing corner-UV and face-color profiles already
+                    // validate their selected connectivity with specific errors.
+                    // Only the ordinary bounded route adds this admission check.
+                    let strict_connectivity =
+                        limits.is_some() && face_index && !element.corner_uv && !element.face_color;
+                    if strict_connectivity && !count_kind.contains_integer(count) {
+                        return bad(
+                            "PLY connectivity list count must be an integer of its declared type",
+                        );
+                    }
+                    let items = count as usize;
                     if let Some(limits) = limits {
                         // Charge actual list entries before reading or reserving them,
                         // including lists whose fields the mesh representation ignores.
@@ -1455,6 +1467,11 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
                         {
                             return bad(
                                 "PLY face-color vertex index must be an integer of its declared type",
+                            );
+                        }
+                        if strict_connectivity && !property.kind.contains_integer(value) {
+                            return bad(
+                                "PLY connectivity vertex index must be an integer of its declared type",
                             );
                         }
                         polygon.push(value);

@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -2407,6 +2407,36 @@ def check_packed_texture_metadata(stage, consumer):
             "noRenderOrDeviceReadbackClaim": True}
 
 
+def check_packed_part_bindings(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r91-part-bindings.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "990829fe1bc39672f880e99d82df6bb7189892b844808225e6e7a4fa167763a9"
+    assert witness["installedFixtureSha256"] == "a63f12af9f50011977685939deaab66d4fd95e594a41f5d15e2ae45e6dc2fb74"
+    source = (ROOT / "scripts/verify-r91-part-bindings.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "4afa0e936b5386b3d77e7deae60c5b0558fd8e4344a1b438a0fc627f959b18a6"
+    guard = {"__name__": "r91_part_bindings_packed_guard"}
+    exec(compile(source, "verify-r91-part-bindings.py", "exec"), guard)
+    # Exact admitted old source and installed marker rows preserve the previous
+    # parallel getters, rendered pixels and both independently retained controls.
+    def digest(values):
+        return hashlib.sha256(json.dumps(values, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    red_rows = guard["expected_cases"]("red")
+    controls = [row for row in red_rows if row["case"] == "control"]
+    assert digest(red_rows) == "a5273aa42faea5360da9e50ce02d9035f0ab69dc8c4c0290f651900aa23d816b"
+    assert digest(controls) == "07ecd4e598849ac4834c0abab164a9a1f3c3c0f5fa7f030b420084d320890e4f"
+    prior = dict(classification="confirmed_guarded_red", tests=8, positive=2,
+                 guardedRed=6, controls=controls, witnesses=red_rows)
+    observed = guard["node"](("\n".join(lines) + "\n").encode(), 0, "green", prior)
+    assert observed["positive"] == 8 and observed["guardedRed"] == 0
+    assert digest(observed["controls"]) == "07ecd4e598849ac4834c0abab164a9a1f3c3c0f5fa7f030b420084d320890e4f"
+    return {**witness, "cases": observed["witnesses"], "rawPacketWords": 4,
+            "explicitMaxParts": 4096, "explicitMaxResources": 65536,
+            "ownedRecords": True, "hiddenAndZeroMaskIncluded": True,
+            "oneRawCallPerQuery": True, "invalidJsRawCalls": 0,
+            "retainedOldReferenceExact": True, "noRenderOrPose": True}
+
+
 def pcd_export_marker_rows(lines, *, tap):
     """Decode only exact PCD healthy reporter fragments; preserve complete literal rows."""
     comment = "# " if tap else ""
@@ -2507,6 +2537,36 @@ def check_packed_pcd_export(stage, consumer):
             "rawMarkerSha256":hashlib.sha256("\n".join(texts).encode()).hexdigest(),
             "markerRowsSha256":hashlib.sha256(json.dumps(rows,sort_keys=True,separators=(",",":")).encode()).hexdigest()}
 
+
+def check_packed_ply_connectivity(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r91-ply-connectivity.test.mjs", 6, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "b5e736f4979851226c434d079569a6725168c75810fb5aba330be46ae69ef0f5"
+    assert witness["installedFixtureSha256"] == "8f6c5188ae69fc3840dfb87d835ade7ba34aa53af25ee668fa995e96ed5ceb4c"
+    # Reparse the exact frozen independent test-only classifier on the actual
+    # canonical installed package. No new ABI or TypeScript fixture is needed.
+    source = (ROOT / "scripts/verify-r91-ply-connectivity.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "3bb4e582b8627a1959e23d80b8ecb96c93f853b5914e351410a0f6a0b69d9744"
+    guard = {"__name__": "r91_ply_connectivity_packed_guard"}
+    exec(compile(source, "verify-r91-ply-connectivity.py", "exec"), guard)
+    observed = guard["web"]("\n".join(lines) + "\n", "", 0, "corrected", "tap")
+    rows = observed["markers"]
+    assert len(rows) == 84 and observed["passed"] == 6 and observed["failed"] == 0
+    def digest(value):
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    # Independently admitted old actual source/installed rows: exact retained
+    # geometry/typed denials and all seed frame/GLB/scene bytes, plus every
+    # desired authored wire. Only the scoped rejection/atomicity changes.
+    assert digest([x for x in rows if x["case"] in ("healthy","retained-denial","control")]) == "628ac697fecdb9d9d01492778fcdbadb6c0121deff1169487f3d0b786f1fa611"
+    assert digest([{k:x[k] for k in ("entry","route","packet","frame","glb","scene")}
+                   for x in rows if x["case"] == "terminal"]) == "755cbbaa062f5530921f6c9aca25ac56f1730ff5002d028955fe91dac3bf6433"
+    assert digest([{k:x[k] for k in ("entry","route","name","wire")}
+                   for x in rows if x["case"] == "desired"]) == "99ffa79b8eaceae54a524d38a79b53456e3d8ac0acc41a9e14ac6f18098055ee"
+    return {**witness,"markers":rows,"markerRowsSha256":digest(rows),
+            "all84Exact":True,"actualRetainedOldExact":True,"desiredTypedDenials":56,
+            "atomicNoIdConsumed":True,"bothCpuCapableEntries":True,
+            "noNewAbiOrTypeFixture":True}
 
 def main():
     args = argparse.ArgumentParser(description=__doc__)
@@ -2667,6 +2727,9 @@ def main():
         package_report["pcdExportWitness"]["types"]=packed_types["r89-pcd-export.types.ts"]
         package_report["textureMetadataWitness"]=check_packed_texture_metadata(stage,consumer)
         package_report["textureMetadataWitness"]["types"]=packed_types["r90-texture-metadata.types.ts"]
+        package_report["partBindingsWitness"]=check_packed_part_bindings(stage,consumer)
+        package_report["partBindingsWitness"]["types"]=packed_types["r91-part-bindings.types.ts"]
+        package_report["plyConnectivityWitness"]=check_packed_ply_connectivity(stage,consumer)
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
