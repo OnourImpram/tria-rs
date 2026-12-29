@@ -1,0 +1,7 @@
+596545a979d65bfb6dd28ac7e659aa8a1b8483dd953fb6838d8a45049f3a37bb  scripts/r96-external-force-old/expected.json
+873d7d0904837eb2dc7ce050d2d671b00529d84a7caa0a8423be5308569909d3  scripts/r96-external-force-old/oracle.py
+140323e5a839db1d3014e86e59eec1cde13310a5359ca36889179f18e128ba22  scripts/r96-external-force-old/retained.json
+ed514300795dd993db46d1c1aef19f389264c827e78dbe168f90d36c424f7c6f  scripts/r96-external-force-old/run.sh
+1a76e6ccd5fee1bdccd3a178bf7735e1b12a159bbab7204999fbfd6f1d732457  scripts/r96-external-force-old/source-pins.json
+109d22605d796ed6885dcd772b79db43366d080de4b4a61e781cf117a4745377  scripts/r96-external-force-old/verify-source.py
+2e9e4251eb44d5816c3262e0ea7c7145e641acae23bee6e64ae0cd2973bd163f  scripts/r96-external-force-old/verify.py

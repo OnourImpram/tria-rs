@@ -1,0 +1,24 @@
+{
+  "accepted": true,
+  "commit": "d7da43f150bd43a88bb3b0325ce34152840814c6",
+  "evidence": {
+    "independentLedger": {
+      "bytes": 3166,
+      "sha256": "8d8e30e4c3b3811e1969e79cee3740655f9ab9cbc5d51e4586f339cd4a57df6e"
+    },
+    "liveExact": 37,
+    "pagesRun": 52600479290,
+    "pagesSuccess": 2,
+    "physicalBytes": 42548113,
+    "physicalGitlessExact": true,
+    "physicalSha256": "164b58124ae34c5e41c1616d81dc9705034d01556cdbae68dae221c699fe94d5",
+    "qualityRun": 52600479295,
+    "qualitySuccess": 7,
+    "sdk": {
+      "installed": 547,
+      "source": 915
+    }
+  },
+  "schema": "tria-r95-root-accepted-main-admission-v1",
+  "tree": "db55b58e6f302ae1adfcb36ed650deeb72778d31"
+}

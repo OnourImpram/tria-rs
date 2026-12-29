@@ -1,0 +1,574 @@
+{
+  "cases": [
+    "normal-wedge",
+    "lit-wedge",
+    "ggx-wedge",
+    "texture-linear",
+    "texture-srgb",
+    "perspective-wedge",
+    "rotated-camera",
+    "nonuniform-model",
+    "reverse-culled",
+    "reverse-double",
+    "lateral-clip",
+    "already-flat",
+    "zero-authored",
+    "shared-one",
+    "shared-both",
+    "hidden",
+    "cap"
+  ],
+  "changed": [
+    "normal-wedge",
+    "lit-wedge",
+    "ggx-wedge",
+    "texture-linear",
+    "texture-srgb",
+    "perspective-wedge",
+    "rotated-camera",
+    "nonuniform-model",
+    "reverse-double",
+    "lateral-clip",
+    "shared-one",
+    "shared-both",
+    "cap"
+  ],
+  "formula": "original index geometry, camera-facing face cross, independent plane slope and existing direct lighting; no new native actual",
+  "minLitHalfByteMargin": 0.0012543526092372304,
+  "neutral": [
+    "already-flat",
+    "hidden",
+    "reverse-culled",
+    "zero-authored"
+  ],
+  "panels": {
+    "already-flat": {
+      "analyticDepthSha256": "ded211934226e35937272f6402e26cb6d370600414c8056f049b4823c08269e7",
+      "changedPixels": 0,
+      "coverage": 1536,
+      "desiredCenterLeft": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "desiredCenterRight": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "desiredColorSha256": "8cc305a452613a6b9419aeef39f830047addba31ca223b1b33d5ef5879584939",
+      "oldCenterLeft": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldCenterRight": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldColorSha256": "8cc305a452613a6b9419aeef39f830047addba31ca223b1b33d5ef5879584939"
+    },
+    "cap": {
+      "analyticDepthSha256": "be5d21ad821b839c574875088eda9930f7761df67229e5327aa907113af1da9b",
+      "changedPixels": 1536,
+      "coverage": 1536,
+      "desiredCenterLeft": [
+        57,
+        128,
+        234,
+        255
+      ],
+      "desiredCenterRight": [
+        198,
+        128,
+        234,
+        255
+      ],
+      "desiredColorSha256": "116bfd3c4a2f2471684c3dc87b18950879af57b722cddb18cc7612fe87613d81",
+      "oldCenterLeft": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldCenterRight": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldColorSha256": "8cc305a452613a6b9419aeef39f830047addba31ca223b1b33d5ef5879584939"
+    },
+    "ggx-wedge": {
+      "analyticDepthSha256": "be5d21ad821b839c574875088eda9930f7761df67229e5327aa907113af1da9b",
+      "changedPixels": 1536,
+      "coverage": 1536,
+      "desiredCenterLeft": [
+        90,
+        64,
+        45,
+        255
+      ],
+      "desiredCenterRight": [
+        156,
+        118,
+        91,
+        255
+      ],
+      "desiredColorSha256": "75e1c4b8bae67c446941c25ed06052ace59d1174adaebb0087b7f3d512bf9f42",
+      "oldCenterLeft": [
+        139,
+        104,
+        78,
+        255
+      ],
+      "oldCenterRight": [
+        139,
+        104,
+        78,
+        255
+      ],
+      "oldColorSha256": "97af0ea83a7030303247c88e0bf48c2cd3640839bbba9ed557e17b3eb2cdeeeb"
+    },
+    "hidden": {
+      "analyticDepthSha256": "be5d21ad821b839c574875088eda9930f7761df67229e5327aa907113af1da9b",
+      "changedPixels": 0,
+      "coverage": 1536,
+      "desiredCenterLeft": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "desiredCenterRight": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "desiredColorSha256": "8cc305a452613a6b9419aeef39f830047addba31ca223b1b33d5ef5879584939",
+      "oldCenterLeft": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldCenterRight": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldColorSha256": "8cc305a452613a6b9419aeef39f830047addba31ca223b1b33d5ef5879584939"
+    },
+    "lateral-clip": {
+      "analyticDepthSha256": "7e2c7c3e374373d776d86ca64ba44895a3f9a96cf838fa530581738ae1056268",
+      "changedPixels": 1280,
+      "coverage": 1280,
+      "desiredCenterLeft": [
+        198,
+        128,
+        234,
+        255
+      ],
+      "desiredCenterRight": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "desiredColorSha256": "521df4de34da628d74d39a44852f446ac87f76e80236667a458a242d85dbfcce",
+      "oldCenterLeft": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldCenterRight": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "oldColorSha256": "afe73784bb074c6953fd142449db378cf64a8e36e6ff3a54a3b73a818fd46321"
+    },
+    "lit-wedge": {
+      "analyticDepthSha256": "be5d21ad821b839c574875088eda9930f7761df67229e5327aa907113af1da9b",
+      "changedPixels": 1536,
+      "coverage": 1536,
+      "desiredCenterLeft": [
+        92,
+        65,
+        45,
+        255
+      ],
+      "desiredCenterRight": [
+        153,
+        111,
+        80,
+        255
+      ],
+      "desiredColorSha256": "c7104a22eb8831f30a4381d7f8b261ec4d1858da4bd19c3175c779fe9a86067a",
+      "oldCenterLeft": [
+        138,
+        100,
+        71,
+        255
+      ],
+      "oldCenterRight": [
+        138,
+        100,
+        71,
+        255
+      ],
+      "oldColorSha256": "702a9cdd8a86ae77637cbd57b37181a4007d665e2dfdaf6d51ecf3e1cdfecafc"
+    },
+    "nonuniform-model": {
+      "analyticDepthSha256": "ac7c344d73807e1bc4c612e0bdf61a6ab9d7198df73ee1907ae3b4bbb136b55e",
+      "changedPixels": 1536,
+      "coverage": 1536,
+      "desiredCenterLeft": [
+        87,
+        128,
+        248,
+        255
+      ],
+      "desiredCenterRight": [
+        168,
+        128,
+        248,
+        255
+      ],
+      "desiredColorSha256": "73edc505004df2121cf9584917e937fa457bc19c3d8c9b0368ee5241d7215463",
+      "oldCenterLeft": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldCenterRight": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldColorSha256": "8cc305a452613a6b9419aeef39f830047addba31ca223b1b33d5ef5879584939"
+    },
+    "normal-wedge": {
+      "analyticDepthSha256": "be5d21ad821b839c574875088eda9930f7761df67229e5327aa907113af1da9b",
+      "changedPixels": 1536,
+      "coverage": 1536,
+      "desiredCenterLeft": [
+        57,
+        128,
+        234,
+        255
+      ],
+      "desiredCenterRight": [
+        198,
+        128,
+        234,
+        255
+      ],
+      "desiredColorSha256": "116bfd3c4a2f2471684c3dc87b18950879af57b722cddb18cc7612fe87613d81",
+      "oldCenterLeft": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldCenterRight": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldColorSha256": "8cc305a452613a6b9419aeef39f830047addba31ca223b1b33d5ef5879584939"
+    },
+    "perspective-wedge": {
+      "analyticDepthSha256": "7acb7937bde38c151020cdcbc9029c60757938e35f10f1938f70756726c4b7b3",
+      "changedPixels": 1536,
+      "coverage": 1536,
+      "desiredCenterLeft": [
+        76,
+        128,
+        244,
+        255
+      ],
+      "desiredCenterRight": [
+        179,
+        128,
+        244,
+        255
+      ],
+      "desiredColorSha256": "b7550b8bb67f9c6eb3cc0c125a97614f352a3ad91ee3b6433cba99a77362c125",
+      "oldCenterLeft": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldCenterRight": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldColorSha256": "8cc305a452613a6b9419aeef39f830047addba31ca223b1b33d5ef5879584939"
+    },
+    "reverse-culled": {
+      "analyticDepthSha256": "3035aac5fb87474c303702f9030301b4e6bb7aee93be3710b8ab8dcea201db70",
+      "changedPixels": 0,
+      "coverage": 0,
+      "desiredCenterLeft": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "desiredCenterRight": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "desiredColorSha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c",
+      "oldCenterLeft": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "oldCenterRight": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "oldColorSha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "reverse-double": {
+      "analyticDepthSha256": "be5d21ad821b839c574875088eda9930f7761df67229e5327aa907113af1da9b",
+      "changedPixels": 1536,
+      "coverage": 1536,
+      "desiredCenterLeft": [
+        57,
+        128,
+        234,
+        255
+      ],
+      "desiredCenterRight": [
+        198,
+        128,
+        234,
+        255
+      ],
+      "desiredColorSha256": "116bfd3c4a2f2471684c3dc87b18950879af57b722cddb18cc7612fe87613d81",
+      "oldCenterLeft": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldCenterRight": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldColorSha256": "8cc305a452613a6b9419aeef39f830047addba31ca223b1b33d5ef5879584939"
+    },
+    "rotated-camera": {
+      "analyticDepthSha256": "be5d21ad821b839c574875088eda9930f7761df67229e5327aa907113af1da9b",
+      "changedPixels": 1536,
+      "coverage": 1536,
+      "desiredCenterLeft": [
+        57,
+        128,
+        234,
+        255
+      ],
+      "desiredCenterRight": [
+        198,
+        128,
+        234,
+        255
+      ],
+      "desiredColorSha256": "116bfd3c4a2f2471684c3dc87b18950879af57b722cddb18cc7612fe87613d81",
+      "oldCenterLeft": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldCenterRight": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldColorSha256": "8cc305a452613a6b9419aeef39f830047addba31ca223b1b33d5ef5879584939"
+    },
+    "shared-both": {
+      "analyticDepthSha256": "9d6b35324fd3a5c837348b23e969a798b269b98fc412f814641e55485c1c7341",
+      "changedPixels": 768,
+      "coverage": 768,
+      "desiredCenterLeft": [
+        198,
+        128,
+        234,
+        255
+      ],
+      "desiredCenterRight": [
+        198,
+        128,
+        234,
+        255
+      ],
+      "desiredColorSha256": "fd26f0116f765a04152c186850c3fc7a67882e58af47610e6def1506e44d0ec1",
+      "oldCenterLeft": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldCenterRight": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldColorSha256": "1f0df6ead0cb523339105518e108ae75e21385284c2597c2d3dc9366ea543a9c"
+    },
+    "shared-one": {
+      "analyticDepthSha256": "9d6b35324fd3a5c837348b23e969a798b269b98fc412f814641e55485c1c7341",
+      "changedPixels": 384,
+      "coverage": 768,
+      "desiredCenterLeft": [
+        198,
+        128,
+        234,
+        255
+      ],
+      "desiredCenterRight": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "desiredColorSha256": "6f9178a6d20fc779c0d3e998f159e3f8d6f83bc697992f055106bf5393522440",
+      "oldCenterLeft": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldCenterRight": [
+        128,
+        128,
+        255,
+        255
+      ],
+      "oldColorSha256": "1f0df6ead0cb523339105518e108ae75e21385284c2597c2d3dc9366ea543a9c"
+    },
+    "texture-linear": {
+      "analyticDepthSha256": "be5d21ad821b839c574875088eda9930f7761df67229e5327aa907113af1da9b",
+      "changedPixels": 1536,
+      "coverage": 1536,
+      "desiredCenterLeft": [
+        32,
+        51,
+        35,
+        255
+      ],
+      "desiredCenterRight": [
+        131,
+        65,
+        32,
+        255
+      ],
+      "desiredColorSha256": "cb96bd9393fb6b88d60d39c87689413f6ccbf7883f08fadce6f0b5aa95de97e4",
+      "oldCenterLeft": [
+        52,
+        80,
+        57,
+        255
+      ],
+      "oldCenterRight": [
+        118,
+        58,
+        28,
+        255
+      ],
+      "oldColorSha256": "fce5a8e83a77b938a267cd46df1937a9337fe5a8fcb25601f6151fe6be752c7f"
+    },
+    "texture-srgb": {
+      "analyticDepthSha256": "be5d21ad821b839c574875088eda9930f7761df67229e5327aa907113af1da9b",
+      "changedPixels": 1536,
+      "coverage": 1536,
+      "desiredCenterLeft": [
+        10,
+        42,
+        35,
+        255
+      ],
+      "desiredCenterRight": [
+        131,
+        42,
+        10,
+        255
+      ],
+      "desiredColorSha256": "d66ae3f2abb1dc1bf9882a3658806da506732958a4523d3eb486b5b08ae4369a",
+      "oldCenterLeft": [
+        20,
+        67,
+        57,
+        255
+      ],
+      "oldCenterRight": [
+        118,
+        37,
+        8,
+        255
+      ],
+      "oldColorSha256": "8ad7e00c2937df3eadd97c28f5bb41bceed5f0f825d40fc7df8cbd8d97e9a665"
+    },
+    "zero-authored": {
+      "analyticDepthSha256": "be5d21ad821b839c574875088eda9930f7761df67229e5327aa907113af1da9b",
+      "changedPixels": 0,
+      "coverage": 1536,
+      "desiredCenterLeft": [
+        57,
+        128,
+        234,
+        255
+      ],
+      "desiredCenterRight": [
+        198,
+        128,
+        234,
+        255
+      ],
+      "desiredColorSha256": "116bfd3c4a2f2471684c3dc87b18950879af57b722cddb18cc7612fe87613d81",
+      "oldCenterLeft": [
+        57,
+        128,
+        234,
+        255
+      ],
+      "oldCenterRight": [
+        198,
+        128,
+        234,
+        255
+      ],
+      "oldColorSha256": "116bfd3c4a2f2471684c3dc87b18950879af57b722cddb18cc7612fe87613d81"
+    }
+  },
+  "schema": "tria-r96-indexed-flat-shading-analytic-v1"
+}

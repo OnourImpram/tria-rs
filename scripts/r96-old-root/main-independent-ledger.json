@@ -1,0 +1,99 @@
+{
+  "allCurrentIndependentGatesPassed": true,
+  "distribution": {
+    "artifact": 18180732525,
+    "byteExact": true,
+    "checksumRows": 5853,
+    "crateArchives": 19,
+    "crateMembers": 1144,
+    "innerBytes": 42548113,
+    "innerSha256": "164b58124ae34c5e41c1616d81dc9705034d01556cdbae68dae221c699fe94d5",
+    "members": 5854,
+    "physicalCrossjoin": {
+      "bytes": 42495,
+      "sha256": "2e94b734f9b7f527e6fa9e76f1459ed200d1779ef322458b29dcbb3eb529f3d8"
+    },
+    "receipt": {
+      "bytes": 1465612,
+      "sha256": "90fb2922e5937b016152da9f7d4096bfd7fe79f40348e2ee3de1d05b5cc06462"
+    },
+    "rootSoleMainRepack": {
+      "bytes": 1016,
+      "sha256": "3bece0cf583afe523dcc06298dc2ae7bf9c3353e5870c8699d4f05936eb46bbd"
+    },
+    "sdk": {
+      "bytes": 37084,
+      "sha256": "c11be01204ef35f716c99ae10c00be87559d5ccf05c48ef638c79a5945d4ee62"
+    }
+  },
+  "limitations": "Scoped actual evidence only. Software/virtual graphics, no physical GPU/general performance or physical iOS claim. No npm/crates publication.",
+  "pages": {
+    "archiveCRC": 6684,
+    "buildAndDeploySuccess": 2,
+    "checkpoint": {
+      "bytes": 22693,
+      "sha256": "3e46475fa010b6eb5a658ba7c126d50fe4861075b16a48a8f7272b75454ce20b"
+    },
+    "guardCount": 34,
+    "guards": {
+      "bytes": 295147,
+      "sha256": "7e94a75d061aa735068f73e88819d8c0b795265c2197a694572a75d674a59e22"
+    },
+    "liveBytes": 4362910,
+    "liveFiles": 37,
+    "liveReceipt": {
+      "bytes": 19251,
+      "sha256": "a6a232adf3e537ae50952a2fe6334ce2781cf6c8fa242c1dc8bd2b1b39a15372"
+    },
+    "priorPrRawLiteral": 6116,
+    "pureCount": 73,
+    "run": 52600479290,
+    "specificStudioPair": {
+      "bytes": 154901,
+      "sha256": "93ad53d825fd3ce197da1908049de0bf8be70de9b50430ee29fee3e8a8b87b55"
+    },
+    "stream": {
+      "bytes": 2492105,
+      "sha256": "94c4ca0250bc3cd8b9dcf889b3be652f4787d45798845df9ec70253b2677cf9f"
+    }
+  },
+  "pendingIndependentScopes": [],
+  "quality": {
+    "graphicsLinux": {
+      "bytes": 353349,
+      "sha256": "c0251bc5adf30663b1c1a5828454acefbcdfd43e76432320f2c32c1c5f7360de"
+    },
+    "graphicsMac": {
+      "bytes": 205714,
+      "sha256": "fc6d136749cc4cfac12d07bd16fe856c894d34baebc63c61abcafac6351c6b0f"
+    },
+    "graphicsWin": {
+      "bytes": 419692,
+      "sha256": "dcccf0a49136f909b67647917b56a8b033889367299f4d0d18d889d5265235ee"
+    },
+    "mandatorySuccess": 7,
+    "msrv": {
+      "bytes": 1288,
+      "sha256": "16de69a9ae65e0c74d13127138f32c9e1288b3f583e85e96d41e2430d05db78a"
+    },
+    "nativeLinux": {
+      "bytes": 66450,
+      "sha256": "69f26419076f16b7fdda004809686bb264d99fd5489e96b07c51b88ed9703c4b"
+    },
+    "nativeMac": {
+      "bytes": 28745,
+      "sha256": "87ba97716a6a950abb32ba7829f8a9498f82f6482d349afd3ed5474a017c3ba3"
+    },
+    "nativeWin": {
+      "bytes": 177066,
+      "sha256": "ee06724cfd1e1a858003bdfdc3a8a03f5fea0dae22c4b4f8e21335a6d3dcadf2"
+    },
+    "offlineVendor": "skipped",
+    "run": 52600479295
+  },
+  "schema": "tria-r95-root-independent-actual-ledger-v1",
+  "source": {
+    "commit": "d7da43f150bd43a88bb3b0325ce34152840814c6",
+    "tree": "db55b58e6f302ae1adfcb36ed650deeb72778d31"
+  }
+}
