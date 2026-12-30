@@ -1,0 +1,219 @@
+{
+  "adoption": {
+    "bytes": 14790,
+    "sha256": "eaa64db33fd6c7ceb80424cb7e66ed3c92703b307a00b477aec589c225422e4f"
+  },
+  "allExact": true,
+  "archive": {
+    "bytes": 10867956,
+    "sha256": "cf1998c9db73e0264e26531ea88b53c2e4458c42a136486f7e87549270c01942"
+  },
+  "artifact": 18235716898,
+  "binding": {
+    "bytes": 55002,
+    "sha256": "ab1e49760eb7849f707c00be40fecd78f14f5dea62e465578b71df50589c1d59"
+  },
+  "branchPhysicalSha256": "20693f55ed29495baefb1e0d1879f3f692e16941f9d405d69961cf6164776f65",
+  "branchRawSha256": "4740a025fbab9d666cddc744f52c449b3389cce64060c36a9a136fa819670e8e",
+  "canonicalArchive": {
+    "bytes": 3431871,
+    "sha256": "a1bc5e2d3462b199835db14f3b4ec00200140d83a4fb60b5246233c5fdb466b2"
+  },
+  "compilerInputCount": 438,
+  "compilerInputSha256": "d58326f5f0c232e7feb7005efeffc222f774e805f7e433557f5f5b69d8dc0cd2",
+  "currentSourceRetained714": true,
+  "effective": "7d5ea823dae4e9b13504e534f7d733b9bc513a86",
+  "executedWitnesses": 81,
+  "fullIndependentReceipt": {
+    "bytes": 110099,
+    "sha256": "fbcb0d9057a477a2c3f25ea68f34775eec075851351f49e4b93a55a7c981ee9b"
+  },
+  "generated": {
+    "packages/tria-web/wasm/BUILD_BINDING.json": {
+      "bytes": 55002,
+      "sha256": "ab1e49760eb7849f707c00be40fecd78f14f5dea62e465578b71df50589c1d59"
+    },
+    "packages/tria-web/wasm/SOURCES.sha256": {
+      "bytes": 48398,
+      "sha256": "0491f12419f906a749419e3e7b2b0059eb75e0e1d96f37233fc2358b00f5a0b0"
+    },
+    "packages/tria-web/wasm/tria_wasm.d.ts": {
+      "bytes": 77015,
+      "sha256": "4e2fbf758d32f4df8aae2d138fa69d76469f341bcc0cb092afef0505951b8367"
+    },
+    "packages/tria-web/wasm/tria_wasm.js": {
+      "bytes": 133230,
+      "sha256": "30c395081ac66c15479989c0edbf9f56cd20511e2c16ef97109d58dbf76bcaf2"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+      "bytes": 2700994,
+      "sha256": "4f710b4b4c3a410b13d9907cf0e42b84f474eb06c0146e13aa9f345c518d41f4"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+      "bytes": 21953,
+      "sha256": "18c433b548f3294310d231e13892acf7add4bebbff7aed56afe6a22daec92571"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+      "bytes": 87470,
+      "sha256": "66e3dd601b21d61cf5fe6c7b89fc9c3d2bb7dd221ed2bcb5decfa56ab08bccb8"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.js": {
+      "bytes": 356909,
+      "sha256": "1ccab41bc1bbeaa679ca3d129bb315abcaab6581c15c01e001d7db8a0b3d4f84"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 5776052,
+      "sha256": "530f331ee205ca8dbe19f48ab91efa043c57b03fe4198d0478b9ab1a8eb125b9"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+      "bytes": 25042,
+      "sha256": "0f1170862470131ce9746d737c946183ef3234a7eba3be075f679e6ba5456cdc"
+    }
+  },
+  "helper": "d6205a077d1d6d554e95f022eb1c94cebb3f0fea",
+  "hierarchyMarkerRowsSha256": "88176c312b7b5797b43684d95385fe6bb660a1bd90da3fb2e9a718a6cb0b6b22",
+  "hierarchyRawSha256": "d6a7487d0fc01552099fdaaac9a8d37fdc9d58adb51da26025bb35bdb756b3d2",
+  "installedPassed": 615,
+  "installedTypeFixtures": 70,
+  "job": 163221177479,
+  "manifest": {
+    "bytes": 13055,
+    "sha256": "49fedf112368294c40560649ba2d71a212b25ce9fd024148c296c79c0a459917"
+  },
+  "maps": {
+    "archiveMembers": {
+      "count": 73,
+      "sha256": "004e7b64e13582c3625a7d2d88b66a7a1ef0ae1d757232eeffbb24ca285981ee"
+    },
+    "compilerOutputs": {
+      "count": 11,
+      "sha256": "c22657c80941123666024e25cdc4fb244a0b6025ba59c58e52d17f51b020938c"
+    },
+    "emission": {
+      "count": 4,
+      "sha256": "1b5efd8ea3de20f3b8686281aee15511c5ede99de8c5a21d44d5eb59d9a03df6"
+    },
+    "executedWitnessDigests": {
+      "count": 81,
+      "sha256": "c9c6b26155406da16d3f3ec006a4cb32ec353276c8fbc57c099e8bf95c26f2bd"
+    },
+    "fixtureAdapters": {
+      "count": 81,
+      "sha256": "8b826f7c5c804e5eb5c8949609c2f8b35cce32806dec714bd0a79a4923248079"
+    },
+    "installedTap": {
+      "count": 81,
+      "sha256": "86870967bec303fc6aca23e9165f5a6b7372333f9299885b0bec8ef269a93cd0"
+    },
+    "oldRawGroups": {
+      "count": 67,
+      "sha256": "d57d80bbb4f581d6a61c28117aa8a78d3f12fa48d32c459acdc55d10764c1362"
+    },
+    "packageFiles": {
+      "count": 70,
+      "sha256": "76cff4e966e432fb0a291102842fcb08627990e9c4ec24952e8f0f741087f96f"
+    },
+    "rawAbi": {
+      "count": 2,
+      "sha256": "165714ae9e1c9ac182fc5d14296c5cdf8cdaef99d8ecf20a3f6fea6db2280bfd"
+    },
+    "strictTypeFixtures": {
+      "count": 70,
+      "sha256": "3eeafd9e0979efcc7d3cf4467e9628587eee8815a60e5b6a51aacb9a10fc9f38"
+    }
+  },
+  "missingActualTail": [
+    "public entries 48x48 smoke",
+    "source/installed first PNG",
+    "installed WASM size",
+    "installed ribbon 3 pose PNG",
+    "six public tasks aggregate",
+    "eight standalone learning lessons"
+  ],
+  "missingWitnesses": [
+    "firstCpuWitness",
+    "ribbonWitness"
+  ],
+  "noProviderRetrieval": true,
+  "noRepack": true,
+  "noRuntime": true,
+  "npm": {
+    "bytes": 3055936,
+    "sha256": "0cd578f204c5672c554121deff50a67ede5bc5eac246b0fdc9a70e31ca94399b"
+  },
+  "oldV1SixRowsSha256": "a724c87eb68f0b7c4d94ab199bda7b732cf6e75dac9f68a51202b32ea37fdff4",
+  "originalParserFailure": {
+    "message": "Unterminated string starting at: line 1 column 67 (char 66)",
+    "rawBlock": {
+      "bytes": 225168,
+      "sha256": "264d6b534fc5f01454903652e0f1ca07af482ed0edcbd21f987aea83f883b970"
+    },
+    "type": "JSONDecodeError"
+  },
+  "packageDeltaV1": [
+    "dist/engine.js",
+    "dist/engine.js.map",
+    "src/engine.ts"
+  ],
+  "packageMapSha256": "76cff4e966e432fb0a291102842fcb08627990e9c4ec24952e8f0f741087f96f",
+  "priorV1Map": {
+    "bytes": 28422,
+    "sha256": "f484ced26c601b85db939b12770a6b29d417af281f8370e60b037564f89c82d3"
+  },
+  "priorV1Raw41": true,
+  "providerLog": {
+    "bytes": 7066025,
+    "sha256": "0a5de930038026c616fe10c3b0eb78c1c07d3e9bf3799c48b89fc3e07c5bea64"
+  },
+  "retainedPriorNamed": 963,
+  "run": 52737205249,
+  "scope": "R99 V2 independent physical archive partial actual, no whole consumer success or new runtime",
+  "sdkEmission": {
+    "bytes": 3846,
+    "sha256": "4cb33708c768fba8686fcb2969a4836451926e93ae907c6452c4a0548c91915f"
+  },
+  "source": {
+    "bytes": 3686902,
+    "sha256": "07d972948fb2d3de676344c433c73eb61fed22cae50ae760a9a051a0546b2370"
+  },
+  "sourceNamedSha256": "77c5a760664a3d7eec7d5f956252c18aa124786fd655156a4fa06dc4676342c5",
+  "sourcePassed": 983,
+  "supplementalMarkerRowsSha256": "6c827f1058b36fdfeff3c795de765dd2b88a76afb0d019d426238aa650e739d8",
+  "supplementalRawSha256": "68e97ce1855ce8e31660ccee71027a818dc73c96918e41209dcf6924b801678b",
+  "transportProjection": {
+    "first": {
+      "bytes": 22732,
+      "sha256": "1e5f0fc8fe280837900284ef52cab09c7b4e85ec9859bf8b501c981c59556912"
+    },
+    "inverseExact": true,
+    "lines": [
+      5232,
+      5233
+    ],
+    "merged": {
+      "bytes": 24668,
+      "sha256": "07008bb099c991bd86ce3b30951c3ee5dbb14ccd4cfe179ae6af52ca51f3d165"
+    },
+    "originalLog": {
+      "bytes": 3055936,
+      "sha256": "0cd578f204c5672c554121deff50a67ede5bc5eac246b0fdc9a70e31ca94399b"
+    },
+    "payload": {
+      "bytes": 24645,
+      "sha256": "bc0adfd7fa1928f48e2a5eded25b72f8bf26ba2e726d2214325b200612ddc9d3"
+    },
+    "projectedLog": {
+      "bytes": 3055933,
+      "sha256": "6fb5de7f8d733516519487ce0ef1710c24bcdfeb709abb273f763e1f02f660ad"
+    },
+    "second": {
+      "bytes": 1938,
+      "sha256": "f26f607c3ca0c75bca9309a16fa3f27961f0072392fb78c9abb4c0768a3d5c3d"
+    }
+  },
+  "tree": "2d46839422a85daba25809d6090639ae76651d60",
+  "v2NpmProcessExit": 1,
+  "v2OriginalStandardReportAbsent": true,
+  "v2OwnerSourceStrictMissing": true,
+  "v2SourceProcessExit": 0
+}

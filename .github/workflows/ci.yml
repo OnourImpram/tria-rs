@@ -1,318 +1,214 @@
-name: R99 targeted shared Web V2 corrected actual only
+name: R99 targeted shared Web V3 missing actual tail only
+on:
+  push:
+    branches: [dot/r99-corrected-web-v3-proof]
 permissions:
   contents: read
   actions: read
 env:
-  TRIA_R99_CORRECTED_WEB_V2_HELPER_MAP_SHA: 65d0f8d080ee75ca27a1c76faa37e52e26a76fed17d120989ae0e8d2300020d5
+  TRIA_R99_CORRECTED_WEB_V3_HELPER_MAP_SHA: f1841764ae8af923240ce61056530fe2bff7075704331d02bcb2c09c3d66f9ff
 jobs:
-  r99-shared-web-corrected-v2:
+  r99-shared-web-corrected-v3:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:
       contents: read
       actions: read
-    name: R99 exact original WASM adoption and current repaired TypeScript source
-      plus canonical package
+    name: R99 original exact V2 canonical and actual missing tail plus source strict only
     steps:
-    - uses: actions/checkout@v4
-      with:
-        ref: ${{ github.sha }}
-        fetch-depth: 0
-        persist-credentials: false
-    - name: Exact immutable root source, original six actual scopes plus native asset
-        V2 and current helper
-      shell: bash
-      run: 'set -euo pipefail
-
-        echo "c90ba3952de2a42286b346014f3f439b587edbf146f781cfca67a2baa6752d1d  scripts/r99-corrected-web-v2-root/verify.sh"
-        | sha256sum -c -
-
-        bash scripts/r99-corrected-web-v2-root/verify.sh
-
-        '
-    - uses: actions/setup-python@v5
-      with:
-        python-version: '3.12'
-    - uses: actions/setup-node@v4
-      with:
-        node-version: 24.22.3
-    - name: Exact pinned Node npm and TypeScript only, no Rust or WASM compilation
-      id: tools
-      shell: bash
-      run: 'set -euo pipefail
-
-        npm install --global npm@11.19.1 --ignore-scripts --no-audit --no-fund
-
-        npm ci --prefix packages/tria-web --ignore-scripts --no-audit --no-fund
-
-        test "$(node --version)" = v24.22.3
-
-        test "$(npm --version)" = 11.19.1
-
-        test "$(node packages/tria-web/node_modules/typescript/bin/tsc --version)"
-        = ''Version 6.0.2''
-
-        node --version
-
-        npm --version
-
-        node packages/tria-web/node_modules/typescript/bin/tsc --version
-
-        '
-    - name: Exact original failed Web source, current effective source and old retained
-        SDK evidence
-      id: source_pre
-      shell: bash
-      run: 'set -euo pipefail
-
-        python3 -B scripts/r99-sdk-web-v2/strict.py pre
-
-        '
-    - name: Restore exact original failed R99 shared Web actual and successful original
-        generated files once
-      id: original_web_v1
-      uses: actions/download-artifact@v4
-      with:
-        name: r99-combined-fresh-web
-        path: ${{ runner.temp }}/r99-web-v1-actual
-        run-id: '52731904390'
-        github-token: ${{ github.token }}
-    - name: Exact original 51 members, adopted ten and actual current compiler binding
-        verify-only
-      id: adoption
-      continue-on-error: true
-      if: steps.source_pre.outcome == 'success' && steps.original_web_v1.outcome ==
-        'success'
-      shell: bash
-      run: 'set -euo pipefail
-
-        bash scripts/r99-fresh-web-v2-host/run.sh adopt "$RUNNER_TEMP/r99-web-v1-actual"
-
-        '
-    - name: One current source TypeScript emission and full 983 SDK tests
-      id: sdk
-      continue-on-error: true
-      if: steps.adoption.outcome == 'success'
-      shell: bash
-      run: 'set -euo pipefail
-
-        bash scripts/r99-fresh-web-v2-host/run.sh source
-
-        '
-    - name: One current canonical npm pack and installed 615 tests, same existing
-        consumer plus explicit proof-only hook
-      id: npm_consumer
-      continue-on-error: true
-      if: steps.adoption.outcome == 'success'
-      shell: bash
-      run: 'set -euo pipefail
-
-        bash scripts/r99-fresh-web-v2-host/run.sh consumer
-
-        '
-    - name: Exact current common source, package and original raw join
-      id: common_current
-      continue-on-error: true
-      if: steps.adoption.outcome == 'success' && steps.sdk.outcome == 'success' &&
-        steps.npm_consumer.outcome == 'success'
-      shell: bash
-      run: 'set -euo pipefail
-
-        bash scripts/r99-fresh-web-v2-host/run.sh post
-
-        '
-    - name: Restore exact admitted R99 SDK old Node
-      id: old_sdk_node
-      uses: actions/download-artifact@v4
-      with:
-        name: r99-sdk-hierarchy-old-node
-        path: ${{ runner.temp }}/r99-sdk-node-old
-        run-id: '52723094718'
-        github-token: ${{ github.token }}
-    - name: Restore exact admitted one R99 old shared setup
-      id: old_sdk_setup
-      uses: actions/download-artifact@v4
-      with:
-        name: r99-sdk-old-shared-setup
-        path: ${{ runner.temp }}/r99-old-shared-setup
-        run-id: '52723094718'
-        github-token: ${{ github.token }}
-    - name: Current hierarchy original8 and supplemental4 source and installed, two
-        focused strict modes
-      id: hierarchy_web
-      continue-on-error: true
-      if: steps.original_web_v1.outcome == 'success' && steps.adoption.outcome ==
-        'success' && steps.common_current.outcome == 'success' && steps.sdk.outcome
-        == 'success' && steps.npm_consumer.outcome == 'success' && steps.old_sdk_node.outcome
-        == 'success' && steps.old_sdk_setup.outcome == 'success'
-      shell: bash
-      run: 'set -euo pipefail
-
-        python3 -B scripts/r99-sdk-web-v2/run-web.py --repo "$PWD" --old-node "$RUNNER_TEMP/r99-sdk-node-old"
-        --old-setup "$RUNNER_TEMP/r99-old-shared-setup" --suite "$PWD/dist/r99-combined-fresh-web-v2"
-        --out "$PWD/dist/r99-combined-fresh-web-v2/hierarchy-snapshot" --work "$RUNNER_TEMP/r99-hierarchy-snapshot-source-types-v2"
-
-        '
-    - name: Restore exact original r99-static-branch-glb-old-node
-      id: old_branch_node
-      uses: actions/download-artifact@v4
-      with:
-        name: r99-static-branch-glb-old-node
-        path: ${{ runner.temp }}/r99-branch-node-old
-        run-id: '52723094718'
-        github-token: ${{ github.token }}
-    - name: R99 branch GLB V2 current actual source and canonical installed raw, two
-        focused strict modes
-      id: static_branch_glb_web
-      continue-on-error: true
-      if: steps.original_web_v1.outcome == 'success' && steps.adoption.outcome ==
-        'success' && steps.common_current.outcome == 'success' && steps.sdk.outcome
-        == 'success' && steps.npm_consumer.outcome == 'success' && steps.old_sdk_setup.outcome
-        == 'success' && steps.old_branch_node.outcome == 'success'
-      shell: bash
-      run: 'set -euo pipefail
-
-        python3 -B scripts/r99-static-branch-glb-web-v2/proof.py run --repo "$PWD"
-        --prior-v1 "$RUNNER_TEMP/r99-web-v1-actual" --old "$RUNNER_TEMP/r99-branch-node-old"
-        --old-setup "$RUNNER_TEMP/r99-old-shared-setup" --suite "$PWD/dist/r99-combined-fresh-web-v2"
-        --out "$PWD/dist/r99-combined-fresh-web-v2/static-branch-glb" --work "$RUNNER_TEMP/r99-branch-source-types"
-
-        '
-    - name: Require all actual current Web scopes and unchanged original strict and
-        compiler evidence
-      id: strict
-      if: always()
-      continue-on-error: true
-      shell: bash
-      env:
-        ORIGINAL: ${{ steps.original_web_v1.outcome }}
-        ADOPTION: ${{ steps.adoption.outcome }}
-        SDK: ${{ steps.sdk.outcome }}
-        PACK: ${{ steps.npm_consumer.outcome }}
-        COMMON: ${{ steps.common_current.outcome }}
-        OLD: ${{ steps.old_sdk_node.outcome }}
-        SETUP: ${{ steps.old_sdk_setup.outcome }}
-        BRANCH_OLD: ${{ steps.old_branch_node.outcome }}
-        HIERARCHY: ${{ steps.hierarchy_web.outcome }}
-        BRANCH: ${{ steps.static_branch_glb_web.outcome }}
-      run: 'set -euo pipefail
-
-        for status in "$ORIGINAL" "$ADOPTION" "$SDK" "$PACK" "$COMMON" "$OLD" "$SETUP"
-        "$BRANCH_OLD" "$HIERARCHY" "$BRANCH"; do test "$status" = success; done
-
-        python3 -B scripts/r99-sdk-web-v2/strict.py post
-
-        '
-    - name: Preserve exact full current or partial actual raw and separately named
-        original V1 bytes
-      id: seal
-      if: always()
-      continue-on-error: true
-      shell: bash
-      run: 'set -euo pipefail
-
-        bash scripts/r99-fresh-web-v2-host/run.sh seal
-
-        '
-    - name: Preserve one complete targeted R99 Web proof including original failure
-        and exact generated files
-      id: upload_web
-      if: always()
-      continue-on-error: true
-      uses: actions/upload-artifact@v4
-      with:
-        name: r99-combined-fresh-web-v2
-        path: 'dist/r99-combined-fresh-web-v2/
-
-          packages/tria-web/wasm/
-
-          '
-        include-hidden-files: true
-        if-no-files-found: error
-    - name: Mandatory current R99 SDK hierarchy original8 and supplemental4 actual
-        raw and strict joins
-      if: always()
-      shell: bash
-      env:
-        ORIGINAL_WEB: ${{ steps.original_web_v1.outcome }}
-        ADOPTION: ${{ steps.adoption.outcome }}
-        COMMON: ${{ steps.common_current.outcome }}
-        OLD: ${{ steps.old_sdk_node.outcome }}
-        SETUP: ${{ steps.old_sdk_setup.outcome }}
-        OBSERVE: ${{ steps.hierarchy_web.outcome }}
-        UPLOAD: ${{ steps.upload_web.outcome }}
-        ARTIFACT_ID: ${{ steps.upload_web.outputs.artifact-id }}
-      run: 'set -euo pipefail
-
-        for status in "$ORIGINAL_WEB" "$ADOPTION" "$COMMON" "$OLD" "$SETUP" "$OBSERVE"
-        "$UPLOAD"; do test "$status" = success; done
-
-        [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
-
-        python3 -B scripts/r99-sdk-web-v2/verify-result.py --lane web --dir "$PWD/dist/r99-combined-fresh-web-v2/hierarchy-snapshot"
-
-        '
-    - name: Mandatory current R99 branch GLB V2 raw source, installed, four strict
-        and original failed V1 join
-      if: always()
-      shell: bash
-      env:
-        ORIGINAL_WEB_V1: ${{ steps.original_web_v1.outcome }}
-        ADOPTION: ${{ steps.adoption.outcome }}
-        COMMON_CURRENT: ${{ steps.common_current.outcome }}
-        OLD_BRANCH_NODE: ${{ steps.old_branch_node.outcome }}
-        OLD_SDK_SETUP: ${{ steps.old_sdk_setup.outcome }}
-        SDK: ${{ steps.sdk.outcome }}
-        PACK: ${{ steps.npm_consumer.outcome }}
-        BRANCH_WEB: ${{ steps.static_branch_glb_web.outcome }}
-        UPLOAD_WEB: ${{ steps.upload_web.outcome }}
-        ARTIFACT_ID: ${{ steps.upload_web.outputs.artifact-id }}
-      run: 'set -euo pipefail
-
-        for status in "$ORIGINAL_WEB_V1" "$ADOPTION" "$COMMON_CURRENT" "$OLD_BRANCH_NODE"
-        "$OLD_SDK_SETUP" "$SDK" "$PACK" "$BRANCH_WEB" "$UPLOAD_WEB"; do test "$status"
-        = success; done
-
-        [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
-
-        python3 -B scripts/r99-static-branch-glb-web-v2/proof.py verify --repo "$PWD"
-        --prior-v1 "$RUNNER_TEMP/r99-web-v1-actual" --old "$RUNNER_TEMP/r99-branch-node-old"
-        --old-setup "$RUNNER_TEMP/r99-old-shared-setup" --suite "$PWD/dist/r99-combined-fresh-web-v2"
-        --out "$PWD/dist/r99-combined-fresh-web-v2/static-branch-glb" --work "$RUNNER_TEMP/r99-branch-source-types"
-
-        '
-    - name: Mandatory complete current Web and preserved original source and manifest
-        hard join
-      if: always()
-      shell: bash
-      env:
-        ORIGINAL: ${{ steps.original_web_v1.outcome }}
-        ADOPTION: ${{ steps.adoption.outcome }}
-        SDK: ${{ steps.sdk.outcome }}
-        PACK: ${{ steps.npm_consumer.outcome }}
-        COMMON: ${{ steps.common_current.outcome }}
-        STRICT: ${{ steps.strict.outcome }}
-        SEAL: ${{ steps.seal.outcome }}
-        UPLOAD: ${{ steps.upload_web.outcome }}
-        ARTIFACT_ID: ${{ steps.upload_web.outputs.artifact-id }}
-      run: 'set -euo pipefail
-
-        for status in "$ORIGINAL" "$ADOPTION" "$SDK" "$PACK" "$COMMON" "$STRICT" "$SEAL"
-        "$UPLOAD"; do test "$status" = success; done
-
-        [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
-
-        bash scripts/r99-fresh-web-v2-host/run.sh hard
-
-        bash scripts/r99-fresh-web-v2-host/run.sh verify-seal
-
-        python3 -B -c ''import json;d=json.load(open("dist/r99-combined-fresh-web-v2/strict-receipt.json"));assert
-        all(d[k] for k in ("allExact","all83Witnesses","all70Strict","all67PriorRawGroups","allNineLearningLessons","originalR99WebV1FailureRetained","originalR99FreshWebBuildCarried","originalR99GpuStrictActualCarried","originalR99StandaloneStrictActualCarried","originalR99ReportAbsentRetained","oneCurrentVerifyOnly","oneNewCanonicalPack","oneCurrentSourceRuntime","allFourSupplementalExact"))
-        and all(d[k] is False for k in ("oneNewFreshWebBuild","newGpuStrictRun","newStandaloneStrictRun"))
-        and [d[k] for k in ("sdkTests","installedTests","installedTapBlocks","installedTypeFixtures","packageMembers","witnesses")]==[983,615,81,70,70,83]''
-
-        '
-'on':
-  push:
-    branches:
-    - dot/r99-corrected-web-v2-proof
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact original V2 helper, effective source, scoped admission and current helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "4f7795a36b4dcf0adef8f3e0043a6b836e48416dbc1250bc0d0ff37d3dc7f46c  scripts/r99-corrected-web-v3-root/verify.sh" | sha256sum -c -
+          bash scripts/r99-corrected-web-v3-root/verify.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+      - name: Exact pinned Node npm and TypeScript for four focused noEmit modes, no build
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --global npm@11.19.1 --ignore-scripts --no-audit --no-fund
+          npm ci --prefix packages/tria-web --ignore-scripts --no-audit --no-fund
+          test "$(node --version)" = v24.22.3
+          test "$(npm --version)" = 11.19.1
+          test "$(node packages/tria-web/node_modules/typescript/bin/tsc --version)" = 'Version 6.0.2'
+      - name: Restore exact immutable original V2 actual scope once
+        id: original_web_v2
+        uses: actions/download-artifact@v4
+        with:
+          name: r99-combined-fresh-web-v2
+          path: ${{ runner.temp }}/r99-web-v2-actual
+          run-id: '52737205249'
+          github-token: ${{ github.token }}
+      - name: Exact V2 73 actual members, 72 manifest, prior failed consumer and adoption of ten generated
+        id: adoption
+        if: steps.original_web_v2.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/r99-fresh-web-v3-host/run.sh adopt "$RUNNER_TEMP/r99-web-v2-actual"
+      - name: Pure archived actual original 81 packed witnesses and 70 strict fixture joins
+        id: archived_witnesses
+        if: steps.adoption.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/r99-fresh-web-v3-host/run.sh replay
+      - name: Actual one offline exact canonical archive install and only fourteen missing tail commands
+        id: canonical_tail
+        if: steps.adoption.outcome == 'success' && steps.archived_witnesses.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/r99-fresh-web-v3-host/run.sh tail "$RUNNER_TEMP/r99-web-v3-tail-work"
+      - name: Exact archived current actual source/installed and genuine missing current tail common join
+        id: common_current
+        if: steps.adoption.outcome == 'success' && steps.archived_witnesses.outcome == 'success' && steps.canonical_tail.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/r99-fresh-web-v3-host/run.sh post
+      - name: Preserve genuine R99 V2 hierarchy and represented translation tests; run two missing focused source strict modes
+        id: hierarchy_web
+        continue-on-error: true
+        if: steps.original_web_v2.outcome == 'success' && steps.adoption.outcome == 'success' && steps.archived_witnesses.outcome == 'success' && steps.canonical_tail.outcome == 'success' && steps.common_current.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/r99-sdk-web-v3/proof.py observe --repo "$PWD" --suite "$PWD/dist/r99-combined-fresh-web-v3" --out "$PWD/dist/r99-combined-fresh-web-v3/hierarchy-snapshot" --work "$RUNNER_TEMP/r99-sdk-v3-source-types"
+      - name: Preserve actual R99 V2 branch source/installed and run only two missing focused source strict modes
+        id: static_branch_glb_web
+        continue-on-error: true
+        if: steps.original_web_v2.outcome == 'success' && steps.adoption.outcome == 'success' && steps.archived_witnesses.outcome == 'success' && steps.canonical_tail.outcome == 'success' && steps.common_current.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/r99-static-branch-glb-web-v3/proof.py run --repo "$PWD" --suite "$PWD/dist/r99-combined-fresh-web-v3" --out "$PWD/dist/r99-combined-fresh-web-v3/static-branch-glb" --work "$RUNNER_TEMP/r99-branch-v3-source-types"
+      - name: Independently join complete original V2 archived scope and actual missing tail/source strict scopes
+        id: strict
+        if: always()
+        continue-on-error: true
+        shell: bash
+        env:
+          ORIGINAL_WEB_V2: ${{ steps.original_web_v2.outcome }}
+          ADOPTION: ${{ steps.adoption.outcome }}
+          ARCHIVED: ${{ steps.archived_witnesses.outcome }}
+          TAIL: ${{ steps.canonical_tail.outcome }}
+          COMMON_CURRENT: ${{ steps.common_current.outcome }}
+          HIERARCHY_WEB: ${{ steps.hierarchy_web.outcome }}
+          BRANCH_WEB: ${{ steps.static_branch_glb_web.outcome }}
+        run: |
+          set -euo pipefail
+          for status in "$ORIGINAL_WEB_V2" "$ADOPTION" "$ARCHIVED" "$TAIL" "$COMMON_CURRENT" "$HIERARCHY_WEB" "$BRANCH_WEB"; do test "$status" = success; done
+          python3 -B scripts/r99-sdk-web-v3/global.py post --repo "$PWD" --suite "$PWD/dist/r99-combined-fresh-web-v3" --sdk-work "$RUNNER_TEMP/r99-sdk-v3-source-types"
+      - name: Exact full actual or partial archive manifest and original V2 history
+        id: seal
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/r99-fresh-web-v3-host/run.sh seal
+      - name: Preserve current V3 true actual tail, current source modes and original failed V2 raw once
+        id: upload_web
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: r99-combined-fresh-web-v3
+          path: |
+            dist/r99-combined-fresh-web-v3/
+            packages/tria-web/wasm/
+          include-hidden-files: true
+          if-no-files-found: error
+      - name: Mandatory R99 V3 hierarchy original8 and supplemental4 actual archived raw plus missing current strict join
+        id: hierarchy_web_hard
+        if: always()
+        shell: bash
+        env:
+          ORIGINAL_WEB_V2: ${{ steps.original_web_v2.outcome }}
+          ADOPTION: ${{ steps.adoption.outcome }}
+          ARCHIVED: ${{ steps.archived_witnesses.outcome }}
+          TAIL: ${{ steps.canonical_tail.outcome }}
+          COMMON_CURRENT: ${{ steps.common_current.outcome }}
+          HIERARCHY_WEB: ${{ steps.hierarchy_web.outcome }}
+          UPLOAD_WEB: ${{ steps.upload_web.outcome }}
+          ARTIFACT_ID: ${{ steps.upload_web.outputs.artifact-id }}
+        run: |
+          set -euo pipefail
+          for status in "$ORIGINAL_WEB_V2" "$ADOPTION" "$ARCHIVED" "$TAIL" "$COMMON_CURRENT" "$HIERARCHY_WEB" "$UPLOAD_WEB"; do test "$status" = success; done
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          python3 -B scripts/r99-sdk-web-v3/proof.py hard --repo "$PWD" --suite "$PWD/dist/r99-combined-fresh-web-v3" --out "$PWD/dist/r99-combined-fresh-web-v3/hierarchy-snapshot" --work "$RUNNER_TEMP/r99-sdk-v3-source-types"
+      - name: Mandatory R99 V3 branch archived raw transport plus missing current strict join
+        if: always()
+        shell: bash
+        env:
+          ORIGINAL_WEB_V2: ${{ steps.original_web_v2.outcome }}
+          ADOPTION: ${{ steps.adoption.outcome }}
+          ARCHIVED: ${{ steps.archived_witnesses.outcome }}
+          TAIL: ${{ steps.canonical_tail.outcome }}
+          COMMON_CURRENT: ${{ steps.common_current.outcome }}
+          BRANCH_WEB: ${{ steps.static_branch_glb_web.outcome }}
+          UPLOAD_WEB: ${{ steps.upload_web.outcome }}
+          ARTIFACT_ID: ${{ steps.upload_web.outputs.artifact-id }}
+        run: |
+          set -euo pipefail
+          for status in "$ORIGINAL_WEB_V2" "$ADOPTION" "$ARCHIVED" "$TAIL" "$COMMON_CURRENT" "$BRANCH_WEB" "$UPLOAD_WEB"; do test "$status" = success; done
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          python3 -B scripts/r99-static-branch-glb-web-v3/proof.py verify --repo "$PWD" --suite "$PWD/dist/r99-combined-fresh-web-v3" --out "$PWD/dist/r99-combined-fresh-web-v3/static-branch-glb" --work "$RUNNER_TEMP/r99-branch-v3-source-types"
+      - name: Mandatory pure global R99 V3 archived/current supplemental join after upload
+        id: global_web_hard
+        if: always()
+        shell: bash
+        env:
+          ORIGINAL_WEB_V2: ${{ steps.original_web_v2.outcome }}
+          ADOPTION: ${{ steps.adoption.outcome }}
+          ARCHIVED: ${{ steps.archived_witnesses.outcome }}
+          TAIL: ${{ steps.canonical_tail.outcome }}
+          COMMON_CURRENT: ${{ steps.common_current.outcome }}
+          HIERARCHY_WEB: ${{ steps.hierarchy_web.outcome }}
+          BRANCH_WEB: ${{ steps.static_branch_glb_web.outcome }}
+          STRICT: ${{ steps.strict.outcome }}
+          SEAL: ${{ steps.seal.outcome }}
+          UPLOAD_WEB: ${{ steps.upload_web.outcome }}
+          ARTIFACT_ID: ${{ steps.upload_web.outputs.artifact-id }}
+        run: |
+          set -euo pipefail
+          for status in "$ORIGINAL_WEB_V2" "$ADOPTION" "$ARCHIVED" "$TAIL" "$COMMON_CURRENT" "$HIERARCHY_WEB" "$BRANCH_WEB" "$STRICT" "$SEAL" "$UPLOAD_WEB"; do test "$status" = success; done
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          python3 -B scripts/r99-sdk-web-v3/global.py hard --repo "$PWD" --suite "$PWD/dist/r99-combined-fresh-web-v3" --sdk-work "$RUNNER_TEMP/r99-sdk-v3-source-types"
+      - name: Mandatory exact common current tail and full original/current archive join
+        if: always()
+        shell: bash
+        env:
+          ORIGINAL: ${{ steps.original_web_v2.outcome }}
+          ADOPTION: ${{ steps.adoption.outcome }}
+          ARCHIVED: ${{ steps.archived_witnesses.outcome }}
+          TAIL: ${{ steps.canonical_tail.outcome }}
+          COMMON: ${{ steps.common_current.outcome }}
+          HIERARCHY: ${{ steps.hierarchy_web.outcome }}
+          BRANCH: ${{ steps.static_branch_glb_web.outcome }}
+          STRICT: ${{ steps.strict.outcome }}
+          SEAL: ${{ steps.seal.outcome }}
+          UPLOAD: ${{ steps.upload_web.outcome }}
+          GLOBAL: ${{ steps.global_web_hard.outcome }}
+          ARTIFACT_ID: ${{ steps.upload_web.outputs.artifact-id }}
+        run: |
+          set -euo pipefail
+          for status in "$ORIGINAL" "$ADOPTION" "$ARCHIVED" "$TAIL" "$COMMON" "$HIERARCHY" "$BRANCH" "$STRICT" "$SEAL" "$UPLOAD" "$GLOBAL"; do test "$status" = success; done
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          bash scripts/r99-fresh-web-v3-host/run.sh hard

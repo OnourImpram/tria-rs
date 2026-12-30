@@ -1,0 +1,68 @@
+{
+  "schema": "tria-r99-web-v2-actual-partial-admission-v1",
+  "original": {
+    "run": 52737205249,
+    "job": 163221177479,
+    "artifact": {
+      "id": 18235716898,
+      "bytes": 10867956,
+      "sha256": "cf1998c9db73e0264e26531ea88b53c2e4458c42a136486f7e87549270c01942"
+    },
+    "log": {
+      "bytes": 7066025,
+      "sha256": "0a5de930038026c616fe10c3b0eb78c1c07d3e9bf3799c48b89fc3e07c5bea64"
+    },
+    "helper": "d6205a077d1d6d554e95f022eb1c94cebb3f0fea",
+    "tree": "2d46839422a85daba25809d6090639ae76651d60",
+    "conclusion": "failure"
+  },
+  "source": {
+    "tests": 983,
+    "passed": 983
+  },
+  "installed": {
+    "tapBlocks": 81,
+    "tests": 615,
+    "passed": 615,
+    "overallConsumerExit": 1
+  },
+  "transport": {
+    "reversible": true,
+    "firstLine": 5232,
+    "secondLine": 5233,
+    "sourceLine": 1784
+  },
+  "canonicalArchive": {
+    "bytes": 3431871,
+    "sha256": "a1bc5e2d3462b199835db14f3b4ec00200140d83a4fb60b5246233c5fdb466b2"
+  },
+  "originalReportPresent": false,
+  "missingTailActualCommands": 14,
+  "missingFocusedSourceTypeCommands": 4,
+  "rawMap": {
+    "bytes": 15675,
+    "sha256": "00cb400c1b6980f32612be70cbc38a62d3bdeef5047daf888b81977620e6f0f7"
+  },
+  "independent": {
+    "asset": {
+      "bytes": 58318,
+      "sha256": "542f7845d69b104036a7104ace8577d94541336163fdc9dee91f8f9f0cda60ff"
+    },
+    "sdk": {
+      "bytes": 110099,
+      "sha256": "fbcb0d9057a477a2c3f25ea68f34775eec075851351f49e4b93a55a7c981ee9b"
+    },
+    "render": {
+      "bytes": 88078,
+      "sha256": "3cebe891808ef4090d4fcc948527579bbd5980a88589594d159c47704d4f63c4"
+    },
+    "physics": {
+      "bytes": 67457,
+      "sha256": "0c3a9792cee2d83118878b1b36535c079f4f2bb8810b4d6b08bc9852b8002a03"
+    },
+    "gpu": {
+      "bytes": 193543,
+      "sha256": "18e34b4d0561929abfdf2de4b24b13693477c6b418f03b02b9ce26ff5a54deb5"
+    }
+  }
+}
