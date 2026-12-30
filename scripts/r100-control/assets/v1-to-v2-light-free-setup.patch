@@ -1,0 +1,126 @@
+diff --git a/crates/tria/tests/r100_unlit_glb.rs b/crates/tria/tests/r100_unlit_glb.rs
+--- a/crates/tria/tests/r100_unlit_glb.rs
++++ b/crates/tria/tests/r100_unlit_glb.rs
+@@ -87,6 +87,14 @@
+     id
+ }
+ 
++// The whole writer includes authored lights; branch exports intentionally omit them.
++// Test only the material contract in an identical light-free scene.
++fn light_free_stage() -> Stage {
++    let mut stage = Stage::default();
++    stage.lights.sun = None;
++    stage
++}
++
+ fn whole(stage: &Stage) -> Result<Vec<u8>, ExportError> {
+     GlbExport::new(stage).to_bytes()
+ }
+@@ -141,7 +149,7 @@
+ #[test]
+ fn effective_unlit_does_not_emit_incompatible_dormant_extensions() {
+     for style in [ShadingModel::Physical, ShadingModel::Unlit] {
+-        let mut s = Stage::default();
++        let mut s = light_free_stage();
+         let g = s.meshes.insert(mesh(Topology::TriangleList));
+         let mut authored = layered();
+         authored.shading_model = style;
+@@ -173,7 +181,7 @@
+ 
+ #[test]
+ fn physical_extensions_and_dormant_neutral_unlit_are_healthy_controls() {
+-    let mut s = Stage::default();
++    let mut s = light_free_stage();
+     let g = s.meshes.insert(mesh(Topology::TriangleList));
+     let m = s.materials.insert(layered());
+     let id = add(&mut s, None, "physical", Vec3::ZERO, g, m);
+@@ -203,7 +211,7 @@
+ 
+ #[test]
+ fn mixed_textured_mask_blend_preserves_distinct_extension_union_and_pixels() {
+-    let mut s = Stage::default();
++    let mut s = light_free_stage();
+     let g = s.meshes.insert(mesh(Topology::TriangleList));
+     let root = s.scene.add_root(Node::new("root")).unwrap();
+     let texture = Arc::new(
+@@ -254,7 +262,7 @@
+ #[test]
+ fn active_unlit_optical_transmission_is_typed_and_filtered_by_export_scope() {
+     for alpha_cutoff in [None, Some(0.5)] {
+-        let mut s = Stage::default();
++        let mut s = light_free_stage();
+         s.layer_mask = 1;
+         let g = s.meshes.insert(mesh(Topology::TriangleList));
+         let root = s.scene.add_root(Node::new("root")).unwrap();
+@@ -288,7 +296,7 @@
+ fn flat_emissive_strength_is_visibly_active_and_cannot_be_silently_dropped() {
+     for topology in [Topology::LineList, Topology::PointList] {
+         for styled in [false, true] {
+-            let mut s = Stage::default();
++            let mut s = light_free_stage();
+             s.layer_mask = 1;
+             let g = s.meshes.insert(mesh(topology));
+             let tri = s.meshes.insert(mesh(Topology::TriangleList));
+diff --git a/crates/tria/tests/r100_unlit_glb_old.rs b/crates/tria/tests/r100_unlit_glb_old.rs
+--- a/crates/tria/tests/r100_unlit_glb_old.rs
++++ b/crates/tria/tests/r100_unlit_glb_old.rs
+@@ -86,6 +86,14 @@
+     id
+ }
+ 
++// The whole writer includes authored lights; branch exports intentionally omit them.
++// Test only the material contract in an identical light-free scene.
++fn light_free_stage() -> Stage {
++    let mut stage = Stage::default();
++    stage.lights.sun = None;
++    stage
++}
++
+ fn whole(stage: &Stage) -> Result<Vec<u8>, ExportError> {
+     GlbExport::new(stage).to_bytes()
+ }
+@@ -171,7 +179,7 @@
+         ("triangle-flag", ShadingModel::Physical),
+         ("triangle-enum", ShadingModel::Unlit),
+     ] {
+-        let mut s = Stage::default();
++        let mut s = light_free_stage();
+         let g = s.meshes.insert(mesh(Topology::TriangleList));
+         let mut authored = layered();
+         authored.shading_model = style;
+@@ -204,7 +212,7 @@
+         println!("R100_UNLIT_NATIVE_OLD {tag} conflict=7 inactive_pixels_equal=1");
+     }
+     {
+-        let mut s=Stage::default();
++        let mut s=light_free_stage();
+         let g=s.meshes.insert(mesh(Topology::TriangleList));
+         let m=s.materials.insert(layered());
+         let id=add(&mut s,None,"physical",Vec3::ZERO,g,m);
+@@ -217,7 +225,7 @@
+         println!("R100_UNLIT_NATIVE_OLD physical control=7 no_unlit=1");
+     }
+     {
+-        let mut s=Stage::default();
++        let mut s=light_free_stage();
+         let g=s.meshes.insert(mesh(Topology::TriangleList));
+         let root=s.scene.add_root(Node::new("root")).unwrap();
+         let texture=Arc::new(Texture::new(2,1,vec![255,80,40,255,40,180,255,0]).unwrap().with_filter(TextureFilter::Nearest));
+@@ -247,7 +255,7 @@
+         println!("R100_UNLIT_NATIVE_OLD mixed conflict=3 physical_sibling_exact=1 pixel_equal=1");
+     }
+     for (tag,cutoff) in [("optical-opaque",None),("optical-mask",Some(0.5))] {
+-        let mut s=Stage::default();s.layer_mask=1;
++        let mut s=light_free_stage();s.layer_mask=1;
+         let g=s.meshes.insert(mesh(Topology::TriangleList));
+         let root=s.scene.add_root(Node::new("root")).unwrap();
+         let good=s.materials.insert(Material{unlit:true,..Default::default()});
+@@ -275,7 +283,7 @@
+     for (topology,kind) in [(Topology::LineList,"line"),(Topology::PointList,"point")] {
+         for styled in [false,true] {
+             let tag=format!("flat-{kind}-{}",if styled {"styled"} else {"raw"});
+-            let mut s=Stage::default();s.layer_mask=1;
++            let mut s=light_free_stage();s.layer_mask=1;
+             let g=s.meshes.insert(mesh(topology));let tri=s.meshes.insert(mesh(Topology::TriangleList));
+             let authored=flat_material(topology,styled);let m=s.materials.insert(authored.clone());
+             let a=add(&mut s,None,"triangle",Vec3::new(0.,0.5,0.),tri,m);

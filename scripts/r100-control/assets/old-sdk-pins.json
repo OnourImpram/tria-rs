@@ -1,0 +1,298 @@
+[
+  {
+    "control": "dormantConflict",
+    "entry": "base",
+    "extensions": [
+      "KHR_materials_anisotropy",
+      "KHR_materials_clearcoat",
+      "KHR_materials_emissive_strength",
+      "KHR_materials_ior",
+      "KHR_materials_iridescence",
+      "KHR_materials_sheen",
+      "KHR_materials_specular",
+      "KHR_materials_unlit"
+    ],
+    "glb": "81e2e216176f33ea8eaf50bdc9570aa06ae593d45cead3d0671a36b5e1ff5f42",
+    "model": "physical",
+    "pixels": "79f854455ede34312a36dcaaa1fccb2c5570cafab96c7e68358287ee37aa3951",
+    "referencePixels": "79f854455ede34312a36dcaaa1fccb2c5570cafab96c7e68358287ee37aa3951",
+    "unchanged": true
+  },
+  {
+    "control": "dormantConflict",
+    "entry": "base",
+    "extensions": [
+      "KHR_materials_anisotropy",
+      "KHR_materials_clearcoat",
+      "KHR_materials_emissive_strength",
+      "KHR_materials_ior",
+      "KHR_materials_iridescence",
+      "KHR_materials_sheen",
+      "KHR_materials_specular",
+      "KHR_materials_unlit"
+    ],
+    "glb": "81e2e216176f33ea8eaf50bdc9570aa06ae593d45cead3d0671a36b5e1ff5f42",
+    "model": "unlit",
+    "pixels": "79f854455ede34312a36dcaaa1fccb2c5570cafab96c7e68358287ee37aa3951",
+    "referencePixels": "79f854455ede34312a36dcaaa1fccb2c5570cafab96c7e68358287ee37aa3951",
+    "unchanged": true
+  },
+  {
+    "control": "healthyRaw",
+    "entry": "base",
+    "glb": "2eca55831e0021be91525ace2449c2e5d8e045d91308b0b9b5d3c6190ccbd4e8",
+    "pixels": "53d8b30504def91024105e35923e20b4ecc48e605f7c0d5270e252609af6845f",
+    "topology": "lines"
+  },
+  {
+    "control": "healthyRaw",
+    "entry": "base",
+    "glb": "e02b7335ef322162491889e08ce26b2fc1ada621c964f5603515c4b019e35124",
+    "pixels": "11193870d4c63167d95ca3d328dbc3c4bf314f528da9dcadc01a8933cbf5fd20",
+    "topology": "points"
+  },
+  {
+    "control": "healthyPhysical",
+    "entry": "base",
+    "extensions": [
+      "KHR_materials_anisotropy",
+      "KHR_materials_clearcoat",
+      "KHR_materials_emissive_strength",
+      "KHR_materials_ior",
+      "KHR_materials_iridescence",
+      "KHR_materials_sheen",
+      "KHR_materials_specular"
+    ],
+    "glb": "2377906c90ee9119b149921658089c3a857bc0d15a36d7e35a7ffea967e89d50",
+    "pixels": "7f0748310f580a3f48f71b1f84dcd3b8b4a46dc26c14553ebf27a7e0f8000530"
+  },
+  {
+    "control": "mixed",
+    "entry": "base",
+    "left": "1d76ad9e742a0ecb0048d8441d64f018ddb909b10ed94f532fae525d85f487c0",
+    "leftExtensions": [
+      "KHR_materials_clearcoat",
+      "KHR_materials_emissive_strength",
+      "KHR_materials_ior",
+      "KHR_materials_unlit",
+      "KHR_texture_transform"
+    ],
+    "pixels": "7ea85a49f2950ed2b0be80aac8bf833e68fc2c150b7a1585488643051c40695c",
+    "right": "cabadc4ceaaa3e27a2ba42852a39500870d49be76e0952cf7e5d357ca2555163",
+    "rightExtensions": [
+      "KHR_materials_clearcoat",
+      "KHR_materials_ior",
+      "KHR_texture_transform"
+    ],
+    "whole": "4bdb14ccdb8bf10023cf0ecb3bb00a1bafb76a4695654b66dde963e81585de2f",
+    "wholeExtensions": [
+      "KHR_materials_clearcoat",
+      "KHR_materials_emissive_strength",
+      "KHR_materials_ior",
+      "KHR_materials_unlit",
+      "KHR_texture_transform"
+    ]
+  },
+  {
+    "control": "opticalBefore",
+    "entry": "base",
+    "good": "7ac5b1696b1b0241f9bcc855b91f8ad6ae8b893f6cb649a7d792266c86064aea",
+    "mask": false,
+    "pixels": "42ff51e475a52e5552cef53a3de3d8e2bd5dc6dbdf1d56ddc95808b4fbddacd2"
+  },
+  {
+    "control": "opticalBefore",
+    "entry": "base",
+    "good": "7ac5b1696b1b0241f9bcc855b91f8ad6ae8b893f6cb649a7d792266c86064aea",
+    "mask": true,
+    "pixels": "42ff51e475a52e5552cef53a3de3d8e2bd5dc6dbdf1d56ddc95808b4fbddacd2"
+  },
+  {
+    "control": "activeFlat",
+    "entry": "base",
+    "healthyGLB": "dae7f0c0d0146da4452a705899e5b5bc3f0cca2f5370a9e1e5cf00ca7319138e",
+    "normalizedPixels": "53d8b30504def91024105e35923e20b4ecc48e605f7c0d5270e252609af6845f",
+    "pixels": "75324adc120ca81fa577da89e02af566344bff730ba59895b131c1953e81ceed",
+    "safeTriangle": "6446b8da1242c737086b4d3287fe39e959b7206cfd80b53819974b9e09e77c6f",
+    "styled": false,
+    "topology": "lines"
+  },
+  {
+    "control": "activeFlat",
+    "entry": "base",
+    "healthyGLB": "dae7f0c0d0146da4452a705899e5b5bc3f0cca2f5370a9e1e5cf00ca7319138e",
+    "normalizedPixels": "4be8aba68f43ed6a471fe995d00d2563725301c360afb63e339f18470bd9e0cc",
+    "pixels": "2956a0025418f94be88903500d170d4a5c0b5dae19c3a68cc08bb95662d05636",
+    "safeTriangle": "6446b8da1242c737086b4d3287fe39e959b7206cfd80b53819974b9e09e77c6f",
+    "styled": true,
+    "topology": "lines"
+  },
+  {
+    "control": "activeFlat",
+    "entry": "base",
+    "healthyGLB": "c92bbf750340e037efdf90162f5f87c06eba20d3fca6b2d3ccb110b876b02890",
+    "normalizedPixels": "11193870d4c63167d95ca3d328dbc3c4bf314f528da9dcadc01a8933cbf5fd20",
+    "pixels": "11213ebf772e312f40d84beda2cdceeaddd99fef6e7ba48ab8bf2f7c84427b8b",
+    "safeTriangle": "6446b8da1242c737086b4d3287fe39e959b7206cfd80b53819974b9e09e77c6f",
+    "styled": false,
+    "topology": "points"
+  },
+  {
+    "control": "activeFlat",
+    "entry": "base",
+    "healthyGLB": "c92bbf750340e037efdf90162f5f87c06eba20d3fca6b2d3ccb110b876b02890",
+    "normalizedPixels": "cbc7ced0e33f26a417e2a5d5e85789627e799f8a1af325e49156f12492ec3114",
+    "pixels": "08c8e0689827f4def4eac21cc354ccaceabbaeee0dfaeb16d8774af0f52b9a7a",
+    "safeTriangle": "6446b8da1242c737086b4d3287fe39e959b7206cfd80b53819974b9e09e77c6f",
+    "styled": true,
+    "topology": "points"
+  },
+  {
+    "control": "dormantConflict",
+    "entry": "asset",
+    "extensions": [
+      "KHR_materials_anisotropy",
+      "KHR_materials_clearcoat",
+      "KHR_materials_emissive_strength",
+      "KHR_materials_ior",
+      "KHR_materials_iridescence",
+      "KHR_materials_sheen",
+      "KHR_materials_specular",
+      "KHR_materials_unlit"
+    ],
+    "glb": "81e2e216176f33ea8eaf50bdc9570aa06ae593d45cead3d0671a36b5e1ff5f42",
+    "model": "physical",
+    "pixels": "79f854455ede34312a36dcaaa1fccb2c5570cafab96c7e68358287ee37aa3951",
+    "referencePixels": "79f854455ede34312a36dcaaa1fccb2c5570cafab96c7e68358287ee37aa3951",
+    "unchanged": true
+  },
+  {
+    "control": "dormantConflict",
+    "entry": "asset",
+    "extensions": [
+      "KHR_materials_anisotropy",
+      "KHR_materials_clearcoat",
+      "KHR_materials_emissive_strength",
+      "KHR_materials_ior",
+      "KHR_materials_iridescence",
+      "KHR_materials_sheen",
+      "KHR_materials_specular",
+      "KHR_materials_unlit"
+    ],
+    "glb": "81e2e216176f33ea8eaf50bdc9570aa06ae593d45cead3d0671a36b5e1ff5f42",
+    "model": "unlit",
+    "pixels": "79f854455ede34312a36dcaaa1fccb2c5570cafab96c7e68358287ee37aa3951",
+    "referencePixels": "79f854455ede34312a36dcaaa1fccb2c5570cafab96c7e68358287ee37aa3951",
+    "unchanged": true
+  },
+  {
+    "control": "healthyRaw",
+    "entry": "asset",
+    "glb": "2eca55831e0021be91525ace2449c2e5d8e045d91308b0b9b5d3c6190ccbd4e8",
+    "pixels": "53d8b30504def91024105e35923e20b4ecc48e605f7c0d5270e252609af6845f",
+    "topology": "lines"
+  },
+  {
+    "control": "healthyRaw",
+    "entry": "asset",
+    "glb": "e02b7335ef322162491889e08ce26b2fc1ada621c964f5603515c4b019e35124",
+    "pixels": "11193870d4c63167d95ca3d328dbc3c4bf314f528da9dcadc01a8933cbf5fd20",
+    "topology": "points"
+  },
+  {
+    "control": "healthyPhysical",
+    "entry": "asset",
+    "extensions": [
+      "KHR_materials_anisotropy",
+      "KHR_materials_clearcoat",
+      "KHR_materials_emissive_strength",
+      "KHR_materials_ior",
+      "KHR_materials_iridescence",
+      "KHR_materials_sheen",
+      "KHR_materials_specular"
+    ],
+    "glb": "2377906c90ee9119b149921658089c3a857bc0d15a36d7e35a7ffea967e89d50",
+    "pixels": "7f0748310f580a3f48f71b1f84dcd3b8b4a46dc26c14553ebf27a7e0f8000530"
+  },
+  {
+    "control": "mixed",
+    "entry": "asset",
+    "left": "1d76ad9e742a0ecb0048d8441d64f018ddb909b10ed94f532fae525d85f487c0",
+    "leftExtensions": [
+      "KHR_materials_clearcoat",
+      "KHR_materials_emissive_strength",
+      "KHR_materials_ior",
+      "KHR_materials_unlit",
+      "KHR_texture_transform"
+    ],
+    "pixels": "7ea85a49f2950ed2b0be80aac8bf833e68fc2c150b7a1585488643051c40695c",
+    "right": "cabadc4ceaaa3e27a2ba42852a39500870d49be76e0952cf7e5d357ca2555163",
+    "rightExtensions": [
+      "KHR_materials_clearcoat",
+      "KHR_materials_ior",
+      "KHR_texture_transform"
+    ],
+    "whole": "4bdb14ccdb8bf10023cf0ecb3bb00a1bafb76a4695654b66dde963e81585de2f",
+    "wholeExtensions": [
+      "KHR_materials_clearcoat",
+      "KHR_materials_emissive_strength",
+      "KHR_materials_ior",
+      "KHR_materials_unlit",
+      "KHR_texture_transform"
+    ]
+  },
+  {
+    "control": "opticalBefore",
+    "entry": "asset",
+    "good": "7ac5b1696b1b0241f9bcc855b91f8ad6ae8b893f6cb649a7d792266c86064aea",
+    "mask": false,
+    "pixels": "42ff51e475a52e5552cef53a3de3d8e2bd5dc6dbdf1d56ddc95808b4fbddacd2"
+  },
+  {
+    "control": "opticalBefore",
+    "entry": "asset",
+    "good": "7ac5b1696b1b0241f9bcc855b91f8ad6ae8b893f6cb649a7d792266c86064aea",
+    "mask": true,
+    "pixels": "42ff51e475a52e5552cef53a3de3d8e2bd5dc6dbdf1d56ddc95808b4fbddacd2"
+  },
+  {
+    "control": "activeFlat",
+    "entry": "asset",
+    "healthyGLB": "dae7f0c0d0146da4452a705899e5b5bc3f0cca2f5370a9e1e5cf00ca7319138e",
+    "normalizedPixels": "53d8b30504def91024105e35923e20b4ecc48e605f7c0d5270e252609af6845f",
+    "pixels": "75324adc120ca81fa577da89e02af566344bff730ba59895b131c1953e81ceed",
+    "safeTriangle": "6446b8da1242c737086b4d3287fe39e959b7206cfd80b53819974b9e09e77c6f",
+    "styled": false,
+    "topology": "lines"
+  },
+  {
+    "control": "activeFlat",
+    "entry": "asset",
+    "healthyGLB": "dae7f0c0d0146da4452a705899e5b5bc3f0cca2f5370a9e1e5cf00ca7319138e",
+    "normalizedPixels": "4be8aba68f43ed6a471fe995d00d2563725301c360afb63e339f18470bd9e0cc",
+    "pixels": "2956a0025418f94be88903500d170d4a5c0b5dae19c3a68cc08bb95662d05636",
+    "safeTriangle": "6446b8da1242c737086b4d3287fe39e959b7206cfd80b53819974b9e09e77c6f",
+    "styled": true,
+    "topology": "lines"
+  },
+  {
+    "control": "activeFlat",
+    "entry": "asset",
+    "healthyGLB": "c92bbf750340e037efdf90162f5f87c06eba20d3fca6b2d3ccb110b876b02890",
+    "normalizedPixels": "11193870d4c63167d95ca3d328dbc3c4bf314f528da9dcadc01a8933cbf5fd20",
+    "pixels": "11213ebf772e312f40d84beda2cdceeaddd99fef6e7ba48ab8bf2f7c84427b8b",
+    "safeTriangle": "6446b8da1242c737086b4d3287fe39e959b7206cfd80b53819974b9e09e77c6f",
+    "styled": false,
+    "topology": "points"
+  },
+  {
+    "control": "activeFlat",
+    "entry": "asset",
+    "healthyGLB": "c92bbf750340e037efdf90162f5f87c06eba20d3fca6b2d3ccb110b876b02890",
+    "normalizedPixels": "cbc7ced0e33f26a417e2a5d5e85789627e799f8a1af325e49156f12492ec3114",
+    "pixels": "08c8e0689827f4def4eac21cc354ccaceabbaeee0dfaeb16d8774af0f52b9a7a",
+    "safeTriangle": "6446b8da1242c737086b4d3287fe39e959b7206cfd80b53819974b9e09e77c6f",
+    "styled": true,
+    "topology": "points"
+  }
+]

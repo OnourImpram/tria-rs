@@ -1,0 +1,12 @@
+{
+  "crates/tria/tests/r100_unlit_glb.rs": {
+    "replacedFixtureCount": 5,
+    "v1": "99eb755771c593186b4e2fda517270bad72d0c1a4652620b3f22e6bfa46242c0",
+    "v2": "7e108b19aff4d6ceb0e8333b161da1657a8f8a7dd183c3235ae47fd969991f11"
+  },
+  "crates/tria/tests/r100_unlit_glb_old.rs": {
+    "replacedFixtureCount": 5,
+    "v1": "65fd8493a216c9488172eeb5ed8b68ede0b426e1076d67adf1151566c055caa3",
+    "v2": "9d5ba4094f294393c3fcf21a3bc04f5a476613afa60622ff492aef0433e870f4"
+  }
+}

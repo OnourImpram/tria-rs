@@ -1,0 +1,548 @@
+diff --git a/crates/tria/tests/r100_unlit_glb.rs b/crates/tria/tests/r100_unlit_glb.rs
+new file mode 100644
+index 0000000..4a55187
+--- /dev/null
++++ b/crates/tria/tests/r100_unlit_glb.rs
+@@ -0,0 +1,340 @@
++//! Writer-only regression: native public GLB without the optional importer.
++//! These probes also compile with assets and perform an actual round-trip there.
++use std::sync::Arc;
++use tria::{
++    export::{ExportError, GlbExport},
++    geometry::{MeshData, Topology, Vertex},
++    math::{Mat4, Vec3},
++    render::{
++        Handle, LineStyle, Material, PointStyle, ShadingModel, SizeUnit, SoftwareFramebuffer,
++        Stage, Texture, TextureFilter, TextureTransform, ToneMapMode,
++    },
++    scene::{Node, NodeId},
++};
++const CAP: usize = 64 * 1024 * 1024;
++const UNLIT: &str = "KHR_materials_unlit";
++const EXTENSIONS: [&str; 7] = [
++    "KHR_materials_emissive_strength",
++    "KHR_materials_clearcoat",
++    "KHR_materials_sheen",
++    "KHR_materials_iridescence",
++    "KHR_materials_specular",
++    "KHR_materials_anisotropy",
++    "KHR_materials_ior",
++];
++
++fn mesh(topology: Topology) -> MeshData {
++    let vertices = [
++        ([-0.7, -0.7, 0.25], [0., 0.]),
++        ([0.7, -0.7, 0.25], [1., 0.]),
++        ([0., 0.7, 0.25], [0.5, 1.]),
++        ([-0.75, 0., 0.25], [0., 0.5]),
++        ([0.75, 0., 0.25], [1., 0.5]),
++        ([0., 0., 0.25], [0.5, 0.5]),
++    ]
++    .map(|(p, uv)| Vertex {
++        position: Vec3::new(p[0], p[1], p[2]),
++        normal: Vec3::Z,
++        uv,
++    });
++    match topology {
++        Topology::TriangleList => MeshData::from_vertices(vertices[..3].to_vec(), vec![0, 1, 2]),
++        Topology::LineList => MeshData::from_lines(vertices[3..5].to_vec(), vec![0, 1]),
++        Topology::PointList => MeshData::from_points(vertices[5..].to_vec(), vec![0]),
++    }
++    .unwrap()
++}
++
++fn layered() -> Material {
++    Material {
++        base_color: [0.125, 0.25, 0.5, 1.],
++        emissive: [0.25, 0., 0.],
++        emissive_strength: 2.,
++        clearcoat: 0.5,
++        clearcoat_roughness: 0.25,
++        sheen_color: [0.25, 0.5, 0.75],
++        sheen_roughness: 0.5,
++        iridescence: 0.5,
++        iridescence_ior: 1.4,
++        iridescence_thickness: 300.,
++        ior: 1.75,
++        specular: 0.5,
++        specular_color: [0.5, 0.75, 1.],
++        anisotropy: 0.5,
++        anisotropy_rotation: 0.25,
++        double_sided: true,
++        shading_model: ShadingModel::Physical,
++        ..Default::default()
++    }
++}
++
++fn add(
++    stage: &mut Stage,
++    parent: Option<NodeId>,
++    name: &str,
++    position: Vec3,
++    g: Handle<MeshData>,
++    m: Handle<Material>,
++) -> NodeId {
++    let mut node = Node::new(name);
++    node.transform_mut().set_translation(position);
++    let id = match parent {
++        Some(p) => stage.scene.add_child(p, node),
++        None => stage.scene.add_root(node),
++    }
++    .unwrap();
++    stage.attach(id, g, m).unwrap();
++    id
++}
++
++// The whole writer includes authored lights; branch exports intentionally omit them.
++// Test only the material contract in an identical light-free scene.
++fn light_free_stage() -> Stage {
++    let mut stage = Stage::default();
++    stage.lights.sun = None;
++    stage
++}
++
++fn whole(stage: &Stage) -> Result<Vec<u8>, ExportError> {
++    GlbExport::new(stage).to_bytes()
++}
++
++fn branch(stage: &Stage, id: NodeId) -> Result<Vec<u8>, ExportError> {
++    GlbExport::visible_static_branch_bounded(stage, id, CAP)
++}
++
++fn json(bytes: &[u8]) -> &str {
++    assert_eq!(&bytes[..4], b"glTF");
++    assert_eq!(u32::from_le_bytes(bytes[4..8].try_into().unwrap()), 2);
++    assert_eq!(
++        u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize,
++        bytes.len()
++    );
++    assert_eq!(&bytes[16..20], b"JSON");
++    let n = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
++    assert_eq!(&bytes[24 + n..28 + n], b"BIN\0");
++    assert_eq!(
++        u32::from_le_bytes(bytes[20 + n..24 + n].try_into().unwrap()) as usize,
++        bytes.len() - 28 - n
++    );
++    std::str::from_utf8(&bytes[20..20 + n]).unwrap()
++}
++
++fn render(stage: &Stage) -> SoftwareFramebuffer {
++    let mut f = stage.extract(Mat4::IDENTITY, Vec3::Z * 2., false).unwrap();
++    f.clear = [0.01, 0.02, 0.03, 1.];
++    f.ambient = [0.; 3];
++    f.lights.sun = None;
++    f.lights.hemisphere = None;
++    f.lights.environment = None;
++    f.post_process.tone_map = ToneMapMode::Linear;
++    let mut fb = SoftwareFramebuffer::new(65, 65).unwrap();
++    fb.render_with_workers(&f, 1).unwrap();
++    fb
++}
++
++fn deny(result: Result<Vec<u8>, ExportError>, name: &str, field: &str) {
++    match result {
++        Err(ExportError::Invalid {
++            node, field: actual, reason,
++        }) => {
++            assert_eq!(node, name);
++            assert_eq!(actual, field);
++            assert!(!reason.is_empty());
++        }
++        other => panic!("expected typed {name}:{field} failure, got {other:?}"),
++    }
++}
++
++#[test]
++fn effective_unlit_does_not_emit_incompatible_dormant_extensions() {
++    for style in [ShadingModel::Physical, ShadingModel::Unlit] {
++        let mut s = light_free_stage();
++        let g = s.meshes.insert(mesh(Topology::TriangleList));
++        let mut authored = layered();
++        authored.shading_model = style;
++        authored.unlit = style == ShadingModel::Physical;
++        let m = s.materials.insert(authored);
++        let id = add(&mut s, None, "unlit", Vec3::ZERO, g, m);
++        let before = s.materials.get(m).unwrap().clone();
++        let pixels = render(&s);
++        let b = whole(&s).unwrap();
++        assert_eq!(branch(&s, id).unwrap(), b);
++        assert_eq!(GlbExport::visible_branch(&s, id).unwrap(), b);
++        assert!(Arc::ptr_eq(&before, s.materials.get(m).unwrap()));
++        assert_eq!(render(&s), pixels);
++        assert!(pixels.depth().iter().any(|&d| d < 1.));
++        let j = json(&b);
++        assert_eq!(j.matches(UNLIT).count(), 2, "once used, once on material");
++        println!("R100_UNLIT_NATIVE {style:?} old_material_extensions={:?}", EXTENSIONS.map(|ext| j.matches(ext).count()));
++        assert!(EXTENSIONS.iter().all(|ext| !j.contains(ext)), "{j}");
++        assert!(j.contains(r#""baseColorFactor":[0.125, 0.25, 0.5, 1.0]"#));
++        assert!(j.contains(r#""doubleSided":true"#));
++        #[cfg(feature = "assets")]
++        {
++            let roundtrip = tria::Imported::glb(&b).unwrap();
++            assert!(roundtrip.warnings.is_empty());
++            assert_eq!(render(&roundtrip.stage), pixels);
++        }
++    }
++}
++
++#[test]
++fn physical_extensions_and_dormant_neutral_unlit_are_healthy_controls() {
++    let mut s = light_free_stage();
++    let g = s.meshes.insert(mesh(Topology::TriangleList));
++    let m = s.materials.insert(layered());
++    let id = add(&mut s, None, "physical", Vec3::ZERO, g, m);
++    let b = whole(&s).unwrap();
++    assert_eq!(b, branch(&s, id).unwrap());
++    let j = json(&b);
++    assert!(!j.contains(UNLIT));
++    for ext in EXTENSIONS {
++        assert_eq!(j.matches(ext).count(), 2, "{ext}");
++    }
++    let mut neutral = layered();
++    neutral.unlit = true;
++    neutral.emissive_strength = 1.;
++    neutral.clearcoat = 0.;
++    neutral.sheen_color = [0.; 3];
++    neutral.iridescence = 0.;
++    neutral.ior = 1.5;
++    neutral.specular = 1.;
++    neutral.specular_color = [1.; 3];
++    neutral.anisotropy = 0.;
++    s.materials.replace(m, neutral).unwrap();
++    let b = whole(&s).unwrap();
++    assert_eq!(b, branch(&s, id).unwrap());
++    assert!(json(&b).contains(UNLIT));
++    assert!(EXTENSIONS.iter().all(|e| !json(&b).contains(e)));
++}
++
++#[test]
++fn mixed_textured_mask_blend_preserves_distinct_extension_union_and_pixels() {
++    let mut s = light_free_stage();
++    let g = s.meshes.insert(mesh(Topology::TriangleList));
++    let root = s.scene.add_root(Node::new("root")).unwrap();
++    let texture = Arc::new(
++        Texture::new(2, 1, vec![255, 80, 40, 255, 40, 180, 255, 0])
++            .unwrap()
++            .with_filter(TextureFilter::Nearest),
++    );
++    let uv = TextureTransform { offset: [0.25, 0.125], scale: [0.5, 0.75], rotation: 0.25 };
++    let shared = Material { base_color: [1.; 4], texture: Some(texture), base_color_uv: uv, clearcoat: 0.5, ior: 1.75, double_sided: true, ..Default::default() };
++    let unlit = s.materials.insert(Material { unlit: true, alpha_cutoff: Some(0.5), emissive: [0.25, 0., 0.], emissive_strength: 2., ..shared.clone() });
++    let lit = s.materials.insert(Material { shading_model: ShadingModel::Physical, blend: true, ..shared });
++    let l = add(&mut s, Some(root), "left", Vec3::new(-0.35, 0., 0.), g, unlit);
++    let r = add(&mut s, Some(root), "right", Vec3::new(0.35, 0., 0.), g, lit);
++    let pixels = render(&s);
++    let b = whole(&s).unwrap();
++    let left = branch(&s, l).unwrap();
++    let right = branch(&s, r).unwrap();
++    assert_eq!(b, branch(&s, root).unwrap());
++    assert_eq!(render(&s), pixels);
++    assert!(json(&left).contains(r#""alphaMode":"MASK","alphaCutoff":0.5"#));
++    assert!(json(&right).contains(r#""alphaMode":"BLEND""#));
++    assert!(json(&left).contains("KHR_texture_transform"));
++    assert!(json(&right).contains("KHR_texture_transform"));
++    assert!(json(&left).contains(UNLIT));
++    assert!(!json(&right).contains(UNLIT));
++    assert!(EXTENSIONS.iter().all(|e| !json(&left).contains(e)));
++    for e in ["KHR_materials_clearcoat", "KHR_materials_ior"] {
++        assert_eq!(json(&right).matches(e).count(), 2);
++        assert_eq!(json(&b).matches(e).count(), 2);
++    }
++    assert!(!json(&b).contains("KHR_materials_emissive_strength"));
++    #[cfg(feature = "assets")]
++    {
++        let imported = tria::Imported::glb(&b).unwrap();
++        assert!(imported.warnings.is_empty());
++        assert_eq!(render(&imported.stage), pixels);
++    }
++    let mut simple = s.materials.get(unlit).unwrap().as_ref().clone();
++    simple.emissive_strength = 1.;
++    simple.ior = 1.5;
++    simple.clearcoat = 0.;
++    s.materials.replace(unlit, simple).unwrap();
++    assert_eq!(whole(&s).unwrap(), b);
++    assert_eq!(branch(&s, r).unwrap(), right);
++    assert_eq!(render(&s), pixels);
++}
++
++#[test]
++fn active_unlit_optical_transmission_is_typed_and_filtered_by_export_scope() {
++    for alpha_cutoff in [None, Some(0.5)] {
++        let mut s = light_free_stage();
++        s.layer_mask = 1;
++        let g = s.meshes.insert(mesh(Topology::TriangleList));
++        let root = s.scene.add_root(Node::new("root")).unwrap();
++        let good = s.materials.insert(Material { unlit: true, ..Default::default() });
++        let bad = s.materials.insert(Material { unlit: true, transmission: 0.75, alpha_cutoff, ..Default::default() });
++        let a = add(&mut s, Some(root), "good", Vec3::new(-0.35, 0., 0.), g, good);
++        let b = add(&mut s, Some(root), "optical", Vec3::new(0.35, 0., 0.), g, bad);
++        let before = s.materials.get(bad).unwrap().clone();
++        let pixels = render(&s);
++        let safe = branch(&s, a).unwrap();
++        deny(whole(&s), "optical", "transmission");
++        deny(branch(&s, root), "optical", "transmission");
++        deny(branch(&s, b), "optical", "transmission");
++        deny(GlbExport::visible_branch(&s, root), "optical", "transmission");
++        assert!(Arc::ptr_eq(&before, s.materials.get(bad).unwrap()));
++        assert_eq!(render(&s), pixels);
++        s.scene.node_mut(b).unwrap().set_visible(false);
++        assert_eq!(branch(&s, a).unwrap(), safe);
++        assert!(whole(&s).is_ok() && branch(&s, root).is_ok());
++        s.scene.node_mut(b).unwrap().set_visible(true);
++        s.set_node_layer_mask(b, 2);
++        assert_eq!(branch(&s, a).unwrap(), safe);
++        assert!(whole(&s).is_ok() && branch(&s, root).is_ok());
++        s.set_node_layer_mask(b, 1);
++        deny(whole(&s), "optical", "transmission");
++        assert_eq!(render(&s), pixels);
++    }
++}
++
++#[test]
++fn flat_emissive_strength_is_visibly_active_and_cannot_be_silently_dropped() {
++    for topology in [Topology::LineList, Topology::PointList] {
++        for styled in [false, true] {
++            let mut s = light_free_stage();
++            s.layer_mask = 1;
++            let g = s.meshes.insert(mesh(topology));
++            let tri = s.meshes.insert(mesh(Topology::TriangleList));
++            let mut authored = Material { unlit: true, base_color: [0.125, 0.25, 0.5, 1.], emissive: [0.25, 0., 0.], emissive_strength: 2., ..Default::default() };
++            if styled && topology == Topology::LineList {
++                authored.line = Some(LineStyle { width: 6., units: SizeUnit::Pixels, ..Default::default() });
++            }
++            if styled && topology == Topology::PointList {
++                authored.point = Some(PointStyle { size: [8.; 2], units: SizeUnit::Pixels, ..Default::default() });
++            }
++            let m = s.materials.insert(authored.clone());
++            let a = add(&mut s, None, "triangle", Vec3::new(0., 0.5, 0.), tri, m);
++            let b = add(&mut s, None, "flat", Vec3::ZERO, g, m);
++            let safe = branch(&s, a).unwrap();
++            s.scene.node_mut(a).unwrap().set_visible(false);
++            let active = render(&s);
++            let mut plain = authored.clone();
++            plain.emissive_strength = 1.;
++            s.materials.replace(m, plain).unwrap();
++            assert_ne!(render(&s), active);
++            assert!(whole(&s).is_ok());
++            s.materials.replace(m, authored).unwrap();
++            s.scene.node_mut(a).unwrap().set_visible(true);
++            let before = s.materials.get(m).unwrap().clone();
++            let pixels = render(&s);
++            // The same material already belongs to an admitted triangle.
++            // A material cache must not allow the active flat contribution.
++            deny(whole(&s), "flat", "emissive_strength");
++            deny(GlbExport::visible_branch(&s, b), "flat", "emissive_strength");
++            deny(branch(&s, b), "flat", "topology");
++            assert!(Arc::ptr_eq(&before, s.materials.get(m).unwrap()));
++            assert_eq!(render(&s), pixels);
++            assert_eq!(branch(&s, a).unwrap(), safe);
++            s.set_node_layer_mask(b, 2);
++            assert!(whole(&s).is_ok());
++            s.set_node_layer_mask(b, 1);
++            deny(whole(&s), "flat", "emissive_strength");
++            assert_eq!(render(&s), pixels);
++        }
++    }
++}
+diff --git a/packages/tria-web/test/r100-unlit-glb.test.mjs b/packages/tria-web/test/r100-unlit-glb.test.mjs
+new file mode 100644
+index 0000000..a8462b2
+--- /dev/null
++++ b/packages/tria-web/test/r100-unlit-glb.test.mjs
+@@ -0,0 +1,196 @@
++// R100 test-first: actual public whole/branch GLB writers on both shipped entries.
++// The Khronos KHR_materials_unlit extension is mutually exclusive with physical
++// material extensions. Preserve active base color/coverage, do not remove live
++// source properties, and fail explicitly when a visible authored effect cannot
++// be represented by this combination. No mock writer or source grep.
++import assert from "node:assert/strict";
++import { createHash } from "node:crypto";
++import { readFileSync } from "node:fs";
++import { test } from "node:test";
++import { initTriaSync as initBase, TriaEngine as Base } from "../src/index.ts";
++import { initTriaSync as initAsset, TriaEngine as Asset } from "../src/gpu.ts";
++initBase(readFileSync(new URL("../wasm/tria_wasm_bg.wasm", import.meta.url)));
++initAsset(readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm", import.meta.url)));
++
++const CAP = 64 * 1024 * 1024, SIZE = 65;
++const U = "KHR_materials_unlit", E = "KHR_materials_emissive_strength", T = "KHR_texture_transform";
++const physical = {
++  emissive: [.25, 0, 0], emissiveStrength: 2,
++  clearcoat: .5, clearcoatRoughness: .25,
++  sheenColor: [.25, .5, .75], sheenRoughness: .5,
++  iridescence: .5, iridescenceIor: 1.4, iridescenceThickness: 300,
++  ior: 1.75, specular: .5, specularColor: [.5, .75, 1],
++  anisotropy: .5, anisotropyRotation: .25,
++};
++const X = [E, "KHR_materials_clearcoat", "KHR_materials_sheen",
++  "KHR_materials_iridescence", "KHR_materials_specular", "KHR_materials_anisotropy",
++  "KHR_materials_ior"].sort();
++const geomOptions = { positions: [-.7,-.7,0,.7,-.7,0,0,.7,0], indices: [0,1,2],
++  normals: [0,0,1,0,0,1,0,0,1], uvs: [0,0,1,0,.5,1] };
++const sha = b => createHash("sha256").update(b).digest("hex");
++const mark = (entry, control, evidence) => console.log("R100_UNLIT_GLB " + JSON.stringify({entry,control,...evidence}));
++const whole = e => Buffer.from(e.exportGlb({ camera: false }));
++const branch = (e,n) => Buffer.from(e.exportGlbBranch(n,CAP));
++const rgba = e => Buffer.from(e.renderCpu());
++function make(t, Engine) {
++  const e = new Engine(SIZE,SIZE); t.after(()=>e.dispose());
++  e.camera.setOrthographic({eye:[0,0,5],target:[0,0,0],up:[0,1,0],xMag:1,yMag:1,near:.1,far:20});
++  e.lights.clearSun();
++  e.setClearColor([.01,.02,.03,1]);
++  e.postProcess.set({toneMap:"linear"});
++  return e;
++}
++function doc(b) {
++  assert.equal(b.toString("ascii",0,4),"glTF");
++  assert.equal(b.readUInt32LE(4),2);
++  assert.equal(b.readUInt32LE(8),b.length);
++  const n=b.readUInt32LE(12);
++  assert.equal(b.toString("ascii",16,20),"JSON");
++  assert.equal(b.toString("ascii",24+n,28+n),"BIN\0");
++  assert.equal(b.readUInt32LE(20+n),b.length-28-n);
++  return JSON.parse(b.toString("utf8",20,20+n));
++}
++const mat = (d,name) => d.materials[d.meshes[d.nodes.find(n=>n.name===name).mesh].primitives[0].material];
++const keys = m => Object.keys(m.extensions ?? {}).sort();
++const used = d => (d.extensionsUsed??[]).slice().sort();
++function stamp(e,mid) { const ids=e.scene.ids(); return {ids,roots:e.scene.children(),nodes:ids.map(n=>e.scene.get(n)),parts:ids.map(n=>e.scene.partBindings(n,4,16)),layer:e.scene.getActiveDrawLayerMask(),material:e.materials.get(mid),pixels:sha(rgba(e))}; }
++function assertUnlitOnly(d, name) {
++  const m=mat(d,name);
++  assert.deepEqual(keys(m),[U],"incompatible dormant physical extensions must not coexist with unlit");
++  assert.deepEqual(m.extensions[U],{});
++  assert.equal((d.extensionsUsed??[]).filter(x=>x===U).length,1);
++}
++function shape(e, g, m, name="shape", parent=undefined, position=[0,0,0]) {
++  return e.scene.addMesh(name,g,m,{parent,position});
++}
++
++for (const [entry,Engine] of [["base",Base],["asset",Asset]]) {
++  for(const options of [{unlit:true,shadingModel:"physical"},{shadingModel:"unlit"}]) test(entry+": R100 dormant extension conflict ("+options.shadingModel+")",t=>{
++      const e=make(t,Engine);
++      const g=e.geometries.create(geomOptions);
++      const m=e.materials.create({...physical,...options,baseColor:[.125,.25,.5,1],doubleSided:true});
++      assert.equal(e.materials.get(m).clearcoat,.5,"actual authored controls are not coerced away");
++      assert.equal(e.materials.get(m).emissiveStrength,2);
++      const n=shape(e,g,m);
++      const before=stamp(e,m);
++      const bw=whole(e),bb=branch(e,n);
++      assert.deepEqual(bw,bb);
++      // Render and normalize only the dormant scalar settings in an independent engine.
++      const ref=make(t,Engine),rg=ref.geometries.create(geomOptions);
++      const rm=ref.materials.create({...options,emissive:[.25,0,0],baseColor:[.125,.25,.5,1],doubleSided:true});
++      shape(ref,rg,rm);
++      assert.deepEqual(rgba(e),rgba(ref),"dormant PBR fields do not affect unlit triangle pixels");
++      assert.notEqual(sha(rgba(e)),sha(Buffer.alloc(SIZE*SIZE*4)));
++      const d=doc(bw);
++      mark(entry,"dormantConflict",{model:options.shadingModel,glb:sha(bw),extensions:keys(mat(d,"shape")),pixels:before.pixels,referencePixels:sha(rgba(ref)),unchanged:JSON.stringify(stamp(e,m))===JSON.stringify(before)});
++      assert.deepEqual(stamp(e,m),before,"whole/branch writer must not mutate authored state");
++      assertUnlitOnly(d,"shape");
++      assert.deepEqual(used(d),[U]);
++      const written=mat(d,"shape");
++      assert.deepEqual(written.pbrMetallicRoughness.baseColorFactor,[.125,.25,.5,1]);
++      assert.equal(written.doubleSided,true);
++      const imported=make(t,Asset);
++      imported.models.loadGlb(bw,{lights:false});
++      assert.deepEqual(rgba(imported),rgba(e),"actual importer round-trip maintains unlit triangle pixels");
++  });
++
++  test(entry+": R100 healthy controls for lit extension union and plain unlit raw topology",t=>{
++    const e=make(t,Engine);const g=e.geometries.create(geomOptions);
++    const m=e.materials.create({...physical,shadingModel:"physical",baseColor:[.125,.25,.5,1],doubleSided:true});
++    const n=shape(e,g,m);const bw=whole(e),bb=branch(e,n);
++    assert.deepEqual(bw,bb);const d=doc(bw);
++    assert.deepEqual(keys(mat(d,"shape")),X); assert.deepEqual(used(d),X);
++    assert.equal(mat(d,"shape").extensions[E].emissiveStrength,2);
++    const before=stamp(e,m);whole(e);assert.deepEqual(stamp(e,m),before);
++    for (const [topology,positions,indices,mode] of [["lines",[-.75,0,0,.75,0,0],[0,1],1],["points",[0,0,0],[0],0]]) {
++      const f=make(t,Engine);const h=f.geometries.create({topology,positions,indices});
++      const fm=f.materials.create({unlit:true,baseColor:[.125,.25,.5,1],emissive:[.25,0,0],emissiveStrength:1});
++      const id=shape(f,h,fm);const p=doc(whole(f));assertUnlitOnly(p,"shape");
++      assert.equal(p.meshes[p.nodes.find(x=>x.name==="shape").mesh].primitives[0].mode,mode);
++      assert.throws(()=>branch(f,id),/topology/i,"the bounded API already denies nontriangles");
++      assert.deepEqual(used(p),[U]);
++      mark(entry,"healthyRaw",{topology,glb:sha(whole(f)),pixels:sha(rgba(f))});
++    }
++    mark(entry,"healthyPhysical",{extensions:X,glb:sha(bw),pixels:before.pixels});
++  });
++
++  test(entry+": R100 mixed texture MASK / BLEND branch union and ownership",t=>{
++    const e=make(t,Engine);
++    const g=e.geometries.create(geomOptions);
++    const tx=e.textures.create({width:2,height:1,data:Uint8Array.from([255,80,40,255,40,180,255,0])},{filter:"nearest",wrapU:"clamp",wrapV:"clamp"});
++    const common={texture:tx,baseColorUv:{offset:[.25,.125],scale:[.5,.75],rotation:.25},doubleSided:true,baseColor:[1,1,1,1]};
++    const u=e.materials.create({...common,unlit:true,shadingModel:"physical",alphaCutoff:.5,emissive:[.25,0,0],emissiveStrength:2,clearcoat:.5,ior:1.75});
++    const lit=e.materials.create({...common,shadingModel:"physical",blend:true,clearcoat:.5,ior:1.75});
++    const root=e.scene.addGroup("root");
++    const left=shape(e,g,u,"left",root,[-.45,0,0]),right=shape(e,g,lit,"right",root,[.45,0,0]);
++    const before=stamp(e,u);
++    const a=whole(e),b=branch(e,root),l=branch(e,left),r=branch(e,right);
++    assert.deepEqual(a,b); const all=doc(a),ld=doc(l),rd=doc(r);
++    assert.equal(all.images.length,1);assert.equal(all.textures.length,1);
++    assert.equal(mat(all,"left").alphaMode,"MASK");assert.equal(mat(all,"left").alphaCutoff,.5);
++    assert.equal(mat(all,"right").alphaMode,"BLEND");assert.equal(mat(all,"right").doubleSided,true);
++    for (const [d,n] of [[all,"left"],[all,"right"],[ld,"left"],[rd,"right"]]) {
++      const p=mat(d,n).pbrMetallicRoughness.baseColorTexture;
++      assert.deepEqual(p.extensions[T],common.baseColorUv);
++      assert.equal(d.samplers[d.textures[p.index].sampler].magFilter,9728);
++    }
++    assert.deepEqual(stamp(e,u),before);
++    mark(entry,"mixed",{whole:sha(a),left:sha(l),right:sha(r),pixels:before.pixels,wholeExtensions:used(all),leftExtensions:used(ld),rightExtensions:used(rd)});
++    assertUnlitOnly(all,"left");
++    assertUnlitOnly(ld,"left");
++    assert.deepEqual(used(ld),[U,T].sort());
++    assert.deepEqual(used(rd),["KHR_materials_clearcoat","KHR_materials_ior",T].sort());
++    assert.deepEqual(used(all),[U,"KHR_materials_clearcoat","KHR_materials_ior",T].sort());
++    assert.deepEqual(mat(all,"right"),mat(rd,"right"),"physical sibling retains its exact extension and texture metadata");
++    const imported=make(t,Asset);
++    imported.models.loadGlb(a,{lights:false});assert.deepEqual(rgba(imported),rgba(e));
++    e.materials.update(u,{emissiveStrength:1,clearcoat:0,ior:1.5});
++    assert.equal(sha(rgba(e)),before.pixels);
++    assert.deepEqual(branch(e,right),r,"unlit normalization never contaminates shared physical sibling/texture cache");
++    assert.deepEqual(whole(e),a,"only dormant extensions were normalized");
++  });
++
++  for(const mask of [false,true]) test(entry+": R100 active optical transmission only exported draws (mask="+mask+")",t=>{
++      const e=make(t,Engine),g=e.geometries.create(geomOptions);
++      e.scene.setActiveDrawLayerMask(1);
++      const good=e.materials.create({unlit:true,baseColor:[.125,.25,.5,1]});
++      const bad=e.materials.create({unlit:true,baseColor:[.125,.25,.5,1],transmission:.75,...(mask?{alphaCutoff:.5}:{})});
++      const root=e.scene.addGroup("root");
++      const a=shape(e,g,good,"good",root,[-.4,0,0]),b=shape(e,g,bad,"optical",root,[.4,0,0]);
++      const before=stamp(e,bad),safe=branch(e,a);
++      assertUnlitOnly(doc(safe),"good");
++      mark(entry,"opticalBefore",{mask,pixels:before.pixels,good:sha(safe)});
++      for(const fn of [()=>whole(e),()=>branch(e,b),()=>branch(e,root)])assert.throws(fn,/transmission/i);
++      assert.deepEqual(stamp(e,bad),before,"failed export cannot modify authored state");
++      e.scene.setVisible(b,false);assert.deepEqual(branch(e,a),safe);
++      assertUnlitOnly(doc(whole(e)),"good");assertUnlitOnly(doc(branch(e,root)),"good");
++      e.scene.setVisible(b,true);e.scene.setDrawLayerMask(b,2);
++      assert.deepEqual(branch(e,a),safe);assertUnlitOnly(doc(whole(e)),"good");
++      e.scene.setDrawLayerMask(b,1);assert.throws(()=>whole(e),/transmission/i);
++      assert.deepEqual(stamp(e,bad),before);
++  });
++
++  for(const [topology,positions,indices] of [["lines",[-.75,0,0,.75,0,0],[0,1]],["points",[0,0,0],[0]]]) for(const styled of [false,true]) test(entry+": R100 visible "+topology+" emissive strength incompatible, cache atomic (styled="+styled+")",t=>{
++        const e=make(t,Engine); e.scene.setActiveDrawLayerMask(1);
++        const g=e.geometries.create({topology,positions,indices});
++        const tri=e.geometries.create(geomOptions);
++        const style=styled?(topology==="lines"?{line:{width:6,units:"pixels"}}:{point:{size:[8,8],units:"pixels"}}):{};
++        const m=e.materials.create({unlit:true,baseColor:[.125,.25,.5,1],emissive:[.25,0,0],emissiveStrength:2,...style});
++        const a=shape(e,tri,m,"triangle",undefined,[0,.5,0]);
++        const b=shape(e,g,m,"flat",undefined,[0,0,0]);
++        const safe=branch(e,a);
++        e.scene.setVisible(a,false);const active=sha(rgba(e));
++        e.materials.update(m,{emissiveStrength:1});const normalized=sha(rgba(e));
++        assert.notEqual(active,normalized,"active raw/styled line-point emissive strength changes actual pixels");
++        const healthy=whole(e);assertUnlitOnly(doc(healthy),"flat");
++        e.materials.update(m,{emissiveStrength:2});e.scene.setVisible(a,true);
++        const before=stamp(e,m);
++        mark(entry,"activeFlat",{topology,styled,pixels:active,normalizedPixels:normalized,safeTriangle:sha(safe),healthyGLB:sha(healthy)});
++        assert.throws(()=>whole(e),/emissive/i,"a previously observed triangle/material cache must not bypass denial");
++        assert.deepEqual(stamp(e,m),before);
++        assert.deepEqual(branch(e,a),safe);
++        e.scene.setDrawLayerMask(b,2);assertUnlitOnly(doc(whole(e)),"triangle");
++        e.scene.setDrawLayerMask(b,1);assert.throws(()=>whole(e),/emissive/i);
++        assert.deepEqual(stamp(e,m),before);
++  });
++}
