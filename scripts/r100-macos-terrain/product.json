@@ -1,0 +1,23 @@
+{
+  "source": "402f17934a8d5265999a3c71aff685e72f454ece",
+  "tree": "067aa0537c9001a71e2251ed8ae2c8a498906c2a",
+  "parent": "ced370b814494be4f4d18af7566dee84c81375c0",
+  "priorRun": 52849153964,
+  "priorJob": 163602123506,
+  "priorArtifact": 18280673745,
+  "priorArchiveBytes": 9056083,
+  "priorArchiveSha256": "357a41a5459b2897eb08a5d22bc37fef57eb49f743953f8bba5e10ed6adbb2a0",
+  "originalHtmlBytes": 3642529,
+  "originalHtmlSha256": "1a2c048d6f9633bb965cbc93c43595164fc6c08118da26ad799c9134f8c0515c",
+  "originalBindingSha256": "5899a19e0d38171399cd6f1f1c27afc4e96162e44af97e9245f48cc1c4061201",
+  "originalStudioInputSha256": "69222a1ea83f9b08660ccf28db1d5a1b9a6a720c72ee030b066ce22d30d446f3",
+  "originalStudioInputCount": 332,
+  "compiledWasmSha256": "8672ce2a314d60004a11806a48058b6d9a079a514bf4f813ec1f0ef61dd9ad83",
+  "embeddedWasmSha256": "6ef3764a44d2d462576d41506f1c29905e08817b510e5ed6ba7c67b8d6fe7584",
+  "originalHarness": {
+    "browser-smoke.cjs": "dcdeb1a171dc2343b6072180aeaf69c89fdbe7482f8845696f14213b2c3e86ea",
+    "browser-evidence.cjs": "3017b7c37d7ee89dbfca2a76bd3c6a6afb9e8fa563a16ea9f6089acf285e742f",
+    "studio-gpu-fence.cjs": "2f3fa06106e9f72c12f1d9fa8c752db1b93424c6b60683468ec35b33345a1b97",
+    "browser-launch.cjs": "120ff7b2688b40ab3b24ea1af6427461ce0b47246a4aa969fbc98a8e1cbb9eeb"
+  }
+}
