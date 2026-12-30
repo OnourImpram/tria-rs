@@ -262,12 +262,15 @@ impl Exhibit {
         png_name: &str,
         png: &[u8],
     ) -> Result<Self> {
-        if data.len().saturating_add(bin.len()).saturating_add(png.len()) > 64 * 1024 * 1024 {
+        if data
+            .len()
+            .saturating_add(bin.len())
+            .saturating_add(png.len())
+            > 64 * 1024 * 1024
+        {
             return Err("64 MiB combined file limit exceeded".into());
         }
-        if !Self::plain_local_bin_name(bin_name)
-            || !Self::plain_local_trio_name(png_name, ".png")
-        {
+        if !Self::plain_local_bin_name(bin_name) || !Self::plain_local_trio_name(png_name, ".png") {
             return Err("Choose plain local .bin and .png filenames, not paths or URLs.".into());
         }
         let limits = Limits {

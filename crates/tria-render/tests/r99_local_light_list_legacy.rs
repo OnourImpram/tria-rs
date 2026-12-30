@@ -41,7 +41,10 @@ fn r99_local_light_list_legacy_observation() {
                 exact(prior, &t);
             }
             record(&format!("legacy-{case}"), w, &t);
-            println!("R99_LOCAL_LEGACY_ERROR case={case} workers={w} error={}", err.code());
+            println!(
+                "R99_LOCAL_LEGACY_ERROR case={case} workers={w} error={}",
+                err.code()
+            );
             previous = Some(t);
         }
     }

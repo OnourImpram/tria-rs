@@ -491,8 +491,7 @@ impl MeshData {
             // Later triangles cannot replace an equal or closer earlier
             // candidate. Cap this probe by its widened squared distance,
             // without narrowing a candidate before choosing the winner.
-            let candidate_limit =
-                best.map_or(limit, |(_, old)| limit.min(old.squared_distance));
+            let candidate_limit = best.map_or(limit, |(_, old)| limit.min(old.squared_distance));
             if let Some(candidate) = closest_in_mesh(self, i, query, candidate_limit)
                 && best.is_none_or(|(_, old)| candidate.squared_distance < old.squared_distance)
             {
@@ -548,8 +547,7 @@ impl MeshData {
                 model.transform_point(b.position)?,
                 model.transform_point(c.position)?,
             ];
-            let candidate_limit =
-                best.map_or(limit, |(_, old)| limit.min(old.squared_distance));
+            let candidate_limit = best.map_or(limit, |(_, old)| limit.min(old.squared_distance));
             if let Some(candidate) = closest_in_positions(positions, query, candidate_limit)
                 && best.is_none_or(|(_, old)| candidate.squared_distance < old.squared_distance)
             {

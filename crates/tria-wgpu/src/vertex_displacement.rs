@@ -7,11 +7,14 @@ use std::{
 
 use tria_geometry::Topology;
 use tria_math::{Mat4, Vec3};
-use tria_render::{ColorSpace, Draw, Frame, ShadingModel, Texture, TextureFilter, TextureTransform};
+use tria_render::{
+    ColorSpace, Draw, Frame, ShadingModel, Texture, TextureFilter, TextureTransform,
+};
 use wgpu::{Adapter, Device, Limits};
 
 use crate::{
-    GpuError, baked_lightmap, lighting_yaw, opacity_map, pipeline::Pipelines,
+    GpuError, baked_lightmap, lighting_yaw, opacity_map,
+    pipeline::Pipelines,
     shader_compose::{RenderTier, compose_pbr_wgsl},
 };
 
@@ -95,7 +98,9 @@ impl std::fmt::Display for GpuDisplacementMapError {
             Self::InvalidDraw(i) => write!(f, "absent or filtered displacement draw {i}"),
             Self::DuplicateDraw(i) => write!(f, "duplicate displacement map for draw {i}"),
             Self::UnsupportedSurface(i) => write!(f, "unsupported displacement surface {i}"),
-            Self::MissingSecondaryUv(i) => write!(f, "displacement draw {i} has no complementary UV"),
+            Self::MissingSecondaryUv(i) => {
+                write!(f, "displacement draw {i} has no complementary UV")
+            }
             Self::UnsupportedSource(i) => write!(f, "unsupported displacement source for draw {i}"),
             Self::InvalidTransform(i) => write!(f, "invalid displacement transform for draw {i}"),
             Self::InvalidScale(i) => write!(f, "invalid displacement scale for draw {i}"),
@@ -103,11 +108,17 @@ impl std::fmt::Display for GpuDisplacementMapError {
             Self::InvalidNormal {
                 draw_index,
                 vertex_index,
-            } => write!(f, "invalid normal at vertex {vertex_index} in displacement draw {draw_index}"),
+            } => write!(
+                f,
+                "invalid normal at vertex {vertex_index} in displacement draw {draw_index}"
+            ),
             Self::InvalidPosition {
                 draw_index,
                 vertex_index,
-            } => write!(f, "invalid possible position at vertex {vertex_index} in displacement draw {draw_index}"),
+            } => write!(
+                f,
+                "invalid possible position at vertex {vertex_index} in displacement draw {draw_index}"
+            ),
             Self::Gpu(e) => write!(f, "native displacement maps: {e}"),
         }
     }
@@ -237,8 +248,14 @@ fn supported_draw(draw: &Draw) -> bool {
         && positive_model(draw.model)
         && bounded_matrix(draw.normal)
         && bounded_matrix(draw.prev_model)
-        && matches!(m.shading_model, ShadingModel::Standard | ShadingModel::Unlit)
-        && matches!(m.effective_shading_model(), ShadingModel::Standard | ShadingModel::Unlit)
+        && matches!(
+            m.shading_model,
+            ShadingModel::Standard | ShadingModel::Unlit
+        )
+        && matches!(
+            m.effective_shading_model(),
+            ShadingModel::Standard | ShadingModel::Unlit
+        )
         && m.base_color[3] == 1.0
         && m.base_color[..3].iter().all(|v| (0.0..=1.0).contains(v))
         && m.alpha_cutoff.is_none()
@@ -272,7 +289,9 @@ fn supported_draw(draw: &Draw) -> bool {
         && draw.morph_weights.is_empty()
         && draw.mesh.morph_targets().is_empty()
         && draw.mesh.colors().is_none_or(|colors| {
-            colors.iter().all(|c| c[3] == 1.0 && c[..3].iter().all(|v| (0.0..=1.0).contains(v)))
+            colors
+                .iter()
+                .all(|c| c[3] == 1.0 && c[..3].iter().all(|v| (0.0..=1.0).contains(v)))
         })
 }
 
@@ -311,8 +330,7 @@ fn bounded_uv(uv: [f32; 2]) -> bool {
 }
 
 fn bounded_transform(t: TextureTransform) -> bool {
-    t.rotation.abs() <= std::f32::consts::TAU
-        && t.scale.into_iter().chain(t.offset).all(bounded)
+    t.rotation.abs() <= std::f32::consts::TAU && t.scale.into_iter().chain(t.offset).all(bounded)
     // |scale*uv| <= 256; the two signed terms and offset are <=528.
     // The private shader clamps sin/cos to [-1,1].
 }
@@ -377,11 +395,7 @@ fn distance_interval(scale: f32, bias: f32) -> (f64, f64) {
     (b.min(b + s) - e, b.max(b + s) + e)
 }
 
-fn local_envelope(
-    pos: Vec3,
-    normal: Vec3,
-    factors: Option<(f32, f32)>,
-) -> (Wide, Wide) {
+fn local_envelope(pos: Vec3, normal: Vec3, factors: Option<(f32, f32)>) -> (Wide, Wide) {
     let mut center = [f64::from(pos.x), f64::from(pos.y), f64::from(pos.z), 1.0];
     let mut error = [0.0; 4];
     let Some((s, b)) = factors.filter(|(s, b)| *s != 0.0 || *b != 0.0) else {
@@ -503,7 +517,9 @@ fn geometry(
         if let Some(tangents) = draw.mesh.tangents() {
             let t = tangents[vertex_index];
             if !t.into_iter().all(bounded)
-                || !transformed_vector_bounded(draw.model.transform_vector(Vec3::new(t[0], t[1], t[2])))
+                || !transformed_vector_bounded(
+                    draw.model.transform_vector(Vec3::new(t[0], t[1], t[2])),
+                )
             {
                 return Err(E::UnsupportedSurface(index));
             }
@@ -526,8 +542,12 @@ pub(crate) fn admit<'a>(
     let mut vertices = 0_usize;
     let mut indices = 0_usize;
     for d in &frame.draws {
-        vertices = vertices.checked_add(d.mesh.vertices().len()).ok_or(E::ResourceBudget)?;
-        indices = indices.checked_add(d.mesh.indices().len()).ok_or(E::ResourceBudget)?;
+        vertices = vertices
+            .checked_add(d.mesh.vertices().len())
+            .ok_or(E::ResourceBudget)?;
+        indices = indices
+            .checked_add(d.mesh.indices().len())
+            .ok_or(E::ResourceBudget)?;
         if vertices > MAX_VERTICES || indices > MAX_INDICES {
             return Err(E::ResourceBudget);
         }
@@ -559,7 +579,9 @@ pub(crate) fn admit<'a>(
         if q.source.color_space() != ColorSpace::Linear {
             return Err(E::UnsupportedSource(index));
         }
-        if q.uv == GpuDisplacementMapUv::Complementary && draw.mesh.secondary_sampling_uv().is_none() {
+        if q.uv == GpuDisplacementMapUv::Complementary
+            && draw.mesh.secondary_sampling_uv().is_none()
+        {
             return Err(E::MissingSecondaryUv(index));
         }
         if !request_chart(q, draw) {
@@ -604,12 +626,17 @@ pub(crate) fn uniform(q: GpuDrawDisplacementMap<'_>) -> [f32; 8] {
         q.transform.rotation,
         q.scale,
         q.bias,
-        if q.uv == GpuDisplacementMapUv::Complementary { 1.0 } else { 0.0 },
+        if q.uv == GpuDisplacementMapUv::Complementary {
+            1.0
+        } else {
+            0.0
+        },
     ]
 }
 
 const ENTRY: &str = "fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut";
-const SELECTED_ENTRY: &str = "fn vs_displaced(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut";
+const SELECTED_ENTRY: &str =
+    "fn vs_displaced(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut";
 const MODEL: &str = "    let world = rec.model * vec4<f32>(pos, 1.0);";
 const DISPLACED_MODEL: &str = "    pos = displace_local_vertex(pos, norm, vec4<f32>(v.uv, v.uv1));\n    let world = rec.model * vec4<f32>(pos, 1.0);";
 const DISPLACEMENT_SHADER: &str = include_str!("../shaders/vertex_displacement.wgsl");
@@ -617,7 +644,11 @@ const DISPLACEMENT_SHADER: &str = include_str!("../shaders/vertex_displacement.w
 fn compose() -> String {
     let mut source = compose_pbr_wgsl(RenderTier::WebGpuFull).into_owned();
     for seam in [ENTRY, MODEL] {
-        assert_eq!(source.matches(seam).count(), 1, "native vertex displacement shader seam changed");
+        assert_eq!(
+            source.matches(seam).count(),
+            1,
+            "native vertex displacement shader seam changed"
+        );
     }
     source = source.replacen(ENTRY, SELECTED_ENTRY, 1);
     source = source.replacen(MODEL, DISPLACED_MODEL, 1);
@@ -625,7 +656,11 @@ fn compose() -> String {
     source
 }
 
-pub(crate) fn pipeline(device: &Device, pipe: &Pipelines, samples: u32) -> baked_lightmap::Pipeline {
+pub(crate) fn pipeline(
+    device: &Device,
+    pipe: &Pipelines,
+    samples: u32,
+) -> baked_lightmap::Pipeline {
     baked_lightmap::Pipeline::new_displacement_variant(
         device,
         pipe,
@@ -664,19 +699,46 @@ mod tests {
             })
             .collect();
         private.sort_by_key(|r| r.1);
-        assert_eq!(private.iter().map(|r| r.1).collect::<Vec<_>>(), [10, 11, 12]);
-        assert!(matches!(&module.types[private[0].2].inner, naga::TypeInner::Image { .. }));
-        assert!(matches!(&module.types[private[1].2].inner, naga::TypeInner::Sampler { comparison: false }));
-        assert!(matches!(&module.types[private[2].2].inner, naga::TypeInner::Struct { span: 32, .. }));
+        assert_eq!(
+            private.iter().map(|r| r.1).collect::<Vec<_>>(),
+            [10, 11, 12]
+        );
+        assert!(matches!(
+            &module.types[private[0].2].inner,
+            naga::TypeInner::Image { .. }
+        ));
+        assert!(matches!(
+            &module.types[private[1].2].inner,
+            naga::TypeInner::Sampler { comparison: false }
+        ));
+        assert!(matches!(
+            &module.types[private[2].2].inner,
+            naga::TypeInner::Struct { span: 32, .. }
+        ));
         for (i, ep) in module.entry_points.iter().enumerate() {
             for (h, _, _) in &private {
-                assert_eq!(!info.get_entry_point(i)[*h].is_empty(), ep.name == "vs_displaced");
+                assert_eq!(
+                    !info.get_entry_point(i)[*h].is_empty(),
+                    ep.name == "vs_displaced"
+                );
             }
         }
-        assert!(module.entry_points.iter().any(|e| e.name == "fs_main" && e.stage == naga::ShaderStage::Fragment));
-        assert!(module.entry_points.iter().any(|e| e.name == "vs_displaced" && e.stage == naga::ShaderStage::Vertex));
+        assert!(
+            module
+                .entry_points
+                .iter()
+                .any(|e| e.name == "fs_main" && e.stage == naga::ShaderStage::Fragment)
+        );
+        assert!(
+            module
+                .entry_points
+                .iter()
+                .any(|e| e.name == "vs_displaced" && e.stage == naga::ShaderStage::Vertex)
+        );
         assert_eq!(
-            source.strip_suffix(DISPLACEMENT_SHADER).unwrap()
+            source
+                .strip_suffix(DISPLACEMENT_SHADER)
+                .unwrap()
                 .replacen(SELECTED_ENTRY, ENTRY, 1)
                 .replacen(DISPLACED_MODEL, MODEL, 1),
             ordinary.as_ref()
@@ -686,8 +748,14 @@ mod tests {
     #[test]
     fn r99_displacement_private_interval_and_limits() {
         assert!(limits_eligible(&Limits::default()));
-        assert!(!limits_eligible(&Limits { max_bindings_per_bind_group: 12, ..Limits::default() }));
-        assert!(!limits_eligible(&Limits { max_storage_buffers_per_shader_stage: 3, ..Limits::default() }));
+        assert!(!limits_eligible(&Limits {
+            max_bindings_per_bind_group: 12,
+            ..Limits::default()
+        }));
+        assert!(!limits_eligible(&Limits {
+            max_storage_buffers_per_shader_stage: 3,
+            ..Limits::default()
+        }));
         assert!(normal_admitted(Vec3::X * 4.0, true));
         assert!(!normal_admitted(Vec3::ZERO, true));
         assert!(!normal_admitted(Vec3::X * (1.0 / 1024.0), true));
@@ -701,7 +769,10 @@ mod tests {
         assert!(c[0] - e[0] <= -0.75 && c[0] + e[0] >= -0.5 && c[0] + e[0] < -0.499);
         let (c, e) = local_envelope(p, Vec3::Z, Some((-1.0, 0.0)));
         assert!(c[2] - e[2] <= -4.0 && c[2] + e[2] >= -3.0);
-        assert_eq!(local_envelope(p, Vec3::X, Some((-0.0, 0.0))), ([-0.5, -0.5, -3.0, 1.0], [0.0; 4]));
+        assert_eq!(
+            local_envelope(p, Vec3::X, Some((-0.0, 0.0))),
+            ([-0.5, -0.5, -3.0, 1.0], [0.0; 4])
+        );
         let projection = Mat4::orthographic_rh_zo(-1.0, 1.0, -1.0, 1.0, 0.5, 8.0).unwrap();
         let check = |p, n, s| {
             let (v, e) = local_envelope(p, n, Some((s, 0.0)));
@@ -712,7 +783,9 @@ mod tests {
         assert!(!check(Vec3::new(0.875, 0.0, -3.0), Vec3::X, 0.25));
         assert!(!check(Vec3::new(0.0, 0.0, -1.0), Vec3::Z, 1.0));
         assert!(!check(Vec3::new(0.0, 0.0, -7.5), Vec3::Z, -1.0));
-        assert!(positive_model(Mat4::from_scale(Vec3::new(0.125, 0.125, 1.0))));
+        assert!(positive_model(Mat4::from_scale(Vec3::new(
+            0.125, 0.125, 1.0
+        ))));
         assert!(!positive_model(Mat4::from_scale(Vec3::new(-1.0, 1.0, 1.0))));
         assert!(within_target_budget(2048, 2048));
         assert!(!within_target_budget(2049, 1));

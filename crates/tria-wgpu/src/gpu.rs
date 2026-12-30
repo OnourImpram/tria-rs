@@ -2257,7 +2257,11 @@ impl Renderer {
             || self.format != TextureFormat::Rgba8UnormSrgb
             || !matches!(self.effective_samples, 1 | 4)
             || self.options.shadow_size != 0
-            || !vertex_displacement::supported_gpu(&self._adapter, &self.device, self.effective_samples)
+            || !vertex_displacement::supported_gpu(
+                &self._adapter,
+                &self.device,
+                self.effective_samples,
+            )
         {
             return Err(E::UnsupportedProfile);
         }
@@ -3402,7 +3406,9 @@ impl Renderer {
                 .stats
                 .color_draws
                 .checked_add(bindings.extra_color_draws(&data))
-                .ok_or(GpuError::InvalidFrame("displacement color draw count overflow"))?;
+                .ok_or(GpuError::InvalidFrame(
+                    "displacement color draw count overflow",
+                ))?;
             Some(bindings)
         } else {
             None
@@ -4090,7 +4096,11 @@ impl Renderer {
                 let section_or_displacement = clip_bindings
                     .as_ref()
                     .zip(self.world_clip_pipeline.as_ref())
-                    .or_else(|| displacement_bindings.as_ref().zip(self.displacement_pipeline.as_ref()));
+                    .or_else(|| {
+                        displacement_bindings
+                            .as_ref()
+                            .zip(self.displacement_pipeline.as_ref())
+                    });
                 let mut cur_pbr_state: Option<(OpaqueLane, OpaqueFaceCull)> = None;
                 let mut static_group_bound = false;
                 for batch in &data.batches {

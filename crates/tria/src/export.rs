@@ -23,8 +23,8 @@ use tria_camera::{OrthographicCamera, PerspectiveCamera};
 use tria_geometry::{MeshData, Topology, Vertex};
 use tria_math::{Color, Mat4, Quat, Vec3};
 use tria_render::{
-    AddressMode, ColorSpace, FrameError, LightingRig, Material, ShadingModel, Stage, Texture, TextureFilter,
-    TextureTransform, encode_png,
+    AddressMode, ColorSpace, FrameError, LightingRig, Material, ShadingModel, Stage, Texture,
+    TextureFilter, TextureTransform, encode_png,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform, WorldNode};
 
@@ -592,7 +592,11 @@ const STATIC_BRANCH_MAX_BYTES: usize = 64 * 1024 * 1024;
 const STATIC_BRANCH_MAX_NODES: usize = 4096;
 
 fn unavailable_branch() -> ExportError {
-    invalid("selected branch", "node", "must be visible in the scene with a valid hierarchy")
+    invalid(
+        "selected branch",
+        "node",
+        "must be visible in the scene with a valid hierarchy",
+    )
 }
 
 fn static_branch_shells(stage: &Stage, root: NodeId) -> Result<HashSet<NodeId>, ExportError> {
@@ -644,7 +648,13 @@ fn charge_branch(
     *total = total
         .checked_add(amount)
         .filter(|&next| next <= limit)
-        .ok_or_else(|| invalid("selected branch", field, "exceeds the static branch work limit"))?;
+        .ok_or_else(|| {
+            invalid(
+                "selected branch",
+                field,
+                "exceeds the static branch work limit",
+            )
+        })?;
     Ok(())
 }
 
@@ -728,9 +738,11 @@ fn validate_static_draws(
         let (Some(mesh), Some(material)) = (
             stage.meshes.get(binding.mesh),
             stage.materials.get(binding.material),
-        )
-        else {
-            return Err(deny("bindings", "must reference live mesh and material resources"));
+        ) else {
+            return Err(deny(
+                "bindings",
+                "must reference live mesh and material resources",
+            ));
         };
         if mesh.indices().is_empty() {
             continue;
@@ -756,8 +768,18 @@ fn validate_static_draws(
         ) {
             return Err(deny("shading model", "must be Standard, Physical or Unlit"));
         }
-        charge_branch(&mut budget.vertices, mesh.vertices().len(), 250_000, "vertices")?;
-        charge_branch(&mut budget.indices, mesh.indices().len(), 750_000, "indices")?;
+        charge_branch(
+            &mut budget.vertices,
+            mesh.vertices().len(),
+            250_000,
+            "vertices",
+        )?;
+        charge_branch(
+            &mut budget.indices,
+            mesh.indices().len(),
+            750_000,
+            "indices",
+        )?;
         for texture in [
             material.texture.as_deref(),
             material.normal_texture.as_deref(),

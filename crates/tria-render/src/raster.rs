@@ -16,11 +16,11 @@ use crate::{
     CpuDrawIridescenceMaps, CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawSheenMaps,
     CpuDrawSpecularMaps, CpuDrawToonGradient, CpuDrawViewDepthFog, CpuEnvironmentYaw,
     CpuEnvironmentYawError, CpuFlatShadingError, CpuFrustumCullReport, CpuIblOcclusionError,
-    CpuIridescenceMapError, CpuObjectNormalMapError, CpuOpacityMaskError, CpuPunctualLight,
-    CpuPunctualLightingError, CpuSheenMapError, CpuSpecularMapError, CpuToonGradientError,
-    CpuViewDepthFogError, CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings,
-    DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame,
-    FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
+    CpuIridescenceMapError, CpuLocalLightCullReport, CpuObjectNormalMapError, CpuOpacityMaskError,
+    CpuPunctualLight, CpuPunctualLightingError, CpuSheenMapError, CpuSpecularMapError,
+    CpuToonGradientError, CpuViewDepthFogError, CpuWorldClipError, CpuWorldClipVolumeError,
+    CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
+    FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
     NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
     ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     anisotropy_map::{self, PreparedAnisotropyMap},
@@ -38,12 +38,13 @@ use crate::{
     flat_shading::{self, PreparedFlatShading},
     frame::casts_shadow,
     frustum_culling,
-    local_light_lists::{self, BandWork, Bounds as LocalLightBounds, Candidates as LocalLightCandidates},
-    CpuLocalLightCullReport,
     ibl::{Environment, EnvironmentSurface},
     ibl_occlusion,
     iridescence_map::{self, PreparedIridescenceMaps},
     lighting::SpotCone,
+    local_light_lists::{
+        self, BandWork, Bounds as LocalLightBounds, Candidates as LocalLightCandidates,
+    },
     local_lights::{RectEmitter, RectSurface, rect_light},
     local_shadows::{LocalShadows, Receiver},
     object_normal_map::{self, PreparedObjectNormalMap},
@@ -3635,7 +3636,8 @@ impl SoftwareFramebuffer {
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
             // Local counters and the classification budget are owned by the
             // actual original batch/band; only the completed band folds once.
-            let batch_work = LOCAL_LISTS.then(|| std::sync::Mutex::new(CpuLocalLightCullReport::default()));
+            let batch_work =
+                LOCAL_LISTS.then(|| std::sync::Mutex::new(CpuLocalLightCullReport::default()));
             for_each(bands, workers, |mut band| {
                 let local_work = LOCAL_LISTS.then(BandWork::default);
                 for (
@@ -3699,10 +3701,14 @@ impl SoftwareFramebuffer {
                     }
                 }
                 if let (Some(batch_work), Some(work)) = (&batch_work, local_work) {
-                    batch_work.lock().expect("local band report mutex").accumulate(work.report());
+                    batch_work
+                        .lock()
+                        .expect("local band report mutex")
+                        .accumulate(work.report());
                 }
             });
-            if let (Some(batch_work), Some(report)) = (batch_work, local_light_lists.as_deref_mut()) {
+            if let (Some(batch_work), Some(report)) = (batch_work, local_light_lists.as_deref_mut())
+            {
                 report.accumulate(batch_work.into_inner().expect("local batch report mutex"));
             }
         }
@@ -5639,7 +5645,10 @@ impl Band<'_> {
         let iw = tri.map(|v| 1.0 / v.clip[3]);
         let local_bounds = if LOCAL_LISTS && OPT_LOCAL && local_list_eligible && !flat {
             LocalLightBounds::new(
-                tri.map(|v| v.world), iw, p, [width, height],
+                tri.map(|v| v.world),
+                iw,
+                p,
+                [width, height],
                 columns.len().saturating_mul(rows.len()),
             )
         } else {
@@ -5765,7 +5774,11 @@ impl Band<'_> {
                     let local_candidates = if LOCAL_LISTS
                         && let (Some(work), Some(bounds)) = (local_work, local_bounds.as_ref())
                     {
-                        local_lists.get_or_insert_with(|| work.prepare(light.frame, &light.spot_cones, bounds)).as_ref()
+                        local_lists
+                            .get_or_insert_with(|| {
+                                work.prepare(light.frame, &light.spot_cones, bounds)
+                            })
+                            .as_ref()
                     } else {
                         None
                     };

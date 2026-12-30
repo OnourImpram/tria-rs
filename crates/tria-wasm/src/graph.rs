@@ -562,11 +562,16 @@ impl TriaEngine {
             return Err("hierarchy snapshot limit must be an integer from 1 to 16384".into());
         }
         if !(16..=16_777_216).contains(&max_bytes) {
-            return Err("hierarchy snapshot byte limit must be an integer from 16 to 16777216".into());
+            return Err(
+                "hierarchy snapshot byte limit must be an integer from 16 to 16777216".into(),
+            );
         }
         let scene = &self.stage.scene;
         let number = |node: NodeId| -> Result<u32> {
-            let id = *self.node_numbers.get(&node).ok_or("node has no registered ID")?;
+            let id = *self
+                .node_numbers
+                .get(&node)
+                .ok_or("node has no registered ID")?;
             if *self.nodes.get(id)? != node {
                 return Err("node has no consistent registered ID".into());
             }
@@ -628,12 +633,21 @@ impl TriaEngine {
                 | (u32::from(node.is_visible()) << 1)
                 | (u32::from(row.visible) << 2);
             let name = node.name();
-            for value in [id, parent.unwrap_or(0), flags, offset as u32, name.len() as u32] {
+            for value in [
+                id,
+                parent.unwrap_or(0),
+                flags,
+                offset as u32,
+                name.len() as u32,
+            ] {
                 packet.extend_from_slice(&value.to_le_bytes());
             }
             let t = node.transform();
             let q = t.rotation();
-            for value in t.translation().to_array().into_iter()
+            for value in t
+                .translation()
+                .to_array()
+                .into_iter()
                 .chain([q.x, q.y, q.z, q.w])
                 .chain(t.scale().to_array())
                 .chain(row.world.elements)

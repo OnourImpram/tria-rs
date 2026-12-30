@@ -631,7 +631,12 @@ impl<'a> RecordMap<'a> {
             stats,
             self.records.iter().map(|r| {
                 let q = requests[r.request];
-                (r.index, r.textures, q.source, crate::vertex_displacement::uniform(q))
+                (
+                    r.index,
+                    r.textures,
+                    q.source,
+                    crate::vertex_displacement::uniform(q),
+                )
             }),
         )
     }

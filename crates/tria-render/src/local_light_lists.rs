@@ -39,10 +39,18 @@ pub struct CpuLocalLightCullReport {
 
 impl CpuLocalLightCullReport {
     pub(crate) fn accumulate(&mut self, rhs: Self) {
-        self.visited_point_slots = self.visited_point_slots.saturating_add(rhs.visited_point_slots);
-        self.visited_spot_slots = self.visited_spot_slots.saturating_add(rhs.visited_spot_slots);
-        self.prepared_spot_distances = self.prepared_spot_distances.saturating_add(rhs.prepared_spot_distances);
-        self.classification_slots = self.classification_slots.saturating_add(rhs.classification_slots);
+        self.visited_point_slots = self
+            .visited_point_slots
+            .saturating_add(rhs.visited_point_slots);
+        self.visited_spot_slots = self
+            .visited_spot_slots
+            .saturating_add(rhs.visited_spot_slots);
+        self.prepared_spot_distances = self
+            .prepared_spot_distances
+            .saturating_add(rhs.prepared_spot_distances);
+        self.classification_slots = self
+            .classification_slots
+            .saturating_add(rhs.classification_slots);
         self.restricted_lists = self.restricted_lists.saturating_add(rhs.restricted_lists);
     }
 }
@@ -97,7 +105,11 @@ impl BandWork {
         spot_cones: &[Option<SpotCone>],
         bounds: &Bounds,
     ) -> Option<Candidates> {
-        let total = frame.lights.points.len().checked_add(frame.lights.spots.len())?;
+        let total = frame
+            .lights
+            .points
+            .len()
+            .checked_add(frame.lights.spots.len())?;
         if !(MIN_LIGHTS..=MAX_LIGHTS).contains(&total)
             || spot_cones.len() != frame.lights.spots.len()
             || CLASSIFICATION_BUDGET.saturating_sub(self.classified.get()) < total as u64
@@ -121,7 +133,8 @@ impl BandWork {
         for (i, s) in frame.lights.spots.iter().enumerate() {
             // A genuine None may use the ordinary attenuation fallback,
             // including its default direction. Its slot must remain.
-            if spot_cones[i].is_none() || !bounds.outside(s.position, s.range, s.color, s.intensity) {
+            if spot_cones[i].is_none() || !bounds.outside(s.position, s.range, s.color, s.intensity)
+            {
                 candidates.indices[candidates.len] = i as u8;
                 candidates.len += 1;
             }
@@ -155,7 +168,10 @@ impl Candidates {
 
 pub(crate) enum Slots<'a, T> {
     All(Enumerate<slice::Iter<'a, T>>),
-    Restricted { sources: &'a [T], indices: slice::Iter<'a, u8> },
+    Restricted {
+        sources: &'a [T],
+        indices: slice::Iter<'a, u8>,
+    },
 }
 
 impl<'a, T> Iterator for Slots<'a, T> {
@@ -180,7 +196,10 @@ pub(crate) fn slots<'a, T, const LOCAL_LISTS: bool>(
     indices: Option<&'a [u8]>,
 ) -> Slots<'a, T> {
     if LOCAL_LISTS && let Some(indices) = indices {
-        return Slots::Restricted { sources, indices: indices.iter() };
+        return Slots::Restricted {
+            sources,
+            indices: indices.iter(),
+        };
     }
     Slots::All(sources.iter().enumerate())
 }
@@ -189,7 +208,11 @@ pub(crate) fn slots<'a, T, const LOCAL_LISTS: bool>(
 /// frame or draw is still rendered (and ordinarily validated) as before.
 pub(crate) fn frame_eligible(frame: &Frame, vp: Mat4, size: [usize; 2]) -> bool {
     size.into_iter().all(|v| (1..=MAX_VIEWPORT).contains(&v))
-        && frame.lights.points.len().checked_add(frame.lights.spots.len())
+        && frame
+            .lights
+            .points
+            .len()
+            .checked_add(frame.lights.spots.len())
             .is_some_and(|n| (MIN_LIGHTS..=MAX_LIGHTS).contains(&n))
         && frustum_culling::frame_eligible(frame, vp)
 }
@@ -201,7 +224,10 @@ fn bounded(x: f32) -> bool {
 pub(crate) fn draw_eligible(draw: &Draw) -> bool {
     let m = &draw.material;
     draw.mesh.topology() == Topology::TriangleList
-        && matches!(m.effective_shading_model(), ShadingModel::Standard | ShadingModel::Physical)
+        && matches!(
+            m.effective_shading_model(),
+            ShadingModel::Standard | ShadingModel::Physical
+        )
         && !m.transparent()
         && m.alpha_cutoff.is_none()
         && m.transmission == 0.0
@@ -240,16 +266,23 @@ impl Bounds {
     ) -> Option<Self> {
         if box_pixels < MIN_BOX_PIXELS
             || !size.into_iter().all(|v| (1..=MAX_VIEWPORT).contains(&v))
-            || !iw.into_iter().all(|v| (MIN_RANGE..=MAX_COMPONENT).contains(&v))
-            || !snap.into_iter().flatten().all(|v| (-MAX_SNAP..=MAX_SNAP).contains(&v))
-            || !corners.into_iter().all(|v| v.to_array().into_iter().all(bounded))
+            || !iw
+                .into_iter()
+                .all(|v| (MIN_RANGE..=MAX_COMPONENT).contains(&v))
+            || !snap
+                .into_iter()
+                .flatten()
+                .all(|v| (-MAX_SNAP..=MAX_SNAP).contains(&v))
+            || !corners
+                .into_iter()
+                .all(|v| v.to_array().into_iter().all(bounded))
         {
             return None;
         }
         let c = corners.map(|v| v.to_array().map(f64::from));
         let low = std::array::from_fn(|i| c[0][i].min(c[1][i]).min(c[2][i]));
         let high = std::array::from_fn(|i| c[0][i].max(c[1][i]).max(c[2][i]));
-        let scale = c.into_iter().flatten().fold(1.0_f64, |m,v| m.max(v.abs()));
+        let scale = c.into_iter().flatten().fold(1.0_f64, |m, v| m.max(v.abs()));
         Some(Self { low, high, scale })
     }
 
@@ -283,7 +316,9 @@ impl Bounds {
         }
         let p = position.to_array().map(f64::from);
         let range = f64::from(range);
-        let scale = p.into_iter().fold(self.scale.max(range), |m,v| m.max(v.abs()));
+        let scale = p
+            .into_iter()
+            .fold(self.scale.max(range), |m, v| m.max(v.abs()));
         let limit = (range + POSITION_MARGIN * scale).next_up();
         (0..3).any(|i| {
             let gap = (p[i] - self.high[i]).max(self.low[i] - p[i]);

@@ -166,7 +166,9 @@ pub enum WorldSnapshotError {
 impl std::fmt::Display for WorldSnapshotError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
-            Self::InvalidLimit => "authored world snapshot limit must be an integer from 1 to 16384",
+            Self::InvalidLimit => {
+                "authored world snapshot limit must be an integer from 1 to 16384"
+            }
             Self::VisitLimitExceeded => "authored world snapshot exceeds maxVisited",
             Self::MissingNode => "authored world snapshot node is not in this scene",
             Self::InvalidHierarchy => "authored world snapshot encountered an invalid hierarchy",
@@ -850,7 +852,9 @@ impl Scene {
                     return Err(Error::InvalidHierarchy);
                 }
                 seen.try_reserve(1).map_err(|_| Error::Allocation)?;
-                outside_ancestors.try_reserve(1).map_err(|_| Error::Allocation)?;
+                outside_ancestors
+                    .try_reserve(1)
+                    .map_err(|_| Error::Allocation)?;
                 seen.insert(id);
                 outside_ancestors.push(id);
                 cursor = node.parent();
@@ -872,8 +876,15 @@ impl Scene {
             if self.roots().len() > limit {
                 return Err(Error::VisitLimitExceeded);
             }
-            pending.try_reserve(self.roots().len()).map_err(|_| Error::Allocation)?;
-            pending.extend(self.roots().iter().rev().map(|&id| (id, None, Mat4::IDENTITY, true)));
+            pending
+                .try_reserve(self.roots().len())
+                .map_err(|_| Error::Allocation)?;
+            pending.extend(
+                self.roots()
+                    .iter()
+                    .rev()
+                    .map(|&id| (id, None, Mat4::IDENTITY, true)),
+            );
         }
 
         let mut nodes = Vec::new();
@@ -902,14 +913,29 @@ impl Scene {
                 return Err(Error::VisitLimitExceeded);
             }
             nodes.try_reserve(1).map_err(|_| Error::Allocation)?;
-            nodes.push(WorldNode { id, parent, world, visible });
-            pending.try_reserve(children.len()).map_err(|_| Error::Allocation)?;
-            pending.extend(children.iter().rev().map(|&child| (child, Some(id), world, visible)));
+            nodes.push(WorldNode {
+                id,
+                parent,
+                world,
+                visible,
+            });
+            pending
+                .try_reserve(children.len())
+                .map_err(|_| Error::Allocation)?;
+            pending.extend(
+                children
+                    .iter()
+                    .rev()
+                    .map(|&child| (child, Some(id), world, visible)),
+            );
         }
         if under.is_none() && nodes.len() != self.len() {
             return Err(Error::InvalidHierarchy);
         }
-        Ok(AuthoredWorldSnapshot { nodes, outside_ancestors })
+        Ok(AuthoredWorldSnapshot {
+            nodes,
+            outside_ancestors,
+        })
     }
 
     /// Visits all nodes in deterministic depth-first preorder without recursion.

@@ -387,11 +387,19 @@ pub fn validate_gltf_textured_trio(
         name.len() > extension.len()
             && name.len() <= 255
             && name.to_ascii_lowercase().ends_with(extension)
-            && name.as_bytes().first().copied().is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
-            && name.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-' | b'.'))
+            && name
+                .as_bytes()
+                .first()
+                .copied()
+                .is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+            && name
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-' | b'.'))
     };
     if !plain_name(bin_name, ".bin") || !plain_name(png_name, ".png") {
-        return Err(AssetError::Invalid("textured glTF companion plain local filename"));
+        return Err(AssetError::Invalid(
+            "textured glTF companion plain local filename",
+        ));
     }
     let (doc, bin, _) = parse_document(bytes, &mut limits, None)?;
     let inferred = meshopt_admitted_placeholders(&doc, bin.is_some())?;
@@ -409,12 +417,18 @@ pub fn validate_gltf_textured_trio(
                     "choose exactly one declared external .bin with its literal local filename",
                 ));
             }
-            charge(&mut limits.max_buffer_bytes, length, "external buffer bytes")?;
+            charge(
+                &mut limits.max_buffer_bytes,
+                length,
+                "external buffer bytes",
+            )?;
             external_buffer = true;
         }
     }
     if !external_buffer {
-        return Err(AssetError::Invalid("exactly one named external .bin is required"));
+        return Err(AssetError::Invalid(
+            "exactly one named external .bin is required",
+        ));
     }
     let mut external_image = false;
     for image in &doc.images {
@@ -424,22 +438,33 @@ pub fn validate_gltf_textured_trio(
                     "choose exactly one declared external PNG image with its literal local filename",
                 ));
             }
-            if image.mime_type.as_deref().is_some_and(|mime| mime != "image/png") {
+            if image
+                .mime_type
+                .as_deref()
+                .is_some_and(|mime| mime != "image/png")
+            {
                 return Err(AssetError::Invalid("PNG companion image MIME type"));
             }
             external_image = true;
         }
     }
     if !external_image {
-        return Err(AssetError::Invalid("exactly one named external PNG image is required"));
+        return Err(AssetError::Invalid(
+            "exactly one named external PNG image is required",
+        ));
     }
     if doc.textures.iter().any(|texture| {
         ["EXT_texture_webp", "EXT_texture_avif", "KHR_texture_basisu"]
             .iter()
             .any(|extension| texture.extensions.contains_key(*extension))
-            || texture.extensions.values().any(|extension| extension.get("source").is_some())
+            || texture
+                .extensions
+                .values()
+                .any(|extension| extension.get("source").is_some())
     }) {
-        return Err(AssetError::Invalid("alternate texture image sources are not supported by the PNG companion route"));
+        return Err(AssetError::Invalid(
+            "alternate texture image sources are not supported by the PNG companion route",
+        ));
     }
     Ok(())
 }
