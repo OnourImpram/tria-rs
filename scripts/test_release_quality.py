@@ -337,6 +337,71 @@ class CrateIncludeTests(unittest.TestCase):
                 "crates/tria-assets/fixtures/r61-obj-points/" + name,
             )
 
+    def test_r99_static_branch_glb_relocation_is_explicit_and_byte_exact(self):
+        canonical = "crates/tria/tests/support/r99_static_branch_glb.rs"
+        raw = "crates/tria-wasm/src/r99_static_branch_glb_controls.rs"
+        core = "crates/tria/tests/r99_static_branch_glb_controls.rs"
+        local_consumer = "src/r99_static_branch_glb_controls.rs"
+        local = "tests/support/r99_static_branch_glb.rs"
+        dest = "crates/tria-wasm/" + local
+        fixture = {name: (ROOT / name).read_bytes() for name in (canonical, raw, core)}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve() / "source"
+            stage = Path(directory).resolve() / "stage"
+            for name, data in fixture.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            plan = preflight_shared_includes(root, set(fixture))
+            self.assertEqual(plan["local_literal_includes"], 1)
+            self.assertEqual(plan["external_literal_includes"], 1)
+            self.assertEqual(plan["shared_destinations"], {dest: canonical})
+            original = b'../../tria/tests/support/r99_static_branch_glb.rs'
+            self.assertEqual(fixture[raw].count(original), 1)
+            expected = fixture[raw].replace(original, b'../tests/support/r99_static_branch_glb.rs')
+            occurrences, copies, rewritten = expected_shared_relocations(root, set(fixture))
+            self.assertEqual(dict(occurrences), {
+                ("tria-wasm", local_consumer, canonical, local): 1,
+            })
+            self.assertEqual(dict(copies), {"tria-wasm": {local: root / canonical}})
+            self.assertEqual(dict(rewritten), {"tria-wasm": {local_consumer: expected}})
+            stage_project_sources([(name, root / name) for name in fixture], stage)
+            crate = stage / "crates/tria-wasm"
+            self.assertEqual(prepare_shared_includes(stage, crate), [{
+                "file": local_consumer, "source": canonical, "local": local,
+            }])
+            self.assertEqual((stage / raw).read_bytes(), expected)
+            self.assertEqual((stage / dest).read_bytes(), fixture[canonical])
+            self.assertEqual(prepare_shared_includes(stage, stage / "crates/tria"), [])
+            for name, data in fixture.items():
+                self.assertEqual((root / name).read_bytes(), data)
+            self.assertEqual((stage / core).read_bytes(), fixture[core])
+            self.assertFalse((root / dest).exists())
+            verify_include_inventory(crate)
+            verify_include_inventory(stage / "crates/tria")
+            (stage / dest).unlink()
+            with self.assertRaisesRegex(ValueError, "missing or nonlocal"):
+                verify_include_inventory(crate)
+
+            # Reject an undeclared sibling and a collision at the approved
+            # destination instead of silently copying or overriding bytes.
+            sibling = canonical.replace('r99_static_branch_glb.rs', 'unknown.rs')
+            (root / sibling).write_bytes(fixture[canonical])
+            (root / raw).write_bytes(fixture[raw].replace(original, b'../../tria/tests/support/unknown.rs'))
+            names = set(fixture) | {sibling}
+            with self.assertRaisesRegex(ValueError, "undeclared shared include: " + sibling):
+                preflight_shared_includes(root, names)
+            with self.assertRaisesRegex(ValueError, "Undeclared shared include: " + sibling):
+                expected_shared_relocations(root, names)
+            (root / raw).write_bytes(fixture[raw])
+            (root / dest).parent.mkdir(parents=True)
+            (root / dest).write_bytes(b'pub fn conflicting_helper() {}\n')
+            names = set(fixture) | {dest}
+            with self.assertRaisesRegex(ValueError, "conflicting shared include destination: " + dest):
+                preflight_shared_includes(root, names)
+            with self.assertRaisesRegex(ValueError, "Conflicting shared include destination: " + dest):
+                expected_shared_relocations(root, names)
+
     def test_r61_point_fixture_relocation_is_explicit_and_byte_exact(self):
         canonical = "crates/tria-assets/fixtures/r61-obj-points/colored.obj"
         consumer = "crates/tria/tests/r61_obj_points.rs"

@@ -90,3 +90,58 @@ the local query still apply. No skin/morph evaluation, render visibility,
 collision response or Web bridge is implied. The same bounded R86 recovery
 applies to represented transformed coordinates and does not change how the
 world transform or BVH bounds are evaluated.
+
+## R99 necessary-bound projection rejection
+
+The existing local, world and BVH public methods now avoid an expensive
+triangle projection when its existing padded point-to-AABB bound proves
+that the triangle cannot pass the existing candidate filter. If the
+effective squared limit is `l` and the conservative box bound is `b`,
+prune only when `b > l + 32 * f64::EPSILON * max(l, 1)`. The same padded
+function is monotone on nonnegative squared distances, so a candidate
+within the effective limit could not pass the original consistency check
+in that case. Equality and uncertain comparisons retain the projection;
+the padding is never an extension of the public inclusive cutoff.
+
+MeshData's ascending local and world scans may further cap their probe by
+the nearest previously admitted widened squared distance. The final
+winner is still selected before narrowing and equal distances still
+prefer the lower original triangle ordinal. The BVH additionally rejects
+an individual triangle within a visited leaf using the original query
+cutoff; its existing tree traversal remains unchanged. World queries
+still preflight every referenced vertex, and transform each triangle
+before applying its individual bound. Neither scan skips the input
+validation or changes the projection, exact-zero, degeneracy or final
+result-narrowing policy. No new API or world-space BVH is required.
+
+### Scoped actual evidence
+
+The genuine old [native geometry job](https://github.com/OnourImpram/tria-rs/actions/runs/52723094718/job/163173538819)
+observed ten expected projection-count failures and seven passing
+controls in each of debug and release. The
+[corrected native geometry job](https://github.com/OnourImpram/tria-rs/actions/runs/52731904390/job/163203268699)
+passed all 17 tests in each profile. Across 89 observed result records
+per profile, every result payload matched the old result literally,
+16 projection counts decreased and 73 were unchanged. Six retained
+native selectors (23 tests and 373 observation records per profile)
+also passed with the archived original evidence.
+
+The test-only counter increments at entry to the actual triangle
+projection. The following measured counts apply to the named fixtures
+in each build profile, not to the number of vertices transformed.
+
+| Query fixture | Old → corrected triangle projections |
+| --- | ---: |
+| 32,768-triangle lattice, finite-radius or wide-radius hit, local (each) | 32,768 → 2 |
+| Same lattice, affine world finite-radius or wide-radius hit (each) | 32,768 → 2 |
+| Same lattice, local or world proven miss (each) | 32,768 → 0 |
+| Two-triangle diagonal fixture, local, world or BVH visited leaf (each) | 2 → 1 |
+| Reordered fixture with nearer later candidate, local or world (each) | 2 → 2 |
+| Exact padded-bound equality, one-triangle private control | 1 → 1 |
+| Strictly failing padded-bound comparison, adjacent private control | 1 → 0 |
+
+The boundary, world preflight, lower-original-ordinal tie, signed-zero,
+degenerate and unrepresentable-nearest controls verify the same behavior,
+including strict misses one representable step below an ordinary cutoff.
+These are actual projection counts, not wall-clock speed, browser
+performance, memory use, or a comparison of performance with Three.js.

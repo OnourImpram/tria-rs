@@ -17,6 +17,10 @@ Use only assets you are authorized to process and redistribute. This recipe
 uses independently authored synthetic data, not a particular model's code,
 weights or output.
 
+For a browser-only local preview with one JSON glTF, one named binary and one
+PNG texture, see [Studio textured glTF import](STUDIO_LOCAL_TEXTURED_GLTF.md).
+That explicit chooser is separate from the SDK resolution examples below.
+
 **Verification state:** [the scoped R30 PLY receipt](evidence/r30-strict-ply/README.md)
 passed native, host WASM and Node CPU tests, including fresh CPU and GPU-capable
 module builds. [The earlier GLB bridge](THREEJS_GLB_BRIDGE.md) passed on the

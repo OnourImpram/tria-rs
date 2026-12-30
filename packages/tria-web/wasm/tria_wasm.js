@@ -331,6 +331,11 @@ function passArrayF32ToWasm0(arg, malloc) {
     return ptr;
 }
 
+function getArrayU8FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
+}
+
 function passArray32ToWasm0(arg, malloc) {
     const ptr = malloc(arg.length * 4, 4) >>> 0;
     getUint32ArrayMemory0().set(arg, ptr / 4);
@@ -343,11 +348,6 @@ function passArray8ToWasm0(arg, malloc) {
     getUint8ArrayMemory0().set(arg, ptr / 1);
     WASM_VECTOR_LEN = arg.length;
     return ptr;
-}
-
-function getArrayU8FromWasm0(ptr, len) {
-    ptr = ptr >>> 0;
-    return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
 }
 
 const TriaEngineFinalization = (typeof FinalizationRegistry === 'undefined')
@@ -1015,6 +1015,31 @@ export class TriaEngine {
         var v3 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
         wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
         return v3;
+    }
+    /**
+     * Captures owned authored hierarchy rows as the bounded little-endian THS1 packet.
+     *
+     * Header: magic THS1, row count, UTF-8 name-table byte count, visited
+     * count. Each 124-byte row has ID, actual parent or zero, flags (parent
+     * present, local visible, inherited visible), name offset and byte length,
+     * ten local TRS and sixteen column-major world f32 values. The final name
+     * table is contiguous, in row order. Zero is a valid registered node ID.
+     * Visit limits are 1..=16384; byte limits are 16..=16777216, including the
+     * header. Hidden nodes and outside ancestors count, but the latter are
+     * not returned. No pose, rendering or authoring state is changed.
+     * @param {number} max_visited
+     * @param {number} max_bytes
+     * @param {number | null} [under]
+     * @returns {Uint8Array}
+     */
+    node_hierarchy_snapshot(max_visited, max_bytes, under) {
+        const ret = wasm.triaengine_node_hierarchy_snapshot(this.__wbg_ptr, max_visited, max_bytes, isLikeNone(under) ? 0x100000001 : (under) >>> 0);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
     }
     /**
      * Returns owned authored visibility rows in root/child preorder, including
@@ -3122,6 +3147,24 @@ export class TriaEngine {
             throw takeFromExternrefTable0(ret[1]);
         }
         return ret[0] >>> 0;
+    }
+    /**
+     * Exports the selected visible static triangle branch as owned GLB bytes.
+     * Keeps transform-only ancestors, active draw filtering and the fixed native
+     * work limits. Checks the complete result against max_bytes (at most 64 MiB).
+     * Does not draw, allocate handles, or change the stage.
+     * @param {number} id
+     * @param {number} max_bytes
+     * @returns {Uint8Array}
+     */
+    export_scene_glb_branch(id, max_bytes) {
+        const ret = wasm.triaengine_export_scene_glb_branch(this.__wbg_ptr, id, max_bytes);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
     }
     /**
      * Packed local TRS update. Each id receives 10 floats: position xyz,
