@@ -798,6 +798,19 @@ impl Studio {
         self.exhibit.can_export_static_glb()
     }
 
+    /// Studio-only read-only preflight token for the existing whole GLB writer.
+    pub fn static_glb_export_readiness(&self) -> String {
+        match self.exhibit.static_glb_export_readiness() {
+            StaticGlbExportReadiness::UnsupportedSource => "unsupported_source",
+            StaticGlbExportReadiness::InvalidHierarchy => "invalid_hierarchy",
+            StaticGlbExportReadiness::MissingBinding => "missing_binding",
+            StaticGlbExportReadiness::UnsupportedDraw => "unsupported_draw",
+            StaticGlbExportReadiness::NoVisibleMeshes => "no_visible_meshes",
+            StaticGlbExportReadiness::Ready => "ready",
+        }
+        .to_owned()
+    }
+
     /// Studio-only static GLB binary download; refuses unsupported scenes.
     pub fn export_static_glb(&self) -> std::result::Result<Vec<u8>, JsValue> {
         self.exhibit.export_static_glb().map_err(js)

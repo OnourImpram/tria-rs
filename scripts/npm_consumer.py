@@ -38,9 +38,20 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts")
     for name in fixtures:
-        shutil.copy2(stage / "test" / name, consumer / name)
+        if name=="r98-scene-selection.types.ts":
+            source=(stage/"test"/name).read_bytes()
+            before=b'"../src/gpu.ts"'
+            after=b'"@tria-rs/web/gpu"'
+            assert source.count(before)==1 and not source.count(after)
+            installed=source.replace(before,after,1)
+            assert installed.count(after)==1 and installed.replace(after,before,1)==source
+            assert hashlib.sha256(source).hexdigest()=="660f990586b585b38f29afd40bac16f8915e6472195b74e597f5a9b0ae1c4ca7"
+            assert hashlib.sha256(installed).hexdigest()=="4edb85964d12d12ac2ccbc0c81a44a904d1321e08baaceca8aebad15a4bb191f"
+            (consumer/name).write_bytes(installed)
+        else:
+            shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
     for module, resolution in (("ESNext","Bundler"),("NodeNext","NodeNext")):
         config={"compilerOptions":{"target":"ES2022","module":module,"moduleResolution":resolution,
@@ -3209,6 +3220,140 @@ def check_packed_vox_import(stage, consumer):
 
 
 
+def check_packed_world_matrix_edit(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r98-world-matrix.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "ef2f63b614bea1984534707fda84e72379c0140ec6eda99be5c05e218c5619f8"
+    assert witness["installedFixtureSha256"] == "a64b46b6e3fed9d614aa164a63987acc67634edb11f6f8556482b6688532bcd3"
+    source = (ROOT / "scripts/verify-r98-world-matrix.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "6f0711dfe217a1bb93b7cad4559e2bbc9a924c9da04842fc8ae31359a922068a"
+    guard = {"__name__": "r98_world_matrix_packed_guard"}
+    exec(compile(source, "verify-r98-world-matrix.py", "exec"), guard)
+    def digest(value):
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    texts = [line.removeprefix("# R98_WORLD_MATRIX_WEB ") for line in lines
+             if line.startswith("# R98_WORLD_MATRIX_WEB ")]
+    assert len(texts) == 8
+    rows = [guard["L"](text) for text in texts]
+    controls = [row for row in rows if row["case"] == "control"]
+    # Exact archived old source and installed controls, including the full
+    # same-host manual reference and actual local-as-world mismatch.
+    assert digest(controls) == "bd2d360bfe29d688fc2dd735078740502f4912fd2581dab04c2b42e38f896aa3"
+    prior_rows = []
+    for row in controls:
+        prior_rows.append(row)
+        for name in ("atomic", "denials", "transport"):
+            prior_rows.append(dict(entry=row["entry"],goldDigest=guard["gd"](row["gold"]),
+                                   case=name+"-absent",types=["undefined","undefined"],
+                                   errorClass="TypeError",rawErrorClass="TypeError",unchanged=True))
+    assert digest(prior_rows) == "85cb0174f5f834ba38253306fb74655e1247688c3d218f27502b1f5308abce63"
+    prior = dict(classification="confirmed_guarded_red",tests=8,positive=2,
+                 guardedRed=6,controls=controls,witnesses=prior_rows)
+    observed = guard["node"](("\n".join(lines)+"\n").encode(),0,"green",prior)
+    assert observed["positive"] == 8 and observed["guardedRed"] == 0
+    assert observed["witnesses"] == rows and observed["controls"] == controls
+    # Projected desired row digest comes from old actual controls plus the
+    # frozen independent desired matrix/frame/transport formulas.
+    assert digest(rows) == "58edfb32723e844f77aebc09018a7b585c5500e174e39c3bfe8920e7c0322af2"
+    return {**witness,"markers":rows,"markerRowsSha256":digest(rows),
+            "rawMarkerSha256":hashlib.sha256("\n".join(texts).encode()).hexdigest(),
+            "allEightExact":True,"retainedOldReferenceExact":True,
+            "bothCpuCapableEntries":True,"importedAssetCpuOnly":True,
+            "maxVisited":16384,"ancestorSubtreeOnly":True,"sameParent":True,
+            "checkedNoOp":True,"noImplicitRender":True,"oneRawCallPerEdit":True,
+            "all56NoncoerciveTransportDenials":True,"all9WrapperAnd9RawDenials":True}
+
+def scene_selection_guard():
+    # The frozen fixture intentionally records the ordinary default stage sun.
+    # Preserve its original guard bytes and project only the exact three
+    # predicates independently admitted from the genuine old raw evidence.
+    path=ROOT/"scripts/verify-r98-scene-selection.py"
+    source=path.read_bytes()
+    assert hashlib.sha256(source).hexdigest()=="b733ef2a66e42ca1b3e7a552b00da8b5c982aeeb1fabc4d93a9fa84a8467a5a0"
+    a="""names=(["selected"] if synthetic else[])+[r['name']for r in rows];need([v.get('name','')for v in nodes]==names,'exact exported selected node order/names')"""
+    b=a.replace("for r in rows];need","for r in rows]+['sun'];need")+"\n    sun=len(nodes)-1;need(nodes[sun]==dict(name='sun',rotation=[-0.4494095,-0.28088093,0.0,0.8480196],extensions={'KHR_lights_punctual':{'light':0}}) and j.get('extensions')=={'KHR_lights_punctual':{'lights':[dict(color=[1.0,0.9444444,0.8666667],intensity=4.5,type='directional')]}} and j.get('extensionsUsed')==(['KHR_materials_unlit']if ordinal!=2 else[])+['KHR_lights_punctual'] and 'extensionsRequired'not in j,'exact preexisting exported sun at final scene root')"
+    replacements=((a,b),("==[0] and nodes[0].get('children',[])==expected_roots","==[0,sun] and nodes[0].get('children',[])==expected_roots"),("==expected_roots,'native selected scene roots'","==expected_roots+[sun],'native selected scene roots'"))
+    projected=source.decode()
+    for a,b in replacements:
+        assert projected.count(a)==1
+        projected=projected.replace(a,b,1)
+    restored=projected
+    for a,b in reversed(replacements):
+        assert restored.count(b)==1
+        restored=restored.replace(b,a,1)
+    assert restored.encode()==source
+    assert hashlib.sha256(projected.encode()).hexdigest()=="d8649c2ae34d945015ba0d6cc432631b5f7ac2913b5439f920d97e22cc2f2e27"
+    guard={"__name__":"r98_scene_selection_packed_guard","__file__":str(path)}
+    exec(compile(projected,str(path),"exec"),guard)
+    assert guard["verify_fixture"]()["allExact"]
+    return guard
+
+
+def scene_selection_observation(stdout, reporter):
+    guard=scene_selection_guard()
+    observed=guard["web"](stdout,"",0,"corrected",reporter)
+    rows=observed["markers"]
+    groups=observed["rawGroups"]
+    assert len(rows)==len(groups)==8 and observed["physicalRows"]==13
+    def digest(value):
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    # Actual original source and targeted installed old controls were admitted
+    # byte-for-byte, including all three complete legacy GLB and frame rows.
+    assert digest(rows[:2])=="874e64a288f99bc05d7b323fe1b35116ccf3c699bfdf5acce03281bfc82cad8c"
+    assert digest(groups[:2])=="017aaca6a649b828d771a963c1d50457279aa2d7f2b05d69e4c665af6af560f2"
+    baseline=rows[0]
+    prior=baseline["control"]["rgba"]
+    old_rows=rows[:2].copy()
+    for case,extra in (("standalone",dict(unknownOption=True)),("json",dict(reads=0)),("url",dict(requests=0)),("preflight",dict(reads=0)),("raw",dict(rawTypeErrors=4,reads=0)),("lifetime",dict(unknownOption=True))):
+        old_rows.append(dict(case=case,phase="absent",prior=prior,raw=["undefined"]*4,**extra,
+                             rawRows=0,rawRowsSha256=hashlib.sha256(b"").hexdigest()))
+    old_digest=hashlib.sha256(b"\n".join(guard["C"](row)for row in old_rows)).hexdigest()
+    assert old_digest=="1e26ed96b850145d1029a4fffe0d8879ca98526f35d8b4241c64ee04349257f2"
+    for row in rows[2:]:
+        assert row["prior"]==prior
+    assert rows[2]["results"]==[baseline["first"],baseline["control"],baseline["empty"]]
+    assert rows[2]["authoredOrder"] is True and rows[2]["empty"] is True
+    assert rows[3]["result"]==baseline["first"] and rows[3]["calls"]==guard["Q"]["uri"] and rows[3]["count"]==1 and rows[3]["embeddedNoSidecar"] is True
+    assert rows[4]["results"]==[
+        dict(tag="json",ordinal=0,requests=["https://initial.invalid/request.gltf","https://cdn.invalid/path/mesh%20data%20%20A.bin","https://cdn.invalid/white%20tile%20%20B.png"],captures=1,result=baseline["first"]),
+        dict(tag="glb-side",ordinal=0,requests=["https://initial.invalid/request.glb","https://cdn.invalid/white%20tile%20%20B.png"],captures=1,result=baseline["first"]),
+        dict(tag="glb-embedded",ordinal=2,requests=["https://initial.invalid/request.glb"],captures=1,result=baseline["empty"]),
+    ]
+    def semantic(row):
+        return {k:v for k,v in row.items()if k not in ("rawRows","rawRowsSha256")}
+    assert semantic(rows[5])==dict(case="preflight",prior=prior,badPrimitive=14,threeRoutes=True,combination=3,sourceBounds=7,reads=0,rawCalls=0,fetchCalls=0,outOfRangeUrlRequests=1)
+    assert {k:v for k,v in semantic(rows[6]).items()if k!="results"}==dict(case="raw",prior=prior,rawRoutes=4,invalidOperations=12,reads=0,nextId=True)
+    assert len(rows[6]["results"])==3
+    assert semantic(rows[7])==dict(case="lifetime",prior=prior,ownedSubview=True,resourcesIndependent=True,removalSurvivor=True,selectedRoots=2)
+    prefix="# "if reporter=="tap"else""
+    logical=[l.removeprefix(prefix+"R98_SCENE_WEB ")for l in stdout.splitlines()if l.startswith(prefix+"R98_SCENE_WEB ")]
+    physical=[l.removeprefix(prefix+"R98_SCENE_BYTES ")for l in stdout.splitlines()if l.startswith(prefix+"R98_SCENE_BYTES ")]
+    assert len(logical)==8 and len(physical)==13
+    raw_hash=hashlib.sha256("\n".join(logical).encode()).hexdigest()
+    assert raw_hash==observed["markerRowsSha256"]
+    return dict(markers=rows,rawGroups=groups,markerRowsSha256=observed["markerRowsSha256"],
+                rawMarkerSha256=raw_hash,rawPhysicalMarkerSha256=hashlib.sha256("\n".join(physical).encode()).hexdigest(),
+                physicalMarkerRows=13,oldMarkerRowsSha256=old_digest,
+                allEightExact=True,retainedOldReferenceExact=True,authoredSceneOrdinal=True,
+                legacyDefaultLiteral=True,explicitOrdinalBeforeSidecars=True,materialVariantCombinationDenied=True,
+                sceneCapturedOnce=True,ownedSelectedResources=True)
+
+
+def check_packed_scene_selection(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,"r98-scene-selection.test.mjs",8,PACKED_RAW_IMPORTS)
+    assert witness["sourceFixtureSha256"]=="2c61a46f2fd774cae61f62cfad29a6b1e0cb2846632686e1efdabde10ecc3bb0"
+    assert witness["installedFixtureSha256"]=="9aa290b3fe0e48abdfb5bca31fe4522b97da931b44cec9d28737bc5f96fc1570"
+    source_type=(stage/"test"/"r98-scene-selection.types.ts").read_bytes()
+    installed_type=(consumer/"r98-scene-selection.types.ts").read_bytes()
+    assert hashlib.sha256(source_type).hexdigest()=="660f990586b585b38f29afd40bac16f8915e6472195b74e597f5a9b0ae1c4ca7"
+    assert hashlib.sha256(installed_type).hexdigest()=="4edb85964d12d12ac2ccbc0c81a44a904d1321e08baaceca8aebad15a4bb191f"
+    assert installed_type.count(b'"@tria-rs/web/gpu"')==1 and installed_type.replace(b'"@tria-rs/web/gpu"',b'"../src/gpu.ts"',1)==source_type
+    return {**witness,**scene_selection_observation("\n".join(lines)+"\n","tap"),
+            "sourceTypeFixtureSha256":hashlib.sha256(source_type).hexdigest(),
+            "installedTypeFixtureSha256":hashlib.sha256(installed_type).hexdigest(),
+            "typeLiteralReplacements":1,"typeInverseExact":True}
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -3394,6 +3539,10 @@ def main():
         package_report["partBatchWitness"]["types"]=packed_types["r97-part-batch.types.ts"]
         package_report["voxImportWitness"]=check_packed_vox_import(stage,consumer)
         package_report["voxImportWitness"]["types"]=packed_types["r97-vox-import.types.ts"]
+        package_report["worldMatrixEditWitness"]=check_packed_world_matrix_edit(stage,consumer)
+        package_report["worldMatrixEditWitness"]["types"]=packed_types["r98-world-matrix.types.ts"]
+        package_report["sceneSelectionWitness"]=check_packed_scene_selection(stage,consumer)
+        package_report["sceneSelectionWitness"]["types"]=packed_types["r98-scene-selection.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

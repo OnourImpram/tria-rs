@@ -77,6 +77,62 @@ node IDs. `instance.nodes` maps source indices to live IDs. `instance.bindings` 
 with a reusable mesh index. If the scene has moved into a stage, use
 `animation.clip_for_nodes(&imported.nodes)` and `skin.bind_nodes(&imported.nodes)`.
 
+### Explicit authored glTF scene selection (load time)
+
+For a multi-scene JSON glTF or GLB, select the renderer's initial hierarchy by
+zero-based **source scene ordinal**, not by name. Duplicate and empty names and
+an explicitly empty scene are legal choices. A file with no authored scenes has
+no explicit ordinal, even though the existing default import can instantiate its
+implicit root forest. Omitting selection preserves the existing default/first/
+implicit behavior.
+
+For memory-only standalone glTF or GLB bytes:
+
+```rust
+use tria::{Imported, assets};
+
+fn choose_scene(bytes: &[u8], ordinal: usize) -> Result<Imported, Box<dyn std::error::Error>> {
+    let parsed = assets::load_gltf_with_scene(bytes, assets::Limits::default(), ordinal, |_| None)?;
+    Ok(Imported::from_parsed_gltf_scene(&parsed, ordinal)?)
+}
+```
+
+Use `assets::inspect_gltf_dependencies_with_scene(bytes, limits, ordinal)` before
+acquiring sidecars and supply borrowed or owned bytes through the loader's
+resolver. The ordinal is checked against the source scene array before any
+resolver runs. `ParsedGltf::authored_scene_count()` counts authored scenes only;
+the complete parsed asset, its default scene, metadata and resource ordering
+are retained. This includes the authored camera definitions in source order;
+an excluded source camera node has no live node binding in the selected
+instance. No camera is implicitly activated. The preflight returns the
+existing complete document dependency list, not a selected-scene-only
+download plan. All existing source, metadata,
+resource and stage limits still apply. `Imported::from_parsed_gltf_scene`
+instantiates the selected hierarchy without changing the parsed default and
+rejects a `ParsedGltf` with an active material variant.
+
+The asset-capable Web entry accepts `ModelOptions.sceneOrdinal` on
+`models.loadGlb`, `models.loadGltf` and `models.load`. It must be a primitive
+integer in the unsigned 32-bit range; an out-of-range authored ordinal is denied
+by native preflight before sidecar reads. It cannot be combined with
+`materialVariant` and is captured once before asynchronous source/dependency
+I/O. A URL load may still fetch the source to learn its scene count and uses
+the final retrieval URL for relative sidecars after redirects. The asset-free
+entry has no model API; `loadGlb` remains standalone and OBJ has no glTF scene
+ordinal option. Selected live model instances own independent stage resources
+and can be removed independently under the existing ownership rules.
+
+This is not runtime scene switching, excluded-resource pruning, or a new
+skin/animation equivalence guarantee. Ordinary GLB export remains a snapshot of
+the current stage, not a reconstruction of the original multi-scene document.
+The scoped corrected evidence includes native debug/release core and asset-enabled
+raw checks (eight healthy and twelve desired tests), eight actual Web tests in
+both full source and installed suites with thirteen complete frame/GLB marker
+rows, and independent exact same-host selected/reference and denial checks. The
+pinned Three.js r188 comparison covers two ordinary authored-scene metadata,
+root-order and transform references only, not malformed-file, skin, animation,
+renderer or export-byte parity.
+
 ## Supported import surface
 
 | Input | What is preserved | Boundary |

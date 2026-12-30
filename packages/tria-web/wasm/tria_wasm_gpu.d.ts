@@ -336,6 +336,15 @@ export class TriaEngine {
    */
   node_draw_layer_masks(id: number): Uint32Array;
   /**
+   * Checked authored world-space edit, without reparenting or rendering.
+   * The matrix has exactly sixteen finite column-major f32 values with an
+   * affine bottom row. The explicit 1..=16384 limit covers current ancestors
+   * and the selected subtree; hidden descendants are included. Validates
+   * the represented local TRS and every affected old and new authored
+   * world before a single scene edit. Exact current world is a checked no-op.
+   */
+  set_node_world_matrix(id: number, matrix: Float32Array, max_visited: number): void;
+  /**
    * The current stage-wide active draw-layer mask.
    */
   active_draw_layer_mask(): number;
@@ -1012,6 +1021,10 @@ export class TriaEngine {
    */
   load_glb_with(bytes: Uint8Array, files: Map<string, Uint8Array>, name: string, lights: boolean): number;
   /**
+   * Imports one explicitly authored GLB scene, keeping core materials.
+   */
+  load_glb_scene(bytes: Uint8Array, files: Map<string, Uint8Array>, name: string, lights: boolean, ordinal: number): number;
+  /**
    * What the file asked for and the engine left out.
    */
   model_warnings(id: number): string[];
@@ -1019,6 +1032,10 @@ export class TriaEngine {
    * Changes the time or the speed of what was played last.
    */
   set_clip_state(id: number, time: number, speed: number): void;
+  /**
+   * Imports one explicitly authored JSON glTF scene, keeping core materials.
+   */
+  load_gltf_scene(json: string, files: Map<string, Uint8Array>, name: string, lights: boolean, ordinal: number): number;
   /**
    * Clip lengths in seconds in the order of the file.
    */
@@ -1070,10 +1087,19 @@ export class TriaEngine {
    */
   set_model_morph_weights(id: number, node: number, weights: Float32Array): void;
   /**
+   * Validates an authored GLB scene ordinal before any sidecar reads.
+   */
+  glb_scene_dependency_names(bytes: Uint8Array, ordinal: number): string[];
+  /**
    * Inspects ordered material variant names in JSON glTF or GLB bytes,
    * without resolving resources or adopting an asset.
    */
   gltf_material_variant_names(bytes: Uint8Array): string[];
+  /**
+   * Validates an authored JSON glTF scene ordinal and metadata before any
+   * sidecar reads or scene change. Returns the full document dependency list.
+   */
+  gltf_scene_dependency_names(json: string, ordinal: number): string[];
   /**
    * Validates a binary glTF variant ordinal and metadata before sidecar reads.
    */
@@ -1346,9 +1372,11 @@ export interface InitOutput {
   readonly triaengine_geometry_mesh_snapshot: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_get_shader_wgsl: (a: number, b: number, c: number) => void;
   readonly triaengine_glb_dependency_names: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_glb_scene_dependency_names: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_glb_variant_dependency_names: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_gltf_dependency_names: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_gltf_material_variant_names: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_gltf_scene_dependency_names: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_gltf_variant_dependency_names: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_height: (a: number) => number;
   readonly triaengine_import_pcd: (a: number, b: number, c: number, d: number) => void;
@@ -1366,9 +1394,11 @@ export interface InitOutput {
   readonly triaengine_light_resolved_values: (a: number, b: number, c: number) => void;
   readonly triaengine_light_values: (a: number, b: number, c: number) => void;
   readonly triaengine_load_glb: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly triaengine_load_glb_scene: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_load_glb_variant: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_load_glb_with: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly triaengine_load_gltf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+  readonly triaengine_load_gltf_scene: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_load_gltf_variant: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_load_obj: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => void;
   readonly triaengine_load_splats_packed: (a: number, b: number, c: number, d: number) => void;
@@ -1465,6 +1495,7 @@ export interface InitOutput {
   readonly triaengine_set_node_shadows: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_node_transform: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => void;
   readonly triaengine_set_node_visible: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_set_node_world_matrix: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_set_orthographic_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => void;
   readonly triaengine_set_orthographic_camera_bounds: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => void;
   readonly triaengine_set_post_process: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
@@ -1501,13 +1532,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2102: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1978: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2495: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2407: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3406: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3397: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8950: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2114: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1990: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2507: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2419: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3418: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3409: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8962: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

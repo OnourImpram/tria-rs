@@ -963,6 +963,25 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Checked authored world-space edit, without reparenting or rendering.
+     * The matrix has exactly sixteen finite column-major f32 values with an
+     * affine bottom row. The explicit 1..=16384 limit covers current ancestors
+     * and the selected subtree; hidden descendants are included. Validates
+     * the represented local TRS and every affected old and new authored
+     * world before a single scene edit. Exact current world is a checked no-op.
+     * @param {number} id
+     * @param {Float32Array} matrix
+     * @param {number} max_visited
+     */
+    set_node_world_matrix(id, matrix, max_visited) {
+        const ptr0 = passArrayF32ToWasm0(matrix, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_node_world_matrix(this.__wbg_ptr, id, ptr0, len0, max_visited);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * The current stage-wide active draw-layer mask.
      * @returns {number}
      */

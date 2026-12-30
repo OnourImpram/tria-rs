@@ -66,6 +66,70 @@ pub(crate) struct Block {
     pub half: [f32; 3],
 }
 
+// A failed ordinary cross may have lost a real area through cancellation,
+// underflow or overflow. Preserve every successful f32 normal, and retry
+// only when all three existing edge directions remain usable.
+fn recover_face_normal(p: [Vec3; 3]) -> Option<Vec3> {
+    if !p.into_iter().all(Vec3::is_finite) {
+        return None;
+    }
+    let [a, b, c] = p;
+    for edge in [b - a, c - b, a - c] {
+        if !edge.is_finite() || edge == Vec3::ZERO || edge.try_normalize().is_none() {
+            return None;
+        }
+    }
+
+    // Expanding the cross of differences into original coordinate products
+    // avoids dropping a small coordinate even when widening the edges.
+    // Every product of two represented f32 inputs is exact in f64.
+    let [a, b, c] = p.map(|v| Wide::from(v).0);
+    let mut cross = [0.0; 3];
+    for (i, lane) in cross.iter_mut().enumerate() {
+        let j = (i + 1) % 3;
+        let k = (i + 2) % 3;
+        *lane = certified_face_cross_lane([
+            b[j] * c[k],
+            -b[k] * c[j],
+            -a[j] * c[k],
+            a[k] * c[j],
+            -b[j] * a[k],
+            b[k] * a[j],
+        ])?;
+    }
+
+    // The certified cross has a nonzero magnitude only for real area.
+    // Its nonzero components lie between 2^-298 and 6 * 2^256 in
+    // magnitude, so their squares are safely in the f64 normal range.
+    // Narrow the unit vector, not the area.
+    let normal = Wide(cross).unit()?.narrow();
+    (normal.is_finite() && normal != Vec3::ZERO).then_some(normal)
+}
+
+// Retain all residuals of the six signed products, or decline recovery.
+// Every intermediate sum and residual is within the normal f64 exponent
+// range (or zero). Require the final scalar to be exactly representable.
+fn certified_face_cross_lane(terms: [f64; 6]) -> Option<f64> {
+    let two_sum = |a: f64, b: f64| {
+        let sum = a + b;
+        let virtual_b = sum - a;
+        let residual = (a - (sum - virtual_b)) + (b - virtual_b);
+        (sum, residual)
+    };
+    let (mut high, mut low) = (0.0, 0.0);
+    for term in terms {
+        let (sum, error) = two_sum(high, term);
+        let (residual, secondary) = two_sum(low, error);
+        if secondary != 0.0 {
+            return None;
+        }
+        high = sum;
+        low = residual;
+    }
+    let (sum, remainder) = two_sum(high, low);
+    (remainder == 0.0).then_some(sum)
+}
+
 impl TriangleMesh {
     /// `None` for a mesh without a triangle that has an area.
     pub fn new(mesh: &MeshData) -> Option<Self> {
@@ -74,7 +138,10 @@ impl TriangleMesh {
         let mut faces: Vec<([usize; 3], [Vec3; 3], Vec3)> = Vec::new();
         for t in mesh.indices().as_chunks::<3>().0 {
             let p = t.map(|i| mesh.vertices()[i as usize].position);
-            let normal = (p[1] - p[0]).cross(p[2] - p[0]).try_normalize();
+            let normal = (p[1] - p[0])
+                .cross(p[2] - p[0])
+                .try_normalize()
+                .or_else(|| recover_face_normal(p));
             if let Some(normal) = normal {
                 let corners = p.map(|p| {
                     let next = ids.len();

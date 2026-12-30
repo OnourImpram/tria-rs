@@ -156,6 +156,7 @@ export const triaengine_set_node_selected: (a: number, b: number, c: number) => 
 export const triaengine_set_node_shadows: (a: number, b: number, c: number, d: number) => [number, number];
 export const triaengine_set_node_transform: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number];
 export const triaengine_set_node_visible: (a: number, b: number, c: number) => [number, number];
+export const triaengine_set_node_world_matrix: (a: number, b: number, c: number, d: number, e: number) => [number, number];
 export const triaengine_set_orthographic_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number];
 export const triaengine_set_orthographic_camera_bounds: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => [number, number];
 export const triaengine_set_post_process: (a: number, b: number, c: number, d: number, e: number) => [number, number];

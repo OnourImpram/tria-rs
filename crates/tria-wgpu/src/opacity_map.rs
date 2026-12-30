@@ -164,6 +164,8 @@ pub(crate) struct RecordMap<'a> {
     flat_shading: Option<Vec<usize>>,
     #[cfg(not(target_arch = "wasm32"))]
     view_depth_fog: Option<Vec<crate::view_depth_fog::GpuDrawViewDepthFog>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    world_clip: Option<Vec<crate::world_clip::GpuDrawClipVolume<'a>>>,
 }
 
 impl<'a> RecordMap<'a> {
@@ -254,6 +256,7 @@ impl<'a> RecordMap<'a> {
             ibl_occlusion: None,
             flat_shading: None,
             view_depth_fog: None,
+            world_clip: None,
         })
     }
 
@@ -277,6 +280,7 @@ impl<'a> RecordMap<'a> {
             ibl_occlusion: None,
             flat_shading: None,
             view_depth_fog: None,
+            world_clip: None,
         }
     }
 
@@ -304,6 +308,7 @@ impl<'a> RecordMap<'a> {
             ibl_occlusion: None,
             flat_shading: None,
             view_depth_fog: None,
+            world_clip: None,
         }
     }
 
@@ -332,6 +337,7 @@ impl<'a> RecordMap<'a> {
             ibl_occlusion: None,
             flat_shading: None,
             view_depth_fog: None,
+            world_clip: None,
         }
     }
 
@@ -360,6 +366,7 @@ impl<'a> RecordMap<'a> {
             ibl_occlusion: None,
             flat_shading: None,
             view_depth_fog: None,
+            world_clip: None,
         }
     }
 
@@ -388,6 +395,7 @@ impl<'a> RecordMap<'a> {
             ibl_occlusion: None,
             flat_shading: None,
             view_depth_fog: None,
+            world_clip: None,
         }
     }
 
@@ -413,6 +421,7 @@ impl<'a> RecordMap<'a> {
             ibl_occlusion: Some(requests),
             flat_shading: None,
             view_depth_fog: None,
+            world_clip: None,
         }
     }
 
@@ -442,6 +451,7 @@ impl<'a> RecordMap<'a> {
             ibl_occlusion: None,
             flat_shading: Some(requests),
             view_depth_fog: None,
+            world_clip: None,
         }
     }
 
@@ -474,6 +484,7 @@ impl<'a> RecordMap<'a> {
             ibl_occlusion: None,
             flat_shading: None,
             view_depth_fog: Some(requests),
+            world_clip: None,
         }
     }
 
@@ -506,6 +517,58 @@ impl<'a> RecordMap<'a> {
         ))
     }
 
+    // World clip shares only original packed-draw linkage, with no added texture source.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn for_world_clip(
+        requests: Vec<crate::world_clip::GpuDrawClipVolume<'a>>,
+        by_draw: HashMap<usize, usize>,
+    ) -> Self {
+        let records = Vec::with_capacity(requests.len());
+        Self {
+            requests: Vec::new(),
+            by_draw,
+            records,
+            clearcoat: false,
+            anisotropy: false,
+            specular: None,
+            sheen: None,
+            diffuse_roughness: None,
+            ibl_occlusion: None,
+            flat_shading: None,
+            view_depth_fog: None,
+            world_clip: Some(requests),
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn is_world_clip(&self) -> bool {
+        self.world_clip.is_some()
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn world_clip_bindings(
+        &self,
+        device: &Device,
+        pipeline: &baked_lightmap::Pipeline,
+        cache: &Cache,
+    ) -> Result<baked_lightmap::FrameBindings, GpuError> {
+        let requests = self.world_clip.as_ref().ok_or(GpuError::InvalidFrame(
+            "missing prepared world clip requests",
+        ))?;
+        Ok(baked_lightmap::FrameBindings::from_world_clip_records(
+            device,
+            pipeline,
+            cache,
+            self.records.iter().map(|r| {
+                (
+                    r.index,
+                    r.textures,
+                    crate::world_clip::uniform(requests[r.request]),
+                )
+            }),
+        ))
+    }
+
     pub(crate) fn observe(&mut self, draw: &Draw, index: u32, textures: MaterialTexKey) {
         if let Some(&request) = self.by_draw.get(&(draw as *const Draw as usize)) {
             self.records.push(Record {
@@ -517,6 +580,19 @@ impl<'a> RecordMap<'a> {
     }
 
     pub(crate) fn complete(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(requests) = &self.world_clip {
+            return self.records.len() == requests.len()
+                && self.records.windows(2).all(|w| w[0].index < w[1].index)
+                && self.records.iter().all(|r| r.request < requests.len())
+                && self
+                    .records
+                    .iter()
+                    .map(|r| requests[r.request].draw_index)
+                    .collect::<HashSet<_>>()
+                    .len()
+                    == requests.len();
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(requests) = &self.view_depth_fog {
             return self.records.len() == requests.len()

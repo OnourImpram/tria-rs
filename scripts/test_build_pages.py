@@ -2792,6 +2792,81 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         self.assertIn("R97 parser-only: exact fixture binary, bounded typed preview, five invalid previews rejected; no browser/native/product claim.", proof)
 
 
+    def test_permanent_studio_glb_readiness_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio read-only next Undo Redo history preview and native references\n'
+        start = '      - name: Actual Studio authoritative static GLB export readiness and native references\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "GLB readiness must reuse the already built Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        for exact in (
+            'E="$RUNNER_TEMP/pages-browser-evidence/studio-glb-readiness"',
+            'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
+            "assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')",
+            'assert len(static)==35 and len(validate_landing(static))==37',
+            "assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded and input_snapshot(root,names,'studio')==record['inputs']",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==h((root/name).read_bytes())==digest,name",
+            "assert run>0 and attempt>0 and job=='build'",
+            "origin={'schema':'tria-r98-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},",
+            'env TRIA_R98_STUDIO_NATIVE_EVIDENCE="$E/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r98_glb_readiness_tests:: -- --nocapture --test-threads=1',
+            'cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r98_glb_readiness_desired_tests::r98_native_desired_exact_glb_export_readiness_reasons -- --exact --nocapture --test-threads=1',
+            'node --check scripts/r98-studio-glb-readiness/browser.cjs',
+            'python3 -B scripts/r98-studio-glb-readiness/verify.py --self-test | tee "$E/pure.log"',
+            'capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r98-studio-glb-readiness/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/raw"',
+            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r98-studio-glb-readiness/verify.py --expect desired',
+            '--desired-native-log "$E/native-desired.log"',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "assert r['schema']=='tria-r98-studio-glb-readiness-independent-v1' and r['result']=='desired' and r['rawFiles']==261 and r['rawBrowserFiles']==216",
+            "verified['actualDeniedActivations']==5 and verified['actualWholeDownloads']==lane['downloadCount']==2",
+            "assert nojs['treeHidden'] is nojs['skipHidden'] is True",
+            "assert len(browser_wanted)==216 and set(bmap)==browser_wanted and bmap==r['rawBrowser']",
+            "assert len(native_wanted)==45 and set(nmap)==native_wanted and nmap==r['native']['raw']",
+            '951b043081efebef780201d3fd71e1b33ba875b78a11601eab8dc30dcbae3129',
+            "assert nl.count(b'R98_GLB_NATIVE_CASE ')==23 and nl.count(b'R98_GLB_NATIVE_SHOT ')==9",
+            "assert np.count(b'R98_GLB_NATIVE_DESIRED ')==23",
+            'assert len(meta)==19 and {p.name for p in e.iterdir() if p.is_file()}==meta',
+            "assert sum(p.is_file() for p in e.rglob('*'))==280",
+            'sha256sum --strict -c SHA256SUMS > /dev/null',
+            'test "$(wc -l < "$E/SHA256SUMS")" = 280',
+            'R98_PAGES_GLB_READINESS_HARD_PASS native=45 browser=216 rows_per_lane=28 native_reference_tests=2 native_desired_tests=1 desired_reasons=23 nojs=2 literal=261 manifest=280 archive=281',
+            'test -z "$(git status --porcelain --untracked-files=no)"',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 1)
+        self.assertEqual(step.count('cargo test --locked --manifest-path apps/studio/Cargo.toml --lib'), 2)
+        self.assertEqual(step.count('capture "$E/actual.json"'), 1)
+        self.assertEqual(step.count('capture "$E/receipt.json"'), 1)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('npm install', step)
+        self.assertNotIn('old-controls.json', step)
+        self.assertNotIn('corrected-host/', step)
+        self.assertIn("      - 'scripts/r98-studio-glb-readiness/**'", workflow)
+        for name, expected in {
+            'apps/studio/src/r98_glb_readiness_tests.rs': 'dee5554f2c6fe8297a8e67a6cea39662f5cfdd1ebb1d76ac40facd762a0923b0',
+            'apps/studio/src/r98_glb_readiness_desired_tests.rs': '6ceeb134d5668c2dcfdaada26dd4600002f6172d027f6638e988b2a126ea52f8',
+            'scripts/r98-studio-glb-readiness/browser.cjs': 'be952222f36f681beec1d2c502b4fce7d6bad11e1b35442812a332c20310223a',
+            'scripts/r98-studio-glb-readiness/verify.py': 'ef8349f8c1234ccad46d58ec436ed917bc81f9008434749e335931af7ce17c79',
+            'scripts/r98-studio-glb-readiness/fixtures.json': '4b0b0634e60e08390f8338ed95572149138b92fe453917013e7bfdff066c17eb',
+            'scripts/r98-studio-glb-readiness/desired-native.rs.txt': '7ff89e34727cca3cff633dccfefacd6c6302e50ac3f2279bc55ff7841f2919af',
+        }.items():
+            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
+        folder = ROOT / "scripts/r98-studio-glb-readiness"
+        subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify.py"), "--self-test"], text=True)
+        self.assertIn("R98 exact authored GLB/animation/paired wires and frozen ordered six-reason browser/native inventory: pure PASS; no product/native/browser execution.", proof)
+
+
 class PagesTaskCatalogTests(unittest.TestCase):
     def test_exact_task_cards_and_mutation_denials(self):
         from pages_tasks import ROOT, START, check_section
