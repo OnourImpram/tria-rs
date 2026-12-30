@@ -1,4 +1,5 @@
 //! Genuine existing writer controls, no desired API.
+#![cfg(feature = "assets")]
 #[allow(dead_code)]
 #[path = "support/r99_static_branch_glb.rs"]
 mod support;
