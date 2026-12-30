@@ -1,0 +1,10 @@
+diff --git a/apps/studio/src/lib.rs b/apps/studio/src/lib.rs
+--- a/apps/studio/src/lib.rs
++++ b/apps/studio/src/lib.rs
+@@ -3452,3 +3452,6 @@
+ 
+ #[cfg(test)]
+ mod r99_textured_gltf_trio_desired_tests;
++
++#[cfg(test)]
++mod r100_redo_selection_tests;

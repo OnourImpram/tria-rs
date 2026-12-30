@@ -1,0 +1,905 @@
+diff --git a/crates/tria-render/tests/r100_scanline_span_support/mod.rs b/crates/tria-render/tests/r100_scanline_span_support/mod.rs
+new file mode 100644
+index 0000000..3d8c837
+--- /dev/null
++++ b/crates/tria-render/tests/r100_scanline_span_support/mod.rs
+@@ -0,0 +1,325 @@
++//! Frozen authored raster geometry and independent widened integer coverage oracle.
++#![allow(dead_code)]
++use super::render_api::{
++    Draw, Frame, FrameError, Material, SoftwareFramebuffer, Texture, ToneMapMode,
++};
++use std::{ops::Range, sync::Arc};
++use tria_geometry::{MeshData, Vertex};
++use tria_math::{Mat4, Vec3};
++use tria_scene::{Node, Scene};
++
++pub const CASES: [&str; 17] = [
++    "diagonal", "anti-diagonal", "wide-sliver", "dense", "half-pixel",
++    "shared-edge", "depth-tie", "clip-fan", "perspective", "small",
++    "culled", "textured", "masked", "blended", "jitter", "wide-one-row", "tall-one-col",
++];
++pub const PRIMARY: [&str; 4] = ["diagonal", "anti-diagonal", "wide-sliver", "dense"];
++pub const WORKERS: [usize; 4] = [0, 1, 4, 17];
++const S: i128 = 1 << 16;
++const SENTINEL: [u8; 4] = [37, 19, 71, 43];
++const SENTINEL_DEPTH: u32 = 0x7fc0_2345;
++type P = [i128; 2];
++
++pub fn dimensions(case: &str) -> [u32; 2] {
++    if PRIMARY.contains(&case) {
++        [1024, 1024]
++    } else if case == "wide-one-row" {
++        [4096, 1]
++    } else if case == "tall-one-col" {
++        [1, 4096]
++    } else if case == "small" {
++        [64, 64]
++    } else {
++        [256, 256]
++    }
++}
++
++fn primary_pixels(case: &str) -> [[i128; 2]; 3] {
++    match case {
++        "diagonal" => [[1, 1], [1023, 1022], [1022, 1023]],
++        "anti-diagonal" => [[1023, 1], [1, 1022], [2, 1023]],
++        "wide-sliver" => [[1, 1], [1023, 1019], [1019, 1023]],
++        "dense" => [[1, 1], [1023, 1], [1, 1023]],
++        _ => panic!("nonprimary chart"),
++    }
++}
++
++pub fn expected_counts(case: &str) -> (u64, u64, u64, u64) {
++    // (actual old candidate visits, desired candidate visits, covered before
++    // depth, exact classified-row attempts). These are frozen integer-chart
++    // predictions, not executed renderer measurements until old proof passes.
++    match case {
++        "diagonal" => (523_774, 1_021, 1_021, 1_022),
++        "anti-diagonal" => (523_774, 1_022, 1_022, 1_022),
++        "wide-sliver" => (525_300, 4_078, 4_078, 1_022),
++        "dense" => (523_774, 523_774, 521_731, 0),
++        _ => panic!("nonprimary chart"),
++    }
++}
++
++fn camera(perspective: bool) -> Frame {
++    let eye = Vec3::Z * 4.;
++    let p = if perspective {
++        Mat4::perspective_rh_zo(1., 1., 1., 8.).unwrap()
++    } else {
++        Mat4::orthographic_rh_zo(-1., 1., -1., 1., 2., 6.).unwrap()
++    };
++    let mut f = Frame::new_with_camera(Mat4::from_translation(-eye), p, eye);
++    f.clear = [0., 0., 0., 1.];
++    f.environment = None;
++    f.csm = None;
++    f.post_process.outline_width = 0.;
++    f.post_process.tone_map = ToneMapMode::Linear;
++    f
++}
++
++fn material(color: [f32; 4]) -> Material {
++    Material {
++        unlit: true,
++        base_color: color,
++        ..Default::default()
++    }
++}
++
++fn add(
++    f: &mut Frame,
++    s: &mut Scene,
++    size: [u32; 2],
++    points: [[f32; 3]; 3],
++    m: Material,
++    reverse: bool,
++    perspective: bool,
++) {
++    // Authored screen x/y are exact dyadics on power-of-two orthographic
++    // viewport; depth is world z ordinarily, camera depth w for perspective.
++    let [width, height] = size.map(|n| n as f32);
++    let p = f.projection.elements;
++    let mut vertices = Vec::new();
++    for (k, [x, y, z]) in points.into_iter().enumerate() {
++        let ndc = [2. * x / width - 1., 1. - 2. * y / height];
++        let position = if perspective {
++            Vec3::new(ndc[0] * z / p[0], ndc[1] * z / p[5], 4. - z)
++        } else {
++            Vec3::new(ndc[0], ndc[1], z)
++        };
++        vertices.push(Vertex {
++            position,
++            normal: Vec3::Z,
++            uv: [[0., 0.], [1., 0.], [0.5, 1.]][k],
++        });
++    }
++    // Authored front faces project with negative signed screen area. Pick
++    // the index order explicitly from desired coordinates; the culled
++    // control uses the opposite order.
++    let [[ax, ay, _], [bx, by, _], [cx, cy, _]] = points;
++    let positive = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) > 0.;
++    let mut idx = if positive { vec![0, 2, 1] } else { vec![0, 1, 2] };
++    if reverse {
++        idx.swap(1, 2);
++    }
++    let mesh = MeshData::from_vertices(vertices, idx)
++        .unwrap()
++        .with_colors(vec![
++            [1., 0.25, 0.5, 1.],
++            [0.25, 1., 0.75, 1.],
++            [0.5, 0.75, 1., 1.],
++        ])
++        .unwrap();
++    f.draws.push(
++        Draw::new(
++            s.add_root(Node::new("R100 authored triangle")).unwrap(),
++            Arc::new(mesh),
++            Arc::new(m),
++            Mat4::IDENTITY,
++        )
++        .unwrap(),
++    );
++}
++
++pub fn chart(case: &str) -> Frame {
++    let perspective = case == "perspective";
++    let mut f = camera(perspective);
++    let mut s = Scene::new();
++    let size = dimensions(case);
++    let base = material([0.8, 0.7, 0.6, 1.]);
++    if PRIMARY.contains(&case) {
++        let points = primary_pixels(case).map(|[x, y]| [x as f32, y as f32, 0.]);
++        add(&mut f, &mut s, size, points, base, false, false);
++        return f;
++    }
++    let thin = [[2., 2., 0.], [254., 250., 0.], [250., 254., 0.]];
++    match case {
++        "half-pixel" => add(&mut f, &mut s, size, [[2.5, 2.5, 0.], [253.5, 251.5, 0.], [251.5, 253.5, 0.]], base, false, false),
++        "shared-edge" => {
++            add(&mut f, &mut s, size, thin, material([1., 0.4, 0.1, 1.]), false, false);
++            add(&mut f, &mut s, size, [[2., 2., 0.], [250., 254., 0.], [1., 6., 0.]], material([0.1, 0.4, 1., 1.]), false, false);
++        }
++        "depth-tie" => {
++            add(&mut f, &mut s, size, thin, material([1., 0.1, 0.1, 1.]), false, false);
++            add(&mut f, &mut s, size, thin, material([0.1, 1., 0.1, 1.]), false, false);
++            add(&mut f, &mut s, size, [[32., 32., 1.], [224., 220., 1.], [220., 224., 1.]], material([0.1, 0.1, 1., 1.]), false, false);
++        }
++        "clip-fan" => add(&mut f, &mut s, size, [[-16., -18., 0.], [254., 250., 0.], [248., 258., 0.]], base, false, false),
++        "perspective" => add(&mut f, &mut s, size, [[2., 2., 3.], [254., 250., 5.], [250., 254., 4.]], base, false, true),
++        "small" => add(&mut f, &mut s, size, [[2., 2., 0.], [62., 58., 0.], [58., 62., 0.]], base, false, false),
++        "culled" => add(&mut f, &mut s, size, thin, base, true, false),
++        "wide-one-row" => add(&mut f, &mut s, size, [[1., 0., 0.], [4094., 0., 0.], [2048., 1., 0.]], base, false, false),
++        "tall-one-col" => add(&mut f, &mut s, size, [[0., 1., 0.], [1., 2048., 0.], [0., 4094., 0.]], base, false, false),
++        "textured" => {
++            let mut m = base;
++            m.texture = Some(Arc::new(Texture::new(2, 2, vec![255,0,0,255, 0,255,0,255, 0,0,255,255, 255,255,255,255]).unwrap()));
++            add(&mut f, &mut s, size, thin, m, false, false);
++        }
++        "masked" => {
++            let mut m = base;
++            m.alpha_cutoff = Some(0.5);
++            m.base_color[3] = 0.25;
++            add(&mut f, &mut s, size, thin, m, false, false);
++        }
++        "blended" => {
++            let mut m = base;
++            m.blend = true;
++            m.base_color[3] = 0.5;
++            add(&mut f, &mut s, size, thin, m, false, false);
++        }
++        "jitter" => {
++            add(&mut f, &mut s, size, thin, base, false, false);
++            f.apply_subpixel_jitter([1. / 128., 0.]).unwrap();
++        }
++        _ => panic!("unknown chart"),
++    }
++    f
++}
++
++pub fn target(case: &str) -> SoftwareFramebuffer {
++    let [w, h] = dimensions(case);
++    SoftwareFramebuffer::new(w, h).unwrap()
++}
++
++pub fn exact(a: &SoftwareFramebuffer, b: &SoftwareFramebuffer) {
++    assert_eq!(a.pixels(), b.pixels());
++    assert_eq!(a.depth().len(), b.depth().len());
++    assert!(a.depth().iter().zip(b.depth()).all(|(a, b)| a.to_bits() == b.to_bits()));
++}
++
++pub fn check(case: &str, t: &SoftwareFramebuffer) {
++    let [w, h] = dimensions(case);
++    assert_eq!(t.pixels().len(), (w * h) as usize);
++    assert_eq!(t.depth().len(), (w * h) as usize);
++    assert!(t.depth().iter().all(|z| z.is_finite() && (0. ..=1.).contains(z)));
++    if PRIMARY.contains(&case) {
++        let (_, _, covered, _) = expected_counts(case);
++        let accepted = t.depth().iter().filter(|&&d| d.to_bits() == 0.5_f32.to_bits()).count();
++        assert_eq!(accepted as u64, covered, "{case}: exact depth witness");
++        assert_eq!(t.depth().iter().filter(|&&d| d < 1.).count(), accepted);
++    } else if matches!(case, "culled" | "masked") {
++        assert!(t.depth().iter().all(|&z| z == 1.));
++    } else if case != "blended" {
++        assert!(t.depth().iter().any(|&z| z < 1.), "{case}: visible control");
++    }
++    if case == "blended" {
++        assert!(t.depth().iter().all(|&z| z == 1.));
++        assert!(t.pixels().iter().any(|&p| p != [0, 0, 0, 255]));
++    }
++}
++
++pub fn record(label: &str, workers: usize, t: &SoftwareFramebuffer) {
++    if !matches!(workers, 1 | 4) {
++        return;
++    }
++    if let Some(dir) = std::env::var_os("TRIA_R100_SCANLINE_RAW") {
++        let dir = std::path::PathBuf::from(dir);
++        std::fs::create_dir_all(&dir).unwrap();
++        let z: Vec<u8> = t.depth().iter().flat_map(|z| z.to_le_bytes()).collect();
++        std::fs::write(dir.join(format!("{label}-w{workers}.depth")), z).unwrap();
++        std::fs::write(dir.join(format!("{label}-w{workers}.rgba")), t.rgba8()).unwrap();
++    }
++}
++
++pub fn bad_frame() -> Frame {
++    let mut f = chart("small");
++    f.eye.x = f32::NAN;
++    assert_eq!(f.validate(), Err(FrameError::InvalidCamera));
++    f
++}
++
++pub fn sentinel() -> SoftwareFramebuffer {
++    let mut t = target("small");
++    t.clear(SENTINEL, f32::from_bits(SENTINEL_DEPTH));
++    t
++}
++
++pub fn check_sentinel(t: &SoftwareFramebuffer) {
++    assert!(t.pixels().iter().all(|&p| p == SENTINEL));
++    assert!(t.depth().iter().all(|z| z.to_bits() == SENTINEL_DEPTH));
++}
++
++fn edge(a: P, b: P, p: P) -> i128 {
++    (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
++}
++
++fn inclusive(a: P, b: P) -> bool {
++    a[1] > b[1] || (a[1] == b[1] && a[0] < b[0])
++}
++
++// Independent signed widened interval oracle. Production may use checked
++// i64 bounds or another exact derivation. Inputs here intentionally include
++// i64 extrema, so widening before negation/division is essential.
++pub fn exact_interval(e: [i128; 3], d: [i128; 3], n: usize) -> Range<usize> {
++    let mut lo = 0_i128;
++    let mut hi = n as i128;
++    for (v, step) in e.into_iter().zip(d) {
++        match step.cmp(&0) {
++            std::cmp::Ordering::Greater => {
++                // ceil(-v/step), Euclidean quotient + nonzero residue.
++                let numerator = -v;
++                let q = numerator.div_euclid(step);
++                lo = lo.max(q + i128::from(numerator.rem_euclid(step) != 0));
++            }
++            std::cmp::Ordering::Less => {
++                hi = hi.min(v.div_euclid(-step) + 1);
++            }
++            std::cmp::Ordering::Equal if v < 0 => return 0..0,
++            std::cmp::Ordering::Equal => {}
++        }
++    }
++    if lo >= hi {
++        return 0..0;
++    }
++    lo as usize..hi as usize
++}
++
++pub fn primary_oracle(case: &str) -> (u64, u64) {
++    let mut p = primary_pixels(case).map(|v| v.map(|x| x * S));
++    if edge(p[0], p[1], p[2]) < 0 {
++        p.swap(1, 2);
++    }
++    let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
++    let excluded = pairs.map(|(a, b)| i128::from(!inclusive(a, b)));
++    let d = pairs.map(|(a, b)| (a[1] - b[1]) * S);
++    let min_x = p.iter().map(|p| p[0]).min().unwrap() / S;
++    let max_x = p.iter().map(|p| p[0]).max().unwrap() / S;
++    let min_y = p.iter().map(|p| p[1]).min().unwrap() / S;
++    let max_y = p.iter().map(|p| p[1]).max().unwrap() / S;
++    let width = (max_x - min_x) as usize;
++    let mut old = 0_u64;
++    let mut covered = 0_u64;
++    for y in min_y..max_y {
++        let first = [min_x * S + S / 2, y * S + S / 2];
++        let e = std::array::from_fn(|i| edge(pairs[i].0, pairs[i].1, first) - excluded[i]);
++        let interval = exact_interval(e, d, width);
++        let brute: Vec<_> = (0..width).filter(|&k| {
++            (0..3).all(|i| e[i] + d[i] * k as i128 >= 0)
++        }).collect();
++        assert_eq!(interval.clone().collect::<Vec<_>>(), brute);
++        covered += interval.len() as u64;
++        // Genuine existing loop scans every leading miss, every hit, then
++        // the first trailing miss (if present). Empty row scans all columns.
++        old += if interval.is_empty() {
++            width
++        } else {
++            width.min(interval.end + 1)
++        } as u64;
++    }
++    (old, covered)
++}
+diff --git a/crates/tria-render/tests/r100_scanline_span_legacy.rs b/crates/tria-render/tests/r100_scanline_span_legacy.rs
+new file mode 100644
+index 0000000..a333913
+--- /dev/null
++++ b/crates/tria-render/tests/r100_scanline_span_legacy.rs
+@@ -0,0 +1,57 @@
++//! Frozen ordinary CPU output and independent coverage controls.
++#![cfg(not(target_arch = "wasm32"))]
++use tria_render as render_api;
++#[path = "r100_scanline_span_support/mod.rs"]
++mod support;
++use support::*;
++use tria_render::FrameError;
++
++#[test]
++fn r100_scanline_widened_integer_oracle() {
++    for case in PRIMARY {
++        let (old, _, covered, _) = expected_counts(case);
++        assert_eq!(primary_oracle(case), (old, covered));
++    }
++    let values = [i64::MIN as i128, -65_537, -1, 0, 1, 65_537, i64::MAX as i128];
++    let mut seed = 0x1005_a11e_u32;
++    for _ in 0..4096 {
++        let mut draw = || {
++            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
++            values[((seed >> 16) as usize) % values.len()]
++        };
++        let e = [draw(), draw(), draw()];
++        let d = [draw(), draw(), draw()];
++        for n in [0, 1, 7, 64] {
++            let expected: Vec<_> = (0..n).filter(|&k| {
++                (0..3).all(|i| e[i] + d[i] * k as i128 >= 0)
++            }).collect();
++            assert_eq!(exact_interval(e, d, n).collect::<Vec<_>>(), expected);
++        }
++    }
++}
++
++#[test]
++fn r100_scanline_span_legacy_observation() {
++    for case in CASES {
++        let f = chart(case);
++        let mut prior = None;
++        for w in WORKERS {
++            let mut t = target(case);
++            t.render_with_workers(&f, w).unwrap();
++            check(case, &t);
++            if let Some(p) = &prior {
++                exact(p, &t);
++            }
++            record(&format!("legacy-{case}"), w, &t);
++            println!("R100_SPAN_LEGACY case={case} workers={w}");
++            prior = Some(t);
++        }
++    }
++    let f = bad_frame();
++    for w in WORKERS {
++        let mut t = sentinel();
++        assert_eq!(t.render_with_workers(&f, w), Err(FrameError::InvalidCamera));
++        check_sentinel(&t);
++        record("legacy-invalid-camera", w, &t);
++    }
++}
+diff --git a/crates/tria-render/tests/r100_scanline_span_api.rs b/crates/tria-render/tests/r100_scanline_span_api.rs
+new file mode 100644
+index 0000000..7e20b5b
+--- /dev/null
++++ b/crates/tria-render/tests/r100_scanline_span_api.rs
+@@ -0,0 +1,10 @@
++//! Compile-only old absence witness, not run on the old product source.
++#![cfg(not(target_arch = "wasm32"))]
++use tria_render::{Frame, SoftwareFramebuffer};
++
++#[test]
++fn compile_only_scanline_span_api() {
++    let f = Frame::new(tria_math::Mat4::IDENTITY, tria_math::Vec3::Z);
++    let mut t = SoftwareFramebuffer::new(1, 1).unwrap();
++    let _ = t.render_with_conservative_scanline_spans(&f, 1);
++}
+diff --git a/crates/tria-render/tests/r100_scanline_span_desired.rs b/crates/tria-render/tests/r100_scanline_span_desired.rs
+new file mode 100644
+index 0000000..5730e77
+--- /dev/null
++++ b/crates/tria-render/tests/r100_scanline_span_desired.rs
+@@ -0,0 +1,57 @@
++//! Corrected-only explicit CPU path; candidate work and attachment identity.
++#![cfg(not(target_arch = "wasm32"))]
++use tria_render as render_api;
++#[path = "r100_scanline_span_support/mod.rs"]
++mod support;
++use support::*;
++use tria_render::FrameError;
++
++#[test]
++fn r100_scanline_span_desired_observation() {
++    for case in CASES {
++        let f = chart(case);
++        let mut prior = None;
++        for w in WORKERS {
++            let mut ordinary = target(case);
++            ordinary.render_with_workers(&f, w).unwrap();
++            let mut t = target(case);
++            let r = t.render_with_conservative_scanline_spans(&f, w).unwrap();
++            check(case, &t);
++            exact(&ordinary, &t);
++            if let Some(p) = &prior {
++                exact(p, &t);
++            }
++            if PRIMARY.contains(&case) {
++                let (_, wanted, covered, rows) = expected_counts(case);
++                assert_eq!(r.candidate_edge_visits, wanted, "{case}, workers={w}");
++                assert_eq!(r.covered_edge_visits, covered, "{case}, workers={w}");
++                assert_eq!(r.classified_rows, rows, "{case}, workers={w}");
++                assert!(r.edge_constraints >= rows && r.edge_constraints <= 3 * rows);
++            } else if matches!(case, "small" | "culled" | "textured" | "masked" | "blended" | "jitter" | "wide-one-row" | "tall-one-col") {
++                assert_eq!(r.classified_rows, 0, "{case}: ordinary fallback");
++                assert_eq!(r.edge_constraints, 0, "{case}: ordinary fallback");
++            }
++            assert!(r.covered_edge_visits <= r.candidate_edge_visits);
++            println!(
++                "R100_SPAN_WORK case={case} workers={w} candidates={} covered={} classified={} constraints={}",
++                r.candidate_edge_visits, r.covered_edge_visits, r.classified_rows, r.edge_constraints
++            );
++            record(&format!("ordinary-{case}"), w, &ordinary);
++            record(&format!("desired-{case}"), w, &t);
++            prior = Some(t);
++        }
++    }
++    let f = bad_frame();
++    for w in WORKERS {
++        let mut ordinary = sentinel();
++        let mut t = sentinel();
++        let old = ordinary.render_with_workers(&f, w).unwrap_err();
++        let new = t.render_with_conservative_scanline_spans(&f, w).unwrap_err();
++        assert_eq!(old, FrameError::InvalidCamera);
++        assert_eq!(new, old);
++        exact(&ordinary, &t);
++        check_sentinel(&t);
++        record("ordinary-invalid-camera", w, &ordinary);
++        record("desired-invalid-camera", w, &t);
++    }
++}
+diff --git a/crates/tria-render/src/raster.rs b/crates/tria-render/src/raster.rs
+--- a/crates/tria-render/src/raster.rs
++++ b/crates/tria-render/src/raster.rs
+@@ -5670,18 +5670,22 @@
+                 std::array::from_fn(|i| edge(pairs[i].0, pairs[i].1, first) - excluded[i]);
+             // Coverage along a row is one run of pixels, so stop where it ends.
+             let mut covered = false;
+             for x in columns.clone() {
++                #[cfg(test)]
++                r100_scanline_span_legacy_work::count(false);
+                 let here = inside;
+                 for (value, step) in inside.iter_mut().zip(step) {
+                     *value += step;
+                 }
+                 if here[0] | here[1] | here[2] < 0 {
+                     if covered {
+                         break;
+                     }
+                     continue;
+                 }
+                 covered = true;
++                #[cfg(test)]
++                r100_scanline_span_legacy_work::count(true);
+                 let e: [f32; 3] = std::array::from_fn(|i| (here[i] + excluded[i]) as f32);
+                 let depth = depth_plane.at(e);
+                 let i = self.index(x, y);
+@@ -7413,3 +7417,7 @@
+ #[cfg(test)]
+ #[path = "r99_local_light_list_tests.rs"]
+ mod r99_local_light_list_tests;
++
++#[cfg(test)]
++#[path = "r100_scanline_span_legacy_work.rs"]
++mod r100_scanline_span_legacy_work;
+diff --git a/crates/tria-render/src/r100_scanline_span_legacy_work.rs b/crates/tria-render/src/r100_scanline_span_legacy_work.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/tria-render/src/r100_scanline_span_legacy_work.rs
+@@ -0,0 +1,34 @@
++//! Old-proof-only test counter. No ordinary product behavior is changed.
++use crate as render_api;
++#[path = "../tests/r100_scanline_span_support/mod.rs"]
++mod support;
++use support::*;
++
++thread_local! {
++    static WORK: std::cell::Cell<Option<[u64; 2]>> = const { std::cell::Cell::new(None) };
++}
++
++pub(super) fn count(covered: bool) {
++    WORK.with(|slot| {
++        if let Some(mut n) = slot.get() {
++            n[usize::from(covered)] += 1;
++            slot.set(Some(n));
++        }
++    });
++}
++
++#[test]
++fn r100_scanline_incremental_legacy_work_observation() {
++    for case in PRIMARY {
++        let f = chart(case);
++        let mut t = target(case);
++        WORK.with(|slot| slot.set(Some([0, 0])));
++        t.render_with_workers(&f, 1).unwrap();
++        let work = WORK.with(|slot| slot.take().unwrap());
++        let (old, _, covered, _) = expected_counts(case);
++        assert_eq!(work, [old, covered], "{case}: real loop work");
++        check(case, &t);
++        record(&format!("instrumented-{case}"), 1, &t);
++        println!("R100_SPAN_LEGACY_WORK case={case} candidates={} covered={}", work[0], work[1]);
++    }
++}
+diff --git a/scripts/r100-cpu-scanline-old-proof/run.py b/scripts/r100-cpu-scanline-old-proof/run.py
+new file mode 100644
+index 0000000..d060775
+--- /dev/null
++++ b/scripts/r100-cpu-scanline-old-proof/run.py
+@@ -0,0 +1,115 @@
++#!/usr/bin/env python3
++"""Execute source-bound R100 old CPU proof; retain original bytes and exits."""
++import hashlib
++import json
++import os
++import pathlib
++import subprocess
++import sys
++
++ROOT = pathlib.Path(__file__).resolve().parents[2]
++BASE = "cbb08792f5fd235deb08765d616d39da9b6d7da5"
++BASE_TREE = "17cec5b0d434d328a4d15879d3483603a9ee7715"
++RASTER = "crates/tria-render/src/raster.rs"
++RASTER_BLOB = "c3e60903c9abb9d64e1e1bfc5787a5094291d223"
++TESTS = [
++    "crates/tria-render/src/r100_scanline_span_legacy_work.rs",
++    "crates/tria-render/tests/r100_scanline_span_support/mod.rs",
++    "crates/tria-render/tests/r100_scanline_span_legacy.rs",
++    "crates/tria-render/tests/r100_scanline_span_api.rs",
++    "crates/tria-render/tests/r100_scanline_span_desired.rs",
++]
++SCRIPTS = [
++    "scripts/r100-cpu-scanline-old-proof/run.py",
++    "scripts/r100-cpu-scanline-old-proof/verify.py",
++]
++
++
++def git(*args):
++    return subprocess.check_output(["git", *args], cwd=ROOT)
++
++
++def sha(b):
++    return hashlib.sha256(b).hexdigest()
++
++
++def write(p, b):
++    p.parent.mkdir(parents=True, exist_ok=True)
++    p.write_bytes(b)
++
++
++def dump(p, data):
++    write(p, (json.dumps(data, indent=2, sort_keys=True) + "\n").encode())
++
++
++def run(output, name, args, env=None):
++    env = {**os.environ, "CARGO_TERM_COLOR": "never", **(env or {})}
++    print("R100_CPU_OLD_COMMAND", name, json.dumps(args), flush=True)
++    r = subprocess.run(args, cwd=ROOT, env=env, stdout=subprocess.PIPE,
++                       stderr=subprocess.PIPE)
++    dump(output / (name + ".command.json"), {"argv": args,
++         "environment": {key: env[key] for key in ("CARGO_TERM_COLOR", "TRIA_R100_SCANLINE_RAW") if key in env}})
++    write(output / (name + ".stdout"), r.stdout)
++    write(output / (name + ".stderr"), r.stderr)
++    write(output / (name + ".exit"), (str(r.returncode) + "\n").encode())
++    print("R100_CPU_OLD_EXIT", name, r.returncode, flush=True)
++    return r.returncode
++
++
++def main():
++    if len(sys.argv) != 2:
++        raise SystemExit("usage: run.py FRESH_PROOF_DIRECTORY")
++    out = pathlib.Path(sys.argv[1]).resolve()
++    out.mkdir(parents=True, exist_ok=False)
++    if git("status", "--porcelain", "--untracked-files=all").strip():
++        raise SystemExit("dirty initial source; use a committed proof checkout")
++    assert git("rev-parse", BASE + "^{tree}").decode().strip() == BASE_TREE
++    assert git("rev-parse", BASE + ":" + RASTER).decode().strip() == RASTER_BLOB
++    subprocess.run(["git", "merge-base", "--is-ancestor", BASE, "HEAD"],
++                   cwd=ROOT, check=True)
++    head = git("rev-parse", "HEAD").decode().strip()
++    tree = git("rev-parse", "HEAD^{tree}").decode().strip()
++    parents = git("show", "-s", "--format=%P", "HEAD").decode().split()
++    assert parents == [BASE], "exact local proof commit parent"
++    original = git("show", BASE + ":" + RASTER)
++    write(out / "source" / "original-raster.rs", original)
++    files = {}
++    for f in [RASTER, *TESTS, *SCRIPTS]:
++        actual = (ROOT / f).read_bytes()
++        assert actual == git("show", "HEAD:" + f)
++        write(out / "source" / "files" / f, actual)
++        files[f] = {"bytes": len(actual), "sha256": sha(actual),
++                    "gitBlob": git("rev-parse", "HEAD:" + f).decode().strip()}
++    dump(out / "source" / "manifest.json", {
++        "base": BASE, "baseTree": BASE_TREE, "baseRasterBlob": RASTER_BLOB,
++        "checkout": head, "tree": tree,
++        "parents": parents,
++        "rustc": subprocess.check_output(["rustc", "-Vv"]).decode().strip(),
++        "cargo": subprocess.check_output(["cargo", "-V"]).decode().strip(),
++        "files": files,
++    })
++    run(out, "fetch", ["cargo", "fetch", "--locked"])
++    for profile in ("debug", "release"):
++        directory = out / profile
++        raw = directory / "raw"
++        raw.mkdir(parents=True)
++        flags = ["--release"] if profile == "release" else []
++        base = ["cargo", "test", "--locked", "-p", "tria-render", *flags]
++        suffix = ["--", "--nocapture", "--test-threads=1"]
++        env = {"TRIA_R100_SCANLINE_RAW": str(raw)}
++        run(directory, "legacy", [*base, "--test", "r100_scanline_span_legacy", *suffix], env)
++        run(directory, "trace", [*base, "--lib", "r100_scanline_incremental_legacy_work_observation", *suffix], env)
++        run(directory, "api", [*base, "--test", "r100_scanline_span_api", "--no-run"])
++    # Verify before generating final original artifact hash inventory.
++    verifier = ROOT / "scripts" / "r100-cpu-scanline-old-proof" / "verify.py"
++    rc = run(out, "verify", [sys.executable, "-B", str(verifier), str(out)])
++    manifest = []
++    for p in sorted(out.rglob("*")):
++        if p.is_file() and p.name != "SHA256SUMS":
++            manifest.append(f"{sha(p.read_bytes())}  ./{p.relative_to(out).as_posix()}\n")
++    write(out / "SHA256SUMS", "".join(manifest).encode())
++    return rc
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/scripts/r100-cpu-scanline-old-proof/verify.py b/scripts/r100-cpu-scanline-old-proof/verify.py
+new file mode 100644
+index 0000000..4a38df9
+--- /dev/null
++++ b/scripts/r100-cpu-scanline-old-proof/verify.py
+@@ -0,0 +1,232 @@
++#!/usr/bin/env python3
++"""Independent old-proof guard: actual command exits, loops and raw attachments."""
++import hashlib
++import json
++import math
++from pathlib import Path
++import re
++import stat
++import struct
++import sys
++
++BASE = "cbb08792f5fd235deb08765d616d39da9b6d7da5"
++BASE_TREE = "17cec5b0d434d328a4d15879d3483603a9ee7715"
++BLOB = "c3e60903c9abb9d64e1e1bfc5787a5094291d223"
++RASTER = "crates/tria-render/src/raster.rs"
++CASES = [
++    "diagonal", "anti-diagonal", "wide-sliver", "dense", "half-pixel",
++    "shared-edge", "depth-tie", "clip-fan", "perspective", "small",
++    "culled", "textured", "masked", "blended", "jitter",
++    "wide-one-row", "tall-one-col",
++]
++PRIMARY = {"diagonal": (523774, 1021), "anti-diagonal": (523774, 1022),
++           "wide-sliver": (525300, 4078), "dense": (523774, 521731)}
++WORKERS = [0, 1, 4, 17]
++FILES = {
++    RASTER, "crates/tria-render/src/r100_scanline_span_legacy_work.rs",
++    "crates/tria-render/tests/r100_scanline_span_support/mod.rs",
++    "crates/tria-render/tests/r100_scanline_span_legacy.rs",
++    "crates/tria-render/tests/r100_scanline_span_api.rs",
++    "crates/tria-render/tests/r100_scanline_span_desired.rs",
++    "scripts/r100-cpu-scanline-old-proof/run.py",
++    "scripts/r100-cpu-scanline-old-proof/verify.py",
++}
++FROZEN = {
++    "crates/tria-render/src/r100_scanline_span_legacy_work.rs": "817aa972f9fa130175457b0e73bed7cb6efd6733ca49c719e0e32c8ccb2bda95",
++    "crates/tria-render/tests/r100_scanline_span_support/mod.rs": "bb1091ec485ef0516df112dbb43d7e48655a8eca1e22349b0a079ad99266b146",
++    "crates/tria-render/tests/r100_scanline_span_legacy.rs": "48b52ddbca2ab7ed715632913b94caf41293e46216d5cf94f0a7a7c43e96fdaa",
++    "crates/tria-render/tests/r100_scanline_span_api.rs": "cd32da6552e48d5e10d900c07446726517a928a8192fcb8180d0d69dc788ce88",
++    "crates/tria-render/tests/r100_scanline_span_desired.rs": "2122f2d7ba4c4a005335e59dbc3f7193ce8d0691e7e397c86a075830f4e6ca40",
++}
++LEGACY_MARKER = re.compile(r"(?:test [^\r\n]+ \.\.\. )?R100_SPAN_LEGACY case=([a-z-]+) workers=(\d+)")
++TRACE_MARKER = re.compile(r"(?:test [^\r\n]+ \.\.\. )?R100_SPAN_LEGACY_WORK case=([a-z-]+) candidates=(\d+) covered=(\d+)")
++
++
++def require(ok, message):
++    if not ok:
++        raise ValueError(message)
++
++
++def read(p):
++    require(stat.S_ISREG(p.lstat().st_mode), f"nonregular input {p}")
++    return p.read_bytes()
++
++
++def sha(b):
++    return hashlib.sha256(b).hexdigest()
++
++
++def git_blob(b):
++    return hashlib.sha1(f"blob {len(b)}\0".encode() + b).hexdigest()
++
++
++def source(root):
++    manifest = json.loads(read(root / "source" / "manifest.json"))
++    require((manifest["base"], manifest["baseTree"], manifest["baseRasterBlob"])
++            == (BASE, BASE_TREE, BLOB), "accepted R99 base pin")
++    require(re.fullmatch(r"[0-9a-f]{40}", manifest["checkout"]) is not None, "actual checkout")
++    require(re.fullmatch(r"[0-9a-f]{40}", manifest["tree"]) is not None, "actual tree")
++    require(manifest["parents"] == [BASE], "exact one local proof parent")
++    require(manifest["rustc"].startswith("rustc ") and manifest["cargo"].startswith("cargo "), "tool observations")
++    require(set(manifest["files"]) == FILES, "source inventory")
++    for name, row in manifest["files"].items():
++        b = read(root / "source" / "files" / name)
++        require(row == {"bytes": len(b), "sha256": sha(b), "gitBlob": git_blob(b)}, f"source bytes: {name}")
++        if name in FROZEN:
++            require(sha(b) == FROZEN[name], f"frozen test source {name}")
++    actual = read(root / "source" / "files" / RASTER)
++    original = read(root / "source" / "original-raster.rs")
++    require(git_blob(original) == BLOB, "old raster original exact blob")
++    removals = [
++        b"                #[cfg(test)]\n                r100_scanline_span_legacy_work::count(false);\n",
++        b"                #[cfg(test)]\n                r100_scanline_span_legacy_work::count(true);\n",
++        b"\n#[cfg(test)]\n#[path = \"r100_scanline_span_legacy_work.rs\"]\nmod r100_scanline_span_legacy_work;\n",
++    ]
++    for removal in removals:
++        require(actual.count(removal) == 1, "exact test-only instrumentation")
++        actual = actual.replace(removal, b"", 1)
++    require(actual == original, "no old product arithmetic or traversal changes")
++    return manifest
++
++
++def observed_lines(data, marker, start):
++    out = {}
++    for line in data.splitlines():
++        if start not in line:
++            continue
++        m = marker.fullmatch(line)
++        require(m is not None, f"malformed actual marker: {line}")
++        values = m.groups()
++        key = values[0] if marker is TRACE_MARKER else (values[0], int(values[1]))
++        require(key not in out, f"duplicate marker {key}")
++        out[key] = values
++    return out
++
++
++def commands(root, profile):
++    p = root / profile
++    prefix = ["cargo", "test", "--locked", "-p", "tria-render"]
++    if profile == "release":
++        prefix += ["--release"]
++    suffix = ["--", "--nocapture", "--test-threads=1"]
++    expected = {
++        "legacy": (prefix + ["--test", "r100_scanline_span_legacy"] + suffix, 0),
++        "trace": (prefix + ["--lib", "r100_scanline_incremental_legacy_work_observation"] + suffix, 0),
++        "api": (prefix + ["--test", "r100_scanline_span_api", "--no-run"], 101),
++    }
++    rows = {}
++    for name, (argv, exitcode) in expected.items():
++        record = json.loads(read(p / (name + ".command.json")))
++        require(record["argv"] == argv, f"{profile}/{name}: exact command")
++        require(record["environment"]["CARGO_TERM_COLOR"] == "never", "plain cargo diagnostics")
++        if name != "api":
++            require(record["environment"]["TRIA_R100_SCANLINE_RAW"].endswith(f"/{profile}/raw"), "bound raw path")
++        rc = int(read(p / (name + ".exit")).strip())
++        require(rc == exitcode, f"{profile}/{name}: actual exit {rc}")
++        stdout = read(p / (name + ".stdout")).decode("utf-8")
++        stderr = read(p / (name + ".stderr")).decode("utf-8")
++        rows[name] = (stdout, stderr)
++    outs = rows["legacy"][0]
++    require(re.search(r"test result: ok\. 2 passed; 0 failed; 0 ignored;", outs) is not None, "old positives both passed")
++    markers = observed_lines(outs, LEGACY_MARKER, "R100_SPAN_LEGACY case=")
++    require(set(markers) == {(c, w) for c in CASES for w in WORKERS}, "all actual old worker markers")
++    trace = rows["trace"][0]
++    require(re.search(r"test result: ok\. 1 passed; 0 failed; 0 ignored;", trace) is not None, "actual old trace test passed")
++    markers = observed_lines(trace, TRACE_MARKER, "R100_SPAN_LEGACY_WORK case=")
++    require(set(markers) == set(PRIMARY), "all actual trace charts")
++    for c, (_, candidates, covered) in markers.items():
++        require((int(candidates), int(covered)) == PRIMARY[c], f"{c} real work counts")
++    diagnostic = "\n".join(rows["api"])
++    errors = re.findall(r"(?m)^error\[([^]]+)\]: .*", diagnostic)
++    require(errors == ["E0599"], f"old API compile absence only, errors={errors}")
++    require("no method named `render_with_conservative_scanline_spans`" in diagnostic, "exact old missing method")
++    return {"tests": 3, "oldApiExit": 101, "trace": {c: list(w) for c, w in PRIMARY.items()}}
++
++
++def extent(case):
++    if case in PRIMARY:
++        return 1024, 1024
++    if case in ("small", "invalid-camera"):
++        return 64, 64
++    if case == "wide-one-row":
++        return 4096, 1
++    if case == "tall-one-col":
++        return 1, 4096
++    return 256, 256
++
++
++def view_raw(root, profile):
++    raw = root / profile / "raw"
++    require(raw.is_dir() and not raw.is_symlink(), "ordinary raw directory")
++    cases = [*CASES, "invalid-camera"]
++    labels = [f"legacy-{c}-w{w}" for c in cases for w in (1, 4)]
++    labels += [f"instrumented-{c}-w1" for c in PRIMARY]
++    expected = {f"{label}.{suffix}" for label in labels for suffix in ("rgba", "depth")}
++    require({p.name for p in raw.iterdir()} == expected, f"{profile}: exact raw file inventory")
++    hashes = {}
++    for c in cases:
++        w, h = extent(c)
++        n = w * h
++        a = {}
++        for workers in (1, 4):
++            for suffix in ("rgba", "depth"):
++                name = f"legacy-{c}-w{workers}.{suffix}"
++                b = read(raw / name)
++                require(len(b) == 4*n, f"{profile}/{name}: actual attachment extent")
++                hashes[name] = {"sha256":sha(b),"bytes":len(b)}
++                if workers == 1:
++                    a[suffix] = b
++                else:
++                    require(b == a[suffix], f"{profile}/{c}: raw worker identity {suffix}")
++        # Check the originals' actual depth bytes, not merely their hashes.
++        z = a["depth"]
++        color = a["rgba"]
++        if c == "invalid-camera":
++            require(z == struct.pack("<I", 0x7fc02345)*n, "invalid-camera preserves represented NaN depth")
++            require(color == bytes((37,19,71,43))*n, "invalid-camera preserves color")
++        elif c in PRIMARY:
++            counts = {0x3f000000: 0, 0x3f800000: 0}
++            for (bits,) in struct.iter_unpack("<I", z):
++                require(bits in counts, f"{c}: expected exact constant/clear depth bits")
++                counts[bits] += 1
++            require(counts[0x3f000000] == PRIMARY[c][1], f"{c}: actual covered depth witness")
++        else:
++            written = 0
++            for (v,) in struct.iter_unpack("<f", z):
++                require(math.isfinite(v) and 0.0 <= v <= 1.0, f"{c}: definite finite depth")
++                written += v < 1.0
++            if c in ("culled","masked","blended"):
++                require(written == 0, f"{c}: no depth write")
++            else:
++                require(written > 0, f"{c}: nonblank depth witness")
++        if c in PRIMARY:
++            require(color != bytes((0,0,0,255))*n, f"{c}: nonblank RGBA")
++            for suffix in ("rgba", "depth"):
++                name = f"instrumented-{c}-w1.{suffix}"
++                b = read(raw / name)
++                require(b == a[suffix], f"{c}: instrumented vs genuine old raw {suffix}")
++                hashes[name] = {"sha256":sha(b),"bytes":len(b)}
++    require(set(hashes) == expected, "all raw members audited")
++    return hashes
++
++
++def verify(root):
++    manifest = source(root)
++    require(json.loads(read(root/"fetch.command.json"))["argv"] == ["cargo", "fetch", "--locked"], "exact dependency fetch command")
++    require(int(read(root/"fetch.exit").strip()) == 0, "locked dependency fetch success")
++    read(root/"fetch.stdout")
++    read(root/"fetch.stderr")
++    profiles = {}
++    for profile in ("debug", "release"):
++        profiles[profile] = {"commands": commands(root, profile), "raw": view_raw(root, profile)}
++    for name in profiles["debug"]["raw"]:
++        a = read(root/"debug"/"raw"/name)
++        b = read(root/"release"/"raw"/name)
++        require(a == b, f"old debug/release exact attachment: {name}")
++    return {"status":"PASS", "source":manifest, "profiles":profiles,
++            "cases":len(CASES), "actualOutputFilesPerProfile":80,
++            "scope":"actual old ordinary CPU loop visits and literal attachments only; no product optimization or timing claim"}
++
++
++if __name__ == "__main__":
++    print(json.dumps(verify(Path(sys.argv[1]).resolve()), indent=2, sort_keys=True))
