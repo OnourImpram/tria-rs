@@ -17,6 +17,18 @@ def strict(raw):
  return json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda v:(_ for _ in ()).throw(ValueError(v)))
 def exact(a,b):assert json.dumps(a,sort_keys=True,separators=(',',':'))==json.dumps(b,sort_keys=True,separators=(',',':')),(a,b)
 def safe(p):assert p.is_file()and not p.is_symlink()and p.resolve()==p,p;return p.read_bytes()
+# The historical R98 guard remains the default, including its old comparison.
+# R99 adds bounded static branch export without changing the legacy writer.
+# Admit that exact reviewed source only in an explicitly selected desired run,
+# never by accepting a caller-provided digest or changing any raw controls.
+EXPORTER_PINS={
+ 'r98':'e4e6351471d36e9490393bf1e20bb637fa0a0a4932a3bc0283fb57ffe802b479',
+ 'r99-static-branch':'f38b6e75b51f7a67bd642261bfdd84901d18cf34514f7080615541efe8728083',
+}
+def require_exporter_pin(origin,expect,direct_sha,checkout_sha):
+ assert origin in EXPORTER_PINS and expect in ('old','desired')
+ assert origin=='r98' or expect=='desired'
+ assert direct_sha==checkout_sha==EXPORTER_PINS[origin],'crates/tria/src/export.rs'
 def provenance(a,d):
  T,B,P=(x.resolve()for x in (a.test_source,a.build_source,a.pages))
  G=lambda r,*x:subprocess.check_output(['git','-C',str(r),*x])
@@ -50,10 +62,10 @@ def provenance(a,d):
   ('scripts/r97-studio-history-preview/browser.cjs','833b1e9cd6e8fbbc174bb5d4ce47608b6361be08044bc61c14cd0334dd3c9398'),
   ('scripts/r97-studio-history-preview/verify-history-preview.py','1e12851cee9242b3e447be006cdeb8235c9ccfdd4249bb3af55d0ba55912b934'),
   ('scripts/r97-studio-history-preview/fixtures.json','351717b09b0a4a387398d715a833d93d6d5eb269cbfd62ce2c2437744b20f3b8'),
-  ('apps/studio/src/r97_history_preview_tests.rs','a6f842b48950fe7a63fd5f888f76f2799b38b8fd79b39925c3db11c8a580522c'),
-  ('crates/tria/src/export.rs','e4e6351471d36e9490393bf1e20bb637fa0a0a4932a3bc0283fb57ffe802b479')):
+  ('apps/studio/src/r97_history_preview_tests.rs','a6f842b48950fe7a63fd5f888f76f2799b38b8fd79b39925c3db11c8a580522c')):
   for r in(T,B):assert H(G(r,'show','HEAD:'+n))==H(safe(r/n))==dig,n
  for r in(T,B):
+  n='crates/tria/src/export.rs';require_exporter_pin(a.exporter_origin,a.expect,H(G(r,'show','HEAD:'+n)),H(safe(r/n)))
   raw=safe(r/'apps/studio/src/lib.rs');start=raw.index(b'    pub fn export_static_glb(&self)');end=raw.index(b'\n\n    /// Resolve the exact live selection',start)
   assert pair(raw[start:end])=={'bytes':569,'sha256':'8504c9b3b62d71a628ea6fef0c2ab4fa8272372e8b8445247510b843c5eaf1d0'}
  studio=safe(P/'studio/index.html');bb=a.binding.read_bytes();b=strict(bb)
@@ -351,7 +363,7 @@ def verify(a,d):
 def main():
  p=argparse.ArgumentParser();p.add_argument('--self-test',action='store_true');p.add_argument('--expect',choices=('old','desired'))
  for k in ('raw','runner-exit','test-source','build-source','pages','binding','origin','expected-host','evidence','native-evidence','native-log','desired-native-log'):p.add_argument('--'+k,type=Path)
- p.add_argument('--expected-origin-sha');a=p.parse_args()
+ p.add_argument('--expected-origin-sha');p.add_argument('--exporter-origin',choices=tuple(EXPORTER_PINS),default='r98');a=p.parse_args()
  if a.self_test:
   assert len(BIN)==78 and len(CASES)==23 and set(REASONS)=={r for _,r,_,_ in CASES}and len(BROWSER)==28 and len(CASE_MESHES)==7
   authored(Path(__file__).resolve().parents[2]);assert len(BRANCH_ROWS)==8
