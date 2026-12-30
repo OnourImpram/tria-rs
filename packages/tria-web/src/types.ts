@@ -829,6 +829,13 @@ export interface ModelOptions extends NodeOptions {
    */
   materialVariant?: number;
   /**
+   * Explicitly authored glTF scene by zero-based source ordinal, with core
+   * materials. Omission uses the original default/first/implicit behavior.
+   * Cannot be combined with materialVariant; a document without authored
+   * scenes has no explicit ordinal. Selection occurs only on import.
+   */
+  sceneOrdinal?: number;
+  /**
    * Add the file's lights. Its first directional light becomes the sun; removing
    * it restores the previous live sun. An explicit setSun or clearSun overrides
    * imported suns. Default true.

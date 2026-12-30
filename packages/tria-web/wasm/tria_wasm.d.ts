@@ -300,6 +300,15 @@ export class TriaEngine {
    */
   node_draw_layer_masks(id: number): Uint32Array;
   /**
+   * Checked authored world-space edit, without reparenting or rendering.
+   * The matrix has exactly sixteen finite column-major f32 values with an
+   * affine bottom row. The explicit 1..=16384 limit covers current ancestors
+   * and the selected subtree; hidden descendants are included. Validates
+   * the represented local TRS and every affected old and new authored
+   * world before a single scene edit. Exact current world is a checked no-op.
+   */
+  set_node_world_matrix(id: number, matrix: Float32Array, max_visited: number): void;
+  /**
    * The current stage-wide active draw-layer mask.
    */
   active_draw_layer_mask(): number;
@@ -1273,6 +1282,7 @@ export interface InitOutput {
   readonly triaengine_set_node_shadows: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_node_transform: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number];
   readonly triaengine_set_node_visible: (a: number, b: number, c: number) => [number, number];
+  readonly triaengine_set_node_world_matrix: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_orthographic_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number];
   readonly triaengine_set_orthographic_camera_bounds: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => [number, number];
   readonly triaengine_set_post_process: (a: number, b: number, c: number, d: number, e: number) => [number, number];

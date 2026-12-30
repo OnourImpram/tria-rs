@@ -418,6 +418,7 @@ impl Imported {
             crate::assets::Limits::default(),
             max_stage_texture_bytes,
             None,
+            None,
         )
     }
 
@@ -433,6 +434,29 @@ impl Imported {
         )
     }
 
+    /// Instantiate an explicitly authored glTF scene by zero-based source
+    /// ordinal, keeping the parsed default and all metadata unchanged. An
+    /// implicit legacy scene is not an authored choice. An active material
+    /// variant cannot be combined with this selector.
+    pub fn from_parsed_gltf_scene(
+        parsed: &ParsedGltf,
+        ordinal: usize,
+    ) -> Result<Self, ImportError> {
+        if parsed.active_material_variant().is_some() {
+            return Err(AssetError::Invalid("scene selection with material variant").into());
+        }
+        if ordinal >= parsed.authored_scene_count() {
+            return Err(AssetError::Invalid("scene index").into());
+        }
+        Self::from_asset_with_limits(
+            parsed.asset(),
+            crate::assets::Limits::default(),
+            DEFAULT_MAX_STAGE_TEXTURE_BYTES,
+            Some(parsed),
+            Some(ordinal),
+        )
+    }
+
     fn from_parsed_gltf_with_limits(
         parsed: &ParsedGltf,
         limits: crate::assets::Limits,
@@ -443,6 +467,7 @@ impl Imported {
             limits,
             max_stage_texture_bytes,
             Some(parsed),
+            None,
         )
     }
 
@@ -451,8 +476,12 @@ impl Imported {
         limits: crate::assets::Limits,
         max_stage_texture_bytes: usize,
         texture_sampling: Option<&ParsedGltf>,
+        scene_ordinal: Option<usize>,
     ) -> Result<Self, ImportError> {
-        let instance = asset.instantiate()?;
+        let instance = match scene_ordinal {
+            Some(ordinal) => asset.instantiate_scene(ordinal)?,
+            None => asset.instantiate()?,
+        };
         let mut stage = Stage::new(instance.scene);
         let mut warnings = asset.warnings.clone();
         let mut materials = HashMap::new();

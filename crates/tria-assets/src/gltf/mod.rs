@@ -63,6 +63,8 @@ pub enum GltfTextureFilter {
 #[derive(Debug)]
 pub struct ParsedGltf {
     asset: Asset,
+    // Count only source-authored scenes, prior to the legacy implicit scene.
+    authored_scene_count: usize,
     texture_filters: Vec<GltfTextureFilter>,
     texture_linear_level_zero: Vec<bool>,
     // Sparse generated child ordinals, appended in ascending order.
@@ -78,6 +80,13 @@ impl ParsedGltf {
     /// pairs and admitted instance RGB attributes because their policies are retained.
     pub fn asset(&self) -> &Asset {
         &self.asset
+    }
+
+    /// Number of scenes explicitly authored in the source document.
+    /// Zero means that the legacy loader synthesized an implicit scene.
+    #[must_use]
+    pub fn authored_scene_count(&self) -> usize {
+        self.authored_scene_count
     }
 
     /// One filter interpretation per `asset().textures` entry, in source order.
@@ -178,7 +187,7 @@ pub fn load_gltf_from<'a>(
     limits: Limits,
     resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<Asset> {
-    load_gltf_impl(bytes, limits, resolve, false, None).map(|parsed| parsed.asset)
+    load_gltf_impl(bytes, limits, resolve, false, None, None).map(|parsed| parsed.asset)
 }
 
 /// Parse JSON glTF or GLB with the same resource and metadata budgets as
@@ -194,7 +203,7 @@ pub fn load_gltf_with_sampler_filters<'a>(
     limits: Limits,
     resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<ParsedGltf> {
-    load_gltf_impl(bytes, limits, resolve, true, None)
+    load_gltf_impl(bytes, limits, resolve, true, None, None)
 }
 
 /// Inspect ordered material variant names without reading resources. Validates
@@ -220,7 +229,29 @@ pub fn load_gltf_with_material_variant<'a>(
     ordinal: usize,
     resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<ParsedGltf> {
-    load_gltf_impl(bytes, limits, resolve, true, Some(ordinal))
+    load_gltf_impl(bytes, limits, resolve, true, Some(ordinal), None)
+}
+
+/// Parse JSON glTF or GLB for an explicitly authored scene ordinal, retaining
+/// renderer metadata and core materials. The ordinal is checked against the
+/// source scene array before any resource resolver runs. No authored scenes
+/// means no explicit selection, even though the legacy loader can synthesize
+/// an implicit scene. The complete parsed asset and its default are preserved;
+/// the caller instantiates the selected scene separately.
+pub fn load_gltf_with_scene<'a>(
+    bytes: &'a [u8],
+    limits: Limits,
+    ordinal: usize,
+    resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
+) -> Result<ParsedGltf> {
+    load_gltf_impl(bytes, limits, resolve, true, None, Some(ordinal))
+}
+
+fn validate_authored_scene(count: usize, ordinal: Option<usize>) -> Result<()> {
+    if ordinal.is_some_and(|ordinal| ordinal >= count) {
+        return Err(AssetError::Invalid("scene index"));
+    }
+    Ok(())
 }
 
 fn load_gltf_impl<'a>(
@@ -229,9 +260,12 @@ fn load_gltf_impl<'a>(
     mut resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
     retain_renderer_metadata: bool,
     active_material_variant: Option<usize>,
+    scene_ordinal: Option<usize>,
 ) -> Result<ParsedGltf> {
     let (doc, bin, material_variant_names) =
         parse_document(bytes, &mut limits, active_material_variant)?;
+    let authored_scene_count = doc.scenes.len();
+    validate_authored_scene(authored_scene_count, scene_ordinal)?;
     let (cameras, camera_bindings) = camera::load(&doc, &mut limits)?;
     let mut texture_filters = Vec::new();
     let mut texture_linear_level_zero = Vec::new();
@@ -288,6 +322,7 @@ fn load_gltf_impl<'a>(
     )?;
     Ok(ParsedGltf {
         asset,
+        authored_scene_count,
         texture_filters,
         texture_linear_level_zero,
         instance_colors,
@@ -322,7 +357,7 @@ fn load_gltf_impl<'a>(
 /// # Ok::<(), tria_assets::AssetError>(())
 /// ```
 pub fn inspect_gltf_dependencies(bytes: &[u8], limits: Limits) -> Result<Vec<String>> {
-    inspect_gltf_dependencies_impl(bytes, limits, None, DependencyScope::BuffersAndImages)
+    inspect_gltf_dependencies_impl(bytes, limits, None, None, DependencyScope::BuffersAndImages)
 }
 
 /// Inspect literal external buffer URI strings, rejecting any external image URI.
@@ -331,7 +366,7 @@ pub fn inspect_gltf_dependencies(bytes: &[u8], limits: Limits) -> Result<Vec<Str
 /// image URI is rejected even if it has the same spelling as an external buffer.
 /// This preflight never resolves resources and does not guarantee a full import.
 pub fn inspect_gltf_buffer_dependencies(bytes: &[u8], limits: Limits) -> Result<Vec<String>> {
-    inspect_gltf_dependencies_impl(bytes, limits, None, DependencyScope::BuffersOnly)
+    inspect_gltf_dependencies_impl(bytes, limits, None, None, DependencyScope::BuffersOnly)
 }
 
 /// Inspect literal dependencies for a selected material variant, with the
@@ -345,6 +380,26 @@ pub fn inspect_gltf_dependencies_with_material_variant(
     inspect_gltf_dependencies_impl(
         bytes,
         limits,
+        Some(ordinal),
+        None,
+        DependencyScope::BuffersAndImages,
+    )
+}
+
+/// Inspect literal dependencies for an explicitly authored scene ordinal,
+/// under the same source and dependency limits as [`inspect_gltf_dependencies`].
+/// The source ordinal is validated before resource declarations are processed.
+/// The dependency manifest remains for the complete document, not a pruned
+/// subset; no resource is resolved and no scene is instantiated.
+pub fn inspect_gltf_dependencies_with_scene(
+    bytes: &[u8],
+    limits: Limits,
+    ordinal: usize,
+) -> Result<Vec<String>> {
+    inspect_gltf_dependencies_impl(
+        bytes,
+        limits,
+        None,
         Some(ordinal),
         DependencyScope::BuffersAndImages,
     )
@@ -360,10 +415,12 @@ fn inspect_gltf_dependencies_impl(
     bytes: &[u8],
     mut limits: Limits,
     ordinal: Option<usize>,
+    scene_ordinal: Option<usize>,
     scope: DependencyScope,
 ) -> Result<Vec<String>> {
     let is_glb = bytes.starts_with(b"glTF");
     let (doc, bin, _) = parse_document(bytes, &mut limits, ordinal)?;
+    validate_authored_scene(doc.scenes.len(), scene_ordinal)?;
     let inferred = meshopt_admitted_placeholders(&doc, bin.is_some())?;
     let mut names = Vec::new();
     let mut seen = HashSet::new();

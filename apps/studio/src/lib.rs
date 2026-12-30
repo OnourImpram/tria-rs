@@ -100,6 +100,24 @@ struct OriginalIbl {
     light: Option<tria::render::EnvironmentLighting>,
 }
 
+/// Ordered preflight for Studio's existing visible static GLB writer.
+/// No variant promises successful serialization or a result within its size cap.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum StaticGlbExportReadiness {
+    /// The source is not an admitted unanimated local static binary glTF.
+    UnsupportedSource,
+    /// The complete hierarchy/world transforms could not be evaluated.
+    InvalidHierarchy,
+    /// A visible active-layer binding is missing its mesh or material.
+    MissingBinding,
+    /// A visible active-layer nonempty draw is unsupported by this route.
+    UnsupportedDraw,
+    /// No eligible visible nonempty mesh exists on an active layer.
+    NoVisibleMeshes,
+    /// The existing visible static GLB preflight succeeded.
+    Ready,
+}
+
 /// Persistent scene, simulation, and inspector state shared across frames.
 pub struct Exhibit {
     mode: u32,
@@ -2621,11 +2639,19 @@ impl Exhibit {
     /// source export or a full project save.
     #[must_use]
     pub fn can_export_static_glb(&self) -> bool {
+        self.static_glb_export_readiness() == StaticGlbExportReadiness::Ready
+    }
+
+    /// Read the first reason the existing whole static GLB preflight fails.
+    /// Observe the complete hierarchy, inherited visibility and active
+    /// bindings in their existing order. This never writes or mutates state.
+    #[must_use]
+    pub fn static_glb_export_readiness(&self) -> StaticGlbExportReadiness {
         if !self.static_local_glb {
-            return false;
+            return StaticGlbExportReadiness::UnsupportedSource;
         }
         let Ok(nodes) = self.stage.scene.world_nodes() else {
-            return false;
+            return StaticGlbExportReadiness::InvalidHierarchy;
         };
         let mut any = false;
         for node in nodes.into_iter().filter(|node| node.visible) {
@@ -2637,7 +2663,7 @@ impl Exhibit {
                     self.stage.meshes.get(binding.mesh),
                     self.stage.materials.get(binding.material),
                 ) else {
-                    return false;
+                    return StaticGlbExportReadiness::MissingBinding;
                 };
                 if mesh.indices().is_empty() {
                     continue;
@@ -2662,12 +2688,16 @@ impl Exhibit {
                     .flatten()
                     .any(|texture| texture.compressed_data().is_some())
                 {
-                    return false;
+                    return StaticGlbExportReadiness::UnsupportedDraw;
                 }
                 any = true;
             }
         }
-        any
+        if any {
+            StaticGlbExportReadiness::Ready
+        } else {
+            StaticGlbExportReadiness::NoVisibleMeshes
+        }
     }
 
     /// Export the visible supported static local GLB using the existing native
@@ -3349,3 +3379,9 @@ mod r95_restore_imported_transform_tests;
 
 #[cfg(test)]
 mod r97_history_preview_tests;
+
+#[cfg(test)]
+mod r98_glb_readiness_tests;
+
+#[cfg(test)]
+mod r98_glb_readiness_desired_tests;

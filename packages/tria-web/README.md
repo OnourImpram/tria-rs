@@ -137,7 +137,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `replaceParts`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
+| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `replaceParts`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `setWorldMatrix`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
 | `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk`, `fromVox` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
@@ -574,6 +574,19 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   complete image/buffer/accessor validation; importer limits and resource
   ownership are unchanged. This is a load-time choice, not runtime switching,
   and scene GLB export flattens the current ordinary materials, not the variant table.
+- For reusable glTF files with multiple authored scenes, the asset-capable entry
+  accepts an explicit zero-based `sceneOrdinal` in `loadGlb`, `loadGltf` and
+  `load`. Selection uses the source scene array, not a name; empty scenes are
+  valid, duplicate names are not ambiguous, and a file with no authored scenes
+  has no explicit ordinal. Omit it or pass undefined to preserve the legacy
+  default/first/implicit behavior. An explicit ordinal uses core materials and
+  cannot be combined with `materialVariant`. The selector is captured once
+  before asynchronous source/sidecar I/O and checked natively before any
+  sidecar read or model registration; a URL source may first need to be
+  fetched to know its authored scene count. The complete document's dependency
+  list and budgets remain in force, with only the selected node hierarchy
+  instantiated. This is a load-time choice; no runtime scene switching,
+  excluded-resource download pruning or skin/animation equivalence is promised.
 - An option with a wrong name is an error that names the right one, also for names of three.js:
   ``unknown material option `metalness`, did you mean `metallic`?``
 - Material creation and updates read the declared top-level option properties once,
@@ -668,6 +681,29 @@ const localPoint = engine.scene.worldToLocal(pointFrame, worldPoint); // [1, 0, 
 
 These are authored positions, not transformed directions or normals,
 projected screen coordinates, or the deformed vertices of a skinned mesh.
+
+### Edit a node in world space
+
+To author a world-space transform without changing the node's parent, use
+`scene.setWorldMatrix(id, desiredWorld, maxVisited)` in either CPU-capable entry.
+This is not the local matrix batch API or a reparent operation. The required
+limit (1..16384) counts the current ancestors and entire selected subtree,
+including hidden descendants; unrelated siblings and roots are not scanned.
+The input is an owned snapshot of exactly sixteen finite float32-representable
+column-major affine values. The native transaction checks an invertible parent,
+representable nonsingular local TRS, and old and staged descendant authored
+worlds before editing. Represented reconstruction uses a 2e-5 magnitude-relative
+tolerance with floor 1 per basis column and translation component.
+A bit-identical current world is a checked no-op; local descendant TRS,
+hierarchy, resources and telemetry are not changed. This does not evaluate or
+guarantee subsequent animation, physics, skin poses or rendering.
+
+```ts
+import type { Scene, NodeId } from "@tria-rs/web";
+function matchWorldPose(scene: Scene, node: NodeId, target: NodeId) {
+  scene.setWorldMatrix(node, scene.worldMatrix(target), 4096);
+}
+```
 
 ### Convert an authored normal across node spaces
 

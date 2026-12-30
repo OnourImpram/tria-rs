@@ -15,14 +15,14 @@ use crate::{
     CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawDepthOffset, CpuDrawDiffuseRoughness,
     CpuDrawIridescenceMaps, CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawSheenMaps,
     CpuDrawSpecularMaps, CpuDrawToonGradient, CpuDrawViewDepthFog, CpuEnvironmentYaw,
-    CpuEnvironmentYawError, CpuFlatShadingError, CpuIblOcclusionError, CpuIridescenceMapError,
-    CpuObjectNormalMapError, CpuOpacityMaskError, CpuPunctualLight, CpuPunctualLightingError,
-    CpuSheenMapError, CpuSpecularMapError, CpuToonGradientError, CpuViewDepthFogError,
-    CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw,
-    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
-    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
-    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
-    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
+    CpuEnvironmentYawError, CpuFlatShadingError, CpuFrustumCullReport, CpuIblOcclusionError,
+    CpuIridescenceMapError, CpuObjectNormalMapError, CpuOpacityMaskError, CpuPunctualLight,
+    CpuPunctualLightingError, CpuSheenMapError, CpuSpecularMapError, CpuToonGradientError,
+    CpuViewDepthFogError, CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings,
+    DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame,
+    FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
+    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
+    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     anisotropy_map::{self, PreparedAnisotropyMap},
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
@@ -37,6 +37,7 @@ use crate::{
     environment_yaw::{self, YawLookup},
     flat_shading::{self, PreparedFlatShading},
     frame::casts_shadow,
+    frustum_culling,
     ibl::{Environment, EnvironmentSurface},
     ibl_occlusion,
     iridescence_map::{self, PreparedIridescenceMaps},
@@ -2016,6 +2017,7 @@ struct DrawBindings<'a> {
     view_depth_fog: &'a [PreparedViewDepthFog],
     flat_shading: &'a [PreparedFlatShading],
     punctual_lighting: Option<&'a PreparedPunctualLighting>,
+    static_frustum: Option<&'a mut CpuFrustumCullReport>,
     background_yaw: Option<YawLookup>,
     lighting_yaw: Option<YawLookup>,
 }
@@ -2034,6 +2036,43 @@ impl SoftwareFramebuffer {
     /// as one.
     pub fn render_with_workers(&mut self, frame: &Frame, workers: usize) -> Result<(), FrameError> {
         self.render_with_workers_impl::<true>(frame, workers)
+    }
+
+    /// Render the ordinary CPU frame with conservative whole-static-draw
+    /// frustum admission and an actual successful preparation-work report.
+    ///
+    /// Only dense (at least 1024 original vertices), static, opaque indexed
+    /// built-in triangle draws on a coherent, bounded camera are candidates.
+    /// The proof uses the cached all-vertex local bounds and the actual
+    /// represented two-stage affine/clip transform. Uncertain or unsupported
+    /// draws retain the ordinary path, including original draw order and
+    /// vertex-batch boundaries. Shadow/outline/jitter/overlay and other
+    /// extended frame profiles fall back to ordinary preparation.
+    ///
+    /// Ordinary frame validation and deterministic transform error chronology
+    /// are unchanged; skipped draws are never sent to ScreenMesh construction.
+    /// Counts describe successful main-color work, not timings or unique
+    /// geometry. Unrepresentable report counts return `FrameError::Size`.
+    /// Allocation/resource-exhaustion outcomes need not be identical when
+    /// work is removed. Worker zero still means one, as in the ordinary path.
+    pub fn render_with_static_frustum_culling(
+        &mut self,
+        frame: &Frame,
+        workers: usize,
+    ) -> Result<CpuFrustumCullReport, FrameError> {
+        frame.validate()?;
+        let mut report = CpuFrustumCullReport::default();
+        self.render_frame::<true, true, false, true>(
+            frame,
+            workers,
+            None,
+            None,
+            DrawBindings {
+                static_frustum: Some(&mut report),
+                ..DrawBindings::default()
+            },
+        )?;
+        Ok(report)
     }
 
     /// Render one ordinary CPU frame into a top-left, pixel-space rectangle.
@@ -2103,7 +2142,7 @@ impl SoftwareFramebuffer {
     ) -> Result<(), CpuBakedLightmapError> {
         frame.validate()?;
         let prepared = baked_lightmap::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2132,7 +2171,7 @@ impl SoftwareFramebuffer {
     ) -> Result<(), CpuWorldClipError> {
         frame.validate()?;
         let planes = world_clip::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2169,7 +2208,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let volumes = world_clip::prepare_volumes(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2201,7 +2240,7 @@ impl SoftwareFramebuffer {
     ) -> Result<(), CpuOpacityMaskError> {
         frame.validate()?;
         let masks = opacity_mask::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2243,7 +2282,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = depth_only::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2288,7 +2327,7 @@ impl SoftwareFramebuffer {
             self.render_with_workers(frame, workers)?;
             return Ok(());
         }
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2329,7 +2368,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = additive_blend::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2372,7 +2411,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = bump_map::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2417,7 +2456,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = object_normal_map::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2463,7 +2502,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = toon_gradient::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2509,7 +2548,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = clearcoat_map::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2557,7 +2596,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = specular_map::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2605,7 +2644,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = sheen_map::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2648,7 +2687,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = anisotropy_map::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2691,7 +2730,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = clearcoat_normal_map::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2739,7 +2778,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = iridescence_map::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2782,7 +2821,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = diffuse_roughness::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2823,7 +2862,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = ibl_occlusion::prepare(frame, draw_indices)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2859,7 +2898,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = classic_direct::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2894,7 +2933,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = view_depth_fog::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2937,7 +2976,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = flat_shading::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -2981,7 +3020,7 @@ impl SoftwareFramebuffer {
         }
         frame.validate()?;
         let prepared = punctual_lighting::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -3021,7 +3060,7 @@ impl SoftwareFramebuffer {
             return Ok(());
         }
         let prepared = environment_yaw::prepare(frame, options)?;
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             None,
@@ -3098,7 +3137,7 @@ impl SoftwareFramebuffer {
             }
             Err(status) => (None, status),
         };
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers.clamp(1, 16),
             screen,
@@ -3148,7 +3187,7 @@ impl SoftwareFramebuffer {
             },
             None => (None, None),
         };
-        self.render_frame::<true, true, false>(
+        self.render_frame::<true, true, false, false>(
             frame,
             workers,
             screen,
@@ -3181,7 +3220,7 @@ impl SoftwareFramebuffer {
         workers: usize,
     ) -> Result<(), FrameError> {
         frame.validate()?;
-        self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(
+        self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL, false>(
             frame,
             workers,
             None,
@@ -3194,6 +3233,7 @@ impl SoftwareFramebuffer {
         const SPECIALIZE_UNLIT: bool,
         const OPT_LOCAL: bool,
         const TRACK_LOCAL: bool,
+        const STATIC_FRUSTUM: bool,
     >(
         &mut self,
         frame: &Frame,
@@ -3225,6 +3265,7 @@ impl SoftwareFramebuffer {
             view_depth_fog,
             flat_shading,
             punctual_lighting,
+            mut static_frustum,
             background_yaw,
             lighting_yaw,
         } = bindings;
@@ -3257,6 +3298,7 @@ impl SoftwareFramebuffer {
             .try_normalize()
             .expect("frame validation rejects a zero sun direction");
         let cpu_vp = frame.unjittered_view_projection();
+        let frustum_enabled = STATIC_FRUSTUM && frustum_culling::frame_eligible(frame, cpu_vp);
         let csm = frame
             .csm
             .map(|cfg| CpuCsm::build(frame, cfg, sun_dir, workers));
@@ -3325,7 +3367,20 @@ impl SoftwareFramebuffer {
             let mut batch = Vec::new();
             let mut vertices = 0;
             while let Some((draw_index, draw)) = draws.next_if(|_| vertices < VERTEX_BATCH) {
+                // Preserve the original VERTEX_BATCH partition, even when a
+                // certified draw omits its actual ScreenMesh allocation.
+                // Filtering before this accounting could move a later
+                // Transform error into an earlier depth-writing batch.
                 vertices += draw.mesh.vertices().len();
+                if STATIC_FRUSTUM {
+                    let culled = frustum_enabled && frustum_culling::discard(draw, cpu_vp);
+                    if let Some(report) = static_frustum.as_deref_mut() {
+                        report.considered(draw, culled)?;
+                    }
+                    if culled {
+                        continue;
+                    }
+                }
                 let binding = baked
                     .binary_search_by_key(&draw_index, |b| b.draw_index)
                     .ok()
@@ -3375,6 +3430,11 @@ impl SoftwareFramebuffer {
                     flat_normals,
                     Ok(ScreenMesh::default()),
                 ));
+            }
+            if STATIC_FRUSTUM && batch.is_empty() {
+                // The original partition may consist entirely of certified
+                // offscreen draws. Continue to its next original batch.
+                continue;
             }
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
@@ -3488,6 +3548,12 @@ impl SoftwareFramebuffer {
             for (draw, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, mesh) in
                 &mut batch
             {
+                if STATIC_FRUSTUM && let Some(report) = static_frustum.as_deref_mut() {
+                    // Only successful actual constructors contribute. In
+                    // particular styled flat meshes can return a different
+                    // number of corners than their original input vertices.
+                    report.prepared(draw, mesh.corners.len())?;
+                }
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
@@ -7207,3 +7273,7 @@ mod r50_cpu_unlit_tests;
 #[cfg(test)]
 #[path = "r53_local_light_tests.rs"]
 mod r53_local_light_tests;
+
+#[cfg(test)]
+#[path = "r98_static_frustum_tests.rs"]
+mod r98_static_frustum_tests;
