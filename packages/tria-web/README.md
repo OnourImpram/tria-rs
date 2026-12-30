@@ -1753,10 +1753,18 @@ When several such attachments on the same node must change together, use
 `replacePart`, a late invalid record leaves every attachment unchanged:
 
 ```ts
-scene.replaceParts(nodeId, new Uint32Array([
-  1, rightGeometry, rightMaterial, 0,          // inactive part
-  0, leftGeometry, leftMaterial, 0x80000000,  // layer 31
-]), 2);
+import type { GeometryId, MaterialId, NodeId, Scene } from "@tria-rs/web";
+
+function replaceTwoParts(
+  scene: Scene, nodeId: NodeId,
+  rightGeometry: GeometryId, rightMaterial: MaterialId,
+  leftGeometry: GeometryId, leftMaterial: MaterialId,
+): Scene {
+  return scene.replaceParts(nodeId, new Uint32Array([
+    1, rightGeometry, rightMaterial, 0,          // inactive part
+    0, leftGeometry, leftMaterial, 0x80000000,  // layer 31
+  ]), 2);
+}
 ```
 
 The packet is a nonempty array of unsigned 32-bit quadruples
