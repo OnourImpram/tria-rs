@@ -13,8 +13,9 @@ use tria::animation::{Clip, Interpolation, Layer, Mixer, Playback, Sample, Skin}
 use tria::assets::{
     Animation, Asset, AssetError, GltfCameraProjection, Limits, ParsedGltf,
     inspect_gltf_dependencies, inspect_gltf_dependencies_with_material_variant,
-    inspect_gltf_material_variants, load_gltf_with_material_variant,
-    load_gltf_with_sampler_filters, load_obj_with,
+    inspect_gltf_dependencies_with_scene, inspect_gltf_material_variants,
+    load_gltf_with_material_variant, load_gltf_with_sampler_filters, load_gltf_with_scene,
+    load_obj_with,
 };
 use tria::math::Mat4;
 use tria::render::{Handle, Material, NodeBinding, SkinPalette, Texture};
@@ -1278,6 +1279,55 @@ impl TriaEngine {
         self.gltf_from(json, name, lights, |uri| files.get(uri))
     }
 
+    /// Validates an authored JSON glTF scene ordinal and metadata before any
+    /// sidecar reads or scene change. Returns the full document dependency list.
+    pub fn gltf_scene_dependency_names(&self, json: &str, ordinal: u32) -> Result<Vec<String>> {
+        Ok(inspect_gltf_dependencies_with_scene(
+            json.as_bytes(),
+            Limits::default(),
+            ordinal as usize,
+        )?)
+    }
+
+    /// Validates an authored GLB scene ordinal before any sidecar reads.
+    pub fn glb_scene_dependency_names(&self, bytes: &[u8], ordinal: u32) -> Result<Vec<String>> {
+        if !bytes.starts_with(b"glTF") {
+            return Err(AssetError::Invalid("GLB magic").into());
+        }
+        Ok(inspect_gltf_dependencies_with_scene(
+            bytes,
+            Limits::default(),
+            ordinal as usize,
+        )?)
+    }
+
+    /// Imports one explicitly authored JSON glTF scene, keeping core materials.
+    pub fn load_gltf_scene(
+        &mut self,
+        json: &str,
+        files: &Files,
+        name: &str,
+        lights: bool,
+        ordinal: u32,
+    ) -> Result<u32> {
+        self.gltf_bytes_from_scene(json.as_bytes(), name, lights, ordinal, |uri| files.get(uri))
+    }
+
+    /// Imports one explicitly authored GLB scene, keeping core materials.
+    pub fn load_glb_scene(
+        &mut self,
+        bytes: &[u8],
+        files: &Files,
+        name: &str,
+        lights: bool,
+        ordinal: u32,
+    ) -> Result<u32> {
+        if !bytes.starts_with(b"glTF") {
+            return Err(AssetError::Invalid("GLB magic").into());
+        }
+        self.gltf_bytes_from_scene(bytes, name, lights, ordinal, |uri| files.get(uri))
+    }
+
     /// Inspects ordered material variant names in JSON glTF or GLB bytes,
     /// without resolving resources or adopting an asset.
     pub fn gltf_material_variant_names(&self, bytes: &[u8]) -> Result<Vec<String>> {
@@ -1367,6 +1417,22 @@ impl TriaEngine {
                 resolve(uri).map(Into::into)
             })?;
         self.add_asset(&parsed, name, lights)
+    }
+
+    fn gltf_bytes_from_scene(
+        &mut self,
+        bytes: &[u8],
+        name: &str,
+        lights: bool,
+        ordinal: u32,
+        mut resolve: impl FnMut(&str) -> Option<Vec<u8>>,
+    ) -> Result<u32> {
+        let ordinal = ordinal as usize;
+        let parsed = load_gltf_with_scene(bytes, Limits::default(), ordinal, |uri| {
+            resolve(uri).map(Into::into)
+        })?;
+        let imported = Imported::from_parsed_gltf_scene(&parsed, ordinal)?;
+        self.add_imported_asset(parsed.asset(), &imported, Some(&parsed), name, lights)
     }
 
     /// Node that holds everything of a model.

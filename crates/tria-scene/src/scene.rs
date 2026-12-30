@@ -1,5 +1,5 @@
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeSet, HashSet},
     sync::atomic::{AtomicU64, Ordering},
 };
 
@@ -94,6 +94,51 @@ impl std::error::Error for BatchReparentError {
         }
     }
 }
+
+/// Validation failures from [`Scene::set_world_matrix_checked`].
+/// Every returned error leaves authored scene state and revision unchanged.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum WorldMatrixEditError {
+    /// The explicit visit limit is outside 1..=16384.
+    InvalidLimit,
+    /// The affected hierarchy exceeds the supplied visit limit.
+    VisitLimitExceeded,
+    /// The requested node is missing, retired or belongs to another scene.
+    MissingNode,
+    /// A visited node or hierarchy link is inconsistent.
+    InvalidHierarchy,
+    /// The requested matrix is not finite and affine.
+    InvalidTarget,
+    /// A current affected authored world matrix is invalid.
+    InvalidCurrentWorld,
+    /// The represented parent world cannot be inverted.
+    SingularParent,
+    /// The desired local TRS or its represented world cannot be reconstructed.
+    UnrepresentableLocal,
+    /// A descendant's staged authored world matrix is invalid.
+    InvalidDescendantWorld,
+    /// The bounded traversal workspace could not be reserved.
+    Allocation,
+}
+
+impl std::fmt::Display for WorldMatrixEditError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::InvalidLimit => "world matrix edit limit must be an integer from 1 to 16384",
+            Self::VisitLimitExceeded => "world matrix edit exceeds maxVisited",
+            Self::MissingNode => "world matrix edit node is not in this scene",
+            Self::InvalidHierarchy => "world matrix edit encountered an invalid hierarchy",
+            Self::InvalidTarget => "world matrix edit requires a finite affine matrix",
+            Self::InvalidCurrentWorld => "world matrix edit encountered an invalid current world matrix",
+            Self::SingularParent => "world matrix edit parent is singular or unrepresentable",
+            Self::UnrepresentableLocal => "world matrix edit cannot reconstruct a local TRS and desired world",
+            Self::InvalidDescendantWorld => "world matrix edit would invalidate a descendant world matrix",
+            Self::Allocation => "world matrix edit could not reserve traversal workspace",
+        })
+    }
+}
+
+impl std::error::Error for WorldMatrixEditError {}
 
 /// One evaluated node in a world-space snapshot.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -586,6 +631,128 @@ impl Scene {
         chain.into_iter().rev().try_fold(Mat4::IDENTITY, compose)
     }
 
+    /// Sets the desired authored world matrix without changing the node's parent.
+    ///
+    /// The explicit limit (1..=16384) counts the selected node, all its current
+    /// ancestors and all descendants, including hidden nodes. Unrelated roots
+    /// and siblings are not visited. Validates both old and staged authored
+    /// worlds before one local TRS edit; a bit-identical desired/current world
+    /// is a validated no-op, preserving exact authored TRS bits and revision.
+    ///
+    /// The finite affine target must be representable by a nonsingular local TRS
+    /// under the current invertible parent. Reconstruction uses the represented
+    /// f32 matrices: a per-basis-column and per-translation-component relative
+    /// tolerance of 2e-5 with magnitude floor 1. Descendant local transforms,
+    /// hierarchy, names and visibility are unchanged. This is not a pose,
+    /// animation, physics or rendering transaction; subsequent systems may
+    /// evaluate or override the authored transform.
+    pub fn set_world_matrix_checked(
+        &mut self,
+        id: NodeId,
+        desired: Mat4,
+        max_visited: u32,
+    ) -> Result<(), WorldMatrixEditError> {
+        use WorldMatrixEditError as Error;
+        if !(1..=16_384).contains(&max_visited) {
+            return Err(Error::InvalidLimit);
+        }
+        if !desired.is_affine() {
+            return Err(Error::InvalidTarget);
+        }
+        let limit = max_visited as usize;
+        let selected = self.node(id).ok_or(Error::MissingNode)?;
+        if selected.id() != Some(id) {
+            return Err(Error::InvalidHierarchy);
+        }
+
+        // Count and reserve before each insertion. No scan of the parent's
+        // unrelated siblings: Scene owns the structural links. Descendant
+        // edges visited below additionally check their exact child backlink.
+        let mut visited = HashSet::new();
+        world_edit_visit(&mut visited, id, limit)?;
+        let mut ancestors = Vec::new();
+        let mut cursor = selected.parent();
+        while let Some(parent) = cursor {
+            world_edit_visit(&mut visited, parent, limit)?;
+            let node = self.node(parent).ok_or(Error::InvalidHierarchy)?;
+            if node.id() != Some(parent) {
+                return Err(Error::InvalidHierarchy);
+            }
+            ancestors.try_reserve(1).map_err(|_| Error::Allocation)?;
+            ancestors.push(node);
+            cursor = node.parent();
+        }
+        let mut parent_world = Mat4::IDENTITY;
+        for node in ancestors.into_iter().rev() {
+            parent_world = compose(parent_world, node).map_err(|_| Error::InvalidCurrentWorld)?;
+            if !parent_world.is_affine() {
+                return Err(Error::InvalidCurrentWorld);
+            }
+        }
+        let original = compose(parent_world, selected).map_err(|_| Error::InvalidCurrentWorld)?;
+        if !original.is_affine() {
+            return Err(Error::InvalidCurrentWorld);
+        }
+        let local_matrix = if selected.parent().is_some() {
+            let inverse = parent_world.inverse().ok_or(Error::SingularParent)?;
+            inverse.mul_mat4(desired)
+        } else {
+            // Exact direct root semantics, including signed zero.
+            desired
+        };
+        let local = Transform::from_matrix(local_matrix).ok_or(Error::UnrepresentableLocal)?;
+        let represented = local.matrix().ok_or(Error::UnrepresentableLocal)?;
+        if !represented.is_affine() || !batch_world_preserved(local_matrix, represented) {
+            return Err(Error::UnrepresentableLocal);
+        }
+        let candidate = if selected.parent().is_some() {
+            parent_world.mul_mat4(represented)
+        } else {
+            represented
+        };
+        if !candidate.is_affine() || !batch_world_preserved(desired, candidate) {
+            return Err(Error::UnrepresentableLocal);
+        }
+        let no_op = original.elements.map(f32::to_bits) == desired.elements.map(f32::to_bits);
+        let staged = if no_op { original } else { candidate };
+
+        // One iterator per active depth, not a queue that stages all siblings.
+        // Validate both represented authored subtree worlds with unchanged
+        // local descendants before any authoring state can be modified.
+        let mut stack = Vec::new();
+        if !selected.children().is_empty() {
+            stack.try_reserve(1).map_err(|_| Error::Allocation)?;
+            stack.push((id, selected.children().iter(), original, staged));
+        }
+        while let Some((parent, children, old_parent, new_parent)) = stack.last_mut() {
+            let Some(&child) = children.next() else {
+                stack.pop();
+                continue;
+            };
+            world_edit_visit(&mut visited, child, limit)?;
+            let node = self.node(child).ok_or(Error::InvalidHierarchy)?;
+            if node.id() != Some(child) || node.parent() != Some(*parent) {
+                return Err(Error::InvalidHierarchy);
+            }
+            let old = compose(*old_parent, node).map_err(|_| Error::InvalidCurrentWorld)?;
+            if !old.is_affine() {
+                return Err(Error::InvalidCurrentWorld);
+            }
+            let new = compose(*new_parent, node).map_err(|_| Error::InvalidDescendantWorld)?;
+            if !new.is_affine() {
+                return Err(Error::InvalidDescendantWorld);
+            }
+            if !node.children().is_empty() {
+                stack.try_reserve(1).map_err(|_| Error::Allocation)?;
+                stack.push((child, node.children().iter(), old, new));
+            }
+        }
+        if !no_op {
+            *self.node_mut(id).expect("validated world matrix edit node").transform_mut() = local;
+        }
+        Ok(())
+    }
+
     /// Visits all nodes in deterministic depth-first preorder without recursion.
     /// A callback may see a partial traversal if a later transform is invalid.
     pub fn visit_world(&self, mut visit: impl FnMut(WorldNode, &Node)) -> Result<(), SceneError> {
@@ -629,6 +796,25 @@ impl Scene {
         self.visit_world(|item, _| result.push((item.id, item.world)))?;
         Ok(result)
     }
+}
+
+// The bounded edit visits only ancestors and the selected subtree. A duplicate
+// also detects a malformed cycle without an unbounded ancestor walk.
+fn world_edit_visit(
+    visited: &mut HashSet<NodeId>,
+    id: NodeId,
+    limit: usize,
+) -> Result<(), WorldMatrixEditError> {
+    use WorldMatrixEditError as Error;
+    if visited.contains(&id) {
+        return Err(Error::InvalidHierarchy);
+    }
+    if visited.len() == limit {
+        return Err(Error::VisitLimitExceeded);
+    }
+    visited.try_reserve(1).map_err(|_| Error::Allocation)?;
+    visited.insert(id);
+    Ok(())
 }
 
 // Batch authoring checks use the represented f32 matrices, with widened

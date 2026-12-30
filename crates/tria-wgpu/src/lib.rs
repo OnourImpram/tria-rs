@@ -43,6 +43,8 @@ mod specular_maps;
 mod transient;
 #[cfg(not(target_arch = "wasm32"))]
 mod view_depth_fog;
+#[cfg(not(target_arch = "wasm32"))]
+mod world_clip;
 
 #[cfg(feature = "demo")]
 pub mod demo;
@@ -102,6 +104,8 @@ pub use sheen_maps::{GpuDrawSheenMaps, GpuSheenMap, GpuSheenMapsError};
 pub use specular_maps::{GpuDrawSpecularMaps, GpuSpecularMap, GpuSpecularMapsError};
 #[cfg(not(target_arch = "wasm32"))]
 pub use view_depth_fog::{GpuDrawViewDepthFog, GpuViewDepthFogError, GpuViewDepthFogProfile};
+#[cfg(not(target_arch = "wasm32"))]
+pub use world_clip::{GpuClipKeep, GpuDrawClipVolume, GpuWorldClipPlane, GpuWorldClipVolumeError};
 pub use wgpu;
 
 pub mod gpu_types_v4;

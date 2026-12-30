@@ -2615,6 +2615,64 @@ export class Scene {
   }
 
   /**
+   * Sets a desired authored column-major world matrix while keeping the
+   * same parent. Accepts exactly sixteen finite float32-representable values,
+   * including affine bottom row [0, 0, 0, 1], in a genuine ordinary-backed
+   * Float32Array or an array with every element present. The explicit
+   * maxVisited (1..16384) counts current ancestors, the selected node and all
+   * descendants, including hidden nodes, but not unrelated siblings/roots.
+   * Copies input before one raw call. Rejects singular parents, unrepresentable
+   * local TRS and invalid current or staged affected authored worlds without
+   * mutation. Reconstruction uses represented f32 tolerance 2e-5 (magnitude
+   * floor 1) per basis column and translation component. A bit-identical
+   * current world is a checked no-op. Does not render, reparent, change
+   * descendant local transforms or evaluate animation, physics or skin pose.
+   */
+  setWorldMatrix(nodeId: NodeId, matrix: Float32Array | readonly number[], maxVisited: number): this {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(nodeId) || nodeId < 0 || nodeId > 0xffffffff) {
+      throw new TypeError("`nodeId` must be an unsigned 32-bit integer");
+    }
+    if (!Number.isInteger(maxVisited) || maxVisited < 1 || maxVisited > 16384) {
+      throw new TypeError("world matrix edit limit must be an integer from 1 to 16384");
+    }
+    const typed = localTypedView(matrix, "Float32Array");
+    if (typed && !isOrdinaryArrayBuffer(typed.buffer)) {
+      throw new TypeError("world matrix must have ordinary ArrayBuffer storage");
+    }
+    const source = typed ?? (Array.isArray(matrix) ? matrix : null);
+    if (source === null) throw new TypeError("world matrix must be an array or Float32Array");
+    const count = source.length;
+    assertEngineLive(this.raw);
+    if (count !== 16) throw new RangeError("world matrix must have 16 column-major numbers");
+    const snapshot = new Float32Array(16);
+    for (let i = 0; i < 16; i++) {
+      if (!typed) {
+        const own = Object.hasOwn(source, i);
+        assertEngineLive(this.raw);
+        if (!own) throw new TypeError("world matrix must not contain holes");
+      }
+      const value = source[i];
+      assertEngineLive(this.raw);
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        throw new TypeError("world matrix must contain finite numbers");
+      }
+      if (i % 4 === 3 && value !== (i === 15 ? 1 : 0)) {
+        throw new RangeError("world matrix must have affine bottom row [0, 0, 0, 1]");
+      }
+      const rounded = Math.fround(value);
+      if (!Number.isFinite(rounded) || (value !== 0 && rounded === 0)) {
+        throw new RangeError("world matrix element is outside float32 range");
+      }
+      snapshot[i] = rounded;
+    }
+    assertEngineLive(this.raw);
+    this.raw.set_node_world_matrix(nodeId, snapshot, maxVisited);
+    assertEngineLive(this.raw);
+    return this;
+  }
+
+  /**
    * Converts a node-local point through its current authored hierarchy.
    * Returns an owned position, without changing the input, scene or frame.
    * A finite forward transform may collapse an axis.

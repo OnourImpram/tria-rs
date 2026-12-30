@@ -2878,20 +2878,49 @@ $('export-selected-branch-glb').onclick = () => {
 };
 
 // Static binary GLB is a distinct, intentionally bounded Studio export.
+const staticGlbReadinessMessages = Object.freeze({
+  unsupported_source: 'Open a supported unanimated local static triangle-mesh GLB.',
+  invalid_hierarchy: 'The scene hierarchy cannot be evaluated for export. Correct the scene or reopen a supported GLB.',
+  missing_binding: 'A visible mesh or material binding is missing. Restore the binding or reopen the GLB.',
+  unsupported_draw: 'A visible draw cannot be exported as a static GLB. Open or restore a supported static triangle-mesh GLB.',
+  no_visible_meshes: 'No visible exportable meshes. Show a node or undo a hide.',
+  ready: 'Ready: download the visible supported static triangle meshes. The native writer may also include supported punctual lights.'
+});
+function currentStaticGlbExportReadiness() {
+  // Busy is a browser-only precedence; never invent or change native state.
+  if (busy) return { available: false, explanation: 'Wait for the local asset to finish loading.' };
+  if (studio && typeof studio.static_glb_export_readiness === 'function') {
+    try {
+      const reason = studio.static_glb_export_readiness();
+      if (typeof reason === 'string' && Object.hasOwn(staticGlbReadinessMessages, reason)) {
+        return { available: reason === 'ready', explanation: staticGlbReadinessMessages[reason] };
+      }
+    } catch { /* Fall back to the old eligibility instead of inventing a reason. */ }
+  }
+  const available = !!studio?.can_export_static_glb();
+  return {
+    available,
+    explanation: available
+      ? staticGlbReadinessMessages.ready
+      : 'Open a supported local static triangle-mesh GLB with visible meshes.'
+  };
+}
 function syncStaticGlbExport() {
-  const available = !busy && !!studio?.can_export_static_glb();
+  const { available, explanation } = currentStaticGlbExportReadiness();
   const button = $('export-glb'), disabled = String(!available);
   if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
   const hint = $('scene-glb-export-availability');
-  const explanation = available
-    ? 'Ready: download the visible supported static triangle meshes. The native writer may also include supported punctual lights.'
-    : 'Open a supported local static triangle-mesh GLB with visible meshes.';
   if (hint.textContent !== explanation) hint.textContent = explanation;
   syncSelectedBranchExport();
 }
 
 $('export-glb').onclick = () => {
-  if (!studio || busy || !studio.can_export_static_glb()) return;
+  // Use the live native readback at actual activation, not a stale DOM hint.
+  const { available, explanation } = currentStaticGlbExportReadiness();
+  if (!available) {
+    signal(explanation);
+    return;
+  }
   try {
     const bytes = studio.export_static_glb();
     const blob = new Blob([bytes], { type: 'model/gltf-binary' });

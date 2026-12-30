@@ -348,6 +348,35 @@ impl TriaEngine {
         Ok(self.stage.scene.world_matrix(node)?.elements.to_vec())
     }
 
+    /// Checked authored world-space edit, without reparenting or rendering.
+    /// The matrix has exactly sixteen finite column-major f32 values with an
+    /// affine bottom row. The explicit 1..=16384 limit covers current ancestors
+    /// and the selected subtree; hidden descendants are included. Validates
+    /// the represented local TRS and every affected old and new authored
+    /// world before a single scene edit. Exact current world is a checked no-op.
+    pub fn set_node_world_matrix(
+        &mut self,
+        id: u32,
+        matrix: &[f32],
+        max_visited: u32,
+    ) -> Result<()> {
+        if !(1..=16_384).contains(&max_visited) {
+            return Err("world matrix edit limit must be an integer from 1 to 16384".into());
+        }
+        let elements = <[f32; 16]>::try_from(matrix)
+            .map_err(|_| "world matrix edit requires exactly 16 column-major numbers")?;
+        let desired = Mat4::from_cols(elements);
+        if !desired.is_affine() {
+            return Err("world matrix edit requires a finite affine matrix".into());
+        }
+        let node = *self.nodes.get(id)?;
+        if self.node_numbers.get(&node) != Some(&id) {
+            return Err("inconsistent registered world matrix edit node".into());
+        }
+        self.stage.scene.set_world_matrix_checked(node, desired, max_visited)?;
+        Ok(())
+    }
+
     /// Converts a local point through the current authored world transform.
     /// Returns an owned finite position. A singular forward transform can
     /// collapse axes and remains valid when the resulting point is finite.

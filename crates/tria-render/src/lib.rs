@@ -31,6 +31,8 @@ pub use error::{FieldIssue, FrameError, SubtreeCloneError};
 pub use flat::{FlatVertex, LineStyle, PointStyle, SizeUnit};
 mod flat_shading;
 pub use flat_shading::CpuFlatShadingError;
+mod frustum_culling;
+pub use frustum_culling::CpuFrustumCullReport;
 mod punctual_lighting;
 pub use frame::{
     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
