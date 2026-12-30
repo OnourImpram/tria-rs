@@ -1,0 +1,839 @@
+[
+  {
+    "edgesUsable": true,
+    "exactCross": [
+      "0",
+      "0",
+      "1"
+    ],
+    "exactCrossOneF64": true,
+    "mode": "recover",
+    "name": "integer_sliver",
+    "oldCross": [
+      0,
+      0,
+      0
+    ],
+    "oldSome": false,
+    "points": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1166018560,
+        1166020608,
+        0
+      ],
+      [
+        1166016512,
+        1166018560,
+        0
+      ]
+    ],
+    "probe": {
+      "back": [
+        0,
+        0,
+        3212836864
+      ],
+      "barycentric": [
+        "1/2",
+        "1/4",
+        "1/4"
+      ],
+      "center": [
+        1157628928,
+        1157630976,
+        0
+      ],
+      "distance": 1065353216,
+      "front": [
+        0,
+        0,
+        1065353216
+      ],
+      "outside": [
+        1157628928,
+        1157635072,
+        0
+      ],
+      "outsideWeights": [
+        "-1/2",
+        "-16383/4",
+        "16389/4"
+      ],
+      "shortCutoff": 1065353215
+    },
+    "required": true
+  },
+  {
+    "edgesUsable": true,
+    "exactCross": [
+      "0",
+      "0",
+      "-1"
+    ],
+    "exactCrossOneF64": true,
+    "mode": "recover",
+    "name": "reverse_sliver",
+    "oldCross": [
+      0,
+      0,
+      0
+    ],
+    "oldSome": false,
+    "points": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1166016512,
+        1166018560,
+        0
+      ],
+      [
+        1166018560,
+        1166020608,
+        0
+      ]
+    ],
+    "probe": {
+      "back": [
+        0,
+        0,
+        3212836864
+      ],
+      "barycentric": [
+        "1/2",
+        "1/4",
+        "1/4"
+      ],
+      "center": [
+        1157628928,
+        1157630976,
+        0
+      ],
+      "distance": 1065353216,
+      "front": [
+        0,
+        0,
+        1065353216
+      ],
+      "outside": [
+        1157628928,
+        1157635072,
+        0
+      ],
+      "outsideWeights": [
+        "-1/2",
+        "16389/4",
+        "-16383/4"
+      ],
+      "shortCutoff": 1065353215
+    },
+    "required": true
+  },
+  {
+    "edgesUsable": true,
+    "exactCross": [
+      "0",
+      "0",
+      "1"
+    ],
+    "exactCrossOneF64": true,
+    "mode": "recover",
+    "name": "translated_sliver",
+    "oldCross": [
+      0,
+      0,
+      0
+    ],
+    "oldSome": false,
+    "points": [
+      [
+        1090519040,
+        3246391296,
+        1107296256
+      ],
+      [
+        1166034944,
+        1165959168,
+        1107296256
+      ],
+      [
+        1166032896,
+        1165955072,
+        1107296256
+      ]
+    ],
+    "probe": {
+      "back": [
+        0,
+        0,
+        3212836864
+      ],
+      "barycentric": [
+        "1/2",
+        "1/4",
+        "1/4"
+      ],
+      "center": [
+        1157661696,
+        1157502976,
+        1107296256
+      ],
+      "distance": 1065353216,
+      "front": [
+        0,
+        0,
+        1065353216
+      ],
+      "outside": [
+        1157661696,
+        1157511168,
+        1107296256
+      ],
+      "outsideWeights": [
+        "-1/2",
+        "-16383/4",
+        "16389/4"
+      ],
+      "shortCutoff": 1065353215
+    },
+    "required": true
+  },
+  {
+    "edgesUsable": true,
+    "exactCross": [
+      "0",
+      "0",
+      "-1"
+    ],
+    "exactCrossOneF64": true,
+    "mode": "recover",
+    "name": "mirrored_sliver",
+    "oldCross": [
+      0,
+      0,
+      0
+    ],
+    "oldSome": false,
+    "points": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3313502208,
+        1166020608,
+        0
+      ],
+      [
+        3313500160,
+        1166018560,
+        0
+      ]
+    ],
+    "probe": {
+      "back": [
+        0,
+        0,
+        3212836864
+      ],
+      "barycentric": [
+        "1/2",
+        "1/4",
+        "1/4"
+      ],
+      "center": [
+        3305112576,
+        1157630976,
+        0
+      ],
+      "distance": 1065353216,
+      "front": [
+        0,
+        0,
+        1065353216
+      ],
+      "outside": [
+        3305112576,
+        1157635072,
+        0
+      ],
+      "outsideWeights": [
+        "-1/2",
+        "-16383/4",
+        "16389/4"
+      ],
+      "shortCutoff": 1065353215
+    },
+    "required": true
+  },
+  {
+    "edgesUsable": true,
+    "exactCross": [
+      "-1",
+      "-2",
+      "1"
+    ],
+    "exactCrossOneF64": true,
+    "mode": "recover",
+    "name": "nonaxis_sliver",
+    "oldCross": [
+      0,
+      0,
+      0
+    ],
+    "oldSome": false,
+    "points": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1166018560,
+        1166020608,
+        1178604544
+      ],
+      [
+        1166016512,
+        1166018560,
+        1178601472
+      ]
+    ],
+    "probe": {
+      "back": [
+        1053885932,
+        1062274540,
+        3201369580
+      ],
+      "barycentric": [
+        "1/2",
+        "1/4",
+        "1/4"
+      ],
+      "center": [
+        1157628928,
+        1157630976,
+        1170214400
+      ],
+      "distance": 1065353216,
+      "front": [
+        3201369580,
+        3209758188,
+        1053885932
+      ],
+      "outside": [
+        1157628928,
+        1157635072,
+        1170214400
+      ],
+      "outsideWeights": [
+        "-1/2",
+        "-16383/4",
+        "16389/4"
+      ],
+      "shortCutoff": 1065353215
+    },
+    "required": true
+  },
+  {
+    "edgesUsable": true,
+    "exactCross": [
+      "0",
+      "0",
+      "1/1461501637330902918203684832716283019655932542976"
+    ],
+    "exactCrossOneF64": true,
+    "mode": "recover",
+    "name": "tiny_right",
+    "oldCross": [
+      0,
+      0,
+      0
+    ],
+    "oldSome": false,
+    "points": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        394264576,
+        0,
+        0
+      ],
+      [
+        0,
+        394264576,
+        0
+      ]
+    ],
+    "probe": {
+      "back": [
+        0,
+        0,
+        3212836864
+      ],
+      "barycentric": [
+        "1/2",
+        "1/4",
+        "1/4"
+      ],
+      "center": [
+        377487360,
+        377487360,
+        0
+      ],
+      "distance": 1065353216,
+      "front": [
+        0,
+        0,
+        1065353216
+      ],
+      "outside": [
+        390070272,
+        390070272,
+        0
+      ],
+      "outsideWeights": [
+        "-1/2",
+        "3/4",
+        "3/4"
+      ],
+      "shortCutoff": 1065353215
+    },
+    "required": true
+  },
+  {
+    "edgesUsable": true,
+    "exactCross": [
+      "0",
+      "0",
+      "1393796574908163946345982392040522594123776"
+    ],
+    "exactCrossOneF64": true,
+    "mode": "recover",
+    "name": "huge_right",
+    "oldCross": [
+      0,
+      0,
+      2139095040
+    ],
+    "oldSome": false,
+    "points": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1652555776,
+        0,
+        0
+      ],
+      [
+        0,
+        1652555776,
+        0
+      ]
+    ],
+    "probe": {
+      "back": [
+        0,
+        0,
+        3212836864
+      ],
+      "barycentric": [
+        "1/2",
+        "1/4",
+        "1/4"
+      ],
+      "center": [
+        1635778560,
+        1635778560,
+        0
+      ],
+      "distance": 1065353216,
+      "front": [
+        0,
+        0,
+        1065353216
+      ],
+      "outside": [
+        1648361472,
+        1648361472,
+        0
+      ],
+      "outsideWeights": [
+        "-1/2",
+        "3/4",
+        "3/4"
+      ],
+      "shortCutoff": 1065353215
+    },
+    "required": true
+  },
+  {
+    "edgesUsable": true,
+    "exactCross": [
+      "0",
+      "0",
+      "-1"
+    ],
+    "exactCrossOneF64": true,
+    "mode": "recover",
+    "name": "expanded_products",
+    "oldCross": [
+      0,
+      0,
+      2143289344
+    ],
+    "oldSome": false,
+    "points": [
+      [
+        478150656,
+        0,
+        0
+      ],
+      [
+        1652555776,
+        1652555776,
+        0
+      ],
+      [
+        1660944384,
+        1660944384,
+        0
+      ]
+    ],
+    "probe": null,
+    "required": true
+  },
+  {
+    "edgesUsable": true,
+    "exactCross": [
+      "0",
+      "0",
+      "16"
+    ],
+    "exactCrossOneF64": true,
+    "mode": "retain",
+    "name": "ordinary",
+    "oldCross": [
+      0,
+      0,
+      1098907648
+    ],
+    "oldSome": true,
+    "points": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1082130432,
+        0,
+        0
+      ],
+      [
+        0,
+        1082130432,
+        0
+      ]
+    ],
+    "probe": {
+      "back": [
+        0,
+        0,
+        3212836864
+      ],
+      "barycentric": [
+        "1/2",
+        "1/4",
+        "1/4"
+      ],
+      "center": [
+        1065353216,
+        1065353216,
+        0
+      ],
+      "distance": 1065353216,
+      "front": [
+        0,
+        0,
+        1065353216
+      ],
+      "outside": [
+        1077936128,
+        1077936128,
+        0
+      ],
+      "outsideWeights": [
+        "-1/2",
+        "3/4",
+        "3/4"
+      ],
+      "shortCutoff": 1065353215
+    },
+    "required": true
+  },
+  {
+    "edgesUsable": true,
+    "exactCross": [
+      "-2",
+      "-1",
+      "1"
+    ],
+    "exactCrossOneF64": true,
+    "mode": "retain",
+    "name": "inexact_some",
+    "oldCross": [
+      3229614080,
+      0,
+      0
+    ],
+    "oldSome": true,
+    "points": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1166018560,
+        1166020608,
+        1178603520
+      ],
+      [
+        1166016512,
+        1166018560,
+        1178600448
+      ]
+    ],
+    "probe": {
+      "back": [
+        1065353216,
+        0,
+        0
+      ],
+      "barycentric": [
+        "1/2",
+        "1/4",
+        "1/4"
+      ],
+      "center": [
+        1157628928,
+        1157630976,
+        1170213376
+      ],
+      "distance": 1065353216,
+      "front": [
+        1065353216,
+        0,
+        0
+      ],
+      "outside": [
+        1157628928,
+        1157635072,
+        1170213376
+      ],
+      "outsideWeights": [
+        "-1/2",
+        "-16383/4",
+        "16389/4"
+      ],
+      "shortCutoff": 1065353215
+    },
+    "required": true
+  },
+  {
+    "edgesUsable": true,
+    "exactCross": [
+      "0",
+      "0",
+      "0"
+    ],
+    "exactCrossOneF64": true,
+    "mode": "deny",
+    "name": "collinear",
+    "oldCross": [
+      0,
+      0,
+      0
+    ],
+    "oldSome": false,
+    "points": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1065353216,
+        1065353216,
+        0
+      ],
+      [
+        1073741824,
+        1073741824,
+        0
+      ]
+    ],
+    "probe": null,
+    "required": false
+  },
+  {
+    "edgesUsable": true,
+    "exactCross": [
+      "0",
+      "0",
+      "0"
+    ],
+    "exactCrossOneF64": true,
+    "mode": "deny",
+    "name": "overflow_collinear",
+    "oldCross": [
+      0,
+      2147483648,
+      2143289344
+    ],
+    "oldSome": false,
+    "points": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1652555776,
+        1652555776,
+        0
+      ],
+      [
+        3800039424,
+        3800039424,
+        0
+      ]
+    ],
+    "probe": null,
+    "required": false
+  },
+  {
+    "edgesUsable": false,
+    "exactCross": [
+      "0",
+      "0",
+      "0"
+    ],
+    "exactCrossOneF64": true,
+    "mode": "deny",
+    "name": "duplicate",
+    "oldCross": [
+      0,
+      0,
+      0
+    ],
+    "oldSome": false,
+    "points": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1065353216,
+        0
+      ]
+    ],
+    "probe": null,
+    "required": false
+  },
+  {
+    "edgesUsable": false,
+    "exactCross": [
+      "0",
+      "0",
+      "340282366920938463463374607431768211456"
+    ],
+    "exactCrossOneF64": true,
+    "mode": "deny",
+    "name": "overflow_edge",
+    "oldCross": [
+      0,
+      2143289344,
+      2139095040
+    ],
+    "oldSome": false,
+    "points": [
+      [
+        4278190080,
+        0,
+        0
+      ],
+      [
+        2130706432,
+        0,
+        0
+      ],
+      [
+        0,
+        1065353216,
+        0
+      ]
+    ],
+    "probe": null,
+    "required": false
+  },
+  {
+    "edgesUsable": true,
+    "exactCross": [
+      "0",
+      "0",
+      "121416805764108066932466369176469931665150427440758720078238275608681517825325531135/4194304"
+    ],
+    "exactCrossOneF64": false,
+    "mode": "deny",
+    "name": "uncertified_tail",
+    "oldCross": [
+      0,
+      2147483648,
+      2139095040
+    ],
+    "oldSome": false,
+    "points": [
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        2130706432,
+        0,
+        0
+      ],
+      [
+        0,
+        2130706432,
+        0
+      ]
+    ],
+    "probe": null,
+    "required": false
+  }
+]

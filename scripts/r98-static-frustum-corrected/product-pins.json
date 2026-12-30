@@ -1,0 +1,37 @@
+{
+  "crates/tria-render/src/frustum_culling.rs": {
+    "after": {
+      "blob": "ebcd2f62d37a6291318390f7dfa8609af8337840",
+      "bytes": 10551,
+      "sha256": "570c332bbb9105ab68f3b73ee7fc61d480a140445ee9faf0b049458b1a4a9831"
+    },
+    "before": null,
+    "status": "A"
+  },
+  "crates/tria-render/src/lib.rs": {
+    "after": {
+      "blob": "ba92c2013462664d25cb612f9a551433136e10d0",
+      "bytes": 5481,
+      "sha256": "d24a2136a44c19331f017a29e434557fb3f4126b3578aa5cda31623aecf637a4"
+    },
+    "before": {
+      "blob": "e5cdf480178020b4af0405f50c50b83f23690cd1",
+      "bytes": 5413,
+      "sha256": "d63c5c9e2e31d7509ff1562b68288b1251d3c724b0b4a266079bf88f94201a97"
+    },
+    "status": "M"
+  },
+  "crates/tria-render/src/raster.rs": {
+    "after": {
+      "blob": "3bcf15efa386cac766710cc74a1b843494504f1f",
+      "bytes": 298572,
+      "sha256": "2b5e507acd980020c0d3e2dfa614b234bbc549823ca83b6094eb7f3ab153ef59"
+    },
+    "before": {
+      "blob": "0f83749957c0201a3cb2278847c3379b155c5d61",
+      "bytes": 295100,
+      "sha256": "33d7a5be0abe3a40c587ac2959e11319d2deccded5ee807b261b627cbcc00c66"
+    },
+    "status": "M"
+  }
+}

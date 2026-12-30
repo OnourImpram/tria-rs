@@ -1,0 +1,378 @@
+{
+  "allExpectedReportCounts": {
+    "all-culled": {
+      "considered": 6,
+      "culled": 6,
+      "omitted_triangles": 49152,
+      "omitted_vertices": 25350,
+      "prepared_corners": 0,
+      "prepared_draws": 0,
+      "prepared_vertices": 0,
+      "retained": 0
+    },
+    "boundary-uncertain": {
+      "considered": 7,
+      "culled": 1,
+      "omitted_triangles": 8192,
+      "omitted_vertices": 4225,
+      "prepared_corners": 25354,
+      "prepared_draws": 6,
+      "prepared_vertices": 25354,
+      "retained": 6
+    },
+    "jitter-global": {
+      "considered": 2,
+      "culled": 0,
+      "omitted_triangles": 0,
+      "omitted_vertices": 0,
+      "prepared_corners": 8450,
+      "prepared_draws": 2,
+      "prepared_vertices": 8450,
+      "retained": 2
+    },
+    "lit": {
+      "considered": 2,
+      "culled": 1,
+      "omitted_triangles": 8192,
+      "omitted_vertices": 4225,
+      "prepared_corners": 4225,
+      "prepared_draws": 1,
+      "prepared_vertices": 4225,
+      "retained": 1
+    },
+    "ortho-six": {
+      "considered": 26,
+      "culled": 24,
+      "omitted_triangles": 196608,
+      "omitted_vertices": 101400,
+      "prepared_corners": 8450,
+      "prepared_draws": 2,
+      "prepared_vertices": 8450,
+      "retained": 2
+    },
+    "outline-global": {
+      "considered": 2,
+      "culled": 0,
+      "omitted_triangles": 0,
+      "omitted_vertices": 0,
+      "prepared_corners": 8450,
+      "prepared_draws": 2,
+      "prepared_vertices": 8450,
+      "retained": 2
+    },
+    "persp-six": {
+      "considered": 26,
+      "culled": 24,
+      "omitted_triangles": 196608,
+      "omitted_vertices": 101400,
+      "prepared_corners": 8450,
+      "prepared_draws": 2,
+      "prepared_vertices": 8450,
+      "retained": 2
+    },
+    "perspective-cross": {
+      "considered": 1,
+      "culled": 0,
+      "omitted_triangles": 0,
+      "omitted_vertices": 0,
+      "prepared_corners": 4225,
+      "prepared_draws": 1,
+      "prepared_vertices": 4225,
+      "retained": 1
+    },
+    "posed": {
+      "considered": 2,
+      "culled": 0,
+      "omitted_triangles": 0,
+      "omitted_vertices": 0,
+      "prepared_corners": 8450,
+      "prepared_draws": 2,
+      "prepared_vertices": 8450,
+      "retained": 2
+    },
+    "shadow-global": {
+      "considered": 2,
+      "culled": 0,
+      "omitted_triangles": 0,
+      "omitted_vertices": 0,
+      "prepared_corners": 8450,
+      "prepared_draws": 2,
+      "prepared_vertices": 8450,
+      "retained": 2
+    },
+    "styled": {
+      "considered": 2,
+      "culled": 0,
+      "omitted_triangles": 0,
+      "omitted_vertices": 0,
+      "prepared_corners": 12,
+      "prepared_draws": 2,
+      "prepared_vertices": 2048,
+      "retained": 2
+    },
+    "transparent": {
+      "considered": 2,
+      "culled": 0,
+      "omitted_triangles": 0,
+      "omitted_vertices": 0,
+      "prepared_corners": 8450,
+      "prepared_draws": 2,
+      "prepared_vertices": 8450,
+      "retained": 2
+    },
+    "unreferenced-bounds": {
+      "considered": 3,
+      "culled": 0,
+      "omitted_triangles": 0,
+      "omitted_vertices": 0,
+      "prepared_corners": 12677,
+      "prepared_draws": 3,
+      "prepared_vertices": 12677,
+      "retained": 3
+    }
+  },
+  "correctedMarkerRowsPerProfile": 70,
+  "denseTriangles": 8192,
+  "denseVertices": 4225,
+  "derivedNearMarginModel": {
+    "initial_far": -1.1920928955078125e-07,
+    "mixed_far": 0.0,
+    "t": 0.3333333432674408
+  },
+  "desiredMarkers": [
+    "R98_FRUSTUM_DESIRED case=ortho-six workers=1 considered=26 retained=2 culled=24 omitted_vertices=101400 omitted_triangles=196608 prepared_draws=2 prepared_vertices=8450 prepared_corners=8450",
+    "R98_FRUSTUM_DESIRED case=ortho-six workers=4 considered=26 retained=2 culled=24 omitted_vertices=101400 omitted_triangles=196608 prepared_draws=2 prepared_vertices=8450 prepared_corners=8450",
+    "R98_FRUSTUM_DESIRED case=persp-six workers=1 considered=26 retained=2 culled=24 omitted_vertices=101400 omitted_triangles=196608 prepared_draws=2 prepared_vertices=8450 prepared_corners=8450",
+    "R98_FRUSTUM_DESIRED case=persp-six workers=4 considered=26 retained=2 culled=24 omitted_vertices=101400 omitted_triangles=196608 prepared_draws=2 prepared_vertices=8450 prepared_corners=8450",
+    "R98_FRUSTUM_DESIRED case=all-culled workers=1 considered=6 retained=0 culled=6 omitted_vertices=25350 omitted_triangles=49152 prepared_draws=0 prepared_vertices=0 prepared_corners=0",
+    "R98_FRUSTUM_DESIRED case=all-culled workers=4 considered=6 retained=0 culled=6 omitted_vertices=25350 omitted_triangles=49152 prepared_draws=0 prepared_vertices=0 prepared_corners=0",
+    "R98_FRUSTUM_DESIRED case=boundary-uncertain workers=1 considered=7 retained=6 culled=1 omitted_vertices=4225 omitted_triangles=8192 prepared_draws=6 prepared_vertices=25354 prepared_corners=25354",
+    "R98_FRUSTUM_DESIRED case=boundary-uncertain workers=4 considered=7 retained=6 culled=1 omitted_vertices=4225 omitted_triangles=8192 prepared_draws=6 prepared_vertices=25354 prepared_corners=25354",
+    "R98_FRUSTUM_DESIRED case=perspective-cross workers=1 considered=1 retained=1 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=1 prepared_vertices=4225 prepared_corners=4225",
+    "R98_FRUSTUM_DESIRED case=perspective-cross workers=4 considered=1 retained=1 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=1 prepared_vertices=4225 prepared_corners=4225",
+    "R98_FRUSTUM_DESIRED case=unreferenced-bounds workers=1 considered=3 retained=3 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=3 prepared_vertices=12677 prepared_corners=12677",
+    "R98_FRUSTUM_DESIRED case=unreferenced-bounds workers=4 considered=3 retained=3 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=3 prepared_vertices=12677 prepared_corners=12677",
+    "R98_FRUSTUM_DESIRED case=posed workers=1 considered=2 retained=2 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=2 prepared_vertices=8450 prepared_corners=8450",
+    "R98_FRUSTUM_DESIRED case=posed workers=4 considered=2 retained=2 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=2 prepared_vertices=8450 prepared_corners=8450",
+    "R98_FRUSTUM_DESIRED case=styled workers=1 considered=2 retained=2 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=2 prepared_vertices=2048 prepared_corners=12",
+    "R98_FRUSTUM_DESIRED case=styled workers=4 considered=2 retained=2 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=2 prepared_vertices=2048 prepared_corners=12",
+    "R98_FRUSTUM_DESIRED case=transparent workers=1 considered=2 retained=2 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=2 prepared_vertices=8450 prepared_corners=8450",
+    "R98_FRUSTUM_DESIRED case=transparent workers=4 considered=2 retained=2 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=2 prepared_vertices=8450 prepared_corners=8450",
+    "R98_FRUSTUM_DESIRED case=outline-global workers=1 considered=2 retained=2 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=2 prepared_vertices=8450 prepared_corners=8450",
+    "R98_FRUSTUM_DESIRED case=outline-global workers=4 considered=2 retained=2 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=2 prepared_vertices=8450 prepared_corners=8450",
+    "R98_FRUSTUM_DESIRED case=shadow-global workers=1 considered=2 retained=2 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=2 prepared_vertices=8450 prepared_corners=8450",
+    "R98_FRUSTUM_DESIRED case=shadow-global workers=4 considered=2 retained=2 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=2 prepared_vertices=8450 prepared_corners=8450",
+    "R98_FRUSTUM_DESIRED case=jitter-global workers=1 considered=2 retained=2 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=2 prepared_vertices=8450 prepared_corners=8450",
+    "R98_FRUSTUM_DESIRED case=jitter-global workers=4 considered=2 retained=2 culled=0 omitted_vertices=0 omitted_triangles=0 prepared_draws=2 prepared_vertices=8450 prepared_corners=8450",
+    "R98_FRUSTUM_DESIRED case=lit workers=1 considered=2 retained=1 culled=1 omitted_vertices=4225 omitted_triangles=8192 prepared_draws=1 prepared_vertices=4225 prepared_corners=4225",
+    "R98_FRUSTUM_DESIRED case=lit workers=4 considered=2 retained=1 culled=1 omitted_vertices=4225 omitted_triangles=8192 prepared_draws=1 prepared_vertices=4225 prepared_corners=4225",
+    "R98_FRUSTUM_DESIRED_ERROR case=early-transform workers=1 error=invalid_transform",
+    "R98_FRUSTUM_DESIRED_ERROR case=early-transform workers=4 error=invalid_transform",
+    "R98_FRUSTUM_DESIRED_ERROR case=late-transform workers=1 error=invalid_transform",
+    "R98_FRUSTUM_DESIRED_ERROR case=late-transform workers=4 error=invalid_transform",
+    "R98_FRUSTUM_DESIRED_ERROR case=invalid-camera workers=1 error=invalid_camera",
+    "R98_FRUSTUM_DESIRED_ERROR case=invalid-camera workers=4 error=invalid_camera",
+    "R98_FRUSTUM_ZERO_WORKER actual=one-equivalent",
+    "R98_FRUSTUM_DESIRED_COMPLETE charts=13 errors=3 profiles_workers=2"
+  ],
+  "desiredRawPerProfile": 64,
+  "initialScope": "explicit static dense CPU admission; no runtime from pure model",
+  "lateFirstBatchOriginalDraws": 32,
+  "lateOriginalOccurrences": 135200,
+  "lateSkippedModelDraws": 31,
+  "legacyMarkers": [
+    "R98_FRUSTUM_LEGACY case=ortho-six workers=1 considered_input_draws=26 original_input_vertices=109850",
+    "R98_FRUSTUM_LEGACY case=ortho-six workers=4 considered_input_draws=26 original_input_vertices=109850",
+    "R98_FRUSTUM_LEGACY case=persp-six workers=1 considered_input_draws=26 original_input_vertices=109850",
+    "R98_FRUSTUM_LEGACY case=persp-six workers=4 considered_input_draws=26 original_input_vertices=109850",
+    "R98_FRUSTUM_LEGACY case=all-culled workers=1 considered_input_draws=6 original_input_vertices=25350",
+    "R98_FRUSTUM_LEGACY case=all-culled workers=4 considered_input_draws=6 original_input_vertices=25350",
+    "R98_FRUSTUM_LEGACY case=boundary-uncertain workers=1 considered_input_draws=7 original_input_vertices=29579",
+    "R98_FRUSTUM_LEGACY case=boundary-uncertain workers=4 considered_input_draws=7 original_input_vertices=29579",
+    "R98_FRUSTUM_LEGACY case=perspective-cross workers=1 considered_input_draws=1 original_input_vertices=4225",
+    "R98_FRUSTUM_LEGACY case=perspective-cross workers=4 considered_input_draws=1 original_input_vertices=4225",
+    "R98_FRUSTUM_LEGACY case=unreferenced-bounds workers=1 considered_input_draws=3 original_input_vertices=12677",
+    "R98_FRUSTUM_LEGACY case=unreferenced-bounds workers=4 considered_input_draws=3 original_input_vertices=12677",
+    "R98_FRUSTUM_LEGACY case=posed workers=1 considered_input_draws=2 original_input_vertices=8450",
+    "R98_FRUSTUM_LEGACY case=posed workers=4 considered_input_draws=2 original_input_vertices=8450",
+    "R98_FRUSTUM_LEGACY case=styled workers=1 considered_input_draws=2 original_input_vertices=2048",
+    "R98_FRUSTUM_LEGACY case=styled workers=4 considered_input_draws=2 original_input_vertices=2048",
+    "R98_FRUSTUM_LEGACY case=transparent workers=1 considered_input_draws=2 original_input_vertices=8450",
+    "R98_FRUSTUM_LEGACY case=transparent workers=4 considered_input_draws=2 original_input_vertices=8450",
+    "R98_FRUSTUM_LEGACY case=outline-global workers=1 considered_input_draws=2 original_input_vertices=8450",
+    "R98_FRUSTUM_LEGACY case=outline-global workers=4 considered_input_draws=2 original_input_vertices=8450",
+    "R98_FRUSTUM_LEGACY case=shadow-global workers=1 considered_input_draws=2 original_input_vertices=8450",
+    "R98_FRUSTUM_LEGACY case=shadow-global workers=4 considered_input_draws=2 original_input_vertices=8450",
+    "R98_FRUSTUM_LEGACY case=jitter-global workers=1 considered_input_draws=2 original_input_vertices=8450",
+    "R98_FRUSTUM_LEGACY case=jitter-global workers=4 considered_input_draws=2 original_input_vertices=8450",
+    "R98_FRUSTUM_LEGACY case=lit workers=1 considered_input_draws=2 original_input_vertices=8450",
+    "R98_FRUSTUM_LEGACY case=lit workers=4 considered_input_draws=2 original_input_vertices=8450",
+    "R98_FRUSTUM_LEGACY_ERROR case=early-transform workers=1 error=invalid_transform",
+    "R98_FRUSTUM_LEGACY_ERROR case=early-transform workers=4 error=invalid_transform",
+    "R98_FRUSTUM_LEGACY_ERROR case=late-transform workers=1 error=invalid_transform",
+    "R98_FRUSTUM_LEGACY_ERROR case=late-transform workers=4 error=invalid_transform",
+    "R98_FRUSTUM_LEGACY_ERROR case=invalid-camera workers=1 error=invalid_camera",
+    "R98_FRUSTUM_LEGACY_ERROR case=invalid-camera workers=4 error=invalid_camera",
+    "R98_FRUSTUM_LEGACY_COMPLETE charts=13 errors=3 profiles_workers=2 old_new_api_not_called=true"
+  ],
+  "oldMarkerRowsPerProfile": 36,
+  "oldObservedConstructorExpected": {
+    "calls": 26,
+    "corners": 109850
+  },
+  "oldRawPerProfile": 64,
+  "privateMarginMarkers": [
+    "R98_FRUSTUM_MARGIN initial_far=negative-epsilon mixed_far=positive-zero actual_corner_mix=true"
+  ],
+  "privateWorkMarkers": [
+    "R98_FRUSTUM_SCREENMESH case=ortho-six actual_constructor_calls=26 actual_prepared_corners=109850",
+    "R98_FRUSTUM_SCREENMESH case=persp-six actual_constructor_calls=26 actual_prepared_corners=109850"
+  ],
+  "rawAnalytic": {
+    "all-culled": {
+      "depth": {
+        "bytes": 16384,
+        "sha256": "3035aac5fb87474c303702f9030301b4e6bb7aee93be3710b8ab8dcea201db70"
+      },
+      "rgba": {
+        "bytes": 16384,
+        "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+      }
+    },
+    "boundary-uncertain": {
+      "depth": {
+        "bytes": 16384,
+        "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+      },
+      "rgba": {
+        "bytes": 16384,
+        "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+      }
+    },
+    "early-transform": {
+      "depth": {
+        "bytes": 16384,
+        "sha256": "3035aac5fb87474c303702f9030301b4e6bb7aee93be3710b8ab8dcea201db70"
+      },
+      "rgba": {
+        "bytes": 16384,
+        "sha256": "103e7fa56c974027b1133d72f70e59c40c20751244914d1bc23731d880d0e0fd"
+      }
+    },
+    "invalid-camera": {
+      "depth": {
+        "bytes": 16384,
+        "sha256": "8d3f88e86c42a4d4e70ead1f9868d82bf547441ea908777946c27d7e1508c7c4"
+      },
+      "rgba": {
+        "bytes": 16384,
+        "sha256": "103e7fa56c974027b1133d72f70e59c40c20751244914d1bc23731d880d0e0fd"
+      }
+    },
+    "jitter-global": {
+      "depth": {
+        "bytes": 16384,
+        "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+      },
+      "rgba": {
+        "bytes": 16384,
+        "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+      }
+    },
+    "late-transform": {
+      "depth": {
+        "bytes": 16384,
+        "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+      },
+      "rgba": {
+        "bytes": 16384,
+        "sha256": "103e7fa56c974027b1133d72f70e59c40c20751244914d1bc23731d880d0e0fd"
+      }
+    },
+    "lit": {
+      "depth": {
+        "bytes": 16384,
+        "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+      },
+      "rgba": {
+        "bytes": 16384,
+        "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+      }
+    },
+    "ortho-six": {
+      "depth": {
+        "bytes": 16384,
+        "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+      },
+      "rgba": {
+        "bytes": 16384,
+        "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+      }
+    },
+    "outline-global": null,
+    "persp-six": {
+      "depth": {
+        "bytes": 16384,
+        "sha256": "8065bceb4cc844eed068ae6f78b9e6a90071f7e7252fe3f3889f8aed3e0e807d"
+      },
+      "rgba": {
+        "bytes": 16384,
+        "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+      }
+    },
+    "perspective-cross": null,
+    "posed": {
+      "depth": {
+        "bytes": 16384,
+        "sha256": "3398ba3cb6a643359ced976fba1c65b357b20f2b8c0ccab110473563548e3d34"
+      },
+      "rgba": {
+        "bytes": 16384,
+        "sha256": "d71e9f82bee2346ef9b184a6f46ec941ca4177e418357f41fee32920e5c985cc"
+      }
+    },
+    "shadow-global": {
+      "depth": {
+        "bytes": 16384,
+        "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+      },
+      "rgba": {
+        "bytes": 16384,
+        "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+      }
+    },
+    "styled": {
+      "depth": {
+        "bytes": 16384,
+        "sha256": "8d9e8f9c4d84a3baaf6fccf80a2269667cb8abd42fd1f1a627f3a659e4ce7229"
+      },
+      "rgba": {
+        "bytes": 16384,
+        "sha256": "6f23b7fe23c964be6959d6c013153984a578eb47808f9b62f8d66188f86fbf84"
+      }
+    },
+    "transparent": {
+      "depth": {
+        "bytes": 16384,
+        "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+      },
+      "rgba": {
+        "bytes": 16384,
+        "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+      }
+    },
+    "unreferenced-bounds": {
+      "depth": {
+        "bytes": 16384,
+        "sha256": "993131db03985da79b9f6e7d6e4975a1f90de884c576bcafd436d8807716181e"
+      },
+      "rgba": {
+        "bytes": 16384,
+        "sha256": "fc3fd335797eaf1d0e2fedbe38d29e177bbbd267a0a4d44f1918502fcf48c43b"
+      }
+    }
+  },
+  "schema": "r98-static-frustum-frozen-pure-v1",
+  "thresholdVertices": 1024,
+  "vertexBatch": 131072
+}

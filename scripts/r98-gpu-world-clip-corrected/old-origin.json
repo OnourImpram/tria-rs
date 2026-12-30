@@ -1,0 +1,111 @@
+{
+  "schema": "tria-r98-world-clip-corrected-old-origin-v1",
+  "run": 52680421024,
+  "job": 163033389598,
+  "artifact": 18212355372,
+  "conclusion": "success",
+  "archive": {
+    "bytes": 734819,
+    "sha256": "5f77ed61914b967794893886dfda7b0d6baf50602592f9bab925c441de4db95e"
+  },
+  "log": {
+    "bytes": 1121082,
+    "sha256": "17b81c3241cee9ecedee01e7842231b5a27e722426386b0509bcf2d2e24ab545"
+  },
+  "canonical": "072a357ee3d71b2f980ef3ae8e5e347e72c7f54d",
+  "canonicalTree": "fe6867b98237bd60ed9629ca2531130405c8c418",
+  "helper": "b1ad7322931e9406515616c0775e513cdc41e2f2",
+  "helperTree": "0baeed6780c149bbf3c62c69b78fe0dbd4545259",
+  "independent": {
+    "bytes": 381339,
+    "sha256": "ffa3b1357fb8107f68938d5a38fb0851531b9b14f6e51d11138285793c06de92"
+  },
+  "gzip": {
+    "bytes": 33867,
+    "sha256": "533d8c9e78edd5fbf45b8b4549a1368babb91115a3329ffa7842b375160c0f99"
+  },
+  "transport": {
+    "bytes": 45156,
+    "sha256": "53a2c1689a8c622e7ac745cf41d060219af196832aff90590f5409ee00bac316"
+  },
+  "primary": {
+    "bytes": 119846,
+    "sha256": "689f1e391f5e0eb1e2b11edbc0096250cbc16b8ebfe6e29958884197d4084dcd"
+  },
+  "retained": {
+    "bytes": 65379,
+    "sha256": "96cd156aa6e4324c29c16839a87440ca4d71e7688451fde2689c3d6a428e1aed"
+  },
+  "retainedCurrent": {
+    "bytes": 104360,
+    "sha256": "2996dd1349c8107d55fdfb1fce197d3fce8fa7a2bbe44793b3f4103fef9b39b9"
+  },
+  "manifest": {
+    "bytes": 102532,
+    "sha256": "e5145d35d209ea25c0d7c936bb352a4f082de74819a2dd306d75ccbc82304388"
+  },
+  "source": {
+    "bytes": 269306,
+    "sha256": "97f9fde574e9d233e9b2aa8c5fa4958f2b8676b8215bc514ebd33412eaa9a97b"
+  },
+  "root": {
+    "bytes": 2885,
+    "sha256": "6e5c314b3225ac91b457eb796ddb0adc7e70fa0a948e62217fa8f1581b647883"
+  },
+  "hard": {
+    "bytes": 359,
+    "sha256": "1800049b59879dee95438dad3a775f971030e53fecaeb748c033d506015aee9c"
+  },
+  "official": {
+    "run": 52680421024,
+    "job": 163032897419,
+    "artifact": 18211022856,
+    "archive": {
+      "bytes": 4489862,
+      "sha256": "bde35d61aa79714b4e0dc15620de4e71f0588e7724db2ef88c431fba858641dd"
+    },
+    "inner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "log": {
+      "bytes": 109042,
+      "sha256": "77262618ed932c7534b3a6a7af09b3ff725916e810b05ab8ae22c1d844ef00fb"
+    }
+  },
+  "crc": 948,
+  "manifestRows": 947,
+  "statusPairs": 28,
+  "raw436": 436,
+  "oldNoCall129": 129,
+  "markers199": 199,
+  "rawBytes": 74270224,
+  "compilerExactSpans": [
+    [
+      "E0432",
+      4,
+      "GpuClipKeep"
+    ],
+    [
+      "E0432",
+      4,
+      "GpuDrawClipVolume"
+    ],
+    [
+      "E0432",
+      4,
+      "GpuWorldClipPlane"
+    ],
+    [
+      "E0432",
+      4,
+      "GpuWorldClipVolumeError"
+    ],
+    [
+      "E0599",
+      13,
+      "render_with_world_clip_volumes"
+    ]
+  ],
+  "historyPolicy": "Previously independently read exact original archive and provider log retained by their final digest-bound complete member receipt. This corrected provider run does not reread that original outer ZIP or rerun old native. R97 adjacent current actual is newly run on the same corrected host; R96 original failure and separately admitted comparison supplement remain historical only."
+}

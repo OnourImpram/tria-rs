@@ -1,0 +1,132 @@
+{
+  "crates/tria-render/src/frustum_culling.rs": {
+    "after": "3ffcb36930a5343aee06f9cd3cda51ade01090c77af3eca6e6a01bf2683d34ac",
+    "after_blob": "2d7d0ef3942413fb752b49f8a06007dad5e5fb6b",
+    "after_bytes": 10578,
+    "before": "570c332bbb9105ab68f3b73ee7fc61d480a140445ee9faf0b049458b1a4a9831",
+    "before_blob": "ebcd2f62d37a6291318390f7dfa8609af8337840",
+    "before_bytes": 10551,
+    "changed": true,
+    "path": "crates/tria-render/src/frustum_culling.rs"
+  },
+  "crates/tria-render/src/lib.rs": {
+    "after": "d24a2136a44c19331f017a29e434557fb3f4126b3578aa5cda31623aecf637a4",
+    "after_blob": "ba92c2013462664d25cb612f9a551433136e10d0",
+    "after_bytes": 5481,
+    "before": "d24a2136a44c19331f017a29e434557fb3f4126b3578aa5cda31623aecf637a4",
+    "before_blob": "ba92c2013462664d25cb612f9a551433136e10d0",
+    "before_bytes": 5481,
+    "changed": false,
+    "path": "crates/tria-render/src/lib.rs"
+  },
+  "crates/tria-render/src/r98_static_frustum_tests.rs": {
+    "after": "6ac4d122bdd6f42ba01380f44209bda767b74bafe58529c3a9deddf6178ec3be",
+    "after_blob": "e9ee2ab31e4f7c534fa854ce246d77d5cb7b3c74",
+    "after_bytes": 2510,
+    "before": "39902208bcc8d851957ec447159bdf22cd463106127d7d3228221e5e36a285c5",
+    "before_blob": "cd81ac74f9dc5b4d1f28111c46ae091a898a7989",
+    "before_bytes": 2258,
+    "changed": true,
+    "path": "crates/tria-render/src/r98_static_frustum_tests.rs"
+  },
+  "crates/tria-render/src/raster.rs": {
+    "after": "6547163c78faed297e5875cdb6d35bdce2b7b3a1114257830593899875984d79",
+    "after_blob": "df34954c11ea2452ef5603aa1b08acd4e8d9d23d",
+    "after_bytes": 298568,
+    "before": "2b5e507acd980020c0d3e2dfa614b234bbc549823ca83b6094eb7f3ab153ef59",
+    "before_blob": "3bcf15efa386cac766710cc74a1b843494504f1f",
+    "before_bytes": 298572,
+    "changed": true,
+    "path": "crates/tria-render/src/raster.rs"
+  },
+  "crates/tria-render/tests/r98_static_frustum_api.rs": {
+    "after": "4ae860ac9bfe5f7906f4f501a9210624e756cec74ea09384785a212a5cba8166",
+    "after_blob": "23f5a845446e190310d5774b8a53f0c10f4e32bb",
+    "after_bytes": 390,
+    "before": "4ae860ac9bfe5f7906f4f501a9210624e756cec74ea09384785a212a5cba8166",
+    "before_blob": "23f5a845446e190310d5774b8a53f0c10f4e32bb",
+    "before_bytes": 390,
+    "changed": false,
+    "path": "crates/tria-render/tests/r98_static_frustum_api.rs"
+  },
+  "crates/tria-render/tests/r98_static_frustum_desired.rs": {
+    "after": "50df3c77a0548a80e632e862bf61431dda42994b799ad82f8341a98715842736",
+    "after_blob": "9f8838752e4ab4970908125be73541a65717a68e",
+    "after_bytes": 3606,
+    "before": "af018f09c77394078cad6b3b2cf6ed44bb36248a51898df44c1fce038a93cc5c",
+    "before_blob": "a2a5312237b07cfffb27e4527c7b8cec377d3e8a",
+    "before_bytes": 3260,
+    "changed": true,
+    "path": "crates/tria-render/tests/r98_static_frustum_desired.rs"
+  },
+  "crates/tria-render/tests/r98_static_frustum_legacy.rs": {
+    "after": "30a781817cccbcce7e16157cff124a580bc69f10c79beb025b37712d5d1dbf31",
+    "after_blob": "85465a584d4adb5028b67da3b731c0494a0bf3af",
+    "after_bytes": 1805,
+    "before": "5c166e8bac480c61b03c102441b3e8aaa6af29c32efc6302151e74adb60ab77c",
+    "before_blob": "30470de6b5c9551b6bc336d9c44d910a51e42806",
+    "before_bytes": 1609,
+    "changed": true,
+    "path": "crates/tria-render/tests/r98_static_frustum_legacy.rs"
+  },
+  "crates/tria-render/tests/r98_static_frustum_support/dense.rs": {
+    "after": "0653115d116809f88a7a98655e8e44892d4aad6d7936cde40744aeee6dac9482",
+    "after_blob": "08e4b35bd0e2c0301ff8e2ac4e1878f551392d3e",
+    "after_bytes": 4462,
+    "before": "5c4e100eed0dc8605a0443f5330c5f48753809681b601b54cbe5bf6e36bb9c9f",
+    "before_blob": "074cc3be596bca7d72a03208d77809156602228f",
+    "before_bytes": 4178,
+    "changed": true,
+    "path": "crates/tria-render/tests/r98_static_frustum_support/dense.rs"
+  },
+  "crates/tria-render/tests/r98_static_frustum_support/mod.rs": {
+    "after": "7dc35b9b11710c79a050a546c18c49ac9936e0e7268312ac43a59233e94a1f02",
+    "after_blob": "57819b713f058be3e264789c9bc9d4d3b6248744",
+    "after_bytes": 20458,
+    "before": "b37142670f5d5c98e8549ee2b28745519be68ee677bc6654c90f27d257790f12",
+    "before_blob": "63cb77da75492b273965b22c88bd3d40d862a2b3",
+    "before_bytes": 17835,
+    "changed": true,
+    "path": "crates/tria-render/tests/r98_static_frustum_support/mod.rs"
+  },
+  "crates/tria-scene/src/lib.rs": {
+    "after": "994beb6417ed5863d77aec2b652c54738d14162289648cd1c8e19ae837a391f9",
+    "after_blob": "3950a9a1a1a861d378aa742e7bb95ea4f28e3e74",
+    "after_bytes": 415,
+    "before": "c03852d7775327caa0d77e68c3860789c6b0e263f6b102e4da443870a3ca68a2",
+    "before_blob": "0fc73c2f95bef98e15aca73701cff7d2a9a097b4",
+    "before_bytes": 408,
+    "changed": true,
+    "path": "crates/tria-scene/src/lib.rs"
+  },
+  "crates/tria-scene/src/scene.rs": {
+    "after": "c9bdbb4b48328180be58f805d9f079a351b87d5826b4ae03f5db589aa35c1a7c",
+    "after_blob": "d5693187f5246a3b747deb2b126e67635d6c276b",
+    "after_bytes": 38926,
+    "before": "46e5bf123e8c1b0bbcb694b2b824e36468a4809c7d7ac5d5302bc15f74a19291",
+    "before_blob": "72986bfd4022fd2586688ef960eabcd426fc0e8f",
+    "before_bytes": 38782,
+    "changed": true,
+    "path": "crates/tria-scene/src/scene.rs"
+  },
+  "crates/tria-scene/src/scene/r98_world_matrix_controls.rs": {
+    "after": "58207107c4e4a8d7c0d267959dcf4a172863cede1beca7a8196c92cbff17c0ec",
+    "after_blob": "05c8b4043fdf0bdefac71b0c043f8a728f7918ef",
+    "after_bytes": 4169,
+    "before": "a164a3a98638ef92330f0253f31411bd0c986bd9f4a32bd63b73012a1e71191a",
+    "before_blob": "e8dd76ba2c510817bd4cb8522e42c780ee38d08e",
+    "before_bytes": 4053,
+    "changed": true,
+    "path": "crates/tria-scene/src/scene/r98_world_matrix_controls.rs"
+  },
+  "crates/tria-scene/src/scene/r98_world_matrix_tests.rs": {
+    "after": "da1507e31fb7bdb9f57e3ca8383d0d680f500c2e343765b632c9109b1b8ea587",
+    "after_blob": "f7d932a729bfe26e3527efd101c64cfadfc700df",
+    "after_bytes": 9315,
+    "before": "462b9cc386f94d1868f73e08e6fb4e31acad447b2c94f8eba2ff90ca9d9ffc60",
+    "before_blob": "cd2e2f05e69594eee54e4be45e85f1dae5939a1e",
+    "before_bytes": 8870,
+    "changed": true,
+    "path": "crates/tria-scene/src/scene/r98_world_matrix_tests.rs"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "original": {
+    "archive": {
+      "bytes": 577444,
+      "sha256": "f3cb77f3c353d19788829c5fc9807720db29db28ee4b8a16cb786097e3ccc5a6"
+    },
+    "artifact": 18201899174,
+    "job": 162958963073,
+    "log": {
+      "bytes": 710748,
+      "sha256": "42785c4ef9fe4960fdf7a05c42546336e9c4ea0d4c30604269885f961407f04a"
+    },
+    "run": 52657915662,
+    "terminal": "SUCCESS"
+  },
+  "independentReceipt": {
+    "bytes": 696983,
+    "sha256": "142973a4811e8d59d9ae693dbb69f51dae05a318f070e29816deadbd7ecea222"
+  },
+  "actualAllCRC": 1380,
+  "actualManifestRows": 1379,
+  "historicalOriginalPhysicalRereadNow": false
+}

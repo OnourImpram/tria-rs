@@ -1,0 +1,30 @@
+{
+  "original": {
+    "run": 52680421024,
+    "job": 163033389708,
+    "artifact": 18210524328,
+    "terminal": "SUCCESS",
+    "archive": {
+      "bytes": 345712,
+      "sha256": "4216d8c4e12ed5e9cb0e0792c2632cf3e80aea17ab27689f0dcbea29273a56af"
+    },
+    "log": {
+      "bytes": 585180,
+      "sha256": "d24bc9ade01cc8294f837c651b5f3bcf4e1d1c6c2f00c25c30577ed16bdccf79"
+    }
+  },
+  "independentReceipt": {
+    "bytes": 452030,
+    "sha256": "1f3560799a928ad61afdedc7ae96032009c54b77d268a48d0f80acfd2f105603"
+  },
+  "gzip": {
+    "bytes": 32105,
+    "sha256": "f829d2fa55d321b74728b2fc5266a80a3f368e08279eb61f4b0afd238051bb7a"
+  },
+  "originalCRC": 1061,
+  "originalManifest": 1060,
+  "originalPhysicalRereadAtIndependentAudit": true,
+  "physicalOriginalRereadNow": false,
+  "actualCurrentOldRaw": 128,
+  "actualRetainedR97": 872
+}
