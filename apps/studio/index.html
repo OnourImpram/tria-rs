@@ -45,6 +45,7 @@ header{
 .btn-amber:hover{background:var(--amber-hi);border-color:var(--amber-hi);color:#171310}
 .btn-ghost{background:transparent;border-color:var(--line);color:var(--text)}
 .btn-sm{padding:6px 9px;font-size:12px;min-height:34px}
+#open-textured-gltf{min-height:44px;min-width:44px;max-width:100%}
 .hdr-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;font-size:12.5px}
 #engine{min-width:0;max-width:220px;font-weight:600;color:var(--text);background:var(--panel)}
 main{display:grid;grid-template-columns:minmax(0,1fr) clamp(342px,29vw,420px);gap:var(--gutter);padding:var(--gutter);min-height:0;min-width:0;overflow:hidden}
@@ -551,6 +552,9 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <p id="scene-glb-export-availability">Open a supported local static triangle-mesh GLB with visible meshes.</p>
       </section>
       <p id="local-pair-import-scope">Open one supported local asset, or a .gltf and its single named .bin companion together. Files stay local. URLs, folders and other sidecars are not supported.</p>
+      <button id="open-textured-gltf" type="button" class="btn-amber" aria-describedby="textured-gltf-import-scope" aria-disabled="true" tabindex="-1" disabled hidden>Open textured glTF</button>
+      <p id="textured-gltf-import-scope" hidden>Open one .gltf, its named .bin, and one named .png together. Files stay local. URLs, folders and other sidecars are not supported.</p>
+      <input id="textured-gltf-file" type="file" accept=".gltf,.bin,.png" multiple hidden>
     </div>
 
     <div class="pane" id="pane-inspector" role="tabpanel" aria-labelledby="tab-inspector" hidden>
@@ -1345,6 +1349,7 @@ function runSceneEdit(kind) {
       if (!studio.redo()) return;
       message = 'Redo applied.';
     } else return;
+    invalidatePendingTexturedImport();
     const afterName = studio.selected_name();
     if (afterName !== beforeName) $('picked').textContent = afterName || '—';
     dirty = true;
@@ -3134,15 +3139,40 @@ async function predecodeAvifInGltf(name, rawBytes) {
 // Local asset loading: one supported file, or one JSON glTF plus its named binary.
 const LOCAL_ASSET_ACCEPT = '.glb,.gltf,.obj,.ply,.hdr,.exr,.ttf,.otf,.bin';
 const LOCAL_ASSET_BYTES = 64 * 1024 * 1024;
+const texturedGltfOpen = $('open-textured-gltf');
+const texturedGltfScope = $('textured-gltf-import-scope');
+const texturedGltfFile = $('textured-gltf-file');
+let pendingTexturedImport = null;
+function invalidatePendingTexturedImport() {
+  if (pendingTexturedImport) pendingTexturedImport.stale = true;
+}
+function syncTexturedGltfControl() {
+  const available = typeof studio?.load_gltf_trio === 'function';
+  const enabled = available && !busy;
+  texturedGltfOpen.hidden = !available;
+  texturedGltfScope.hidden = !available;
+  texturedGltfOpen.disabled = !enabled;
+  texturedGltfOpen.tabIndex = enabled ? 0 : -1;
+  texturedGltfOpen.setAttribute('aria-disabled', String(!enabled));
+}
+function openTexturedGltfChooser() {
+  if (!studio || busy || texturedGltfOpen.disabled) return;
+  texturedGltfFile.click();
+}
+function localImportOpenButton(route) {
+  return route === 'trio' && texturedGltfOpen.getClientRects().length ? texturedGltfOpen : $('open');
+}
 const localBinName = name => /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,250}\.bin$/i.test(name) && name.toLowerCase().endsWith('.bin');
 const fileExtension = file => { const dot = file.name.lastIndexOf('.'); return dot < 0 ? '' : file.name.slice(dot).toLowerCase(); };
 // Keep only the latest local-file error; ordinary notices (including export)
 // have their independent, existing lifetime and never change this record.
 let lastLocalImportProblem = '';
+let lastLocalImportRoute = 'legacy';
 const localImportProblem = $('local-import-problem');
 const localImportRetry = $('retry-local-import');
 const localImportDismiss = $('dismiss-local-import');
 function syncLocalImportProblem() {
+  syncTexturedGltfControl();
   const visible = lastLocalImportProblem !== '';
   const message = $('local-import-problem-message');
   if (message.textContent !== lastLocalImportProblem) message.textContent = lastLocalImportProblem;
@@ -3154,20 +3184,23 @@ function syncLocalImportProblem() {
     button.setAttribute('aria-disabled', String(!enabled));
   }
 }
-function reportLocalImportFailure(message) {
+function reportLocalImportFailure(message, route = 'legacy') {
   signal(message); // Keep the existing single live announcement and timeout.
   lastLocalImportProblem = message;
+  lastLocalImportRoute = route;
   syncLocalImportProblem();
 }
 function clearLocalImportProblem() {
   lastLocalImportProblem = '';
+  lastLocalImportRoute = 'legacy';
   syncLocalImportProblem();
 }
 // A focused recovery button can lose focus when disabled by its own async load.
 // Only reclaim that focus if the user did not move elsewhere during the load.
-function preserveLocalImportFocus() {
+function preserveLocalImportFocus(route = 'legacy') {
   const owner = document.activeElement;
-  if (owner !== localImportRetry && owner !== localImportDismiss) return () => {};
+  if (owner !== localImportRetry && owner !== localImportDismiss &&
+      !(route === 'trio' && owner === texturedGltfOpen)) return () => {};
   let moved = false;
   const fallback = element => element === document.body || element === document.documentElement;
   const focusChanged = e => { if (e.target !== owner && !fallback(e.target)) moved = true; };
@@ -3182,7 +3215,7 @@ function preserveLocalImportFocus() {
     document.removeEventListener('keydown', keyChanged, true);
     const current = document.activeElement;
     if (!moved && document.hasFocus() && (current === owner || fallback(current))) {
-      (lastLocalImportProblem ? owner : $('open')).focus();
+      (lastLocalImportProblem ? owner : localImportOpenButton(route)).focus();
     }
   };
 }
@@ -3190,13 +3223,15 @@ function preserveLocalImportFocus() {
 localImportProblem.addEventListener('wheel', e => e.stopPropagation());
 localImportRetry.onclick = () => {
   if (!studio || busy || localImportRetry.disabled) return;
-  openLocalChooser(LOCAL_ASSET_ACCEPT, true);
+  if (lastLocalImportRoute === 'trio') openTexturedGltfChooser();
+  else openLocalChooser(LOCAL_ASSET_ACCEPT, true);
 };
 localImportDismiss.onclick = () => {
   if (busy || localImportDismiss.disabled) return;
   const owned = document.activeElement === localImportDismiss;
+  const route = lastLocalImportRoute;
   clearLocalImportProblem();
-  if (owned && document.hasFocus()) $('open').focus();
+  if (owned && document.hasFocus()) localImportOpenButton(route).focus();
 };
 function chooseLocalPair(files) {
   if (files.length !== 2) throw new Error('Choose exactly one .gltf and one .bin companion together.');
@@ -3293,6 +3328,123 @@ async function loadAssetFiles(files) {
   }
 }
 
+function chooseLocalTexturedTrio(files) {
+  const roles = ['.gltf', '.bin', '.png'];
+  const counts = roles.map(ext => files.filter(file => fileExtension(file) === ext));
+  if (files.length !== 3 || counts.some(group => group.length !== 1)) {
+    throw new Error('Choose exactly one .gltf, one .bin and one .png together.');
+  }
+  if (files.some(file => file.webkitRelativePath ||
+      file.name.length > 255 || !/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(file.name))) {
+    throw new Error('Choose plain local filenames, not folders, paths or URLs.');
+  }
+  if (files.reduce((total, file) => total + file.size, 0) > LOCAL_ASSET_BYTES) {
+    throw new Error('64 MiB combined file limit exceeded.');
+  }
+  return counts.map(group => group[0]);
+}
+// While the trio's own async reads are outstanding, preserve independent user
+// changes rather than replacing them with a stale result. The old commands
+// retain their existing eligibility and execution paths.
+function watchTexturedImportInteraction() {
+  const onInput = e => {
+    if (e.isTrusted && e.target.id !== 'file' && e.target.id !== 'textured-gltf-file' &&
+        e.target.closest?.('#pane-inspector, #pane-scenes')) invalidatePendingTexturedImport();
+  };
+  const onPointer = e => {
+    if (e.isTrusted && e.target.tagName === 'CANVAS') invalidatePendingTexturedImport();
+  };
+  const onWheel = e => {
+    if (e.isTrusted && e.target.tagName === 'CANVAS') invalidatePendingTexturedImport();
+  };
+  const onClick = e => {
+    if (!e.isTrusted) return;
+    const button = e.target.closest?.('button');
+    if (['play', 'reset', 'out', 'in', 'drop-sphere', 'drop-box', 'drop-capsule',
+         'reset-physics', 'part-reset', 'gizmo-visible', 'clear-pick'].includes(button?.id) ||
+        e.target.closest?.('#tree [role=treeitem]')) invalidatePendingTexturedImport();
+  };
+  const onKey = e => {
+    if (e.isTrusted && !e.target.closest?.('button,select,input,textarea') &&
+        [' ', 'r', 'g', 'e', 's', 'x', '+', '-', '=', 'ArrowLeft', 'ArrowRight',
+         'ArrowUp', 'ArrowDown'].includes(e.key)) invalidatePendingTexturedImport();
+  };
+  const listeners = [['input', onInput], ['change', onInput], ['pointerdown', onPointer],
+    ['wheel', onWheel], ['click', onClick], ['keydown', onKey]];
+  for (const [type, listener] of listeners) document.addEventListener(type, listener, true);
+  return () => {
+    for (const [type, listener] of listeners) document.removeEventListener(type, listener, true);
+  };
+}
+async function loadTexturedGltfFiles(files) {
+  if (!files.length || busy || !studio || typeof studio.load_gltf_trio !== 'function') return;
+  const restoreImportFocus = preserveLocalImportFocus('trio');
+  const request = { studio, mode, stale: gizmoDragging(), history: studio.edit_history_preview_json() };
+  pendingTexturedImport = request;
+  const stopWatching = watchTexturedImportInteraction();
+  function ensureCurrent() {
+    if (pendingTexturedImport !== request || request.stale || studio !== request.studio ||
+        mode !== request.mode || !busy || gizmoDragging() ||
+        studio.edit_history_preview_json() !== request.history) {
+      throw new Error('The scene changed while reading these files. Choose the textured glTF again.');
+    }
+  }
+  busy = true;
+  syncLocalImportProblem();
+  syncStaticGlbExport();
+  syncLocalTranslationControls();
+  syncLocalScaleControls();
+  syncLocalRotationControls();
+  syncImportedTransformControls();
+  syncFrameSelectionControls();
+  syncLocalNameControls();
+  syncLocalVisibilityControls();
+  syncAuthoredRoughnessControls();
+  syncAuthoredBaseColorControls();
+  syncLocalIblControls();
+  syncClipPreviewControls();
+  try {
+    const [file, companion, texture] = chooseLocalTexturedTrio(files);
+    ensureCurrent();
+    const data = new Uint8Array(await file.arrayBuffer());
+    ensureCurrent();
+    const bin = new Uint8Array(await companion.arrayBuffer());
+    ensureCurrent();
+    const png = new Uint8Array(await texture.arrayBuffer());
+    ensureCurrent();
+    const result = studio.load_gltf_trio(file.name, data, companion.name, bin, texture.name, png);
+    SCENES[10][0] = file.name;
+    syncSceneHeader(10);
+    signal(result ? result.slice(0, 320) : `Loaded ${file.name}`);
+    clearLocalImportProblem();
+  } catch (e) {
+    reportLocalImportFailure('Could not load asset: ' + fmtErr(e), 'trio');
+  } finally {
+    stopWatching();
+    if (pendingTexturedImport === request) pendingTexturedImport = null;
+    busy = false;
+    syncLocalImportProblem();
+    restoreImportFocus();
+    syncStaticGlbExport();
+    syncLocalTranslationControls();
+    syncLocalScaleControls();
+    syncLocalRotationControls();
+    syncImportedTransformControls();
+    syncFrameSelectionControls();
+    syncLocalNameControls();
+    syncLocalVisibilityControls();
+    syncAuthoredRoughnessControls();
+    syncAuthoredBaseColorControls();
+    syncLocalIblControls();
+    syncClipPreviewControls();
+  }
+}
+texturedGltfOpen.onclick = openTexturedGltfChooser;
+texturedGltfFile.onchange = e => {
+  loadTexturedGltfFiles(Array.from(e.target.files));
+  e.target.value = '';
+};
+
 function openLocalChooser(accept, multiple) {
   if (busy) return;
   const input = $('file');
@@ -3369,6 +3521,7 @@ new ResizeObserver(() => { dirty = true; }).observe(vp);
   ).arrayBuffer();
   await wasm_bindgen({ module_or_path: new Uint8Array(wasmBuf) });
   studio = new wasm_bindgen.Studio(initialScene);
+  syncTexturedGltfControl();
   syncSceneHeader(initialScene);
   updatePlayIcon();
   signal('');

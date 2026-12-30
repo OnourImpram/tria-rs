@@ -540,6 +540,116 @@ impl TriaEngine {
         Ok(words)
     }
 
+    /// Captures owned authored hierarchy rows as the bounded little-endian THS1 packet.
+    ///
+    /// Header: magic THS1, row count, UTF-8 name-table byte count, visited
+    /// count. Each 124-byte row has ID, actual parent or zero, flags (parent
+    /// present, local visible, inherited visible), name offset and byte length,
+    /// ten local TRS and sixteen column-major world f32 values. The final name
+    /// table is contiguous, in row order. Zero is a valid registered node ID.
+    /// Visit limits are 1..=16384; byte limits are 16..=16777216, including the
+    /// header. Hidden nodes and outside ancestors count, but the latter are
+    /// not returned. No pose, rendering or authoring state is changed.
+    pub fn node_hierarchy_snapshot(
+        &self,
+        max_visited: u32,
+        max_bytes: u32,
+        under: Option<u32>,
+    ) -> Result<Vec<u8>> {
+        const HEADER: usize = 16;
+        const ROW: usize = 124;
+        if !(1..=16_384).contains(&max_visited) {
+            return Err("hierarchy snapshot limit must be an integer from 1 to 16384".into());
+        }
+        if !(16..=16_777_216).contains(&max_bytes) {
+            return Err("hierarchy snapshot byte limit must be an integer from 16 to 16777216".into());
+        }
+        let scene = &self.stage.scene;
+        let number = |node: NodeId| -> Result<u32> {
+            let id = *self.node_numbers.get(&node).ok_or("node has no registered ID")?;
+            if *self.nodes.get(id)? != node {
+                return Err("node has no consistent registered ID".into());
+            }
+            Ok(id)
+        };
+        let selected = if let Some(id) = under {
+            let node = *self.nodes.get(id)?;
+            if number(node)? != id {
+                return Err("node has no consistent registered ID".into());
+            }
+            Some(node)
+        } else {
+            if scene.len() != self.nodes.len() || scene.len() != self.node_numbers.len() {
+                return Err("inconsistent registered hierarchy".into());
+            }
+            None
+        };
+        let snapshot = scene.authored_world_snapshot(selected, max_visited)?;
+        let rows = &snapshot.nodes;
+        let visited = rows.len() + snapshot.outside_ancestors.len();
+        for &ancestor in &snapshot.outside_ancestors {
+            number(ancestor)?;
+        }
+
+        let fixed = HEADER + ROW * rows.len();
+        let cap = max_bytes as usize;
+        let too_large = "hierarchy snapshot exceeds its byte limit";
+        if fixed > cap {
+            return Err(too_large.into());
+        }
+        // Validate all returned registry links and exact UTF-8 extents before
+        // reserving the one owned packet. Names of outside ancestors are not copied.
+        let mut name_bytes = 0usize;
+        for row in rows {
+            number(row.id)?;
+            if let Some(parent) = row.parent {
+                number(parent)?;
+            }
+            let node = scene.node(row.id).ok_or("missing hierarchy node")?;
+            let len = node.name().len();
+            if len > cap - fixed - name_bytes {
+                return Err(too_large.into());
+            }
+            name_bytes += len;
+        }
+        let total = fixed + name_bytes;
+        let mut packet = Vec::new();
+        packet.try_reserve_exact(total)?;
+        packet.extend_from_slice(b"THS1");
+        for value in [rows.len() as u32, name_bytes as u32, visited as u32] {
+            packet.extend_from_slice(&value.to_le_bytes());
+        }
+        let mut offset = 0usize;
+        for row in rows {
+            let node = scene.node(row.id).ok_or("missing hierarchy node")?;
+            let id = number(row.id)?;
+            let parent = row.parent.map(number).transpose()?;
+            let flags = u32::from(parent.is_some())
+                | (u32::from(node.is_visible()) << 1)
+                | (u32::from(row.visible) << 2);
+            let name = node.name();
+            for value in [id, parent.unwrap_or(0), flags, offset as u32, name.len() as u32] {
+                packet.extend_from_slice(&value.to_le_bytes());
+            }
+            let t = node.transform();
+            let q = t.rotation();
+            for value in t.translation().to_array().into_iter()
+                .chain([q.x, q.y, q.z, q.w])
+                .chain(t.scale().to_array())
+                .chain(row.world.elements)
+            {
+                packet.extend_from_slice(&value.to_le_bytes());
+            }
+            offset += name.len();
+        }
+        for row in rows {
+            let node = scene.node(row.id).ok_or("missing hierarchy node")?;
+            packet.extend_from_slice(node.name().as_bytes());
+        }
+        debug_assert_eq!(packet.len(), total);
+        Ok(packet)
+    }
+
     /// Shows or hides a node with everything below it.
     pub fn set_node_visible(&mut self, id: u32, visible: bool) -> Result<()> {
         let node = *self.nodes.get(id)?;

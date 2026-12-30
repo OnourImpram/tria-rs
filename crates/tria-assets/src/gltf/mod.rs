@@ -369,6 +369,81 @@ pub fn inspect_gltf_buffer_dependencies(bytes: &[u8], limits: Limits) -> Result<
     inspect_gltf_dependencies_impl(bytes, limits, None, None, DependencyScope::BuffersOnly)
 }
 
+/// Validate the external resource declarations for one explicitly selected JSON
+/// glTF, one named binary buffer and one named PNG. The full loader still
+/// validates and resolves resource contents. Count declarations before any
+/// dependency deduplication, and deny alternate texture image sources on this
+/// narrow companion route. Names are literal and case-sensitive.
+pub fn validate_gltf_textured_trio(
+    bytes: &[u8],
+    bin_name: &str,
+    png_name: &str,
+    mut limits: Limits,
+) -> Result<()> {
+    if bytes.iter().find(|v| !v.is_ascii_whitespace()) != Some(&b'{') {
+        return Err(AssetError::Invalid("JSON glTF textured companion source"));
+    }
+    let plain_name = |name: &str, extension: &str| {
+        name.len() > extension.len()
+            && name.len() <= 255
+            && name.to_ascii_lowercase().ends_with(extension)
+            && name.as_bytes().first().copied().is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+            && name.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-' | b'.'))
+    };
+    if !plain_name(bin_name, ".bin") || !plain_name(png_name, ".png") {
+        return Err(AssetError::Invalid("textured glTF companion plain local filename"));
+    }
+    let (doc, bin, _) = parse_document(bytes, &mut limits, None)?;
+    let inferred = meshopt_admitted_placeholders(&doc, bin.is_some())?;
+    let mut external_buffer = false;
+    for (index, buffer) in doc.buffers.iter().enumerate() {
+        let length = buffer_length(buffer)?;
+        if let Some(uri) = buffer.uri.as_deref()
+            && !uri.starts_with("data:")
+        {
+            if external_buffer
+                || uri != bin_name
+                || meshopt_placeholder(buffer, inferred.get(index).copied().unwrap_or(false))
+            {
+                return Err(AssetError::Invalid(
+                    "choose exactly one declared external .bin with its literal local filename",
+                ));
+            }
+            charge(&mut limits.max_buffer_bytes, length, "external buffer bytes")?;
+            external_buffer = true;
+        }
+    }
+    if !external_buffer {
+        return Err(AssetError::Invalid("exactly one named external .bin is required"));
+    }
+    let mut external_image = false;
+    for image in &doc.images {
+        if let material::ImageSource::External(uri) = material::image_source(image)? {
+            if external_image || uri != png_name || uri == bin_name {
+                return Err(AssetError::Invalid(
+                    "choose exactly one declared external PNG image with its literal local filename",
+                ));
+            }
+            if image.mime_type.as_deref().is_some_and(|mime| mime != "image/png") {
+                return Err(AssetError::Invalid("PNG companion image MIME type"));
+            }
+            external_image = true;
+        }
+    }
+    if !external_image {
+        return Err(AssetError::Invalid("exactly one named external PNG image is required"));
+    }
+    if doc.textures.iter().any(|texture| {
+        ["EXT_texture_webp", "EXT_texture_avif", "KHR_texture_basisu"]
+            .iter()
+            .any(|extension| texture.extensions.contains_key(*extension))
+            || texture.extensions.values().any(|extension| extension.get("source").is_some())
+    }) {
+        return Err(AssetError::Invalid("alternate texture image sources are not supported by the PNG companion route"));
+    }
+    Ok(())
+}
+
 /// Inspect literal dependencies for a selected material variant, with the
 /// same validation and limits as [`inspect_gltf_dependencies`]. The ordinal
 /// and all variant mappings are validated before any resource is resolved.

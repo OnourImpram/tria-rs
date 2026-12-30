@@ -252,6 +252,55 @@ impl Exhibit {
             .map_err(|error| format!("Companion {name}: {error}").into())
     }
 
+    /// Open a JSON glTF with precisely one named local binary and one named PNG.
+    /// This independent, bounded route never resolves paths or fetches resources.
+    /// Validate even an unused declared PNG before attempting to construct an Exhibit.
+    pub fn load_gltf_trio(
+        data: &[u8],
+        bin_name: &str,
+        bin: &[u8],
+        png_name: &str,
+        png: &[u8],
+    ) -> Result<Self> {
+        if data.len().saturating_add(bin.len()).saturating_add(png.len()) > 64 * 1024 * 1024 {
+            return Err("64 MiB combined file limit exceeded".into());
+        }
+        if !Self::plain_local_bin_name(bin_name)
+            || !Self::plain_local_trio_name(png_name, ".png")
+        {
+            return Err("Choose plain local .bin and .png filenames, not paths or URLs.".into());
+        }
+        let limits = Limits {
+            allow_duplicate_key_times: true,
+            ..Default::default()
+        };
+        tria_assets::validate_gltf_textured_trio(data, bin_name, png_name, limits)?;
+        if !png.starts_with(b"\x89PNG\r\n\x1a\n") {
+            return Err("The PNG companion must contain PNG image bytes.".into());
+        }
+        // Decode even an unused declared image using the existing bounded
+        // decoder. The normal importer retains the encoded resource and its
+        // actual sampled texture policy; the preflight pixels are discarded.
+        tria_assets::decode_image(png, limits)
+            .map_err(|error| format!("PNG companion: {error}"))?;
+        Self::load_local_with_png(data, Some((bin_name, bin)), Some((png_name, png)))
+            .map_err(|error| format!("Textured glTF companions: {error}").into())
+    }
+
+    fn plain_local_trio_name(name: &str, extension: &str) -> bool {
+        name.len() > extension.len()
+            && name.len() <= 255
+            && name.to_ascii_lowercase().ends_with(extension)
+            && name
+                .as_bytes()
+                .first()
+                .copied()
+                .is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+            && name
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-' | b'.'))
+    }
+
     fn plain_local_bin_name(name: &str) -> bool {
         name.len() > 4
             && name.len() <= 255
@@ -267,6 +316,14 @@ impl Exhibit {
     }
 
     fn load_local(data: &[u8], companion: Option<(&str, &[u8])>) -> Result<Self> {
+        Self::load_local_with_png(data, companion, None)
+    }
+
+    fn load_local_with_png(
+        data: &[u8],
+        companion: Option<(&str, &[u8])>,
+        png: Option<(&str, &[u8])>,
+    ) -> Result<Self> {
         if data.len() > 64 * 1024 * 1024 {
             return Err("64 MiB file limit exceeded".into());
         }
@@ -293,6 +350,7 @@ impl Exhibit {
                 |uri| {
                     companion
                         .filter(|(name, _)| *name == uri)
+                        .or_else(|| png.filter(|(name, _)| *name == uri))
                         .map(|(_, bytes)| std::borrow::Cow::Borrowed(bytes))
                 },
             )?)
@@ -3388,3 +3446,6 @@ mod r98_glb_readiness_desired_tests;
 
 #[cfg(test)]
 mod r99_textured_gltf_trio_tests;
+
+#[cfg(test)]
+mod r99_textured_gltf_trio_desired_tests;

@@ -806,6 +806,19 @@ impl TriaEngine {
         Ok(glb.to_bytes()?)
     }
 
+    /// Exports the selected visible static triangle branch as owned GLB bytes.
+    /// Keeps transform-only ancestors, active draw filtering and the fixed native
+    /// work limits. Checks the complete result against max_bytes (at most 64 MiB).
+    /// Does not draw, allocate handles, or change the stage.
+    pub fn export_scene_glb_branch(&self, id: u32, max_bytes: u32) -> Result<Vec<u8>> {
+        let root = *self.nodes.get(id)?;
+        Ok(tria::export::GlbExport::visible_static_branch_bounded(
+            &self.stage,
+            root,
+            max_bytes as usize,
+        )?)
+    }
+
     /// Explicitly includes retained imported ordinary glTF clips in the GLB
     /// snapshot. Hidden, retired and replaced morph drivers are omitted; source
     /// duration and keys are retained under the writer's usual normalization.

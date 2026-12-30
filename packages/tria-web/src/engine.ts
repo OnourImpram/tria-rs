@@ -61,6 +61,7 @@ import type {
   NodeId,
   NodePartBinding,
   NodeResourceUse,
+  NodeHierarchyRow,
   NodeVisibility,
   NodeOptions,
   NodeShadowOptions,
@@ -2820,6 +2821,124 @@ export class Scene {
     return result;
   }
 
+  /**
+   * Returns an owned authored hierarchy in root/child preorder, including
+   * hidden descendants, from one bounded raw snapshot. With a selected root,
+   * its actual parent is retained and its outside ancestors count toward the
+   * visit bound, but are not returned. Includes copied local TRS, column-major
+   * forward world matrices, exact names and authored visibility. Visit bound
+   * 1..16384, byte bound 16..16777216 (including the packet header). No pose,
+   * scene edit or render occurs. Throws on invalid/stale IDs, exhausted limits,
+   * invalid authored worlds or malformed packets, without partial rows.
+   */
+  hierarchySnapshot(maxVisited: number, maxBytes: number, under?: NodeId): readonly NodeHierarchyRow[] {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(maxVisited) || maxVisited < 1 || maxVisited > 16384) {
+      throw new TypeError("hierarchy snapshot limit must be an integer from 1 to 16384");
+    }
+    if (!Number.isInteger(maxBytes) || maxBytes < 16 || maxBytes > 16777216) {
+      throw new TypeError("hierarchy snapshot byte limit must be an integer from 16 to 16777216");
+    }
+    if (under !== undefined &&
+        (!Number.isInteger(under) || under < 0 || under > 0xffffffff)) {
+      throw new TypeError("`under` must be an unsigned 32-bit integer");
+    }
+    const rawPacket = this.raw.node_hierarchy_snapshot(maxVisited, maxBytes, under);
+    assertEngineLive(this.raw);
+    const invalid = () => new Error("invalid authored hierarchy snapshot packet");
+    let packet: Uint8Array | null;
+    try {
+      packet = localTypedView(rawPacket, "Uint8Array");
+    } catch {
+      throw invalid();
+    }
+    if (!packet || !isOrdinaryArrayBuffer(packet.buffer) ||
+        packet.length < 16 || packet.length > maxBytes) throw invalid();
+    const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+    if (view.getUint32(0, true) !== 0x31534854) throw invalid(); // THS1
+    const count = view.getUint32(4, true);
+    const nameBytes = view.getUint32(8, true);
+    const visited = view.getUint32(12, true);
+    const table = 16 + 124 * count;
+    if (count > maxVisited || visited < count || visited > maxVisited ||
+        table + nameBytes !== packet.length ||
+        (under === undefined ? visited !== count : count === 0)) throw invalid();
+
+    type MutableRow = NodeHierarchyRow & { children: NodeId[] };
+    const result: MutableRow[] = [];
+    const ancestors: MutableRow[] = [];
+    const seen = new Set<NodeId>();
+    const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+    let outsideParent: NodeId | undefined;
+    let nameOffset = 0;
+    for (let i = 0; i < count; i++) {
+      const o = 16 + 124 * i;
+      const id = view.getUint32(o, true);
+      const parentWord = view.getUint32(o + 4, true);
+      const flags = view.getUint32(o + 8, true);
+      const offset = view.getUint32(o + 12, true);
+      const length = view.getUint32(o + 16, true);
+      const parent = (flags & 1) !== 0 ? parentWord : null;
+      const visible = (flags & 2) !== 0, visibleInHierarchy = (flags & 4) !== 0;
+      if (flags > 7 || (parent === null && parentWord !== 0) ||
+          parent === id || (visibleInHierarchy && !visible) || seen.has(id) ||
+          id === outsideParent || offset !== nameOffset || length > nameBytes - nameOffset) {
+        throw invalid();
+      }
+      let parentRow: MutableRow | undefined;
+      if (i === 0) {
+        if (under !== undefined && id !== under) throw invalid();
+        if (parent === null) {
+          if (visited !== count || visibleInHierarchy !== visible) throw invalid();
+        } else {
+          if (under === undefined || visited <= count) throw invalid();
+          outsideParent = parent;
+        }
+      } else if (parent === null) {
+        if (under !== undefined || visibleInHierarchy !== visible) throw invalid();
+        ancestors.length = 0;
+      } else {
+        while (ancestors.length && ancestors[ancestors.length - 1].id !== parent) {
+          ancestors.pop();
+        }
+        parentRow = ancestors[ancestors.length - 1];
+        if (!parentRow || visibleInHierarchy !== (parentRow.visibleInHierarchy && visible)) {
+          throw invalid();
+        }
+      }
+
+      const f = (j: number) => view.getFloat32(o + 20 + 4 * j, true);
+      const worldMatrix = new Float32Array(16);
+      for (let j = 0; j < 16; j++) worldMatrix[j] = f(10 + j);
+      const transform: NodeTransform = {
+        position: [f(0), f(1), f(2)],
+        rotation: [f(3), f(4), f(5), f(6)],
+        scale: [f(7), f(8), f(9)],
+      };
+      if (!transform.position.every(Number.isFinite) ||
+          !transform.rotation.every(Number.isFinite) ||
+          !transform.scale.every(Number.isFinite) ||
+          transform.rotation.every(v => v === 0) ||
+          !worldMatrix.every(Number.isFinite) ||
+          worldMatrix[3] !== 0 || worldMatrix[7] !== 0 ||
+          worldMatrix[11] !== 0 || worldMatrix[15] !== 1) throw invalid();
+      let name: string;
+      try {
+        name = decoder.decode(packet.subarray(table + offset, table + offset + length));
+      } catch {
+        throw invalid();
+      }
+      nameOffset += length;
+      const row: MutableRow = { id, parent, children: [], name, transform, worldMatrix, visible, visibleInHierarchy };
+      if (parentRow) parentRow.children.push(id);
+      seen.add(id);
+      ancestors.push(row);
+      result.push(row);
+    }
+    if (nameOffset !== nameBytes) throw invalid();
+    return result;
+  }
+
   /** Shows or hides a node with everything below it. */
   setVisible(nodeId: NodeId, visible: boolean): this {
     this.raw.set_node_visible(checkId("nodeId", nodeId), visible);
@@ -4015,6 +4134,31 @@ export abstract class EngineBase {
     if (typeof animations !== "boolean") throw new TypeError("`animations` must be a boolean");
     assertEngineLive(this.raw);
     return animations ? this.raw.export_scene_glb_with_animations(camera) : this.raw.export_scene_glb(camera);
+  }
+
+  /**
+   * Returns an owned GLB of the visible static triangle branch, preserving
+   * placement with transform-only ancestors. Draw-layer filtering applies.
+   * Rejects unsupported active draws or exceeded native work limits; does not
+   * render or mutate the source. Required maxBytes (0..64 MiB) caps the complete
+   * result, not all intermediate writer allocations.
+   */
+  exportGlbBranch(nodeId: NodeId, maxBytes: number): Uint8Array {
+    assertEngineLive(this.raw);
+    if (!Number.isSafeInteger(nodeId) || nodeId < 0 || nodeId > 0xffffffff) {
+      throw new RangeError("`nodeId` must be an unsigned 32-bit integer");
+    }
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 64 MiB");
+    }
+    const raw = this.raw.export_scene_glb_branch(nodeId, maxBytes);
+    assertEngineLive(this.raw);
+    const view = localTypedView(raw, "Uint8Array");
+    if (!view || !isOrdinaryArrayBuffer(view.buffer) || view.byteLength === 0 ||
+        view.byteLength > maxBytes) {
+      throw new Error("invalid bounded branch GLB result");
+    }
+    return new Uint8Array(view);
   }
 
   /**
