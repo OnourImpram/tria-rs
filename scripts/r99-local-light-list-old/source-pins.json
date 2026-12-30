@@ -1,0 +1,77 @@
+{
+  "acceptedMain": {
+    "commit": "e8d8e5d8414bf35f493b0afe686c2fd4e94a31a6",
+    "parents": [
+      "461e4883af1b18bb211d16abf94818899ffabd11",
+      "098b16a45be88902898a82ba35cb9a5962af7d13"
+    ],
+    "raw": {
+      "bytes": 1359,
+      "sha256": "0077870c7e3d6cd7a2449c46fed012385a8bba692f7e5de4cb09426c8ed6cd0a"
+    },
+    "tree": "acf18318eb029c753c62fce635bb7348dee7d4f6"
+  },
+  "baseManifest": {
+    "bytes": 46424,
+    "sha256": "463388a3645b5a0627e51e1606a3aa0a9da1ba1f62f4e6152ec188eb8141596a"
+  },
+  "canonical": {
+    "commit": "5134efd9b883f93dea8a60bb6629c37dfccf39ee",
+    "tree": "3c7f7c348218fc70bccb0d522f438f1f5fbedce0"
+  },
+  "canonicalManifest": {
+    "bytes": 47403,
+    "sha256": "3c5b0412ff0016082022e6b855adff87e29fec835d3e76971c05e8ffda3a233a"
+  },
+  "crossOwner": {
+    "crates/tria-geometry/src/bvh/closest_surface.rs": {
+      "after": {
+        "bytes": 21694,
+        "sha256": "f313b7aa2af97cf96103b8cc8fee97b74e17515ed45e36c463835cfa9a186fd9"
+      },
+      "before": {
+        "bytes": 21376,
+        "sha256": "39ec4f32f3481db9b53741957956bacaaea3ae5f63eb9abedbb727c0d3813cbe"
+      },
+      "blob": "c8793da1dde115aed87d2755033e65dd273a70ae",
+      "status": "M"
+    },
+    "crates/tria-geometry/src/bvh/r99_closest_surface_pruning_tests.rs": {
+      "after": {
+        "bytes": 17299,
+        "sha256": "c0400fedfdf00b4f791c96bec5273278854880abd0b60dc13d9c8538d7929764"
+      },
+      "blob": "1414eb2094a480211b9377c1719a9c37f99b6ebd",
+      "status": "A"
+    },
+    "crates/tria-scene/src/scene.rs": {
+      "after": {
+        "bytes": 39007,
+        "sha256": "84418b7b4c436a7a59205211aecc0112242b5e8d2f7c31ff1a1a4d79a59bc1f5"
+      },
+      "before": {
+        "bytes": 38926,
+        "sha256": "c9bdbb4b48328180be58f805d9f079a351b87d5826b4ae03f5db589aa35c1a7c"
+      },
+      "blob": "a2cc66223ac70bc36fe0672a6f8d64ce31c3437d",
+      "status": "M"
+    },
+    "crates/tria-scene/src/scene/r99_hierarchy_controls.rs": {
+      "after": {
+        "bytes": 3553,
+        "sha256": "5b49a662858b2440884184e664e7fc025e1389685a4e46f426ad9a552386532f"
+      },
+      "blob": "452eeecd40963bba9cff9c9f7122f412754a9a1d",
+      "status": "A"
+    },
+    "crates/tria-scene/src/scene/r99_hierarchy_tests.rs": {
+      "after": {
+        "bytes": 7538,
+        "sha256": "79574cd7ff5030171a0700163124f3e03ccc1287926d0d2cb1786271d2c13b18"
+      },
+      "blob": "6fd2435553cbae5179c5cf19d7d55ab54419fc64",
+      "status": "A"
+    }
+  },
+  "status": "BOUND"
+}

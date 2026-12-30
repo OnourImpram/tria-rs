@@ -1,0 +1,158 @@
+{
+  "round": "R98",
+  "source": {
+    "commit": "e8d8e5d8414bf35f493b0afe686c2fd4e94a31a6",
+    "tree": "acf18318eb029c753c62fce635bb7348dee7d4f6",
+    "rawCommit": {
+      "bytes": 1359,
+      "sha256": "0077870c7e3d6cd7a2449c46fed012385a8bba692f7e5de4cb09426c8ed6cd0a"
+    },
+    "parents": [
+      "461e4883af1b18bb211d16abf94818899ffabd11",
+      "098b16a45be88902898a82ba35cb9a5962af7d13"
+    ],
+    "tracked": 5944,
+    "manifestDigests": 5943
+  },
+  "premerge": {
+    "requiredJobs": 17,
+    "allPassed": true,
+    "pr": 66
+  },
+  "main": {
+    "qualityRun": 52704164305,
+    "pagesRun": 52704164308,
+    "requiredQualityJobs": 7,
+    "pagesBuildDeployJobs": 2,
+    "allPassed": true,
+    "originalFailureRetained": {
+      "job": 163110470430,
+      "artifact": 18221217780,
+      "conclusion": "failure",
+      "receipt": {
+        "bytes": 199728,
+        "sha256": "a5c287314223e530c8d4f7c514b8e29131ce53e8d5f50c9db26f49a936245c1a"
+      }
+    },
+    "unchangedTargetedRetry": {
+      "job": 163136856407,
+      "artifact": 18225580571,
+      "conclusion": "success",
+      "receipt": {
+        "bytes": 291329,
+        "sha256": "04c107e55ff36638d8f0be9bc2ec7e33e4a9e3e1e94651c165da9eff0f39eca8"
+      },
+      "crossAttemptJoin": {
+        "bytes": 23353,
+        "sha256": "693e694e5dcea988cf4f43b79c7acfc94bfe2368b89d4ef5e47485511e7da1b4"
+      }
+    }
+  },
+  "independent": {
+    "msrv": {
+      "job": 163110470168,
+      "receipt": {
+        "bytes": 24434,
+        "sha256": "9c624a12927112ff603c3d83a1180eba6c61b8bf426e268fd7131402dae0c812"
+      }
+    },
+    "nativeLinux": {
+      "job": 163110470595,
+      "receipt": {
+        "bytes": 31495,
+        "sha256": "23421d6f0321acc1b23928435f739675018e82bfbb8b13971184bcd899ed029b"
+      }
+    },
+    "nativeMac": {
+      "job": 163110470637,
+      "receipt": {
+        "bytes": 26831,
+        "sha256": "717fae100183dcc9b7e58bbc96374ccd4615d3b8f28b0127e76cb6bfceb196cd"
+      }
+    },
+    "nativeWindows": {
+      "job": 163110470377,
+      "receipt": {
+        "bytes": 134134,
+        "sha256": "aa6e52d0e56a8254f5875720336cae7b24e60f664c412f84f5cdf6ff360cdaf1"
+      }
+    },
+    "graphicsMac": {
+      "job": 163136856407,
+      "receipt": {
+        "bytes": 291329,
+        "sha256": "04c107e55ff36638d8f0be9bc2ec7e33e4a9e3e1e94651c165da9eff0f39eca8"
+      }
+    },
+    "graphicsWindows": {
+      "job": 163110470759,
+      "receipt": {
+        "bytes": 321701,
+        "sha256": "c143b6598383ed26a6b91849b4b8daa149ad71f8affad352928c45fc34e7c4b1"
+      }
+    },
+    "graphicsLinux": {
+      "job": 163110470444,
+      "receipt": {
+        "bytes": 239643,
+        "sha256": "c3e40bf198751ed08b0eba146f90bad1782addbaf1b2c61b4855398b404c92b2"
+      }
+    },
+    "sdk": {
+      "sourcePassed": 963,
+      "installedPassed": 595,
+      "strictFixtures": 68,
+      "tapBlocks": 78,
+      "witnesses": 80,
+      "receipt": {
+        "bytes": 73778,
+        "sha256": "0949b07be469cdb7a44a466662721450c3c0a3324c6b15a7cfec799726b6b987"
+      }
+    },
+    "distribution": {
+      "entries": 5966,
+      "shaDigests": 5965,
+      "crates": 19,
+      "nestedMembers": 1208,
+      "receipt": {
+        "bytes": 2494610,
+        "sha256": "59626716fd7f0cf17a3c954c979ce5e8a4bb5d96e103c0334cf425beed60fd7d"
+      },
+      "solePhysicalGitless": {
+        "bytes": 43405537,
+        "sha256": "aea68f23fa0717b0f8b7f6af4095dbfca780b752b91234a56cdc2c8f7e09ee0b",
+        "byteExact": true,
+        "receipt": {
+          "bytes": 2629,
+          "sha256": "3749670726cdf1a2cc9634c55891cf78564bc0072676e100f04772971a4f5cf7"
+        }
+      }
+    },
+    "pages": {
+      "build": 163110470644,
+      "deploy": 163119383209,
+      "archiveEntries": 7712,
+      "manifestDigests": 7624,
+      "prComparableRawExact": 7090,
+      "receipt": {
+        "bytes": 9406,
+        "sha256": "9f2923df476cb0ccd45792e861f4d767e889bb89cce59513f4bf1fa5fabb4570"
+      },
+      "live": {
+        "files": 37,
+        "bytes": 4386683,
+        "receipt": {
+          "bytes": 18230,
+          "sha256": "aecc238a70acc3e5e668e24f99f809e09621d9eae11dd5054783b7d5a281a13d"
+        }
+      }
+    }
+  },
+  "allCurrentIndependentGatesPassed": true,
+  "pendingIndependentScopes": [],
+  "limits": [
+    "Original macOS WebKit failure separately retained; one unchanged targeted retry passed. Linux/Windows software graphics; hosted paravirtual Metal; iOS cross-compile only.",
+    "No physical GPU/VRAM performance or universal engine superiority claim, no npm/crates publication.",
+    "One exact original distribution artifact restoration on missing cloud snapshot; no runtime or second physical repack."
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "compact": {
+    "gzip": {
+      "bytes": 90729,
+      "sha256": "b56aed703216ffb2a488898f97441ffbd7779a666ca717146744d0151286b9c6"
+    },
+    "raw": {
+      "bytes": 1158446,
+      "sha256": "fb52e63b47463b0c4b8e4dc1c4d1015a012dc2f1cf983cadb18dfe22533a2269"
+    },
+    "transport": {
+      "bytes": 120972,
+      "sha256": "83693c8d11e19533f2312cbe95db39a741c36ba7582b4b6bc0ada74050700277"
+    }
+  },
+  "official": {
+    "currentSharedArtifact": "r99-official-three-188",
+    "currentSharedProducer": "r188-shared-source",
+    "priorArtifact": 18213702477,
+    "priorConclusion": "success",
+    "priorInner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "priorProducerJob": 163053904062,
+    "priorRun": 52686842094
+  },
+  "originalHistoricalPhysicalRereadAtPreparation": true,
+  "originals": {
+    "corrected": {
+      "artifact": 18215011112,
+      "crc": 1129,
+      "helper": "c494914baf779bc9f510e21901bc61f802ff46aa",
+      "independent": {
+        "bytes": 978592,
+        "sha256": "27b1ec72f1082bbbbfb0be83b423ef7c915cd510ff0d2516c88bf68e2179d919"
+      },
+      "job": 163054155929,
+      "log": {
+        "bytes": 1555620,
+        "sha256": "13970069fc5c9d4e6d3827f1e33d72278726d5ca22decf23224179bfa6c744be"
+      },
+      "manifest": 1128,
+      "primary": {
+        "bytes": 141748,
+        "sha256": "34c4039a7d3819b861e810ad017ad87bef9f294d4a3083e7f0f5aec6ed134006"
+      },
+      "run": 52686842094,
+      "zip": {
+        "bytes": 889415,
+        "sha256": "64c2fb3ac63da83f11720e6d6408a20d428d3dd5095f1a1fe01f20ac1e7eda93"
+      }
+    },
+    "old": {
+      "artifact": 18212355372,
+      "crc": 948,
+      "helper": "b1ad7322931e9406515616c0775e513cdc41e2f2",
+      "independent": {
+        "bytes": 381339,
+        "sha256": "ffa3b1357fb8107f68938d5a38fb0851531b9b14f6e51d11138285793c06de92"
+      },
+      "job": 163033389598,
+      "log": {
+        "bytes": 1121082,
+        "sha256": "17b81c3241cee9ecedee01e7842231b5a27e722426386b0509bcf2d2e24ab545"
+      },
+      "manifest": 947,
+      "primary": {
+        "bytes": 119846,
+        "sha256": "689f1e391f5e0eb1e2b11edbc0096250cbc16b8ebfe6e29958884197d4084dcd"
+      },
+      "run": 52680421024,
+      "zip": {
+        "bytes": 734819,
+        "sha256": "5f77ed61914b967794893886dfda7b0d6baf50602592f9bab925c441de4db95e"
+      }
+    }
+  },
+  "schema": "tria-r99-gpu-r98-origin-v1",
+  "sourceCarry": {
+    "acceptedMain": "e8d8e5d8414bf35f493b0afe686c2fd4e94a31a6",
+    "acceptedMainSourceMap": {
+      "bytes": 269995,
+      "sha256": "d883f8fa436de8095e674d6928ccabead4d62dddc6378d6ec9ffbb674ec289f9"
+    },
+    "acceptedTree": "acf18318eb029c753c62fce635bb7348dee7d4f6",
+    "effective": "f836f063099a330e0236749549405bcdfc6973eb",
+    "fixtureOnlyCount": 2,
+    "normalized": "5fee9f68b38a902ae0ed2933a1c351d7836522eb",
+    "normalizedTree": "bb8a84331cca8269332ab41798222d20caa60cdb",
+    "previousNormalizedGzip": {
+      "bytes": 91084,
+      "sha256": "826883e2b33b0683492f531d7043bae76edc70b0e6048062b75534dff7b452c7"
+    },
+    "previousNormalizedMap": {
+      "bytes": 269995,
+      "sha256": "a490e39cb45a3003d66f2067c5a7d46f11a3a8576235dc2b7838deae4d493b6d"
+    },
+    "previousNormalizedTransport": {
+      "bytes": 121448,
+      "sha256": "f5077a1efe15ebb287826891135353f2ec61a6cfe1d772766234e4031c0313b3"
+    },
+    "previousOrdinaryIndependentReceipt": {
+      "bytes": 5341,
+      "sha256": "c24bdf5364def195d801f18477d8040e0b90ea1357dc37f839e23ceb81829816"
+    }
+  }
+}

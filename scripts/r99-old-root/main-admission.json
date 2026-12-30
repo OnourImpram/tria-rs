@@ -1,0 +1,19 @@
+{
+  "round": "R98",
+  "accepted": true,
+  "commit": "e8d8e5d8414bf35f493b0afe686c2fd4e94a31a6",
+  "tree": "acf18318eb029c753c62fce635bb7348dee7d4f6",
+  "evidence": {
+    "independentLedger": {
+      "bytes": 4646,
+      "sha256": "38c8fb1690e7764dcb3787a87765270715295eb8866284085e74cbcf908acd8f"
+    },
+    "premergeRequired": 17,
+    "mainRequiredQuality": 7,
+    "pagesBuildDeploy": 2,
+    "liveExact": 37,
+    "gitlessEntries": 5966,
+    "originalMacFailureRetained": true,
+    "retryPassed": true
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "compact": {
+    "bytes": 60426,
+    "sha256": "0d117e593ee748beb9c1443783084dbb14a2c3f0034dfba44cbf04074f5bc4ed"
+  },
+  "gzip": {
+    "bytes": 3160,
+    "sha256": "b772a01444054a2a438d99e503dc801331d96fd5324b2b81feed8e625b310f8c"
+  },
+  "independentReceipt": {
+    "bytes": 514371,
+    "sha256": "89ce1316d34505eba0d5a43248ab455c81f1f59a2c1fb9f12a598c584214af1f"
+  },
+  "original": {
+    "archive": {
+      "bytes": 457479,
+      "sha256": "a2b71614afc50eb8db1f166c4ab9a1c5b85e4a33d508fadc21e73e78f9712d78"
+    },
+    "artifact": 18213962341,
+    "job": 163054156007,
+    "log": {
+      "bytes": 658277,
+      "sha256": "ad79f4fff64c87d6106c18b4c267b4d3ede790e92ac576d177dd77e1af0dc760"
+    },
+    "run": 52686842094,
+    "terminal": "SUCCESS"
+  },
+  "priorOriginalManifestRows": 1200,
+  "priorOriginalWholeCRC": 1201,
+  "priorOriginalWholeFailureRetained": true
+}
