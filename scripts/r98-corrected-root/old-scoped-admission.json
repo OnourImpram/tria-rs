@@ -1,0 +1,206 @@
+{
+  "schema": 1,
+  "acceptedMain": "461e4883af1b18bb211d16abf94818899ffabd11",
+  "acceptedMainTree": "c61b7de3ba830896114483296b9b1de8b1bd1b1b",
+  "canonical": "072a357ee3d71b2f980ef3ae8e5e347e72c7f54d",
+  "canonicalTree": "fe6867b98237bd60ed9629ca2531130405c8c418",
+  "allIndependentScopedOldGatesAdmitted": true,
+  "oldProviderWholeRunsRetained": [
+    {
+      "run": 52680135748,
+      "commit": "1bc5aeb36ae9ff1772af5deaf6991cb05584eb6c",
+      "conclusion": "failure",
+      "jobs": 0,
+      "reason": "workflow validation: runner context unavailable in job-level env"
+    },
+    {
+      "run": 52680421024,
+      "commit": "b1ad7322931e9406515616c0775e513cdc41e2f2",
+      "tree": "0baeed6780c149bbf3c62c69b78fe0dbd4545259",
+      "conclusion": "failure",
+      "reason": "native scene and shared Node scene comparator omitted existing directional light; SDK own hard joins passed"
+    },
+    {
+      "run": 52682748133,
+      "commit": "a4a288b45451746aaafb639fa430a1732f58f0a2",
+      "tree": "c8ccb23542e4a17d3af6e36049de724075f04dea",
+      "conclusion": "failure",
+      "reason": "Node post-upload pure verifier tuple/list JSON normalization mismatch; native actual succeeded"
+    }
+  ],
+  "originalArtifacts": [
+    {
+      "id": 18212605524,
+      "name": "r98-sdk-world-matrix-old-native",
+      "size": 154039,
+      "digest": "sha256:54063b63f1c82792ed117be21207118837a7bd107dddcb196a00ca5d19d49f52"
+    },
+    {
+      "id": 18212355372,
+      "name": "r98-gpu-world-clip-old-proof",
+      "size": 734819,
+      "digest": "sha256:5f77ed61914b967794893886dfda7b0d6baf50602592f9bab925c441de4db95e"
+    },
+    {
+      "id": 18212245901,
+      "name": "r98-scene-selection-official-reference",
+      "size": 52713,
+      "digest": "sha256:fdd50d63af662483e4ff94625523a4bc12128b1f1a25c46aa7eb61d2d1553438"
+    },
+    {
+      "id": 18211421965,
+      "name": "r98-sdk-world-matrix-official-reference",
+      "size": 61812,
+      "digest": "sha256:7a66453b2a17c5abe3168f6462c67d8661df510ba2604dd8a354c33bd63523c8"
+    },
+    {
+      "id": 18211229369,
+      "name": "r98-collider-face-old-proof",
+      "size": 30947,
+      "digest": "sha256:74334cfd6bf7850c03560fd6dd0b191e1ded8c54f68dc93f55d1b69c6d81ccd4"
+    },
+    {
+      "id": 18211162248,
+      "name": "r98-scene-selection-old-native",
+      "size": 65019,
+      "digest": "sha256:dc10fbd4ad4d0d1e949c0700153b5d623e1bb302ec2c1c63e68131298c0a94b9"
+    },
+    {
+      "id": 18211162209,
+      "name": "r98-sdk-old-shared-setup",
+      "size": 69527,
+      "digest": "sha256:df2dc8bc0ece5befaf1f957860b012587b67b8c1d0b0bd19e7cce90cb28a9833"
+    },
+    {
+      "id": 18211022856,
+      "name": "r98-official-three-188",
+      "size": 4489862,
+      "digest": "sha256:bde35d61aa79714b4e0dc15620de4e71f0588e7724db2ef88c431fba858641dd"
+    },
+    {
+      "id": 18211007614,
+      "name": "r98-sdk-world-matrix-old-node",
+      "size": 100233,
+      "digest": "sha256:8ebeaa0a5c5ee1f2a9ab471ced34befffc2ecda426980864f342e22292937f7c"
+    },
+    {
+      "id": 18210852915,
+      "name": "r98-scene-selection-old-node",
+      "size": 62953,
+      "digest": "sha256:4b57cd271332b538bf70c5c99adfdd32bc5fd6f6542b179d4093651b31d50ae9"
+    },
+    {
+      "id": 18210823980,
+      "name": "r98-old-studio-glb-readiness",
+      "size": 2995453,
+      "digest": "sha256:e7f12ee60a32ff63d8713427f5fdcdd243506acf2b28993f1f8a9b41ddc32806"
+    },
+    {
+      "id": 18210524328,
+      "name": "r98-old-static-frustum-proof",
+      "size": 345712,
+      "digest": "sha256:4216d8c4e12ed5e9cb0e0792c2632cf3e80aea17ab27689f0dcbea29273a56af"
+    }
+  ],
+  "recoveryArtifacts": [
+    {
+      "id": 18212148697,
+      "name": "r98-scene-selection-old-native-recovery",
+      "size": 110082,
+      "digest": "sha256:22debe05ac6eb6304a363df05fe74cf028d649f7f5dd9166dfec0727d721543a"
+    },
+    {
+      "id": 18212087964,
+      "name": "r98-scene-selection-old-node-recovery",
+      "size": 86631,
+      "digest": "sha256:fb5f74e304aaf728f8ab976f2de5f2468fb2f3813330e1b3913a34b16d6bf473"
+    }
+  ],
+  "scopes": {
+    "cpu": {
+      "job": 163033389708,
+      "archive": 18210524328,
+      "receipt": {
+        "bytes": 452030,
+        "sha256": "1f3560799a928ad61afdedc7ae96032009c54b77d268a48d0f80acfd2f105603"
+      },
+      "rawCurrent": 128,
+      "rawAdjacent": 872,
+      "admitted": true
+    },
+    "physics": {
+      "job": 163032897483,
+      "archive": 18211229369,
+      "receipt": {
+        "bytes": 4429,
+        "sha256": "64eb9ff151b2826c082d1260b0471abea137df6428d5de88315302ecbaf8aa59"
+      },
+      "redEachProfile": 9,
+      "healthyEachProfile": 5,
+      "admitted": true
+    },
+    "gpu": {
+      "job": 163033389598,
+      "archive": 18212355372,
+      "receipt": {
+        "bytes": 381339,
+        "sha256": "ffa3b1357fb8107f68938d5a38fb0851531b9b14f6e51d11138285793c06de92"
+      },
+      "rawCurrent": 436,
+      "oldNoCall": 129,
+      "rawAdjacent": 407,
+      "admitted": true
+    },
+    "sdk": {
+      "nativeJob": 163032897650,
+      "sharedNodeJob": 163032897033,
+      "officialJob": 163032897419,
+      "receipt": {
+        "bytes": 5579,
+        "sha256": "03e2ac0db9c0eefa09d1fffb5ff0f3296e52a9aca0a220ddd217fac8bdaaa6b5"
+      },
+      "nativeMembers": 78,
+      "nodeMembers": 58,
+      "setupMembers": 21,
+      "officialMembers": 18,
+      "admitted": true
+    },
+    "studio": {
+      "job": 163032897260,
+      "archive": 18210823980,
+      "receipt": {
+        "bytes": 973,
+        "sha256": "83535e7d72d84f638e960e90fb983a02cc3dc2ac2feb7b5484c883bd1c9d5c93"
+      },
+      "raw": 261,
+      "archiveMembers": 283,
+      "admitted": true
+    },
+    "assets": {
+      "oldNativeJob": 163032897481,
+      "oldSharedNodeJob": 163032897033,
+      "officialJob": 163032897419,
+      "recoveryNativeJob": 163040524719,
+      "recoveryNodeJob": 163040524356,
+      "recoveryNativeReceipt": {
+        "bytes": 57409,
+        "sha256": "1289f1391a5a01415150c4308be0c9fa88b3a936512aac5627bf97da3f4807b7"
+      },
+      "recoveryNodeReceipt": {
+        "bytes": 13846,
+        "sha256": "14d5074757c109b07b27f85b6c3d5423ff46c49d2e0d4a30f47f06de625239b9"
+      },
+      "pureNodeSupplement": {
+        "bytes": 17131,
+        "sha256": "80ad6bdf49eae733c25d7aaaeae7aec6be66e146cc8ee56bdd7ee505b1ba2dc7",
+        "fourTypedReceiptsAndNestedAggregate": true,
+        "independentPeer": true
+      },
+      "recoveryNativeMembers": 49,
+      "recoveryNodeMembers": 59,
+      "admitted": true
+    }
+  },
+  "noProductRuntimeOnOldScopes": true,
+  "noClaimWholeProviderSuccess": true
+}

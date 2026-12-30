@@ -1,0 +1,205 @@
+{
+  "schema": "tria-r98-original-corrected-web-v2-failure-public-v1",
+  "actualError": "clippy::type_complexity in src/models/r98_scene_selection_tests.rs:27:12, one lib test compile error",
+  "actualGpuClippyExit": 0,
+  "actualGpuClippyFinished": true,
+  "actualRootPreflightExact": true,
+  "actualStandaloneClippyExit": 101,
+  "actualStandaloneFmtExit": 0,
+  "all20Crc": true,
+  "artifact": 18214434381,
+  "classification": "R98 V2 actual original Web failure; GPU strict and standalone fmt genuinely completed, standalone Clippy failed, no fresh Web output.",
+  "effective": "ea13f2516943b372baedbef400cb3f3dc65e4cbe",
+  "effectiveTree": "7acc586a406d7b101abb405acfe15d85470ab950",
+  "gpuTeeExit": 0,
+  "helper": "177f4b123f662c092e74b88e6b143f8d6b0eb095",
+  "helperTree": "f432df1b53fd99b89557f15ca71d9dd38dfcf48d",
+  "literalGpuAndStandaloneLogsPrintedOnce": true,
+  "members": {
+    "dist/r98-combined-fresh-web/gpu-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r98-combined-fresh-web/gpu-clippy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r98-combined-fresh-web/gpu-clippy.log": {
+      "bytes": 11697,
+      "sha256": "b421c6efa2f524cb148a66b42f8fc40f02f2f3a2a96ba40b0f4363a41248eeab"
+    },
+    "dist/r98-combined-fresh-web/original-v1-failure-retained.json": {
+      "bytes": 2003,
+      "sha256": "a58bbd15a072968b38d962938017d4c076a7d03d9e8c11e08686cfa7f1d59da8"
+    },
+    "dist/r98-combined-fresh-web/standalone-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r98-combined-fresh-web/standalone-clippy.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "dist/r98-combined-fresh-web/standalone-clippy.log": {
+      "bytes": 5001,
+      "sha256": "c7f7eef402e9b9a20d813894c5f9590f333bf3b9af63fa5b4c50cf0b256bd7ce"
+    },
+    "dist/r98-combined-fresh-web/standalone-fmt-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r98-combined-fresh-web/standalone-fmt.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r98-combined-fresh-web/standalone-fmt.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "packages/tria-web/wasm/BUILD_BINDING.json": {
+      "bytes": 51770,
+      "sha256": "ec1a9ef8ad0521011f6ab93af608a69f6a16a26d89a82efcc343d35dd3c2a9f2"
+    },
+    "packages/tria-web/wasm/SOURCES.sha256": {
+      "bytes": 45441,
+      "sha256": "8b8d72fbd8b53071c1cfabee0d1d4b9d2bf8d5aa882a2ab00c20940a254a80ff"
+    },
+    "packages/tria-web/wasm/tria_wasm.d.ts": {
+      "bytes": 74913,
+      "sha256": "b82bac831a05e45daed72634bba6cfec0c02d32efc39e0b0095c49131f96fbeb"
+    },
+    "packages/tria-web/wasm/tria_wasm.js": {
+      "bytes": 130231,
+      "sha256": "260022acde3b7564d65e9c8325e3a1a5515a72a1356adbc519e7d95af06c3c4a"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+      "bytes": 2654813,
+      "sha256": "466f85ac86b209d74eb31e573597a7444eb0951c5025446e29dccf1ca5b16e47"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+      "bytes": 21578,
+      "sha256": "0e7a06444a35cea49d3363cb988d137f56d12a8e77daa20fff2fd0c14a09db23"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+      "bytes": 84060,
+      "sha256": "0b84c23f6182fdfeeaa33d0d21b92d2fc0e83c74843460e99e8fe17331793506"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.js": {
+      "bytes": 347736,
+      "sha256": "9fc33896f43f7810ee310aebb6c52ad1d98b28965ae700652f76b0f71e6fe9e8"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 5752657,
+      "sha256": "5eecf7db6ad897019a6ab6257ef82b386e5c258c4175e3a949cb91be58abf919"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+      "bytes": 24168,
+      "sha256": "ed958beb710481eb06b9674a780ea1c75a481ec0d9be9b8023d7668fe327a694"
+    }
+  },
+  "newBuildEmissionPackExecuted": false,
+  "newWebRuntimeExecuted": false,
+  "original": {
+    "log": {
+      "bytes": 156059,
+      "sha256": "bf31965ef2afc95432f74fab244ad1706b0991118553edad326baab353a28c59"
+    },
+    "zip": {
+      "bytes": 3090337,
+      "sha256": "be806e1f92545c33eccd20358481223eb7d2976c005219b66855cac080e125b1"
+    }
+  },
+  "priorOriginalV1FailureCarry": {
+    "all425WebCompilerInputsLiteral": true,
+    "allExact": true,
+    "allOtherSdkBoundSourcePinsLiteral": true,
+    "effective": "ea13f2516943b372baedbef400cb3f3dc65e4cbe",
+    "effectiveTree": "7acc586a406d7b101abb405acfe15d85470ab950",
+    "effectiveWebInputSha256": "5987e78203769ce966575525eacf27c9dfe902c8e81c941ca829d83c2c4db519",
+    "fixtureOutsideActualWebCompilerClosure": true,
+    "nativeRuntimeNotRepeated": true,
+    "noCompiledBinaryEquivalenceClaim": true,
+    "noOriginalFailedArchiveReread": true,
+    "oldCorrectedSdkNativeActualRetained": true,
+    "originalAll13CRCExact": true,
+    "originalArtifact": 18214248757,
+    "originalCorrectedSharedWebV1FailureRetained": true,
+    "originalFailureProjection": {
+      "bytes": 3609,
+      "sha256": "d686cfb902b8070ea69bf6196123849c52c64b8544edb78e55fa5d8802e50686"
+    },
+    "originalGpuClippyExit": 101,
+    "originalGpuClippyTeeExit": 0,
+    "originalJob": 163053904539,
+    "originalNormalized": "5fee9f68b38a902ae0ed2933a1c351d7836522eb",
+    "originalRun": 52686842094,
+    "originalTenInheritedNotFresh": true,
+    "originalV1": "c494914baf779bc9f510e21901bc61f802ff46aa",
+    "originalWebArchive": {
+      "bytes": 3086815,
+      "sha256": "2c21b4bf9102832b5de3c132786678cab530aba7437a6509383efc17ac32b2a2"
+    },
+    "originalWebLog": {
+      "bytes": 151468,
+      "sha256": "93d25ab247cff80fd4928e21fc44716c15e5bb0a617253e8236c1926a916b3c6"
+    },
+    "previousWebInputSha256": "5987e78203769ce966575525eacf27c9dfe902c8e81c941ca829d83c2c4db519",
+    "sdkNativeIndependent": {
+      "bytes": 27826,
+      "sha256": "5da3e64c3c11638692a46dfb29d8ecc147f7fbcadd141ea8dd756e188b3db44f"
+    },
+    "soleFixtureDelta": {
+      "after": {
+        "bytes": 57868,
+        "sha256": "7114ef25f7ffcda4fc470d0f7d68b6092ee35e2128c4d2e5e60e177963e64cfc"
+      },
+      "assertionBytes": 118,
+      "before": {
+        "bytes": 57750,
+        "sha256": "30e6ad1303137c39a9a967f166e2c374af2b1ebfc4f2b27b93c6dc41759c5152"
+      },
+      "inverseExact": true,
+      "path": "crates/tria-wgpu/tests/r98_gpu_world_clip_support/mod.rs"
+    }
+  },
+  "run": 52689803519,
+  "skipped": [
+    "DEPENDENCY",
+    "BUILD",
+    "SDK",
+    "PACK",
+    "OLD",
+    "SETUP",
+    "RESOURCE",
+    "ASSET"
+  ],
+  "standaloneClippyTeeExit": 0,
+  "standaloneFmtTeeExit": 0,
+  "tenPriorTrackedGeneratedBytesLiteral": true,
+  "uploadSuccess": true,
+  "wholeJobFailed": true,
+  "job": 163063600885,
+  "noAuditorRuntimeRepeated": true,
+  "independentOriginalReceipt": {
+    "bytes": 6992,
+    "sha256": "876ca397cbcc0d69cfefdede23edb22a6ea93df4f18ff8ce3d9bb4f7562214e4"
+  },
+  "originalV2PartialMustRemainFailed": true,
+  "originalV1PartialSeparatelyPreserved": true,
+  "v2GpuStrictActualCarryOnly": {
+    "source": "ea13f2516943b372baedbef400cb3f3dc65e4cbe",
+    "tree": "7acc586a406d7b101abb405acfe15d85470ab950",
+    "currentSourceNotYetBoundInThisReceipt": true,
+    "allTargetPackageClosureCount": 994,
+    "allTargetPackageClosureSha256": "e8a2fc31ef8e27264fe7d6b154d844a23ba9a1e6f86bd0c5012a5dfba7218b50",
+    "pathDependencyManifests": 18,
+    "rawGpuClippyLog": {
+      "bytes": 11697,
+      "sha256": "b421c6efa2f524cb148a66b42f8fc40f02f2f3a2a96ba40b0f4363a41248eeab"
+    },
+    "clippyExit": 0,
+    "teeExit": 0,
+    "noNewGpuRunClaim": true,
+    "noPriorBinaryEquivalenceClaim": true
+  }
+}

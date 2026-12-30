@@ -1,0 +1,101 @@
+{
+  "schema": "tria-r98-original-corrected-web-failure-public-v1",
+  "actualError": "field any is never read; legacy integration test",
+  "actualGpuClippyExit": 101,
+  "all13Crc": true,
+  "artifact": 18214248757,
+  "classification": "R98 corrected original shared Web actual provider failed before any new Web production. Exact partial archive admitted only as failure evidence.",
+  "commit": "c494914baf779bc9f510e21901bc61f802ff46aa",
+  "job": 163053904539,
+  "literalGpuLogPrintedOnce": true,
+  "members": {
+    "dist/r98-combined-fresh-web/gpu-clippy-tee.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "dist/r98-combined-fresh-web/gpu-clippy.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "dist/r98-combined-fresh-web/gpu-clippy.log": {
+      "bytes": 12279,
+      "sha256": "e380da1e6c3389fae4b7eb1f1c3fe86e54840b3634962b0f56e401fa40675ab1"
+    },
+    "packages/tria-web/wasm/BUILD_BINDING.json": {
+      "bytes": 51770,
+      "sha256": "ec1a9ef8ad0521011f6ab93af608a69f6a16a26d89a82efcc343d35dd3c2a9f2"
+    },
+    "packages/tria-web/wasm/SOURCES.sha256": {
+      "bytes": 45441,
+      "sha256": "8b8d72fbd8b53071c1cfabee0d1d4b9d2bf8d5aa882a2ab00c20940a254a80ff"
+    },
+    "packages/tria-web/wasm/tria_wasm.d.ts": {
+      "bytes": 74913,
+      "sha256": "b82bac831a05e45daed72634bba6cfec0c02d32efc39e0b0095c49131f96fbeb"
+    },
+    "packages/tria-web/wasm/tria_wasm.js": {
+      "bytes": 130231,
+      "sha256": "260022acde3b7564d65e9c8325e3a1a5515a72a1356adbc519e7d95af06c3c4a"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+      "bytes": 2654813,
+      "sha256": "466f85ac86b209d74eb31e573597a7444eb0951c5025446e29dccf1ca5b16e47"
+    },
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+      "bytes": 21578,
+      "sha256": "0e7a06444a35cea49d3363cb988d137f56d12a8e77daa20fff2fd0c14a09db23"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+      "bytes": 84060,
+      "sha256": "0b84c23f6182fdfeeaa33d0d21b92d2fc0e83c74843460e99e8fe17331793506"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu.js": {
+      "bytes": 347736,
+      "sha256": "9fc33896f43f7810ee310aebb6c52ad1d98b28965ae700652f76b0f71e6fe9e8"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 5752657,
+      "sha256": "5eecf7db6ad897019a6ab6257ef82b386e5c258c4175e3a949cb91be58abf919"
+    },
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+      "bytes": 24168,
+      "sha256": "ed958beb710481eb06b9674a780ea1c75a481ec0d9be9b8023d7668fe327a694"
+    }
+  },
+  "newBuildEmissionPackExecuted": false,
+  "newWebRuntimeExecuted": false,
+  "noProviderRuntimeOrNewSourceMutation": true,
+  "normalized": "5fee9f68b38a902ae0ed2933a1c351d7836522eb",
+  "original": {
+    "log": {
+      "bytes": 151468,
+      "sha256": "93d25ab247cff80fd4928e21fc44716c15e5bb0a617253e8236c1926a916b3c6"
+    },
+    "zip": {
+      "bytes": 3086815,
+      "sha256": "2c21b4bf9102832b5de3c132786678cab530aba7437a6509383efc17ac32b2a2"
+    }
+  },
+  "originalFailurePreserved": true,
+  "run": 52686842094,
+  "skipped": [
+    "STANDALONE",
+    "DEPENDENCY",
+    "BUILD",
+    "SDK",
+    "PACK",
+    "OLD",
+    "SETUP",
+    "RESOURCE",
+    "ASSET"
+  ],
+  "teeExit": 0,
+  "tenPriorTrackedGeneratedBytesLiteral": true,
+  "uploadSuccess": true,
+  "wholeJobFailed": true,
+  "independentOriginalReceipt": {
+    "bytes": 3348,
+    "sha256": "3edf4562f13c2981bc2fff1d3a1f2249dabcb90ad6884b017b1321b2fda6add8"
+  },
+  "originalArtifactsNeverRereadOrRetriedByV2Host": true
+}

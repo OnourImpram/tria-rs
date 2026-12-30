@@ -1,0 +1,1117 @@
+{
+  "canonical": "072a357ee3d71b2f980ef3ae8e5e347e72c7f54d",
+  "canonicalTree": "fe6867b98237bd60ed9629ca2531130405c8c418",
+  "guardProjection": {
+    "frozenFixture": {
+      "allExact": true,
+      "dataCopies": {
+        "bytes": 68024,
+        "sha256": "f4cdcbf585f715dd4332818a500ae58296cd53b187aafe71f21127e5369775dc"
+      },
+      "oracle": {
+        "bytes": 140234,
+        "sha256": "b4306de5e77033baa3de8d896518ea54cf8be1fd0474b20cc468dad636cf5c3a"
+      },
+      "web": {
+        "bytes": 156787,
+        "sha256": "2c61a46f2fd774cae61f62cfad29a6b1e0cb2846632686e1efdabde10ecc3bb0"
+      },
+      "wireCount": 23
+    },
+    "inverseExact": true,
+    "literalReplacementCount": 3,
+    "noRawMutation": true,
+    "original": {
+      "bytes": 22633,
+      "sha256": "b733ef2a66e42ca1b3e7a552b00da8b5c982aeeb1fabc4d93a9fa84a8467a5a0"
+    },
+    "projected": {
+      "bytes": 23120,
+      "sha256": "d8649c2ae34d945015ba0d6cc432631b5f7ac2913b5439f920d97e22cc2f2e27"
+    },
+    "remainingAssertionsLiteral": true,
+    "sunNodeExact": true,
+    "sunOnlyFinalRoot": true
+  },
+  "historicalHelperFiles": {
+    "scripts/r98-old-root/main-independent-ledger.json": {
+      "bytes": 3946,
+      "sha256": "2c1e278c36e878f639afe906f633f9a5e3dcd7ad95e7099997294e3c71cd2773"
+    },
+    "scripts/r98-scene-selection-old/proof.py": {
+      "bytes": 22000,
+      "sha256": "5b0476ed619db8660d89576e36a9165c35658abab974ff46f748b59e5a4046b2"
+    },
+    "scripts/r98-scene-selection-old/source-pins.json": {
+      "bytes": 145868,
+      "sha256": "0432fe6535c5641a486cdf35f381cd3e7a636455152ce04d56773c6f95ddd592"
+    },
+    "scripts/r98-sdk-world-matrix-old/prior-r97-main-pins.json": {
+      "bytes": 86601,
+      "sha256": "a16d8c2aeed012ab5553cc54241f0cb4581354c1284400ad23b588c9c6ca0126"
+    },
+    "scripts/r98-sdk-world-matrix-old/shared-setup.py": {
+      "bytes": 1633,
+      "sha256": "b968f616790d088a297ded19c1214dd2849237b05af0e7283b61925927489a2b"
+    },
+    "scripts/r98-sdk-world-matrix-old/verify_prior_fresh.py": {
+      "bytes": 6584,
+      "sha256": "572715d644e70291e22fab1692b4074964fa2c859dd51ccc31a841d6afa46d74"
+    },
+    "scripts/verify-r98-scene-selection.py": {
+      "bytes": 22633,
+      "sha256": "b733ef2a66e42ca1b3e7a552b00da8b5c982aeeb1fabc4d93a9fa84a8467a5a0"
+    }
+  },
+  "original": "b1ad7322931e9406515616c0775e513cdc41e2f2",
+  "originalOfficialAdmitted": {
+    "actualOfficial": {
+      "archive": {
+        "bytes": 52713,
+        "sha256": "fdd50d63af662483e4ff94625523a4bc12128b1f1a25c46aa7eb61d2d1553438"
+      },
+      "artifactId": 18212245901,
+      "attempt": 1,
+      "job": 163032897419,
+      "jobConclusion": "success",
+      "log": {
+        "bytes": 109042,
+        "sha256": "77262618ed932c7534b3a6a7af09b3ff725916e810b05ab8ae22c1d844ef00fb"
+      },
+      "name": "r98-scene-selection-official-reference",
+      "run": 52680421024
+    },
+    "allExact": true,
+    "noNewOfficialRuntime": true,
+    "officialJoin": {
+      "allExact": true,
+      "genuinePositiveOnly": true,
+      "newDownload": false,
+      "receipt": {
+        "actualExit": 0,
+        "classification": "no_gap_observed",
+        "official": {
+          "outputs": [
+            {
+              "default": 1,
+              "scenes": [
+                {
+                  "ordinal": 0,
+                  "roots": [
+                    2,
+                    0
+                  ],
+                  "rows": [
+                    {
+                      "local": [
+                        0,
+                        -0.5,
+                        0
+                      ],
+                      "mesh": 0,
+                      "parent": null,
+                      "source": 2,
+                      "world": [
+                        0,
+                        -0.5,
+                        0
+                      ]
+                    },
+                    {
+                      "local": [
+                        -0.5,
+                        0,
+                        0
+                      ],
+                      "mesh": null,
+                      "parent": null,
+                      "source": 0,
+                      "world": [
+                        -0.5,
+                        0,
+                        0
+                      ]
+                    },
+                    {
+                      "local": [
+                        0,
+                        0.25,
+                        0
+                      ],
+                      "mesh": 1,
+                      "parent": 0,
+                      "source": 1,
+                      "world": [
+                        -0.5,
+                        0.25,
+                        0
+                      ]
+                    },
+                    {
+                      "local": [
+                        0,
+                        -0.25,
+                        0
+                      ],
+                      "mesh": 0,
+                      "parent": 0,
+                      "source": 5,
+                      "world": [
+                        -0.5,
+                        -0.25,
+                        0
+                      ]
+                    }
+                  ],
+                  "sourceScene": 0
+                },
+                {
+                  "ordinal": 1,
+                  "roots": [
+                    3,
+                    2
+                  ],
+                  "rows": [
+                    {
+                      "local": [
+                        0.5,
+                        0,
+                        0
+                      ],
+                      "mesh": null,
+                      "parent": null,
+                      "source": 3,
+                      "world": [
+                        0.5,
+                        0,
+                        0
+                      ]
+                    },
+                    {
+                      "local": [
+                        0,
+                        0.25,
+                        0
+                      ],
+                      "mesh": 2,
+                      "parent": 3,
+                      "source": 4,
+                      "world": [
+                        0.5,
+                        0.25,
+                        0
+                      ]
+                    },
+                    {
+                      "local": [
+                        0,
+                        -0.25,
+                        0
+                      ],
+                      "mesh": 0,
+                      "parent": 3,
+                      "source": 6,
+                      "world": [
+                        0.5,
+                        -0.25,
+                        0
+                      ]
+                    },
+                    {
+                      "local": [
+                        0,
+                        -0.5,
+                        0
+                      ],
+                      "mesh": 0,
+                      "parent": null,
+                      "source": 2,
+                      "world": [
+                        0,
+                        -0.5,
+                        0
+                      ]
+                    }
+                  ],
+                  "sourceScene": 1
+                },
+                {
+                  "ordinal": 2,
+                  "roots": [],
+                  "rows": [],
+                  "sourceScene": 2
+                }
+              ],
+              "tag": "json",
+              "wire": "510fdd663ddc86c50b4a6bf0ed2472b750d4edddefd2e99f2f4ad7a84efb4fcb"
+            },
+            {
+              "default": 1,
+              "scenes": [
+                {
+                  "ordinal": 0,
+                  "roots": [
+                    2,
+                    0
+                  ],
+                  "rows": [
+                    {
+                      "local": [
+                        0,
+                        -0.5,
+                        0
+                      ],
+                      "mesh": 0,
+                      "parent": null,
+                      "source": 2,
+                      "world": [
+                        0,
+                        -0.5,
+                        0
+                      ]
+                    },
+                    {
+                      "local": [
+                        -0.5,
+                        0,
+                        0
+                      ],
+                      "mesh": null,
+                      "parent": null,
+                      "source": 0,
+                      "world": [
+                        -0.5,
+                        0,
+                        0
+                      ]
+                    },
+                    {
+                      "local": [
+                        0,
+                        0.25,
+                        0
+                      ],
+                      "mesh": 1,
+                      "parent": 0,
+                      "source": 1,
+                      "world": [
+                        -0.5,
+                        0.25,
+                        0
+                      ]
+                    },
+                    {
+                      "local": [
+                        0,
+                        -0.25,
+                        0
+                      ],
+                      "mesh": 0,
+                      "parent": 0,
+                      "source": 5,
+                      "world": [
+                        -0.5,
+                        -0.25,
+                        0
+                      ]
+                    }
+                  ],
+                  "sourceScene": 0
+                },
+                {
+                  "ordinal": 1,
+                  "roots": [
+                    3,
+                    2
+                  ],
+                  "rows": [
+                    {
+                      "local": [
+                        0.5,
+                        0,
+                        0
+                      ],
+                      "mesh": null,
+                      "parent": null,
+                      "source": 3,
+                      "world": [
+                        0.5,
+                        0,
+                        0
+                      ]
+                    },
+                    {
+                      "local": [
+                        0,
+                        0.25,
+                        0
+                      ],
+                      "mesh": 2,
+                      "parent": 3,
+                      "source": 4,
+                      "world": [
+                        0.5,
+                        0.25,
+                        0
+                      ]
+                    },
+                    {
+                      "local": [
+                        0,
+                        -0.25,
+                        0
+                      ],
+                      "mesh": 0,
+                      "parent": 3,
+                      "source": 6,
+                      "world": [
+                        0.5,
+                        -0.25,
+                        0
+                      ]
+                    },
+                    {
+                      "local": [
+                        0,
+                        -0.5,
+                        0
+                      ],
+                      "mesh": 0,
+                      "parent": null,
+                      "source": 2,
+                      "world": [
+                        0,
+                        -0.5,
+                        0
+                      ]
+                    }
+                  ],
+                  "sourceScene": 1
+                },
+                {
+                  "ordinal": 2,
+                  "roots": [],
+                  "rows": [],
+                  "sourceScene": 2
+                }
+              ],
+              "tag": "glb",
+              "wire": "3fa7dfba112c708cf26a7586d3264139ff30281d782f5924436289d3e3ac2d4a"
+            }
+          ],
+          "revision": 188,
+          "scope": "valid ordinary authored scene ordinal, static indexed positions/normals and local/world TRS, opaque unlit colors; no raw name uniquification, exporter, renderer, malformed policy, cap, animation or skin parity"
+        }
+      },
+      "sharedSource": true,
+      "tar": {
+        "files": {
+          "package/build/three.core.js": {
+            "bytes": 1500994,
+            "sha256": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"
+          },
+          "package/build/three.module.js": {
+            "bytes": 675006,
+            "sha256": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d"
+          },
+          "package/examples/jsm/loaders/GLTFLoader.js": {
+            "bytes": 119952,
+            "sha256": "717f702725ebd3b22b5af22f89695b6389b4e0d9c8b5c30ac2a1031f1ed4a671"
+          },
+          "package/examples/jsm/utils/BufferGeometryUtils.js": {
+            "bytes": 41512,
+            "sha256": "fd5a27dce7880979e264b79395d35f123a86835a9ef5b90dc5b4db697abc40c6"
+          },
+          "package/examples/jsm/utils/SkeletonUtils.js": {
+            "bytes": 11535,
+            "sha256": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f"
+          },
+          "package/package.json": {
+            "bytes": 3818,
+            "sha256": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196"
+          }
+        },
+        "tar": {
+          "bytes": 4490394,
+          "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+        }
+      }
+    },
+    "originalAndProjectedOfficialLiteral": true,
+    "sourceArtifact": 18211022856,
+    "sourceZip": {
+      "bytes": 4489862,
+      "sha256": "bde35d61aa79714b4e0dc15620de4e71f0588e7724db2ef88c431fba858641dd"
+    },
+    "tar": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    }
+  },
+  "originalProviderLogs": {
+    "native": {
+      "archiveSHAActual": "dc10fbd4ad4d0d1e949c0700153b5d623e1bb302ec2c1c63e68131298c0a94b9",
+      "finalization": "Artifact r98-scene-selection-old-native.zip successfully finalized. Artifact ID 18211162248",
+      "hardScope": "failed",
+      "upload": "Artifact r98-scene-selection-old-native has been successfully uploaded! Final size is 65019 bytes. Artifact ID is 18211162248"
+    },
+    "node": {
+      "archiveSHAActual": "4b57cd271332b538bf70c5c99adfdd32bc5fd6f6542b179d4093651b31d50ae9",
+      "finalization": "Artifact r98-scene-selection-old-node.zip successfully finalized. Artifact ID 18210852915",
+      "hardScope": "failed",
+      "upload": "Artifact r98-scene-selection-old-node has been successfully uploaded! Final size is 62953 bytes. Artifact ID is 18210852915"
+    },
+    "official": {
+      "archiveSHAActual": "fdd50d63af662483e4ff94625523a4bc12128b1f1a25c46aa7eb61d2d1553438",
+      "finalization": "Artifact r98-scene-selection-official-reference.zip successfully finalized. Artifact ID 18212245901",
+      "hardScope": "success",
+      "upload": "Artifact r98-scene-selection-official-reference has been successfully uploaded! Final size is 52713 bytes. Artifact ID is 18212245901"
+    },
+    "setup": {
+      "archiveSHAActual": "df2dc8bc0ece5befaf1f957860b012587b67b8c1d0b0bd19e7cce90cb28a9833",
+      "finalization": "Artifact r98-sdk-old-shared-setup.zip successfully finalized. Artifact ID 18211162209",
+      "hardScope": "success",
+      "upload": "Artifact r98-sdk-old-shared-setup has been successfully uploaded! Final size is 69527 bytes. Artifact ID is 18211162209"
+    }
+  },
+  "originalTree": "0baeed6780c149bbf3c62c69b78fe0dbd4545259",
+  "originals": {
+    "native": {
+      "artifact": {
+        "archive": {
+          "bytes": 65019,
+          "sha256": "dc10fbd4ad4d0d1e949c0700153b5d623e1bb302ec2c1c63e68131298c0a94b9"
+        },
+        "artifactId": 18211162248,
+        "attempt": 1,
+        "job": 163032897481,
+        "jobConclusion": "failure",
+        "log": {
+          "bytes": 88656,
+          "sha256": "0b6eb098734e0a66f190065aee8e9eb3e95a72de51ba541cea8d1676dfdbbd11"
+        },
+        "name": "r98-scene-selection-old-native",
+        "run": 52680421024
+      },
+      "members": {
+        "cargo.command.json": {
+          "bytes": 108,
+          "sha256": "702e23a6b2f7243ebe4f4885bf733f1daea0631a98b87429cf02725afd99dfe0"
+        },
+        "cargo.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "cargo.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cargo.stdout": {
+          "bytes": 37,
+          "sha256": "bd2b130b42ec14ace9f1fc99d33bd1602a77d7148d1929a519959bc702b42aa3"
+        },
+        "core-status.txt": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "debug-core-compile.command.json": {
+          "bytes": 332,
+          "sha256": "65c6cb3ab371512b6fcf33ccd8da0099f5dcaa416de33815c560cbcabf7c2355"
+        },
+        "debug-core-compile.exit": {
+          "bytes": 4,
+          "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+        },
+        "debug-core-compile.receipt.json": {
+          "bytes": 1249,
+          "sha256": "4ed2c44486ad5bf37c9df0e2a6110dd297b1a93641ce798705c896efa5a7c06e"
+        },
+        "debug-core-compile.stderr": {
+          "bytes": 4096,
+          "sha256": "3cc84be0a67792f2dd2555c965f0084ebf7c241cd46ef376569af7c20964106c"
+        },
+        "debug-core-compile.stdout": {
+          "bytes": 75343,
+          "sha256": "0eac0e716e2931e5810ed9b424537e14a275ee7462b1d2eae724875c1fde96ea"
+        },
+        "debug-core-healthy.command.json": {
+          "bytes": 341,
+          "sha256": "c3fa3aaa12caab5ec0353271ca172e735144f46526be6c31a1268a715a675e57"
+        },
+        "debug-core-healthy.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "debug-core-healthy.stderr": {
+          "bytes": 632,
+          "sha256": "9284e16006d6636a15207c2a4851d801aa9a946e36e873718f4d5a03093771b2"
+        },
+        "debug-core-healthy.stdout": {
+          "bytes": 210198,
+          "sha256": "a5d267b4e705f5cf6be7a1d5846b086e36bbd13e598d30574dd59a45ba0d00cc"
+        },
+        "final-status.txt": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "manifest.json": {
+          "bytes": 3143,
+          "sha256": "fe9ba3ddde2d48ed7b90deb955dc81919795a274fb7cd97a75cdc944dc67655c"
+        },
+        "native-projection.json": {
+          "bytes": 1752,
+          "sha256": "a4d8fb3e77375ca5c14995558d05cdf1df54d0744d41fee136a902f327a9afe0"
+        },
+        "rustc.command.json": {
+          "bytes": 102,
+          "sha256": "7734d1db41160ce371545ad66f805dfa61fadae6ad44c3a2512699dc1ed16498"
+        },
+        "rustc.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "rustc.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "rustc.stdout": {
+          "bytes": 198,
+          "sha256": "e582bc0c85af96820a08c387aa34d86f27326eb54e3679012f364798ec954770"
+        },
+        "source-pin.json": {
+          "bytes": 145988,
+          "sha256": "ae9c60771ccedc97f1d31ce2166ad960bf240339a6e7a6e7b258d1fbe7221b1a"
+        },
+        "summary.json": {
+          "bytes": 155,
+          "sha256": "c4764bda25b5134959a0c48b591bc1e9c1e27afb49c9550a82468f7930937c9d"
+        }
+      },
+      "summary": {
+        "classification": "inconclusive",
+        "failedGuards": [
+          "exact exported selected node order/names"
+        ],
+        "lane": "native",
+        "type": "ValueError"
+      }
+    },
+    "node": {
+      "artifact": {
+        "archive": {
+          "bytes": 62953,
+          "sha256": "4b57cd271332b538bf70c5c99adfdd32bc5fd6f6542b179d4093651b31d50ae9"
+        },
+        "artifactId": 18210852915,
+        "attempt": 1,
+        "job": 163032897033,
+        "jobConclusion": "failure",
+        "log": {
+          "bytes": 101885,
+          "sha256": "329c71ca8b7a0be99e1d4ad00b34a0686fe451bbffb0084bb82274f25333c3f1"
+        },
+        "name": "r98-scene-selection-old-node",
+        "run": 52680421024
+      },
+      "members": {
+        "fixture-adaptation.json": {
+          "bytes": 615,
+          "sha256": "38804e874bb7622600a8adf5d02d3bbcbfd4c39873119f719cb0bf97b8c182f9"
+        },
+        "install.command.json": {
+          "bytes": 317,
+          "sha256": "bf45995f9d1fe50f018223bf77c89bed38539a29b7237c946caeb6a0c437f4b2"
+        },
+        "install.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "install.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "install.stdout": {
+          "bytes": 26,
+          "sha256": "b9423660f8e1902cf0fb098beac85931fbe3989e67040a703db0fc815a5ebf08"
+        },
+        "installed-before.json": {
+          "bytes": 9248,
+          "sha256": "c9b0069ea7a43dc06dcd2ff3dba52c699afd52638a51ae0ef99f8cf2e94f1564"
+        },
+        "manifest.json": {
+          "bytes": 3531,
+          "sha256": "299ccbc9a77b971b10e0f21ae46cfa47965f115c2b3216d8a25ca580302dab14"
+        },
+        "node-version.command.json": {
+          "bytes": 107,
+          "sha256": "843f326f6a108b48ae136fdc0475f533baa08a04f883bb00c9d63bdded969234"
+        },
+        "node-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "node-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "node-version.stdout": {
+          "bytes": 9,
+          "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+        },
+        "npm-version.command.json": {
+          "bytes": 106,
+          "sha256": "20d4b02b9f2392283d0425fc38330155aca85915416cb0c4489e017864722227"
+        },
+        "npm-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "npm-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "npm-version.stdout": {
+          "bytes": 8,
+          "sha256": "acb90e420303a6e949fec90f74faf64cc372894b3964e310a261689b898f41b0"
+        },
+        "prior-package.json": {
+          "bytes": 12333,
+          "sha256": "526b9f814cf44e324afaf1fec588280fb15d79613b9725f1eecda74355940cce"
+        },
+        "source-pin.json": {
+          "bytes": 145988,
+          "sha256": "ae9c60771ccedc97f1d31ce2166ad960bf240339a6e7a6e7b258d1fbe7221b1a"
+        },
+        "source.command.json": {
+          "bytes": 224,
+          "sha256": "06d912c3794c9f311a23a39ef4eb85c13b55d7268cbcc34fc6b31fb47749903d"
+        },
+        "source.exit": {
+          "bytes": 2,
+          "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+        },
+        "source.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "source.stdout": {
+          "bytes": 22965,
+          "sha256": "3635ee7665aa1fcaf8bd4d22465871d20985358cf106a59b5955f194696ecd33"
+        },
+        "summary.json": {
+          "bytes": 153,
+          "sha256": "33449cec66ee38b93a59659abd763bfe4e64bc6852639c65441454ae39412ad7"
+        },
+        "typescript-version.command.json": {
+          "bytes": 181,
+          "sha256": "ad331a9bce84fe8723cbe4ef5aa5d94be9b5167170c798dcf86d61b6df950908"
+        },
+        "typescript-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "typescript-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "typescript-version.stdout": {
+          "bytes": 14,
+          "sha256": "4a54019cdfd2351fcceab481e44de8fdaf35c5645b9970ee8e4a781ad84dd301"
+        }
+      },
+      "summary": {
+        "classification": "inconclusive",
+        "failedGuards": [
+          "exact exported selected node order/names"
+        ],
+        "lane": "node",
+        "type": "ValueError"
+      }
+    },
+    "official": {
+      "artifact": {
+        "archive": {
+          "bytes": 52713,
+          "sha256": "fdd50d63af662483e4ff94625523a4bc12128b1f1a25c46aa7eb61d2d1553438"
+        },
+        "artifactId": 18212245901,
+        "attempt": 1,
+        "job": 163032897419,
+        "jobConclusion": "success",
+        "log": {
+          "bytes": 109042,
+          "sha256": "77262618ed932c7534b3a6a7af09b3ff725916e810b05ab8ae22c1d844ef00fb"
+        },
+        "name": "r98-scene-selection-official-reference",
+        "run": 52680421024
+      },
+      "members": {
+        "manifest.json": {
+          "bytes": 2411,
+          "sha256": "f187c54800935a4b8397c079c28c8693218a00a65b616d031bbd08604d197b1f"
+        },
+        "node-version.command.json": {
+          "bytes": 107,
+          "sha256": "843f326f6a108b48ae136fdc0475f533baa08a04f883bb00c9d63bdded969234"
+        },
+        "node-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "node-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "node-version.stdout": {
+          "bytes": 9,
+          "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+        },
+        "npm-version.command.json": {
+          "bytes": 106,
+          "sha256": "20d4b02b9f2392283d0425fc38330155aca85915416cb0c4489e017864722227"
+        },
+        "npm-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "npm-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "npm-version.stdout": {
+          "bytes": 8,
+          "sha256": "acb90e420303a6e949fec90f74faf64cc372894b3964e310a261689b898f41b0"
+        },
+        "official-join.json": {
+          "bytes": 9092,
+          "sha256": "9960afff4e7c95b01f1db6c9a3f901a8c6a9f29a49f7b13834f64167f789c093"
+        },
+        "official-tar.json": {
+          "bytes": 1084,
+          "sha256": "da6f45b6cfb059f2f85e3ee326640c4620b375244ccb16886df7c7cc7c4755a8"
+        },
+        "oracle.command.json": {
+          "bytes": 236,
+          "sha256": "efd9674d7ac9e62c9720b61c50e3fd598e07dc8432845811d3dec3cd80873288"
+        },
+        "oracle.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "oracle.receipt.json": {
+          "bytes": 7190,
+          "sha256": "e7f6b99c531fb4700c6b29460336ab24a72aeb317d661249df5a3789339d82c2"
+        },
+        "oracle.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "oracle.stdout": {
+          "bytes": 2001,
+          "sha256": "ebbe09b17e93a102a464fcbe096ba76d9d787c680cc99ffd436213e5024869d7"
+        },
+        "source-pin.json": {
+          "bytes": 145988,
+          "sha256": "ae9c60771ccedc97f1d31ce2166ad960bf240339a6e7a6e7b258d1fbe7221b1a"
+        },
+        "summary.json": {
+          "bytes": 98,
+          "sha256": "d83f342b0074bc4646c48ca224019bad7a9b46f5c6d5643525304c71e128cbab"
+        }
+      },
+      "summary": {
+        "classification": "official_positive_reference",
+        "failedGuards": [],
+        "lane": "official"
+      }
+    },
+    "setup": {
+      "artifact": {
+        "archive": {
+          "bytes": 69527,
+          "sha256": "df2dc8bc0ece5befaf1f957860b012587b67b8c1d0b0bd19e7cce90cb28a9833"
+        },
+        "artifactId": 18211162209,
+        "attempt": 1,
+        "job": 163032897033,
+        "jobConclusion": "failure",
+        "log": {
+          "bytes": 101885,
+          "sha256": "329c71ca8b7a0be99e1d4ad00b34a0686fe451bbffb0084bb82274f25333c3f1"
+        },
+        "name": "r98-sdk-old-shared-setup",
+        "run": 52680421024
+      },
+      "members": {
+        "compiler-install.command.json": {
+          "bytes": 159,
+          "sha256": "d96b8087e380296a41c23659e9b4119824c45d49b10b4e22faef2a94a8757167"
+        },
+        "compiler-install.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "compiler-install.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "compiler-install.stdout": {
+          "bytes": 26,
+          "sha256": "2bd1d7887e72ee09db66fd3f6445bf40bb066717defc92f0bae8254612b10805"
+        },
+        "manifest.json": {
+          "bytes": 2917,
+          "sha256": "4dbadd4a8e01acd14a3134282c25c46b88b2d3001b05409a6b2d742e10e43ca1"
+        },
+        "node-version.command.json": {
+          "bytes": 107,
+          "sha256": "843f326f6a108b48ae136fdc0475f533baa08a04f883bb00c9d63bdded969234"
+        },
+        "node-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "node-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "node-version.stdout": {
+          "bytes": 9,
+          "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+        },
+        "npm-version.command.json": {
+          "bytes": 106,
+          "sha256": "20d4b02b9f2392283d0425fc38330155aca85915416cb0c4489e017864722227"
+        },
+        "npm-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "npm-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "npm-version.stdout": {
+          "bytes": 8,
+          "sha256": "acb90e420303a6e949fec90f74faf64cc372894b3964e310a261689b898f41b0"
+        },
+        "prior-fresh-verified.json": {
+          "bytes": 12333,
+          "sha256": "526b9f814cf44e324afaf1fec588280fb15d79613b9725f1eecda74355940cce"
+        },
+        "setup-join.json": {
+          "bytes": 13183,
+          "sha256": "df050af899c76f2f5f4409a239d27c33a5a342a27be0b2c7eb6e15b5778a62f0"
+        },
+        "source-pin.json": {
+          "bytes": 168058,
+          "sha256": "00de7d6e38ee4cb811054bea5dca0736ce96ecbd8868d8762ff34c7395cf8af7"
+        },
+        "summary.json": {
+          "bytes": 83,
+          "sha256": "bf3b7bb713c60c016db095edea1c2ed8135be473e652f79220eb0f4d607d7c9a"
+        },
+        "typescript-version.command.json": {
+          "bytes": 181,
+          "sha256": "ad331a9bce84fe8723cbe4ef5aa5d94be9b5167170c798dcf86d61b6df950908"
+        },
+        "typescript-version.exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "typescript-version.stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "typescript-version.stdout": {
+          "bytes": 14,
+          "sha256": "4a54019cdfd2351fcceab481e44de8fdaf35c5645b9970ee8e4a781ad84dd301"
+        }
+      },
+      "summary": {
+        "classification": "no_gap_observed",
+        "failedGuards": [],
+        "lane": "setup"
+      }
+    }
+  },
+  "partialActualExact": {
+    "native": {
+      "original": {
+        "archive": {
+          "bytes": 65019,
+          "sha256": "dc10fbd4ad4d0d1e949c0700153b5d623e1bb302ec2c1c63e68131298c0a94b9"
+        },
+        "artifactId": 18211162248,
+        "attempt": 1,
+        "job": 163032897481,
+        "jobConclusion": "failure",
+        "log": {
+          "bytes": 88656,
+          "sha256": "0b6eb098734e0a66f190065aee8e9eb3e95a72de51ba541cea8d1676dfdbbd11"
+        },
+        "name": "r98-scene-selection-old-native",
+        "run": 52680421024
+      },
+      "originalCompileReceiptLiteral": true,
+      "originalHealthyPureReplay": true,
+      "results": {
+        "debug-core-compile": {
+          "actualExit": 101,
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            {
+              "byteEnd": 495,
+              "byteStart": 459,
+              "code": "E0425",
+              "column": 13,
+              "file": "crates/tria/tests/r98_gltf_scene_selection_tests.rs",
+              "line": 9,
+              "literal": "inspect_gltf_dependencies_with_scene",
+              "message": "cannot find function `inspect_gltf_dependencies_with_scene` in crate `assets`",
+              "symbol": "inspect_gltf_dependencies_with_scene"
+            },
+            {
+              "byteEnd": 735,
+              "byteStart": 715,
+              "code": "E0425",
+              "column": 13,
+              "file": "crates/tria/tests/r98_gltf_scene_selection_tests.rs",
+              "line": 12,
+              "literal": "load_gltf_with_scene",
+              "message": "cannot find function `load_gltf_with_scene` in crate `assets`",
+              "symbol": "load_gltf_with_scene"
+            },
+            {
+              "byteEnd": 911,
+              "byteStart": 889,
+              "code": "E0599",
+              "column": 15,
+              "file": "crates/tria/tests/r98_gltf_scene_selection_tests.rs",
+              "line": 15,
+              "literal": "from_parsed_gltf_scene",
+              "message": "no associated function or constant named `from_parsed_gltf_scene` found for struct `Imported` in the current scope",
+              "symbol": "from_parsed_gltf_scene"
+            }
+          ]
+        },
+        "debug-core-healthy": {
+          "actualExit": 0,
+          "classification": "no_gap_observed",
+          "markers": [
+            "R98_SCENE_CORE legacy metadata=repeat,repeat,empty default=1 first=0 implicit=8 empty=0 low_level=3",
+            "R98_SCENE_CORE legacy-denials=source-bytes,default-scene,scene-root variant-default=1 resolver-order=buffer,image"
+          ],
+          "names": [
+            "r98_existing_authored_scene_metadata_and_low_level_selection",
+            "r98_existing_resolver_limits_and_variant_are_unmodified"
+          ],
+          "raw": [
+            {
+              "depth": {
+                "bytes": 16384,
+                "sha256": "819f4d8fc4dce48bb3755cbd3fdfa95906cf8b8ef68b069377e02bb04879e946"
+              },
+              "framesRawExact": true,
+              "glb": {
+                "bytes": 2904,
+                "sha256": "5c05f514c9af6f42013278f9bba1951bdc17d7bc363cdaf2ed76881e8e077ad8"
+              },
+              "label": "default",
+              "ordinal": 1,
+              "rgba": {
+                "bytes": 16384,
+                "sha256": "437976a43db3d3be7aaeed23510e15624afcb4212d21d8e1943d00a234148a8d"
+              }
+            },
+            {
+              "depth": {
+                "bytes": 16384,
+                "sha256": "89568e1663b6d68d045adbbf317633da7e40d7971212977f120223f0ffae5d37"
+              },
+              "framesRawExact": true,
+              "glb": {
+                "bytes": 2904,
+                "sha256": "2eda0562245299bdee3d587e442ee6d10c96581a14dd0d2146c2d8a6e766038e"
+              },
+              "label": "first",
+              "ordinal": 0,
+              "rgba": {
+                "bytes": 16384,
+                "sha256": "0a39c3211e6cee2f0aaa50976cc15331a9674482a0484258000ecc27507eb14c"
+              }
+            },
+            {
+              "depth": {
+                "bytes": 16384,
+                "sha256": "3035aac5fb87474c303702f9030301b4e6bb7aee93be3710b8ab8dcea201db70"
+              },
+              "framesRawExact": true,
+              "glb": {
+                "bytes": 400,
+                "sha256": "34d1dc522742a3d167bc6b979674913a512c120b004219ca5756b5722e00d4d4"
+              },
+              "label": "empty-authored",
+              "ordinal": 2,
+              "rgba": {
+                "bytes": 16384,
+                "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+              }
+            }
+          ]
+        }
+      },
+      "tamper": {
+        "actualRows": 3,
+        "originalRawUnchanged": true,
+        "syntheticTamperDenials": 37
+      }
+    },
+    "node": {
+      "original": {
+        "archive": {
+          "bytes": 62953,
+          "sha256": "4b57cd271332b538bf70c5c99adfdd32bc5fd6f6542b179d4093651b31d50ae9"
+        },
+        "artifactId": 18210852915,
+        "attempt": 1,
+        "job": 163032897033,
+        "jobConclusion": "failure",
+        "log": {
+          "bytes": 101885,
+          "sha256": "329c71ca8b7a0be99e1d4ad00b34a0686fe451bbffb0084bb82274f25333c3f1"
+        },
+        "name": "r98-scene-selection-old-node",
+        "run": 52680421024
+      },
+      "originalSetup": {
+        "archive": {
+          "bytes": 69527,
+          "sha256": "df2dc8bc0ece5befaf1f957860b012587b67b8c1d0b0bd19e7cce90cb28a9833"
+        },
+        "artifactId": 18211162209,
+        "attempt": 1,
+        "job": 163032897033,
+        "jobConclusion": "failure",
+        "log": {
+          "bytes": 101885,
+          "sha256": "329c71ca8b7a0be99e1d4ad00b34a0686fe451bbffb0084bb82274f25333c3f1"
+        },
+        "name": "r98-sdk-old-shared-setup",
+        "run": 52680421024
+      },
+      "sourceMarkerRowsSha256": "1e26ed96b850145d1029a4fffe0d8879ca98526f35d8b4241c64ee04349257f2",
+      "sourceRawGroupCount": 3,
+      "tamper": {
+        "actualRows": 3,
+        "originalRawUnchanged": true,
+        "syntheticTamperDenials": 37
+      }
+    },
+    "originalDebugCoreActualOnly": true,
+    "originalFailuresRetained": true,
+    "originalOfficialActualSuccess": true,
+    "originalSourceNodeActualOnly": true
+  },
+  "schema": "R98-scene-targeted-original-v3-exact"
+}

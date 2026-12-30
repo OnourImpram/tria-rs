@@ -1,0 +1,196 @@
+{
+  "allSevenIndependentScopesAdmitted": true,
+  "effective": "ea13f2516943b372baedbef400cb3f3dc65e4cbe",
+  "effectiveTree": "7acc586a406d7b101abb405acfe15d85470ab950",
+  "exactOneFixtureOnlySourceRepair": true,
+  "failedSharedWebJob": 163053904539,
+  "noOriginalSuccessJobRepeatedInV2": true,
+  "originalHelper": "c494914baf779bc9f510e21901bc61f802ff46aa",
+  "originalHelperTree": "348f933acc0bc55ebf841853aeaacf1448081d6f",
+  "originalNormalized": "5fee9f68b38a902ae0ed2933a1c351d7836522eb",
+  "originalNormalizedTree": "bb8a84331cca8269332ab41798222d20caa60cdb",
+  "originalRun": 52686842094,
+  "schema": "tria-r98-original-corrected-successful-scopes-public-v1",
+  "scopes": {
+    "assets": {
+      "admitted": true,
+      "archive": {
+        "bytes": 183423,
+        "sha256": "78db307e668eef11db5487dfb816c26cc6b3235c4b80d9fe972135e970eb7edf"
+      },
+      "artifact": 18215015483,
+      "desired": 12,
+      "healthy": 8,
+      "independentReceipt": {
+        "bytes": 68245,
+        "sha256": "9dc5c61f6f628f41b8f24b5f4c67137590c615acd86d14cd36044ec417a14848"
+      },
+      "job": 163054155974,
+      "log": {
+        "bytes": 102843,
+        "sha256": "9d30d82631d6500f7c39bf80360926b3f5a831b6dbdde7f5a16dc7faba4b5f79"
+      },
+      "nativeSelectors": 8,
+      "rawGroups": 46,
+      "terminal": "success",
+      "typedDenials": [
+        6,
+        7
+      ],
+      "wireRows": 138
+    },
+    "cpu": {
+      "admitted": true,
+      "archive": {
+        "bytes": 457479,
+        "sha256": "a2b71614afc50eb8db1f166c4ab9a1c5b85e4a33d508fadc21e73e78f9712d78"
+      },
+      "archiveMembers": 1201,
+      "artifact": 18213962341,
+      "currentRaw": 256,
+      "independentReceipt": {
+        "bytes": 514371,
+        "sha256": "89ce1316d34505eba0d5a43248ab455c81f1f59a2c1fb9f12a598c584214af1f"
+      },
+      "job": 163054156007,
+      "log": {
+        "bytes": 658277,
+        "sha256": "ad79f4fff64c87d6106c18b4c267b4d3ede790e92ac576d177dd77e1af0dc760"
+      },
+      "manifestRows": 1200,
+      "retainedRaw": 872,
+      "terminal": "success"
+    },
+    "gpu": {
+      "adjacentLiteralRaw": 407,
+      "admitted": true,
+      "archive": {
+        "bytes": 889415,
+        "sha256": "64c2fb3ac63da83f11720e6d6408a20d428d3dd5095f1a1fe01f20ac1e7eda93"
+      },
+      "archiveMembers": 1129,
+      "artifact": 18215011112,
+      "currentRaw": 597,
+      "independentReceipt": {
+        "bytes": 978592,
+        "sha256": "27b1ec72f1082bbbbfb0be83b423ef7c915cd510ff0d2516c88bf68e2179d919"
+      },
+      "job": 163054155929,
+      "log": {
+        "bytes": 1555620,
+        "sha256": "13970069fc5c9d4e6d3827f1e33d72278726d5ca22decf23224179bfa6c744be"
+      },
+      "manifestRows": 1128,
+      "newRaw": 161,
+      "oldLiteralRaw": 436,
+      "softwareVulkanOnly": true,
+      "terminal": "success",
+      "typedDenials": 129
+    },
+    "official": {
+      "admitted": true,
+      "archive": {
+        "bytes": 4489862,
+        "sha256": "1bc52e0a38bfce1a65e4a159123e5286d43f83bfedc1ec8ea0cdcb97efd86c3a"
+      },
+      "artifact": 18213702477,
+      "canonicalMemberMapSha256": "4907b68ecf7923efacfa14219d7a23b12f88aa0eaa38edfb12965493215a3cbd",
+      "decodedBytes": 19225311,
+      "directArchiveRehash": true,
+      "fileCount": 1271,
+      "independentReceipt": {
+        "bytes": 978592,
+        "sha256": "27b1ec72f1082bbbbfb0be83b423ef7c915cd510ff0d2516c88bf68e2179d919"
+      },
+      "independentReceiptScope": "Exact shared official source joined in independent native GPU actual receipt; not a separate invented receipt.",
+      "innerTar": {
+        "bytes": 4490394,
+        "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+      },
+      "job": 163053904062,
+      "log": {
+        "bytes": 97845,
+        "sha256": "ebe5692b75a645095b7fba7584b1e457e95ce7d91e9497ca7408bf57f8752938"
+      },
+      "package": "three@0.188.0",
+      "terminal": "success"
+    },
+    "physics": {
+      "adjacentLiteralRawEachProfile": 63,
+      "admitted": true,
+      "archive": {
+        "bytes": 33544,
+        "sha256": "54a2026f4929421a69b333db48b92b1e689302a06082e7a21c362a224d5b00d2"
+      },
+      "archiveMembers": 55,
+      "artifact": 18214207831,
+      "currentRawEachProfile": 24,
+      "independentReceipt": {
+        "bytes": 113953,
+        "sha256": "e7b592dc200757d6316832cb4cf24ee91cd58e7b6d0bb544484bd13786b786f5"
+      },
+      "job": 163053904549,
+      "log": {
+        "bytes": 181926,
+        "sha256": "b2864da6f1a9e1744c0fa24a97e8623d893e7600c5638a2c07e8f6ca80c26d88"
+      },
+      "manifestRows": 54,
+      "terminal": "success",
+      "testsEachProfile": 14
+    },
+    "sdk": {
+      "admitted": true,
+      "archive": {
+        "bytes": 110615,
+        "sha256": "e175bb8ecd20eef57685703eec643a40b1a6364888e20b2d8856ec1b2e71694d"
+      },
+      "archiveMembers": 44,
+      "artifact": 18214024866,
+      "currentNativeTests": 20,
+      "independentReceipt": {
+        "bytes": 27826,
+        "sha256": "5da3e64c3c11638692a46dfb29d8ecc147f7fbcadd141ea8dd756e188b3db44f"
+      },
+      "job": 163054155979,
+      "log": {
+        "bytes": 100360,
+        "sha256": "4db7cadb68af993be9e23666686fda9a0f18c3d2493a422e974969206717c643"
+      },
+      "nativeProfiles": 6,
+      "terminal": "success"
+    },
+    "studio": {
+      "admitted": true,
+      "archive": {
+        "bytes": 5378400,
+        "sha256": "15dcc637317c0e3cb64fae7475591326fee8cd30e4cb2a4cf95ec6bbba224ab3"
+      },
+      "archiveMembers": 293,
+      "artifact": 18214527514,
+      "browserLanes": 2,
+      "desiredNativeReasons": 23,
+      "desiredNativeTests": 1,
+      "independentReceipt": {
+        "bytes": 217693,
+        "sha256": "2de63adb97d2c13b9a30d0dd31d4f9aa477699e5b377571946ed6e785c7e681b"
+      },
+      "job": 163053904408,
+      "log": {
+        "bytes": 304379,
+        "sha256": "72f62bd3e30ba369e5ab47e23326842c6b0e3896bc45c594570038e1e8a2074f"
+      },
+      "manifestRows": 292,
+      "nativeReferenceTests": 2,
+      "rawLiteral": 261,
+      "strictArchive": {
+        "bytes": 5208,
+        "sha256": "e66191d26786e2c70654b9804aaab577a2b8d8883baa9e3f60050b7b0f442d46"
+      },
+      "strictArtifact": 18215020592,
+      "strictMembers": 11,
+      "terminal": "success"
+    }
+  },
+  "sourceCarryIsNotNewRuntimeOrBinaryEquivalence": true,
+  "wholeOriginalConclusion": "failure"
+}

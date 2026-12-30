@@ -1,0 +1,99 @@
+{
+  "aliasDelta": {
+    "after": {
+      "bytes": 6545,
+      "sha256": "df1907412637d0ed2845395e9218260dc419c26f6dc3bdc660ff356795ab1110"
+    },
+    "afterAnchor": "    type LoadGlbScene = fn(&mut TriaEngine, &[u8], &Files, &str, bool, u32) -> Result<u32>;\n    let _: LoadGlbScene = TriaEngine::load_glb_scene;\n",
+    "before": {
+      "bytes": 6515,
+      "sha256": "384c8f44006924a0f8f27aa98cffae9b5d325849492d5d3175f8d6e3581bd3d5"
+    },
+    "beforeAnchor": "    let _: fn(&mut TriaEngine, &[u8], &Files, &str, bool, u32) -> Result<u32> =\n        TriaEngine::load_glb_scene;\n",
+    "byteDelta": 30,
+    "path": "crates/tria-wasm/src/models/r98_scene_selection_tests.rs"
+  },
+  "bound": true,
+  "effective": [
+    "f836f063099a330e0236749549405bcdfc6973eb",
+    "28fcbba41457500a2b3c17ca623666917948ce87"
+  ],
+  "failureV2Path": "scripts/r98-corrected-web-v3-root/original-web-v2-failure.json",
+  "gpuLogPath": "scripts/r98-corrected-web-v3-root/gpu-v2-clippy.log",
+  "normalized": [
+    "5fee9f68b38a902ae0ed2933a1c351d7836522eb",
+    "bb8a84331cca8269332ab41798222d20caa60cdb"
+  ],
+  "originalCorrectedHelper": [
+    "c494914baf779bc9f510e21901bc61f802ff46aa",
+    "348f933acc0bc55ebf841853aeaacf1448081d6f"
+  ],
+  "originalOwnerFiles": {
+    "scripts/r98-scene-selection-corrected/old-actual.json": {
+      "bytes": 19796,
+      "sha256": "9a28bbbb1706eecb6d79c211a20870db24e947c2202f908247237c79e0b9c521"
+    },
+    "scripts/r98-scene-selection-corrected/old-recovery-pins.json": {
+      "bytes": 38483,
+      "sha256": "aaa0a53835a02e4da6529c091c1ebce5dbdfe42700805dea5cdcea89059d9675"
+    },
+    "scripts/r98-scene-selection-corrected/old-source-pins.json": {
+      "bytes": 145868,
+      "sha256": "0432fe6535c5641a486cdf35f381cd3e7a636455152ce04d56773c6f95ddd592"
+    },
+    "scripts/r98-scene-selection-corrected/proof.py": {
+      "bytes": 26159,
+      "sha256": "b3514bac8a14709cd97f69995346316f1e0daa1e80d847249784a9305b894a1a"
+    },
+    "scripts/r98-scene-selection-corrected/source-pins.json": {
+      "bytes": 145883,
+      "sha256": "129ea931d2282bfb5e0a4542288f6abb07a4b96f4c37cee10c53eecdc42e26c6"
+    }
+  },
+  "originalV2OwnerFiles": {
+    "scripts/r98-scene-selection-corrected-v2/proof.py": {
+      "bytes": 6328,
+      "sha256": "05942de9f975179a47e7c54d5b0f7181da0f3226f508f9211a269a6f911a108a"
+    },
+    "scripts/r98-scene-selection-corrected-v2/source-pins.json": {
+      "bytes": 3456,
+      "sha256": "0d313adfada5757336e4b362f4095eb19c8aa9cd73eedc16370bdf965a5d3a92"
+    }
+  },
+  "originalWebV2Helper": [
+    "177f4b123f662c092e74b88e6b143f8d6b0eb095",
+    "f432df1b53fd99b89557f15ca71d9dd38dfcf48d"
+  ],
+  "previousEffective": [
+    "ea13f2516943b372baedbef400cb3f3dc65e4cbe",
+    "7acc586a406d7b101abb405acfe15d85470ab950"
+  ],
+  "v2RootEvidence": {
+    "scripts/r98-corrected-web-v2-root/original-successful-scopes.json": {
+      "bytes": 6332,
+      "sha256": "f0ac604029068de17c4b3637d870278e4ae6db3a69c9bc8461af9e5027b03d24"
+    },
+    "scripts/r98-corrected-web-v2-root/original-web-failure.json": {
+      "bytes": 3609,
+      "sha256": "d686cfb902b8070ea69bf6196123849c52c64b8544edb78e55fa5d8802e50686"
+    },
+    "scripts/r98-corrected-web-v2-root/verify.sh": {
+      "bytes": 575,
+      "sha256": "16d87a6ca233fc4f288818257a6dd7556d479c26e385e5f602a0d5e6ecc5d8bd"
+    }
+  },
+  "v3RootEvidence": {
+    "scripts/r98-corrected-web-v3-root/gpu-v2-clippy.log": {
+      "bytes": 11697,
+      "sha256": "b421c6efa2f524cb148a66b42f8fc40f02f2f3a2a96ba40b0f4363a41248eeab"
+    },
+    "scripts/r98-corrected-web-v3-root/original-web-v2-failure.json": {
+      "bytes": 7925,
+      "sha256": "cd4db519f3f3848d20c22d6fcc0ad38ed3c68d1520f9eaa82cc89c47b71c7d5d"
+    },
+    "scripts/r98-corrected-web-v3-root/verify.sh": {
+      "bytes": 575,
+      "sha256": "cf71c85a60a759c40fef3e350c457c6757a9f1f04ecad2c413e3ff692847bb17"
+    }
+  }
+}
