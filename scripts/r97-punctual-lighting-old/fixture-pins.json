@@ -1,0 +1,22 @@
+{
+  "crates/tria-render/tests/r97_punctual_lighting_api.rs": {
+    "bytes": 320,
+    "gitBlob": "cc0369f21b4d7f60f3cca9e760bdf97a9f1ccf1c",
+    "sha256": "8baa05ed3bf1c37cd1a1caf3226543197711d7d553ef2d373887b2a6508e8811"
+  },
+  "crates/tria-render/tests/r97_punctual_lighting_desired.rs": {
+    "bytes": 15693,
+    "gitBlob": "c41d55b3a9f9a3229677eb1e195a44ce145ac7f6",
+    "sha256": "398248e94a00ba9ebc5da50bb75ded759f0a25db69087d7c3957f1655d2f9d82"
+  },
+  "crates/tria-render/tests/r97_punctual_lighting_legacy.rs": {
+    "bytes": 1548,
+    "gitBlob": "43f9d4dcaef2fd3cba532129ee2e802cef7343ca",
+    "sha256": "537f5bbafc420eaa492202d997a737bda520452efeb1c6f1153222d2ffe8972a"
+  },
+  "crates/tria-render/tests/r97_punctual_lighting_support/mod.rs": {
+    "bytes": 17607,
+    "gitBlob": "cdda88783a0347dda498a80914cb720436282855",
+    "sha256": "0c9ebd85e715017f7189038096be1c9c6279b38ef1d93d64bcdcc38ad0ab13f6"
+  }
+}

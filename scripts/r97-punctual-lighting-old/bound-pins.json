@@ -1,0 +1,62 @@
+{
+  "acceptedMain": {
+    "commit": "a6b6d623b1d6700176c7f730949b08021e738544",
+    "parents": [
+      "d7da43f150bd43a88bb3b0325ce34152840814c6",
+      "54fcfb432cab0b993f15107ece9d703027d2e2b2"
+    ],
+    "tree": "914acafaaec49b6c2f5b623f2e097f2ee1517e95"
+  },
+  "baseSource": {
+    "bytes": 44289,
+    "sha256": "7d6ed39a00b1ff579d2dc087b7e0c4f07b2ebf0b7d0eba63b236a13df9f1ea11"
+  },
+  "canonical": {
+    "commit": "88ace41b801359808e66e1edaa4e25cb85cf5848",
+    "parents": [
+      "a6b6d623b1d6700176c7f730949b08021e738544"
+    ],
+    "tree": "8f6e742a0816cb60a2cbcce993dddfeabd2cd237"
+  },
+  "canonicalSource": {
+    "bytes": 45138,
+    "sha256": "1d14ef13da98a00501925574c7e45ba077c74dea9416d13c39cf4653597b67a2"
+  },
+  "crossOwnerPins": {
+    "bytes": 673,
+    "sha256": "f33a62bcbf6f54b09ad0d34d2cb8b9175113448ebaf8a9646671950ccbd9563b"
+  },
+  "fixturePins": {
+    "bytes": 919,
+    "sha256": "c9e3613db6f0ce648859d3da48489a870fedde3cd1b52e9d8fc697f460af83ec"
+  },
+  "mainAdmission": {
+    "accepted": true,
+    "commit": "a6b6d623b1d6700176c7f730949b08021e738544",
+    "evidence": {
+      "independentLedger": {
+        "bytes": 6719,
+        "sha256": "fa25b3a64d0408ef2ffe43f89cd52107c31e03e9b95addd45a368289a6453af4"
+      },
+      "liveExact": 37,
+      "pagesRun": 52642260118,
+      "pagesSuccess": 2,
+      "physicalBytes": 42830333,
+      "physicalGitlessExact": true,
+      "physicalSha256": "48d63366a607f2b053a8bb929a7879708a8a0fccd12ddd4ca5af653f3f1e7b69",
+      "qualityRun": 52642260119,
+      "qualitySuccess": 7,
+      "sdk": {
+        "installed": 563,
+        "source": 931
+      }
+    },
+    "schema": "tria-r96-root-accepted-main-admission-v1",
+    "tree": "914acafaaec49b6c2f5b623f2e097f2ee1517e95"
+  },
+  "prior": {
+    "bytes": 165990,
+    "sha256": "43e63bed001e24fef0c031dc94ef1ac7607ec858b08b18edea49af0485157d97"
+  },
+  "schema": "tria-r97-punctual-lighting-old-bound-pins-v1"
+}

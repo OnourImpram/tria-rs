@@ -1,0 +1,284 @@
+{
+  "groups": {
+    "r26_joint_wake": {
+      "literalRows": [],
+      "markerCount": 0,
+      "names": [
+        "external_impulse_and_force_wake_free_joint_island_before_constraints",
+        "energetic_contact_wakes_whole_joint_island_before_contact_joint_iterations",
+        "commanded_kinematic_joint_wakes_sleeping_load_and_connected_peer_before_substeps"
+      ],
+      "source": "crates/tria-physics/tests/r26_joint_wake.rs",
+      "sourcePin": {
+        "blob": "267ee05069b59d467035fc3a6560faa7f436d0f5",
+        "bytes": 7417,
+        "mode": "100644",
+        "sha256": "840d934770770cac3db4b1722813d5d298de127ba709c51d5231ccccc2c9cf00"
+      }
+    },
+    "r73_impulse_linear_supplement": {
+      "literalRows": [
+        "R73_IMPULSE_LINEAR_ROW case=recoverable-linear linear=7f000000,00000000,00000000 angular=3e800000,bf000000,3f400000 sleeping=false timer=00000000 other_state_exact=true",
+        "R73_IMPULSE_LINEAR_ROW case=unrepresentable-linear linear=00000000,00000000,00000000 angular=00000000,00000000,00000000 sleeping=true timer=3f400000 other_state_exact=true"
+      ],
+      "markerCount": 2,
+      "names": [
+        "r73_supplement_linear_product_overflow_recovers_finite_final_sum",
+        "r73_supplement_unrepresentable_linear_rejects_finite_angular_response"
+      ],
+      "source": "crates/tria-physics/tests/r73_impulse_linear_supplement.rs",
+      "sourcePin": {
+        "blob": "62da2efb581efc7f3ab23efc60e37a4baf4b373f",
+        "bytes": 3385,
+        "mode": "100644",
+        "sha256": "6e6ae754884225c5bfed00983435ab7dc20a0a06a53c4cc0db11f31f74199e3d"
+      }
+    },
+    "r73_offcenter_impulse_desired": {
+      "literalRows": [
+        "R73_IMPULSE_ROW case=sliver linear=452ab000,452aaaab,00000000 angular=00000000,00000000,3f000000 sleeping=false timer=00000000 other_state_exact=true",
+        "R73_IMPULSE_ROW case=partial linear=452ab000,452aaaab,00000000 angular=c5800000,45800400,3f000000 sleeping=false timer=00000000 other_state_exact=true",
+        "R73_IMPULSE_ROW case=mirror-translated linear=c52ab000,452aaaab,00000000 angular=00000000,00000000,bf000000 sleeping=false timer=00000000 other_state_exact=true",
+        "R73_IMPULSE_ROW case=wide-arm linear=00000000,02aaaaab,00000000 angular=00000000,00000000,43000000 sleeping=false timer=00000000 other_state_exact=true",
+        "R73_IMPULSE_ROW case=wide-cross linear=00000000,34aaaaab,00000000 angular=00000000,00000000,5d000000 sleeping=false timer=00000000 other_state_exact=true",
+        "R73_IMPULSE_ROW case=locked linear=00000000,70aaaaab,00000000 angular=00000000,00000000,00000000 sleeping=false timer=00000000 other_state_exact=true",
+        "R73_IMPULSE_ROW case=unrepresentable linear=00000000,00000000,00000000 angular=00000000,00000000,00000000 sleeping=true timer=3f400000 other_state_exact=true"
+      ],
+      "markerCount": 7,
+      "names": [
+        "r73_desired_nonzero_torque_survives_rounded_product_cancellation",
+        "r73_desired_finite_results_survive_wide_arm_and_cross",
+        "r73_desired_locked_inertia_does_not_poison_linear_impulse",
+        "r73_desired_unrepresentable_result_leaves_complete_body_untouched"
+      ],
+      "source": "crates/tria-physics/tests/r73_offcenter_impulse_desired.rs",
+      "sourcePin": {
+        "blob": "49320cdbfbd46ea4404145f9554283c0056a5a81",
+        "bytes": 4822,
+        "mode": "100644",
+        "sha256": "bfea4d9779c8287abe247428a8d9ca892f39d06d1a271912733092182b6fd6f5"
+      }
+    },
+    "r73_offcenter_impulse_legacy": {
+      "literalRows": [
+        "R73_IMPULSE_ROW case=ordinary linear=40000000,00000000,bf800000 angular=c10c0000,c0800000,c0c80000 sleeping=false timer=00000000 other_state_exact=true",
+        "R73_IMPULSE_ROW case=rotated linear=3f8aaaab,be555556,402aaaab angular=3ff33333,3fc00000,bf83c3c4 sleeping=false timer=00000000 other_state_exact=true",
+        "R73_IMPULSE_ROW case=center linear=3f800000,00000000,c0000000 angular=00000000,00000000,00000000 sleeping=false timer=00000000 other_state_exact=true",
+        "R73_IMPULSE_ROW case=parallel linear=3f800000,40000000,40400000 angular=00000000,00000000,00000000 sleeping=false timer=00000000 other_state_exact=true",
+        "R73_IMPULSE_ROW case=zero linear=00000000,00000000,00000000 angular=00000000,00000000,00000000 sleeping=false timer=00000000 other_state_exact=true",
+        "R73_IMPULSE_ROW case=static linear=00000000,00000000,00000000 angular=00000000,00000000,00000000 sleeping=true timer=3f400000 other_state_exact=true",
+        "R73_IMPULSE_ROW case=kinematic linear=3f800000,40000000,40400000 angular=3e800000,00000000,00000000 sleeping=false timer=3e000000 other_state_exact=true",
+        "R73_IMPULSE_ROW case=invalid-impulse linear=00000000,00000000,00000000 angular=00000000,00000000,00000000 sleeping=true timer=3f400000 other_state_exact=true",
+        "R73_IMPULSE_ROW case=invalid-point linear=00000000,00000000,00000000 angular=00000000,00000000,00000000 sleeping=true timer=3f400000 other_state_exact=true"
+      ],
+      "markerCount": 9,
+      "names": [
+        "r73_prior_ordinary_and_rotated_bit_exact_impulses",
+        "r73_prior_center_parallel_and_zero_impulses_wake",
+        "r73_prior_immovable_and_nonfinite_commands_are_noops"
+      ],
+      "source": "crates/tria-physics/tests/r73_offcenter_impulse_legacy.rs",
+      "sourcePin": {
+        "blob": "e9320959906d85f767b5c22c37d27f5d8fa40600",
+        "bytes": 4752,
+        "mode": "100644",
+        "sha256": "b22f25885b58f4b956932fd69f173e91207369c99c0afc6d0812db7bbff694fa"
+      }
+    },
+    "r96_external_force_accumulation": {
+      "caseHashes": {
+        "center_force_overflow": {
+          "bytes": 1384,
+          "sha256": "00bef72eed6dd981c5a68954891d420adb0a6f747d1c458f4e6fc0f31a34d4f8"
+        },
+        "center_torque_overflow": {
+          "bytes": 1386,
+          "sha256": "7e71bdf4c2d5f713afdc221efb6ed43e1336319b6f82835c61b9b9abfe0a63e9"
+        },
+        "cross_cancel": {
+          "bytes": 1333,
+          "sha256": "e86334ac097fbba691b74d6cbddf0ef02fa8098ccab2714d9ad051c15e7f3e0e"
+        },
+        "fixed_force": {
+          "bytes": 1425,
+          "sha256": "a5e6371da4d4646eaa1116c41441124fe808b1105043928c41bf394eb438ddf7"
+        },
+        "fixed_point": {
+          "bytes": 1425,
+          "sha256": "9eabf6c7a29acafe1b84282d7e17276272036d922d349c20d546c1e6b8b671e9"
+        },
+        "fixed_torque": {
+          "bytes": 1427,
+          "sha256": "6b4ec401495f9c893ebaab3551cf2f2da481e71430eeb29d252088ae0e3b5553"
+        },
+        "force_true_overflow": {
+          "bytes": 1310,
+          "sha256": "a7fab45c49a4429da678240f946812b6918402e49c582bb5ce1d18c0702d06c2"
+        },
+        "invalid_force_inf": {
+          "bytes": 1244,
+          "sha256": "6fca4fea491e1197efcfd762d40e422817a24c04a95cf53fe7173ac611668067"
+        },
+        "invalid_force_nan": {
+          "bytes": 1253,
+          "sha256": "244e2aee2dc9dff3eb4ec456ff05f29222eb61363d1085d76044b5941503c585"
+        },
+        "invalid_point_force_inf": {
+          "bytes": 1412,
+          "sha256": "72a702678b3ac29e9821d3213f3be7247586e1d8f660005747f17bbbcf2888d1"
+        },
+        "invalid_point_force_nan": {
+          "bytes": 1412,
+          "sha256": "28181cc768b68d45e34f66dbfe9c289b6f6c94c13481f440c2f992e6ad3b8a8b"
+        },
+        "invalid_point_inf": {
+          "bytes": 1406,
+          "sha256": "37ef823e66e4dcacc7e710477d0db36d76a5de9b624333c93641e30ad5531fd0"
+        },
+        "invalid_point_nan": {
+          "bytes": 1406,
+          "sha256": "3eab35631cb427e8b807a8c0e5537a7505fa5510290e7cf9053f7622b44422e9"
+        },
+        "invalid_torque_inf": {
+          "bytes": 1246,
+          "sha256": "7b67fc56d27b48f53766942506d8ca2411540927003b972d9f013d6eab408c65"
+        },
+        "invalid_torque_nan": {
+          "bytes": 1246,
+          "sha256": "74e4845059c701d3c63c122ba076a1cab7bf17adc23ab83e4999221f455e42d7"
+        },
+        "kinematic_force": {
+          "bytes": 1433,
+          "sha256": "a9768d6d49d99d50609fd6617bd34063b42584409b15158e08adf732bbeb8356"
+        },
+        "kinematic_point": {
+          "bytes": 1433,
+          "sha256": "c3249e3c206b2d0794aa4c7056176c39802c5852b737c7529b4c863dbad9dafd"
+        },
+        "kinematic_torque": {
+          "bytes": 1435,
+          "sha256": "6a267f0628e04da58a4fd4cbf6c0ea792241e80a2292849c337ae1157e0c4625"
+        },
+        "max_boundary": {
+          "bytes": 1162,
+          "sha256": "108af0ab36a294f6182b8f75cfb29e510bcdcd3896972849240bea76658bc716"
+        },
+        "ordinary_finite_lost_arm": {
+          "bytes": 1345,
+          "sha256": "2acef05bd57d33a401f33e013d7b646fb00052195bdbd8225ee8defac734ba79"
+        },
+        "ordinary_force": {
+          "bytes": 1363,
+          "sha256": "2541e1d62fef84c5611dbda0b54165112b2f231cf0eea709cb9bb1656532cfa4"
+        },
+        "ordinary_point": {
+          "bytes": 1461,
+          "sha256": "0766efd7acddc8450c7d5b683faf9148f372e5856f2df0c4071c924edb501721"
+        },
+        "ordinary_torque": {
+          "bytes": 1365,
+          "sha256": "32037c57ad2a54d0a5e6754edcda4128769dc72bbee4571f8773c8b7c6eaa9e1"
+        },
+        "overflow_midpoint": {
+          "bytes": 1164,
+          "sha256": "7d038aeb44f87bb63cc039ac47fd3805548f0a2d403b692e6c2a1395dceba144"
+        },
+        "prior_torque_cancel": {
+          "bytes": 1169,
+          "sha256": "51b12e4b69918e424a0c13cf24737bf18aed15d9116ef4dbffaf61e5ae97f948"
+        },
+        "signed_force": {
+          "bytes": 1225,
+          "sha256": "d3c66ac99a0445b073d7ea52ff86f13ed2b5a822a9160ae491e339ef84b4f6f4"
+        },
+        "signed_point": {
+          "bytes": 1261,
+          "sha256": "a4a52c7ca240465fdbe3b4793b4181d340708b4dfe617006fb9a9810c5610ace"
+        },
+        "signed_torque": {
+          "bytes": 1227,
+          "sha256": "653a6b8584d7fb27bd91705c1480381dbf4191da009bd8501b5a8b5dbf08abae"
+        },
+        "torque_true_overflow": {
+          "bytes": 1131,
+          "sha256": "d14f7cf1226b57913c0a8bed7f0dbbe2336ba701ead9dbd1802cb23a13455fb2"
+        },
+        "uncertified_residual": {
+          "bytes": 1194,
+          "sha256": "5ee39f396c6dc2c706aac7acf05fda43a647db043f62b8e9995327ea2c019e7b"
+        },
+        "wide_arm": {
+          "bytes": 1185,
+          "sha256": "6c193770aff04d414e8a34a92fed795da5c7f68eea5ecce85e033ab421b196a8"
+        },
+        "wide_arm_mirror": {
+          "bytes": 1192,
+          "sha256": "d8f4eaffbcb26dab3eaee7b48abe0c9225b1bce78d86c67a455dc5bceaf5d9ff"
+        },
+        "wide_zero_force": {
+          "bytes": 1372,
+          "sha256": "d8f039e60c7a45976b492593fce4ce517e6f2ccb8871d32c69d855cb600beaca"
+        },
+        "zero_point": {
+          "bytes": 1466,
+          "sha256": "39e783f6d7a09d8b5802aa518db9d29c5a45fa1accbc13e675cb4a6f608f36bd"
+        }
+      },
+      "markerCount": 36,
+      "names": [
+        "r96_force_center_force_overflow",
+        "r96_force_center_torque_overflow",
+        "r96_force_cross_cancel",
+        "r96_force_force_true_overflow",
+        "r96_force_max_boundary",
+        "r96_force_overflow_midpoint",
+        "r96_force_prior_torque_cancel",
+        "r96_force_retained_fixed_roles",
+        "r96_force_retained_input_denials",
+        "r96_force_retained_ordinary",
+        "r96_force_retained_signed_zero",
+        "r96_force_retained_world_ordinary_step",
+        "r96_force_torque_true_overflow",
+        "r96_force_uncertified_residual",
+        "r96_force_wide_arm",
+        "r96_force_wide_arm_mirror",
+        "r96_force_wide_zero_force"
+      ],
+      "source": "crates/tria-physics/tests/r96_external_force_accumulation.rs",
+      "sourcePin": {
+        "blob": "7c4a136003ab13d36fb0fe94a14bfc4ccaf50552",
+        "bytes": 43310,
+        "mode": "100644",
+        "sha256": "d35a30e52990a2e7f54f01b828109c461e4edfdd285ac0228fe3a7143de9ad51"
+      },
+      "worldRows": [
+        "R96_FORCE_WORLD case=ordinary_step position=[1066401792, 1074790400, 1079508992] velocity=[1056964608, 1065353216, 1069547520] accum=Accum { force: [0, 0, 0], torque: [0, 0, 0], sleeping: false, timer: 0 } contacts=0 triggers=0 control_exact=true",
+        "R96_FORCE_WORLD case=rejected_step accum=Accum { force: [0, 0, 0], torque: [0, 0, 0], sleeping: true, timer: 1061158912 } other=[0, 0, 0, 1015021568, 3170893824, 0, 3162505216, 1023410176, 2147483648, 1077936128, 1077936128, 1077936128, 1056964608, 3204448256, 1056964608, 3204448256, 1073741824, 1040187392, 1048576000, 1048576000, 1056964608, 1065353216, 1065353216, 1065353216, 0, 0] contacts=0 triggers=0 control_exact=true"
+      ]
+    }
+  },
+  "history": {
+    "actualReceipt": {
+      "bytes": 369777,
+      "sha256": "ed3223eaeb83c59e6f7e9c4af0163f55acb1f9c47f8ac36761c4e915ed525a6e"
+    },
+    "artifact": 18187519774,
+    "compact": {
+      "bytes": 81816,
+      "sha256": "fab2615cd9b2988acdf24d136876d6f46e8fa38a0fc5812ee625a1d208d83f11"
+    },
+    "job": 162854000155,
+    "originalArchive": {
+      "bytes": 78502,
+      "sha256": "eab6f15f37d48049e47d0f732e9da24f7a2a5002ed25955c13bf99dea321b1cd"
+    },
+    "run": 52626547572,
+    "scope": "Historical R96 actual compact receipt re-read exactly in durable notes; no current physical original archive reread or old runtime rerun. Selected prior literal case hashes and worlds only. Current actual native required.",
+    "sourceScope": {
+      "bytes": 12052,
+      "entries": 124,
+      "sha256": "db4ff40b1a65506d673284a7bce490952a2e6e8ac72ac5c8a227add4d9b5a9e3"
+    }
+  },
+  "schema": "r97-center-impulse-retained-source-and-admitted-current-r96-raw-v1"
+}

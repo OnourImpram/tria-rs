@@ -1,0 +1,214 @@
+{
+  "schema": "tria-r96-root-independent-main-ledger-v1",
+  "source": {
+    "commit": "a6b6d623b1d6700176c7f730949b08021e738544",
+    "tree": "914acafaaec49b6c2f5b623f2e097f2ee1517e95",
+    "orderedParents": [
+      "d7da43f150bd43a88bb3b0325ce34152840814c6",
+      "54fcfb432cab0b993f15107ece9d703027d2e2b2"
+    ],
+    "currentCheckoutSha256Rows": 5866
+  },
+  "provider": {
+    "qualityRun": 52642260119,
+    "quality": [
+      {
+        "id": 162906719945,
+        "name": "graphics-linux",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 162906720257,
+        "name": "native (windows-latest)",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 162906720277,
+        "name": "native (ubuntu-24.04)",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 162906720336,
+        "name": "graphics-windows",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 162906720364,
+        "name": "msrv-linux-wasm",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 162906720392,
+        "name": "graphics-macos-ios",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 162906720504,
+        "name": "native (macos-latest)",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 162906722621,
+        "name": "offline-vendor",
+        "conclusion": "skipped",
+        "status": "completed"
+      }
+    ],
+    "pagesRun": 52642260118,
+    "pages": [
+      {
+        "id": 162906720561,
+        "name": "build",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 162915020899,
+        "name": "deploy",
+        "conclusion": "success",
+        "status": "completed"
+      }
+    ]
+  },
+  "independent": {
+    "msrv": {
+      "bytes": 15874,
+      "sha256": "d8b39cfb58b7b02fd8ff7796165ce8f94f991d3a22082014ca5740c8712ce2b3"
+    },
+    "nativeLinux": {
+      "bytes": 26370,
+      "sha256": "f5e9d4ae4eaa90cefb264fda5e2669232d03d49dfc1c8d5ec75fe3db2e1e42e8"
+    },
+    "nativeWindows": {
+      "bytes": 115309,
+      "sha256": "fd1db233f8750ae83e280efd20a20dd8d628b650882f403aa246e819a9109975"
+    },
+    "nativeMacOS": {
+      "bytes": 23514,
+      "sha256": "1070fd2c775df4d1355f93ee486ca671132aa66d1087a17459d3e4227fdb6c34"
+    },
+    "graphicsWindows": {
+      "bytes": 305602,
+      "sha256": "89b5f545fd96511cfe245217ec0b67fbb77aa58cd112435d703d245906a1825c"
+    },
+    "graphicsMacIOS": {
+      "bytes": 215446,
+      "sha256": "ec7055f67963c35495ca22426042ee56f9ca118daf44002b80f514a58deb0cc1"
+    },
+    "graphicsLinux": {
+      "bytes": 231482,
+      "sha256": "e76217caf91f4e99909f02f4dd0e1da48696f74b364a01593579441cef7ceb32",
+      "pair": {
+        "bytes": 189770,
+        "sha256": "e785114be8af9dacf7171854217e95531a48100f84bc6e031e65de6194591ed1"
+      }
+    },
+    "sdk": {
+      "bytes": 66318,
+      "sha256": "f149e6199a542520f4521178b8a04ee1ceec07afe8e65a4a8c7a8a07f206cd89",
+      "full": {
+        "bytes": 243648,
+        "sha256": "7aacd39011a9397bd55e81abc52a34d5df82ca27f1b4eecb93f18a43040fab45"
+      },
+      "actualSource": 931,
+      "actualInstalled": 563,
+      "tapBlocks": 74,
+      "strictTypeFixtures": 64,
+      "canonicalMembers": 70
+    },
+    "pages": {
+      "rootFullStreamLive": {
+        "bytes": 1460951,
+        "sha256": "2335408e6f9163e1e0b52541721a9445b4c15d75e62e1e2db7acf9fa4424b684"
+      },
+      "hostedScoped": {
+        "bytes": 159649,
+        "sha256": "da973944845d06b8db9c100651c2d3411d4030c4d71f9548730b24e9acafc5b1"
+      },
+      "sdkScoped": {
+        "bytes": 106663,
+        "sha256": "ae0273cb5d99957efea1c15519400c356f5f0fef12aa33c512ca38ef805f2934"
+      },
+      "crcMembers": 6830,
+      "checksumManifests": 32,
+      "checksumRows": 6744,
+      "priorPRDigestMatches": 6248,
+      "liveExact": 37,
+      "liveBytes": 4378212,
+      "hostedGuardScopes": 35,
+      "hostedPureTests": 74,
+      "fullLocalIndependentGuardReplay": false,
+      "localReplayInterruptionPreserved": true
+    },
+    "distribution": {
+      "full": {
+        "bytes": 1171918,
+        "sha256": "57239f0daf981d0a1790d9ecf0fd93fd3a93f858c76072b1320f6717d6212b26"
+      },
+      "pair": {
+        "bytes": 11811,
+        "sha256": "4b7d8874c51eeaa508454eadc55ddbd512105424bc99e04c990e8adb4bf91c75"
+      },
+      "physical": {
+        "bytes": 1184,
+        "sha256": "f00d9e5e2cf2da1da68b15aeb035e1d1210235d32a059d59fa7a9740edef6929"
+      },
+      "members": 5889,
+      "shaRows": 5888,
+      "crates": 19,
+      "nested": 1164,
+      "innerBytes": 42830333,
+      "innerSha256": "48d63366a607f2b053a8bb929a7879708a8a0fccd12ddd4ca5af653f3f1e7b69",
+      "solePhysicalGitlessExact": true
+    }
+  },
+  "priorV3ScopeEvidence": {
+    "originalWholeFailurePreserved": true,
+    "originalProducerScope": {
+      "run": 52631944420,
+      "job": 162872255647,
+      "artifact": 18191632542,
+      "bytes": 134260,
+      "sha256": "44c66cca56c1cdf6d9b420352bae8528540daf409214a3897db1a52f7475ffac"
+    },
+    "localPureSupplement": {
+      "bytes": 16038,
+      "sha256": "17c376e97c8e7672745a9c442ebed559c4647dcf1d76cf82a23cb5ad6095b922"
+    },
+    "hostedSupplement": {
+      "run": 52634047104,
+      "job": 162879288902,
+      "artifact": 18191752639,
+      "bytes": 16039,
+      "independentActualReceiptBytes": 4434,
+      "sha256": "c6d435cd5d1a446e995434db7139276a02227a28fda3607d506eaab8fb0c9989",
+      "independentActualReceiptSha256": "900f8a8fc4d08744e2072c87e3487e5730b04c58b37507bb5892870c54ef1f58",
+      "outer": {
+        "bytes": 5555,
+        "sha256": "06c807d9d4972a4e1445fba7f98b28b00ce6580deb70f2bd3e691927293ace84"
+      },
+      "log": {
+        "bytes": 83920,
+        "sha256": "5242d8b919bd4bdba0292ae1ce44ab557742558fbe0a73231455d41c9ed4c283"
+      }
+    },
+    "localAndHostedDistinct": true
+  },
+  "allCurrentIndependentGatesPassed": true,
+  "pendingIndependentScopes": [],
+  "limitations": [
+    "Software Vulkan/DX12/WebGL2 runner and Apple Paravirtual Metal; not physical GPU performance or VRAM evidence.",
+    "iOS cross-compile only; no native iOS runtime.",
+    "Exact prior digest-chain comparison is not a fresh physical reread.",
+    "Some Studio browser/screenshot/generated host artifacts differ; no universal pixel/causal/binary equivalence claimed.",
+    "Full local independent Pages guard replay was interrupted; actual hosted 35 scopes/74 pure, whole current archive and independent scope receipts still verified.",
+    "No npm/crates publication; no claim of overall Three.js superiority."
+  ]
+}

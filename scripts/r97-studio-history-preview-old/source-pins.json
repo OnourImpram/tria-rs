@@ -1,0 +1,91 @@
+{
+  "acceptedMain": {
+    "commit": "a6b6d623b1d6700176c7f730949b08021e738544",
+    "tree": "914acafaaec49b6c2f5b623f2e097f2ee1517e95"
+  },
+  "adjacent": {
+    "scripts/r71-studio-edit-actions/edit-actions-browser.cjs": {
+      "bytes": 18834,
+      "sha256": "2b5e2c4229fe719ed3f87e3db25e0a6f8c608997537ea08202a6cd9f6c09afd1"
+    },
+    "scripts/r71-studio-edit-actions/verify-edit-actions.py": {
+      "bytes": 23988,
+      "sha256": "c3493076718187499739cac397ce6ab8e11a7feecc1e5e4593d56cddc49b506f"
+    },
+    "scripts/r96-studio-import-recovery/browser.cjs": {
+      "bytes": 29528,
+      "sha256": "60538680d57506ae8b035198285ef61e4b0d86509c6227b8577f4778407165b5"
+    },
+    "scripts/r96-studio-import-recovery/fixtures.json": {
+      "bytes": 3969,
+      "sha256": "519dc019cf78967dde6b6c77798138fae91778a81b4595e8306093e3edabcf48"
+    },
+    "scripts/r96-studio-import-recovery/verify-recovery.py": {
+      "bytes": 25350,
+      "sha256": "5b4407ce7f907f0ea3b0f4974f43d60b56c44f0bcf6a985e175b513862a6f3be"
+    }
+  },
+  "canonical": {
+    "commit": "88ace41b801359808e66e1edaa4e25cb85cf5848",
+    "parent": "a6b6d623b1d6700176c7f730949b08021e738544",
+    "tree": "8f6e742a0816cb60a2cbcce993dddfeabd2cd237"
+  },
+  "frozen": {
+    "apps/studio/src/r97_history_preview_tests.rs": {
+      "bytes": 11486,
+      "sha256": "96a64952ff5e2b745809d232430cbe8670b54211fc95ce0eb622f883183646b0"
+    },
+    "scripts/r97-studio-history-preview/browser.cjs": {
+      "bytes": 39623,
+      "sha256": "1c5775d0404644a02f90a70a92117c47c7280d54678f16f8fe998082be1f8e98"
+    },
+    "scripts/r97-studio-history-preview/fixtures.json": {
+      "bytes": 2072,
+      "sha256": "351717b09b0a4a387398d715a833d93d6d5eb269cbfd62ce2c2437744b20f3b8"
+    },
+    "scripts/r97-studio-history-preview/verify-history-preview.py": {
+      "bytes": 40053,
+      "sha256": "1e12851cee9242b3e447be006cdeb8235c9ccfdd4249bb3af55d0ba55912b934"
+    }
+  },
+  "nativeCompilerClosure": {
+    "count": 306,
+    "sha256": "54bb1e52c74651062238b2766714f4bb30e0c2e203e208444bacfc85787928b4"
+  },
+  "noPriorStudioOrWebBuild": true,
+  "priorCompilerClosure": {
+    "count": 305,
+    "sha256": "a946b9bdb93ec597a98cf0b1161255e53b70cf5a441c96035b0d47d117d90187"
+  },
+  "priorProof": {
+    "bytes": 58649,
+    "sha256": "cc47bd395322ad9c8bf6dc8672fbb995627117d86fc065ba680dc143abfe86fb"
+  },
+  "product": {
+    "apps/studio/index.html": {
+      "bytes": 170880,
+      "sha256": "ec488e8753b49715f638a8f726f211ca00c3f95a7576f7ae4a4b721c4c376a35"
+    },
+    "apps/studio/src/browser.rs": {
+      "bytes": 35220,
+      "sha256": "f17ac5ab37879b4e3cc83a54eb011db9669155e7252e6afb14d1e3723c0bd7e1"
+    },
+    "apps/studio/src/lib.rs": {
+      "bytes": 120277,
+      "sha256": "b4f41a7ebb6997d542bbd44d76627bea987704223e23becd8e5f415190fbe34e"
+    },
+    "crates/tria-extras/src/history.rs": {
+      "bytes": 20115,
+      "sha256": "9216a5f71756bb4bdb20479d7587a4ecee08c60b200bb1a4e443460c1ec5c3b5"
+    },
+    "crates/tria/src/export.rs": {
+      "bytes": 90157,
+      "sha256": "e4e6351471d36e9490393bf1e20bb637fa0a0a4932a3bc0283fb57ffe802b479"
+    }
+  },
+  "rootLedger": {
+    "bytes": 6719,
+    "sha256": "fa25b3a64d0408ef2ffe43f89cd52107c31e03e9b95addd45a368289a6453af4"
+  },
+  "schema": "tria-r97-studio-old-source-pins-v1"
+}

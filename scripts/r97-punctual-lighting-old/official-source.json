@@ -1,0 +1,30 @@
+{
+  "schema": "tria-r97-punctual-lighting-official-source-v1",
+  "tar": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+  },
+  "modules": {
+    "package/src/renderers/shaders/ShaderChunk/lights_pars_begin.glsl.js": {
+      "bytes": 6156,
+      "sha256": "7b27314868a06dede1ee8abae357796ee2610277f197039db966bc22da22a841"
+    },
+    "package/src/renderers/shaders/ShaderChunk/lights_fragment_begin.glsl.js": {
+      "bytes": 9839,
+      "sha256": "373a185eb49e757199eddd4726295fff8a58bf6279f4f063c848a6759cc959a8"
+    },
+    "package/src/lights/PointLight.js": {
+      "bytes": 3099,
+      "sha256": "6c5497c77d2700e444c6951eacae88f35c57942e94dd7f5a8233a1321dfcf73f"
+    },
+    "package/src/lights/SpotLight.js": {
+      "bytes": 4960,
+      "sha256": "3a9856222eee4d909fa0613006cd58aeeda1e6e5c3b93ecd4e555e363e0d3304"
+    },
+    "package/src/renderers/webgl/WebGLLights.js": {
+      "bytes": 15001,
+      "sha256": "789cc2dd1110f9c8bbc4536ca1a2bc711239e3937ce42940ee7d82eb2a61fd60"
+    }
+  },
+  "scope": "Three.js r188 default decay-two punctual distance attenuation and spot smoothstep; no whole renderer parity claim"
+}

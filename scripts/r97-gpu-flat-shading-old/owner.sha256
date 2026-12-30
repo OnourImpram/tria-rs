@@ -1,0 +1,14 @@
+4b59d6212daafd2dcc835fa5a6de76d2dc2b56a4f458684daf469bb411bc405e  scripts/r97-gpu-flat-shading-old/prior-origin.json
+1c10e31a204019f147b19a640e3dea30b6ece5a5a4f72605c50437679a120c14  scripts/r97-gpu-flat-shading-old/r96-final-ordinary-carry.gzip64
+19f3e32ed4f4513a08313746f09af4b0ec75cdf4e1ac132dccdc8b7fcecb1b7d  scripts/r97-gpu-flat-shading-old/r96-old-v4-primary.gzip64
+fdb007d57b611fa0b357639804db91aafaf48e604124ce10bf2549e6a6d7fc79  scripts/r97-gpu-flat-shading-old/r96-original-failure-independent.gzip64
+ff361a1e1d1566c1df2efdad34f06c0caa9d4e6fa8257b2946888f052c1caa6b  scripts/r97-gpu-flat-shading-old/r96-supplement-local-independent.gzip64
+79fa2fffeaedd049636dc468bc37701ff973c4f6f64070358ee7b2ecfd93ee2a  scripts/r97-gpu-flat-shading-old/retained-guard.py
+41fe0ffdd7066566f266317090f40663d9ebd29e251133829876aef9452167c2  scripts/r97-gpu-flat-shading-old/retained-scope.json
+d31a3afa574d3cbae006b96de353ca55672f80fc9f2b6d683f04521c1afbc0f0  scripts/r97-gpu-flat-shading-old/run.sh
+2bcb0e0771a4d1f333d556bbaecd4fdfe5be6da645fd98e819f3ed5a7be515e6  scripts/r97-gpu-flat-shading-old/select-icd.py
+6b5e6a2d860501614b1edfdf416e0e848f909c45b0d1475dfa411290d4cadb59  scripts/r97-gpu-flat-shading-old/source-pins.json
+33c357ee5cb62fa13500a3a78614fbe79d26e4469d4e3d901c41de2832cd2bce  scripts/r97-gpu-flat-shading-old/temporary-source.py
+97106e29ab05b53b1a4a7f54cfcf08d6e781f373759356ba7ee7a74ff4d12a84  scripts/r97-gpu-flat-shading-old/verify-history.py
+3541f2afc9937eb6d16e85ff92c6ed8c113fe5631201193d8b78f0b3dfa3bca7  scripts/r97-gpu-flat-shading-old/verify-source.py
+2fcbe50b1af0cb87ac1e8d56daff0f98b323d6584b0875c833c7c3140f799bdf  scripts/r97-gpu-flat-shading-old/write-host.py
