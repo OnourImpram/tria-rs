@@ -3145,3 +3145,6 @@ mod r94_selected_branch_glb_tests;
 
 #[cfg(test)]
 mod r95_restore_imported_transform_tests;
+
+#[cfg(test)]
+mod r97_history_preview_tests;

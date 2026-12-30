@@ -1606,3 +1606,9 @@ mod r96_vtk_import_controls;
 
 #[cfg(test)]
 mod r96_vtk_import_tests;
+
+#[cfg(test)]
+mod r97_vox_import_controls;
+
+#[cfg(test)]
+mod r97_vox_import_tests;

@@ -1650,3 +1650,9 @@ mod r96_resource_uses_controls;
 
 #[cfg(test)]
 mod r96_resource_uses_tests;
+
+#[cfg(test)]
+mod r97_part_batch_controls;
+
+#[cfg(test)]
+mod r97_part_batch_tests;
