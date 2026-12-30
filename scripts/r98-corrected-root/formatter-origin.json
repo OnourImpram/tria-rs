@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "run": 52685236314,
+  "job": 163048647922,
+  "artifact": 18214275259,
+  "artifactBytes": 761560,
+  "artifactSha256": "f17b318452c30b398dc541c5bc3988ae9caac8c308d0d12cc9a57a0d7a15dd84",
+  "logBytes": 90438,
+  "logSha256": "2dfc86211e25ba893393e55bf26435f1a56a276f771f1e4fd0b65296f1176bec",
+  "helper": "8931a3bce8c2b55294ca5a3d0a42b9546ae0ae79",
+  "helperTree": "c5e04ed94c1aef9ea5f42c9a3d5e6643ce3283fe",
+  "preformat": "09ec79a7e7a31827deeb7fd10734a077d6dc114d",
+  "normalized": "5fee9f68b38a902ae0ed2933a1c351d7836522eb",
+  "normalizedTree": "bb8a84331cca8269332ab41798222d20caa60cdb",
+  "members": 103,
+  "manifestRows": 102,
+  "commands": 15,
+  "changed": 31,
+  "rustPaths": 42,
+  "actualPatchSha256": "ec368d14292f5e597c3b9e304bdb4a09a35e542a9da40184bd4e8c62c0bb174c",
+  "actualPatchBytes": 531570,
+  "independentActual": true
+}
