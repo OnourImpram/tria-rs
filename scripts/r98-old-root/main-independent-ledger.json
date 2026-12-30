@@ -1,0 +1,137 @@
+{
+  "round": "R97",
+  "source": {
+    "commit": "461e4883af1b18bb211d16abf94818899ffabd11",
+    "tree": "c61b7de3ba830896114483296b9b1de8b1bd1b1b",
+    "rawCommit": {
+      "bytes": 1205,
+      "sha256": "c6f380227e9fbf2886c57e9737013198d37199e435d666514fe63aec1024f285"
+    },
+    "parents": [
+      "a6b6d623b1d6700176c7f730949b08021e738544",
+      "625189850d364b0853a671a27b2bd8ef8a6f7da4"
+    ],
+    "tracked": 5902,
+    "manifestDigests": 5901
+  },
+  "premerge": {
+    "requiredJobs": 17,
+    "allPassed": true,
+    "pr": 65
+  },
+  "main": {
+    "qualityRun": 52670077497,
+    "pagesRun": 52670077463,
+    "requiredQualityJobs": 7,
+    "pagesBuildDeployJobs": 2,
+    "allPassed": true
+  },
+  "independent": {
+    "msrv": {
+      "job": 162998955681,
+      "receipt": {
+        "bytes": 22159,
+        "sha256": "4960f62cd51ba070b02028c682f95e1db3869fba3c39f204bd856e6a705411df"
+      }
+    },
+    "nativeLinux": {
+      "job": 162998955596,
+      "receipt": {
+        "bytes": 45039,
+        "sha256": "e084613ba00cd81e3704465b8bf1ac58d6c7610316c5669929cb94e8dd889eb9"
+      }
+    },
+    "nativeMac": {
+      "job": 162998955493,
+      "receipt": {
+        "bytes": 22225,
+        "sha256": "bbbc22939d390b6a65ad84e9f5e6f58e93f0574e8414ade555b7cbb9d43ea040"
+      }
+    },
+    "nativeWindows": {
+      "job": 162998955707,
+      "receipt": {
+        "bytes": 116062,
+        "sha256": "7ea9c4561558c7d4118e63d2e6f94926abe3494ce43f99420a8087bb0fa00035"
+      }
+    },
+    "graphicsMac": {
+      "job": 162998955522,
+      "receipt": {
+        "bytes": 164897,
+        "sha256": "b35862fbcb848c71e035ea77ab555638b02ac6ebc69a2de15e927acdce0abd9b"
+      }
+    },
+    "graphicsWindows": {
+      "job": 162998955290,
+      "receipt": {
+        "bytes": 265609,
+        "sha256": "8220601ae45a2b43d2fa6191c48c6a7d7fdcced938938712f7860a48f10dc1a4"
+      }
+    },
+    "graphicsLinux": {
+      "job": 162998955688,
+      "receipt": {
+        "bytes": 238628,
+        "sha256": "f9deaa0d5dec914aea91b629292f2d09d0f0ec7d5a61ab700314d3b5e94aec78"
+      }
+    },
+    "sdk": {
+      "sourcePassed": 947,
+      "installedPassed": 579,
+      "strictFixtures": 66,
+      "tapBlocks": 76,
+      "witnesses": 78,
+      "rawGroups": 64,
+      "receipt": {
+        "bytes": 70707,
+        "sha256": "d11f978e985fe489f817a9bbd336c86ab5da1f1e9cc50ed753b8256acae14005"
+      }
+    },
+    "distribution": {
+      "entries": 5924,
+      "shaDigests": 5923,
+      "crates": 19,
+      "nestedMembers": 1183,
+      "receipt": {
+        "bytes": 3141311,
+        "sha256": "fc65838d2d7df30fa33b58a1b19bad0eb4f98601eb78207b1d8fdf4fd6efa7a8"
+      },
+      "solePhysicalGitless": {
+        "bytes": 43143285,
+        "sha256": "2a839392fe2bbfb6cb5d2e35b318fdf69b5526372ff2e54bce548db759c8ef90",
+        "byteExact": true,
+        "receipt": {
+          "bytes": 1266,
+          "sha256": "5b9d7b67aa59c70579a6c0212b9ee75e0d90ee9d294cbb61616494e0d7782960"
+        }
+      }
+    },
+    "pages": {
+      "build": 162998955370,
+      "deploy": 163009042225,
+      "archiveEntries": 7431,
+      "manifestDigests": 7344,
+      "prComparableRawExact": 6829,
+      "receipt": {
+        "bytes": 16310,
+        "sha256": "973aa92c049aee4029c2a7838ed910858d0ab6f8aa7e7a6d0059911612e248a2"
+      },
+      "live": {
+        "files": 37,
+        "bytes": 4382590,
+        "receipt": {
+          "bytes": 27316,
+          "sha256": "76e104a657bf96c459c621f29b77ff7dac39d30cf9059860f0dd5966c746fb75"
+        }
+      }
+    }
+  },
+  "allCurrentIndependentGatesPassed": true,
+  "pendingIndependentScopes": [],
+  "limits": [
+    "Linux and Windows software graphics; macOS hosted paravirtual Metal; iOS cross-compile only.",
+    "No physical GPU, VRAM, universal render equality, generic efficiency claim, or npm/crates publication.",
+    "Original failing corrected README gate and narrow recovery preserved independently; provider originals not duplicated merely to reproduce proof."
+  ]
+}

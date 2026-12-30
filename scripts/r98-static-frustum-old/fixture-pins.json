@@ -1,0 +1,71 @@
+{
+  "crates/tria-render/src/r98_static_frustum_tests.rs": {
+    "status": "A",
+    "before": null,
+    "after": {
+      "bytes": 2258,
+      "sha256": "39902208bcc8d851957ec447159bdf22cd463106127d7d3228221e5e36a285c5"
+    },
+    "blob": "cd81ac74f9dc5b4d1f28111c46ae091a898a7989"
+  },
+  "crates/tria-render/tests/r98_static_frustum_api.rs": {
+    "status": "A",
+    "before": null,
+    "after": {
+      "bytes": 390,
+      "sha256": "4ae860ac9bfe5f7906f4f501a9210624e756cec74ea09384785a212a5cba8166"
+    },
+    "blob": "23f5a845446e190310d5774b8a53f0c10f4e32bb"
+  },
+  "crates/tria-render/tests/r98_static_frustum_desired.rs": {
+    "status": "A",
+    "before": null,
+    "after": {
+      "bytes": 3260,
+      "sha256": "af018f09c77394078cad6b3b2cf6ed44bb36248a51898df44c1fce038a93cc5c"
+    },
+    "blob": "a2a5312237b07cfffb27e4527c7b8cec377d3e8a"
+  },
+  "crates/tria-render/tests/r98_static_frustum_legacy.rs": {
+    "status": "A",
+    "before": null,
+    "after": {
+      "bytes": 1609,
+      "sha256": "5c166e8bac480c61b03c102441b3e8aaa6af29c32efc6302151e74adb60ab77c"
+    },
+    "blob": "30470de6b5c9551b6bc336d9c44d910a51e42806"
+  },
+  "crates/tria-render/tests/r98_static_frustum_support/dense.rs": {
+    "status": "A",
+    "before": null,
+    "after": {
+      "bytes": 4178,
+      "sha256": "5c4e100eed0dc8605a0443f5330c5f48753809681b601b54cbe5bf6e36bb9c9f"
+    },
+    "blob": "074cc3be596bca7d72a03208d77809156602228f"
+  },
+  "crates/tria-render/tests/r98_static_frustum_support/mod.rs": {
+    "status": "A",
+    "before": null,
+    "after": {
+      "bytes": 17835,
+      "sha256": "b37142670f5d5c98e8549ee2b28745519be68ee677bc6654c90f27d257790f12"
+    },
+    "blob": "63cb77da75492b273965b22c88bd3d40d862a2b3"
+  },
+  "crates/tria-render/src/raster.rs": {
+    "status": "M",
+    "before": {
+      "bytes": 295016,
+      "sha256": "29280979168fe159078f168d598765756f6352b69029b66014f92165d59108b2"
+    },
+    "after": {
+      "bytes": 295100,
+      "sha256": "33d7a5be0abe3a40c587ac2959e11319d2deccded5ee807b261b627cbcc00c66"
+    },
+    "beforeBlob": "0a8c5cdb2015c3e92d1985e8a824fcd4b54cba79",
+    "blob": "0f83749957c0201a3cb2278847c3379b155c5d61",
+    "literalSuffix": "\n#[cfg(test)]\n#[path = \"r98_static_frustum_tests.rs\"]\nmod r98_static_frustum_tests;\n",
+    "exactInverse": true
+  }
+}

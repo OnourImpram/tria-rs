@@ -1,0 +1,39 @@
+{
+  "accepted": true,
+  "round": "R97",
+  "commit": "461e4883af1b18bb211d16abf94818899ffabd11",
+  "tree": "c61b7de3ba830896114483296b9b1de8b1bd1b1b",
+  "premerge": {
+    "required": 17,
+    "passed": 17
+  },
+  "mainQuality": {
+    "run": 52670077497,
+    "required": 7,
+    "passed": 7
+  },
+  "pages": {
+    "run": 52670077463,
+    "buildDeployPassed": 2,
+    "liveFiles": 37,
+    "bytes": 4382590
+  },
+  "evidence": {
+    "independentLedger": {
+      "bytes": 3946,
+      "sha256": "2c1e278c36e878f639afe906f633f9a5e3dcd7ad95e7099997294e3c71cd2773"
+    },
+    "physicalRepack": {
+      "bytes": 43143285,
+      "sha256": "2a839392fe2bbfb6cb5d2e35b318fdf69b5526372ff2e54bce548db759c8ef90",
+      "members": 5924,
+      "digests": 5923,
+      "byteExact": true
+    }
+  },
+  "sdk": {
+    "source": 947,
+    "installed": 579
+  },
+  "scope": "All actual mandatory quality and independent release scopes accepted, exact deployment verified. No physical GPU performance or universal Three.js superiority claim."
+}

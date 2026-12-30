@@ -1,0 +1,59 @@
+{
+  "acceptedMain": {
+    "commit": "461e4883af1b18bb211d16abf94818899ffabd11",
+    "parents": [
+      "a6b6d623b1d6700176c7f730949b08021e738544",
+      "625189850d364b0853a671a27b2bd8ef8a6f7da4"
+    ],
+    "tree": "c61b7de3ba830896114483296b9b1de8b1bd1b1b"
+  },
+  "baseManifest": {
+    "bytes": 45346,
+    "sha256": "30888d6bdf3deb6eb4f1495c306bd078e37a6280214298e6f08752eabd85e268"
+  },
+  "canonical": {
+    "commit": "072a357ee3d71b2f980ef3ae8e5e347e72c7f54d",
+    "tree": "fe6867b98237bd60ed9629ca2531130405c8c418"
+  },
+  "canonicalManifest": {
+    "bytes": 46316,
+    "sha256": "ec7771854fd7253aa2e50cfa861618e0306f1c05f993a0a9aea778abcd996e8a"
+  },
+  "crossOwner": {
+    "crates/tria-scene/src/scene.rs": {
+      "after": {
+        "bytes": 30166,
+        "sha256": "2dfd97a12d2bd6ad6559879bff804215d417e5f678ff8b9f73c49b25ccc67abc"
+      },
+      "before": {
+        "bytes": 30079,
+        "sha256": "8b72d34f41840b595885a227b0eeb772402ef50186dff1753fe0ee7a64a42519"
+      },
+      "blob": "873650622e1fc04d202195be6a14354e43c7752a",
+      "exactInverse": true,
+      "literalSuffix": "\n#[cfg(test)]\nmod r98_world_matrix_controls;\n\n#[cfg(test)]\nmod r98_world_matrix_tests;\n",
+      "status": "M"
+    },
+    "crates/tria-scene/src/scene/r98_world_matrix_controls.rs": {
+      "after": {
+        "bytes": 4053,
+        "sha256": "a164a3a98638ef92330f0253f31411bd0c986bd9f4a32bd63b73012a1e71191a"
+      },
+      "blob": "e8dd76ba2c510817bd4cb8522e42c780ee38d08e",
+      "status": "A"
+    },
+    "crates/tria-scene/src/scene/r98_world_matrix_tests.rs": {
+      "after": {
+        "bytes": 8870,
+        "sha256": "462b9cc386f94d1868f73e08e6fb4e31acad447b2c94f8eba2ff90ca9d9ffc60"
+      },
+      "blob": "cd2e2f05e69594eee54e4be45e85f1dae5939a1e",
+      "status": "A"
+    }
+  },
+  "rootGuard": {
+    "bytes": 5366,
+    "sha256": "899b9d944a0576e684a8d79e145c15c02f83a44d838067432bd29e9770a931c5"
+  },
+  "status": "BOUND"
+}

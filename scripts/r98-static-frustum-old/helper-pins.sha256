@@ -1,0 +1,12 @@
+30888d6bdf3deb6eb4f1495c306bd078e37a6280214298e6f08752eabd85e268  scripts/r98-static-frustum-old/base-source.sha256
+ec7771854fd7253aa2e50cfa861618e0306f1c05f993a0a9aea778abcd996e8a  scripts/r98-static-frustum-old/canonical-source.sha256
+833455894b884dcaf5215e8f2ba6ea0cbc2743c983e5321924717f9d2589c603  scripts/r98-static-frustum-old/expected.json
+4c44b565bbb656f25f75b5bf6f8a91309dd5a6b48eabf109df104732b9420aa7  scripts/r98-static-frustum-old/fixture-pins.json
+8240334460d1c25edac74b8bbe0181fdcc035f8505e6d0fc0e8ec024cecf83ba  scripts/r98-static-frustum-old/prior-r97-compact.json.gz
+b5c9ed91ed0810ec75df22b1781e929a0b37d400c017e5a13643ce48e3fa0b88  scripts/r98-static-frustum-old/prior-r97-identity.json
+ecac1fbe0f787594bfe6dc869ad4dc0dc9e94d92d79091aef1ef18be324232ac  scripts/r98-static-frustum-old/raw_guard.py
+1669640e8620f4c854b46eb43c5f7e9ab9aea4ac9734f388f098fa8e5b314bf3  scripts/r98-static-frustum-old/run.sh
+37d16e9cb6a88c64c6857b912189ff12711b53c9fc7b919c676d96cea61b6f8b  scripts/r98-static-frustum-old/source-pins.json
+97a37f4220a34d41ec6049cdb67ba4418bde1501c5375a7803a09ddb0501763b  scripts/r98-static-frustum-old/verify-official.py
+adea396d849b23da4b469467f2f5d0d277a3f71c3fa552b993c0436bc84cebe4  scripts/r98-static-frustum-old/verify-source.py
+48fbb80fb3de4880bff534ba7515b6dcfaf25d8ff3ad927398f3f51c5dac20a8  scripts/r98-static-frustum-old/verify.py

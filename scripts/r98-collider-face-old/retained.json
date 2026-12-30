@@ -1,0 +1,127 @@
+[
+  {
+    "filter": null,
+    "filtered": 0,
+    "markers": [
+      "R65_RAY_ALL_DOMAIN phase=legacy invalid_queries=8 callbacks=0 empty_world=true actual_trigger_snapshot=exact accumulator=exact sensor_excluded=true immediate_edit=true state_exact=true",
+      "R65_RAY_ALL_LONG phase=legacy mirrored=false reverse=false public_ties=4 precise_order=plane,plane,mesh,sphere equal_true_tie=id past_cutoff_excluded=true past_public_rounded=true extended=5 legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_LONG phase=legacy mirrored=false reverse=true public_ties=4 precise_order=plane,plane,mesh,sphere equal_true_tie=id past_cutoff_excluded=true past_public_rounded=true extended=5 legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_LONG phase=legacy mirrored=true reverse=false public_ties=4 precise_order=plane,plane,mesh,sphere equal_true_tie=id past_cutoff_excluded=true past_public_rounded=true extended=5 legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_LONG phase=legacy mirrored=true reverse=true public_ties=4 precise_order=plane,plane,mesh,sphere equal_true_tie=id past_cutoff_excluded=true past_public_rounded=true extended=5 legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=false reverse=false scale=0 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=false reverse=false scale=1 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=false reverse=false scale=2 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=false reverse=false scale=3 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=false reverse=true scale=0 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=false reverse=true scale=1 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=false reverse=true scale=2 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=false reverse=true scale=3 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=true reverse=false scale=0 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=true reverse=false scale=1 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=true reverse=false scale=2 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=true reverse=false scale=3 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=true reverse=true scale=0 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=true reverse=true scale=1 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=true reverse=true scale=2 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_ORDINARY phase=legacy mirrored=true reverse=true scale=3 all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_TIES phase=legacy mirrored=false reverse=false signed_zero_bits=00000000,80000000 numeric_zero_tie=id positive_tie=id zero_count=2 all=4 legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_TIES phase=legacy mirrored=false reverse=true signed_zero_bits=00000000,80000000 numeric_zero_tie=id positive_tie=id zero_count=2 all=4 legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_TIES phase=legacy mirrored=true reverse=false signed_zero_bits=00000000,80000000 numeric_zero_tie=id positive_tie=id zero_count=2 all=4 legacy_bits=true state_exact=true",
+      "R65_RAY_ALL_TIES phase=legacy mirrored=true reverse=true signed_zero_bits=00000000,80000000 numeric_zero_tie=id positive_tie=id zero_count=2 all=4 legacy_bits=true state_exact=true"
+    ],
+    "names": [
+      "r65_legacy_ordered_raycast_domain_state",
+      "r65_legacy_ordered_raycast_long_cutoff",
+      "r65_legacy_ordered_raycast_numeric_ties",
+      "r65_legacy_ordered_raycast_ordinary"
+    ],
+    "test": "r65_ordered_raycast_legacy"
+  },
+  {
+    "filter": null,
+    "filtered": 0,
+    "markers": [
+      "R69_MESH_LEGACY winding_reversed=false old_primitive_excluded=true old_sweep_excluded=true parallel_ray_miss=true normal_ray_exact=true geometry_closest_exact=true state_exact=true",
+      "R69_MESH_LEGACY winding_reversed=true old_primitive_excluded=true old_sweep_excluded=true parallel_ray_miss=true normal_ray_exact=true geometry_closest_exact=true state_exact=true",
+      "R69_MESH_LEGACY_STATE primitive_tangent=true zero_sweep_exact=true contacts=true triggers=true accumulator=true state_exact=true no_old_defect=true"
+    ],
+    "names": [
+      "r69_legacy_mesh_ray_and_primitive_scope"
+    ],
+    "test": "r69_mesh_surface_legacy"
+  },
+  {
+    "filter": null,
+    "filtered": 0,
+    "markers": [
+      "R69_MESH_SCALE exponent=-16 quaternion_negative=false rows=6 unit_exact=true analytic_exact=true ray_exact=true callbacks_exact=true state_exact=true",
+      "R69_MESH_SCALE exponent=-16 quaternion_negative=true rows=6 unit_exact=true analytic_exact=true ray_exact=true callbacks_exact=true state_exact=true",
+      "R69_MESH_SCALE exponent=1 quaternion_negative=false rows=6 unit_exact=true analytic_exact=true ray_exact=true callbacks_exact=true state_exact=true",
+      "R69_MESH_SCALE exponent=1 quaternion_negative=true rows=6 unit_exact=true analytic_exact=true ray_exact=true callbacks_exact=true state_exact=true",
+      "R69_MESH_SCALE exponent=16 quaternion_negative=false rows=6 unit_exact=true analytic_exact=true ray_exact=true callbacks_exact=true state_exact=true",
+      "R69_MESH_SCALE exponent=16 quaternion_negative=true rows=6 unit_exact=true analytic_exact=true ray_exact=true callbacks_exact=true state_exact=true",
+      "R69_MESH_SCALE_SUMMARY variants=6 rows=36 canonical_rows=6 bounded_scales=true"
+    ],
+    "names": [
+      "r69_mesh_surface_scaled_pose_equivalence"
+    ],
+    "test": "r69_mesh_surface_scaled_pose"
+  },
+  {
+    "filter": null,
+    "filtered": 0,
+    "markers": [
+      "R74_MESH_SWEEP_LEGACY_GAP case=corner-rational-tangent endpoints_miss=true center_ray_miss=true primitive_exclusion=true two_windings=true old_static_and_ray_positive=true state_exact=true",
+      "R74_MESH_SWEEP_LEGACY_GAP case=face-tangent endpoints_miss=true center_ray_miss=true primitive_exclusion=true two_windings=true old_static_and_ray_positive=true state_exact=true",
+      "R74_MESH_SWEEP_LEGACY_GAP case=parallel-edge-tangent endpoints_miss=true center_ray_miss=true primitive_exclusion=true two_windings=true old_static_and_ray_positive=true state_exact=true",
+      "R74_MESH_SWEEP_LEGACY_GAP case=skew-edge-tangent endpoints_miss=true center_ray_miss=true primitive_exclusion=true two_windings=true old_static_and_ray_positive=true state_exact=true",
+      "R74_MESH_SWEEP_LEGACY_STATE existing_static_closed=true shell_inside_miss=true primitive_sweep_positive=true contacts=true triggers=true joint=true accumulator=true state_exact=true",
+      "R74_MESH_SWEEP_LEGACY_SUMMARY references=22 witnessed_api_limits=4 no_old_defect=true",
+      "R74_MESH_SWEEP_REFERENCE case=aabb-only-miss start=40300000,40400000,3e800000 end=40400000,40300000,3e800000 radius=3f800000 hit=false",
+      "R74_MESH_SWEEP_REFERENCE case=back-face-tangent start=c0000000,3f800000,bf800000 end=40a00000,3f800000,bf800000 radius=3f800000 hit=true",
+      "R74_MESH_SWEEP_REFERENCE case=corner-radius-ulp-above start=bf400000,bf800000,bf800000 end=bf400000,bf800000,42400000 radius=3fa00001 hit=true",
+      "R74_MESH_SWEEP_REFERENCE case=corner-radius-ulp-below start=bf400000,bf800000,bf800000 end=bf400000,bf800000,42400000 radius=3f9fffff hit=false",
+      "R74_MESH_SWEEP_REFERENCE case=corner-rational-tangent start=bf400000,bf800000,bf800000 end=bf400000,bf800000,42400000 radius=3fa00000 hit=true",
+      "R74_MESH_SWEEP_REFERENCE case=endpoint-radius-ulp-below start=3f800000,3f800000,3f800000 end=3f800000,3f800000,40800000 radius=3f7fffff hit=false",
+      "R74_MESH_SWEEP_REFERENCE case=endpoint-tangent start=3f800000,3f800000,3f800000 end=3f800000,3f800000,40800000 radius=3f800000 hit=true",
+      "R74_MESH_SWEEP_REFERENCE case=face-radius-ulp-above start=c0000000,3f800000,3f800000 end=40a00000,3f800000,3f800000 radius=3f800001 hit=true",
+      "R74_MESH_SWEEP_REFERENCE case=face-radius-ulp-below start=c0000000,3f800000,3f800000 end=40a00000,3f800000,3f800000 radius=3f7fffff hit=false",
+      "R74_MESH_SWEEP_REFERENCE case=face-tangent start=c0000000,3f800000,3f800000 end=40a00000,3f800000,3f800000 radius=3f800000 hit=true",
+      "R74_MESH_SWEEP_REFERENCE case=parallel-edge-radius-ulp-above start=c0000000,bf400000,3f800000 end=40c00000,bf400000,3f800000 radius=3fa00001 hit=true",
+      "R74_MESH_SWEEP_REFERENCE case=parallel-edge-radius-ulp-below start=c0000000,bf400000,3f800000 end=40c00000,bf400000,3f800000 radius=3f9fffff hit=false",
+      "R74_MESH_SWEEP_REFERENCE case=parallel-edge-tangent start=c0000000,bf400000,3f800000 end=40c00000,bf400000,3f800000 radius=3fa00000 hit=true",
+      "R74_MESH_SWEEP_REFERENCE case=skew-edge-radius-ulp-above start=40000000,c0980000,c0000000 end=40000000,40500000,40800000 radius=3fa00001 hit=true",
+      "R74_MESH_SWEEP_REFERENCE case=skew-edge-radius-ulp-below start=40000000,c0980000,c0000000 end=40000000,40500000,40800000 radius=3f9fffff hit=false",
+      "R74_MESH_SWEEP_REFERENCE case=skew-edge-tangent start=40000000,c0980000,c0000000 end=40000000,40500000,40800000 radius=3fa00000 hit=true",
+      "R74_MESH_SWEEP_REFERENCE case=zero-closed-edge start=00000000,40000000,bf800000 end=00000000,40000000,42400000 radius=00000000 hit=true",
+      "R74_MESH_SWEEP_REFERENCE case=zero-closed-vertex start=00000000,00000000,bf800000 end=00000000,00000000,42400000 radius=00000000 hit=true",
+      "R74_MESH_SWEEP_REFERENCE case=zero-coplanar-crossing start=c0000000,3f800000,00000000 end=40a00000,3f800000,00000000 radius=00000000 hit=true",
+      "R74_MESH_SWEEP_REFERENCE case=zero-diagonal-edge-ulp-miss start=40000000,40000001,bf800000 end=40000000,40000001,42400000 radius=00000000 hit=false",
+      "R74_MESH_SWEEP_REFERENCE case=zero-interior start=3f800000,3f800000,bf800000 end=3f800000,3f800000,42400000 radius=00000000 hit=true",
+      "R74_MESH_SWEEP_REFERENCE case=zero-vertex-offset-miss start=b5800000,b5800000,bf800000 end=b5800000,b5800000,42400000 radius=00000000 hit=false"
+    ],
+    "names": [
+      "r74_legacy_exact_endpoint_and_center_ray_limits",
+      "r74_legacy_static_mesh_surface_primitive_and_state"
+    ],
+    "test": "r74_mesh_sweep_legacy"
+  },
+  {
+    "filter": "meshes_stop_rays_and_refuse_what_is_not_a_surface",
+    "filtered": 13,
+    "markers": [],
+    "names": [
+      "meshes_stop_rays_and_refuse_what_is_not_a_surface"
+    ],
+    "test": "mesh"
+  },
+  {
+    "filter": "a_moving_mesh_carries_a_body",
+    "filtered": 13,
+    "markers": [],
+    "names": [
+      "a_moving_mesh_carries_a_body"
+    ],
+    "test": "mesh"
+  }
+]

@@ -1,0 +1,7 @@
+51e61cc88e036af4f9e3ca31e466ddd50e0f91d408c91a507f75fa240b1a7917  scripts/r98-collider-face-old/expected.json
+800a67928cef7db21b10b0a1562a8f42721057289dcb437ef007836f29e1ce0c  scripts/r98-collider-face-old/oracle.py
+1dab4d7c868477e2463e4181841fb7cc14607d3564f37bc9d8e1640815c6fc8a  scripts/r98-collider-face-old/retained.json
+030c3e588f450d54d8fe2682a9e0c1a099edcfbcfebe331c7c5a1b5a824e5e86  scripts/r98-collider-face-old/run.sh
+ed3238321bce549083a2cd7e938c5628c4d23079d46d1d7e6324716058e903a4  scripts/r98-collider-face-old/source-pins.json
+08d86928eaa40ed46edcbe77be6cbaf4ede3d3bad15568fcfaa25ef37f8b1574  scripts/r98-collider-face-old/verify-source.py
+92636b65aedb3cc1193d82975e241b9784cd7772231051e1f6eed48ba235600d  scripts/r98-collider-face-old/verify.py

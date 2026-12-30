@@ -1,0 +1,122 @@
+{
+  "schema": "tria-r98-gpu-world-clip-old-retained-origin-v1",
+  "priorOld": {
+    "run": 52651776346,
+    "job": 162938918683,
+    "artifact": 18199199613,
+    "conclusion": "success",
+    "archive": {
+      "bytes": 550680,
+      "sha256": "015f2c2536388846d83ea37443113d6f7ff773bace3259aef798f612e06cbb3c"
+    },
+    "log": {
+      "bytes": 728032,
+      "sha256": "fc4d4eb6208e56e458884d77e8cfe29fa3d8b6ea0979fc0e0937de8e159d3071"
+    },
+    "crc": 527,
+    "manifestRows": 526,
+    "independent": {
+      "bytes": 175726,
+      "sha256": "62c03b7522abd14f631d3bbc1874f02b99ef4671e0e4e64c29de548e0bb2feff"
+    },
+    "gzip": {
+      "bytes": 21222,
+      "sha256": "5b71cb2465821b55556e8b1fb1f3085a63322daae1ce57beb82f9f8f037fedf3"
+    },
+    "transport": {
+      "bytes": 28296,
+      "sha256": "aed0a5903c3116bd90b81e3abdead0dce5790a05fc9da9a12ff0bda626c49f6f"
+    },
+    "primary": {
+      "bytes": 94695,
+      "sha256": "c5f06458a3f4a3d8fc44817ebf99f6ba5f3700b17b5b916c2a69e15bc3e459b1"
+    },
+    "raw": 332,
+    "noCall": 109,
+    "markers": 157,
+    "canonical": "88ace41b801359808e66e1edaa4e25cb85cf5848",
+    "helper": "fdb2253c1f7cd261e865985c56a2cdf737f4a3bc",
+    "helperTree": "f833a50fee93eec2bcf4474f76c8895723b43ff9"
+  },
+  "priorCorrected": {
+    "run": 52657915662,
+    "job": 162958962849,
+    "artifact": 18203355253,
+    "conclusion": "success",
+    "archive": {
+      "bytes": 629407,
+      "sha256": "f82ae9642bd38106ef7c5649dcc4ab38f14a068088566a3d2529a6054dad4cc9"
+    },
+    "log": {
+      "bytes": 773325,
+      "sha256": "d4d24d423aff7442a655a98263827af094a258c8691bc7595eec1de01b7c5f15"
+    },
+    "crc": 627,
+    "manifestRows": 626,
+    "independent": {
+      "bytes": 256439,
+      "sha256": "9006c60e32ee926299c37149bc23df7a0de15af5ec7a4883a0873f688f1353d8"
+    },
+    "gzip": {
+      "bytes": 27947,
+      "sha256": "e4d7205b971dcac540bce646bc228c9770a8dd30fdede1aa4c96b45dff247b8a"
+    },
+    "transport": {
+      "bytes": 37264,
+      "sha256": "7edbc5373852afc32f0d92e6a1573b01dae4624bb5e70b7ac74ccf556c5c0c5e"
+    },
+    "primary": {
+      "bytes": 104360,
+      "sha256": "8ea921f971376e91c6f49049b98b01806e45e52ec5e93b38b7a22732dca988f6"
+    },
+    "raw": 407,
+    "typed": 109,
+    "markers": 157,
+    "normalized": "f447f072e4205781967159376e2f8c1a2da1924d",
+    "normalizedTree": "1a5bed471fcd28d43770f49044103bb993b0f2b7",
+    "helper": "e572a186d3a8c88f6d804f8b448c4b9e2800e6d5",
+    "helperTree": "35eb85b094e30f932aa916135ee92622cb93c264",
+    "private": [
+      "flat_shading::tests::r97_flat_shading_private_shader_binding_selection",
+      "flat_shading::tests::r97_flat_shading_private_admission_witness"
+    ]
+  },
+  "official": {
+    "priorRun": 52657915662,
+    "priorProducerJob": 162958748690,
+    "priorArtifact": 18203045582,
+    "priorConclusion": "success",
+    "priorOuter": {
+      "bytes": 4489862,
+      "sha256": "a90a1a9718ed1ba5b6225738a10dd24c0d34c27342619f12ac546a1f7010037e"
+    },
+    "priorInner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "currentSharedArtifact": "r98-official-three-188",
+    "currentSharedProducer": "r188-shared-source"
+  },
+  "sourceCarry": {
+    "acceptedMain": "461e4883af1b18bb211d16abf94818899ffabd11",
+    "acceptedTree": "c61b7de3ba830896114483296b9b1de8b1bd1b1b",
+    "candidate": "625189850d364b0853a671a27b2bd8ef8a6f7da4",
+    "priorNormalizedSourceMap": {
+      "bytes": 263452,
+      "sha256": "6e7796ef2774deeba1c997bdae89ebcf3cbbd8e810478cb3edc3f66cc65f6c15"
+    },
+    "priorNormalizedGzip": {
+      "bytes": 88947,
+      "sha256": "c6c29f3ba04974b5a9581f4e16d4ffbebb2535689c5a1909d3ac1e5a1fe55a44"
+    },
+    "priorNormalizedTransport": {
+      "bytes": 118596,
+      "sha256": "b8769ef9c6092a2c9ab7300f6c6871225eafb413d751858ffabf2946a0c18a1f"
+    },
+    "ordinaryCarryReceipt": {
+      "bytes": 37978,
+      "sha256": "290cf33024d6d5facbe2f713f9e9e2405b09cec49bc969a8f7e5ea8eee6b0253"
+    }
+  },
+  "historicalPolicy": "Exact previously independent full old and corrected receipts with all member and raw rows, not a new physical archive reread. R96 original whole failure (14 scoped radial changes) and separate same-host/archive supplement preserved; only R97 selected same-host adjacent actual, no older runtime, no causal or general tolerance."
+}
