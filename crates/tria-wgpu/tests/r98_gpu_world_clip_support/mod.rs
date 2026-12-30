@@ -735,6 +735,10 @@ fn observe_chart(
     failures: &mut Vec<String>,
 ) {
     let (f, qs) = chart(name, false);
+    assert_eq!(
+        qs[0].any,
+        matches!(name, "quadrant-any" | "disjoint-any" | "six-any-neutral")
+    );
     let t = color_target(r, DIM);
     let original: Vec<_> = f
         .draws
