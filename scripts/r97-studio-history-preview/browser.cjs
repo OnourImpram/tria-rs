@@ -158,9 +158,12 @@ async function button(p,view,id,render=true){
  if(view==='mobile'){await q.scrollIntoViewIfNeeded();const r=await q.boundingBox(),v=p.viewportSize();assert(r&&v&&r.width>=44&&r.height>=44&&r.x>=-1&&r.y>=-1&&r.x+r.width<=v.width+1&&r.y+r.height<=v.height+1);rect={x:r.x,y:r.y,w:r.width,h:r.height};centerHit=await p.evaluate(({id,x,y})=>document.elementFromPoint(x,y)?.closest('button')?.id===id,{id,x:r.x+r.width/2,y:r.y+r.height/2});assert(centerHit===true);activation='touch'}
  else{const f=await focus(p);if(f.id!==id)await tabTo(p,id,await p.evaluate(id=>!!(document.activeElement.compareDocumentPosition(document.getElementById(id))&Node.DOCUMENT_POSITION_PRECEDING),id));const a=await focus(p);focusTarget(a,id);rect=a.rect;centerHit=await p.evaluate(({id,x,y})=>document.elementFromPoint(x,y)?.closest('button')?.id===id,{id,x:rect.x+rect.w/2,y:rect.y+rect.h/2});assert(centerHit===true);activation='keyboard'}
  const b=await state(p),n=await p.evaluate(()=>window.__r97Clicks.length);
- if(view==='mobile')await q.tap();else await p.keyboard.press(id==='undo-edit'?'Space':'Enter');
+ const emptyHistoryTouch=view==='mobile'&&!render&&(id==='undo-edit'||id==='redo-edit');
+ if(emptyHistoryTouch){const item=b.buttons.find(x=>x.id===id);assert(item&&item.ariaDisabled==='true'&&item.disabled===false&&item.tabIndex===0);assert.equal(id==='undo-edit'?b.undo:b.redo,false);assert(centerHit===true);await p.touchscreen.tap(rect.x+rect.w/2,rect.y+rect.h/2)}
+ else if(view==='mobile')await q.tap();else await p.keyboard.press(id==='undo-edit'?'Space':'Enter');
  if(render)await waitFrame(p,10,b.serial);await tick(p);const ev=await p.evaluate(n=>window.__r97Clicks.slice(n),n);
  assert.equal(ev.length,1);assert.equal(ev[0].id,id);assert(ev[0].trusted);assert.equal(ev[0].detail===0,view==='desktop');
+ if(emptyHistoryTouch)assert.equal(ev[0].pointerType,'touch');
  const a=await state(p);if(!render)assert.equal(a.serial,b.serial);
  return {id,rect,activation,event:ev[0],beforeFocus:b.active,focus:a.active,centerHit,serialBefore:b.serial,serialAfter:a.serial};
 }

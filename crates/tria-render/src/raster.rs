@@ -16,7 +16,8 @@ use crate::{
     CpuDrawIridescenceMaps, CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawSheenMaps,
     CpuDrawSpecularMaps, CpuDrawToonGradient, CpuDrawViewDepthFog, CpuEnvironmentYaw,
     CpuEnvironmentYawError, CpuFlatShadingError, CpuIblOcclusionError, CpuIridescenceMapError,
-    CpuObjectNormalMapError, CpuOpacityMaskError, CpuSheenMapError, CpuSpecularMapError,
+    CpuObjectNormalMapError, CpuOpacityMaskError, CpuPunctualLight, CpuPunctualLightingError,
+    CpuSheenMapError, CpuSpecularMapError,
     CpuToonGradientError, CpuViewDepthFogError, CpuWorldClipError, CpuWorldClipVolumeError,
     CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
     FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
@@ -45,6 +46,7 @@ use crate::{
     object_normal_map::{self, PreparedObjectNormalMap},
     opacity_mask::{self, PreparedOpacityMask},
     post::{self, Layer, Selection, ambient_occlusion, bloom},
+    punctual_lighting::{self, PreparedPunctualLighting},
     refraction::{
         OpaqueSnapshot, ScreenRefractionAbsorptionError, ScreenRefractionSettings,
         ScreenRefractionStatus, absorption_factors,
@@ -1156,6 +1158,7 @@ fn shade<
     const CLASSIC_DIRECT: bool,
     const VIEW_DEPTH_FOG: bool,
     const FLAT_SHADING: bool,
+    const PUNCTUAL_LIGHTING: bool,
 >(
     light: &Lighting<'_>,
     draw: &Draw,
@@ -1195,6 +1198,7 @@ fn shade<
         ref local,
         ref rects,
         ref spot_cones,
+        punctual_lighting,
         ref directionals,
         ref environment,
     } = *light;
@@ -1688,6 +1692,16 @@ fn shade<
 
     // Dynamic point lights
     for (i, pt) in frame.lights.points.iter().enumerate() {
+        if PUNCTUAL_LIGHTING
+            && let Some(profile) = punctual_lighting
+            && let Some(prepared) = profile.point(i)
+        {
+            if let Some((direction, radiance)) = prepared.incident(pos) {
+                eval_light(direction, radiance);
+            }
+            // A selected zero contribution is not an ordinary-light fallback.
+            continue;
+        }
         let to_l = pt.position - pos;
         let dist = to_l.length();
         if OPT_LOCAL && outside_local_range(dist, pt.range) {
@@ -1712,6 +1726,15 @@ fn shade<
 
     // Dynamic spot lights
     for (i, sp) in frame.lights.spots.iter().enumerate() {
+        if PUNCTUAL_LIGHTING
+            && let Some(profile) = punctual_lighting
+            && let Some(prepared) = profile.spot(i)
+        {
+            if let Some((direction, radiance)) = prepared.incident(pos) {
+                eval_light(direction, radiance);
+            }
+            continue;
+        }
         let prepared = if OPT_LOCAL {
             spot_cones[i].and_then(|cone| {
                 // Use the original attenuation_at subtraction, not a
@@ -1992,6 +2015,7 @@ struct DrawBindings<'a> {
     classic_direct: &'a [PreparedClassicDirect],
     view_depth_fog: &'a [PreparedViewDepthFog],
     flat_shading: &'a [PreparedFlatShading],
+    punctual_lighting: Option<&'a PreparedPunctualLighting>,
     background_yaw: Option<YawLookup>,
     lighting_yaw: Option<YawLookup>,
 }
@@ -2926,6 +2950,50 @@ impl SoftwareFramebuffer {
         Ok(())
     }
 
+    /// Render with explicit inverse-square point and spot incident lighting.
+    ///
+    /// Selected original light ordinals use fixed decay two, denominator
+    /// floor 0.01, a squared quartic positive-range window and smoothstep
+    /// spot penumbra. Either signed zero range means no cutoff. Exactly
+    /// coincident sources contribute nothing. Unselected sources keep the
+    /// original attenuation and order; all material BRDF, geometry,
+    /// coverage, depth, queries and plain Unlit shading remain ordinary.
+    ///
+    /// Requires a coherent unjittered camera, neutral Linear post-processing,
+    /// bounded direct-only lighting and static opaque untextured Standard or
+    /// Unlit triangles, positive affine models and bounded in-range geometry.
+    /// All authored local sources and all original draws (including hidden
+    /// ones) are validated before target writes. Caps: 64 requests and 64
+    /// combined local sources, 256 draws, 1,048,576 vertex and 3,145,728 index
+    /// occurrences. No fog, shadows, ambient/IBL, competing lobes/maps or
+    /// overlays. Ordinary rendering failures after admission retain ordinary
+    /// behavior. Empty requests delegate; workers clamp to 1..=16.
+    pub fn render_with_punctual_lighting(
+        &mut self,
+        frame: &Frame,
+        requests: &[CpuPunctualLight],
+        workers: usize,
+    ) -> Result<(), CpuPunctualLightingError> {
+        let workers = workers.clamp(1, 16);
+        if requests.is_empty() {
+            self.render_with_workers(frame, workers)?;
+            return Ok(());
+        }
+        frame.validate()?;
+        let prepared = punctual_lighting::prepare(frame, requests)?;
+        self.render_frame::<true, true, false>(
+            frame,
+            workers,
+            None,
+            None,
+            DrawBindings {
+                punctual_lighting: Some(&prepared),
+                ..Default::default()
+            },
+        )?;
+        Ok(())
+    }
+
     /// Render independent explicit CPU HDR panorama and authored IBL yaw.
     ///
     /// Finite signed angles in `[-PI, PI]` rotate lookup directions about world
@@ -3156,6 +3224,7 @@ impl SoftwareFramebuffer {
             classic_direct,
             view_depth_fog,
             flat_shading,
+            punctual_lighting,
             background_yaw,
             lighting_yaw,
         } = bindings;
@@ -3228,6 +3297,7 @@ impl SoftwareFramebuffer {
             } else {
                 Vec::new()
             },
+            punctual_lighting,
             directionals: directions(&frame.lights.directionals),
             environment: frame
                 .environment
@@ -3675,6 +3745,8 @@ struct Lighting<'a> {
     rects: Vec<RectEmitter>,
     // Source-index-aligned, frame-owned spot cones; never reorder lights.
     spot_cones: Vec<Option<SpotCone>>,
+    // Prepared optional point/spot source-index-aligned profile.
+    punctual_lighting: Option<&'a PreparedPunctualLighting>,
     // Unit direction towards the light and its radiance.
     directionals: Vec<(Vec3, [f32; 3])>,
     environment: Option<Environment<'a>>,
@@ -4937,7 +5009,7 @@ impl Band<'_> {
                     ..context
                 };
                 visit_clipped_triangle(mesh.triangle(draw, id), |t| {
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false>(
                         light, draw, t, false, context, false,
                     );
                 });
@@ -4973,13 +5045,19 @@ impl Band<'_> {
                 if context.view_depth_fog.is_some() {
                     // Explicit fog needs the perspective-correct world
                     // position even for the otherwise plain unlit route.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false>(
+                        light, draw, t, false, context, false,
+                    );
+                } else if !specialize && light.punctual_lighting.is_some() {
+                    // Only the standalone admitted lit profile changes selected
+                    // incident transport; the ordinary interpolation stays.
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.depth_only {
                     // Only the new validated standalone binding can reach
                     // this sample loop; no ordinary per-pixel color mask.
-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
                         light,
                         draw,
                         t,
@@ -4990,13 +5068,13 @@ impl Band<'_> {
                 } else if context.depth_offset != 0.0 {
                     // Only a separately validated nonzero offset can enter this
                     // plain-unlit loop. Ordinary triangles keep their old test.
-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.additive_blend {
                     // Standalone validated ordinary unlit blend, without
                     // changing any old specialized sample loop.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
                         light,
                         draw,
                         t,
@@ -5007,78 +5085,78 @@ impl Band<'_> {
                 } else if context.bump_map.is_some() {
                     // Only a separately admitted ordinary static surface can
                     // enter the new scalar stencil specialization.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.object_normal_map.is_some() {
                     // Admitted object-space maps only; keep every ordinary
                     // interpolation and depth test in the generic sample loop.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.toon_gradient.is_some() {
                     // A bound static Toon chart alone enters this shading
                     // specialization; ordinary raster coverage and depth stay.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.clearcoat_maps.is_some() {
                     // A standalone admitted mapped clearcoat uses the same
                     // coverage, shading normal and depth as the ordinary loop.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.specular_maps.is_some() {
                     // Explicitly admitted mapped dielectric specular only.
                     // Ordinary coverage, interpolation and depth are unchanged.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.sheen_maps.is_some() {
                     // Only separately admitted mapped cloth factors enter this
                     // shading route; ordinary coverage and depth are unchanged.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.anisotropy_map.is_some() {
                     // Separately admitted mapped anisotropy changes only the
                     // existing reflection lobe, not coverage or depth.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.clearcoat_normal_map.is_some() {
                     // The admitted independent coat normal changes only its
                     // direct lobe, never ordinary coverage or the depth test.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.iridescence_maps.is_some() {
                     // Explicitly bound film maps alone use the ordinary
                     // coverage and depth loop with mapped direct factors.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.diffuse_roughness.is_some() {
                     // Only the separately admitted direct diffuse lobe changes;
                     // coverage, depth and existing specular remain ordinary.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.ibl_occlusion {
                     // The admitted authored AO affects only the independent
                     // indirect visibility split; the ordinary raster is retained.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.classic_direct.is_some() {
                     // Only the admitted classic binding takes this direct
                     // light specialization; coverage and depth stay ordinary.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if volume {
                     if specialize {
-                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
                             light,
                             draw,
                             t,
@@ -5087,26 +5165,26 @@ impl Band<'_> {
                             false,
                         );
                     } else {
-                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
                                 light, draw, t, mip_sampling, context, orient_authored_backface,
                             );
                     }
                 } else {
                     match (specialize, clipped) {
                             (true, false) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (true, true) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (false, false) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                             (false, true) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                         }
@@ -5238,6 +5316,7 @@ impl Band<'_> {
         const CLASSIC_DIRECT: bool,
         const VIEW_DEPTH_FOG: bool,
         const FLAT_SHADING: bool,
+        const PUNCTUAL_LIGHTING: bool,
     >(
         &mut self,
         light: &Lighting<'_>,
@@ -5526,6 +5605,7 @@ impl Band<'_> {
                         CLASSIC_DIRECT,
                         VIEW_DEPTH_FOG,
                         FLAT_SHADING,
+                        PUNCTUAL_LIGHTING,
                     >(
                         light,
                         draw,

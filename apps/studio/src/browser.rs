@@ -352,6 +352,11 @@ impl Studio {
         self.exhibit.can_redo()
     }
 
+    /// Read the active scene's committed history counts and next categories.
+    pub fn edit_history_preview_json(&self) -> String {
+        self.exhibit.edit_history_preview_json()
+    }
+
     /// Switch deterministic particle preset (`0..6`) and seed in Scene 8.
     pub fn set_particle_preset(&mut self, preset: u32, seed: u32) {
         self.exhibit.set_particle_preset(preset, u64::from(seed));

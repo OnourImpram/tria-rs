@@ -262,6 +262,49 @@ impl EditCommand {
     }
 }
 
+/// Fixed category of an existing history command, without its payload.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EditHistoryKind {
+    /// Node translation, rotation or scale edit, including coalesced drags.
+    Transform,
+    /// Node display name edit.
+    Rename,
+    /// Local visibility edit (not soft-deletion).
+    Visibility,
+    /// Authored material edit.
+    Material,
+    /// Soft-deletion of a subtree.
+    HideSubtree,
+    /// Grouped command, regardless of its private label or children.
+    Batch,
+}
+
+impl EditHistoryKind {
+    fn of(command: &EditCommand) -> Self {
+        match command {
+            EditCommand::SetTransform { .. } => Self::Transform,
+            EditCommand::SetName { .. } => Self::Rename,
+            EditCommand::SetVisibility { .. } => Self::Visibility,
+            EditCommand::SetMaterial { .. } => Self::Material,
+            EditCommand::DeleteNode { .. } => Self::HideSubtree,
+            EditCommand::Batch { .. } => Self::Batch,
+        }
+    }
+}
+
+/// Read-only projection of the two bounded history stacks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EditHistoryPreview {
+    /// Number of committed commands available to undo.
+    pub undo_count: usize,
+    /// Number of commands available to redo.
+    pub redo_count: usize,
+    /// Category of the next undo operation, or none when empty.
+    pub next_undo: Option<EditHistoryKind>,
+    /// Category of the next redo operation, or none when empty.
+    pub next_redo: Option<EditHistoryKind>,
+}
+
 /// Bounded undo/redo history with drag coalescing and tombstone tracking.
 ///
 /// Reset via [`Self::clear`] when switching scenes or exhibits.
@@ -400,6 +443,18 @@ impl EditHistory {
     #[must_use]
     pub fn redo_len(&self) -> usize {
         self.redo_stack.len()
+    }
+
+    /// Inspects only the lengths and next command categories of the actual
+    /// stacks. Does not execute, clone, allocate, or expose command payloads.
+    #[must_use]
+    pub fn preview(&self) -> EditHistoryPreview {
+        EditHistoryPreview {
+            undo_count: self.undo_stack.len(),
+            redo_count: self.redo_stack.len(),
+            next_undo: self.undo_stack.last().map(EditHistoryKind::of),
+            next_redo: self.redo_stack.last().map(EditHistoryKind::of),
+        }
     }
 
     /// Returns `true` if `node` is currently soft-deleted as a tombstone.
