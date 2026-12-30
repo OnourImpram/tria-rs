@@ -1,0 +1,253 @@
+diff --git a/crates/tria/src/export.rs b/crates/tria/src/export.rs
+--- a/crates/tria/src/export.rs
++++ b/crates/tria/src/export.rs
+@@ -840,6 +840,61 @@
+         .filter(|(mesh, _)| !mesh.indices().is_empty())
+ }
+ 
++/// Validate only material data; keep ordinary writer errors identical.
++fn validate_export_material(m: &Material, node: &str) -> Result<(), ExportError> {
++    m.validate().map_err(|error| match error {
++        FrameError::InvalidMaterial(e) => invalid(
++            node,
++            e.field,
++            format!("is {}, expected {}", e.value, e.expected),
++        ),
++        other => invalid(node, "material", other.to_string()),
++    })
++}
++
++/// The emitted factor/strength pair keeps glTF's emissive factor at most one.
++fn exported_emissive(m: &Material) -> (f32, f32) {
++    let peak = m.emissive.into_iter().fold(1.0_f32, f32::max);
++    (peak, peak * m.emissive_strength)
++}
++
++/// KHR_materials_unlit cannot coexist with the physical material extensions.
++/// Optical transmission is authored, even on a MASK material. Lines and points
++/// also use native emissive strength (including styled flat primitives), unlike
++/// unlit triangles. An incompatible active wire contribution must fail rather
++/// than silently disappear. Check per exported draw, before any cache lookup.
++fn validate_unlit_draw(mesh: &MeshData, m: &Material, node: &str) -> Result<(), ExportError> {
++    if !m.is_unlit() {
++        return Ok(());
++    }
++    let (_, glow) = exported_emissive(m);
++    let incompatible = if m.transmission > 0.0 {
++        Some((
++            "transmission",
++            "cannot be represented together with KHR_materials_unlit",
++        ))
++    } else if mesh.topology() != Topology::TriangleList
++        && m.emissive != [0.0; 3]
++        && glow.is_finite()
++        && glow != 1.0
++    {
++        Some((
++            "emissive_strength",
++            "cannot preserve a line or point's emissive contribution with KHR_materials_unlit",
++        ))
++    } else {
++        None
++    };
++    if let Some((field, reason)) = incompatible {
++        // Do not mask a pre-existing invalid material error with this narrower
++        // representability check. The normal material path still validates all
++        // other inputs, including a non-finite factor/strength product.
++        validate_export_material(m, node)?;
++        return Err(invalid(node, field, reason));
++    }
++    Ok(())
++}
++
+ /// Normals of unit length, or nothing when all are zero. A vertex without a usable normal
+ /// takes the one its triangles give.
+ fn unit_normals(mesh: &MeshData) -> Option<Vec<Vec3>> {
+@@ -1150,6 +1205,7 @@
+         let mut targets = None;
+         let mut names = Vec::new();
+         for (mesh, material) in shapes(stage, id) {
++            validate_unlit_draw(mesh, material, name)?;
+             let count = mesh.morph_targets().len();
+             // Targetless primitives stay static. The glTF target count and
+             // names belong to the nonempty groups, independent of draw order.
+@@ -1519,14 +1575,7 @@
+         if let Some(at) = self.seen_materials.get(&key) {
+             return Ok(*at);
+         }
+-        m.validate().map_err(|error| match error {
+-            FrameError::InvalidMaterial(e) => invalid(
+-                node,
+-                e.field,
+-                format!("is {}, expected {}", e.value, e.expected),
+-            ),
+-            other => invalid(node, "material", other.to_string()),
+-        })?;
++        validate_export_material(m, node)?;
+         let mut pbr = vec![
+             format!("\"baseColorFactor\":{:?}", m.base_color),
+             format!("\"metallicFactor\":{:?}", m.metallic),
+@@ -1576,8 +1625,7 @@
+             sample_uv1,
+         )?);
+         // glTF keeps emissive factors within 1 and stores the rest as a strength.
+-        let peak = m.emissive.into_iter().fold(1.0_f32, f32::max);
+-        let glow = peak * m.emissive_strength;
++        let (peak, glow) = exported_emissive(m);
+         let expected = "a finite product with `emissive_strength`";
+         require(glow.is_finite(), node, "emissive", peak, expected)?;
+         if m.emissive != [0.0; 3] {
+@@ -1595,57 +1643,62 @@
+         if m.double_sided {
+             all.push("\"doubleSided\":true".into());
+         }
+-        let base = Material::default();
+         let mut extra: Vec<(&'static str, String)> = Vec::new();
+         if m.is_unlit() {
++            // These extension parameters are dormant for unlit triangles.
++            // Keep the core factors, texture slots and coverage intact. Never
++            // declare incompatible physical extensions on an unlit material;
++            // active unrepresentable draws were rejected before caching.
+             extra.push(("KHR_materials_unlit", String::new()));
+-        }
+-        if glow != 1.0 && m.emissive != [0.0; 3] {
+-            let text = format!("\"emissiveStrength\":{glow:?}");
+-            extra.push(("KHR_materials_emissive_strength", text));
+-        }
+-        if m.clearcoat > 0.0 {
+-            let text = format!(
+-                "\"clearcoatFactor\":{:?},\"clearcoatRoughnessFactor\":{:?}",
+-                m.clearcoat, m.clearcoat_roughness
+-            );
+-            extra.push(("KHR_materials_clearcoat", text));
+-        }
+-        if m.sheen_color != [0.0; 3] {
+-            let text = format!(
+-                "\"sheenColorFactor\":{:?},\"sheenRoughnessFactor\":{:?}",
+-                m.sheen_color, m.sheen_roughness
+-            );
+-            extra.push(("KHR_materials_sheen", text));
+-        }
+-        if m.iridescence > 0.0 {
+-            let text = format!(
+-                "\"iridescenceFactor\":{:?},\"iridescenceIor\":{:?},\
+-                 \"iridescenceThicknessMaximum\":{:?}",
+-                m.iridescence, m.iridescence_ior, m.iridescence_thickness
+-            );
+-            extra.push(("KHR_materials_iridescence", text));
+-        }
+-        if m.transmission > 0.0 {
+-            let text = format!("\"transmissionFactor\":{:?}", m.transmission);
+-            extra.push(("KHR_materials_transmission", text));
+-        }
+-        if m.specular != base.specular || m.specular_color != base.specular_color {
+-            let text = format!(
+-                "\"specularFactor\":{:?},\"specularColorFactor\":{:?}",
+-                m.specular, m.specular_color
+-            );
+-            extra.push(("KHR_materials_specular", text));
+-        }
+-        if m.anisotropy > 0.0 {
+-            let text = format!(
+-                "\"anisotropyStrength\":{:?},\"anisotropyRotation\":{:?}",
+-                m.anisotropy, m.anisotropy_rotation
+-            );
+-            extra.push(("KHR_materials_anisotropy", text));
+-        }
+-        if m.ior != base.ior {
+-            extra.push(("KHR_materials_ior", format!("\"ior\":{:?}", m.ior)));
++        } else {
++            let base = Material::default();
++            if glow != 1.0 && m.emissive != [0.0; 3] {
++                let text = format!("\"emissiveStrength\":{glow:?}");
++                extra.push(("KHR_materials_emissive_strength", text));
++            }
++            if m.clearcoat > 0.0 {
++                let text = format!(
++                    "\"clearcoatFactor\":{:?},\"clearcoatRoughnessFactor\":{:?}",
++                    m.clearcoat, m.clearcoat_roughness
++                );
++                extra.push(("KHR_materials_clearcoat", text));
++            }
++            if m.sheen_color != [0.0; 3] {
++                let text = format!(
++                    "\"sheenColorFactor\":{:?},\"sheenRoughnessFactor\":{:?}",
++                    m.sheen_color, m.sheen_roughness
++                );
++                extra.push(("KHR_materials_sheen", text));
++            }
++            if m.iridescence > 0.0 {
++                let text = format!(
++                    "\"iridescenceFactor\":{:?},\"iridescenceIor\":{:?},\
++                     \"iridescenceThicknessMaximum\":{:?}",
++                    m.iridescence, m.iridescence_ior, m.iridescence_thickness
++                );
++                extra.push(("KHR_materials_iridescence", text));
++            }
++            if m.transmission > 0.0 {
++                let text = format!("\"transmissionFactor\":{:?}", m.transmission);
++                extra.push(("KHR_materials_transmission", text));
++            }
++            if m.specular != base.specular || m.specular_color != base.specular_color {
++                let text = format!(
++                    "\"specularFactor\":{:?},\"specularColorFactor\":{:?}",
++                    m.specular, m.specular_color
++                );
++                extra.push(("KHR_materials_specular", text));
++            }
++            if m.anisotropy > 0.0 {
++                let text = format!(
++                    "\"anisotropyStrength\":{:?},\"anisotropyRotation\":{:?}",
++                    m.anisotropy, m.anisotropy_rotation
++                );
++                extra.push(("KHR_materials_anisotropy", text));
++            }
++            if m.ior != base.ior {
++                extra.push(("KHR_materials_ior", format!("\"ior\":{:?}", m.ior)));
++            }
+         }
+         if !extra.is_empty() {
+             let parts: Vec<String> = extra
+diff --git a/docs/ASSETS.md b/docs/ASSETS.md
+--- a/docs/ASSETS.md
++++ b/docs/ASSETS.md
+@@ -1593,6 +1593,21 @@
+ re-encoded. RGBA texture bytes can be converted between linear and sRGB for the target
+ glTF slot; the alpha policy and original mip metadata are not guaranteed to survive. A
+ GPU-only compressed texture fails rather than being exported as fake RGBA.
++
++Effective Unlit materials (including the legacy `unlit` flag) write
++`KHR_materials_unlit` without mutually incompatible physical extensions. Dormant
++clearcoat, sheen, iridescence, specular, anisotropy, IOR and triangle emissive-strength
++extension parameters are omitted from the wire, not removed from the live material.
++Base color, supported texture slots/transforms, alpha coverage and double-sidedness
++keep their ordinary export semantics. Physical sibling materials keep their own extensions,
++including when sharing the same decoded image or mesh. Visible nonempty Unlit draws with
++positive transmission are rejected as `ExportError::Invalid` for `transmission`
++(including MASK coverage); flat lines/points with a nonzero authored emissive factor
++and an incompatible emitted emissive-strength extension are rejected for
++`emissive_strength`, because their native emissive contribution would otherwise change.
++These checks apply in the visible export scope before shared caches. Hidden, masked-layer,
++empty or unrelated draws do not contribute. This is not a renderer change, a lossless
++physical-material conversion, or a guarantee of styled flat geometry equivalence.
+ Light hierarchy/animation, original imported camera resources/bindings unless explicitly supplied, ignored material-extension maps, unsupported source
+ sampler filter pairs, original image codec/profile, arbitrary material shading models, environment,
+ shadows, particles, splats, debug lines and image effects do not survive as equivalent authored
+diff --git a/packages/tria-web/README.md b/packages/tria-web/README.md
+--- a/packages/tria-web/README.md
++++ b/packages/tria-web/README.md
+@@ -1917,6 +1917,14 @@
+ unrepresentable glTF values cause an error. Keep source assets for a
+ lossless editing workflow.
+ 
++Effective Unlit materials export `KHR_materials_unlit` without dormant incompatible
++physical extensions; supported texture transforms, alpha coverage and double-sidedness
++are unchanged. Live authored material data is not edited. A visible Unlit draw with
++positive optical transmission, or a line/point with an incompatible active
++emissive-strength extension, throws rather than emitting a conflicting or silently
++altered file. The bounded branch exporter already excludes nontriangles and applies
++the same Unlit transmission admission only to selected active draws.
++
+ Use `engine.exportGlbBranch(nodeId, maxBytes)` on either Web entry to hand
+ off one currently visible static triangle branch, rather than the whole scene.
+ Ancestor shells retain their local transforms and included child edges, keeping

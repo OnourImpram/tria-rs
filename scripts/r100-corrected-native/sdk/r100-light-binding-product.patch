@@ -1,0 +1,424 @@
+diff --git a/crates/tria-wasm/src/engine_tests.rs b/crates/tria-wasm/src/engine_tests.rs
+index 3632be09c..1e2271bbb 100644
+--- a/crates/tria-wasm/src/engine_tests.rs
++++ b/crates/tria-wasm/src/engine_tests.rs
+@@ -756,6 +756,225 @@ fn one_light_resolved_values_reject_only_the_target_nodes_invalid_pose() {
+     assert_eq!(e.light_ids(), [good_light, bad_light]);
+ }
+ 
++#[test]
++fn r100_light_binding_matches_exact_authored_ownership_without_draw() {
++    let mut e = engine();
++    let first = e
++        .add_node("first", None, None, None, &at([1., 2., 3.]), true)
++        .unwrap();
++    let peer = e
++        .add_node("peer", None, None, None, &at([1., 2., 3.]), true)
++        .unwrap();
++    assert_eq!((first, peer), (0, 1));
++    let mut short_point = POINT;
++    short_point[7] = 1.;
++    let p0 = e.add_light("point", &short_point).unwrap();
++    let d = e
++        .add_light("directional", &[0., 0., 1., 1., 1., 1., 1.])
++        .unwrap();
++    let p1 = e.add_light("point", &short_point).unwrap();
++    let s0 = e.add_light("spot", &SPOT).unwrap();
++    let r = e
++        .add_light(
++            "rect",
++            &[0., 0., 0., 0., 0., 0., 1., 1., 1., 1., 2., 1., 2.],
++        )
++        .unwrap();
++    let free = e.add_light("point", &short_point).unwrap();
++    let s1 = e.add_light("spot", &SPOT).unwrap();
++    e.attach_light(p0, Some(first)).unwrap();
++    e.attach_light(d, Some(peer)).unwrap();
++    e.attach_light(p1, Some(peer)).unwrap();
++    e.attach_light(s0, Some(first)).unwrap();
++    e.attach_light(r, Some(first)).unwrap();
++    // Reverse the ordinal order of shadow insertion, with interleaved kinds
++    // and public IDs. The authored near exceeds the rendered half-range.
++    e.set_light_shadow(free, true, 3.3, -0.).unwrap();
++    e.set_light_shadow(p0, true, 0.8, 0.02).unwrap();
++    e.set_light_shadow(s1, true, 0.7, 0.03).unwrap();
++    e.set_light_shadow(s0, true, 0.6, 0.04).unwrap();
++    let p0_expected = [1., 0., 1., f64::from(0.8_f32), f64::from(0.02_f32)];
++    let free_expected = [0., 0., 1., f64::from(3.3_f32), -0.];
++    let s1_expected = [0., 0., 1., f64::from(0.7_f32), f64::from(0.03_f32)];
++    let equal_bits = |actual: Vec<f64>, expected: [f64; 5]| {
++        assert_eq!(actual.len(), expected.len());
++        assert_eq!(
++            actual.into_iter().map(f64::to_bits).collect::<Vec<_>>(),
++            expected.map(f64::to_bits)
++        );
++    };
++    let before = e.export_scene_json().unwrap();
++    let revision = e.stage.scene.revision();
++    let values = e.light_values(p0).unwrap();
++    assert_eq!(
++        e.light_resolved_values(p0).unwrap(),
++        e.light_resolved_values(p1).unwrap()
++    );
++    assert_eq!(
++        e.light_resolved_values(p0).unwrap(),
++        e.light_resolved_values(free).unwrap()
++    );
++    equal_bits(e.light_binding(p0).unwrap(), p0_expected);
++    equal_bits(e.light_binding(d).unwrap(), [1., 1., 0., 0., 0.]);
++    equal_bits(e.light_binding(p1).unwrap(), [1., 1., 0., 0., 0.]);
++    equal_bits(
++        e.light_binding(s0).unwrap(),
++        [1., 0., 1., f64::from(0.6_f32), f64::from(0.04_f32)],
++    );
++    equal_bits(e.light_binding(r).unwrap(), [1., 0., 0., 0., 0.]);
++    equal_bits(e.light_binding(free).unwrap(), free_expected);
++    equal_bits(e.light_binding(s1).unwrap(), s1_expected);
++    assert_eq!(e.export_scene_json().unwrap(), before);
++    assert_eq!(e.stage.scene.revision(), revision);
++    assert_eq!(e.light_values(p0).unwrap(), values);
++    assert_eq!(e.frame_count, 0);
++    let owned = e.light_binding(p0).unwrap();
++    e.remove_light(p1).unwrap();
++    equal_bits(e.light_binding(free).unwrap(), free_expected);
++    e.remove_light(p0).unwrap();
++    equal_bits(e.light_binding(free).unwrap(), free_expected);
++    e.remove_light(s0).unwrap();
++    equal_bits(e.light_binding(s1).unwrap(), s1_expected);
++    for retired in [p0, p1, s0] {
++        assert!(e.light_binding(retired).is_err());
++    }
++    e.set_light_shadow(free, false, 0.1, 0.).unwrap();
++    equal_bits(e.light_binding(free).unwrap(), [0.; 5]);
++    e.set_light_shadow(free, true, 0.1, 0.).unwrap();
++    e.attach_light(free, Some(first)).unwrap();
++    equal_bits(
++        e.light_binding(free).unwrap(),
++        [1., 0., 1., f64::from(0.1_f32), 0.],
++    );
++    e.attach_light(free, None).unwrap();
++    e.remove_node(first).unwrap();
++    assert!(e.light_binding(r).is_err());
++    equal_bits(
++        e.light_binding(free).unwrap(),
++        [0., 0., 1., f64::from(0.1_f32), 0.],
++    );
++    equal_bits(owned, p0_expected);
++    assert_eq!(e.frame_count, 0);
++}
++
++#[test]
++fn r100_light_binding_rejects_inconsistent_registry_without_resolving_pose() {
++    let mut e = engine();
++    let n0 = e
++        .add_node("first", None, None, None, &at([1., 2., 3.]), true)
++        .unwrap();
++    let n1 = e
++        .add_node("peer", None, None, None, &at([1., 2., 3.]), true)
++        .unwrap();
++    let p0 = e.add_light("point", &POINT).unwrap();
++    let p1 = e.add_light("point", &POINT).unwrap();
++    let free = e.add_light("point", &POINT).unwrap();
++    e.attach_light(p0, Some(n0)).unwrap();
++    e.attach_light(p1, Some(n1)).unwrap();
++    let native0 = *e.nodes.get(n0).unwrap();
++    let native1 = *e.nodes.get(n1).unwrap();
++    let before = e.export_scene_json().unwrap();
++    let revision = e.stage.scene.revision();
++    let expect_bad = |e: &TriaEngine| {
++        assert!(e.light_binding(p0).unwrap_err().0.contains("binding node"));
++        assert_eq!(e.light_binding(p1).unwrap(), [1., 1., 0., 0., 0.]);
++        assert_eq!(e.light_binding(free).unwrap(), [0.; 5]);
++        assert_eq!(e.frame_count, 0);
++    };
++    assert_eq!(e.node_numbers.remove(&native0), Some(n0));
++    // Existing pose inspection does not identify the broken public mapping.
++    assert!(e.light_resolved_values(p0).is_ok());
++    expect_bad(&e);
++    assert_eq!(e.node_numbers.insert(native0, n1), None);
++    expect_bad(&e);
++    assert_eq!(e.node_numbers.insert(native0, n0), Some(n1));
++    *e.nodes.get_mut(n0).unwrap() = native1;
++    expect_bad(&e);
++    *e.nodes.get_mut(n0).unwrap() = native0;
++    assert_eq!(e.light_binding(p0).unwrap(), [1., 0., 0., 0., 0.]);
++    assert_eq!(e.stage.scene.revision(), revision);
++    assert_eq!(e.export_scene_json().unwrap(), before);
++    // Even a stale generational node with intact forward/reverse registration
++    // is not a valid attachment. Deliberately bypass facade cleanup in this
++    // final corruption control; a replacement scene slot cannot repair it.
++    e.stage.scene.remove_subtree(native0).unwrap();
++    assert!(e.stage.scene.node(native0).is_none());
++    expect_bad(&e);
++}
++
++#[test]
++fn r100_light_binding_rejects_corrupt_shadow_registry_and_keeps_metadata_on_overflow() {
++    let mut e = engine();
++    let point = e.add_light("point", &POINT).unwrap();
++    let spot = e.add_light("spot", &SPOT).unwrap();
++    let directional = e
++        .add_light("directional", &[0., 0., 1., 1., 1., 1., 1.])
++        .unwrap();
++    e.set_light_shadow(point, true, 3.3, -0.).unwrap();
++    e.set_light_shadow(spot, true, 0.8, 0.02).unwrap();
++    let good = e.light_binding(point).unwrap();
++    let spot_good = e.light_binding(spot).unwrap();
++    let saved = e.stage.lights.point_shadows[0];
++    e.stage.lights.point_shadows.push(saved);
++    assert!(e.light_binding(point).unwrap_err().0.contains("shadow"));
++    assert_eq!(e.light_binding(spot).unwrap(), spot_good);
++    assert_eq!(e.light_binding(directional).unwrap(), [0.; 5]);
++    assert_eq!(e.stage.lights.point_shadows.pop(), Some(saved));
++    for invalid in [
++        tria::render::LightShadow {
++            light: usize::MAX,
++            ..saved
++        },
++        tria::render::LightShadow {
++            near: f32::NAN,
++            ..saved
++        },
++        tria::render::LightShadow {
++            bias: -1.,
++            ..saved
++        },
++    ] {
++        e.stage.lights.point_shadows[0] = invalid;
++        assert!(e.light_binding(point).unwrap_err().0.contains("shadow"));
++        assert_eq!(e.light_binding(spot).unwrap(), spot_good);
++    }
++    e.stage.lights.point_shadows[0] = saved;
++    let stored_point = e.stage.lights.points.pop().unwrap();
++    assert!(e.light_binding(point).unwrap_err().0.contains("registry"));
++    e.stage.lights.points.push(stored_point);
++    assert_eq!(e.light_binding(point).unwrap(), good);
++    assert!(e.light_binding(point).unwrap()[4].is_sign_negative());
++
++    let mut large = STILL;
++    large[7..10].fill(1e30);
++    let parent = e.add_node("large", None, None, None, &large, true).unwrap();
++    let child = e
++        .add_node(
++            "overflow",
++            Some(parent),
++            None,
++            None,
++            &at([1e30, 0., 0.]),
++            true,
++        )
++        .unwrap();
++    e.attach_light(point, Some(child)).unwrap();
++    assert!(e.light_resolved_values(point).is_err());
++    let before = e.stage.scene.revision();
++    let binding = e.light_binding(point).unwrap();
++    assert_eq!(
++        binding[0..4],
++        [1., f64::from(child), 1., f64::from(3.3_f32)]
++    );
++    assert_eq!(binding[4].to_bits(), (-0.0_f64).to_bits());
++    assert_eq!(e.stage.scene.revision(), before);
++    assert_eq!(e.frame_count, 0);
++    e.attach_light(point, None).unwrap();
++    assert_eq!(e.light_binding(point).unwrap(), good);
++    e.remove_node(parent).unwrap();
++    assert_eq!(e.light_binding(point).unwrap(), good);
++}
++
+ #[test]
+ fn the_tree_moves_hides_finds_and_removes_whole_branches() {
+     let mut engine = engine();
+diff --git a/crates/tria-wasm/src/lights.rs b/crates/tria-wasm/src/lights.rs
+index 6855d7eee..9916f2a95 100644
+--- a/crates/tria-wasm/src/lights.rs
++++ b/crates/tria-wasm/src/lights.rs
+@@ -477,6 +477,70 @@ impl TriaEngine {
+         Ok(name.to_string())
+     }
+ 
++    /// Authored attachment and shadow ownership of one regular light, without
++    /// resolving its world pose, drawing, or changing the rig.
++    ///
++    /// The owned packet is `[node_present, node_id, shadow_present, near, bias]`.
++    /// Presence flags are exactly 0 or 1; absent payload fields are +0. Node
++    /// numbers (including 0) retain all u32 bits. Authored shadow settings are
++    /// widened from f32 without the projection-time near clamp or bias offset.
++    pub fn light_binding(&self, id: u32) -> Result<Vec<f64>> {
++        let (kind, index) = self.lights.find(id)?;
++        // Resolve the public ID through the current kind-local ordinal, not
++        // through shadow insertion order or the numerically unrelated ID.
++        let rig = &self.stage.lights;
++        let (lamps, count, shadows): (&[Lamp], usize, &[LightShadow]) = match kind {
++            Kind::Directional => (&self.lights.directionals, rig.directionals.len(), &[]),
++            Kind::Point => (&self.lights.points, rig.points.len(), &rig.point_shadows),
++            Kind::Spot => (&self.lights.spots, rig.spots.len(), &rig.spot_shadows),
++            Kind::Rect => (&self.lights.rects, rig.rects.len(), &[]),
++        };
++        if lamps.len() != count
++            || self
++                .lights
++                .all()
++                .filter(|lamp| lamp.id == id)
++                .nth(1)
++                .is_some()
++        {
++            return Err("inconsistent regular light binding registry".into());
++        }
++        let lamp = lamps.get(index).ok_or("missing regular light binding")?;
++        let mut packet = vec![0.0; 5];
++        if let Some(node) = lamp.node {
++            let number = self
++                .node_numbers
++                .get(&node)
++                .copied()
++                .ok_or("missing registered light binding node")?;
++            if self.nodes.get(number).ok().copied() != Some(node)
++                || self.stage.scene.node(node).is_none()
++            {
++                return Err("inconsistent registered light binding node".into());
++            }
++            packet[0] = 1.0;
++            packet[1] = f64::from(number);
++        }
++        if shadows.iter().any(|shadow| shadow.light >= count) {
++            return Err("inconsistent light binding shadow ordinal".into());
++        }
++        let mut selected = shadows.iter().filter(|shadow| shadow.light == index);
++        if let Some(shadow) = selected.next() {
++            if selected.next().is_some()
++                || !shadow.near.is_finite()
++                || shadow.near <= 0.0
++                || !shadow.bias.is_finite()
++                || shadow.bias < 0.0
++            {
++                return Err("invalid authored light binding shadow".into());
++            }
++            packet[2] = 1.0;
++            packet[3] = f64::from(shadow.near);
++            packet[4] = f64::from(shadow.bias);
++        }
++        Ok(packet)
++    }
++
+     /// Numbers of a light in the order that `add_light` takes.
+     pub fn light_values(&self, id: u32) -> Result<Vec<f32>> {
+         let rig = &self.stage.lights;
+diff --git a/packages/tria-web/README.md b/packages/tria-web/README.md
+index b41b5d0f1..2d47c7cf1 100644
+--- a/packages/tria-web/README.md
++++ b/packages/tria-web/README.md
+@@ -677,6 +677,32 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
+   an invalid composed transform may throw. Inspecting one light does not
+   resolve other lights. The snapshot does not include attachment IDs, shadow
+   ownership or special sun/hemisphere/ambient settings.
++- Inspect the same light's authored attachment and shadow settings with
++  `engine.lights.getBinding(id)` on either SDK entry. This returns an owned
++  `LightBinding` snapshot, independently of `get(id)` and without evaluating
++  the node's world transform:
++
++  ```ts
++  const lamp = engine.scene.addGroup("lamp", { position: [0, 2, 0] });
++  const lightId = engine.lights.addPoint({
++    position: [0, 0, 0], color: [1, 1, 1], intensity: 4, range: 8,
++    node: lamp, castShadow: { near: 0.2, bias: 0.001 },
++  });
++  const binding = engine.lights.getBinding(lightId);
++  console.log(binding.node, binding.shadow?.near, binding.shadow?.bias);
++  ```
++
++  Node ID 0 is valid; `node: null` means free, and `shadow: null` means that
++  regular light has no authored shadow. The numeric `near` and `bias` are
++  the stored finite f32 settings widened to JavaScript numbers (including a
++  signed-zero bias), not the effective values after renderer clamping or
++  offsetting. Directional and rectangle lights have no own shadow; the
++  special sun is excluded. Attachment IDs follow live node ownership
++  through detach/reparent/removal; imported glTF regular lights follow
++  their source nodes. JSON re-adoption creates new unattached light IDs.
++  Snapshots don't change after later edits, and neither getter draws.
++  Invalid or retired IDs and disposed owners throw. The previous `get(id)`
++  shape and pose-resolution behavior remain unchanged.
+ - While studio or HDR image-based lighting is on, ambient and hemisphere light have no effect.
+ - `engine.animate()` advances model clips and camera controls. With a loop of your own, call
+   `engine.update(dt)` for that. It returns false when nothing moves, so you can stop drawing.
+diff --git a/packages/tria-web/src/engine.ts b/packages/tria-web/src/engine.ts
+index 18e2b0761..2037a1ef4 100644
+--- a/packages/tria-web/src/engine.ts
++++ b/packages/tria-web/src/engine.ts
+@@ -50,6 +50,7 @@ import type {
+   HemisphereLightOptions,
+   ImageSource,
+   PixelSource,
++  LightBinding,
+   LightId,
+   LightShadowOptions,
+   LightValues,
+@@ -2133,6 +2134,47 @@ export class Lights {
+     }
+   }
+ 
++  /**
++   * Owned authored attachment and point/spot shadow settings of one regular
++   * light, independent of world-pose resolution. Node 0 is a valid attachment,
++   * null means free. The shadow holds stored f32 values widened to numbers,
++   * before any renderer-specific clamp or bias adjustment. Does not draw.
++   */
++  getBinding(id: LightId): LightBinding {
++    assertEngineLive(this.raw);
++    // Do not interpolate or otherwise coerce a hostile nonnumeric ID.
++    if (typeof id !== "number" || !Number.isInteger(id) || id < 0 || id > 0xffffffff) {
++      throw new TypeError("lightId must be an unsigned 32-bit integer");
++    }
++    const rawPacket = this.raw.light_binding(id);
++    assertEngineLive(this.raw);
++    const invalid = () => new Error("invalid authored light binding packet");
++    let packet: Float64Array | null;
++    try {
++      packet = localTypedView(rawPacket, "Float64Array");
++    } catch {
++      throw invalid();
++    }
++    if (!packet || !isOrdinaryArrayBuffer(packet.buffer) || packet.length !== 5) throw invalid();
++    const hasNode = packet[0], node = packet[1], hasShadow = packet[2];
++    const near = packet[3], bias = packet[4];
++    const flag = (value: number) => Object.is(value, 0) || value === 1;
++    if (!flag(hasNode) || !flag(hasShadow)) throw invalid();
++    if (hasNode === 0 ? !Object.is(node, 0) :
++        (!Number.isInteger(node) || node < 0 || node > 0xffffffff || Object.is(node, -0))) {
++      throw invalid();
++    }
++    if (hasShadow === 0 ? (!Object.is(near, 0) || !Object.is(bias, 0)) :
++        (!Number.isFinite(near) || near <= 0 || !Object.is(Math.fround(near), near) ||
++          !Number.isFinite(bias) || bias < 0 || !Object.is(Math.fround(bias), bias))) {
++      throw invalid();
++    }
++    return {
++      node: hasNode === 1 ? node : null,
++      shadow: hasShadow === 1 ? { near, bias } : null,
++    };
++  }
++
+   /** Removes a directional, point, spot or rect light with its shadow. */
+   remove(id: LightId): void {
+     this.raw.remove_light(checkId("lightId", id));
+diff --git a/packages/tria-web/src/types.ts b/packages/tria-web/src/types.ts
+index 6b2084d0e..cff250800 100644
+--- a/packages/tria-web/src/types.ts
++++ b/packages/tria-web/src/types.ts
+@@ -668,6 +668,17 @@ export type LightValues =
+     kind: "rect";
+   } & Required<Omit<RectLightOptions, "node">>>;
+ 
++/**
++ * Owned authored binding of one regular light. This excludes the special sun
++ * and does not evaluate any node's world pose or shadow camera.
++ */
++export type LightBinding = Readonly<{
++  /** SDK ID of the followed node, or null for an unattached light. */
++  node: NodeId | null;
++  /** Stored point/spot shadow settings before renderer adjustment, or null. */
++  shadow: Readonly<{ near: number; bias: number }> | null;
++}>;
++
+ /** Packed equirectangular linear RGB HDR image, top row toward +Y. */
+ export interface HdrEnvironmentPixels {
+   /** Positive width, at most 4096. */

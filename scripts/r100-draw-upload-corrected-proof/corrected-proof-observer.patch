@@ -1,0 +1,124 @@
+diff --git a/crates/tria-wgpu/src/cache.rs b/crates/tria-wgpu/src/cache.rs
+--- a/crates/tria-wgpu/src/cache.rs
++++ b/crates/tria-wgpu/src/cache.rs
+@@ -24,6 +24,88 @@
+     scene::{MaterialTexKey, Prepared, texture_wgpu_format},
+     shader_compose::{DATA_TEX_WIDTH, RenderTier},
+ };
++
++// R100 TEST-ONLY observer of the actual native draw-record queue.write_buffer.
++// A one-shot typed or real backend fault is injected only AFTER a recorded
++// queue call to prove rejected frames do not establish mirror trust.
++#[cfg(all(test, not(target_arch = "wasm32")))]
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum R100DrawFault {
++    TypedAbort,
++    BackendAfterWrite,
++}
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++pub(crate) const R100_TEST_ABORT: &str = "R100 injected abort after actual draw-record upload";
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++pub(crate) struct R100DrawUpload {
++    pub offset: u64,
++    pub capacity: u64,
++    pub bytes: Vec<u8>,
++}
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++pub(crate) struct R100DrawTrace {
++    pub calls: Vec<R100DrawUpload>,
++    pub fired: Option<R100DrawFault>,
++    armed: Option<R100DrawFault>,
++}
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++thread_local! {
++    static R100_DRAW_UPLOADS: std::cell::RefCell<Option<R100DrawTrace>> =
++        const { std::cell::RefCell::new(None) };
++}
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++pub(crate) fn r100_start_draw_uploads(fault: Option<R100DrawFault>) {
++    R100_DRAW_UPLOADS.with(|trace| {
++        assert!(trace.replace(Some(R100DrawTrace {
++            calls: Vec::new(), fired: None, armed: fault,
++        })).is_none());
++    });
++}
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++pub(crate) fn r100_take_draw_uploads() -> R100DrawTrace {
++    R100_DRAW_UPLOADS.with(|trace| trace.take().expect("R100 draw observation active"))
++}
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++fn r100_record_draw_upload(offset: u64, capacity: u64, bytes: &[u8]) {
++    R100_DRAW_UPLOADS.with(|trace| {
++        if let Some(active) = trace.borrow_mut().as_mut() {
++            active.calls.push(R100DrawUpload { offset, capacity, bytes: bytes.to_vec() });
++        }
++    });
++}
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++fn r100_after_draw_uploads(device: &wgpu::Device) -> Result<(), GpuError> {
++    let fault = R100_DRAW_UPLOADS.with(|trace| {
++        let mut state = trace.borrow_mut();
++        let active = state.as_mut()?;
++        let fault = active.armed.take()?;
++        assert!(!active.calls.is_empty(), "R100 fault must follow actual queue.write_buffer");
++        assert!(active.fired.replace(fault).is_none());
++        Some(fault)
++    });
++    match fault {
++        Some(R100DrawFault::TypedAbort) => Err(GpuError::InvalidFrame(R100_TEST_ABORT)),
++        Some(R100DrawFault::BackendAfterWrite) => {
++            // Same real uncaptured malformed-WGSL validation method already
++            // used by R79; no fake GpuError or direct mutation of sticky state.
++            let _invalid = device.create_shader_module(wgpu::ShaderModuleDescriptor {
++                label: Some("R100 validation fault strictly after observed draw upload"),
++                source: wgpu::ShaderSource::Wgsl("not valid WGSL".into()),
++            });
++            let _ = device.poll(wgpu::Maintain::Wait);
++            Ok(())
++        }
++        None => Ok(()),
++    }
++}
+ 
+ // R79 TEST-ONLY observer of the actual native material queue-write calls.
+ // No production counter, no changes to admission, upload, cache or shaders.
+@@ -1163,6 +1245,8 @@
+                             // bytes trusted without a successful submission.
+                             *pending = true;
+                             queue.write_buffer(&s.draw_records, offset as u64, bytes);
++                            #[cfg(all(test, not(target_arch = "wasm32")))]
++                            r100_record_draw_upload(offset as u64, s.draw_records.size(), bytes);
+                         },
+                     )
+                 };
+@@ -1178,6 +1262,8 @@
+                         "draw record upload exceeds allocation",
+                     ));
+                 }
++                #[cfg(all(test, not(target_arch = "wasm32")))]
++                r100_after_draw_uploads(device)?;
+                 #[cfg(not(target_arch = "wasm32"))]
+                 {
+                     let material_bytes: &[u8] = bytemuck::cast_slice(&prepared.materials);
+diff --git a/crates/tria-wgpu/src/gpu.rs b/crates/tria-wgpu/src/gpu.rs
+--- a/crates/tria-wgpu/src/gpu.rs
++++ b/crates/tria-wgpu/src/gpu.rs
+@@ -8039,6 +8039,10 @@
+ mod r79_material_upload_tests;
+ 
+ #[cfg(all(test, not(target_arch = "wasm32")))]
++#[path = "r100_draw_upload_tests.rs"]
++mod r100_draw_upload_tests;
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
+ #[path = "r83_background_yaw_tests.rs"]
+ mod r83_background_yaw_tests;
+ 

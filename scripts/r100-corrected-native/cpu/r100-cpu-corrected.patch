@@ -1,0 +1,1535 @@
+diff --git a/crates/tria-render/src/lib.rs b/crates/tria-render/src/lib.rs
+index 6a3817a48..698a9522d 100644
+--- a/crates/tria-render/src/lib.rs
++++ b/crates/tria-render/src/lib.rs
+@@ -35,6 +35,8 @@ mod frustum_culling;
+ pub use frustum_culling::CpuFrustumCullReport;
+ mod local_light_lists;
+ pub use local_light_lists::CpuLocalLightCullReport;
++mod scanline_spans;
++pub use scanline_spans::CpuScanlineSpanReport;
+ mod punctual_lighting;
+ pub use frame::{
+     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
+diff --git a/crates/tria-render/src/raster.rs b/crates/tria-render/src/raster.rs
+index c3e60903c..fe6559392 100644
+--- a/crates/tria-render/src/raster.rs
++++ b/crates/tria-render/src/raster.rs
+@@ -17,7 +17,8 @@ use crate::{
+     CpuDrawSpecularMaps, CpuDrawToonGradient, CpuDrawViewDepthFog, CpuEnvironmentYaw,
+     CpuEnvironmentYawError, CpuFlatShadingError, CpuFrustumCullReport, CpuIblOcclusionError,
+     CpuIridescenceMapError, CpuLocalLightCullReport, CpuObjectNormalMapError, CpuOpacityMaskError,
+-    CpuPunctualLight, CpuPunctualLightingError, CpuSheenMapError, CpuSpecularMapError,
++    CpuPunctualLight, CpuPunctualLightingError, CpuScanlineSpanReport, CpuSheenMapError,
++    CpuSpecularMapError,
+     CpuToonGradientError, CpuViewDepthFogError, CpuWorldClipError, CpuWorldClipVolumeError,
+     CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
+     FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
+@@ -55,6 +56,7 @@ use crate::{
+         OpaqueSnapshot, ScreenRefractionAbsorptionError, ScreenRefractionSettings,
+         ScreenRefractionStatus, absorption_factors,
+     },
++    scanline_spans::{self, SpanWork},
+     sheen_map::{self, PreparedSheenMaps},
+     specular_map::{self, PreparedSpecularMaps},
+     surface::{Anisotropy, dielectric_f0, grazing_reflectance, toon_band, view_shading},
+@@ -2052,6 +2054,7 @@ struct DrawBindings<'a> {
+     punctual_lighting: Option<&'a PreparedPunctualLighting>,
+     static_frustum: Option<&'a mut CpuFrustumCullReport>,
+     local_light_lists: Option<&'a mut CpuLocalLightCullReport>,
++    scanline_spans: Option<&'a mut CpuScanlineSpanReport>,
+     background_yaw: Option<YawLookup>,
+     lighting_yaw: Option<YawLookup>,
+ }
+@@ -2096,7 +2099,7 @@ impl SoftwareFramebuffer {
+     ) -> Result<CpuFrustumCullReport, FrameError> {
+         frame.validate()?;
+         let mut report = CpuFrustumCullReport::default();
+-        self.render_frame::<true, true, false, true, false>(
++        self.render_frame::<true, true, false, true, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2134,7 +2137,7 @@ impl SoftwareFramebuffer {
+     ) -> Result<CpuLocalLightCullReport, FrameError> {
+         frame.validate()?;
+         let mut report = CpuLocalLightCullReport::default();
+-        self.render_frame::<true, true, false, false, true>(
++        self.render_frame::<true, true, false, false, true, false>(
+             frame,
+             workers,
+             None,
+@@ -2147,6 +2150,43 @@ impl SoftwareFramebuffer {
+         Ok(report)
+     }
+ 
++    /// Render the ordinary CPU frame with exact integer scanline intervals
++    /// for conservatively admitted sparse, clipped static unlit triangles.
++    ///
++    /// The half-open biased edge values define a contiguous run per row.
++    /// Only finite in-viewport snapped triangles within a bounded viewport,
++    /// at least 128 columns and 16 full rows, with signed doubled area no
++    /// greater than one quarter of the pixel bounding area, are candidates.
++    /// Dense, uncertain, masked, blended, textured, deformed and unsupported
++    /// draw/frame profiles retain the ordinary traversal.
++    ///
++    /// Coverage, barycentric/depth interpolation, order and ordinary error
++    /// behavior are unchanged. Counts report actual main-color triangle
++    /// loop visits (including fallback) and classified rows/constraints;
++    /// auxiliary passes and non-triangle sample loops are not counted.
++    /// This standalone ordinary-color method does not compose a separate
++    /// screen-refraction profile/pass. Worker zero means one. The ordinary
++    /// entry points do not enable this option.
++    pub fn render_with_conservative_scanline_spans(
++        &mut self,
++        frame: &Frame,
++        workers: usize,
++    ) -> Result<CpuScanlineSpanReport, FrameError> {
++        frame.validate()?;
++        let mut report = CpuScanlineSpanReport::default();
++        self.render_frame::<true, true, false, false, false, true>(
++            frame,
++            workers,
++            None,
++            None,
++            DrawBindings {
++                scanline_spans: Some(&mut report),
++                ..DrawBindings::default()
++            },
++        )?;
++        Ok(report)
++    }
++
+     /// Render one ordinary CPU frame into a top-left, pixel-space rectangle.
+     ///
+     /// The frame's projection and aspect are the caller's responsibility. Rendering
+@@ -2214,7 +2254,7 @@ impl SoftwareFramebuffer {
+     ) -> Result<(), CpuBakedLightmapError> {
+         frame.validate()?;
+         let prepared = baked_lightmap::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2243,7 +2283,7 @@ impl SoftwareFramebuffer {
+     ) -> Result<(), CpuWorldClipError> {
+         frame.validate()?;
+         let planes = world_clip::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2280,7 +2320,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let volumes = world_clip::prepare_volumes(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2312,7 +2352,7 @@ impl SoftwareFramebuffer {
+     ) -> Result<(), CpuOpacityMaskError> {
+         frame.validate()?;
+         let masks = opacity_mask::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2354,7 +2394,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = depth_only::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2399,7 +2439,7 @@ impl SoftwareFramebuffer {
+             self.render_with_workers(frame, workers)?;
+             return Ok(());
+         }
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2440,7 +2480,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = additive_blend::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2483,7 +2523,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = bump_map::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2528,7 +2568,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = object_normal_map::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2574,7 +2614,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = toon_gradient::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2620,7 +2660,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = clearcoat_map::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2668,7 +2708,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = specular_map::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2716,7 +2756,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = sheen_map::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2759,7 +2799,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = anisotropy_map::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2802,7 +2842,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = clearcoat_normal_map::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2850,7 +2890,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = iridescence_map::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2893,7 +2933,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = diffuse_roughness::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2934,7 +2974,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = ibl_occlusion::prepare(frame, draw_indices)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -2970,7 +3010,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = classic_direct::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -3005,7 +3045,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = view_depth_fog::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -3048,7 +3088,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = flat_shading::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -3092,7 +3132,7 @@ impl SoftwareFramebuffer {
+         }
+         frame.validate()?;
+         let prepared = punctual_lighting::prepare(frame, requests)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -3132,7 +3172,7 @@ impl SoftwareFramebuffer {
+             return Ok(());
+         }
+         let prepared = environment_yaw::prepare(frame, options)?;
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -3209,7 +3249,7 @@ impl SoftwareFramebuffer {
+             }
+             Err(status) => (None, status),
+         };
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers.clamp(1, 16),
+             screen,
+@@ -3259,7 +3299,7 @@ impl SoftwareFramebuffer {
+             },
+             None => (None, None),
+         };
+-        self.render_frame::<true, true, false, false, false>(
++        self.render_frame::<true, true, false, false, false, false>(
+             frame,
+             workers,
+             screen,
+@@ -3292,7 +3332,7 @@ impl SoftwareFramebuffer {
+         workers: usize,
+     ) -> Result<(), FrameError> {
+         frame.validate()?;
+-        self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL, false, false>(
++        self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL, false, false, false>(
+             frame,
+             workers,
+             None,
+@@ -3307,6 +3347,7 @@ impl SoftwareFramebuffer {
+         const TRACK_LOCAL: bool,
+         const STATIC_FRUSTUM: bool,
+         const LOCAL_LISTS: bool,
++        const SCANLINE_SPANS: bool,
+     >(
+         &mut self,
+         frame: &Frame,
+@@ -3340,6 +3381,7 @@ impl SoftwareFramebuffer {
+             punctual_lighting,
+             mut static_frustum,
+             mut local_light_lists,
++            mut scanline_spans,
+             background_yaw,
+             lighting_yaw,
+         } = bindings;
+@@ -3376,6 +3418,8 @@ impl SoftwareFramebuffer {
+         let local_list_enabled = LOCAL_LISTS
+             && OPT_LOCAL
+             && local_light_lists::frame_eligible(frame, cpu_vp, [width, height]);
++        let span_enabled =
++            SCANLINE_SPANS && scanline_spans::frame_eligible(frame, cpu_vp, [width, height]);
+         let csm = frame
+             .csm
+             .map(|cfg| CpuCsm::build(frame, cfg, sun_dir, workers));
+@@ -3638,8 +3682,11 @@ impl SoftwareFramebuffer {
+             // actual original batch/band; only the completed band folds once.
+             let batch_work =
+                 LOCAL_LISTS.then(|| std::sync::Mutex::new(CpuLocalLightCullReport::default()));
++            let batch_spans =
++                SCANLINE_SPANS.then(|| std::sync::Mutex::new(CpuScanlineSpanReport::default()));
+             for_each(bands, workers, |mut band| {
+                 let local_work = LOCAL_LISTS.then(BandWork::default);
++                let span_work = SCANLINE_SPANS.then(SpanWork::default);
+                 for (
+                     draw,
+                     binding,
+@@ -3667,7 +3714,7 @@ impl SoftwareFramebuffer {
+                 ) in &batch
+                 {
+                     if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
+-                        band.draw_mesh::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL, false, LOCAL_LISTS>(
++                        band.draw_mesh::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL, false, LOCAL_LISTS, SCANLINE_SPANS>(
+                             &light,
+                             draw,
+                             mesh,
+@@ -3695,6 +3742,8 @@ impl SoftwareFramebuffer {
+                                 flat_normals: *flat_normals,
+                                 local_work: local_work.as_ref(),
+                                 local_list_eligible: local_list_enabled && local_light_lists::draw_eligible(draw),
++                                span_work: span_work.as_ref(),
++                                span_eligible: span_enabled && scanline_spans::draw_eligible(draw),
+                                 ..Default::default()
+                             },
+                         );
+@@ -3706,7 +3755,17 @@ impl SoftwareFramebuffer {
+                         .expect("local band report mutex")
+                         .accumulate(work.report());
+                 }
++                if let (Some(batch_spans), Some(work)) = (&batch_spans, span_work) {
++                    batch_spans
++                        .lock()
++                        .expect("scanline band report mutex")
++                        .accumulate(work.report());
++                }
+             });
++            if let (Some(batch_spans), Some(report)) = (batch_spans, scanline_spans.as_deref_mut())
++            {
++                report.accumulate(batch_spans.into_inner().expect("scanline batch report mutex"));
++            }
+             if let (Some(batch_work), Some(report)) = (batch_work, local_light_lists.as_deref_mut())
+             {
+                 report.accumulate(batch_work.into_inner().expect("local batch report mutex"));
+@@ -3727,7 +3786,7 @@ impl SoftwareFramebuffer {
+             let snapshot = &*snapshot;
+             for_each(bands, workers, |mut band| {
+                 if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
+-                    band.draw_mesh::<false, OPT_LOCAL, TRACK_LOCAL, true, false>(
++                    band.draw_mesh::<false, OPT_LOCAL, TRACK_LOCAL, true, false, false>(
+                         &light,
+                         draw,
+                         &mesh,
+@@ -3859,7 +3918,7 @@ fn selection_mask<const OPT_LOCAL: bool>(
+     for_each(bands, workers, |mut band| {
+         for (draw, plane, volume, mesh) in &meshes {
+             if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
+-                band.draw_mesh::<false, OPT_LOCAL, false, false, false>(
++                band.draw_mesh::<false, OPT_LOCAL, false, false, false, false>(
+                     light,
+                     draw,
+                     mesh,
+@@ -5074,6 +5133,8 @@ struct TriangleContext<'a> {
+     face_normal: Option<Vec3>,
+     local_work: Option<&'a BandWork>,
+     local_list_eligible: bool,
++    span_work: Option<&'a SpanWork>,
++    span_eligible: bool,
+ }
+ 
+ // The initial authored rear-normal-map correction is conservative. Admit
+@@ -5152,6 +5213,7 @@ impl Band<'_> {
+         const TRACK_LOCAL: bool,
+         const SCREEN_REFRACTION: bool,
+         const LOCAL_LISTS: bool,
++        const SCANLINE_SPANS: bool,
+     >(
+         &mut self,
+         light: &Lighting<'_>,
+@@ -5172,7 +5234,7 @@ impl Band<'_> {
+                     ..context
+                 };
+                 visit_clipped_triangle(mesh.triangle(draw, id), |t| {
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 });
+@@ -5198,6 +5260,8 @@ impl Band<'_> {
+         let plain_context = TriangleContext {
+             clip_plane: context.clip_plane,
+             clip_volume: context.clip_volume,
++            span_work: context.span_work,
++            span_eligible: context.span_eligible,
+             ..Default::default()
+         };
+         let mut triangle = |tri| {
+@@ -5208,19 +5272,19 @@ impl Band<'_> {
+                 if context.view_depth_fog.is_some() {
+                     // Explicit fog needs the perspective-correct world
+                     // position even for the otherwise plain unlit route.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if !specialize && light.punctual_lighting.is_some() {
+                     // Only the standalone admitted lit profile changes selected
+                     // incident transport; the ordinary interpolation stays.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if context.depth_only {
+                     // Only the new validated standalone binding can reach
+                     // this sample loop; no ordinary per-pixel color mask.
+-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
++                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                         light,
+                         draw,
+                         t,
+@@ -5231,13 +5295,13 @@ impl Band<'_> {
+                 } else if context.depth_offset != 0.0 {
+                     // Only a separately validated nonzero offset can enter this
+                     // plain-unlit loop. Ordinary triangles keep their old test.
+-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
++                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if context.additive_blend {
+                     // Standalone validated ordinary unlit blend, without
+                     // changing any old specialized sample loop.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                         light,
+                         draw,
+                         t,
+@@ -5248,78 +5312,78 @@ impl Band<'_> {
+                 } else if context.bump_map.is_some() {
+                     // Only a separately admitted ordinary static surface can
+                     // enter the new scalar stencil specialization.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if context.object_normal_map.is_some() {
+                     // Admitted object-space maps only; keep every ordinary
+                     // interpolation and depth test in the generic sample loop.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if context.toon_gradient.is_some() {
+                     // A bound static Toon chart alone enters this shading
+                     // specialization; ordinary raster coverage and depth stay.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if context.clearcoat_maps.is_some() {
+                     // A standalone admitted mapped clearcoat uses the same
+                     // coverage, shading normal and depth as the ordinary loop.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if context.specular_maps.is_some() {
+                     // Explicitly admitted mapped dielectric specular only.
+                     // Ordinary coverage, interpolation and depth are unchanged.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if context.sheen_maps.is_some() {
+                     // Only separately admitted mapped cloth factors enter this
+                     // shading route; ordinary coverage and depth are unchanged.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if context.anisotropy_map.is_some() {
+                     // Separately admitted mapped anisotropy changes only the
+                     // existing reflection lobe, not coverage or depth.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if context.clearcoat_normal_map.is_some() {
+                     // The admitted independent coat normal changes only its
+                     // direct lobe, never ordinary coverage or the depth test.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if context.iridescence_maps.is_some() {
+                     // Explicitly bound film maps alone use the ordinary
+                     // coverage and depth loop with mapped direct factors.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if context.diffuse_roughness.is_some() {
+                     // Only the separately admitted direct diffuse lobe changes;
+                     // coverage, depth and existing specular remain ordinary.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if context.ibl_occlusion {
+                     // The admitted authored AO affects only the independent
+                     // indirect visibility split; the ordinary raster is retained.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if context.classic_direct.is_some() {
+                     // Only the admitted classic binding takes this direct
+                     // light specialization; coverage and depth stay ordinary.
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false>(
+                         light, draw, t, false, context, false,
+                     );
+                 } else if volume {
+                     if specialize {
+-                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
++                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                             light,
+                             draw,
+                             t,
+@@ -5328,30 +5392,30 @@ impl Band<'_> {
+                             false,
+                         );
+                     } else {
+-                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
++                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                                 light, draw, t, mip_sampling, context, orient_authored_backface,
+                             );
+                     }
+                 } else if LOCAL_LISTS && !specialize && !clipped {
+-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true>(
++                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false>(
+                         light, draw, t, mip_sampling, context, orient_authored_backface,
+                     );
+                 } else {
+                     match (specialize, clipped) {
+                             (true, false) => self
+-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
++                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, SCANLINE_SPANS>(
+                                     light, draw, t, false, plain_context, false,
+                                 ),
+                             (true, true) => self
+-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
++                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                                     light, draw, t, false, plain_context, false,
+                                 ),
+                             (false, false) => self
+-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
++                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, SCANLINE_SPANS>(
+                                     light, draw, t, mip_sampling, context, orient_authored_backface,
+                                 ),
+                             (false, true) => self
+-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
++                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false>(
+                                     light, draw, t, mip_sampling, context, orient_authored_backface,
+                                 ),
+                         }
+@@ -5485,6 +5549,7 @@ impl Band<'_> {
+         const FLAT_SHADING: bool,
+         const PUNCTUAL_LIGHTING: bool,
+         const LOCAL_LISTS: bool,
++        const SCANLINE_SPANS: bool,
+     >(
+         &mut self,
+         light: &Lighting<'_>,
+@@ -5520,6 +5585,8 @@ impl Band<'_> {
+             face_normal,
+             local_work,
+             local_list_eligible,
++            span_work,
++            span_eligible,
+         } = context;
+         let flat_normal = if FLAT_SHADING {
+             face_normal.expect("admitted flat triangle direction")
+@@ -5559,6 +5626,18 @@ impl Band<'_> {
+             return;
+         };
+         let [columns, rows] = raster_bounds(p, [width, height]);
++        // Admission uses the complete clipped triangle bounds, not a
++        // worker-dependent band intersection. The original bounds remain
++        // available to every other raster preparation and shading policy.
++        let use_spans = SCANLINE_SPANS
++            && PLAIN_UNLIT
++            && span_eligible
++            && scanline_spans::triangle_eligible(
++                p,
++                area,
++                [width, height],
++                [columns.len(), rows.len()],
++            );
+         let rows = rows.start.max(self.top)..rows.end.min(self.bottom());
+         if rows.is_empty() || columns.is_empty() {
+             return;
+@@ -5668,9 +5747,27 @@ impl Band<'_> {
+             let first = [center(columns.start), center(y)];
+             let mut inside: [i64; 3] =
+                 std::array::from_fn(|i| edge(pairs[i].0, pairs[i].1, first) - excluded[i]);
++            let mut row_columns = columns.clone();
++            if use_spans {
++                let (span, constraints) = scanline_spans::interval(inside, step, columns.len());
++                if let Some(work) = span_work {
++                    work.classify(constraints);
++                }
++                if span.is_empty() {
++                    continue;
++                }
++                if let Some(initial) = scanline_spans::advance(inside, step, span.start) {
++                    inside = initial;
++                    row_columns = columns.start + span.start..columns.start + span.end;
++                }
++                // Unrepresentable initialization retains the original row.
++            }
+             // Coverage along a row is one run of pixels, so stop where it ends.
+             let mut covered = false;
+-            for x in columns.clone() {
++            for x in row_columns {
++                if SCANLINE_SPANS && let Some(work) = span_work {
++                    work.candidate();
++                }
+                 let here = inside;
+                 for (value, step) in inside.iter_mut().zip(step) {
+                     *value += step;
+@@ -5682,6 +5779,9 @@ impl Band<'_> {
+                     continue;
+                 }
+                 covered = true;
++                if SCANLINE_SPANS && let Some(work) = span_work {
++                    work.covered();
++                }
+                 let e: [f32; 3] = std::array::from_fn(|i| (here[i] + excluded[i]) as f32);
+                 let depth = depth_plane.at(e);
+                 let i = self.index(x, y);
+diff --git a/crates/tria-render/src/scanline_spans.rs b/crates/tria-render/src/scanline_spans.rs
+new file mode 100644
+index 000000000..9f5ad0ec5
+--- /dev/null
++++ b/crates/tria-render/src/scanline_spans.rs
+@@ -0,0 +1,261 @@
++//! Exact conservative row intervals for the ordinary biased edge equations.
++//! The certificate uses actual clipped/snapped triangle points, not the
++//! authored mesh, an approximate screen-space line or floating-point epsilon.
++use std::{cell::Cell, ops::Range};
++
++use tria_math::Mat4;
++
++use crate::{Draw, Frame, bump_map, frustum_culling, raster::plain_unlit_triangle};
++
++const MAX_VIEWPORT: usize = 4096;
++const MIN_COLUMNS: usize = 128;
++const MIN_ROWS: usize = 16;
++const SUBPIXEL: i128 = 1 << 16;
++const MAX_COMPONENT: f32 = 65_536.0;
++
++/// Actual main-color triangle-loop work for a successful explicit
++/// conservative scanline-span render, including ordinary fallback loops.
++/// Counts are occurrences, saturating at `u64::MAX`, not timings or memory.
++/// Shadow/selection/overlay and non-triangle sample loops are excluded.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct CpuScanlineSpanReport {
++    /// Actual candidates tested against the three biased triangle edges.
++    pub candidate_edge_visits: u64,
++    /// Actual inside candidates, before depth or any shading test.
++    pub covered_edge_visits: u64,
++    /// Actual row classification attempts, including empty rows.
++    pub classified_rows: u64,
++    /// Actual edge inequalities examined by those classification attempts.
++    pub edge_constraints: u64,
++}
++
++impl CpuScanlineSpanReport {
++    pub(crate) fn accumulate(&mut self, rhs: Self) {
++        self.candidate_edge_visits = self
++            .candidate_edge_visits
++            .saturating_add(rhs.candidate_edge_visits);
++        self.covered_edge_visits = self
++            .covered_edge_visits
++            .saturating_add(rhs.covered_edge_visits);
++        self.classified_rows = self.classified_rows.saturating_add(rhs.classified_rows);
++        self.edge_constraints = self.edge_constraints.saturating_add(rhs.edge_constraints);
++    }
++}
++
++fn add(slot: &Cell<u64>, n: u64) {
++    slot.set(slot.get().saturating_add(n));
++}
++
++/// Main-color strip-local observations, folded once per batch/band.
++#[derive(Default)]
++pub(crate) struct SpanWork {
++    candidate: Cell<u64>,
++    covered: Cell<u64>,
++    rows: Cell<u64>,
++    constraints: Cell<u64>,
++}
++
++impl SpanWork {
++    #[inline]
++    pub(crate) fn candidate(&self) {
++        add(&self.candidate, 1);
++    }
++
++    #[inline]
++    pub(crate) fn covered(&self) {
++        add(&self.covered, 1);
++    }
++
++    pub(crate) fn classify(&self, constraints: u64) {
++        add(&self.rows, 1);
++        add(&self.constraints, constraints);
++    }
++
++    pub(crate) fn report(&self) -> CpuScanlineSpanReport {
++        CpuScanlineSpanReport {
++            candidate_edge_visits: self.candidate.get(),
++            covered_edge_visits: self.covered.get(),
++            classified_rows: self.rows.get(),
++            edge_constraints: self.constraints.get(),
++        }
++    }
++}
++
++pub(crate) fn frame_eligible(frame: &Frame, vp: Mat4, size: [usize; 2]) -> bool {
++    size.into_iter().all(|n| (1..=MAX_VIEWPORT).contains(&n))
++        && frustum_culling::frame_eligible(frame, vp)
++}
++
++pub(crate) fn draw_eligible(draw: &Draw) -> bool {
++    plain_unlit_triangle(draw)
++        && draw.material.transmission == 0.0
++        && draw.material.line.is_none()
++        && draw.material.point.is_none()
++        && !draw.selected
++        && draw.skin_index.is_none()
++        && draw.mesh.joints().is_none()
++        && draw.mesh.weights().is_none()
++        && draw.morph_weights.is_empty()
++        && draw.mesh.morph_targets().is_empty()
++        && draw
++            .model
++            .elements
++            .into_iter()
++            .all(|x| x.is_finite() && x.abs() <= MAX_COMPONENT)
++        && bump_map::positive_static_model(draw)
++}
++
++pub(crate) fn triangle_eligible(
++    p: [[i64; 2]; 3],
++    doubled_area: i64,
++    size: [usize; 2],
++    [columns, rows]: [usize; 2],
++) -> bool {
++    if size.into_iter().any(|n| !(1..=MAX_VIEWPORT).contains(&n))
++        || columns < MIN_COLUMNS
++        || rows < MIN_ROWS
++        || columns > size[0]
++        || rows > size[1]
++        || doubled_area <= 0
++        || p.iter().any(|point| {
++            point
++                .iter()
++                .zip(size)
++                .any(|(&v, n)| !(0..=n as i128 * SUBPIXEL).contains(&i128::from(v)))
++        })
++    {
++        return false;
++    }
++    // A cheap density gate, not a coverage approximation. Actual triangle
++    // area is half the signed edge determinant. Use the full raster bounds
++    // to keep admission and classification independent of strip partition.
++    let box_area = columns as i128 * rows as i128 * SUBPIXEL * SUBPIXEL;
++    i128::from(doubled_area) * 4 <= box_area
++}
++
++/// Intersection of the three integral inequalities e[i] + d[i] * k >= 0
++/// with 0 <= k < n. Every tested edge is counted even if it empties the
++/// interval. Widen first so even i64::MIN inputs never negate in i64.
++/// Positive slopes need a ceiling lower bound; negative slopes need a
++/// floor inclusive upper bound (plus one for the half-open interval).
++pub(crate) fn interval(e: [i64; 3], d: [i64; 3], n: usize) -> (Range<usize>, u64) {
++    let mut lo = 0_i128;
++    let mut hi = n as i128;
++    let mut constraints = 0_u64;
++    for (value, delta) in e.into_iter().zip(d) {
++        constraints += 1;
++        let (value, delta) = (i128::from(value), i128::from(delta));
++        if delta > 0 {
++            if value < 0 {
++                lo = lo.max((-value + delta - 1) / delta);
++            }
++        } else if delta < 0 {
++            if value < 0 {
++                return (0..0, constraints);
++            }
++            hi = hi.min(value / (-delta) + 1);
++        } else if value < 0 {
++            return (0..0, constraints);
++        }
++        if lo >= hi {
++            return (0..0, constraints);
++        }
++    }
++    // The intersection only increases lo and decreases hi. A non-empty
++    // result is within the original half-open usize range.
++    (lo as usize..hi as usize, constraints)
++}
++
++/// Reconstitute the literal biased values at the first retained candidate.
++/// At admission all corners and all pixel centers (including the x step
++/// past the rightmost pixel) are between 0 and 4096 * 2^16 + 2^15, hence
++/// products and differences fit comfortably in i64 for the existing loop.
++/// The widened initialization nevertheless checks conversion, and callers
++/// preserve the original row if it is ever unrepresentable.
++pub(crate) fn advance(e: [i64; 3], d: [i64; 3], k: usize) -> Option<[i64; 3]> {
++    let [Some(a), Some(b), Some(c)] = std::array::from_fn(|i| {
++        i64::try_from(i128::from(e[i]) + i128::from(d[i]) * k as i128).ok()
++    }) else {
++        return None;
++    };
++    Some([a, b, c])
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn r100_scanline_span_production_integer_intervals() {
++        let extrema = [
++            i64::MIN,
++            -65_537,
++            -1,
++            0,
++            1,
++            65_537,
++            i64::MAX,
++        ];
++        let mut seed = 0xb30c_4821_u32;
++        for _ in 0..4096 {
++            let mut next = || {
++                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
++                extrema[(seed >> 16) as usize % extrema.len()]
++            };
++            let e = [next(), next(), next()];
++            let d = [next(), next(), next()];
++            for n in [0, 1, 7, 64] {
++                let (actual, constraints) = interval(e, d, n);
++                let brute: Vec<_> = (0..n)
++                    .filter(|&k| {
++                        (0..3).all(|i| {
++                            i128::from(e[i]) + i128::from(d[i]) * k as i128 >= 0
++                        })
++                    })
++                    .collect();
++                assert_eq!(actual.clone().collect::<Vec<_>>(), brute);
++                assert!((1..=3).contains(&constraints));
++                if !actual.is_empty() {
++                    let widened: [i128; 3] = std::array::from_fn(|i| {
++                        i128::from(e[i]) + i128::from(d[i]) * actual.start as i128
++                    });
++                    let actual_start = advance(e, d, actual.start);
++                    if let [Ok(a), Ok(b), Ok(c)] = widened.map(i64::try_from) {
++                        assert_eq!(actual_start, Some([a, b, c]));
++                    } else {
++                        assert_eq!(actual_start, None);
++                    }
++                }
++            }
++        }
++    }
++
++    #[test]
++    fn r100_scanline_span_production_density_and_boundaries() {
++        let s = 1_i64 << 16;
++        let thin = [[s, s], [1023 * s, 1022 * s], [1022 * s, 1023 * s]];
++        let box_size = [1022, 1022];
++        let area = 2043 * s * s;
++        assert!(triangle_eligible(thin, area, [1024, 1024], box_size));
++        let mut outside = thin;
++        outside[0][0] = -1;
++        assert!(!triangle_eligible(outside, area, [1024, 1024], box_size));
++        outside[0][0] = 1024 * s + 1;
++        assert!(!triangle_eligible(outside, area, [1024, 1024], box_size));
++        assert!(!triangle_eligible(thin, area, [4097, 1024], box_size));
++        assert!(!triangle_eligible(thin, area, [1024, 1024], [1022, 1]));
++        assert!(!triangle_eligible(thin, area, [1024, 1024], [1, 1022]));
++        assert!(!triangle_eligible(thin, area, [1024, 1024], [127, 1022]));
++        assert!(!triangle_eligible(thin, 0, [1024, 1024], box_size));
++        assert!(!triangle_eligible(
++            thin,
++            1022 * 1022 * s * s,
++            [1024, 1024],
++            box_size,
++        ));
++        assert_eq!(interval([-1, 1, 0], [2, -1, 0], 8), (1..2, 3));
++        assert_eq!(interval([0, 2, 0], [0, -1, 0], 8), (0..3, 3));
++        assert_eq!(interval([0, -1, 0], [0, 0, 0], 8), (0..0, 2));
++        assert_eq!(advance([i64::MAX, 0, 0], [1, 0, 0], 1), None);
++    }
++}
+diff --git a/crates/tria-render/tests/r100_scanline_span_api.rs b/crates/tria-render/tests/r100_scanline_span_api.rs
+new file mode 100644
+index 000000000..7e20b5b4a
+--- /dev/null
++++ b/crates/tria-render/tests/r100_scanline_span_api.rs
+@@ -0,0 +1,10 @@
++//! Compile-only old absence witness, not run on the old product source.
++#![cfg(not(target_arch = "wasm32"))]
++use tria_render::{Frame, SoftwareFramebuffer};
++
++#[test]
++fn compile_only_scanline_span_api() {
++    let f = Frame::new(tria_math::Mat4::IDENTITY, tria_math::Vec3::Z);
++    let mut t = SoftwareFramebuffer::new(1, 1).unwrap();
++    let _ = t.render_with_conservative_scanline_spans(&f, 1);
++}
+diff --git a/crates/tria-render/tests/r100_scanline_span_desired.rs b/crates/tria-render/tests/r100_scanline_span_desired.rs
+new file mode 100644
+index 000000000..5730e778e
+--- /dev/null
++++ b/crates/tria-render/tests/r100_scanline_span_desired.rs
+@@ -0,0 +1,57 @@
++//! Corrected-only explicit CPU path; candidate work and attachment identity.
++#![cfg(not(target_arch = "wasm32"))]
++use tria_render as render_api;
++#[path = "r100_scanline_span_support/mod.rs"]
++mod support;
++use support::*;
++use tria_render::FrameError;
++
++#[test]
++fn r100_scanline_span_desired_observation() {
++    for case in CASES {
++        let f = chart(case);
++        let mut prior = None;
++        for w in WORKERS {
++            let mut ordinary = target(case);
++            ordinary.render_with_workers(&f, w).unwrap();
++            let mut t = target(case);
++            let r = t.render_with_conservative_scanline_spans(&f, w).unwrap();
++            check(case, &t);
++            exact(&ordinary, &t);
++            if let Some(p) = &prior {
++                exact(p, &t);
++            }
++            if PRIMARY.contains(&case) {
++                let (_, wanted, covered, rows) = expected_counts(case);
++                assert_eq!(r.candidate_edge_visits, wanted, "{case}, workers={w}");
++                assert_eq!(r.covered_edge_visits, covered, "{case}, workers={w}");
++                assert_eq!(r.classified_rows, rows, "{case}, workers={w}");
++                assert!(r.edge_constraints >= rows && r.edge_constraints <= 3 * rows);
++            } else if matches!(case, "small" | "culled" | "textured" | "masked" | "blended" | "jitter" | "wide-one-row" | "tall-one-col") {
++                assert_eq!(r.classified_rows, 0, "{case}: ordinary fallback");
++                assert_eq!(r.edge_constraints, 0, "{case}: ordinary fallback");
++            }
++            assert!(r.covered_edge_visits <= r.candidate_edge_visits);
++            println!(
++                "R100_SPAN_WORK case={case} workers={w} candidates={} covered={} classified={} constraints={}",
++                r.candidate_edge_visits, r.covered_edge_visits, r.classified_rows, r.edge_constraints
++            );
++            record(&format!("ordinary-{case}"), w, &ordinary);
++            record(&format!("desired-{case}"), w, &t);
++            prior = Some(t);
++        }
++    }
++    let f = bad_frame();
++    for w in WORKERS {
++        let mut ordinary = sentinel();
++        let mut t = sentinel();
++        let old = ordinary.render_with_workers(&f, w).unwrap_err();
++        let new = t.render_with_conservative_scanline_spans(&f, w).unwrap_err();
++        assert_eq!(old, FrameError::InvalidCamera);
++        assert_eq!(new, old);
++        exact(&ordinary, &t);
++        check_sentinel(&t);
++        record("ordinary-invalid-camera", w, &ordinary);
++        record("desired-invalid-camera", w, &t);
++    }
++}
+diff --git a/crates/tria-render/tests/r100_scanline_span_legacy.rs b/crates/tria-render/tests/r100_scanline_span_legacy.rs
+new file mode 100644
+index 000000000..a3339137c
+--- /dev/null
++++ b/crates/tria-render/tests/r100_scanline_span_legacy.rs
+@@ -0,0 +1,57 @@
++//! Frozen ordinary CPU output and independent coverage controls.
++#![cfg(not(target_arch = "wasm32"))]
++use tria_render as render_api;
++#[path = "r100_scanline_span_support/mod.rs"]
++mod support;
++use support::*;
++use tria_render::FrameError;
++
++#[test]
++fn r100_scanline_widened_integer_oracle() {
++    for case in PRIMARY {
++        let (old, _, covered, _) = expected_counts(case);
++        assert_eq!(primary_oracle(case), (old, covered));
++    }
++    let values = [i64::MIN as i128, -65_537, -1, 0, 1, 65_537, i64::MAX as i128];
++    let mut seed = 0x1005_a11e_u32;
++    for _ in 0..4096 {
++        let mut draw = || {
++            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
++            values[((seed >> 16) as usize) % values.len()]
++        };
++        let e = [draw(), draw(), draw()];
++        let d = [draw(), draw(), draw()];
++        for n in [0, 1, 7, 64] {
++            let expected: Vec<_> = (0..n).filter(|&k| {
++                (0..3).all(|i| e[i] + d[i] * k as i128 >= 0)
++            }).collect();
++            assert_eq!(exact_interval(e, d, n).collect::<Vec<_>>(), expected);
++        }
++    }
++}
++
++#[test]
++fn r100_scanline_span_legacy_observation() {
++    for case in CASES {
++        let f = chart(case);
++        let mut prior = None;
++        for w in WORKERS {
++            let mut t = target(case);
++            t.render_with_workers(&f, w).unwrap();
++            check(case, &t);
++            if let Some(p) = &prior {
++                exact(p, &t);
++            }
++            record(&format!("legacy-{case}"), w, &t);
++            println!("R100_SPAN_LEGACY case={case} workers={w}");
++            prior = Some(t);
++        }
++    }
++    let f = bad_frame();
++    for w in WORKERS {
++        let mut t = sentinel();
++        assert_eq!(t.render_with_workers(&f, w), Err(FrameError::InvalidCamera));
++        check_sentinel(&t);
++        record("legacy-invalid-camera", w, &t);
++    }
++}
+diff --git a/crates/tria-render/tests/r100_scanline_span_support/mod.rs b/crates/tria-render/tests/r100_scanline_span_support/mod.rs
+new file mode 100644
+index 000000000..3d8c837f4
+--- /dev/null
++++ b/crates/tria-render/tests/r100_scanline_span_support/mod.rs
+@@ -0,0 +1,325 @@
++//! Frozen authored raster geometry and independent widened integer coverage oracle.
++#![allow(dead_code)]
++use super::render_api::{
++    Draw, Frame, FrameError, Material, SoftwareFramebuffer, Texture, ToneMapMode,
++};
++use std::{ops::Range, sync::Arc};
++use tria_geometry::{MeshData, Vertex};
++use tria_math::{Mat4, Vec3};
++use tria_scene::{Node, Scene};
++
++pub const CASES: [&str; 17] = [
++    "diagonal", "anti-diagonal", "wide-sliver", "dense", "half-pixel",
++    "shared-edge", "depth-tie", "clip-fan", "perspective", "small",
++    "culled", "textured", "masked", "blended", "jitter", "wide-one-row", "tall-one-col",
++];
++pub const PRIMARY: [&str; 4] = ["diagonal", "anti-diagonal", "wide-sliver", "dense"];
++pub const WORKERS: [usize; 4] = [0, 1, 4, 17];
++const S: i128 = 1 << 16;
++const SENTINEL: [u8; 4] = [37, 19, 71, 43];
++const SENTINEL_DEPTH: u32 = 0x7fc0_2345;
++type P = [i128; 2];
++
++pub fn dimensions(case: &str) -> [u32; 2] {
++    if PRIMARY.contains(&case) {
++        [1024, 1024]
++    } else if case == "wide-one-row" {
++        [4096, 1]
++    } else if case == "tall-one-col" {
++        [1, 4096]
++    } else if case == "small" {
++        [64, 64]
++    } else {
++        [256, 256]
++    }
++}
++
++fn primary_pixels(case: &str) -> [[i128; 2]; 3] {
++    match case {
++        "diagonal" => [[1, 1], [1023, 1022], [1022, 1023]],
++        "anti-diagonal" => [[1023, 1], [1, 1022], [2, 1023]],
++        "wide-sliver" => [[1, 1], [1023, 1019], [1019, 1023]],
++        "dense" => [[1, 1], [1023, 1], [1, 1023]],
++        _ => panic!("nonprimary chart"),
++    }
++}
++
++pub fn expected_counts(case: &str) -> (u64, u64, u64, u64) {
++    // (actual old candidate visits, desired candidate visits, covered before
++    // depth, exact classified-row attempts). These are frozen integer-chart
++    // predictions, not executed renderer measurements until old proof passes.
++    match case {
++        "diagonal" => (523_774, 1_021, 1_021, 1_022),
++        "anti-diagonal" => (523_774, 1_022, 1_022, 1_022),
++        "wide-sliver" => (525_300, 4_078, 4_078, 1_022),
++        "dense" => (523_774, 523_774, 521_731, 0),
++        _ => panic!("nonprimary chart"),
++    }
++}
++
++fn camera(perspective: bool) -> Frame {
++    let eye = Vec3::Z * 4.;
++    let p = if perspective {
++        Mat4::perspective_rh_zo(1., 1., 1., 8.).unwrap()
++    } else {
++        Mat4::orthographic_rh_zo(-1., 1., -1., 1., 2., 6.).unwrap()
++    };
++    let mut f = Frame::new_with_camera(Mat4::from_translation(-eye), p, eye);
++    f.clear = [0., 0., 0., 1.];
++    f.environment = None;
++    f.csm = None;
++    f.post_process.outline_width = 0.;
++    f.post_process.tone_map = ToneMapMode::Linear;
++    f
++}
++
++fn material(color: [f32; 4]) -> Material {
++    Material {
++        unlit: true,
++        base_color: color,
++        ..Default::default()
++    }
++}
++
++fn add(
++    f: &mut Frame,
++    s: &mut Scene,
++    size: [u32; 2],
++    points: [[f32; 3]; 3],
++    m: Material,
++    reverse: bool,
++    perspective: bool,
++) {
++    // Authored screen x/y are exact dyadics on power-of-two orthographic
++    // viewport; depth is world z ordinarily, camera depth w for perspective.
++    let [width, height] = size.map(|n| n as f32);
++    let p = f.projection.elements;
++    let mut vertices = Vec::new();
++    for (k, [x, y, z]) in points.into_iter().enumerate() {
++        let ndc = [2. * x / width - 1., 1. - 2. * y / height];
++        let position = if perspective {
++            Vec3::new(ndc[0] * z / p[0], ndc[1] * z / p[5], 4. - z)
++        } else {
++            Vec3::new(ndc[0], ndc[1], z)
++        };
++        vertices.push(Vertex {
++            position,
++            normal: Vec3::Z,
++            uv: [[0., 0.], [1., 0.], [0.5, 1.]][k],
++        });
++    }
++    // Authored front faces project with negative signed screen area. Pick
++    // the index order explicitly from desired coordinates; the culled
++    // control uses the opposite order.
++    let [[ax, ay, _], [bx, by, _], [cx, cy, _]] = points;
++    let positive = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) > 0.;
++    let mut idx = if positive { vec![0, 2, 1] } else { vec![0, 1, 2] };
++    if reverse {
++        idx.swap(1, 2);
++    }
++    let mesh = MeshData::from_vertices(vertices, idx)
++        .unwrap()
++        .with_colors(vec![
++            [1., 0.25, 0.5, 1.],
++            [0.25, 1., 0.75, 1.],
++            [0.5, 0.75, 1., 1.],
++        ])
++        .unwrap();
++    f.draws.push(
++        Draw::new(
++            s.add_root(Node::new("R100 authored triangle")).unwrap(),
++            Arc::new(mesh),
++            Arc::new(m),
++            Mat4::IDENTITY,
++        )
++        .unwrap(),
++    );
++}
++
++pub fn chart(case: &str) -> Frame {
++    let perspective = case == "perspective";
++    let mut f = camera(perspective);
++    let mut s = Scene::new();
++    let size = dimensions(case);
++    let base = material([0.8, 0.7, 0.6, 1.]);
++    if PRIMARY.contains(&case) {
++        let points = primary_pixels(case).map(|[x, y]| [x as f32, y as f32, 0.]);
++        add(&mut f, &mut s, size, points, base, false, false);
++        return f;
++    }
++    let thin = [[2., 2., 0.], [254., 250., 0.], [250., 254., 0.]];
++    match case {
++        "half-pixel" => add(&mut f, &mut s, size, [[2.5, 2.5, 0.], [253.5, 251.5, 0.], [251.5, 253.5, 0.]], base, false, false),
++        "shared-edge" => {
++            add(&mut f, &mut s, size, thin, material([1., 0.4, 0.1, 1.]), false, false);
++            add(&mut f, &mut s, size, [[2., 2., 0.], [250., 254., 0.], [1., 6., 0.]], material([0.1, 0.4, 1., 1.]), false, false);
++        }
++        "depth-tie" => {
++            add(&mut f, &mut s, size, thin, material([1., 0.1, 0.1, 1.]), false, false);
++            add(&mut f, &mut s, size, thin, material([0.1, 1., 0.1, 1.]), false, false);
++            add(&mut f, &mut s, size, [[32., 32., 1.], [224., 220., 1.], [220., 224., 1.]], material([0.1, 0.1, 1., 1.]), false, false);
++        }
++        "clip-fan" => add(&mut f, &mut s, size, [[-16., -18., 0.], [254., 250., 0.], [248., 258., 0.]], base, false, false),
++        "perspective" => add(&mut f, &mut s, size, [[2., 2., 3.], [254., 250., 5.], [250., 254., 4.]], base, false, true),
++        "small" => add(&mut f, &mut s, size, [[2., 2., 0.], [62., 58., 0.], [58., 62., 0.]], base, false, false),
++        "culled" => add(&mut f, &mut s, size, thin, base, true, false),
++        "wide-one-row" => add(&mut f, &mut s, size, [[1., 0., 0.], [4094., 0., 0.], [2048., 1., 0.]], base, false, false),
++        "tall-one-col" => add(&mut f, &mut s, size, [[0., 1., 0.], [1., 2048., 0.], [0., 4094., 0.]], base, false, false),
++        "textured" => {
++            let mut m = base;
++            m.texture = Some(Arc::new(Texture::new(2, 2, vec![255,0,0,255, 0,255,0,255, 0,0,255,255, 255,255,255,255]).unwrap()));
++            add(&mut f, &mut s, size, thin, m, false, false);
++        }
++        "masked" => {
++            let mut m = base;
++            m.alpha_cutoff = Some(0.5);
++            m.base_color[3] = 0.25;
++            add(&mut f, &mut s, size, thin, m, false, false);
++        }
++        "blended" => {
++            let mut m = base;
++            m.blend = true;
++            m.base_color[3] = 0.5;
++            add(&mut f, &mut s, size, thin, m, false, false);
++        }
++        "jitter" => {
++            add(&mut f, &mut s, size, thin, base, false, false);
++            f.apply_subpixel_jitter([1. / 128., 0.]).unwrap();
++        }
++        _ => panic!("unknown chart"),
++    }
++    f
++}
++
++pub fn target(case: &str) -> SoftwareFramebuffer {
++    let [w, h] = dimensions(case);
++    SoftwareFramebuffer::new(w, h).unwrap()
++}
++
++pub fn exact(a: &SoftwareFramebuffer, b: &SoftwareFramebuffer) {
++    assert_eq!(a.pixels(), b.pixels());
++    assert_eq!(a.depth().len(), b.depth().len());
++    assert!(a.depth().iter().zip(b.depth()).all(|(a, b)| a.to_bits() == b.to_bits()));
++}
++
++pub fn check(case: &str, t: &SoftwareFramebuffer) {
++    let [w, h] = dimensions(case);
++    assert_eq!(t.pixels().len(), (w * h) as usize);
++    assert_eq!(t.depth().len(), (w * h) as usize);
++    assert!(t.depth().iter().all(|z| z.is_finite() && (0. ..=1.).contains(z)));
++    if PRIMARY.contains(&case) {
++        let (_, _, covered, _) = expected_counts(case);
++        let accepted = t.depth().iter().filter(|&&d| d.to_bits() == 0.5_f32.to_bits()).count();
++        assert_eq!(accepted as u64, covered, "{case}: exact depth witness");
++        assert_eq!(t.depth().iter().filter(|&&d| d < 1.).count(), accepted);
++    } else if matches!(case, "culled" | "masked") {
++        assert!(t.depth().iter().all(|&z| z == 1.));
++    } else if case != "blended" {
++        assert!(t.depth().iter().any(|&z| z < 1.), "{case}: visible control");
++    }
++    if case == "blended" {
++        assert!(t.depth().iter().all(|&z| z == 1.));
++        assert!(t.pixels().iter().any(|&p| p != [0, 0, 0, 255]));
++    }
++}
++
++pub fn record(label: &str, workers: usize, t: &SoftwareFramebuffer) {
++    if !matches!(workers, 1 | 4) {
++        return;
++    }
++    if let Some(dir) = std::env::var_os("TRIA_R100_SCANLINE_RAW") {
++        let dir = std::path::PathBuf::from(dir);
++        std::fs::create_dir_all(&dir).unwrap();
++        let z: Vec<u8> = t.depth().iter().flat_map(|z| z.to_le_bytes()).collect();
++        std::fs::write(dir.join(format!("{label}-w{workers}.depth")), z).unwrap();
++        std::fs::write(dir.join(format!("{label}-w{workers}.rgba")), t.rgba8()).unwrap();
++    }
++}
++
++pub fn bad_frame() -> Frame {
++    let mut f = chart("small");
++    f.eye.x = f32::NAN;
++    assert_eq!(f.validate(), Err(FrameError::InvalidCamera));
++    f
++}
++
++pub fn sentinel() -> SoftwareFramebuffer {
++    let mut t = target("small");
++    t.clear(SENTINEL, f32::from_bits(SENTINEL_DEPTH));
++    t
++}
++
++pub fn check_sentinel(t: &SoftwareFramebuffer) {
++    assert!(t.pixels().iter().all(|&p| p == SENTINEL));
++    assert!(t.depth().iter().all(|z| z.to_bits() == SENTINEL_DEPTH));
++}
++
++fn edge(a: P, b: P, p: P) -> i128 {
++    (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
++}
++
++fn inclusive(a: P, b: P) -> bool {
++    a[1] > b[1] || (a[1] == b[1] && a[0] < b[0])
++}
++
++// Independent signed widened interval oracle. Production may use checked
++// i64 bounds or another exact derivation. Inputs here intentionally include
++// i64 extrema, so widening before negation/division is essential.
++pub fn exact_interval(e: [i128; 3], d: [i128; 3], n: usize) -> Range<usize> {
++    let mut lo = 0_i128;
++    let mut hi = n as i128;
++    for (v, step) in e.into_iter().zip(d) {
++        match step.cmp(&0) {
++            std::cmp::Ordering::Greater => {
++                // ceil(-v/step), Euclidean quotient + nonzero residue.
++                let numerator = -v;
++                let q = numerator.div_euclid(step);
++                lo = lo.max(q + i128::from(numerator.rem_euclid(step) != 0));
++            }
++            std::cmp::Ordering::Less => {
++                hi = hi.min(v.div_euclid(-step) + 1);
++            }
++            std::cmp::Ordering::Equal if v < 0 => return 0..0,
++            std::cmp::Ordering::Equal => {}
++        }
++    }
++    if lo >= hi {
++        return 0..0;
++    }
++    lo as usize..hi as usize
++}
++
++pub fn primary_oracle(case: &str) -> (u64, u64) {
++    let mut p = primary_pixels(case).map(|v| v.map(|x| x * S));
++    if edge(p[0], p[1], p[2]) < 0 {
++        p.swap(1, 2);
++    }
++    let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
++    let excluded = pairs.map(|(a, b)| i128::from(!inclusive(a, b)));
++    let d = pairs.map(|(a, b)| (a[1] - b[1]) * S);
++    let min_x = p.iter().map(|p| p[0]).min().unwrap() / S;
++    let max_x = p.iter().map(|p| p[0]).max().unwrap() / S;
++    let min_y = p.iter().map(|p| p[1]).min().unwrap() / S;
++    let max_y = p.iter().map(|p| p[1]).max().unwrap() / S;
++    let width = (max_x - min_x) as usize;
++    let mut old = 0_u64;
++    let mut covered = 0_u64;
++    for y in min_y..max_y {
++        let first = [min_x * S + S / 2, y * S + S / 2];
++        let e = std::array::from_fn(|i| edge(pairs[i].0, pairs[i].1, first) - excluded[i]);
++        let interval = exact_interval(e, d, width);
++        let brute: Vec<_> = (0..width).filter(|&k| {
++            (0..3).all(|i| e[i] + d[i] * k as i128 >= 0)
++        }).collect();
++        assert_eq!(interval.clone().collect::<Vec<_>>(), brute);
++        covered += interval.len() as u64;
++        // Genuine existing loop scans every leading miss, every hit, then
++        // the first trailing miss (if present). Empty row scans all columns.
++        old += if interval.is_empty() {
++            width
++        } else {
++            width.min(interval.end + 1)
++        } as u64;
++    }
++    (old, covered)
++}
+diff --git a/docs/CPU_SCANLINE_SPANS.md b/docs/CPU_SCANLINE_SPANS.md
+new file mode 100644
+index 000000000..e24bccd0f
+--- /dev/null
++++ b/docs/CPU_SCANLINE_SPANS.md
+@@ -0,0 +1,81 @@
++# Conservative native CPU scanline spans
++
++`SoftwareFramebuffer::render_with_conservative_scanline_spans(&frame, workers)`
++renders the existing ordinary CPU frame and returns a
++`CpuScanlineSpanReport` on success, or the ordinary `FrameError`.
++This is an explicit standalone opt-in; ordinary `render` and
++`render_with_workers` do not enable the span route or its counters.
++Worker zero means one.
++
++```rust,ignore
++let work = framebuffer.render_with_conservative_scanline_spans(&frame, 4)?;
++let candidates = work.candidate_edge_visits;
++let coverage = work.covered_edge_visits;
++let analysis = work.edge_constraints;
++```
++
++## Admission and exact coverage
++
++- A viewport up to 4096 pixels in each dimension and a coherent bounded
++  conventional unjittered camera are required. Shadows, outlines, overlays,
++  custom shaders and the extended image effects excluded by the existing
++  conservative frame-admission check retain ordinary traversal.
++- Candidate draws are static, opaque, untextured built-in unlit indexed
++  triangles with bounded positive affine model, no alpha cutoff, blending,
++  transmission, selection, line/point style, skin or morph data. Other draws
++  remain ordinary.
++- Admission is per actual clipped and snapped triangle. All snapped points
++  must lie within the bounded viewport. The original full pixel bounding
++  rectangle must be at least 128 columns by 16 rows, and the doubled signed
++  triangle area must be no greater than one quarter of that rectangle's
++  area, compared in integer subpixels. The density threshold is an admission
++  decision, not a coverage approximation. The full, pre-band rectangle
++  makes that decision independent of the worker split.
++- On each admitted row, the same three original top-left-rule-biased edge
++  values at the leftmost pixel center and their integer horizontal steps
++  define three affine inequalities. Intersect their exact integer lower
++  and upper bounds with the original half-open column rectangle, using
++  widened signed arithmetic. Empty intersections omit the row; otherwise
++  restore the three literal biased edge values at the first retained pixel.
++  If initialization is unrepresentable the original row is retained.
++- The retained pixels still use the existing edge tests, unbiased
++  barycentric values, depth comparison and interpolation, shader/color
++  path, clipping order, draw order and band ownership. Dense, small and
++  uncertain cases retain the original traversal. Frame validation and
++  ordinary error chronology are unchanged; there is no new frame state.
++
++## Successful-render work report
++
++All four counters saturate at the maximum u64 value and count occurrences
++in the actual main-color triangle loops, including ordinary fallbacks.
++Auxiliary shadow, selection and overlay passes and non-triangle sample
++loops are excluded. This standalone ordinary-color method does not compose
++a separately bound screen-refraction profile/pass.
++
++| Field | Meaning |
++| --- | --- |
++| `candidate_edge_visits` | Actual candidates tested against the three biased edges. |
++| `covered_edge_visits` | Actual inside candidates before depth and shading. |
++| `classified_rows` | Actual row-classification attempts, including empty rows. |
++| `edge_constraints` | Actual edge inequalities examined during those attempts. |
++
++Each strip folds its counters once per original preparation batch; no
++shared per-pixel atomic counter or timing claim is involved. The option does
++not claim GPU/Web acceleration, memory reduction or universal speedup.
++The old CPU traversal in the [R100 old proof](https://github.com/OnourImpram/tria-rs/actions/runs/52833236224/job/163547981645)
++measured the following exact main-color work in each build profile.
++The corrected work ceilings are independent test expectations pending the
++corrected native evidence.
++
++| Authored 1024 × 1024 chart | Genuine old candidates | Frozen desired candidates | Coverage before depth |
++| --- | ---: | ---: | ---: |
++| Diagonal | 523,774 | 1,021 | 1,021 |
++| Anti-diagonal | 523,774 | 1,022 | 1,022 |
++| Wider sliver | 525,300 | 4,078 | 4,078 |
++| Dense fallback | 523,774 | 523,774 | 521,731 |
++
++The frozen regression also checks half-pixel and shared edges, ties, clipped
++fans, perspective, masks/blend/textures, jitter, small and one-dimensional
++bounds, culling and invalid-camera attachment preservation, against complete
++ordinary RGBA/depth attachments across workers 0, 1, 4 and 17. No timing
++or general Three.js superiority is inferred from these work counts.
