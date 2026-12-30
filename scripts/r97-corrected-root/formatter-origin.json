@@ -1,0 +1,30 @@
+{
+  "run": 52656528585,
+  "job": 162954203575,
+  "artifact": {
+    "id": 18201931336,
+    "bytes": 764044,
+    "sha256": "c24803047b51b2e7d0aa906380967a747547615407f53aced0453974ceba7863"
+  },
+  "log": {
+    "bytes": 81159,
+    "sha256": "87648ba299a27ec55ec04222d0968e5f5f268d8bd120e72e6dcaa58dd15badac"
+  },
+  "conclusion": "success",
+  "preformat": "82e4c3c9fbce80db66112ffd624cdabd6d0e5c8a",
+  "helper": "2dc0443d66e31baf406a87f01c4dab700b1f0e44",
+  "normalized": "f447f072e4205781967159376e2f8c1a2da1924d",
+  "rawMembers": 85,
+  "manifestRows": 84,
+  "commands": 15,
+  "checkedRustPaths": 33,
+  "changed": 21,
+  "receipt": {
+    "bytes": 13900,
+    "sha256": "bb9822190fe000cf8c640b4794fe0b35ea2005a8654310d4e8fb7f404d049f85"
+  },
+  "rows": {
+    "bytes": 14121,
+    "sha256": "a333db107e1b1236c41ff95e1bfbf53cdd6ef419516c052c43363063e4581f25"
+  }
+}

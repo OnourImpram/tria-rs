@@ -1,0 +1,871 @@
+{
+  "actualMarkersRequired": 33,
+  "actualRuntime": false,
+  "actualSelectors": {
+    "oneRetainedCompile": [
+      "cargo",
+      "check",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "crates/tria-wgpu/Cargo.toml",
+      "--test",
+      "r96_gpu_view_depth_fog_desired",
+      "--message-format=json"
+    ],
+    "oneRetainedRuntime": [
+      "cargo",
+      "test",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "crates/tria-wgpu/Cargo.toml",
+      "--test",
+      "r96_gpu_view_depth_fog_desired",
+      "r97_retain_r96_stable_view_depth_fog",
+      "--",
+      "--ignored",
+      "--exact",
+      "--test-threads=1",
+      "--show-output"
+    ],
+    "twoPrivateRuntime": [
+      [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "crates/tria-wgpu/Cargo.toml",
+        "--lib",
+        "view_depth_fog::tests::r96_view_depth_fog_shader_private_binding_scope",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "crates/tria-wgpu/Cargo.toml",
+        "--lib",
+        "view_depth_fog::tests::r96_view_depth_fog_admission_limits_and_profiles",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ]
+    ]
+  },
+  "actualTypedRequired": 7,
+  "controls": {
+    "actualOriginalSourceSnapshotsRequired": true,
+    "actualProcessAndTeeZeroForAllFour": true,
+    "actualRuntimeStatusNamedExactly": true,
+    "archiveOnlySupplementPreserved": true,
+    "exactTemporaryChangedPathListRequired": true,
+    "fullRootSourceBeforeAfterExact": true,
+    "noFullHistoricalRuntime": true,
+    "noGenericTolerance": true,
+    "noHiddenRerun": true,
+    "oldWholeProviderFailurePreserved": true,
+    "oneRootSharedOfficialTar": true,
+    "strictSameHostWithPrimary": true,
+    "temporarySourceAppendNeverCommitted": true
+  },
+  "desiredOnly21": {
+    "full1/empty-delegated.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full1/exp2-depths-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1cc4efebfe69ad5c74d05f969100da1015b8b3b4ac530cd780a81f08882694"
+    },
+    "full1/exp2-depths-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1cc4efebfe69ad5c74d05f969100da1015b8b3b4ac530cd780a81f08882694"
+    },
+    "full1/recovery-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full1/smooth-endpoints-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "55c61c4094487d566be0f3eb1fed46530ea6e750102f299838fbd050409c73dc"
+    },
+    "full1/smooth-endpoints-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "55c61c4094487d566be0f3eb1fed46530ea6e750102f299838fbd050409c73dc"
+    },
+    "full1/smooth-quarter-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full1/smooth-quarter-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full1/zero-density-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full1/zero-density-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/empty-delegated.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/exp2-depths-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1cc4efebfe69ad5c74d05f969100da1015b8b3b4ac530cd780a81f08882694"
+    },
+    "full4/exp2-depths-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1cc4efebfe69ad5c74d05f969100da1015b8b3b4ac530cd780a81f08882694"
+    },
+    "full4/recovery-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full4/smooth-endpoints-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "55c61c4094487d566be0f3eb1fed46530ea6e750102f299838fbd050409c73dc"
+    },
+    "full4/smooth-endpoints-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "55c61c4094487d566be0f3eb1fed46530ea6e750102f299838fbd050409c73dc"
+    },
+    "full4/smooth-quarter-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full4/smooth-quarter-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full4/zero-density-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/zero-density-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "tier1/empty-delegated.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    }
+  },
+  "expectedAdapter": "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+  "expectedDeviceLimits": {
+    "full1": {
+      "bindings": 1000,
+      "bufferBytes": 268435456,
+      "groups": 4,
+      "maxDimension": 16384,
+      "samplers": 16,
+      "storage": 8,
+      "textures": 16,
+      "uniformBytes": 65536,
+      "uniforms": 12
+    },
+    "full4": {
+      "bindings": 1000,
+      "bufferBytes": 268435456,
+      "groups": 4,
+      "maxDimension": 16384,
+      "samplers": 16,
+      "storage": 8,
+      "textures": 16,
+      "uniformBytes": 65536,
+      "uniforms": 12
+    },
+    "tier1": {
+      "bindings": 1000,
+      "bufferBytes": 2147483647,
+      "groups": 8,
+      "maxDimension": 16384,
+      "samplers": 1000000,
+      "storage": 1000000,
+      "textures": 1000000,
+      "uniformBytes": 65536,
+      "uniforms": 1000000
+    }
+  },
+  "knownRadialDiffRowsExcluded": 14,
+  "oldCommon52": {
+    "full1/calibration-flat.rgba": {
+      "bytes": 16384,
+      "sha256": "7a7872aa9d90d16cc7bf7153d3367039369135d0f1d7be2c4b741e746b4ee398"
+    },
+    "full1/calibration-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "7a7872aa9d90d16cc7bf7153d3367039369135d0f1d7be2c4b741e746b4ee398"
+    },
+    "full1/consumed-backend-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/consumed-backend-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/empty-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full1/empty-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full1/exp2-depths-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1cc4efebfe69ad5c74d05f969100da1015b8b3b4ac530cd780a81f08882694"
+    },
+    "full1/exp2-depths-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/exp2-depths-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/invalid-frame-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/invalid-frame-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/msaa-target-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "da97c4547c0000c0e3b6afba6bbed63c835a948d33bcd05b99e221089046d8da"
+    },
+    "full1/msaa-target-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "da97c4547c0000c0e3b6afba6bbed63c835a948d33bcd05b99e221089046d8da"
+    },
+    "full1/recovery-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full1/recovery-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/smooth-endpoints-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "55c61c4094487d566be0f3eb1fed46530ea6e750102f299838fbd050409c73dc"
+    },
+    "full1/smooth-endpoints-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/smooth-endpoints-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/smooth-quarter-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full1/smooth-quarter-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/smooth-quarter-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/zero-density-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full1/zero-density-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full1/zero-density-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/calibration-flat.rgba": {
+      "bytes": 16384,
+      "sha256": "7a7872aa9d90d16cc7bf7153d3367039369135d0f1d7be2c4b741e746b4ee398"
+    },
+    "full4/calibration-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "7a7872aa9d90d16cc7bf7153d3367039369135d0f1d7be2c4b741e746b4ee398"
+    },
+    "full4/consumed-backend-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/consumed-backend-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/empty-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/empty-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/exp2-depths-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1cc4efebfe69ad5c74d05f969100da1015b8b3b4ac530cd780a81f08882694"
+    },
+    "full4/exp2-depths-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/exp2-depths-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/invalid-frame-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/invalid-frame-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/msaa-target-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "da97c4547c0000c0e3b6afba6bbed63c835a948d33bcd05b99e221089046d8da"
+    },
+    "full4/msaa-target-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "da97c4547c0000c0e3b6afba6bbed63c835a948d33bcd05b99e221089046d8da"
+    },
+    "full4/recovery-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full4/recovery-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/smooth-endpoints-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "55c61c4094487d566be0f3eb1fed46530ea6e750102f299838fbd050409c73dc"
+    },
+    "full4/smooth-endpoints-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/smooth-endpoints-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/smooth-quarter-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full4/smooth-quarter-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/smooth-quarter-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/zero-density-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/zero-density-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/zero-density-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "tier1/empty-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "tier1/empty-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "tier1/tier1-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "tier1/tier1-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    }
+  },
+  "oldFixtureChanged": false,
+  "orderedMarkers": [
+    "R96_ADAPTER mode=full1 samples=1 info=AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+    "R96_LIMITS mode=full1 groups=4 bindings=1000 textures=16 samplers=16 uniforms=12 storage=8 uniform_bytes=65536 buffer_bytes=268435456 max_dimension=16384",
+    "R96_CALIBRATION mode=full1 codes=0,137,187,225,255 ideal_mid=188 exact=true",
+    "R96_CHART mode=full1 name=smooth-quarter gap=1024 actual_mapped=true",
+    "R96_CHART mode=full1 name=smooth-endpoints gap=512 actual_mapped=true",
+    "R96_CHART mode=full1 name=exp2-depths gap=1024 actual_mapped=true",
+    "R96_CHART mode=full1 name=zero-density gap=0 actual_mapped=true",
+    "R96_EMPTY mode=full1 actual_empty=true ordinary_exact=true",
+    "R96_DENIAL mode=full1 name=msaa-target expected=InvalidTarget ordinal=none vertex=none observed=InvalidTarget bytes=16384 unchanged=true",
+    "R96_DENIAL mode=full1 name=invalid-frame expected=Frame ordinal=none vertex=none observed=Frame bytes=16384 unchanged=true",
+    "R96_BACKEND mode=full1 real_callback=true consumed_once=true",
+    "R96_DENIAL mode=full1 name=consumed-backend expected=Backend ordinal=none vertex=none observed=Backend bytes=16384 unchanged=true",
+    "R96_RECOVERY mode=full1 actual_mapped=true no_clear=true",
+    "R96_R97_RETAINED_PROFILE mode=full1 charts=4 typed=3 actual_mapped=true",
+    "R96_ADAPTER mode=full4 samples=4 info=AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+    "R96_LIMITS mode=full4 groups=4 bindings=1000 textures=16 samplers=16 uniforms=12 storage=8 uniform_bytes=65536 buffer_bytes=268435456 max_dimension=16384",
+    "R96_CALIBRATION mode=full4 codes=0,137,187,225,255 ideal_mid=188 exact=true",
+    "R96_CHART mode=full4 name=smooth-quarter gap=1024 actual_mapped=true",
+    "R96_CHART mode=full4 name=smooth-endpoints gap=512 actual_mapped=true",
+    "R96_CHART mode=full4 name=exp2-depths gap=1024 actual_mapped=true",
+    "R96_CHART mode=full4 name=zero-density gap=0 actual_mapped=true",
+    "R96_EMPTY mode=full4 actual_empty=true ordinary_exact=true",
+    "R96_DENIAL mode=full4 name=msaa-target expected=InvalidTarget ordinal=none vertex=none observed=InvalidTarget bytes=16384 unchanged=true",
+    "R96_DENIAL mode=full4 name=invalid-frame expected=Frame ordinal=none vertex=none observed=Frame bytes=16384 unchanged=true",
+    "R96_BACKEND mode=full4 real_callback=true consumed_once=true",
+    "R96_DENIAL mode=full4 name=consumed-backend expected=Backend ordinal=none vertex=none observed=Backend bytes=16384 unchanged=true",
+    "R96_RECOVERY mode=full4 actual_mapped=true no_clear=true",
+    "R96_R97_RETAINED_PROFILE mode=full4 charts=4 typed=3 actual_mapped=true",
+    "R96_ADAPTER mode=tier1 samples=1 info=AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+    "R96_LIMITS mode=tier1 groups=8 bindings=1000 textures=1000000 samplers=1000000 uniforms=1000000 storage=1000000 uniform_bytes=65536 buffer_bytes=2147483647 max_dimension=16384",
+    "R96_EMPTY mode=tier1 actual_empty=true ordinary_exact=true",
+    "R96_DENIAL mode=tier1 name=tier1 expected=UnsupportedTier ordinal=none vertex=none observed=UnsupportedTier bytes=16384 unchanged=true",
+    "R96_R97_RETAINED_TERMINAL charts=8 typed=7 actual_mapped=true"
+  ],
+  "originalAcceptedR96Main": {
+    "commit": "a6b6d623b1d6700176c7f730949b08021e738544",
+    "tree": "914acafaaec49b6c2f5b623f2e097f2ee1517e95"
+  },
+  "priorOldV4": {
+    "archive": {
+      "bytes": 727024,
+      "sha256": "80b448e4aa555e4d5cc287ce79c7001eb32a54f9c3657ddb1240c445f3512924"
+    },
+    "artifact": 18186144354,
+    "job": 162831958204,
+    "physicallyRereadSelectedOldCommon": 52,
+    "primaryReceipt": {
+      "bytes": 137830,
+      "sha256": "86c8d9764c5e4d8bc6374e39449d11e9f4452f48b42498ba929b46d4e161ece7"
+    },
+    "run": 52620047010,
+    "wholePriorCRCNotRepeated": true
+  },
+  "priorOriginalFailure": {
+    "artifact": 18188822692,
+    "independentFull": {
+      "bytes": 220352,
+      "sha256": "46e9ade0a03a74cb701fb18ef3db2dddf3e95b1622b31e908182f61b5c0c6ae9"
+    },
+    "independentFullPhysicallyRead": true,
+    "job": 162854268407,
+    "priorCrossRunRadialFailurePreserved": true,
+    "priorNativeAllComplete": 467,
+    "priorZipPhysicallyRereadNow": false,
+    "run": 52626547572,
+    "zip": {
+      "bytes": 813107,
+      "sha256": "47166730587fde25d9695c6cafc3b1f1e2a0ff67100f7df86437d1a8320170cd"
+    }
+  },
+  "priorSupplement": {
+    "artifact": 18190224467,
+    "classification": "Root accepted exact archive-only supplement; no relabel original failure",
+    "receipt": {
+      "bytes": 626334,
+      "sha256": "5823b292ae9c3c65308a1ce62ca677e20b808b18572310e508babc4034b96e0a"
+    },
+    "run": 52632111819
+  },
+  "priorSupplementLocalPure": {
+    "currentPriorOriginalZipPhysicallyRereadNow": false,
+    "historicalArchiveAlreadyVerifiedByAdmission": true,
+    "receipt": {
+      "bytes": 626330,
+      "sha256": "70c96a1fca7e8d9a9f626d81d29d9e724782d2d4877f05a4c0fbec257f5cb56b"
+    }
+  },
+  "privateSelectors": [
+    "view_depth_fog::tests::r96_view_depth_fog_shader_private_binding_scope",
+    "view_depth_fog::tests::r96_view_depth_fog_admission_limits_and_profiles"
+  ],
+  "raw": {
+    "full1/calibration-flat.rgba": {
+      "bytes": 16384,
+      "sha256": "7a7872aa9d90d16cc7bf7153d3367039369135d0f1d7be2c4b741e746b4ee398"
+    },
+    "full1/calibration-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "7a7872aa9d90d16cc7bf7153d3367039369135d0f1d7be2c4b741e746b4ee398"
+    },
+    "full1/consumed-backend-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/consumed-backend-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/empty-delegated.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full1/empty-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full1/empty-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full1/exp2-depths-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1cc4efebfe69ad5c74d05f969100da1015b8b3b4ac530cd780a81f08882694"
+    },
+    "full1/exp2-depths-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1cc4efebfe69ad5c74d05f969100da1015b8b3b4ac530cd780a81f08882694"
+    },
+    "full1/exp2-depths-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1cc4efebfe69ad5c74d05f969100da1015b8b3b4ac530cd780a81f08882694"
+    },
+    "full1/exp2-depths-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/exp2-depths-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/invalid-frame-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/invalid-frame-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full1/msaa-target-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "da97c4547c0000c0e3b6afba6bbed63c835a948d33bcd05b99e221089046d8da"
+    },
+    "full1/msaa-target-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "da97c4547c0000c0e3b6afba6bbed63c835a948d33bcd05b99e221089046d8da"
+    },
+    "full1/recovery-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full1/recovery-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full1/recovery-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/smooth-endpoints-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "55c61c4094487d566be0f3eb1fed46530ea6e750102f299838fbd050409c73dc"
+    },
+    "full1/smooth-endpoints-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "55c61c4094487d566be0f3eb1fed46530ea6e750102f299838fbd050409c73dc"
+    },
+    "full1/smooth-endpoints-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "55c61c4094487d566be0f3eb1fed46530ea6e750102f299838fbd050409c73dc"
+    },
+    "full1/smooth-endpoints-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/smooth-endpoints-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/smooth-quarter-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full1/smooth-quarter-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full1/smooth-quarter-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full1/smooth-quarter-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/smooth-quarter-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full1/zero-density-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full1/zero-density-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full1/zero-density-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full1/zero-density-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full1/zero-density-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/calibration-flat.rgba": {
+      "bytes": 16384,
+      "sha256": "7a7872aa9d90d16cc7bf7153d3367039369135d0f1d7be2c4b741e746b4ee398"
+    },
+    "full4/calibration-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "7a7872aa9d90d16cc7bf7153d3367039369135d0f1d7be2c4b741e746b4ee398"
+    },
+    "full4/consumed-backend-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/consumed-backend-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/empty-delegated.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/empty-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/empty-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/exp2-depths-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1cc4efebfe69ad5c74d05f969100da1015b8b3b4ac530cd780a81f08882694"
+    },
+    "full4/exp2-depths-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1cc4efebfe69ad5c74d05f969100da1015b8b3b4ac530cd780a81f08882694"
+    },
+    "full4/exp2-depths-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "ec1cc4efebfe69ad5c74d05f969100da1015b8b3b4ac530cd780a81f08882694"
+    },
+    "full4/exp2-depths-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/exp2-depths-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/invalid-frame-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/invalid-frame-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "full4/msaa-target-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "da97c4547c0000c0e3b6afba6bbed63c835a948d33bcd05b99e221089046d8da"
+    },
+    "full4/msaa-target-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "da97c4547c0000c0e3b6afba6bbed63c835a948d33bcd05b99e221089046d8da"
+    },
+    "full4/recovery-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full4/recovery-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full4/recovery-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/smooth-endpoints-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "55c61c4094487d566be0f3eb1fed46530ea6e750102f299838fbd050409c73dc"
+    },
+    "full4/smooth-endpoints-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "55c61c4094487d566be0f3eb1fed46530ea6e750102f299838fbd050409c73dc"
+    },
+    "full4/smooth-endpoints-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "55c61c4094487d566be0f3eb1fed46530ea6e750102f299838fbd050409c73dc"
+    },
+    "full4/smooth-endpoints-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/smooth-endpoints-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/smooth-quarter-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full4/smooth-quarter-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full4/smooth-quarter-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "66188f301bc1a89dfe977df1ec0e08c8cb83f149aef08ba6e71763186f87d3fb"
+    },
+    "full4/smooth-quarter-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/smooth-quarter-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "62fb561c59d0cea247fc588f3311ee665375f35d8675b186e2792cb7dfcff88c"
+    },
+    "full4/zero-density-baked.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/zero-density-mapped-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/zero-density-mapped.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/zero-density-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "full4/zero-density-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "tier1/empty-delegated.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "tier1/empty-ordinary-repeat.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "tier1/empty-ordinary.rgba": {
+      "bytes": 16384,
+      "sha256": "112ccf481442d19192e658605c9ffc9e2af6dab8eae8a0cde59e1a68a7c69f38"
+    },
+    "tier1/tier1-deny-after.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    },
+    "tier1/tier1-deny-before.rgba": {
+      "bytes": 16384,
+      "sha256": "6e55c4235ec19c131aa02911418292f28bff18db8120bac0e770b17b95c9ee00"
+    }
+  },
+  "rawBytes": 1196032,
+  "rawCount": 73,
+  "sameHostRequired": true,
+  "schema": "tria-r97-gpu-r96-selective-retained-static-scope-v1",
+  "source": {
+    "crates/tria-wgpu/tests/r96_gpu_view_depth_fog_desired.rs": {
+      "append": {
+        "bytes": 189,
+        "sha256": "6e0eea504e76de9de34af3fce26296c048c7921f595aab590413f97bb0a8a952"
+      },
+      "exactInverse": true,
+      "original": {
+        "bytes": 2404,
+        "sha256": "98f8cfa581595fe73f8cb3bc4255885cb43a0f918421ed3b9dd262f04b787636"
+      },
+      "suffix": "\n#[test]\n#[ignore = \"R97 selective same-host R96 retained stable controls\"]\nfn r97_retain_r96_stable_view_depth_fog() {\n    r96_gpu_view_depth_fog_support::run_r97_retained_stable(call);\n}\n",
+      "temporary": {
+        "bytes": 2593,
+        "sha256": "bd528cb8daff0da04a47a56cbf40633a8b4b5c4b98e5b9e31295321e27c1cc31"
+      }
+    },
+    "crates/tria-wgpu/tests/r96_gpu_view_depth_fog_support/mod.rs": {
+      "append": {
+        "bytes": 1391,
+        "sha256": "0d0d5d433d56a2597c104ede475f1ef0e57f800c6027cf9186f0dd9b169cfb5c"
+      },
+      "exactInverse": true,
+      "original": {
+        "bytes": 57168,
+        "sha256": "fae8169e18d02e134fe57807669a88faa52a3fce18569107f4b97894f8484c4b"
+      },
+      "suffix": "\n\n// Temporary R97 scoped retained selector only: do not commit this append or\n// rerun the known historical radial fixture cross-host assertion.\npub fn run_r97_retained_stable(route: Route) {\n    let mut reference_failures = Vec::new();\n    for (mode, samples) in [(\"full1\", 1), (\"full4\", 4)] {\n        let mut r = renderer(mode, samples, false);\n        calibration(&mut r, mode);\n        for (name, gap) in [\n            (\"smooth-quarter\", 1024),\n            (\"smooth-endpoints\", 512),\n            (\"exp2-depths\", 1024),\n            (\"zero-density\", 0),\n        ] {\n            observe_chart(&mut r, mode, name, gap, Some(route), &mut reference_failures);\n        }\n        empty_control(&mut r, mode, Some(route));\n        msaa_denial(&mut r, mode, Some(route));\n        observe_denial(&mut r, mode, \"invalid-frame\", Some(route));\n        observe_denial(&mut r, mode, \"consumed-backend\", Some(route));\n        recovery(&mut r, mode, Some(route));\n        println!(\"R96_R97_RETAINED_PROFILE mode={mode} charts=4 typed=3 actual_mapped=true\");\n    }\n    let mut r = renderer(\"tier1\", 1, true);\n    empty_control(&mut r, \"tier1\", Some(route));\n    observe_denial(&mut r, \"tier1\", \"tier1\", Some(route));\n    assert!(reference_failures.is_empty(), \"R96 R97 stable retained reference: {:?}\", reference_failures);\n    println!(\"R96_R97_RETAINED_TERMINAL charts=8 typed=7 actual_mapped=true\");\n}\n",
+      "temporary": {
+        "bytes": 58559,
+        "sha256": "f313e3b390ce83b5b0f40d62c58ab7e1f020c0639ecbb84a8bd3b4209d83628f"
+      }
+    }
+  },
+  "status": "Root provisionally approved for actual combined OLD baseline only; no runtime/dispatch/source writes now. Final exact canonical and common root binding pending.",
+  "target": "r96_gpu_view_depth_fog_desired",
+  "test": "r97_retain_r96_stable_view_depth_fog",
+  "evidenceLayout": {
+    "retainedRoot": "isolated owner dist lane /retained-r96",
+    "sourceOriginalSnapshots": "source-original/<tracked path>",
+    "sourceTemporarySnapshots": "source-temporary/<tracked path>",
+    "sourceRestoredSnapshots": "source-restored/<tracked path>",
+    "statusBefore": "source-before.status",
+    "statusAfter": "source-after.status",
+    "temporaryNameOnly": "source-temporary.paths",
+    "raw": "raw/<mode>/<name>-<role>.rgba",
+    "sameHost": [
+      "host.primary.json",
+      "host.retained-before.json",
+      "host.retained-after.json"
+    ],
+    "hostRequiredKeys": [
+      "bootId",
+      "kernel",
+      "cpuModel",
+      "rustc",
+      "cargo",
+      "icdSha256"
+    ],
+    "actualProcesses": [
+      "compile",
+      "runtime",
+      "private-binding",
+      "private-admission"
+    ],
+    "processEvidence": "Each .log, .exit, -tee.exit; actual exact single named test terminal for runtime and private, actual Cargo JSON target only for compile. Root/owner source guards and complete upload/manifest remain separate mandatory hard joins."
+  },
+  "guardScope": "Strict pure evidence verifier only: source originals/temp/restored copied directly from actual workspace, exact two-file append and exact restored byte/source closure, 73 entire raw and marker/status gates. Actual runner not written or executed yet. Prior original R96 provider failure remains historical and current actual baseline only. No claim original corrected whole succeeded. No current hardware/causality/tolerance inference."
+}

@@ -1,0 +1,41 @@
+{
+  "files": {
+    "crates/tria-render/src/lib.rs": {
+      "after": {
+        "bytes": 5413,
+        "gitBlob": "151bb14a90631d58ae71c9ddc079182e617dfd42",
+        "sha256": "0f4c634d499fd961fbb4fef36c2c35636482dea021a9dfced559edcc3b90eb45"
+      },
+      "before": {
+        "bytes": 5317,
+        "gitBlob": "e5fde9a91d7c58ce282aae53eba9d9c2deff37bf",
+        "sha256": "83af08b59d61e16b9d311205be59f25f0dbb44150ea18d1b4c84827a45c0031b"
+      }
+    },
+    "crates/tria-render/src/punctual_lighting.rs": {
+      "after": {
+        "bytes": 19878,
+        "gitBlob": "3dd1d0ea3a967aa7d932e67b16ac004e34690d38",
+        "sha256": "f7461ee90aa2debf4efba8849e7a1a697d73193130f1978829ee167eef93e0b2"
+      },
+      "before": null
+    },
+    "crates/tria-render/src/raster.rs": {
+      "after": {
+        "bytes": 295016,
+        "gitBlob": "e314fff623720227d455f997cffdecf954b7cc94",
+        "sha256": "335114821df15c8f68788e20b7ac4bb5961aab7ade535a618da9dea7eeef2458"
+      },
+      "before": {
+        "bytes": 291137,
+        "gitBlob": "e208edc53855a9f58fe13664b7aedf27a97d713d",
+        "sha256": "34d6041baf4894238a580886f1ede72b7e7f2fe90d4599d00dfb19186a9a72f8"
+      }
+    }
+  },
+  "patch": {
+    "bytes": 45779,
+    "sha256": "0b929d11ed2417293e5fe09a026eb10ce962a521ed567798d87f921ddaafe4a9"
+  },
+  "schema": "tria-r97-cpu-punctual-lighting-product-focused-pins-v1"
+}

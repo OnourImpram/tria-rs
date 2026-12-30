@@ -1,0 +1,152 @@
+{
+  "schema": "tria-r97-old-scoped-admission-v1",
+  "acceptedMain": {
+    "commit": "a6b6d623b1d6700176c7f730949b08021e738544",
+    "tree": "914acafaaec49b6c2f5b623f2e097f2ee1517e95"
+  },
+  "canonical": {
+    "commit": "88ace41b801359808e66e1edaa4e25cb85cf5848",
+    "tree": "8f6e742a0816cb60a2cbcce993dddfeabd2cd237",
+    "soleParent": "a6b6d623b1d6700176c7f730949b08021e738544"
+  },
+  "allSixScopedOldProofsAdmitted": true,
+  "original": {
+    "commit": "fdb2253c1f7cd261e865985c56a2cdf737f4a3bc",
+    "tree": "f833a50fee93eec2bcf4474f76c8895723b43ff9",
+    "run": 52651776346,
+    "conclusion": "failure",
+    "successJobs": 6,
+    "failedJobs": 2,
+    "sharedNodeFailure": "VOX transport JSON fragment observer failure after SDK scoped success",
+    "studioFailure": "mobile aria-disabled touch actionability observer timeout before full aggregate"
+  },
+  "targeted": {
+    "commit": "cfecb17b3c4c1246246ded705afbc1ca6fe83a0e",
+    "tree": "0a482557bb92394090fd2ecf6a8dde4b8f73dab9",
+    "run": 52654358953,
+    "conclusion": "success",
+    "successJobs": 2,
+    "failedJobs": 0,
+    "scope": "Only VOX missing installed and TypeScript observations; only Studio missing complete browser aggregate. Original failures preserved."
+  },
+  "oldSharedOfficial": {
+    "run": 52651776346,
+    "job": 162938523449,
+    "conclusion": "success",
+    "source": {
+      "id": 18199931091,
+      "bytes": 4489862,
+      "sha256": "ebdd04a7236f66ba709137181e577262ee6e077a018c303b0ee83c0517fc6750"
+    },
+    "inner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    }
+  },
+  "scopes": {
+    "physics": {
+      "job": 162938523485,
+      "artifact": {
+        "id": 18199327707,
+        "bytes": 69049,
+        "sha256": "674abfa536025646270d5ce156df8e1da429257f3bdc83137f397cba0424d3cc"
+      },
+      "independentReceipt": {
+        "bytes": 153381,
+        "sha256": "bae2638f32c968fb73307eed17fbf9dca68bf4ff40d59732efc978a7c2f90db8"
+      },
+      "oldRed": 13,
+      "healthy": 3,
+      "rawPerProfile": 28
+    },
+    "cpu": {
+      "job": 162938918678,
+      "artifact": {
+        "id": 18199761815,
+        "bytes": 443686,
+        "sha256": "36a76c907c0ec08828dc29f4294bfdf71ae0ff47153883f69c53f9f0ceca1a2b"
+      },
+      "independentReceipt": {
+        "bytes": 579971,
+        "sha256": "55312647714a0639bcae35a0554bdf7c1603361b01c58beabc3074163d5c7936"
+      },
+      "primaryRaw": 640,
+      "retainedRaw": 432,
+      "oldMissing": 19,
+      "healthy": 7
+    },
+    "gpu": {
+      "job": 162938918683,
+      "artifact": {
+        "id": 18199199613,
+        "bytes": 550680,
+        "sha256": "015f2c2536388846d83ea37443113d6f7ff773bace3259aef798f612e06cbb3c"
+      },
+      "independentReceipt": {
+        "bytes": 175726,
+        "sha256": "62c03b7522abd14f631d3bbc1874f02b99ef4671e0e4e64c29de548e0bb2feff"
+      },
+      "primaryRaw": 332,
+      "retainedRaw": 73,
+      "oldNoCall": 109,
+      "typedDenials": 0,
+      "device": "software Vulkan llvmpipe"
+    },
+    "sdk": {
+      "nativeJob": 162938523516,
+      "sharedNodeJob": 162938523789,
+      "officialJob": 162938523449,
+      "originalScopedSuccess": true,
+      "sharedWholeFailureRetained": true,
+      "independentReceipt": {
+        "bytes": 956721,
+        "sha256": "10d53dd88dabca26d56a0e6e7c1b1a7eb636040882235936fb7e22eb8e3437f5"
+      },
+      "nativeRaw": 56
+    },
+    "vox": {
+      "nativeJob": 162938523378,
+      "officialJob": 162938523449,
+      "originalSharedNodeJob": 162938523789,
+      "targetedJob": 162947065436,
+      "originalIndependentReceipt": {
+        "bytes": 38618,
+        "sha256": "2487d48932a22debdd71a640de771393ae202154c1a0afe92bcd88e2d005718a"
+      },
+      "targetedIndependentReceipt": {
+        "bytes": 23771,
+        "sha256": "522d596bc558f5b3314484937ea31c7b19dc46fb93116965dad26e4787e41892"
+      },
+      "targetedArtifact": {
+        "id": 18199897995,
+        "bytes": 195719,
+        "sha256": "932f8d1bd579fd3b7972e2bd84a78e753bdfec7c943350e16edc2d0636005ec2"
+      },
+      "originalSharedFailureRetained": true,
+      "actualStrictTypeScript": "TS2339",
+      "currentSourceProjectionOnlyPrior": true
+    },
+    "studio": {
+      "originalJob": 162938523132,
+      "targetedJob": 162947065012,
+      "originalIndependentPartialReceipt": {
+        "bytes": 87262,
+        "sha256": "5b68cd5369d96c174787e8898718fd6747c099ced001ebae107206c2f06093af"
+      },
+      "targetedIndependentReceipt": {
+        "bytes": 232207,
+        "sha256": "d8715ebbcca41e3679e6738bdd25e15fbb771ae4872757a064ecd928a7435121"
+      },
+      "targetedArtifact": {
+        "id": 18201200773,
+        "bytes": 3791697,
+        "sha256": "088eeee48599d6deee7c0c7f9edfbfb29749e471a47579ec463b7c734c9c93bf"
+      },
+      "originalWholeFailureRetained": true,
+      "originalNativeRaw": 93,
+      "oldBrowserRawPreserved": 376,
+      "previouslyUnobservedActual": 112
+    }
+  },
+  "scope": "Independent actual old missing features and healthy controls admitted per scope; original shared Node and Studio failed whole jobs remain failure. Targeted actual recovered missing observations without relabeling original. This is not corrected product/runtime, release, hardware or performance admission."
+}

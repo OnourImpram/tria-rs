@@ -1,0 +1,17 @@
+{
+  "crates/tria-geometry/tests/r97_vox_import.rs": {
+    "bytes": 1471,
+    "gitBlob": "5c8c5c12af32e50168255f90e4fae447d30b3db6",
+    "sha256": "eca954a7e01eb9e66f257caed9315dd5d2ca37f8c023224007913222da702426"
+  },
+  "crates/tria-geometry/tests/r97_vox_import_controls.rs": {
+    "bytes": 545,
+    "gitBlob": "ad14e26b46bcbbd583e1b609f0bffbd03085e416",
+    "sha256": "8ba70c3faffa83d19b906bebe363e97aa69c196338822356071ddc73ca6fe043"
+  },
+  "crates/tria-geometry/tests/r97_vox_import_support/mod.rs": {
+    "bytes": 162053,
+    "gitBlob": "8514faf3109e5789cdef8d5f139b42edeacc5c13",
+    "sha256": "2b844ea7891177dac29b5906e1bd80c6a1156eaabc54c99315abd67b38213b1a"
+  }
+}

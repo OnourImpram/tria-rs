@@ -1,0 +1,144 @@
+{
+  "schema": "tria-r97-gpu-flat-shading-corrected-original-old-origin-v1",
+  "originalOld": {
+    "run": 52651776346,
+    "job": 162938918683,
+    "artifact": 18199199613,
+    "conclusion": "success",
+    "archive": {
+      "bytes": 550680,
+      "sha256": "015f2c2536388846d83ea37443113d6f7ff773bace3259aef798f612e06cbb3c"
+    },
+    "log": {
+      "bytes": 728032,
+      "sha256": "fc4d4eb6208e56e458884d77e8cfe29fa3d8b6ea0979fc0e0937de8e159d3071"
+    },
+    "crcMembers": 527,
+    "manifestRows": 526,
+    "helper": "fdb2253c1f7cd261e865985c56a2cdf737f4a3bc",
+    "helperTree": "f833a50fee93eec2bcf4474f76c8895723b43ff9",
+    "canonical": "88ace41b801359808e66e1edaa4e25cb85cf5848",
+    "canonicalTree": "8f6e742a0816cb60a2cbcce993dddfeabd2cd237",
+    "sourceMap": {
+      "bytes": 262766,
+      "sha256": "6b5e6a2d860501614b1edfdf416e0e848f909c45b0d1475dfa411290d4cadb59"
+    },
+    "owner": {
+      "bytes": 1687,
+      "sha256": "b205bbb5602bed57c4ed4481fa6593bcab3bdfc408de7d199b11c4eb5757cc94"
+    },
+    "oldRuntimePassed": true,
+    "oldCompileGenuineMissing": 101,
+    "oldNoCallNotTyped": 109,
+    "oldRaw": 332,
+    "oldMarkers": 157,
+    "retainedActual73": 73,
+    "retainedActualTyped": 7,
+    "retainedActualPrivate": 2
+  },
+  "official": {
+    "priorRun": 52651776346,
+    "priorJob": 162938523449,
+    "priorArtifact": 18199931091,
+    "priorConclusion": "success",
+    "priorOuter": {
+      "bytes": 4489862,
+      "sha256": "ebdd04a7236f66ba709137181e577262ee6e077a018c303b0ee83c0517fc6750"
+    },
+    "priorLog": {
+      "bytes": 109049,
+      "sha256": "087532e3dbb635ab4ddae8f1be9bf55ea77840e94402fb1969974aadcdea9dc6"
+    },
+    "inner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "currentArtifact": "r97-official-three-188-corrected",
+    "currentProducer": "r188-shared-source"
+  },
+  "retention": {
+    "oldNativeRuntimeRerun": false,
+    "r96OnlySelectiveActual": true,
+    "r96Raw": 73,
+    "r96OriginalWholeFailurePreserved": true,
+    "r96PriorSeparateExactSupplementPreserved": true,
+    "noGenericTolerance": true
+  },
+  "transports": {
+    "r97-old-historical.gzip64": {
+      "member": "historical-receipt.json",
+      "raw": {
+        "bytes": 1342,
+        "sha256": "9561b2cbb460a498e555498930e823c4273cea25ecc656e1c75788077ac72214"
+      },
+      "gzip": {
+        "bytes": 689,
+        "sha256": "79dda0147bba59d92b26e9a3fdd95d69315c30dfb3537871541373620757e59a"
+      },
+      "encoded": {
+        "bytes": 920,
+        "sha256": "fd53071421652b5582b7fffa5b29e02d318cb0c228ece838accdea03564b912c"
+      }
+    },
+    "r97-old-primary.gzip64": {
+      "member": "primary-receipt.json",
+      "raw": {
+        "bytes": 94695,
+        "sha256": "c5f06458a3f4a3d8fc44817ebf99f6ba5f3700b17b5b916c2a69e15bc3e459b1"
+      },
+      "gzip": {
+        "bytes": 7615,
+        "sha256": "113ec0c640150664e880934db69bb87f778325f9ceae17643012fabf041aed5b"
+      },
+      "encoded": {
+        "bytes": 10156,
+        "sha256": "1759031f462a4b6603a2375f7732b4f220ccee725deec4b60bbe3662c61bf8ad"
+      }
+    },
+    "r97-old-retained.gzip64": {
+      "member": "retained-receipt.json",
+      "raw": {
+        "bytes": 18157,
+        "sha256": "1bcbfafac7604ce95309b778ffa8a61478ac6da1bb8a55be7e992d3ea8658e0d"
+      },
+      "gzip": {
+        "bytes": 2803,
+        "sha256": "593f5e0e86594ca2681891d641084a59f72e2f7f1e34b4455b30c6f55f0a1053"
+      },
+      "encoded": {
+        "bytes": 3740,
+        "sha256": "e336abf9c3ab0f752887732f75de05fb12b1df551f8d5409aa6b24f669ec3c7d"
+      }
+    },
+    "r97-old-source.gzip64": {
+      "member": "source-before.json",
+      "raw": {
+        "bytes": 1129,
+        "sha256": "7297f4e60f3e7ebaf9ea2edd95cd4d12c000a9e49bc37e2411d53233ae1d21cd"
+      },
+      "gzip": {
+        "bytes": 668,
+        "sha256": "92e1f88f43419a0d9f11163a31d378128e2a767e9e2a5b42e2cf159fc79434ba"
+      },
+      "encoded": {
+        "bytes": 892,
+        "sha256": "5f0291421e7fa5e02e08e70783c800a4841f10fe1e49f1a105d54e5148ffa0ce"
+      }
+    },
+    "r97-old-independent.gzip64": {
+      "member": null,
+      "raw": {
+        "bytes": 175726,
+        "sha256": "62c03b7522abd14f631d3bbc1874f02b99ef4671e0e4e64c29de548e0bb2feff"
+      },
+      "gzip": {
+        "bytes": 21222,
+        "sha256": "5b71cb2465821b55556e8b1fb1f3085a63322daae1ce57beb82f9f8f037fedf3"
+      },
+      "encoded": {
+        "bytes": 28296,
+        "sha256": "aed0a5903c3116bd90b81e3abdead0dce5790a05fc9da9a12ff0bda626c49f6f"
+      }
+    }
+  }
+}
