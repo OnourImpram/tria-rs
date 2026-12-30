@@ -23,8 +23,8 @@ use tria_camera::{OrthographicCamera, PerspectiveCamera};
 use tria_geometry::{MeshData, Topology, Vertex};
 use tria_math::{Color, Mat4, Quat, Vec3};
 use tria_render::{
-    AddressMode, ColorSpace, FrameError, LightingRig, Material, Stage, Texture, TextureFilter,
-    TextureTransform, encode_png,
+    AddressMode, ColorSpace, FrameError, LightingRig, Material, ShadingModel, Stage, Texture,
+    TextureFilter, TextureTransform, encode_png,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform, WorldNode};
 
@@ -394,6 +394,42 @@ impl<'a> GlbExport<'a> {
         Self::new(stage).write_bytes(Some((root, &shells)))
     }
 
+    /// Writes a bounded, visible static branch with its original local placement.
+    ///
+    /// Ancestors are transform-only shells. Hidden subtrees, masked, empty and
+    /// unrelated draws contribute no geometry or material resources. Active
+    /// nonempty draws must be ordinary triangles with supported static shading
+    /// and decoded textures, without skin or morph data. The scene is unchanged.
+    ///
+    /// Work limits include 4,096 included nodes, 65,536 root/child candidates,
+    /// 65,536 binding entries, 250,000 vertex items, 750,000 index items, 64 MiB
+    /// of decoded RGBA input and 1 MiB of included UTF-8 node names. Geometry and
+    /// texture input is charged per admitted binding, even when resources are
+    /// shared. The candidate limit also counts unrelated roots and direct
+    /// children of included nodes because the writer visits those entries.
+    /// The complete GLB must fit `max_bytes` (at most 64 MiB); this is not a
+    /// limit on all intermediate writer allocations.
+    pub fn visible_static_branch_bounded(
+        stage: &'a Stage,
+        root: NodeId,
+        max_bytes: usize,
+    ) -> Result<Vec<u8>, ExportError> {
+        if max_bytes > STATIC_BRANCH_MAX_BYTES {
+            return Err(invalid("selected branch", "max_bytes", "exceeds 64 MiB"));
+        }
+        let shells = static_branch_shells(stage, root)?;
+        validate_static_branch(stage, root, &shells)?;
+        let bytes = Self::new(stage).write_bytes(Some((root, &shells)))?;
+        if bytes.len() > max_bytes {
+            return Err(invalid(
+                "selected branch",
+                "max_bytes",
+                "is smaller than the complete GLB",
+            ));
+        }
+        Ok(bytes)
+    }
+
     fn write_bytes(
         &self,
         branch: Option<(NodeId, &HashSet<NodeId>)>,
@@ -550,6 +586,222 @@ impl<'a> GlbExport<'a> {
         }
         out.finish(&roots)
     }
+}
+
+const STATIC_BRANCH_MAX_BYTES: usize = 64 * 1024 * 1024;
+const STATIC_BRANCH_MAX_NODES: usize = 4096;
+
+fn unavailable_branch() -> ExportError {
+    invalid(
+        "selected branch",
+        "node",
+        "must be visible in the scene with a valid hierarchy",
+    )
+}
+
+fn static_branch_shells(stage: &Stage, root: NodeId) -> Result<HashSet<NodeId>, ExportError> {
+    let scene = &stage.scene;
+    let mut parent = scene
+        .node(root)
+        .filter(|node| node.is_visible())
+        .ok_or_else(unavailable_branch)?
+        .parent();
+    let mut shells = HashSet::new();
+    while let Some(id) = parent {
+        if id == root || shells.contains(&id) {
+            return Err(unavailable_branch());
+        }
+        if shells.len() >= STATIC_BRANCH_MAX_NODES - 1 {
+            return Err(invalid(
+                "selected branch",
+                "nodes",
+                "exceeds the included node limit",
+            ));
+        }
+        shells.insert(id);
+        parent = scene
+            .node(id)
+            .filter(|node| node.is_visible())
+            .ok_or_else(unavailable_branch)?
+            .parent();
+    }
+    Ok(shells)
+}
+
+#[derive(Default)]
+struct StaticBranchBudget {
+    nodes: usize,
+    candidates: usize,
+    bindings: usize,
+    vertices: usize,
+    indices: usize,
+    texture_bytes: usize,
+    name_bytes: usize,
+}
+
+fn charge_branch(
+    total: &mut usize,
+    amount: usize,
+    limit: usize,
+    field: &'static str,
+) -> Result<(), ExportError> {
+    *total = total
+        .checked_add(amount)
+        .filter(|&next| next <= limit)
+        .ok_or_else(|| {
+            invalid(
+                "selected branch",
+                field,
+                "exceeds the static branch work limit",
+            )
+        })?;
+    Ok(())
+}
+
+fn validate_static_branch(
+    stage: &Stage,
+    root: NodeId,
+    shells: &HashSet<NodeId>,
+) -> Result<(), ExportError> {
+    let scene = &stage.scene;
+    let mut budget = StaticBranchBudget::default();
+    charge_branch(
+        &mut budget.candidates,
+        scene.roots().len(),
+        65_536,
+        "candidates",
+    )?;
+    let mut pending: Vec<_> = scene
+        .roots()
+        .iter()
+        .rev()
+        .map(|&id| (id, None, false))
+        .collect();
+    let mut seen = HashSet::new();
+    while let Some((id, parent, in_branch)) = pending.pop() {
+        let in_branch = in_branch || id == root;
+        if !in_branch && !shells.contains(&id) {
+            continue;
+        }
+        let node = scene
+            .node(id)
+            .filter(|node| node.parent() == parent)
+            .ok_or_else(unavailable_branch)?;
+        if !seen.insert(id) {
+            return Err(unavailable_branch());
+        }
+        if !node.is_visible() {
+            continue;
+        }
+        charge_branch(&mut budget.nodes, 1, STATIC_BRANCH_MAX_NODES, "nodes")?;
+        charge_branch(
+            &mut budget.name_bytes,
+            node.name().len(),
+            1024 * 1024,
+            "name bytes",
+        )?;
+        charge_branch(
+            &mut budget.candidates,
+            node.children().len(),
+            65_536,
+            "candidates",
+        )?;
+        if !shells.contains(&id) {
+            validate_static_draws(stage, id, node, &mut budget)?;
+        }
+        pending.extend(
+            node.children()
+                .iter()
+                .rev()
+                .map(|&child| (child, Some(id), in_branch)),
+        );
+    }
+    if !seen.contains(&root) || !shells.iter().all(|id| seen.contains(id)) {
+        return Err(unavailable_branch());
+    }
+    Ok(())
+}
+
+fn validate_static_draws(
+    stage: &Stage,
+    id: NodeId,
+    node: &Node,
+    budget: &mut StaticBranchBudget,
+) -> Result<(), ExportError> {
+    let bindings = stage.node_bindings(id);
+    charge_branch(&mut budget.bindings, bindings.len(), 65_536, "bindings")?;
+    let deny = |field, reason| invalid(node.name(), field, reason);
+    for binding in bindings {
+        if stage.layer_mask & binding.layer_mask == 0 {
+            continue;
+        }
+        let (Some(mesh), Some(material)) = (
+            stage.meshes.get(binding.mesh),
+            stage.materials.get(binding.material),
+        ) else {
+            return Err(deny(
+                "bindings",
+                "must reference live mesh and material resources",
+            ));
+        };
+        if mesh.indices().is_empty() {
+            continue;
+        }
+        if mesh.topology() != Topology::TriangleList {
+            return Err(deny("topology", "must be triangles"));
+        }
+        if binding.skin_index.is_some() || mesh.joints().is_some() || mesh.weights().is_some() {
+            return Err(deny("skin", "must not contain skin data"));
+        }
+        if !mesh.morph_targets().is_empty() {
+            return Err(deny("morph targets", "must be absent"));
+        }
+        if stage
+            .node_morph_weights(id)
+            .is_some_and(|weights| !weights.is_empty())
+        {
+            return Err(deny("morph weights", "must be absent"));
+        }
+        if !matches!(
+            material.shading_model,
+            ShadingModel::Standard | ShadingModel::Physical | ShadingModel::Unlit
+        ) {
+            return Err(deny("shading model", "must be Standard, Physical or Unlit"));
+        }
+        charge_branch(
+            &mut budget.vertices,
+            mesh.vertices().len(),
+            250_000,
+            "vertices",
+        )?;
+        charge_branch(
+            &mut budget.indices,
+            mesh.indices().len(),
+            750_000,
+            "indices",
+        )?;
+        for texture in [
+            material.texture.as_deref(),
+            material.normal_texture.as_deref(),
+            material.metallic_roughness_texture.as_deref(),
+            material.occlusion_texture.as_deref(),
+            material.emissive_texture.as_deref(),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if texture.compressed_data().is_some() {
+                return Err(ExportError::CompressedTexture(node.name().to_owned()));
+            }
+            charge_branch(
+                &mut budget.texture_bytes,
+                texture.rgba().len(),
+                STATIC_BRANCH_MAX_BYTES,
+                "texture bytes",
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// World matrix of a node, or the part of its transform that no file can hold.

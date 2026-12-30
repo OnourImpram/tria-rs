@@ -146,12 +146,57 @@ impl std::fmt::Display for WorldMatrixEditError {
 
 impl std::error::Error for WorldMatrixEditError {}
 
+/// Validation failures from [`Scene::authored_world_snapshot`].
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum WorldSnapshotError {
+    /// The explicit visit limit is outside 1..=16384.
+    InvalidLimit,
+    /// The selected nodes and outside ancestors exceed the visit limit.
+    VisitLimitExceeded,
+    /// The selected node is missing, retired or belongs to another scene.
+    MissingNode,
+    /// A visited node or hierarchy link is inconsistent.
+    InvalidHierarchy,
+    /// A visited authored world matrix is not finite and affine.
+    InvalidWorld,
+    /// The bounded traversal workspace could not be reserved.
+    Allocation,
+}
+
+impl std::fmt::Display for WorldSnapshotError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::InvalidLimit => {
+                "authored world snapshot limit must be an integer from 1 to 16384"
+            }
+            Self::VisitLimitExceeded => "authored world snapshot exceeds maxVisited",
+            Self::MissingNode => "authored world snapshot node is not in this scene",
+            Self::InvalidHierarchy => "authored world snapshot encountered an invalid hierarchy",
+            Self::InvalidWorld => "authored world snapshot encountered an invalid world matrix",
+            Self::Allocation => "authored world snapshot could not reserve traversal workspace",
+        })
+    }
+}
+
+impl std::error::Error for WorldSnapshotError {}
+
+/// Owned, bounded authored world-space rows and their outside ancestry.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AuthoredWorldSnapshot {
+    /// The selected node and descendants, or the whole forest, in root/child preorder.
+    pub nodes: Vec<WorldNode>,
+    /// The selected root's outside ancestors, from the forest root to its parent.
+    /// Empty when there is no selected root or that root has no parent.
+    pub outside_ancestors: Vec<NodeId>,
+}
+
 /// One evaluated node in a world-space snapshot.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WorldNode {
     /// Stable node identifier.
     pub id: NodeId,
-    /// Parent, which appears earlier in a depth-first snapshot.
+    /// Actual parent, which appears earlier in a whole forest snapshot but may
+    /// be outside a selected subtree.
     pub parent: Option<NodeId>,
     /// Parent world multiplied by the authored local transform.
     pub world: Mat4,
@@ -762,6 +807,137 @@ impl Scene {
         Ok(())
     }
 
+    /// Captures finite authored world matrices and inherited visibility in root/child preorder.
+    ///
+    /// The explicit 1..=16384 visit limit counts returned nodes and all outside
+    /// ancestors of a selected root. Hidden descendants are included; unrelated
+    /// roots and siblings are not visited for a subtree. The returned rows keep
+    /// their actual parent IDs and singular or sheared finite forward worlds.
+    /// No scene edit, pose evaluation or render occurs. Any error returns no
+    /// partial snapshot, and does not change the scene's revision.
+    pub fn authored_world_snapshot(
+        &self,
+        under: Option<NodeId>,
+        max_visited: u32,
+    ) -> Result<AuthoredWorldSnapshot, WorldSnapshotError> {
+        use WorldSnapshotError as Error;
+        if !(1..=16_384).contains(&max_visited) {
+            return Err(Error::InvalidLimit);
+        }
+        let limit = max_visited as usize;
+        if under.is_none() && self.len() > limit {
+            return Err(Error::VisitLimitExceeded);
+        }
+
+        let mut seen = HashSet::new();
+        let mut outside_ancestors = Vec::new();
+        let mut pending = Vec::new();
+        if let Some(start) = under {
+            let selected = self.node(start).ok_or(Error::MissingNode)?;
+            if selected.id() != Some(start) {
+                return Err(Error::InvalidHierarchy);
+            }
+            let mut cursor = selected.parent();
+            // Leave one visit for the selected root. Follow the authoritative
+            // parent links without scanning unrelated siblings or roots.
+            while let Some(id) = cursor {
+                if id == start || seen.contains(&id) {
+                    return Err(Error::InvalidHierarchy);
+                }
+                if seen.len() >= limit - 1 {
+                    return Err(Error::VisitLimitExceeded);
+                }
+                let node = self.node(id).ok_or(Error::InvalidHierarchy)?;
+                if node.id() != Some(id) {
+                    return Err(Error::InvalidHierarchy);
+                }
+                seen.try_reserve(1).map_err(|_| Error::Allocation)?;
+                outside_ancestors
+                    .try_reserve(1)
+                    .map_err(|_| Error::Allocation)?;
+                seen.insert(id);
+                outside_ancestors.push(id);
+                cursor = node.parent();
+            }
+            outside_ancestors.reverse();
+            let mut parent_world = Mat4::IDENTITY;
+            let mut inherited = true;
+            for &id in &outside_ancestors {
+                let node = self.node(id).ok_or(Error::InvalidHierarchy)?;
+                parent_world = compose(parent_world, node).map_err(|_| Error::InvalidWorld)?;
+                if !parent_world.is_affine() {
+                    return Err(Error::InvalidWorld);
+                }
+                inherited &= node.is_visible();
+            }
+            pending.try_reserve(1).map_err(|_| Error::Allocation)?;
+            pending.push((start, selected.parent(), parent_world, inherited));
+        } else {
+            if self.roots().len() > limit {
+                return Err(Error::VisitLimitExceeded);
+            }
+            pending
+                .try_reserve(self.roots().len())
+                .map_err(|_| Error::Allocation)?;
+            pending.extend(
+                self.roots()
+                    .iter()
+                    .rev()
+                    .map(|&id| (id, None, Mat4::IDENTITY, true)),
+            );
+        }
+
+        let mut nodes = Vec::new();
+        while let Some((id, parent, parent_world, inherited)) = pending.pop() {
+            if seen.contains(&id) {
+                return Err(Error::InvalidHierarchy);
+            }
+            if seen.len() == limit {
+                return Err(Error::VisitLimitExceeded);
+            }
+            let node = self.node(id).ok_or(Error::InvalidHierarchy)?;
+            if node.id() != Some(id) || node.parent() != parent {
+                return Err(Error::InvalidHierarchy);
+            }
+            seen.try_reserve(1).map_err(|_| Error::Allocation)?;
+            seen.insert(id);
+            let world = compose(parent_world, node).map_err(|_| Error::InvalidWorld)?;
+            if !world.is_affine() {
+                return Err(Error::InvalidWorld);
+            }
+            let visible = inherited && node.is_visible();
+            let children = node.children();
+            // The pending frontier plus all visited nodes (including outside
+            // ancestry) must fit before reserving or scanning a child list.
+            if children.len() > limit - seen.len() - pending.len() {
+                return Err(Error::VisitLimitExceeded);
+            }
+            nodes.try_reserve(1).map_err(|_| Error::Allocation)?;
+            nodes.push(WorldNode {
+                id,
+                parent,
+                world,
+                visible,
+            });
+            pending
+                .try_reserve(children.len())
+                .map_err(|_| Error::Allocation)?;
+            pending.extend(
+                children
+                    .iter()
+                    .rev()
+                    .map(|&child| (child, Some(id), world, visible)),
+            );
+        }
+        if under.is_none() && nodes.len() != self.len() {
+            return Err(Error::InvalidHierarchy);
+        }
+        Ok(AuthoredWorldSnapshot {
+            nodes,
+            outside_ancestors,
+        })
+    }
+
     /// Visits all nodes in deterministic depth-first preorder without recursion.
     /// A callback may see a partial traversal if a later transform is invalid.
     pub fn visit_world(&self, mut visit: impl FnMut(WorldNode, &Node)) -> Result<(), SceneError> {
@@ -1002,3 +1178,9 @@ mod r98_world_matrix_controls;
 
 #[cfg(test)]
 mod r98_world_matrix_tests;
+
+#[cfg(test)]
+mod r99_hierarchy_controls;
+
+#[cfg(test)]
+mod r99_hierarchy_tests;

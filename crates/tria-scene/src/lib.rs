@@ -10,6 +10,7 @@ pub use map::{NodeIdHasher, NodeMap};
 pub use node::{Node, NodeId, NodeMut};
 pub use query::{LayerMask, NodeMetadata, SceneDiff, SceneQueryIndex, SceneSnapshot};
 pub use scene::{
-    BatchReparentError, Scene, SceneError, SceneRevision, WorldMatrixEditError, WorldNode,
+    AuthoredWorldSnapshot, BatchReparentError, Scene, SceneError, SceneRevision,
+    WorldMatrixEditError, WorldNode, WorldSnapshotError,
 };
 pub use transform::Transform;

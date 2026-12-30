@@ -46,6 +46,8 @@ use crate::sheen_maps::{self, GpuDrawSheenMaps, GpuSheenMapsError};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::specular_maps::{self, GpuDrawSpecularMaps, GpuSpecularMapsError};
 #[cfg(not(target_arch = "wasm32"))]
+use crate::vertex_displacement::{self, GpuDisplacementMapError, GpuDrawDisplacementMap};
+#[cfg(not(target_arch = "wasm32"))]
 use crate::view_depth_fog::{self, GpuDrawViewDepthFog, GpuViewDepthFogError};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::world_clip::{self, GpuDrawClipVolume, GpuWorldClipVolumeError};
@@ -352,6 +354,8 @@ pub struct Renderer {
     #[cfg(not(target_arch = "wasm32"))]
     world_clip_pipeline: Option<baked_lightmap::Pipeline>,
     #[cfg(not(target_arch = "wasm32"))]
+    displacement_pipeline: Option<baked_lightmap::Pipeline>,
+    #[cfg(not(target_arch = "wasm32"))]
     ibl_occlusion_pipeline: Option<ibl_occlusion::Pipeline>,
     #[cfg(not(target_arch = "wasm32"))]
     flat_shading_pipeline: Option<flat_shading::Pipeline>,
@@ -649,6 +653,8 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             world_clip_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
+            displacement_pipeline: None,
+            #[cfg(not(target_arch = "wasm32"))]
             ibl_occlusion_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
             flat_shading_pipeline: None,
@@ -853,6 +859,7 @@ impl Renderer {
             self.view_depth_fog_pipeline = None;
             self.world_clip_pipeline = None;
             self.ibl_occlusion_pipeline = None;
+            self.displacement_pipeline = None;
             self.flat_shading_pipeline = None;
             self.screen_absorption_pipeline = None;
             self.display_lut_pipeline = None;
@@ -934,6 +941,7 @@ impl Renderer {
                 self.view_depth_fog_pipeline = None;
                 self.world_clip_pipeline = None;
                 self.ibl_occlusion_pipeline = None;
+                self.displacement_pipeline = None;
                 self.flat_shading_pipeline = None;
                 self.screen_absorption_pipeline = None;
             }
@@ -2215,6 +2223,87 @@ impl Renderer {
         result.map(|(stats, _, _)| stats).map_err(E::Gpu)
     }
 
+    /// Displace explicitly selected original indexed static draws in the
+    /// native Full vertex shader, along the normalized authored local normal.
+    /// Independent decoded linear nearest level-zero red times signed scale
+    /// plus signed bias changes positions only; material/UV/normal/tangent
+    /// streams, original mesh Arc and unbound pipelines remain unchanged.
+    /// Empty requests delegate to ordinary rendering, including Tier1.
+    ///
+    /// Nonempty requests require Full1/Full4, a coherent unjittered
+    /// orthographic static opaque direct-light frame and single-sample,
+    /// single-layer/mip renderable sRGBA8 target. A conservative preflight
+    /// certifies every original vertex and possible red displacement strictly
+    /// inside the positive-W clip volume, without CPU height sampling.
+    /// Limits are 256 requests, 1,048,576 vertex occurrences, 3,145,728
+    /// index occurrences, 16 MiB unique decoded source Arc bytes and target
+    /// axes <=2048. Portable denials precede target submission; observed
+    /// backend failures after submission do not imply rollback.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_displacement_maps(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        requests: &[GpuDrawDisplacementMap<'_>],
+    ) -> Result<Stats, GpuDisplacementMapError> {
+        use GpuDisplacementMapError as E;
+        if requests.is_empty() {
+            return self.render(frame, target).map_err(E::Gpu);
+        }
+        if self.tier != RenderTier::WebGpuFull {
+            return Err(E::UnsupportedTier);
+        }
+        if self.hdr_format != HDR_FORMAT
+            || self.format != TextureFormat::Rgba8UnormSrgb
+            || !matches!(self.effective_samples, 1 | 4)
+            || self.options.shadow_size != 0
+            || !vertex_displacement::supported_gpu(
+                &self._adapter,
+                &self.device,
+                self.effective_samples,
+            )
+        {
+            return Err(E::UnsupportedProfile);
+        }
+        if target.format() != self.format
+            || target.sample_count() != 1
+            || target.dimension() != wgpu::TextureDimension::D2
+            || target.depth_or_array_layers() != 1
+            || target.mip_level_count() != 1
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+        {
+            return Err(E::Gpu(GpuError::InvalidTarget));
+        }
+        frame.validate().map_err(GpuError::Frame)?;
+        if !vertex_displacement::supported_frame(frame) {
+            return Err(E::UnsupportedProfile);
+        }
+        check_extent(&self.device, target.width(), target.height())?;
+        if !vertex_displacement::within_target_budget(target.width(), target.height()) {
+            return Err(E::ResourceBudget);
+        }
+        let plan = vertex_displacement::admit(frame, requests, &self.device)?;
+        let result = self.render_inner_options(
+            frame,
+            target,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            Some(plan),
+            None,
+            None,
+            None,
+            None,
+        );
+        if result.is_err() {
+            self.clear_cache();
+        }
+        result.map(|(stats, _, _)| stats).map_err(E::Gpu)
+    }
+
     /// Render explicit independent direct diffuse roughness on selected
     /// original static Physical draws. A represented scalar in [0, 1] may
     /// multiply the borrowed linear nearest level-zero red channel.
@@ -2693,6 +2782,12 @@ impl Renderer {
         #[cfg(target_arch = "wasm32")]
         let strict_world_clip = false;
         #[cfg(not(target_arch = "wasm32"))]
+        let strict_displacement = opacity_plan
+            .as_ref()
+            .is_some_and(opacity_map::RecordMap::is_displacement);
+        #[cfg(target_arch = "wasm32")]
+        let strict_displacement = false;
+        #[cfg(not(target_arch = "wasm32"))]
         let strict_flat_shading = opacity_plan
             .as_ref()
             .is_some_and(opacity_map::RecordMap::is_flat_shading);
@@ -2723,6 +2818,7 @@ impl Renderer {
             || strict_view_depth_fog
             || strict_flat_shading
             || strict_world_clip
+            || strict_displacement
             || strict_screen_absorption
             || strict_ibl_occlusion
         {
@@ -2766,7 +2862,9 @@ impl Renderer {
         }
         if strict_opacity && !trustworthy {
             return Err(GpuError::Backend(
-                if strict_world_clip {
+                if strict_displacement {
+                    "unreliable displacement frame boundary"
+                } else if strict_world_clip {
                     "unreliable world clip frame boundary"
                 } else if strict_flat_shading {
                     "unreliable flat shading frame boundary"
@@ -2917,7 +3015,9 @@ impl Renderer {
             map.verify().map_err(GpuError::DisplayCapture)?;
         }
         if opacity_plan.as_ref().is_some_and(|map| !map.complete()) {
-            return Err(GpuError::InvalidFrame(if strict_world_clip {
+            return Err(GpuError::InvalidFrame(if strict_displacement {
+                "displacement prepared record mismatch"
+            } else if strict_world_clip {
                 "world clip prepared record mismatch"
             } else if strict_flat_shading {
                 "flat shading prepared record mismatch"
@@ -3138,6 +3238,7 @@ impl Renderer {
                 && !strict_view_depth_fog
                 && !strict_flat_shading
                 && !strict_world_clip
+                && !strict_displacement
         });
         #[cfg(target_arch = "wasm32")]
         let opacity_for_charts = opacity_plan.as_ref();
@@ -3280,6 +3381,33 @@ impl Renderer {
                 .checked_add(bindings.extra_color_draws(&data))
                 .ok_or(GpuError::InvalidFrame(
                     "world clip color draw count overflow",
+                ))?;
+            Some(bindings)
+        } else {
+            None
+        };
+
+        #[cfg(not(target_arch = "wasm32"))]
+        let displacement_bindings = if strict_displacement {
+            let map = opacity_plan
+                .as_ref()
+                .ok_or(GpuError::InvalidFrame("missing displacement record plan"))?;
+            let pipeline = self.displacement_pipeline.get_or_insert_with(|| {
+                vertex_displacement::pipeline(&self.device, &self.pipelines, self.effective_samples)
+            });
+            let bindings = map.displacement_bindings(
+                &self.device,
+                &self.queue,
+                pipeline,
+                &mut self.cache,
+                &mut data.stats,
+            )?;
+            data.stats.color_draws = data
+                .stats
+                .color_draws
+                .checked_add(bindings.extra_color_draws(&data))
+                .ok_or(GpuError::InvalidFrame(
+                    "displacement color draw count overflow",
                 ))?;
             Some(bindings)
         } else {
@@ -3604,6 +3732,7 @@ impl Renderer {
             && !strict_view_depth_fog
             && !strict_flat_shading
             && !strict_world_clip
+            && !strict_displacement
             && display_bindings.is_none()
             && !strict_depth_only
             && !strict_additive
@@ -3963,6 +4092,15 @@ impl Renderer {
                 } else {
                     chart_bindings
                 };
+                #[cfg(not(target_arch = "wasm32"))]
+                let section_or_displacement = clip_bindings
+                    .as_ref()
+                    .zip(self.world_clip_pipeline.as_ref())
+                    .or_else(|| {
+                        displacement_bindings
+                            .as_ref()
+                            .zip(self.displacement_pipeline.as_ref())
+                    });
                 let mut cur_pbr_state: Option<(OpaqueLane, OpaqueFaceCull)> = None;
                 let mut static_group_bound = false;
                 for batch in &data.batches {
@@ -4263,14 +4401,13 @@ impl Renderer {
                             cur_pbr_state = None;
                             continue;
                         }
-                        // Selected world clip uses the private General entry alone.
-                        // Preserve the *ordinary* static/untextured/General lane for
-                        // every unbound span, even within this same packed batch.
+                        // World clip and displacement each have independent
+                        // private General pipelines and immutable packed bindings.
+                        // Unbound spans retain the ordinary static/untextured/General lane.
                         #[cfg(not(target_arch = "wasm32"))]
-                        if let Some(bindings) = &clip_bindings
+                        if let Some((bindings, variant)) = section_or_displacement
                             && let Some(runs) = bindings.runs(range.clone())
                         {
-                            let variant = self.world_clip_pipeline.as_ref().unwrap();
                             let mesh = self.cache.mesh(batch.key.mesh);
                             pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                             pass.set_index_buffer(
@@ -5371,6 +5508,7 @@ impl Renderer {
             || strict_view_depth_fog
             || strict_flat_shading
             || strict_world_clip
+            || strict_displacement
             || strict_screen_absorption
             || ibl_recovery_pending
         {
@@ -5384,6 +5522,7 @@ impl Renderer {
                 || strict_view_depth_fog
                 || strict_flat_shading
                 || strict_world_clip
+                || strict_displacement
                 || strict_screen_absorption
                 || strict_ibl_occlusion
             {
@@ -5395,6 +5534,8 @@ impl Renderer {
                         "unreliable opaque depth capture pre-submission boundary"
                     } else if strict_additive {
                         "unreliable additive blend pre-submission boundary"
+                    } else if strict_displacement {
+                        "unreliable displacement pre-submission boundary"
                     } else if strict_world_clip {
                         "unreliable world clip pre-submission boundary"
                     } else if strict_flat_shading {
@@ -5494,7 +5635,9 @@ impl Renderer {
             ));
         } else if strict_opacity {
             return Err(GpuError::Backend(
-                if strict_world_clip {
+                if strict_displacement {
+                    "unreliable displacement submission"
+                } else if strict_world_clip {
                     "unreliable world clip submission"
                 } else if strict_flat_shading {
                     "unreliable flat shading submission"

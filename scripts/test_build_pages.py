@@ -2792,6 +2792,38 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         self.assertIn("R97 parser-only: exact fixture binary, bounded typed preview, five invalid previews rejected; no browser/native/product claim.", proof)
 
 
+    def test_r98_writer_source_version_pin_is_exact(self):
+        import hashlib
+        import importlib.util
+        from package import ROOT
+
+        path = ROOT / "scripts/r98-studio-glb-readiness/verify.py"
+        spec = importlib.util.spec_from_file_location("r98_writer_guard", path)
+        self.assertIsNotNone(spec.loader)
+        guard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(guard)
+        old = "e4e6351471d36e9490393bf1e20bb637fa0a0a4932a3bc0283fb57ffe802b479"
+        current = "f38b6e75b51f7a67bd642261bfdd84901d18cf34514f7080615541efe8728083"
+        exporter = (ROOT / "crates/tria/src/export.rs").read_bytes()
+        self.assertEqual(hashlib.sha256(exporter).hexdigest(), current)
+        guard.require_exporter_pin("r98", "old", old, old)
+        guard.require_exporter_pin("r98", "desired", old, old)
+        guard.require_exporter_pin("r99-static-branch", "desired", current, current)
+        changed = hashlib.sha256(exporter + b"\n").hexdigest()
+        cases = (
+            ("r98", "desired", current, current),
+            ("r99-static-branch", "desired", old, old),
+            ("r99-static-branch", "old", current, current),
+            ("r99-static-branch", "desired", current, changed),
+            ("r99-static-branch", "desired", changed, current),
+            ("r99-static-branch", "desired", changed, changed),
+            ("r99-static-branch", "desired", current, old),
+            ("unknown", "desired", current, current),
+        )
+        for args in cases:
+            with self.subTest(args=args), self.assertRaises(AssertionError):
+                guard.require_exporter_pin(*args)
+
     def test_permanent_studio_glb_readiness_gate(self):
         import hashlib
         import subprocess
@@ -2823,7 +2855,7 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             'node --check scripts/r98-studio-glb-readiness/browser.cjs',
             'python3 -B scripts/r98-studio-glb-readiness/verify.py --self-test | tee "$E/pure.log"',
             'capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r98-studio-glb-readiness/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/raw"',
-            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r98-studio-glb-readiness/verify.py --expect desired',
+            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r98-studio-glb-readiness/verify.py --expect desired --exporter-origin r99-static-branch',
             '--desired-native-log "$E/native-desired.log"',
             '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
             "assert r['schema']=='tria-r98-studio-glb-readiness-independent-v1' and r['result']=='desired' and r['rawFiles']==261 and r['rawBrowserFiles']==216",
@@ -2856,7 +2888,7 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             'apps/studio/src/r98_glb_readiness_tests.rs': 'dee5554f2c6fe8297a8e67a6cea39662f5cfdd1ebb1d76ac40facd762a0923b0',
             'apps/studio/src/r98_glb_readiness_desired_tests.rs': '6ceeb134d5668c2dcfdaada26dd4600002f6172d027f6638e988b2a126ea52f8',
             'scripts/r98-studio-glb-readiness/browser.cjs': 'be952222f36f681beec1d2c502b4fce7d6bad11e1b35442812a332c20310223a',
-            'scripts/r98-studio-glb-readiness/verify.py': 'ef8349f8c1234ccad46d58ec436ed917bc81f9008434749e335931af7ce17c79',
+            'scripts/r98-studio-glb-readiness/verify.py': 'd338dcecaba71edc721378e5fedf0e1b7acd51d9637dc8903615dfb5c1a47f01',
             'scripts/r98-studio-glb-readiness/fixtures.json': '4b0b0634e60e08390f8338ed95572149138b92fe453917013e7bfdff066c17eb',
             'scripts/r98-studio-glb-readiness/desired-native.rs.txt': '7ff89e34727cca3cff633dccfefacd6c6302e50ac3f2279bc55ff7841f2919af',
         }.items():

@@ -810,6 +810,26 @@ export interface NodeVisibility {
   readonly visibleInHierarchy: boolean;
 }
 
+/** One owned authored hierarchy record, independent of posed or rendered state. */
+export interface NodeHierarchyRow {
+  /** Current registered node ID. */
+  readonly id: NodeId;
+  /** Actual parent ID, including an outside parent of the selected root. */
+  readonly parent: NodeId | null;
+  /** Direct children in authored order, among the returned rows. */
+  readonly children: readonly NodeId[];
+  /** The authored node name; empty and duplicate names are valid. */
+  readonly name: string;
+  /** Owned authored local position, quaternion and scale. */
+  readonly transform: Readonly<NodeTransform>;
+  /** Owned column-major authored forward world matrix. */
+  readonly worldMatrix: Mat4;
+  /** This node's own visibility switch. */
+  readonly visible: boolean;
+  /** This node and every authored ancestor are switched on. */
+  readonly visibleInHierarchy: boolean;
+}
+
 /** Choices for exporting the current visible authoring scene as a GLB snapshot. */
 export interface GlbExportOptions {
   /** Include the engine's active perspective camera. Default true. */
