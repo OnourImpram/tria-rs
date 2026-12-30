@@ -1,0 +1,206 @@
+{
+  "base": {
+    "commit": "cbb08792f5fd235deb08765d616d39da9b6d7da5",
+    "parents": [
+      "e8d8e5d8414bf35f493b0afe686c2fd4e94a31a6",
+      "e597373db8fd8de822eba35e471ad22c22bec34e"
+    ],
+    "tree": "17cec5b0d434d328a4d15879d3483603a9ee7715"
+  },
+  "policy": "all token changes require explicit review, frozen status adds no exception",
+  "rust": [
+    {
+      "baseBlob": "5cc1a9f6421d093557ea7e8679aa05322833bc52",
+      "baseBytes": 132003,
+      "baseSha256": "12f35a24605781343f58d571bdc26fd129e1a36d550defae68ef29664a8e930b",
+      "beforeBytes": 133143,
+      "beforeSha256": "390cba67273d8c8fd62d5e17e1f6bab297a19639c6a8586deb546ed9d26e7ff8",
+      "frozen": true,
+      "path": "apps/studio/src/lib.rs",
+      "sourceBlob": "27641b8b012c443fd8530f0f6a761ba7fab524f3",
+      "status": "M"
+    },
+    {
+      "beforeBytes": 8711,
+      "beforeSha256": "37acb2e401a705a24fd13c392d7e1ba1769a3385da2ee35f81402a75b80bbe11",
+      "frozen": true,
+      "path": "apps/studio/src/r100_redo_selection_tests.rs",
+      "sourceBlob": "db2a9908a7ace2ef59f422b9b3815cc2a178f709",
+      "status": "A"
+    },
+    {
+      "baseBlob": "96fdb0ab5ac1fe1976f2e8470fbdc5412f0b54f6",
+      "baseBytes": 40377,
+      "baseSha256": "4f78abd40446dbf643066fca2d60a1a8227f2367a1ae7b61c8354cc9e5d21e25",
+      "beforeBytes": 45137,
+      "beforeSha256": "9d402f68ac45826be86542a18de89c36cae2b07c4c54775a0205759b03092aea",
+      "frozen": true,
+      "path": "crates/tria-geometry/src/bvh.rs",
+      "sourceBlob": "44c9036a9da3b77fd103fc4028f710e06daaee03",
+      "status": "M"
+    },
+    {
+      "beforeBytes": 13340,
+      "beforeSha256": "9b4bebffd313ed6205ceca1274f75e1c04917de4c5b5daad7704e62df3ea88f3",
+      "frozen": true,
+      "path": "crates/tria-geometry/src/bvh/r100_frustum_subtree_tests.rs",
+      "sourceBlob": "cd34527ca15dec982780a54efc4f9beed738c595",
+      "status": "A"
+    },
+    {
+      "baseBlob": "1aba70814231d20003ddb5f5a9964d06102540bf",
+      "baseBytes": 8422,
+      "baseSha256": "2f6101ecf7e59647c82382160441b3d7dfca35b2bbd7566e9ab6e12af2266171",
+      "beforeBytes": 10039,
+      "beforeSha256": "5a3d1fb17f1013962e09c14f0c3c2c8dfdb1c07bea691b7a0d1ea3891a24f732",
+      "frozen": false,
+      "path": "crates/tria-geometry/src/frustum.rs",
+      "sourceBlob": "5fcb1c6a62fbe5afd220ae843864ae74aa1d55df",
+      "status": "M"
+    },
+    {
+      "baseBlob": "6a3817a48d12ce393c7aac6653d0eaf19f2245d5",
+      "baseBytes": 5556,
+      "baseSha256": "b0ba82fae994305f341a3d7413eb3acf0127c94c43d795b744818e129880ac9c",
+      "beforeBytes": 5623,
+      "beforeSha256": "f060105670f80003e4bb9d3d307b522cf6f3192106b5be9ad6a2423f2ead73ff",
+      "frozen": true,
+      "path": "crates/tria-render/src/lib.rs",
+      "sourceBlob": "698a9522d78b9d1ba2b0642b4b72be8ee9ffff66",
+      "status": "M"
+    },
+    {
+      "baseBlob": "c3e60903c9abb9d64e1e1bfc5787a5094291d223",
+      "baseBytes": 305049,
+      "baseSha256": "a0a3550029903fe2c01f2be5899651bef6acf256f882daef0b3a9af59c5198f9",
+      "beforeBytes": 310037,
+      "beforeSha256": "9aea4c56faf7cbe0ad457f5f7b16b685250f09c5deb41987bea4130f2044551e",
+      "frozen": true,
+      "path": "crates/tria-render/src/raster.rs",
+      "sourceBlob": "fe6559392df8fe2751b6c057c831d51168054ca2",
+      "status": "M"
+    },
+    {
+      "beforeBytes": 9695,
+      "beforeSha256": "90454d9b779215eb890635d1a55e103d7b78595989fd516b6785f8f10e94fcf3",
+      "frozen": true,
+      "path": "crates/tria-render/src/scanline_spans.rs",
+      "sourceBlob": "9f5ad0ec5f5c396631d4956ae3a66d6dd00d4a62",
+      "status": "A"
+    },
+    {
+      "beforeBytes": 396,
+      "beforeSha256": "cd32da6552e48d5e10d900c07446726517a928a8192fcb8180d0d69dc788ce88",
+      "frozen": true,
+      "path": "crates/tria-render/tests/r100_scanline_span_api.rs",
+      "sourceBlob": "7e20b5b4adf3bd63196f8530faaaa18d34b81cf8",
+      "status": "A"
+    },
+    {
+      "beforeBytes": 2543,
+      "beforeSha256": "2122f2d7ba4c4a005335e59dbc3f7193ce8d0691e7e397c86a075830f4e6ca40",
+      "frozen": true,
+      "path": "crates/tria-render/tests/r100_scanline_span_desired.rs",
+      "sourceBlob": "5730e778e33badf65b0f0ae571f05a9671e0b01a",
+      "status": "A"
+    },
+    {
+      "beforeBytes": 1887,
+      "beforeSha256": "48b52ddbca2ab7ed715632913b94caf41293e46216d5cf94f0a7a7c43e96fdaa",
+      "frozen": true,
+      "path": "crates/tria-render/tests/r100_scanline_span_legacy.rs",
+      "sourceBlob": "a3339137c1d2fd93f728218396059d0c7c56c3de",
+      "status": "A"
+    },
+    {
+      "beforeBytes": 12399,
+      "beforeSha256": "bb1091ec485ef0516df112dbb43d7e48655a8eca1e22349b0a079ad99266b146",
+      "frozen": true,
+      "path": "crates/tria-render/tests/r100_scanline_span_support/mod.rs",
+      "sourceBlob": "3d8c837f4a0aaeac9a91e13ae7cd4f2129ef285f",
+      "status": "A"
+    },
+    {
+      "baseBlob": "3632be09c338965cf0c7550c26cb65f3d85b1c1a",
+      "baseBytes": 137673,
+      "baseSha256": "d10336abb3591ac4e900242db5aafea0bf385b283c984db0e68fab45aaa5a478",
+      "beforeBytes": 146565,
+      "beforeSha256": "cc85235248f8e57e14ced8a2fb0038d7cdcfa6bdbbbec449503d5c7d76c108df",
+      "frozen": true,
+      "path": "crates/tria-wasm/src/engine_tests.rs",
+      "sourceBlob": "1e2271bbb6b025e635ceba3b8ba6c941cf9970be",
+      "status": "M"
+    },
+    {
+      "baseBlob": "6855d7eeeecffaad5fb8f313ae8c79db0c0b73aa",
+      "baseBytes": 28003,
+      "baseSha256": "d5d7e1dd23288fc03639fc8f4adbfacd102ba43573c2a3d7a6814725dee7a0a1",
+      "beforeBytes": 30901,
+      "beforeSha256": "a0560a04529a87df446a53c1a9c37e9a02bcbe93466ba0a91f06c2e91605dc8e",
+      "frozen": false,
+      "path": "crates/tria-wasm/src/lights.rs",
+      "sourceBlob": "9916f2a958c7f1aba8132cc606c4756668a923e4",
+      "status": "M"
+    },
+    {
+      "baseBlob": "fcdfe8582f3aad9256189a428990092d35d0df4b",
+      "baseBytes": 115186,
+      "baseSha256": "23c078197807ee2e05fece1c7342694f9cb5cbbe448eec785f2470702bef1625",
+      "beforeBytes": 116994,
+      "beforeSha256": "860a455f671c9735298d8e4d7361bc7ad35098d862378c39102df3baafe36b61",
+      "frozen": false,
+      "path": "crates/tria-wgpu/src/cache.rs",
+      "sourceBlob": "f81963d2bc1d2ac5444869e566a0375390255498",
+      "status": "M"
+    },
+    {
+      "baseBlob": "50eb3961cd59d2a64e11fe6cfa82e00787d7caf4",
+      "baseBytes": 8647,
+      "baseSha256": "05773a719b1a79935722d692030e00a64fb45016ccfb037a79a0f2e5d6f84719",
+      "beforeBytes": 21331,
+      "beforeSha256": "e237b6d90897a02606d3fd84623638110634b78e32bc7464b1d11528655cc806",
+      "frozen": true,
+      "path": "crates/tria-wgpu/src/draw_upload.rs",
+      "sourceBlob": "b25b402c39ab5cc9e395674efc643af0adade528",
+      "status": "M"
+    },
+    {
+      "baseBlob": "bde51d47efc67c893109f98fd662973d33f35a62",
+      "baseBytes": 350095,
+      "baseSha256": "63e6a43c148e15268a77caf93a5214dd5057deec4080936b665222787324a58f",
+      "beforeBytes": 350255,
+      "beforeSha256": "9fc12e87ba7c77c7f45a2bc6b4fdc94577d0a05d6077abee9710b6094b07be34",
+      "frozen": false,
+      "path": "crates/tria-wgpu/src/gpu.rs",
+      "sourceBlob": "15f836fc43300322fb89f6aa619628a29dc3cbf1",
+      "status": "M"
+    },
+    {
+      "baseBlob": "45b3103a2329c7b569aa6f24527c50a10e4027f5",
+      "baseBytes": 98214,
+      "baseSha256": "f38b6e75b51f7a67bd642261bfdd84901d18cf34514f7080615541efe8728083",
+      "beforeBytes": 100615,
+      "beforeSha256": "0621920ea38078eeffd0260f45b39d1298ce194f0613f54a0856bb18f9c88446",
+      "frozen": false,
+      "path": "crates/tria/src/export.rs",
+      "sourceBlob": "bf911bfff8d648940874203a3d6945455d0ba6b2",
+      "status": "M"
+    },
+    {
+      "beforeBytes": 13889,
+      "beforeSha256": "7e108b19aff4d6ceb0e8333b161da1657a8f8a7dd183c3235ae47fd969991f11",
+      "frozen": true,
+      "path": "crates/tria/tests/r100_unlit_glb.rs",
+      "sourceBlob": "4a55187896aa0fb1796a01d7b48b00a6b0acc7ba",
+      "status": "A"
+    }
+  ],
+  "schema": "tria-r100-format-input-v1",
+  "source": {
+    "commit": "b6dd6ef3b0b49f8283a0543cabe8b80fb8c28bc2",
+    "parents": [
+      "cbb08792f5fd235deb08765d616d39da9b6d7da5"
+    ],
+    "tree": "2ed5f455cb254b9a6b7de8cd6c3ac25686a600c0"
+  }
+}
