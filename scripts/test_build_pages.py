@@ -125,6 +125,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r95-studio-imported-transform/browser.cjs",
                          "scripts/r95-studio-imported-transform/verify-imported-transform.py",
                          "apps/studio/src/r95_restore_imported_transform_tests.rs",
+                         "scripts/r96-studio-import-recovery/browser.cjs",
+                         "scripts/r96-studio-import-recovery/verify-recovery.py",
+                         "scripts/r96-studio-import-recovery/fixtures.json",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -2631,6 +2634,81 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-imported-transform.py"), "--self-test"], text=True)
         self.assertIn("R95 parser-only: represented f32 exact promotion and rounded-stale witnesses; malformed GLB and imported IDs denied; no runtime claim.", proof)
+
+
+    def test_permanent_studio_local_import_recovery_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio restore imported local transform and native single-history reference\n'
+        start = '      - name: Actual Studio persistent local import error recovery and unchanged scene evidence\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Import recovery must use the already built exact Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        for exact in (
+            'E="$RUNNER_TEMP/pages-browser-evidence/studio-import-recovery"',
+            'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
+            "assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')",
+            "assert len(static)==35 and len(validate_landing(static))==37",
+            "assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded and input_snapshot(root,names,'studio')==record['inputs']",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==h((root/name).read_bytes())==digest,name",
+            "assert run>0 and attempt>0 and job=='build'",
+            "origin={'schema':'tria-r96-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},",
+            'node --check scripts/r96-studio-import-recovery/browser.cjs',
+            'python3 -B scripts/r96-studio-import-recovery/verify-recovery.py --self-test | tee "$E/pure.log"',
+            'capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r96-studio-import-recovery/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/raw"',
+            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r96-studio-import-recovery/verify-recovery.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" --expected-host "$E/expected-host.json" --evidence "$E/raw"',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "assert set(r)=={'actualTargetLanes','allExact','browserEvidenceFiles','classification','fixtureSource','noJs','raw','scope','source','studio','views','wires'}",
+            "assert r['classification']=='observed_persistent_local_import_recovery' and r['allExact'] is True and r['actualTargetLanes']==2 and r['raw']==pair(raw)",
+            "assert a['schema']=='tria-r96-studio-import-recovery-v1' and a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and a['playwright']=='1.62.1' and r['noJs']==len(a['noJs'])==2",
+            "rows=['local','selected','edited','anchor','missing','timeout','other-tab','export','cancel','wrong','paired','short','short-timeout','dismissed','final']",
+            "assert {k:x for k,x in v.items() if k not in ('nativeIds','freshPairIds','freshFinalIds')}=={'view':view,'actualTarget':True,'rawFiles':66,'actualChoosers':7,'actualDownloads':1,'atomicFailedLoads':3,'actualNoticeTimeouts':2,'oldHealthyWholeExportAndHistory':True,'rawAtomicSceneAndBranch':True,'desiredRetryDismiss':True}",
+            "assert all(x['state']['target']['counts']==[1,1,1,1] for x in l['caps'].values()) and l['actions']['cancel']['selected']==[]",
+            "assert q['id']==expected and q['rect']['w']>=44 and q['rect']['h']>=44 and q['event']['trusted'] is True and q['activation']==('keyboard' if view=='desktop' else 'touch') and q['centerHit'] is True",
+            "assert all(l['caps'][n]['state']['target']['group']['hidden'] is False for n in ('missing','timeout','other-tab','export','cancel','wrong','short','short-timeout'))",
+            "assert all(l['caps'][n]['state']['target']['group']['hidden'] is True for n in ('local','paired','dismissed','final'))",
+            "assert records['anchor']==records['selected'] and all(records[n]==records['anchor'] for n in ('missing','timeout','other-tab','export','cancel','wrong'))",
+            "assert all(records[n]==records['paired'] for n in ('short','short-timeout','dismissed'))",
+            "assert raw_ref(l['download'])==records['anchor']['asset'] and l['download']['filename']=='Tria-Studio-local-asset.glb'",
+            "assert n['view']==view and n['counts']==[1,1,1,1] and n['hidden']==[True]*4",
+            "assert c==os.environ['GITHUB_SHA']==host['commit']==host['buildCommit'] and t==host['tree']==host['buildTree'] and not g('status','--porcelain','--untracked-files=no')",
+            "assert pair(sb)=={'bytes':built['bytes'],'sha256':built['sha256']} and pair(bb)=={'bytes':built['bindingBytes'],'sha256':built['bindingSha256']}",
+            "assert len(expected)==132 and {p.name for p in rawfiles}==refs==expected",
+            "assert sum(p.suffix=='.rgba' for p in rawfiles)==30 and sum(p.suffix=='.json' for p in rawfiles)==60 and sum(p.suffix=='.glb' for p in rawfiles)==42",
+            "assert len(meta)==13 and {p.name for p in e.iterdir() if p.is_file()}==meta",
+            "assert sum(p.is_file() for p in e.rglob('*'))==145",
+            'test -z "$(git status --porcelain --untracked-files=no)"',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 1)
+        self.assertEqual(step.count('capture "$E/actual.json"'), 1)
+        self.assertEqual(step.count('capture "$E/receipt.json"'), 1)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('cargo test', step, "This frontend-only gate uses real browser native readback, not another native test")
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses its own current same-host observation")
+        self.assertNotIn('corrected-host/', step)
+        self.assertIn("- 'scripts/r96-studio-import-recovery/**'", workflow)
+        folder = ROOT / "scripts/r96-studio-import-recovery"
+        pins = {
+            "browser.cjs": "60538680d57506ae8b035198285ef61e4b0d86509c6227b8577f4778407165b5",
+            "verify-recovery.py": "5b4407ce7f907f0ea3b0f4974f43d60b56c44f0bcf6a985e175b513862a6f3be",
+            "fixtures.json": "519dc019cf78967dde6b6c77798138fae91778a81b4595e8306093e3edabcf48",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-recovery.py"), "--self-test"], text=True)
+        self.assertIn("R96 parser-only: exact authored paired-wire binary and unsafe IDs; no browser or product claim.", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

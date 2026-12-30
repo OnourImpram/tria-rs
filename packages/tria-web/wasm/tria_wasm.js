@@ -819,6 +819,30 @@ export class TriaEngine {
         }
     }
     /**
+     * Owned reverse-use rows `[node id, part index, layer mask]` for one
+     * registered geometry (kind 0) or material (kind 1), by handle identity.
+     *
+     * Both explicit limits are 0..=65536 and count all live registered nodes
+     * and authored parts, including nonmatches, hidden and inactive nodes.
+     * Missing or stale selected resources, inconsistent node registrations,
+     * stale matching counterparts and exceeded limits fail as a whole.
+     * This does not evaluate visibility, pose, transforms or rendering.
+     * @param {number} kind
+     * @param {number} id
+     * @param {number} max_nodes
+     * @param {number} max_parts
+     * @returns {Uint32Array}
+     */
+    resource_node_uses(kind, id, max_nodes, max_parts) {
+        const ret = wasm.triaengine_resource_node_uses(this.__wbg_ptr, kind, id, max_nodes, max_parts);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
      * Converts a local point through the current authored world transform.
      * Returns an owned finite position. A singular forward transform can
      * collapse axes and remains valid when the resulting point is finite.
@@ -1262,6 +1286,23 @@ export class TriaEngine {
         const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.triaengine_import_stl(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Parses one bounded ordinary legacy ASCII or big-endian binary VTK
+     * indexed triangular POLYDATA file into new independent static geometry.
+     * Finite represented positions, ordered triangle indices and supported
+     * authored normals/colors are retained. No node, material or URL is created.
+     * @param {Uint8Array} bytes
+     * @returns {number}
+     */
+    import_vtk(bytes) {
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_import_vtk(this.__wbg_ptr, ptr0, len0);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }

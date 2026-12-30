@@ -382,6 +382,44 @@ impl Pipeline {
         )
     }
 
+    /// Native private scalar uniform only: five ordinary texture/sampler pairs
+    /// and a single 32-byte uniform at binding 10; no extra texture source.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn new_uniform_variant(
+        device: &Device,
+        pipe: &Pipelines,
+        samples: u32,
+        source: String,
+        fragment_entry: &str,
+        labels: [&str; 4],
+    ) -> Self {
+        let f = wgpu::ShaderStages::FRAGMENT;
+        let mut entries = Vec::with_capacity(11);
+        for slot in 0..5 {
+            entries.push(tex2d_entry(slot * 2, f));
+            entries.push(sampler_entry(slot * 2 + 1, f));
+        }
+        entries.push(wgpu::BindGroupLayoutEntry {
+            binding: 10,
+            visibility: f,
+            ty: wgpu::BindingType::Buffer {
+                ty: wgpu::BufferBindingType::Uniform,
+                has_dynamic_offset: false,
+                min_binding_size: wgpu::BufferSize::new(32),
+            },
+            count: None,
+        });
+        Self::with_entries(
+            device,
+            pipe,
+            samples,
+            source,
+            fragment_entry,
+            labels,
+            &entries,
+        )
+    }
+
     fn with_entries(
         device: &Device,
         pipe: &Pipelines,
@@ -575,6 +613,42 @@ impl Pipeline {
         ]);
         device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("Tria frame-local scalar diffuse group"),
+            layout: &self.layout,
+            entries: &entries,
+        })
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn bind_uniform_group(
+        &self,
+        device: &Device,
+        cache: &Cache,
+        textures: MaterialTexKey,
+        uniform: [f32; 8],
+    ) -> wgpu::BindGroup {
+        let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Tria immutable view-depth fog uniform"),
+            contents: bytemuck::cast_slice(&uniform),
+            usage: wgpu::BufferUsages::UNIFORM,
+        });
+        let mut entries = Vec::with_capacity(11);
+        for (slot, key) in textures.into_iter().enumerate() {
+            let (view, sampler) = cache.tex_view_and_sampler(key, slot == 1);
+            entries.push(wgpu::BindGroupEntry {
+                binding: (slot * 2) as u32,
+                resource: wgpu::BindingResource::TextureView(view),
+            });
+            entries.push(wgpu::BindGroupEntry {
+                binding: (slot * 2 + 1) as u32,
+                resource: wgpu::BindingResource::Sampler(sampler),
+            });
+        }
+        entries.push(wgpu::BindGroupEntry {
+            binding: 10,
+            resource: buffer.as_entire_binding(),
+        });
+        device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("Tria frame-local view-depth fog uniform group"),
             layout: &self.layout,
             entries: &entries,
         })
@@ -837,6 +911,30 @@ impl FrameBindings {
             records.push((record.record, index));
         }
         Ok(Self { groups, records })
+    }
+
+    /// Frame-local scalar records, deduplicated by exact texture keys and all
+    /// represented uniform bits. No source upload or cross-frame value cache.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn from_uniform_records(
+        device: &Device,
+        pipeline: &Pipeline,
+        cache: &Cache,
+        packed: impl ExactSizeIterator<Item = (u32, MaterialTexKey, [f32; 8])>,
+    ) -> Self {
+        let mut groups = Vec::new();
+        let mut keys = HashMap::new();
+        let mut records = Vec::with_capacity(packed.len());
+        for (record, textures, uniform) in packed {
+            let key = (textures, uniform.map(f32::to_bits));
+            let group = *keys.entry(key).or_insert_with(|| {
+                let index = groups.len();
+                groups.push(pipeline.bind_uniform_group(device, cache, textures, uniform));
+                index
+            });
+            records.push((record, group));
+        }
+        Self { groups, records }
     }
 
     pub(crate) fn group(&self, index: usize) -> &wgpu::BindGroup {

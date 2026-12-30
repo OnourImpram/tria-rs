@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -2940,6 +2940,102 @@ def check_packed_xyz_import(stage, consumer):
 
 
 
+def check_packed_resource_uses(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r96-resource-uses.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "0223bb5e6d38e3a0a52e17a47fa880a8aaa02454d009daad44cb56df8f75359b"
+    assert witness["installedFixtureSha256"] == "54f18e6e29c86c5e63e86781754ea5e7a3c46ff657bae59b09db7747a3194a28"
+    source = (ROOT / "scripts/verify-r96-resource-uses.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "cc4323e1bcc1ba23a25e6db17074ab1f592f7c50cf5704ce67ee4a1b7c7f3a0c"
+    guard = {"__name__": "r96_resource_uses_packed_guard"}
+    exec(compile(source, "verify-r96-resource-uses.py", "exec"), guard)
+    def digest(value):
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    texts = [line.removeprefix("# R96_RESOURCE_USES_WEB ") for line in lines
+             if line.startswith("# R96_RESOURCE_USES_WEB ")]
+    assert len(texts) == 8
+    rows = [guard["L"](text) for text in texts]
+    controls = [row for row in rows if row["case"] == "control"]
+    # Exact archived V1 source and installed controls, including complete
+    # frame/GLB and imported attachment/lifetime bytes. Reconstruct only the
+    # preserved old missing-method markers from these literal controls.
+    assert digest(controls) == "29102b7e5b90afdca7ea7075a8981708ec57dcd867b7bfbcee00db7bad4ca885"
+    prior_rows = []
+    for row in controls:
+        prior_rows.append(row)
+        for name in ("identity", "lifetime", "denials"):
+            prior_rows.append(dict(entry=row["entry"],goldDigest=guard["gd"](row["gold"]),
+                                   case=name+"-absent",types=["undefined","undefined"],
+                                   errorClass="TypeError",rawErrorClass="TypeError",unchanged=True))
+    assert digest(prior_rows) == "369bb54ee112a100dfa40406c59893970773f36996ce84b53e5fcf0471ea2dff"
+    prior = dict(classification="confirmed_guarded_red",tests=8,positive=2,
+                 guardedRed=6,controls=controls,witnesses=prior_rows)
+    observed = guard["node"](("\n".join(lines)+"\n").encode(),0,"green",prior)
+    assert observed["positive"] == 8 and observed["guardedRed"] == 0
+    assert observed["witnesses"] == rows and observed["controls"] == controls
+    # The projected desired oracle comes from the admitted old controls and
+    # frozen independent literal row/frame formulas, not another observation.
+    assert digest(rows) == "674af299fe816e4ae2c6cac69795d939b74afbd117781afad237ef4d19896329"
+    return {**witness,"markers":rows,"markerRowsSha256":digest(rows),
+            "rawMarkerSha256":hashlib.sha256("\n".join(texts).encode()).hexdigest(),
+            "allEightExact":True,"retainedOldReferenceExact":True,
+            "bothCpuCapableEntries":True,"orderedOwnedRegisteredHandleUses":True,
+            "authoredHiddenZeroMasks":True,"exactImportedResourceLifetime":True,
+            "wholeRegisteredNodeAndPartCaps":True,"maxNodes":65536,"maxParts":65536,
+            "noMutationOrRendering":True,"noCoercionOrIdConsumption":True,
+            "oneRawCallPerQuery":True}
+
+
+def check_packed_vtk_import(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r96-vtk-import.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "394cfe6e041b175edc0a25ae04ea432998fef572942a061d04c7014aedc8988b"
+    assert witness["installedFixtureSha256"] == "dc1a016b2a475b41b3c2af9c7c501b68fab4608e249da17be7187d438dabbfa6"
+    path = ROOT / "scripts/verify-r96-vtk-import.py"
+    source = path.read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "fb5449acc2a8f76618fcfbcc1c816d33549a088c7dc25888aad7f8217e94c2dc"
+    guard = {"__name__": "r96_vtk_import_packed_guard", "__file__": str(path)}
+    exec(compile(source, str(path), "exec"), guard)
+    observed = guard["web"]("\n".join(lines) + "\n", "", 0, "corrected", "tap")
+    rows = observed["markers"]
+    assert len(rows) == 8 and observed["passed"] == 8 and observed["failed"] == 0
+    def digest(value):
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    # Actual archived old source and installed controls contain the complete
+    # same-WASM-host PLY packets, frame and GLB. Recreate only their literal
+    # missing-method sentinel rows, never new synthetic observations.
+    controls = [x for x in rows if x["case"] == "healthy"]
+    assert digest(controls) == "f337892b6f51c98bd80fee1c9007ee4ae6d86956185dca5a3e443d375beb3b05"
+    assert digest([{k:x[k] for k in ("entry","control")} for x in rows]) == "0ca74120f21194e1c75969a717513d950030a80f9169ceb98bf349c73cfc8472"
+    old_rows = []
+    for control in controls:
+        old_rows.append(control)
+        for case in ("owned", "caps", "denials"):
+            old_rows.append(dict(entry=control["entry"],control=control["control"],
+                                 case=case+"-absent",types=["undefined","undefined"],
+                                 errorClass="TypeError",unchanged=True))
+    assert digest(old_rows) == "5255823ce1a05ee7547f7553251a0eba9997716e43b526fced460b6ba91d7391"
+    # Projected wanted rows derive from the actual old control bytes and
+    # independently authored VTK input, cap, and typed-denial oracle.
+    # This is not a new observation or cross-platform libm bit parity claim.
+    assert digest(rows) == "66fb2b5bfe59875f4617015ad7c561bbcca5af1b8b2a199699c311145658fa94"
+    texts = [line.removeprefix("# R96_VTK_WEB ") for line in lines
+             if line.startswith("# R96_VTK_WEB ")]
+    assert len(texts) == 8
+    return {**witness,"markers":rows,"markerRowsSha256":digest(rows),
+            "rawMarkerSha256":hashlib.sha256("\n".join(texts).encode()).hexdigest(),
+            "allEightExact":True,"retainedOldReferenceExact":True,
+            "bothCpuCapableEntries":True,"ownedLocalVtkTriangleGeometry":True,
+            "exactIndexedPlyReferenceBytes":True,"all59TypedDenials":True,
+            "allThirteenCapCases":True,"ordinaryBackingBeforeRawCopy":True,
+            "noCoercionOrIdConsumption":True,"sourceByteLimit":8388608,
+            "controlLineLimit":4096,"titleByteLimit":256,"numericTokenLimit":64,
+            "vertexCountLimit":250000,"triangleCountLimit":250000,
+            "indexItemLimit":750000}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -3117,6 +3213,10 @@ def main():
         package_report["vertexAttributeRangeWitness"]["types"]=packed_types["r95-vertex-attribute-range.types.ts"]
         package_report["xyzImportWitness"]=check_packed_xyz_import(stage,consumer)
         package_report["xyzImportWitness"]["types"]=packed_types["r95-xyz-import.types.ts"]
+        package_report["resourceUsesWitness"]=check_packed_resource_uses(stage,consumer)
+        package_report["resourceUsesWitness"]["types"]=packed_types["r96-resource-uses.types.ts"]
+        package_report["vtkImportWitness"]=check_packed_vtk_import(stage,consumer)
+        package_report["vtkImportWitness"]["types"]=packed_types["r96-vtk-import.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

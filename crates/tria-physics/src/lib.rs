@@ -591,29 +591,123 @@ impl RigidBody {
     }
 
     /// Accumulates a world-space force at the center of mass.
+    ///
+    /// Only a finite proposed accumulator on a body with positive finite
+    /// inverse mass is committed and wakes the body.
     pub fn apply_force(&mut self, force: Vec3) {
-        if self.inv_mass > 0.0 && force.is_finite() {
-            self.force += force;
-            self.wake();
+        if self.inv_mass > 0.0
+            && self.inv_mass.is_finite()
+            && force.is_finite()
+            && self.force.is_finite()
+        {
+            let next = self.force + force;
+            if next.is_finite() {
+                self.force = next;
+                self.wake();
+            }
         }
     }
 
     /// Accumulates a world-space force applied at `world_point`, generating torque `r x F`.
+    ///
+    /// Ordinary finite accumulator components retain their f32 operation
+    /// order. A nonfinite torque component can be retried using a certified
+    /// widened sum of the represented inputs. Commit both finite accumulators
+    /// and wake together, or leave the body unchanged. This is not a general
+    /// guarantee of exact arithmetic or finite simulation at extreme scales.
     pub fn apply_force_at_point(&mut self, force: Vec3, world_point: Vec3) {
-        if self.inv_mass > 0.0 && force.is_finite() && world_point.is_finite() {
-            let r = world_point - self.position;
-            self.force += force;
-            self.torque += r.cross(force);
-            self.wake();
+        if !(self.inv_mass > 0.0
+            && self.inv_mass.is_finite()
+            && force.is_finite()
+            && world_point.is_finite()
+            && self.position.is_finite()
+            && self.force.is_finite()
+            && self.torque.is_finite())
+        {
+            return;
         }
+
+        let r = world_point - self.position;
+        let next_force = self.force + force;
+        if !next_force.is_finite() {
+            return;
+        }
+        let mut next_torque = self.torque + r.cross(force);
+        if !next_torque.is_finite() {
+            // Do not round the arm, which may overflow or lose a small term
+            // even when the complete torque component can be represented.
+            let position = self.position.to_array().map(f64::from);
+            let point = world_point.to_array().map(f64::from);
+            let force = force.to_array().map(f64::from);
+            let prior = self.torque.to_array().map(f64::from);
+            let mut lanes = next_torque.to_array();
+            for (i, lane) in lanes.iter_mut().enumerate() {
+                if lane.is_finite() {
+                    continue;
+                }
+                let j = (i + 1) % 3;
+                let k = (i + 2) % 3;
+                let Some(recovered) = Self::certified_force_torque_lane([
+                    prior[i],
+                    point[j] * force[k],
+                    -(position[j] * force[k]),
+                    -(point[k] * force[j]),
+                    position[k] * force[j],
+                ]) else {
+                    return;
+                };
+                *lane = recovered;
+            }
+            next_torque = Vec3::from_array(lanes);
+        }
+
+        self.force = next_force;
+        self.torque = next_torque;
+        self.wake();
     }
 
     /// Accumulates a world-space torque.
+    ///
+    /// Only a finite proposed accumulator on a body with positive finite
+    /// inverse mass is committed and wakes the body.
     pub fn apply_torque(&mut self, torque: Vec3) {
-        if self.inv_mass > 0.0 && torque.is_finite() {
-            self.torque += torque;
-            self.wake();
+        if self.inv_mass > 0.0
+            && self.inv_mass.is_finite()
+            && torque.is_finite()
+            && self.torque.is_finite()
+        {
+            let next = self.torque + torque;
+            if next.is_finite() {
+                self.torque = next;
+                self.wake();
+            }
         }
+    }
+
+    // Each product of two represented finite f32 inputs is exact in f64.
+    // These five terms and their residuals are far inside its exponent range.
+    // Reject if a secondary residual cannot be retained or the exact final
+    // sum cannot be represented by one f64; narrow only a certified sum.
+    fn certified_force_torque_lane(terms: [f64; 5]) -> Option<f32> {
+        let two_sum = |a: f64, b: f64| {
+            let sum = a + b;
+            let virtual_b = sum - a;
+            let residual = (a - (sum - virtual_b)) + (b - virtual_b);
+            (sum, residual)
+        };
+        let (mut high, mut low) = (0.0, 0.0);
+        for term in terms {
+            let (sum, error) = two_sum(high, term);
+            let (residual, secondary) = two_sum(low, error);
+            if secondary != 0.0 {
+                return None;
+            }
+            high = sum;
+            low = residual;
+        }
+        let (sum, remainder) = two_sum(high, low);
+        let narrowed = sum as f32;
+        (remainder == 0.0 && narrowed.is_finite()).then_some(narrowed)
     }
 
     /// Applies an instantaneous linear impulse at the center of mass.

@@ -1050,6 +1050,94 @@ impl TriaEngine {
         Ok(packet)
     }
 
+    /// Owned reverse-use rows `[node id, part index, layer mask]` for one
+    /// registered geometry (kind 0) or material (kind 1), by handle identity.
+    ///
+    /// Both explicit limits are 0..=65536 and count all live registered nodes
+    /// and authored parts, including nonmatches, hidden and inactive nodes.
+    /// Missing or stale selected resources, inconsistent node registrations,
+    /// stale matching counterparts and exceeded limits fail as a whole.
+    /// This does not evaluate visibility, pose, transforms or rendering.
+    pub fn resource_node_uses(
+        &self,
+        kind: u32,
+        id: u32,
+        max_nodes: u32,
+        max_parts: u32,
+    ) -> Result<Vec<u32>> {
+        if max_nodes > 65536 || max_parts > 65536 {
+            return Err("resource use limits must be from 0 to 65536".into());
+        }
+        let (mesh, material) = match kind {
+            0 => {
+                let handle = self.geometries.get(id)?.handle;
+                self.stage.meshes.get(handle).ok_or("missing mesh")?;
+                (Some(handle), None)
+            }
+            1 => {
+                let handle = *self.materials.get(id)?;
+                self.stage.materials.get(handle).ok_or("missing material")?;
+                (None, Some(handle))
+            }
+            _ => return Err("resource use kind must be geometry (0) or material (1)".into()),
+        };
+        if self.nodes.len() > max_nodes as usize {
+            return Err("resource use node limit exceeded".into());
+        }
+        if self.node_numbers.len() != self.nodes.len() {
+            return Err("inconsistent node registrations".into());
+        }
+        let references =
+            |part: &NodeBinding| mesh == Some(part.mesh) || material == Some(part.material);
+
+        // Validate the bounded authored registry before allocating any result.
+        // Count every part, but only resolve the counterpart of a matching
+        // attachment: unrelated stale resources are outside this query.
+        let mut total_parts = 0usize;
+        let mut matches = 0usize;
+        for (number, &node) in self.nodes.iter() {
+            self.stage.scene.node(node).ok_or("missing node")?;
+            if self.node_numbers.get(&node) != Some(&number) {
+                return Err("inconsistent node registration".into());
+            }
+            let parts = self.stage.node_bindings(node);
+            total_parts = total_parts
+                .checked_add(parts.len())
+                .ok_or("resource use part count overflow")?;
+            if total_parts > max_parts as usize {
+                return Err("resource use part limit exceeded".into());
+            }
+            for part in parts {
+                if references(part) {
+                    if mesh.is_some() {
+                        self.stage
+                            .materials
+                            .get(part.material)
+                            .ok_or("missing material")?;
+                    } else {
+                        self.stage.meshes.get(part.mesh).ok_or("missing mesh")?;
+                    }
+                    matches += 1;
+                }
+            }
+        }
+
+        // No mutable scene access between validation and this second pass.
+        // The global part cap bounds both the output and every part ordinal.
+        let mut rows = Vec::new();
+        rows.try_reserve_exact(matches)
+            .map_err(|_| "could not allocate resource use snapshot")?;
+        for (number, &node) in self.nodes.iter() {
+            for (index, part) in self.stage.node_bindings(node).iter().enumerate() {
+                if references(part) {
+                    rows.push([number, index as u32, part.layer_mask]);
+                }
+            }
+        }
+        rows.sort_unstable_by_key(|row| (row[0], row[1]));
+        Ok(rows.into_flattened())
+    }
+
     /// `[min x, y, z, max x, y, z]` in the world of a node with everything below it, or of the
     /// scene. Hidden nodes count. Empty if there is no mesh.
     pub fn world_bounds(&mut self, id: Option<u32>) -> Result<Vec<f32>> {
@@ -1556,3 +1644,9 @@ mod r92_part_replacement_controls;
 
 #[cfg(test)]
 mod r92_part_replacement_tests;
+
+#[cfg(test)]
+mod r96_resource_uses_controls;
+
+#[cfg(test)]
+mod r96_resource_uses_tests;
