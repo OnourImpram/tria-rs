@@ -1,6 +1,7 @@
 {
   "base": "cbb08792f5fd235deb08765d616d39da9b6d7da5",
-  "installedFixtureSha256": "a5c0f9423aa479254f0d371bd6e8164ed2e147d519c7a030298107a358d75915",
+  "fixtureRevision": 3,
+  "installedFixtureSha256": "7afe8f803a50599e8d2aefdfd7a03c3967d56941be88df39666ca74ace67ee81",
   "oldActualArtifact": {
     "artifact": 18274199250,
     "receiptSha256": "66648c807393161aae88c3ee6cc8e4f1405255f52500a89fe63ad354214987a0",
@@ -10,6 +11,21 @@
   "oldNeutralReferenceOnly": {
     "mixedAndDormant6": "ce454b3fcd260cbc895e37bba56b809c6720a0371ef47dd713469bcc52480665",
     "safeFlatTriangle8": "4209c0be42165b02b497fec67676393809454d9952cb975b6a2dd1d9ee0fcd3b"
+  },
+  "priorCorrectedFixtureRecovery": {
+    "actualMarkerSha256": "c7ce4fe3e41b6e6d08f32cf28098111d718f16df350a10b723946782b55e5fcb",
+    "actualRawMarkerSha256": "da7a609a63a0c70dc5d55fe1de7597a200e5006c1001d8866a3024f4525fcea1",
+    "all24ExpectedMarkerRowsExact": true,
+    "artifact": 18277586005,
+    "artifactSha256": "27722440ce62e6fe664262f526822fed0ed0435688baee3e38464de08fe8ec01",
+    "failed": 12,
+    "installedFixtureSha256": "a5c0f9423aa479254f0d371bd6e8164ed2e147d519c7a030298107a358d75915",
+    "job": 163563726669,
+    "passed": 8,
+    "reason": "Fixture restored draw layer to 1 instead of original all-bits value 4294967295; exactly 12 final snapshots differed only at that field. V3 restores all bits at both sites; original desired assertions and markers unchanged.",
+    "run": 52837884322,
+    "sourceFixtureSha256": "2d4eb5b6dd5c92df3de9f302f2c88f7f5b598d8b915f621595b5056b0ffb75ca",
+    "sourceTapSha256": "a1465ae7849518ca844b9e148957e649a6be96dff2800b473541359e1e8b9341"
   },
   "rows": [
     {
@@ -274,5 +290,5 @@
     }
   ],
   "schema": "r100-unlit-glb-expected-corrected-marker-rows-v1",
-  "sourceFixtureSha256": "2d4eb5b6dd5c92df3de9f302f2c88f7f5b598d8b915f621595b5056b0ffb75ca"
+  "sourceFixtureSha256": "fbde8f3c473519679a3f71d0f84876493478863642351bc8a742263a2af7d195"
 }

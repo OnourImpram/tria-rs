@@ -11,6 +11,10 @@ H = lambda data: hashlib.sha256(data).hexdigest()
 def sdk_observation(stdout):
     pins = json.loads((ROOT / "corrected-sdk-pins.json").read_bytes())
     assert pins["schema"] == "r100-unlit-glb-expected-corrected-marker-rows-v1"
+    assert pins["fixtureRevision"] == 3
+    prior = pins["priorCorrectedFixtureRecovery"]
+    assert (prior["run"], prior["job"], prior["artifact"]) == (52837884322, 163563726669, 18277586005)
+    assert (prior["passed"], prior["failed"], prior["all24ExpectedMarkerRowsExact"]) == (8, 12, True)
     rows = stdout.splitlines()
     assert rows.count("TAP version 13") == rows.count("1..20") == 1
     for key, value in {"tests":20, "suites":0, "pass":20, "fail":0, "cancelled":0, "skipped":0, "todo":0}.items():
@@ -37,7 +41,9 @@ def sdk_observation(stdout):
     assert tests == [(str(i + 1), n) for i, n in enumerate(names)]
     assert not any(line.startswith("not ok ") for line in rows)
     logical = "\n".join(json.dumps(x,sort_keys=True,separators=(",",":"))for x in actual).encode()
+    assert H(logical) == prior["actualMarkerSha256"], "V3 marker rows differ from actual original V2"
     return {"tests":20, "markerRows":24, "actualMarkerSha256":H(logical),
+            "fixtureRevision":pins["fixtureRevision"], "priorCorrectedFixtureRecovery":prior,
             "actualRows":actual, "oldActualArtifact":pins["oldActualArtifact"],
             "allHealthyRawAndPhysicalOldLiteral":True,
             "dormantTriangleAndMixedNeutralReferenceLiteral":True,

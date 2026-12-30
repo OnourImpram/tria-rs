@@ -166,7 +166,7 @@ for (const [entry,Engine] of [["base",Base],["asset",Asset]]) {
       assertUnlitOnly(doc(whole(e)),"good");assertUnlitOnly(doc(branch(e,root)),"good");
       e.scene.setVisible(b,true);e.scene.setDrawLayerMask(b,2);
       assert.deepEqual(branch(e,a),safe);assertUnlitOnly(doc(whole(e)),"good");
-      e.scene.setDrawLayerMask(b,1);assert.throws(()=>whole(e),/transmission/i);
+      e.scene.setDrawLayerMask(b,0xffffffff);assert.throws(()=>whole(e),/transmission/i);
       assert.deepEqual(stamp(e,bad),before);
   });
 
@@ -190,7 +190,7 @@ for (const [entry,Engine] of [["base",Base],["asset",Asset]]) {
         assert.deepEqual(stamp(e,m),before);
         assert.deepEqual(branch(e,a),safe);
         e.scene.setDrawLayerMask(b,2);assertUnlitOnly(doc(whole(e)),"triangle");
-        e.scene.setDrawLayerMask(b,1);assert.throws(()=>whole(e),/emissive/i);
+        e.scene.setDrawLayerMask(b,0xffffffff);assert.throws(()=>whole(e),/emissive/i);
         assert.deepEqual(stamp(e,m),before);
   });
 }
