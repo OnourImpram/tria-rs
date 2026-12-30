@@ -1,566 +1,16 @@
-name: R97 actual old regression observations
+name: R97 targeted old observation recovery
 'on':
   push:
     branches:
-    - dot/r97-old-proof
+    - dot/r97-old-targeted-recovery
 permissions:
   contents: read
   actions: read
 env:
-  TRIA_R97_OLD_HELPER_MAP_SHA: 054c71816b844d4a354e56b4bcc94680866555cab66ab37d91220cf1dfdd916a
+  TRIA_R97_TARGETED_HELPER_MAP_SHA: 5a413f071eaed9614aa870e7467deca2f6964a82e543066f74a70bd7d62f23db
 jobs:
-  r188-shared-source:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      actions: read
-    steps:
-    - uses: actions/checkout@v4
-      with:
-        ref: ${{ github.sha }}
-        fetch-depth: 0
-        persist-credentials: false
-    - name: Exact R97 old root scope
-      run: 'set -euo pipefail
-
-        echo ''4f5ee2114db48f3c2fe3a85c671f6c76d46337e50192b90efeb6cdc5c628cae3  scripts/r97-old-root/verify.sh'' | sha256sum --strict
-        -c -
-
-        bash scripts/r97-old-root/verify.sh
-
-        '
-    - uses: actions/setup-node@v4
-      with:
-        node-version: 24.22.3
-    - uses: actions/setup-python@v5
-      with:
-        python-version: '3.12'
-    - name: Restore exact admitted official r188 source from R95 corrected scoped success
-      id: official_prior
-      uses: actions/download-artifact@v4
-      with:
-        name: r95-official-three-188-corrected
-        run-id: '52590797854'
-        github-token: ${{ github.token }}
-        path: ${{ runner.temp }}/r97-official-source
-    - name: Verify literal pinned official tar and package identity
-      id: official_exact
-      run: "set -euo pipefail\ncd \"$RUNNER_TEMP/r97-official-source\"\ntest \"$(find . -type f | wc -l)\" = 1\ntest \"$(wc -c < three-0.188.0.tgz)\"\
-        \ = 4490394\necho '6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9  three-0.188.0.tgz' | sha256sum --strict\
-        \ -c -\npython3 -B - <<'PY'\nimport tarfile,json\nwith tarfile.open('three-0.188.0.tgz','r:gz') as t:\n    d=json.load(t.extractfile('package/package.json'));assert\
-        \ d['name']=='three' and d['version']=='0.188.0'\nprint('R97 exact admitted official Three.js source reused; no new npm fetch')\n\
-        PY\ncp three-0.188.0.tgz \"$RUNNER_TEMP/three-0.188.0.tgz\"\n"
-    - name: Preserve exact R97 shared official artifact
-      id: official_upload
-      uses: actions/upload-artifact@v4
-      with:
-        name: r97-official-three-188
-        path: ${{ runner.temp }}/three-0.188.0.tgz
-        if-no-files-found: error
-    - name: Hard official source and upload join
-      if: always()
-      run: 'set -euo pipefail
-
-        test ''${{ steps.official_prior.outcome }}'' = success
-
-        test ''${{ steps.official_exact.outcome }}'' = success
-
-        test ''${{ steps.official_upload.outcome }}'' = success
-
-        [[ ''${{ steps.official_upload.outputs.artifact-id }}'' =~ ^[1-9][0-9]*$ ]]
-
-        cd "$RUNNER_TEMP"
-
-        echo ''6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9  three-0.188.0.tgz'' | sha256sum --strict -c -
-
-        '
-    - name: Actual official r188 part-batch positive reference from shared exact source
-      id: r97_part_batch_official
-      continue-on-error: true
-      run: 'python3 -B scripts/r97-sdk-part-batch-old/run-official.py --repo "$PWD" --out "$RUNNER_TEMP/r97-sdk-part-batch-official"
-        --tar "$RUNNER_TEMP/three-0.188.0.tgz" --extract "$RUNNER_TEMP/r97-sdk-part-batch-three"
-
-        '
-    - name: Upload exact official r188 part-batch raw evidence
-      id: r97_part_batch_official_upload
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: r97-sdk-part-batch-official-reference
-        path: ${{ runner.temp }}/r97-sdk-part-batch-official
-        if-no-files-found: error
-    - name: Actual official r188 narrow VOXLoader positives from one shared source
-      id: r97_vox_import_official
-      continue-on-error: true
-      run: python3 -B scripts/r97-vox-import-old/proof.py run --lane official --repo "$PWD" --out "$RUNNER_TEMP/r97-vox-import-official"
-        --tar "$RUNNER_TEMP/three-0.188.0.tgz" --stage "$RUNNER_TEMP/r97-vox-official-three"
-    - name: Upload original exact official VOX raw proof
-      id: r97_vox_import_official_upload
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: r97-vox-import-official-reference
-        path: ${{ runner.temp }}/r97-vox-import-official
-        if-no-files-found: error
-    - name: Mandatory official part-batch reference raw join
-      if: always()
-      env:
-        OBSERVE: ${{ steps.r97_part_batch_official.outcome }}
-        UPLOAD: ${{ steps.r97_part_batch_official_upload.outcome }}
-      run: 'set -euo pipefail
-
-        test "$OBSERVE" = success
-
-        test "$UPLOAD" = success
-
-        python3 -B scripts/r97-sdk-part-batch-old/hard-join.py --repo "$PWD" --out "$RUNNER_TEMP/r97-sdk-part-batch-official" --lane
-        official
-
-        '
-    - name: Mandatory actual VOX narrow official reference join
-      if: always()
-      env:
-        OBSERVE: ${{ steps.r97_vox_import_official.outcome }}
-        UPLOAD: ${{ steps.r97_vox_import_official_upload.outcome }}
-      run: 'set -euo pipefail
-
-        test "$OBSERVE" = success
-
-        test "$UPLOAD" = success
-
-        python3 -B scripts/r97-vox-import-old/proof.py verify --lane official --repo "$PWD" --out "$RUNNER_TEMP/r97-vox-import-official"
-        --tar "$RUNNER_TEMP/three-0.188.0.tgz" --stage "$RUNNER_TEMP/r97-vox-official-three"
-
-        '
-    - name: Mandatory artifact identities for exact scoped observations
-      if: always()
-      env:
-        ARTIFACT_0: ${{ steps.official_upload.outputs.artifact-id }}
-        ARTIFACT_1: ${{ steps.r97_part_batch_official_upload.outputs.artifact-id }}
-        ARTIFACT_2: ${{ steps.r97_vox_import_official_upload.outputs.artifact-id }}
-      run: 'set -euo pipefail
-
-        [[ "$ARTIFACT_0" =~ ^[1-9][0-9]*$ ]]
-
-        [[ "$ARTIFACT_1" =~ ^[1-9][0-9]*$ ]]
-
-        [[ "$ARTIFACT_2" =~ ^[1-9][0-9]*$ ]]
-
-        '
-  r97-punctual-lighting-old:
-    runs-on: ubuntu-24.04
-    needs: r188-shared-source
-    timeout-minutes: 45
-    steps:
-    - uses: actions/checkout@v4
-      with:
-        ref: ${{ github.sha }}
-        fetch-depth: 0
-        persist-credentials: false
-    - name: Verify exact R97 common old scope and helper guard
-      run: 'echo ''4f5ee2114db48f3c2fe3a85c671f6c76d46337e50192b90efeb6cdc5c628cae3  scripts/r97-old-root/verify.sh'' | sha256sum --strict
-        -c -
-
-        bash scripts/r97-old-root/verify.sh
-
-        '
-    - name: Pin native toolchain and exact owner helper
-      run: 'rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy --no-self-update
-
-        echo ''eff7924b620fe8059ccd7aebfbddb077810e150419d902444427b692798037fb  scripts/r97-punctual-lighting-old/helper-pins.sha256''
-        | sha256sum --strict -c -
-
-        '
-    - uses: actions/download-artifact@v4
-      with:
-        name: r97-official-three-188
-        path: ${{ runner.temp }}/r97-punctual-lighting-old-official
-    - name: Observe genuine missing punctual-lighting API and existing healthy references
-      id: observe
-      continue-on-error: true
-      run: bash scripts/r97-punctual-lighting-old/run.sh "$RUNNER_TEMP/r97-punctual-lighting-old-official/three-0.188.0.tgz"
-    - uses: actions/upload-artifact@v4
-      id: upload
-      if: always()
-      with:
-        name: r97-old-punctual-lighting-proof
-        path: dist/r97-punctual-lighting-old-proof/
-        if-no-files-found: error
-    - name: Mandatory genuine old scoped proof and evidence upload
-      if: always()
-      env:
-        OBSERVED: ${{ steps.observe.outcome }}
-        UPLOADED: ${{ steps.upload.outcome }}
-        ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
-      run: 'test "$OBSERVED" = success
-
-        test "$UPLOADED" = success
-
-        test -n "$ARTIFACT_ID"
-
-        E=dist/r97-punctual-lighting-old-proof
-
-        test "$(cat "$E/runner.exit")" = 0
-
-        test "$(cat "$E/verify.exit")" = 0
-
-        test "$(wc -l < "$E/SHA256SUMS")" = 1129
-
-        (cd "$E"; sha256sum --strict -c SHA256SUMS)
-
-        '
-  r97-center-impulse-old:
-    name: R97 native center impulse transaction genuine old proof
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    env:
-      RUSTUP_TOOLCHAIN: 1.101.0
-      CARGO_TERM_COLOR: never
-    steps:
-    - uses: actions/checkout@v4
-      with:
-        ref: ${{ github.sha }}
-        fetch-depth: 0
-        persist-credentials: false
-    - name: Exact R97 common old source guard
-      run: 'set -euo pipefail
-
-        printf ''%s  %s\n'' ''4f5ee2114db48f3c2fe3a85c671f6c76d46337e50192b90efeb6cdc5c628cae3'' scripts/r97-old-root/verify.sh | sha256sum
-        --strict -c -
-
-        bash scripts/r97-old-root/verify.sh
-
-        '
-    - uses: actions/setup-python@v5
-      with:
-        python-version: '3.12'
-    - name: Exact native owner helper and pinned components
-      run: 'set -euo pipefail
-
-        printf ''%s  %s\n'' ''b1a9a432a5c760c0fba4e677aba246a3c4357977028d8b7caf78f2200910f506'' scripts/r97-center-impulse-old/helper-pins.sha256
-        | sha256sum --strict -c -
-
-        sha256sum --strict -c scripts/r97-center-impulse-old/helper-pins.sha256
-
-        rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy --no-self-update
-
-        '
-    - name: Actual complete old runtime red and healthy proof
-      id: proof
-      continue-on-error: true
-      env:
-        CARGO_TARGET_DIR: ${{ runner.temp }}/r97-center-impulse-old-target
-      run: bash scripts/r97-center-impulse-old/run.sh 'b1a9a432a5c760c0fba4e677aba246a3c4357977028d8b7caf78f2200910f506'
-    - uses: actions/upload-artifact@v4
-      id: upload
-      if: always()
-      with:
-        name: r97-center-impulse-old-proof
-        path: dist/r97-center-impulse-old-proof/
-        if-no-files-found: error
-    - name: Required actual old runtime red and artifact hard join
-      if: always()
-      env:
-        PROOF: ${{ steps.proof.outcome }}
-        UPLOAD: ${{ steps.upload.outcome }}
-        ARTIFACT: ${{ steps.upload.outputs.artifact-id }}
-      run: 'set -euo pipefail
-
-        test "$PROOF" = success
-
-        test "$UPLOAD" = success
-
-        [[ "$ARTIFACT" =~ ^[1-9][0-9]*$ ]]
-
-        python3 -B scripts/r97-center-impulse-old/verify.py --manifest dist/r97-center-impulse-old-proof
-
-        '
-  gpu-flat-shading:
-    name: R97 native GPU indexed flat shading genuine old proof
-    needs: r188-shared-source
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    steps:
-    - name: Checkout exact isolated helper
-      uses: actions/checkout@v4
-      with:
-        ref: ${{ github.sha }}
-        fetch-depth: 0
-        persist-credentials: false
-    - name: Verify exact root and helper scope first
-      shell: bash
-      run: 'set -Eeuo pipefail
-
-        proof=dist/r97-gpu-flat-shading-old
-
-        mkdir -p "$proof"
-
-        printf ''%s  %s\n'' 4f5ee2114db48f3c2fe3a85c671f6c76d46337e50192b90efeb6cdc5c628cae3 scripts/r97-old-root/verify.sh | sha256sum
-        --strict -c -
-
-        printf ''%s  %s\n'' b205bbb5602bed57c4ed4481fa6593bcab3bdfc408de7d199b11c4eb5757cc94 scripts/r97-gpu-flat-shading-old/owner.sha256
-        | sha256sum --strict -c -
-
-        set +e
-
-        bash scripts/r97-old-root/verify.sh 2>&1 | tee "$proof/root-guard.log"
-
-        status=("${PIPESTATUS[@]}")
-
-        set -e
-
-        printf ''%s\n'' "${status[0]}" >"$proof/root-guard.exit"
-
-        printf ''%s\n'' "${status[1]}" >"$proof/root-guard-tee.exit"
-
-        test "${status[0]}" = 0 && test "${status[1]}" = 0
-
-        '
-    - name: Exact Rust native toolchain
-      uses: dtolnay/rust-toolchain@stable
-      with:
-        toolchain: 1.101.0
-        components: rustfmt, clippy
-    - name: Download sole shared official r188 source
-      uses: actions/download-artifact@v4
-      with:
-        name: r97-official-three-188
-        path: dist/r97-official-three-188
-    - name: Install genuine software Vulkan prerequisites
-      id: setup
-      shell: bash
-      run: 'set -Eeuo pipefail
-
-        proof=dist/r97-gpu-flat-shading-old
-
-        set +e
-
-        (sudo apt-get update && sudo apt-get install -y libvulkan1 mesa-vulkan-drivers vulkan-tools) 2>&1 | tee "$proof/setup.log"
-
-        status=("${PIPESTATUS[@]}")
-
-        set -e
-
-        printf ''%s\n'' "${status[0]}" >"$proof/setup.exit"
-
-        printf ''%s\n'' "${status[1]}" >"$proof/setup-tee.exit"
-
-        test "${status[0]}" = 0 && test "${status[1]}" = 0
-
-        '
-    - name: Actual old indexed flat shading and narrowly selected same-host R96 controls
-      id: native
-      shell: bash
-      env:
-        CARGO_TARGET_DIR: ${{ runner.temp }}/r97-gpu-flat-shading-old-target
-        XDG_RUNTIME_DIR: ${{ runner.temp }}/r97-gpu-flat-shading-old-xdg
-        CARGO_TERM_COLOR: never
-        CARGO_INCREMENTAL: '0'
-      run: 'set -Eeuo pipefail
-
-        proof=dist/r97-gpu-flat-shading-old
-
-        set +e
-
-        bash scripts/r97-gpu-flat-shading-old/run.sh "$proof" dist/r97-official-three-188/three-0.188.0.tgz "${{ github.sha }}" 2>&1
-        | tee "$proof/runner.log"
-
-        status=("${PIPESTATUS[@]}")
-
-        set -e
-
-        printf ''%s\n'' "${status[0]}" >"$proof/runner.exit"
-
-        printf ''%s\n'' "${status[1]}" >"$proof/runner-tee.exit"
-
-        test "${status[0]}" = 0 && test "${status[1]}" = 0
-
-        grep -Fx ''R97_GPU_OLD_PROOF_PASS compile=101 runtime=0 primary_raw=332 primary_bytes=72566288 old_gap_charts=20 healthy_charts=4
-        old_no_call_pairs=109 primary_markers=157 retained_r96_actual=73 retained_r96_typed=7 retained_r96_markers=33 retained_r96_private=2
-        historical_r96_failure_preserved=true historical_r96_archive_supplement=true software_vulkan_only=true'' "$proof/runner.log"
-        >"$proof/hard-join.txt"
-
-        '
-    - name: Seal all available original actual evidence
-      if: always()
-      id: seal
-      shell: bash
-      run: 'set -Eeuo pipefail
-
-        proof=dist/r97-gpu-flat-shading-old
-
-        mkdir -p "$proof"
-
-        cd "$proof"
-
-        rm -f SHA256SUMS
-
-        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum >SHA256SUMS
-
-        test -s SHA256SUMS
-
-        sha256sum --strict -c SHA256SUMS
-
-        '
-    - name: Upload exact old GPU originals even on failure
-      if: always()
-      id: upload
-      uses: actions/upload-artifact@v4
-      with:
-        name: r97-gpu-flat-shading-old-proof
-        path: dist/r97-gpu-flat-shading-old/
-        if-no-files-found: error
-    - name: Require actual genuine old scoped proof and publication
-      if: always()
-      shell: bash
-      run: 'set -Eeuo pipefail
-
-        proof=dist/r97-gpu-flat-shading-old
-
-        test "${{ steps.setup.outcome }}" = success
-
-        test "${{ steps.native.outcome }}" = success
-
-        test "${{ steps.seal.outcome }}" = success
-
-        test "${{ steps.upload.outcome }}" = success
-
-        test -n "${{ steps.upload.outputs.artifact-id }}"
-
-        for f in SHA256SUMS hard-join.txt primary-receipt.json historical-receipt.json retained-receipt.json source-before.json source-after.json;do
-        test -s "$proof/$f";done
-
-        for f in root-guard root-guard-tee setup setup-tee runner runner-tee source-before source-before-tee source-after source-after-tee
-        temporary-prepare temporary-prepare-tee temporary-restore temporary-restore-tee retained-guard retained-guard-tee;do test "$(cat
-        "$proof/$f.exit")" = 0;done
-
-        test "$(cat "$proof/compile.exit")" = 101
-
-        test "$(cat "$proof/compile-tee.exit")" = 0
-
-        test "$(cat "$proof/runtime.exit")" = 0
-
-        test "$(cat "$proof/runtime-tee.exit")" = 0
-
-        for f in compile runtime private-binding private-admission;do test "$(cat "$proof/retained-r96/$f.exit")" = 0 && test "$(cat
-        "$proof/retained-r96/$f-tee.exit")" = 0;done
-
-        cmp "$proof/source-before.json" "$proof/source-after.json"
-
-        (cd "$proof" && sha256sum --strict -c SHA256SUMS)
-
-        '
-  r97-sdk-native-old:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    steps:
-    - uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
-        persist-credentials: false
-        ref: ${{ github.sha }}
-    - name: Verify exact immutable R97 old helper and canonical source
-      run: 'set -euo pipefail
-
-        echo "4f5ee2114db48f3c2fe3a85c671f6c76d46337e50192b90efeb6cdc5c628cae3  scripts/r97-old-root/verify.sh" | sha256sum -c -
-
-        bash scripts/r97-old-root/verify.sh
-
-        '
-    - name: Pinned Rust
-      run: 'rustup toolchain install 1.101.0 --profile minimal
-
-        rustup override set 1.101.0
-
-        '
-    - name: Actual four-profile old missing native method and exact projected healthy sequential controls
-      id: r97_sdk_native
-      continue-on-error: true
-      run: 'python3 -B scripts/r97-sdk-part-batch-old/run-native.py --repo "$PWD" --out "$RUNNER_TEMP/r97-sdk-native-old"
-
-        '
-    - name: Upload original native old SDK proof
-      id: r97_sdk_native_upload
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: r97-sdk-part-batch-old-native
-        path: ${{ runner.temp }}/r97-sdk-native-old
-        if-no-files-found: error
-    - name: Mandatory native old actual source and raw join
-      if: always()
-      env:
-        OBSERVE: ${{ steps.r97_sdk_native.outcome }}
-        UPLOAD: ${{ steps.r97_sdk_native_upload.outcome }}
-      run: 'set -euo pipefail
-
-        test "$OBSERVE" = success
-
-        test "$UPLOAD" = success
-
-        python3 -B scripts/r97-sdk-part-batch-old/hard-join.py --repo "$PWD" --out "$RUNNER_TEMP/r97-sdk-native-old" --lane native
-
-        '
-  r97-vox-import-native-old:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    steps:
-    - uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
-        persist-credentials: false
-        ref: ${{ github.sha }}
-    - name: Verify exact immutable R97 root and canonical source
-      run: 'set -euo pipefail
-
-        echo "4f5ee2114db48f3c2fe3a85c671f6c76d46337e50192b90efeb6cdc5c628cae3  scripts/r97-old-root/verify.sh" | sha256sum -c -
-
-        bash scripts/r97-old-root/verify.sh
-
-        '
-    - name: Pinned Rust
-      run: 'rustup toolchain install 1.101.0 --profile minimal
-
-        rustup override set 1.101.0
-
-        '
-    - name: Actual VOX old core and four raw profiles missing only intended API with real healthy controls
-      id: r97_vox_native
-      continue-on-error: true
-      run: python3 -B scripts/r97-vox-import-old/proof.py run --lane native --repo "$PWD" --out "$RUNNER_TEMP/r97-vox-native-old"
-    - name: Upload original native VOX proof
-      id: r97_vox_native_upload
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: r97-vox-import-old-native
-        path: ${{ runner.temp }}/r97-vox-native-old
-        if-no-files-found: error
-    - name: Mandatory actual VOX native missing/healthy and exact source/raw join
-      if: always()
-      env:
-        OBSERVE: ${{ steps.r97_vox_native.outcome }}
-        UPLOAD: ${{ steps.r97_vox_native_upload.outcome }}
-      run: 'set -euo pipefail
-
-        test "$OBSERVE" = success
-
-        test "$UPLOAD" = success
-
-        python3 -B scripts/r97-vox-import-old/proof.py verify --lane native --repo "$PWD" --out "$RUNNER_TEMP/r97-vox-native-old"
-
-        '
-  r97-studio-old:
-    name: R97 authoritative edit-history preview old reference and browser
+  r97-studio-old-v2:
+    name: R97 targeted V2 browser-only old history preview, exact V1 native archive reuse
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     permissions:
@@ -572,14 +22,14 @@ jobs:
         ref: ${{ github.sha }}
         fetch-depth: 0
         persist-credentials: false
-    - name: Exact R97 common source and helper scope
+    - name: Exact R97 targeted recovery source and helper scope
       shell: bash
       run: 'set -euo pipefail
 
-        echo "4f5ee2114db48f3c2fe3a85c671f6c76d46337e50192b90efeb6cdc5c628cae3  scripts/r97-old-root/verify.sh" | sha256sum --strict
-        -c -
+        echo "2607ccfb072f2999bd165d6931b4bc2148c96607331ac73d8301d682f8ddace6  scripts/r97-old-targeted-root/verify.sh" | sha256sum
+        --strict -c -
 
-        bash scripts/r97-old-root/verify.sh
+        bash scripts/r97-old-targeted-root/verify.sh
 
         '
     - name: Separate exact previously accepted main build source
@@ -605,13 +55,13 @@ jobs:
         github-token: ${{ github.token }}
         repository: ${{ github.repository }}
         path: ${{ runner.temp }}/r97-prior-studio-download
-    - name: Restore exact original prior R96 browser ZIP once for its binding only
+    - name: Restore exact original failed R97 Studio V1 partial archive once
       env:
         GH_TOKEN: ${{ github.token }}
       shell: bash
-      run: "set -euo pipefail\nA=\"$RUNNER_TEMP/r97-prior-studio-browser.zip\"\ntest ! -e \"$A\"\ncurl --fail --silent --show-error\
-        \ --location --retry 3 \\\n  -H \"Authorization: Bearer $GH_TOKEN\" -H \"Accept: application/vnd.github+json\" \\\n  \"https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18195883410/zip\"\
-        \ --output \"$A\"\ntest \"$(wc -c < \"$A\")\" -eq 166950370\necho \"feac8ebd0d52b48830900fae89d1e9c6b1ab05788fb173d21b7b50e4d52de16d\
+      run: "set -euo pipefail\nA=\"$RUNNER_TEMP/r97-studio-v1-original.zip\"\ntest ! -e \"$A\"\ncurl --fail --silent --show-error --location\
+        \ --retry 3 \\\n  -H \"Authorization: Bearer $GH_TOKEN\" -H \"Accept: application/vnd.github+json\" \\\n  \"https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18199342595/zip\"\
+        \ --output \"$A\"\ntest \"$(wc -c < \"$A\")\" -eq 2989977\necho \"b4b1c6eeb4a5a6e7940443a55e48ee3335b144edf28ebb56965ace43b407cb57\
         \  $A\" | sha256sum --strict -c -\n"
     - uses: actions/setup-python@v5
       with:
@@ -619,11 +69,9 @@ jobs:
     - uses: actions/setup-node@v4
       with:
         node-version: 24.22.3
-    - name: Install pinned isolated browser observer and inspect existing native Rust tools
+    - name: Install pinned isolated current browser observer only
       shell: bash
       run: 'set -euo pipefail
-
-        rustc --version; cargo --version
 
         npm install --global npm@11.19.1 --ignore-scripts --no-audit --no-fund
 
@@ -637,68 +85,88 @@ jobs:
         "$RUNNER_TEMP/r97-studio-playwright/node_modules/.bin/playwright" install --with-deps chromium
 
         '
-    - name: Observe genuine native legacy reference and actual old desktop and mobile Studio
-      id: r97_studio_observe
+    - name: Observe both actual old browser lanes and no-JS using exact original native reference
+      id: r97_studio_v2_observe
       continue-on-error: true
       env:
         NODE_PATH: ${{ runner.temp }}/r97-studio-playwright/node_modules
       shell: bash
       run: 'set -euo pipefail
 
-        bash scripts/r97-studio-history-preview-old/run.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/r97-prior-studio-source" "$RUNNER_TEMP/r97-prior-studio-download"
-        "$RUNNER_TEMP/r97-prior-studio-pages" "$RUNNER_TEMP/r97-studio-old-evidence" "$RUNNER_TEMP/r97-prior-studio-browser.zip"
+        bash scripts/r97-studio-history-preview-old-v2/run.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/r97-prior-studio-source" "$RUNNER_TEMP/r97-prior-studio-download"
+        "$RUNNER_TEMP/r97-prior-studio-pages" "$RUNNER_TEMP/r97-studio-old-v2-evidence" "$RUNNER_TEMP/r97-studio-v1-original.zip"
 
         '
-    - name: Preserve original complete or partial R97 old Studio observation
-      id: r97_studio_upload
+    - name: Preserve complete or partial targeted old Studio V2 actual
+      id: r97_studio_v2_upload
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: r97-old-studio-history-preview
-        path: ${{ runner.temp }}/r97-studio-old-evidence
+        name: r97-old-studio-history-preview-v2
+        path: ${{ runner.temp }}/r97-studio-old-v2-evidence
         if-no-files-found: error
-    - name: Mandatory exact old Studio native reference and actual browser gate
+    - name: Mandatory current real browser and unchanged original V1 native/raw provenance
       if: always()
       shell: bash
       run: 'set -euo pipefail
 
-        test ''${{ steps.r97_studio_observe.outcome }}'' = success
+        test ''${{ steps.r97_studio_v2_observe.outcome }}'' = success
 
-        test ''${{ steps.r97_studio_upload.outcome }}'' = success
+        test ''${{ steps.r97_studio_v2_upload.outcome }}'' = success
 
-        E="$RUNNER_TEMP/r97-studio-old-evidence"
+        [[ ''${{ steps.r97_studio_v2_upload.outputs.artifact-id }}'' =~ ^[1-9][0-9]*$ ]]
+
+        E="$RUNNER_TEMP/r97-studio-old-v2-evidence"
 
         (cd "$E" && sha256sum --strict -c SHA256SUMS)
 
-        python3 -B scripts/r97-studio-history-preview-old/verify.py hard --root "$GITHUB_WORKSPACE" --base "$RUNNER_TEMP/r97-prior-studio-source"
-        --download "$RUNNER_TEMP/r97-prior-studio-download" --pages "$RUNNER_TEMP/r97-prior-studio-pages" --evidence "$E" --binding-archive
-        "$RUNNER_TEMP/r97-prior-studio-browser.zip"
+        python3 -B scripts/r97-studio-history-preview-old-v2/verify.py hard --root "$GITHUB_WORKSPACE" --base "$RUNNER_TEMP/r97-prior-studio-source"
+        --download "$RUNNER_TEMP/r97-prior-studio-download" --pages "$RUNNER_TEMP/r97-prior-studio-pages" --evidence "$E" --prior-archive
+        "$RUNNER_TEMP/r97-studio-v1-original.zip"
 
         '
-  r97-old-shared-node:
+  r97-vox-old-node-targeted:
+    name: R97 VOX targeted old installed and strict continuation
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 40
     permissions:
       contents: read
       actions: read
     steps:
     - uses: actions/checkout@v4
       with:
+        ref: ${{ github.sha }}
         fetch-depth: 0
         persist-credentials: false
-        ref: ${{ github.sha }}
-    - name: Verify immutable R97 old helper and canonical source
+    - name: Exact original and targeted root source guard
       run: 'set -euo pipefail
 
-        echo "4f5ee2114db48f3c2fe3a85c671f6c76d46337e50192b90efeb6cdc5c628cae3  scripts/r97-old-root/verify.sh" | sha256sum -c -
+        printf ''%s  %s\n'' ''2607ccfb072f2999bd165d6931b4bc2148c96607331ac73d8301d682f8ddace6'' scripts/r97-old-targeted-root/verify.sh
+        | sha256sum --strict -c -
 
-        bash scripts/r97-old-root/verify.sh
+        bash scripts/r97-old-targeted-root/verify.sh
 
         '
     - uses: actions/setup-node@v4
       with:
         node-version: 24.22.3
-    - name: Download exact previously admitted actual R96 V3 scoped actual Web original once
+    - name: Original failed V1 VOX partial only
+      id: prior_vox_v1
+      uses: actions/download-artifact@v4
+      with:
+        run-id: '52651776346'
+        name: r97-vox-import-old-node
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/r97-vox-v1-node
+    - name: Original successful V1 shared setup only
+      id: prior_setup_v1
+      uses: actions/download-artifact@v4
+      with:
+        run-id: '52651776346'
+        name: r97-sdk-old-shared-setup
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/r97-vox-v1-setup
+    - name: Exact accepted R96 prior Web archive once
       id: prior_web
       uses: actions/download-artifact@v4
       with:
@@ -706,114 +174,45 @@ jobs:
         name: r96-corrected-fresh-web-v3
         github-token: ${{ github.token }}
         path: ${{ runner.temp }}/r97-prior-web-original
-    - name: Exact prior archive and one locked actual TypeScript compiler setup
-      id: r97_shared_old_setup
+    - name: Actual old installed only and four strict modes with V1 raw source pure replay
+      id: r97_vox_targeted
       continue-on-error: true
-      run: 'python3 -B scripts/r97-sdk-part-batch-old/shared-setup.py --repo "$PWD" --prior "$RUNNER_TEMP/r97-prior-web-original" --out
-        "$RUNNER_TEMP/r97-old-shared-setup" --compiler-dir "$RUNNER_TEMP/r97-old-ts"
-
-        '
-    - name: Upload original shared old prior setup proof
-      id: r97_shared_old_setup_upload
+      if: steps.prior_vox_v1.outcome == 'success' && steps.prior_setup_v1.outcome == 'success' && steps.prior_web.outcome == 'success'
+      run: python3 -B scripts/r97-vox-old-node-supplement/proof.py run --repo "$PWD" --out "$RUNNER_TEMP/r97-vox-node-supplement" --prior
+        "$RUNNER_TEMP/r97-prior-web-original" --v1node "$RUNNER_TEMP/r97-vox-v1-node" --v1setup "$RUNNER_TEMP/r97-vox-v1-setup" --compiler-dir
+        "$RUNNER_TEMP/r97-vox-targeted-ts" --stage "$RUNNER_TEMP/r97-vox-targeted-installed"
+    - uses: actions/upload-artifact@v4
+      id: r97_vox_targeted_upload
       if: always()
-      uses: actions/upload-artifact@v4
       with:
-        name: r97-sdk-old-shared-setup
-        path: ${{ runner.temp }}/r97-old-shared-setup
+        name: r97-vox-old-node-supplement
+        path: ${{ runner.temp }}/r97-vox-node-supplement
         if-no-files-found: error
-    - name: Actual old part-batch source and isolated installed cases and strict modes
-      id: r97_sdk_node
-      continue-on-error: true
-      run: 'python3 -B scripts/r97-sdk-part-batch-old/run-node.py --repo "$PWD" --out "$RUNNER_TEMP/r97-sdk-node-old" --prior "$RUNNER_TEMP/r97-prior-web-original"
-        --setup "$RUNNER_TEMP/r97-old-shared-setup" --compiler-dir "$RUNNER_TEMP/r97-old-ts" --install-dir "$RUNNER_TEMP/r97-part-batch-installed"
-
-        '
-      if: steps.r97_shared_old_setup.outcome == 'success' && steps.r97_shared_old_setup_upload.outcome == 'success'
-    - name: Upload original old part-batch SDK Node proof
-      id: r97_sdk_node_upload
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: r97-sdk-part-batch-old-node
-        path: ${{ runner.temp }}/r97-sdk-node-old
-        if-no-files-found: error
-    - name: Actual old VOX source and installed cases with four strict missing declarations modes
-      id: r97_vox_node
-      if: steps.r97_shared_old_setup.outcome == 'success' && steps.r97_shared_old_setup_upload.outcome == 'success'
-      continue-on-error: true
-      run: python3 -B scripts/r97-vox-import-old/proof.py run --lane node --repo "$PWD" --out "$RUNNER_TEMP/r97-vox-node-old" --prior
-        "$RUNNER_TEMP/r97-prior-web-original" --setup "$RUNNER_TEMP/r97-old-shared-setup" --compiler-dir "$RUNNER_TEMP/r97-old-ts" --stage
-        "$RUNNER_TEMP/r97-vox-import-installed"
-    - name: Upload original VOX old Node evidence
-      id: r97_vox_node_upload
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: r97-vox-import-old-node
-        path: ${{ runner.temp }}/r97-vox-node-old
-        if-no-files-found: error
-    - name: Mandatory exact shared prior setup and SDK actual raw joins
+    - name: Mandatory exact V1 original and new installed plus four strict raw join
       if: always()
       env:
+        V1: ${{ steps.prior_vox_v1.outcome }}
+        SETUP: ${{ steps.prior_setup_v1.outcome }}
         PRIOR: ${{ steps.prior_web.outcome }}
-        SETUP: ${{ steps.r97_shared_old_setup.outcome }}
-        UPLOAD_SETUP: ${{ steps.r97_shared_old_setup_upload.outcome }}
-        OBSERVE: ${{ steps.r97_sdk_node.outcome }}
-        UPLOAD: ${{ steps.r97_sdk_node_upload.outcome }}
+        OBSERVE: ${{ steps.r97_vox_targeted.outcome }}
+        UPLOAD: ${{ steps.r97_vox_targeted_upload.outcome }}
+        ARTIFACT: ${{ steps.r97_vox_targeted_upload.outputs.artifact-id }}
       run: 'set -euo pipefail
 
-        test "$PRIOR" = success
+        test "$V1" = success
 
         test "$SETUP" = success
 
-        test "$UPLOAD_SETUP" = success
+        test "$PRIOR" = success
 
         test "$OBSERVE" = success
 
         test "$UPLOAD" = success
 
-        python3 -B scripts/r97-sdk-part-batch-old/hard-join.py --repo "$PWD" --out "$RUNNER_TEMP/r97-old-shared-setup" --lane setup
+        [[ "$ARTIFACT" =~ ^[1-9][0-9]*$ ]]
 
-        python3 -B scripts/r97-sdk-part-batch-old/hard-join.py --repo "$PWD" --out "$RUNNER_TEMP/r97-sdk-node-old" --lane node
-
-        '
-    - name: Mandatory exact actual VOX shared prior source/installed and strict raw join
-      if: always()
-      env:
-        PRIOR: ${{ steps.prior_web.outcome }}
-        SETUP: ${{ steps.r97_shared_old_setup.outcome }}
-        UPLOAD_SETUP: ${{ steps.r97_shared_old_setup_upload.outcome }}
-        OBSERVE: ${{ steps.r97_vox_node.outcome }}
-        UPLOAD: ${{ steps.r97_vox_node_upload.outcome }}
-      run: 'set -euo pipefail
-
-        test "$PRIOR" = success
-
-        test "$SETUP" = success
-
-        test "$UPLOAD_SETUP" = success
-
-        test "$OBSERVE" = success
-
-        test "$UPLOAD" = success
-
-        python3 -B scripts/r97-vox-import-old/proof.py verify --lane node --repo "$PWD" --out "$RUNNER_TEMP/r97-vox-node-old" --prior
-        "$RUNNER_TEMP/r97-prior-web-original" --setup "$RUNNER_TEMP/r97-old-shared-setup" --compiler-dir "$RUNNER_TEMP/r97-old-ts" --stage
-        "$RUNNER_TEMP/r97-vox-import-installed"
-
-        '
-    - name: Mandatory artifact identities for exact scoped observations
-      if: always()
-      env:
-        ARTIFACT_0: ${{ steps.r97_shared_old_setup_upload.outputs.artifact-id }}
-        ARTIFACT_1: ${{ steps.r97_sdk_node_upload.outputs.artifact-id }}
-        ARTIFACT_2: ${{ steps.r97_vox_node_upload.outputs.artifact-id }}
-      run: 'set -euo pipefail
-
-        [[ "$ARTIFACT_0" =~ ^[1-9][0-9]*$ ]]
-
-        [[ "$ARTIFACT_1" =~ ^[1-9][0-9]*$ ]]
-
-        [[ "$ARTIFACT_2" =~ ^[1-9][0-9]*$ ]]
+        python3 -B scripts/r97-vox-old-node-supplement/proof.py verify --repo "$PWD" --out "$RUNNER_TEMP/r97-vox-node-supplement" --prior
+        "$RUNNER_TEMP/r97-prior-web-original" --v1node "$RUNNER_TEMP/r97-vox-v1-node" --v1setup "$RUNNER_TEMP/r97-vox-v1-setup" --compiler-dir
+        "$RUNNER_TEMP/r97-vox-targeted-ts" --stage "$RUNNER_TEMP/r97-vox-targeted-installed"
 
         '

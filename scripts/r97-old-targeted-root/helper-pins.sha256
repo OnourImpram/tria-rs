@@ -1,0 +1,8 @@
+23c828bcc48ffab97ffff9cbafc9a928f98ccc379a54dbd80bc6d08cd91f2e44  scripts/r97-old-targeted-root/original-failure-ledger.json
+2607ccfb072f2999bd165d6931b4bc2148c96607331ac73d8301d682f8ddace6  scripts/r97-old-targeted-root/verify.sh
+833b1e9cd6e8fbbc174bb5d4ce47608b6361be08044bc61c14cd0334dd3c9398  scripts/r97-studio-history-preview-old-v2/browser.cjs
+5b68cd5369d96c174787e8898718fd6747c099ced001ebae107206c2f06093af  scripts/r97-studio-history-preview-old-v2/prior-v1-partial.json
+426494a0f20d9f5f8eada057620e7350d4274fac39f4cbdc521b193390f26ffb  scripts/r97-studio-history-preview-old-v2/run.sh
+cf043bc14edad8b5d148e9ec4dbd1b6a1df27db7bb8057f9893ebc8861bae51a  scripts/r97-studio-history-preview-old-v2/verify.py
+2487d48932a22debdd71a640de771393ae202154c1a0afe92bcd88e2d005718a  scripts/r97-vox-old-node-supplement/prior-v1-pins.json
+d01dd651518f99116d624acdd69035b7f567f071e2561f3a35ad159ed3d26c1d  scripts/r97-vox-old-node-supplement/proof.py
