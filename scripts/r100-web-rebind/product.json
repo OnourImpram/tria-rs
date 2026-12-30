@@ -1,0 +1,29 @@
+{
+  "schema": "r100-web-strict-lint-rebind-v1",
+  "productCommit": "652ade51fff168b08651544123a78c1a5a8982b2",
+  "productTree": "56dc933e35a8ed61476fd13f187f3b229ec2a679",
+  "priorOrdinaryCommit": "6c4ca8b91596c63e7fdd111d4c52e3d1835b9aa0",
+  "priorOrdinaryTree": "890edaa92feff484fac5a7a4ad9e6bb1d468cb0d",
+  "baseCommit": "cbb08792f5fd235deb08765d616d39da9b6d7da5",
+  "baseTree": "17cec5b0d434d328a4d15879d3483603a9ee7715",
+  "sourceAncestors": ["6c4ca8b91596c63e7fdd111d4c52e3d1835b9aa0", "cbb08792f5fd235deb08765d616d39da9b6d7da5"],
+  "inputCount": 440,
+  "priorInputDigest": "94c8ba7a3cef474ea67de74af73833dfa346356fef515fd99a3b9e2cac13c348",
+  "currentInputDigest": "8b2aa69098e7683b125a47801f650db5fa5d5318ffc419eefb0e50aecf8151b3",
+  "changedInputs": {
+    "crates/tria-geometry/src/bvh/r100_frustum_subtree_tests.rs": {
+      "before": "5be7db48fb4662f250c81d22e4ff065d51563fb31e29873e1741675ed1a24f3d",
+      "after": "038c252150f700077ed963e00677e96eedab05cc309326d493c4336b6dc3b59e"
+    },
+    "crates/tria-wgpu/src/draw_upload.rs": {
+      "before": "28fa658793ac6ead6cfce5dd52571de1ff5027d2c36a6069c9c96526ce52068b",
+      "after": "5b7267fa5287e7b1387dc734bf4a8ef444045607cb27056626838c26fbfbada0"
+    }
+  },
+  "productChangesSincePriorOrdinary": [
+    "BUNDLE.json",
+    "SHA256SUMS",
+    "crates/tria-geometry/src/bvh/r100_frustum_subtree_tests.rs",
+    "crates/tria-wgpu/src/draw_upload.rs"
+  ]
+}
