@@ -1,0 +1,76 @@
+{
+  "schema": "tria-r99-gpu-displacement-corrected-old-origin-v1",
+  "run": 52723094718,
+  "job": 163173987076,
+  "artifact": 18229009484,
+  "conclusion": "success",
+  "archive": {
+    "bytes": 999261,
+    "sha256": "38f386f43dbba7cd35be4f83b888d4d6621e23c6583c57ae78f9e092cdcf8131"
+  },
+  "log": {
+    "bytes": 1351732,
+    "sha256": "dc4333e01cc5a5a92e678d3b85b4e8877164096e944b16c8e60052a7501bbf08"
+  },
+  "canonical": "5134efd9b883f93dea8a60bb6629c37dfccf39ee",
+  "canonicalTree": "3c7f7c348218fc70bccb0d522f438f1f5fbedce0",
+  "helper": "a232e404c98605c06f14fa53a438f551a423cea3",
+  "helperTree": "d4c227a924414aba084e4178be423a6706bee7ad",
+  "independent": {
+    "bytes": 763148,
+    "sha256": "ca7ca47630bf90fe95c7c73fa3166b3217992918f6b066949264771fd31cead8"
+  },
+  "gzip": {
+    "bytes": 64187,
+    "sha256": "4f84032a4c8a38bb58928a74790319490b0bc4034328fe77f38df0018cc13666"
+  },
+  "transport": {
+    "bytes": 85584,
+    "sha256": "a0090ba9ee91b85e2575f4e5929734904703eb2a86209af21a82d75d0470df18"
+  },
+  "primary": {
+    "bytes": 148605,
+    "sha256": "7ce57500e7161779d47e7325b2af3214e1351168375dac70e7b89f60e4dc3a02"
+  },
+  "retainedCurrent": {
+    "bytes": 141748,
+    "sha256": "069e5bd8fdb23d14b8e9c281b868cb4bfd605d4b7623c350d721d8bb1407714a"
+  },
+  "retained": {
+    "bytes": 96831,
+    "sha256": "f7dd500e5c8d1dee09680f61a16c8d80bd9e5004c1b190acd18185ab9cec7f51"
+  },
+  "source": {
+    "bytes": 275141,
+    "sha256": "9962c2f05bfb90abfd4b3138045b733359b924162ffce89529aaf6b6bd568cc3"
+  },
+  "crc": 1240,
+  "manifestRows": 1239,
+  "statusPairs": 28,
+  "oldRaw": 540,
+  "oldRawBytes": 50257536,
+  "oldNoCall": 147,
+  "oldMarks": 227,
+  "cpuCases": 8,
+  "adjacentRaw": 597,
+  "adjacentTyped": 129,
+  "adjacentMarks": 199,
+  "official": {
+    "run": 52723094718,
+    "job": 163173539298,
+    "artifact": 18227884334,
+    "archive": {
+      "bytes": 4489862,
+      "sha256": "334acf9c63ed78ba4998395928c4e590849f04cbe3a3cf6fd33485bf290cf2fe"
+    },
+    "inner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "log": {
+      "bytes": 109233,
+      "sha256": "69faeb37500a644590d875bd8c0acaa2fe529554192d746b0347dbe2985aa467"
+    }
+  },
+  "historyPolicy": "Exact originally independently physically read ZIP, log, all CRCs, manifest, raw maps and three archived receipts. The corrected runner consumes their complete sealed independent receipt, does not reread the previous outer ZIP or rerun old native. Adjacent R98 selected actual is run only once fresh on the same corrected host; historical R96 original failure and archive supplement remain distinct."
+}

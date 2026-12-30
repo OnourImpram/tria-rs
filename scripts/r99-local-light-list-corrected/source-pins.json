@@ -1,0 +1,168 @@
+{
+  "acceptedMain": {
+    "commit": "e8d8e5d8414bf35f493b0afe686c2fd4e94a31a6",
+    "parents": [
+      "461e4883af1b18bb211d16abf94818899ffabd11",
+      "098b16a45be88902898a82ba35cb9a5962af7d13"
+    ],
+    "raw": {
+      "bytes": 1359,
+      "sha256": "0077870c7e3d6cd7a2449c46fed012385a8bba692f7e5de4cb09426c8ed6cd0a"
+    },
+    "tree": "acf18318eb029c753c62fce635bb7348dee7d4f6"
+  },
+  "approvedCrossProduct": {
+    "crates/tria-geometry/src/bvh/closest_surface.rs": {
+      "after": {
+        "blob": "91ed90a23ed58aa4949028d4d9eac106cd911e6f",
+        "bytes": 22862,
+        "sha256": "1f4d1489039271eff4b313838bd1e850cee496e7cdc3faa45d175008142ed5a8"
+      },
+      "before": {
+        "blob": "c8793da1dde115aed87d2755033e65dd273a70ae",
+        "bytes": 21694,
+        "sha256": "f313b7aa2af97cf96103b8cc8fee97b74e17515ed45e36c463835cfa9a186fd9"
+      },
+      "status": "M"
+    },
+    "crates/tria-scene/src/lib.rs": {
+      "after": {
+        "blob": "bfbb1192860f531bc43ae70d5f37c56a4deb47fa",
+        "bytes": 462,
+        "sha256": "a8cf82e51ed414f02f08905d003af82a7a6b3fb3a4481179fd2e157e7a4e4ee2"
+      },
+      "before": {
+        "blob": "3950a9a1a1a861d378aa742e7bb95ea4f28e3e74",
+        "bytes": 415,
+        "sha256": "994beb6417ed5863d77aec2b652c54738d14162289648cd1c8e19ae837a391f9"
+      },
+      "status": "M"
+    },
+    "crates/tria-scene/src/scene.rs": {
+      "after": {
+        "blob": "f82d960026ae4a877ffd1a56a6341d9605e07c36",
+        "bytes": 46025,
+        "sha256": "200d821a9b3250c95fc36c2618c9b2082a49e7b09e1b1fdfb4afea295a27353a"
+      },
+      "before": {
+        "blob": "a2cc66223ac70bc36fe0672a6f8d64ce31c3437d",
+        "bytes": 39007,
+        "sha256": "84418b7b4c436a7a59205211aecc0112242b5e8d2f7c31ff1a1a4d79a59bc1f5"
+      },
+      "status": "M"
+    }
+  },
+  "canonical": {
+    "commit": "5134efd9b883f93dea8a60bb6629c37dfccf39ee",
+    "parents": [
+      "e8d8e5d8414bf35f493b0afe686c2fd4e94a31a6"
+    ],
+    "raw": {
+      "bytes": 285,
+      "sha256": "502edf51f3af24a2faca499850c2b62e257f7d063a50116bb8e552ebd0f3566a"
+    },
+    "tree": "3c7f7c348218fc70bccb0d522f438f1f5fbedce0"
+  },
+  "formatterFocus": {
+    "bytes": 6751,
+    "sha256": "f8ffa96850181e4382084aec2ff90edb86b195be72d49e74dc3fa09c0f1ef71d"
+  },
+  "formatterHelper": {
+    "commit": "c0a67d1e9ca175e37d3dffb07e3d1ec1226bff18",
+    "parents": [
+      "5d7bdfbb168c8b0b55fd1bcde1d4882b918f6f8a"
+    ],
+    "raw": {
+      "bytes": 294,
+      "sha256": "14c51ca02dae48ac4d0b3b532de3e2c8d6d1a6220cba099f7108a913ed291343"
+    },
+    "tree": "49efd8d9d2c060e8ced6e88397eb4c9d39cb5d1f"
+  },
+  "manifests": {
+    "base": {
+      "bytes": 46424,
+      "sha256": "463388a3645b5a0627e51e1606a3aa0a9da1ba1f62f4e6152ec188eb8141596a"
+    },
+    "canonical": {
+      "bytes": 47403,
+      "sha256": "3c5b0412ff0016082022e6b855adff87e29fec835d3e76971c05e8ffda3a233a"
+    },
+    "normalized": {
+      "bytes": 47513,
+      "sha256": "1a2f0c39b66561a9257b294d4b45aa6cc054861a9e846ba4e25025c78cfbc025"
+    },
+    "preformat": {
+      "bytes": 47513,
+      "sha256": "d6c3524670c9d172caf4abf14467402c6c19a5cedd39fbf616baa775557311c0"
+    }
+  },
+  "normalized": {
+    "commit": "916587ac3300eec4c49d3545fce81a18abf43c7e",
+    "parents": [
+      "5d7bdfbb168c8b0b55fd1bcde1d4882b918f6f8a"
+    ],
+    "raw": {
+      "bytes": 294,
+      "sha256": "13eedf3c7024b7a21985f0b69e9b2cb0adfc14eba49254182ae6b7cf2d47f5fd"
+    },
+    "tree": "60ae356d5767b4daca8448a2b410e373cda1d6ad"
+  },
+  "oldHelper": {
+    "commit": "a232e404c98605c06f14fa53a438f551a423cea3",
+    "parents": [
+      "5134efd9b883f93dea8a60bb6629c37dfccf39ee"
+    ],
+    "raw": {
+      "bytes": 280,
+      "sha256": "0fc29fd16c26fc5a205b2bc78b020cf8a4319608924f37e83bd424ef11909828"
+    },
+    "tree": "d4c227a924414aba084e4178be423a6706bee7ad"
+  },
+  "preformat": {
+    "commit": "5d7bdfbb168c8b0b55fd1bcde1d4882b918f6f8a",
+    "parents": [
+      "5134efd9b883f93dea8a60bb6629c37dfccf39ee"
+    ],
+    "raw": {
+      "bytes": 314,
+      "sha256": "d10d7e4e7fdc1b34eec37f5bb1cb800212e50e28b466cd04a8afc79f8079015f"
+    },
+    "tree": "34fb58c68ab913917b7b955696ef1093b0f9e289"
+  },
+  "productParent": {
+    "commit": "5134efd9b883f93dea8a60bb6629c37dfccf39ee",
+    "parents": [
+      "e8d8e5d8414bf35f493b0afe686c2fd4e94a31a6"
+    ],
+    "raw": {
+      "bytes": 285,
+      "sha256": "502edf51f3af24a2faca499850c2b62e257f7d063a50116bb8e552ebd0f3566a"
+    },
+    "tree": "3c7f7c348218fc70bccb0d522f438f1f5fbedce0"
+  },
+  "productPins": {
+    "bytes": 1147,
+    "sha256": "4da3f855ed35bb4f3aff46cf9c340905f3f469a40f4a5af17507ad983bba00f8"
+  },
+  "rootPins": {
+    "formatter-receipt.json": {
+      "bytes": 15860,
+      "sha256": "0045a3deef8c94908bc4145fa42c116b3bcf09d7deca317aa76006f3d3e2f832"
+    },
+    "formatter-rows.json": {
+      "bytes": 16735,
+      "sha256": "3cedd42577a92c229646778cd735843fefcf388ac6c92d383ffeb43311625585"
+    },
+    "old-independent-ledger.json": {
+      "bytes": 6464,
+      "sha256": "9d5400b3150f58bdee75b6943714030838641aa1c0d1b8d09bbe3a386f46d43d"
+    },
+    "verify.sh": {
+      "bytes": 7713,
+      "sha256": "3ac8953ccca6a7ffeece19c52200553e4e2537dcdcb96d0a2a143d8650d91484"
+    }
+  },
+  "rowCollectionShape": "list",
+  "rowPinShape": "flat-snake",
+  "status": "BOUND"
+}

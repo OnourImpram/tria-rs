@@ -1,0 +1,53 @@
+{
+  "schema": "tria-r99-actual-formatter-origin-v1",
+  "accepted": true,
+  "run": 52728183298,
+  "job": 163190695352,
+  "artifact": 18230598551,
+  "formatterHelper": {
+    "commit": "c0a67d1e9ca175e37d3dffb07e3d1ec1226bff18",
+    "tree": "49efd8d9d2c060e8ced6e88397eb4c9d39cb5d1f"
+  },
+  "preformat": {
+    "commit": "5d7bdfbb168c8b0b55fd1bcde1d4882b918f6f8a",
+    "tree": "34fb58c68ab913917b7b955696ef1093b0f9e289"
+  },
+  "normalized": {
+    "commit": "916587ac3300eec4c49d3545fce81a18abf43c7e",
+    "tree": "60ae356d5767b4daca8448a2b410e373cda1d6ad"
+  },
+  "archive": {
+    "bytes": 787309,
+    "sha256": "27062a95083ec0e12e528edf564a49a64d8361643b5150820482ff162933d521",
+    "members": 97,
+    "checksums": 96
+  },
+  "log": {
+    "bytes": 90968,
+    "sha256": "0c34f2092b6d7f6bed51247441b143100a4713aec780c12d9f7e84015b915516"
+  },
+  "independent": {
+    "bytes": 44861,
+    "sha256": "d4e022e128d270d0c5640e8f5a5b1ce1b65a763288e5d1d5acbaf12138682820"
+  },
+  "receipt": {
+    "bytes": 15860,
+    "sha256": "0045a3deef8c94908bc4145fa42c116b3bcf09d7deca317aa76006f3d3e2f832"
+  },
+  "rows": {
+    "bytes": 16735,
+    "sha256": "3cedd42577a92c229646778cd735843fefcf388ac6c92d383ffeb43311625585"
+  },
+  "manifest": {
+    "bytes": 10572,
+    "sha256": "cfe609ff0fa2b583305d7f4f9c99190a46927fb6ab1e2329e851a0c6e88dec24"
+  },
+  "patch": {
+    "bytes": 352834,
+    "sha256": "9c0f5a869c370412f57c03cb912442013a1972a4e53e6bd2a29b3b3dd19cd330"
+  },
+  "commands": 15,
+  "changed": 32,
+  "totalRows": 39,
+  "runtimeExecuted": false
+}

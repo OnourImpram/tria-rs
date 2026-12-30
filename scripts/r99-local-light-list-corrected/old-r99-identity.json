@@ -1,0 +1,48 @@
+{
+  "actualHostedCrossRunExtractedMembersMustMatch": true,
+  "canonical": {
+    "commit": "5134efd9b883f93dea8a60bb6629c37dfccf39ee",
+    "tree": "3c7f7c348218fc70bccb0d522f438f1f5fbedce0"
+  },
+  "helper": {
+    "commit": "a232e404c98605c06f14fa53a438f551a423cea3",
+    "tree": "d4c227a924414aba084e4178be423a6706bee7ad"
+  },
+  "independentReceipt": {
+    "bytes": 255473,
+    "sha256": "ab216ac40c482a2c51fe112c1ae271a405da358b3667f084593325b08fd8f7bd"
+  },
+  "manifest": {
+    "bytes": 68004,
+    "sha256": "2b7cee292f93edba5108aba4d2c7e15382f1b95d212f8b370beaef337f9a1f05"
+  },
+  "original": {
+    "archive": {
+      "bytes": 427291,
+      "sha256": "15c2d424fea53d922fb27b2f1dca6907c45003b863eba225d68ab4bf2952e6bb"
+    },
+    "artifact": 18229865451,
+    "job": 163173987061,
+    "log": {
+      "bytes": 359802,
+      "sha256": "1a5e32ad1a1d3c1d98ebb4881938b87c43074fa57715f1b6f98eaf8cca880182"
+    },
+    "run": 52723094718,
+    "terminal": "SUCCESS"
+  },
+  "originalCRC": 609,
+  "originalManifestRows": 608,
+  "pinsGzip": {
+    "bytes": 9134,
+    "sha256": "1cf754199adc98aa4c65a2f1c11856fcbf0440d0f88978e3bbe53d0bfea16ff7"
+  },
+  "pinsRaw": {
+    "bytes": 84385,
+    "sha256": "4075dfa25fef9a4699aafa0e0702e486302d8a1ab4efad4387106ed080c36a97"
+  },
+  "previousOriginalPhysicallyVerified": true,
+  "verified": {
+    "bytes": 137460,
+    "sha256": "21cf12823c6b54075c9f65f7e2fb3c56e5d9bd15bb3a882543046a3523c171a2"
+  }
+}

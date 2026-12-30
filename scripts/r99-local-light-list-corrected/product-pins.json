@@ -1,0 +1,37 @@
+{
+  "crates/tria-render/src/lib.rs": {
+    "after": {
+      "blob": "6a3817a48d12ce393c7aac6653d0eaf19f2245d5",
+      "bytes": 5556,
+      "sha256": "b0ba82fae994305f341a3d7413eb3acf0127c94c43d795b744818e129880ac9c"
+    },
+    "before": {
+      "blob": "ba92c2013462664d25cb612f9a551433136e10d0",
+      "bytes": 5481,
+      "sha256": "d24a2136a44c19331f017a29e434557fb3f4126b3578aa5cda31623aecf637a4"
+    },
+    "status": "M"
+  },
+  "crates/tria-render/src/local_light_lists.rs": {
+    "after": {
+      "blob": "1f8cf4019a22e05c2b3af42619eac512e5192728",
+      "bytes": 11438,
+      "sha256": "ac9e3e8ab7856e1797957c9c9175f1e96183f942407c5cc95e2a37c7fe0151c4"
+    },
+    "before": null,
+    "status": "A"
+  },
+  "crates/tria-render/src/raster.rs": {
+    "after": {
+      "blob": "3a2a1ece94c5c2e8d2bc5424214ada8a48b705bd",
+      "bytes": 304765,
+      "sha256": "fc6ee6705d28f3e15c1925cfb21aafc1fe601a7b775ed10171396d3662c46c17"
+    },
+    "before": {
+      "blob": "a441ead9fb1ea179fe7729a751fb1f6f978a7c15",
+      "bytes": 299006,
+      "sha256": "68cc847bb6bb8d60827aa3349df7aa6bf25513b8ea903c607f67602a7dd6ebb8"
+    },
+    "status": "M"
+  }
+}

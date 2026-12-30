@@ -1,0 +1,9 @@
+a750369438fdfb70299bed0ab5ade34b7a94a621ed4e8092bc1bd3bfbca3909d  scripts/r99-closest-surface-pruning-corrected/prior-origin.json
+c9e9cc95df39437356cee5b3105f7a57934c46836b40b618e0c430564e7d5074  scripts/r99-closest-surface-pruning-corrected/prior-source-pins.json
+7841340fc4ccf833cfdaf2033f4cf74a3dd4e3eea06da29d7f47821be6c6189d  scripts/r99-closest-surface-pruning-corrected/prior-verify.py
+b29da72a28344f0cb65fdb73cfcb07f6ed522cf431b552e68df8eca60eae01e1  scripts/r99-closest-surface-pruning-corrected/retained-oracle.py
+9e8d81cfde9944753eaf59e103d80fd55d4b135f2e2e53a661cddcc85e68f845  scripts/r99-closest-surface-pruning-corrected/retained.json
+abc027487fd6d140692d0cefd0da2791e216497f11a142b52b3effdd649cdf17  scripts/r99-closest-surface-pruning-corrected/run.sh
+4c90acd1954d4eb4f452f848eb811c3d5ff7eb9d5b81138a6341c0e07164ddff  scripts/r99-closest-surface-pruning-corrected/source-pins.json
+e468a1429a438025d76f72bc61e977eea4299a82c8fa19037e8a0f4651d406b4  scripts/r99-closest-surface-pruning-corrected/verify-corrected.py
+708a890610a192cb828f313ffb2818876140c4cb0e06fae05f64c6ce7c7bda82  scripts/r99-closest-surface-pruning-corrected/verify-source.py
