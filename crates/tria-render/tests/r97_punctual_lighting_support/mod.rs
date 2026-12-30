@@ -127,7 +127,8 @@ fn config(case: &str) -> Config {
         }
         "point-tiny-range" => {
             c.width = 1. / 256.;
-            c.points.push(point(c.width, 1. / 2048., 1. / 1024., 41. / 8192.));
+            c.points
+                .push(point(c.width, 1. / 2048., 1. / 1024., 41. / 8192.));
         }
         "spot-quarter" | "spot-half" | "spot-three-quarter" | "spot-inner" | "spot-outside" => {
             c.width = 0.25;
@@ -267,19 +268,31 @@ pub fn chart(case: &str) -> Chart {
     f.layer_mask = 1;
     f.post_process.tone_map = ToneMapMode::Linear;
     f.post_process.outline_width = 0.;
-    f.lights.points = c.points.iter().map(|p| PointLight {
-        position: model.transform_point(p.position).unwrap(),
-        ..*p
-    }).collect();
-    f.lights.spots = c.spots.iter().map(|p| SpotLight {
-        position: model.transform_point(p.position).unwrap(),
-        direction: model.transform_vector(p.direction),
-        ..*p
-    }).collect();
-    f.lights.directionals = c.directionals.iter().map(|p| DirectionalLight {
-        direction: model.transform_vector(p.direction),
-        ..*p
-    }).collect();
+    f.lights.points = c
+        .points
+        .iter()
+        .map(|p| PointLight {
+            position: model.transform_point(p.position).unwrap(),
+            ..*p
+        })
+        .collect();
+    f.lights.spots = c
+        .spots
+        .iter()
+        .map(|p| SpotLight {
+            position: model.transform_point(p.position).unwrap(),
+            direction: model.transform_vector(p.direction),
+            ..*p
+        })
+        .collect();
+    f.lights.directionals = c
+        .directionals
+        .iter()
+        .map(|p| DirectionalLight {
+            direction: model.transform_vector(p.direction),
+            ..*p
+        })
+        .collect();
     let lit = Arc::new(Material {
         base_color: [BASE[0], BASE[1], BASE[2], 1.],
         specular: c.specular,
@@ -290,172 +303,246 @@ pub fn chart(case: &str) -> Chart {
     let mesh = Arc::new(quad(c.width, MAIN, c.vertex_color));
     let mut scene = Scene::new();
     for layer in [0, 1] {
-        f.draws.push(Draw::new(
-            scene.add_root(Node::new("R97 retained receiver")).unwrap(),
-            mesh.clone(), lit.clone(), model,
-        ).unwrap().with_layer_mask(layer).with_shadows(NodeShadows {cast: false, receive: false}));
+        f.draws.push(
+            Draw::new(
+                scene.add_root(Node::new("R97 retained receiver")).unwrap(),
+                mesh.clone(),
+                lit.clone(),
+                model,
+            )
+            .unwrap()
+            .with_layer_mask(layer)
+            .with_shadows(NodeShadows {
+                cast: false,
+                receive: false,
+            }),
+        );
     }
-    f.draws.push(Draw::new(
-        scene.add_root(Node::new("R97 unlit control")).unwrap(),
-        Arc::new(quad(c.width, CONTROL, [1.; 3])),
-        Arc::new(unlit(CONTROL_RGB)), model,
-    ).unwrap().with_shadows(NodeShadows {cast: false, receive: false}));
+    f.draws.push(
+        Draw::new(
+            scene.add_root(Node::new("R97 unlit control")).unwrap(),
+            Arc::new(quad(c.width, CONTROL, [1.; 3])),
+            Arc::new(unlit(CONTROL_RGB)),
+            model,
+        )
+        .unwrap()
+        .with_shadows(NodeShadows {
+            cast: false,
+            receive: false,
+        }),
+    );
     f.validate().unwrap();
-    assert!(Arc::ptr_eq(&f.draws[0].mesh,&f.draws[INDEX].mesh));
-    assert!(Arc::ptr_eq(&f.draws[0].material,&f.draws[INDEX].material));
-    Chart { frame: f, config: c }
+    assert!(Arc::ptr_eq(&f.draws[0].mesh, &f.draws[INDEX].mesh));
+    assert!(Arc::ptr_eq(&f.draws[0].material, &f.draws[INDEX].material));
+    Chart {
+        frame: f,
+        config: c,
+    }
 }
 
 // Independent mathematical model: derive positions directly from integer pixel
 // centers, not the rasterizer's vertex interpolation, old light helper or new API.
 fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
-    a.into_iter().zip(b).map(|(x,y)| x*y).sum()
+    a.into_iter().zip(b).map(|(x, y)| x * y).sum()
 }
 fn norm(v: [f64; 3]) -> Option<[f64; 3]> {
-    let len = dot(v,v).sqrt();
+    let len = dot(v, v).sqrt();
     (len > 0.).then(|| v.map(|x| x / len))
 }
 fn position(c: &Config, x: usize, y: usize) -> [f64; 3] {
     let width = f64::from(c.width);
-    [width * ((x as f64 + 0.5)/64. - 0.5), width * (0.5-(y as f64 + 0.5)/64.),0.]
+    [
+        width * ((x as f64 + 0.5) / 64. - 0.5),
+        width * (0.5 - (y as f64 + 0.5) / 64.),
+        0.,
+    ]
 }
 fn radial(d: f64, range: f64, mapped: bool) -> f64 {
     if d == 0. || (!mapped && range == 0.) || (range > 0. && d >= range) {
         return 0.;
     }
-    let window = if range == 0. {1.} else {(1. - (d/range).powi(4)).max(0.).powi(2)};
-    if mapped {window / (d*d).max(0.01)} else {window / (d*d + 1.)}
+    let window = if range == 0. {
+        1.
+    } else {
+        (1. - (d / range).powi(4)).max(0.).powi(2)
+    };
+    if mapped {
+        window / (d * d).max(0.01)
+    } else {
+        window / (d * d + 1.)
+    }
 }
-fn light_model(c: &Config, p: [f64;3], requests: &[Chosen]) -> [f64;3] {
-    let v = if c.perspective {norm([-p[0],-p[1],4.]).unwrap()} else {[0.,0.,1.]};
-    let base = std::array::from_fn::<_,3,_>(|i| f64::from(BASE[i])*f64::from(c.vertex_color[i]));
+fn light_model(c: &Config, p: [f64; 3], requests: &[Chosen]) -> [f64; 3] {
+    let v = if c.perspective {
+        norm([-p[0], -p[1], 4.]).unwrap()
+    } else {
+        [0., 0., 1.]
+    };
+    let base =
+        std::array::from_fn::<_, 3, _>(|i| f64::from(BASE[i]) * f64::from(c.vertex_color[i]));
     let mut sum = c.emissive.map(f64::from);
-    let mut add = |l: [f64;3], color: [f32;3], a: f64| {
-        let nl = l[2].clamp(0.,1.);
-        if a == 0. || nl == 0. {return;}
-        let h = norm(std::array::from_fn(|i| l[i]+v[i])).unwrap();
-        let nv=v[2].max(0.0001);
-        let nh=h[2].clamp(0.,1.);
-        let vh=dot(v,h).clamp(0.,1.);
-        let pi=core::f64::consts::PI;
+    let mut add = |l: [f64; 3], color: [f32; 3], a: f64| {
+        let nl = l[2].clamp(0., 1.);
+        if a == 0. || nl == 0. {
+            return;
+        }
+        let h = norm(std::array::from_fn(|i| l[i] + v[i])).unwrap();
+        let nv = v[2].max(0.0001);
+        let nh = h[2].clamp(0., 1.);
+        let vh = dot(v, h).clamp(0., 1.);
+        let pi = core::f64::consts::PI;
         // Existing Standard isotropic GGX, metallic0, roughness1/2, IOR1.5.
         // Specular strength is independently authored; light transport replaces
         // neither the BRDF nor the directional, vertex or emission terms.
-        let fresnel=f64::from(c.specular)*(0.04+0.96*(1.-vh).powi(5));
-        let d=0.0625/(pi * (nh*nh*(0.0625-1.)+1.).powi(2));
-        let g=|x:f64| x/(x*(1.-9./32.)+9./32.);
-        let spec=d*g(nl)*g(nv)*fresnel/(4.*nl*nv).max(0.0001);
+        let fresnel = f64::from(c.specular) * (0.04 + 0.96 * (1. - vh).powi(5));
+        let d = 0.0625 / (pi * (nh * nh * (0.0625 - 1.) + 1.).powi(2));
+        let g = |x: f64| x / (x * (1. - 9. / 32.) + 9. / 32.);
+        let spec = d * g(nl) * g(nv) * fresnel / (4. * nl * nv).max(0.0001);
         for ((out, b), color) in sum.iter_mut().zip(base).zip(color) {
-            *out += ((1.-fresnel)*b/pi+spec)*nl*a*f64::from(color);
+            *out += ((1. - fresnel) * b / pi + spec) * nl * a * f64::from(color);
         }
     };
     for light in &c.directionals {
-        add(norm(light.direction.to_array().map(f64::from)).unwrap(),light.color,f64::from(light.intensity));
+        add(
+            norm(light.direction.to_array().map(f64::from)).unwrap(),
+            light.color,
+            f64::from(light.intensity),
+        );
     }
-    for (i,light) in c.points.iter().enumerate() {
-        let origin=light.position.to_array().map(f64::from);
-        let toward=std::array::from_fn(|k|origin[k]-p[k]);
-        let d=dot(toward,toward).sqrt();
-        if let Some(l)=norm(toward) {
-            let a=radial(d,f64::from(light.range),requests.contains(&Chosen::Point(i)));
-            add(l,light.color,a*f64::from(light.intensity));
+    for (i, light) in c.points.iter().enumerate() {
+        let origin = light.position.to_array().map(f64::from);
+        let toward = std::array::from_fn(|k| origin[k] - p[k]);
+        let d = dot(toward, toward).sqrt();
+        if let Some(l) = norm(toward) {
+            let a = radial(
+                d,
+                f64::from(light.range),
+                requests.contains(&Chosen::Point(i)),
+            );
+            add(l, light.color, a * f64::from(light.intensity));
         }
     }
-    for (i,light) in c.spots.iter().enumerate() {
-        let origin=light.position.to_array().map(f64::from);
-        let toward=std::array::from_fn(|k|origin[k]-p[k]);
-        let d=dot(toward,toward).sqrt();
-        if let Some(l)=norm(toward) {
-            let mapped=requests.contains(&Chosen::Spot(i));
-            let direction=norm(light.direction.to_array().map(f64::from)).unwrap();
-            let ct=-dot(l,direction);
-            let o=f64::from(light.outer_angle).cos();
-            let inside=f64::from(light.inner_angle).cos();
+    for (i, light) in c.spots.iter().enumerate() {
+        let origin = light.position.to_array().map(f64::from);
+        let toward = std::array::from_fn(|k| origin[k] - p[k]);
+        let d = dot(toward, toward).sqrt();
+        if let Some(l) = norm(toward) {
+            let mapped = requests.contains(&Chosen::Spot(i));
+            let direction = norm(light.direction.to_array().map(f64::from)).unwrap();
+            let ct = -dot(l, direction);
+            let o = f64::from(light.outer_angle).cos();
+            let inside = f64::from(light.inner_angle).cos();
             // All positive charts have a represented distinct broad cone;
             // the old minimum interval is inactive.
-            let t=((ct-o)/(inside-o)).clamp(0.,1.);
-            let angular=if mapped {t*t*(3.-2.*t)} else {t*t};
-            let a=radial(d,f64::from(light.range),mapped)*angular;
-            add(l,light.color,a*f64::from(light.intensity));
+            let t = ((ct - o) / (inside - o)).clamp(0., 1.);
+            let angular = if mapped { t * t * (3. - 2. * t) } else { t * t };
+            let a = radial(d, f64::from(light.range), mapped) * angular;
+            add(l, light.color, a * f64::from(light.intensity));
         }
     }
     sum
 }
 
-fn contains(rect: [usize;4], x: usize,y: usize) -> bool {
-    x>=rect[0] && x<rect[2] && y>=rect[1] && y<rect[3]
+fn contains(rect: [usize; 4], x: usize, y: usize) -> bool {
+    x >= rect[0] && x < rect[2] && y >= rect[1] && y < rect[3]
 }
-fn encode(x:f64)->u8{
-    let s=if x<=0.0031308 {12.92*x} else {1.055*x.powf(1./2.4)-0.055};
-    (s.clamp(0.,1.)*255.).round() as u8
+fn encode(x: f64) -> u8 {
+    let s = if x <= 0.0031308 {
+        12.92 * x
+    } else {
+        1.055 * x.powf(1. / 2.4) - 0.055
+    };
+    (s.clamp(0., 1.) * 255.).round() as u8
 }
-pub fn check(c:&Chart, t:&SoftwareFramebuffer, requests:&[Chosen]) {
-    let depth=if c.config.perspective {0.75f32} else {0.5};
+pub fn check(c: &Chart, t: &SoftwareFramebuffer, requests: &[Chosen]) {
+    let depth = if c.config.perspective { 0.75f32 } else { 0.5 };
     for y in 0..64 {
         for x in 0..64 {
-            let at=y*64+x;
-            let (rgb,z)=if contains(MAIN,x,y) {
-                (light_model(&c.config,position(&c.config,x,y),requests), depth)
-            } else if contains(CONTROL,x,y) {
-                (CONTROL_RGB.map(f64::from),depth)
-            } else {([0.;3],1.)};
-            let [r,g,b]=rgb.map(encode);
-            assert_eq!(t.pixels()[at],[r,g,b,255],"analytic pixel {x},{y}");
-            assert!((t.depth()[at]-z).abs()<=2e-6, "analytic depth {x},{y}");
-            if z==1. {assert_eq!(t.depth()[at].to_bits(),1f32.to_bits());}
+            let at = y * 64 + x;
+            let (rgb, z) = if contains(MAIN, x, y) {
+                (
+                    light_model(&c.config, position(&c.config, x, y), requests),
+                    depth,
+                )
+            } else if contains(CONTROL, x, y) {
+                (CONTROL_RGB.map(f64::from), depth)
+            } else {
+                ([0.; 3], 1.)
+            };
+            let [r, g, b] = rgb.map(encode);
+            assert_eq!(t.pixels()[at], [r, g, b, 255], "analytic pixel {x},{y}");
+            assert!((t.depth()[at] - z).abs() <= 2e-6, "analytic depth {x},{y}");
+            if z == 1. {
+                assert_eq!(t.depth()[at].to_bits(), 1f32.to_bits());
+            }
         }
     }
 }
 // A separately authored per-pixel color-cell mesh, rendered by the ordinary
 // Unlit route: every projected cell is one whole pixel. No product light
 // function, light color inversion, or sampling of the actual output is used.
-pub fn baked(c:&Chart,requests:&[Chosen])->Frame{
-    let mut f=c.frame.clone();
-    let mut verts=Vec::new();
-    let mut indices=Vec::new();
-    let mut colors=Vec::new();
+pub fn baked(c: &Chart, requests: &[Chosen]) -> Frame {
+    let mut f = c.frame.clone();
+    let mut verts = Vec::new();
+    let mut indices = Vec::new();
+    let mut colors = Vec::new();
     for y in MAIN[1]..MAIN[3] {
         for x in MAIN[0]..MAIN[2] {
-            let base=verts.len() as u32;
-            verts.extend(vertices(c.config.width,[x,y,x+1,y+1]));
-            indices.extend([0,1,2,0,2,3].map(|i|base+i));
-            let [r,g,b]=light_model(&c.config,position(&c.config,x,y),requests).map(|v|v.clamp(0.,1.) as f32);
-            colors.extend([[r,g,b,1.];4]);
+            let base = verts.len() as u32;
+            verts.extend(vertices(c.config.width, [x, y, x + 1, y + 1]));
+            indices.extend([0, 1, 2, 0, 2, 3].map(|i| base + i));
+            let [r, g, b] = light_model(&c.config, position(&c.config, x, y), requests)
+                .map(|v| v.clamp(0., 1.) as f32);
+            colors.extend([[r, g, b, 1.]; 4]);
         }
     }
-    let mut mesh=MeshData::from_vertices(verts,indices).unwrap();
+    let mut mesh = MeshData::from_vertices(verts, indices).unwrap();
     mesh.set_colors(Some(colors)).unwrap();
-    f.draws[INDEX].mesh=Arc::new(mesh);
-    f.draws[INDEX].material=Arc::new(unlit([1.;3]));
+    f.draws[INDEX].mesh = Arc::new(mesh);
+    f.draws[INDEX].material = Arc::new(unlit([1.; 3]));
     f
 }
-pub fn ordinary(f:&Frame,w:usize)->SoftwareFramebuffer{
-    let mut t=SoftwareFramebuffer::new(SIZE[0],SIZE[1]).unwrap();
-    t.render_with_workers(f,w).unwrap();
+pub fn ordinary(f: &Frame, w: usize) -> SoftwareFramebuffer {
+    let mut t = SoftwareFramebuffer::new(SIZE[0], SIZE[1]).unwrap();
+    t.render_with_workers(f, w).unwrap();
     t
 }
-pub fn exact(a:&SoftwareFramebuffer,b:&SoftwareFramebuffer){
-    assert_eq!(a.pixels(),b.pixels());
-    assert_depth(a,b);
+pub fn exact(a: &SoftwareFramebuffer, b: &SoftwareFramebuffer) {
+    assert_eq!(a.pixels(), b.pixels());
+    assert_depth(a, b);
 }
-pub fn assert_depth(a:&SoftwareFramebuffer,b:&SoftwareFramebuffer){
-    assert!(a.depth().iter().zip(b.depth()).all(|(a,b)|a.to_bits()==b.to_bits()));
+pub fn assert_depth(a: &SoftwareFramebuffer, b: &SoftwareFramebuffer) {
+    assert!(
+        a.depth()
+            .iter()
+            .zip(b.depth())
+            .all(|(a, b)| a.to_bits() == b.to_bits())
+    );
 }
-pub fn changed(case:&str)->bool{
-    !matches!(case,"point-cutoff"|"point-outside"|"spot-outside"|"point-zero-intensity"|"spot-negative-zero-intensity"|"point-coincident"|"empty")
+pub fn changed(case: &str) -> bool {
+    !matches!(
+        case,
+        "point-cutoff"
+            | "point-outside"
+            | "spot-outside"
+            | "point-zero-intensity"
+            | "spot-negative-zero-intensity"
+            | "point-coincident"
+            | "empty"
+    )
 }
-pub fn sentinel()->SoftwareFramebuffer{
-    let mut t=SoftwareFramebuffer::new(SIZE[0],SIZE[1]).unwrap();
-    t.clear([37,19,71,43],f32::from_bits(0x7fc0_2345));
+pub fn sentinel() -> SoftwareFramebuffer {
+    let mut t = SoftwareFramebuffer::new(SIZE[0], SIZE[1]).unwrap();
+    t.clear([37, 19, 71, 43], f32::from_bits(0x7fc0_2345));
     t
 }
-pub fn record(name:&str,w:usize,t:&SoftwareFramebuffer){
-    if let Some(dir)=std::env::var_os("TRIA_R97_PUNCTUAL_LIGHTING_RAW"){
-        let dir=std::path::PathBuf::from(dir);
+pub fn record(name: &str, w: usize, t: &SoftwareFramebuffer) {
+    if let Some(dir) = std::env::var_os("TRIA_R97_PUNCTUAL_LIGHTING_RAW") {
+        let dir = std::path::PathBuf::from(dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let depth:Vec<u8>=t.depth().iter().flat_map(|v|v.to_le_bytes()).collect();
-        let rgba:Vec<u8>=t.pixels().iter().flatten().copied().collect();
-        std::fs::write(dir.join(format!("{name}-w{w}.depth")),depth).unwrap();
-        std::fs::write(dir.join(format!("{name}-w{w}.rgba")),rgba).unwrap();
+        let depth: Vec<u8> = t.depth().iter().flat_map(|v| v.to_le_bytes()).collect();
+        let rgba: Vec<u8> = t.pixels().iter().flatten().copied().collect();
+        std::fs::write(dir.join(format!("{name}-w{w}.depth")), depth).unwrap();
+        std::fs::write(dir.join(format!("{name}-w{w}.rgba")), rgba).unwrap();
     }
 }

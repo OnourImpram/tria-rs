@@ -912,7 +912,9 @@ impl TriaEngine {
         }
         let (records, remainder) = replacements.as_chunks::<4>();
         if records.is_empty() || !remainder.is_empty() || records.len() > max_parts as usize {
-            return Err("part replacements must be nonempty quadruples within the part limit".into());
+            return Err(
+                "part replacements must be nonempty quadruples within the part limit".into(),
+            );
         }
         let node = *self.nodes.get(id)?;
         self.stage.scene.node(node).ok_or("missing node")?;
@@ -937,7 +939,9 @@ impl TriaEngine {
         let mut materials: HashMap<Handle<Material>, bool> = HashMap::new();
         let handles = parts.len() + records.len();
         meshes.try_reserve(handles).map_err(|_| allocation_error)?;
-        materials.try_reserve(handles).map_err(|_| allocation_error)?;
+        materials
+            .try_reserve(handles)
+            .map_err(|_| allocation_error)?;
         for part in parts {
             let mesh = self.stage.meshes.get(part.mesh).ok_or("missing mesh")?;
             self.stage
@@ -972,7 +976,9 @@ impl TriaEngine {
                 || mesh.topology() != Topology::TriangleList
                 || !is_static(mesh)
             {
-                return Err("selected and replacement geometry must be static triangle lists".into());
+                return Err(
+                    "selected and replacement geometry must be static triangle lists".into(),
+                );
             }
             material.validate_secondary_uv(mesh)?;
             meshes.entry(mesh_handle).or_insert(false);

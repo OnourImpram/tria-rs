@@ -32,9 +32,9 @@ use crate::display_capture::{GpuDisplayCapture, GpuDisplayMap};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::display_viewport::{self, GpuDisplayViewportError};
 #[cfg(not(target_arch = "wasm32"))]
-use crate::ibl_occlusion::{self, GpuIblOcclusionError};
-#[cfg(not(target_arch = "wasm32"))]
 use crate::flat_shading::{self, GpuDrawFlatShading, GpuFlatShadingError};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::ibl_occlusion::{self, GpuIblOcclusionError};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::lighting_yaw::{self, GpuEnvironmentLightingYawError};
 #[cfg(not(target_arch = "wasm32"))]
@@ -2098,7 +2098,13 @@ impl Renderer {
         if !flat_shading::within_target_budget(target.width(), target.height()) {
             return Err(E::ResourceBudget);
         }
-        let plan = flat_shading::admit(frame, requests, &self.device, target.width(), target.height())?;
+        let plan = flat_shading::admit(
+            frame,
+            requests,
+            &self.device,
+            target.width(),
+            target.height(),
+        )?;
         let result = self.render_inner_options(
             frame,
             target,
@@ -2117,7 +2123,6 @@ impl Renderer {
         }
         result.map(|(stats, _, _)| stats).map_err(E::Gpu)
     }
-
 
     /// Render explicit independent direct diffuse roughness on selected
     /// original static Physical draws. A represented scalar in [0, 1] may

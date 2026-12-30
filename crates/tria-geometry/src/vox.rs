@@ -213,17 +213,28 @@ impl Grid {
             }
             cells[idx] = color;
         }
-        Ok(Self { dims, strides, cells })
+        Ok(Self {
+            dims,
+            strides,
+            cells,
+        })
     }
 
-    fn visit_faces(&self, mut visit: impl FnMut([usize; 3], usize, bool, u8) -> Result<()>) -> Result<()> {
+    fn visit_faces(
+        &self,
+        mut visit: impl FnMut([usize; 3], usize, bool, u8) -> Result<()>,
+    ) -> Result<()> {
         // Each occupied cell's ordinal is x-fastest, independent of file row
         // order. Neighbor addressing stays inside the same declared dimension.
         for (i, &color) in self.cells.iter().enumerate() {
             if color == 0 {
                 continue;
             }
-            let pos = [i % self.dims[0], (i / self.strides[1]) % self.dims[1], i / self.strides[2]];
+            let pos = [
+                i % self.dims[0],
+                (i / self.strides[1]) % self.dims[1],
+                i / self.strides[2],
+            ];
             for (axis, (&at, &extent)) in pos.iter().zip(&self.dims).enumerate() {
                 let stride = self.strides[axis];
                 if at == 0 || self.cells[i - stride] == 0 {
@@ -238,13 +249,22 @@ impl Grid {
     }
 }
 
-fn face_vertices(dims: [usize; 3], mut pos: [usize; 3], axis: usize, positive: bool) -> [Vertex; 4] {
+fn face_vertices(
+    dims: [usize; 3],
+    mut pos: [usize; 3],
+    axis: usize,
+    positive: bool,
+) -> [Vertex; 4] {
     if positive {
         pos[axis] += 1;
     }
     let u = (axis + 1) % 3;
     let v = (axis + 2) % 3;
-    let offsets = if positive { [(0, 0), (1, 0), (1, 1), (0, 1)] } else { [(0, 0), (0, 1), (1, 1), (1, 0)] };
+    let offsets = if positive {
+        [(0, 0), (1, 0), (1, 1), (0, 1)]
+    } else {
+        [(0, 0), (0, 1), (1, 1), (1, 0)]
+    };
     let sign = if positive { 1.0 } else { -1.0 };
     // The right-handed Z-up to centered Y-up rotation maps x,y,z to
     // x,z,-y. Choose the nonzero normal lane directly, preserving +0 lanes.

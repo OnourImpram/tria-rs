@@ -311,9 +311,17 @@ fn prepare_cone(
 
 fn supported_frame(frame: &Frame) -> bool {
     bump_map::supported_frame(frame)
-        && frame.unjittered_projection_matrix().elements.into_iter().all(bounded)
+        && frame
+            .unjittered_projection_matrix()
+            .elements
+            .into_iter()
+            .all(bounded)
         && frame.view.elements.into_iter().all(bounded)
-        && frame.unjittered_view_projection().elements.into_iter().all(bounded)
+        && frame
+            .unjittered_view_projection()
+            .elements
+            .into_iter()
+            .all(bounded)
         && bounded_vec(frame.eye)
         && frame.clear[3] == 1.0
         && frame.ambient == [0.0; 3]
@@ -325,14 +333,21 @@ fn supported_frame(frame: &Frame) -> bool {
         && frame.skin_palettes.is_empty()
         && frame.custom_shaders.is_empty()
         && frame.lights.directionals.len() <= 4
-        && frame.lights.directionals.iter().all(|l| bounded_radiance(l.radiance()))
+        && frame
+            .lights
+            .directionals
+            .iter()
+            .all(|l| bounded_radiance(l.radiance()))
         && (frame.lights.sun.is_none() || bounded_radiance(frame.sun.color))
 }
 
 fn supported_surface(draw: &Draw) -> bool {
     let m = &draw.material;
     draw.mesh.topology() == Topology::TriangleList
-        && matches!(m.effective_shading_model(), ShadingModel::Standard | ShadingModel::Unlit)
+        && matches!(
+            m.effective_shading_model(),
+            ShadingModel::Standard | ShadingModel::Unlit
+        )
         && !m.transparent()
         && m.base_color[3] == 1.0
         && m.alpha_cutoff.is_none()
@@ -343,7 +358,9 @@ fn supported_surface(draw: &Draw) -> bool {
         && m.sheen_color == [0.0; 3]
         && m.iridescence == 0.0
         && m.effective_ior() <= 4.0
-        && m.specular_color.into_iter().all(|v| (0.0..=1.0).contains(&v))
+        && m.specular_color
+            .into_iter()
+            .all(|v| (0.0..=1.0).contains(&v))
         && bounded_radiance(m.emissive.map(|v| v * m.emissive_strength))
         && m.texture.is_none()
         && m.normal_texture.is_none()
@@ -358,9 +375,11 @@ fn supported_surface(draw: &Draw) -> bool {
         && draw.mesh.weights().is_none()
         && draw.morph_weights.is_empty()
         && draw.mesh.morph_targets().is_empty()
-        && draw.mesh.colors().is_none_or(|colors| colors.iter().all(|c| {
-            c[3] == 1.0 && c[..3].iter().all(|v| (0.0..=1.0).contains(v))
-        }))
+        && draw.mesh.colors().is_none_or(|colors| {
+            colors
+                .iter()
+                .all(|c| c[3] == 1.0 && c[..3].iter().all(|v| (0.0..=1.0).contains(v)))
+        })
         && bump_map::positive_static_model(draw)
         && draw.model.elements.into_iter().all(bounded)
         && draw.normal.elements.into_iter().all(bounded)
@@ -374,7 +393,11 @@ fn represented_normal(draw: &Draw, source: Vec3) -> Option<Vec3> {
     n.try_normalize()
 }
 
-fn validate_draw(frame: &Frame, draw: &Draw, draw_index: usize) -> Result<(), CpuPunctualLightingError> {
+fn validate_draw(
+    frame: &Frame,
+    draw: &Draw,
+    draw_index: usize,
+) -> Result<(), CpuPunctualLightingError> {
     use CpuPunctualLightingError as Error;
     if !supported_surface(draw) {
         return Err(Error::UnsupportedSurface { draw_index });
@@ -385,11 +408,20 @@ fn validate_draw(frame: &Frame, draw: &Draw, draw_index: usize) -> Result<(), Cp
     let row = [view[2], view[6], view[10], view[14]].map(|v| -f64::from(v));
     let lit = !draw.material.is_unlit();
     let uv = draw.material.normal_uv;
-    if !uv.scale.into_iter().chain(uv.offset).chain([uv.rotation]).all(bounded) {
+    if !uv
+        .scale
+        .into_iter()
+        .chain(uv.offset)
+        .chain([uv.rotation])
+        .all(bounded)
+    {
         return Err(Error::UnsupportedSurface { draw_index });
     }
     for (vertex_index, v) in vertices.iter().enumerate() {
-        let invalid = Error::InvalidVertex { draw_index, vertex_index };
+        let invalid = Error::InvalidVertex {
+            draw_index,
+            vertex_index,
+        };
         if !bounded_vec(v.position)
             || !bounded_vec(v.normal)
             || !bounded_vec(draw.normal.transform_vector(v.normal))
@@ -430,7 +462,10 @@ fn validate_draw(frame: &Frame, draw: &Draw, draw_index: usize) -> Result<(), Cp
             else {
                 return Err(Error::UnsupportedSurface { draw_index });
             };
-            if [a.dot(b), a.dot(c), b.dot(c)].into_iter().any(|v| v <= 1.0 / 1024.0) {
+            if [a.dot(b), a.dot(c), b.dot(c)]
+                .into_iter()
+                .any(|v| v <= 1.0 / 1024.0)
+            {
                 return Err(Error::UnsupportedSurface { draw_index });
             }
         }
@@ -438,13 +473,22 @@ fn validate_draw(frame: &Frame, draw: &Draw, draw_index: usize) -> Result<(), Cp
     Ok(())
 }
 
-pub(crate) fn prepare(frame: &Frame, requests: &[CpuPunctualLight]) -> Result<PreparedPunctualLighting, CpuPunctualLightingError> {
+pub(crate) fn prepare(
+    frame: &Frame,
+    requests: &[CpuPunctualLight],
+) -> Result<PreparedPunctualLighting, CpuPunctualLightingError> {
     use CpuPunctualLightingError as Error;
     if requests.len() > MAX_LIGHTS {
-        return Err(Error::TooManyRequests { count: requests.len() });
+        return Err(Error::TooManyRequests {
+            count: requests.len(),
+        });
     }
     let rig = &frame.lights;
-    let count = rig.points.len().checked_add(rig.spots.len()).ok_or(FrameError::Size)?;
+    let count = rig
+        .points
+        .len()
+        .checked_add(rig.spots.len())
+        .ok_or(FrameError::Size)?;
     if count > MAX_LIGHTS {
         return Err(Error::TooManyLights { count });
     }
@@ -469,16 +513,31 @@ pub(crate) fn prepare(frame: &Frame, requests: &[CpuPunctualLight]) -> Result<Pr
     // ordinary evaluator, and malformed local inputs are not portable Frame checks.
     let mut points = Vec::new();
     let mut spots = Vec::new();
-    points.try_reserve_exact(rig.points.len()).map_err(|_| FrameError::Size)?;
-    spots.try_reserve_exact(rig.spots.len()).map_err(|_| FrameError::Size)?;
+    points
+        .try_reserve_exact(rig.points.len())
+        .map_err(|_| FrameError::Size)?;
+    spots
+        .try_reserve_exact(rig.spots.len())
+        .map_err(|_| FrameError::Size)?;
     for (i, p) in rig.points.iter().enumerate() {
-        let light = prepare_light(CpuPunctualLight::Point(i), p.position, p.range, p.color, p.intensity)?;
+        let light = prepare_light(
+            CpuPunctualLight::Point(i),
+            p.position,
+            p.range,
+            p.color,
+            p.intensity,
+        )?;
         points.push(points_selected[i].then_some(light));
     }
     for (i, s) in rig.spots.iter().enumerate() {
         let ordinal = CpuPunctualLight::Spot(i);
         let mut light = prepare_light(ordinal, s.position, s.range, s.color, s.intensity)?;
-        light.cone = Some(prepare_cone(ordinal, s.direction, s.inner_angle, s.outer_angle)?);
+        light.cone = Some(prepare_cone(
+            ordinal,
+            s.direction,
+            s.inner_angle,
+            s.outer_angle,
+        )?);
         spots.push(spots_selected[i].then_some(light));
     }
 
@@ -486,13 +545,19 @@ pub(crate) fn prepare(frame: &Frame, requests: &[CpuPunctualLight]) -> Result<Pr
     // Standard triangle. All original draw and stream occurrences, including
     // hidden and shared meshes, are admitted before either target is touched.
     if frame.draws.len() > MAX_DRAWS {
-        return Err(Error::TooManyDraws { count: frame.draws.len() });
+        return Err(Error::TooManyDraws {
+            count: frame.draws.len(),
+        });
     }
     let mut vertices = 0_usize;
     let mut indices = 0_usize;
     for draw in &frame.draws {
-        vertices = vertices.checked_add(draw.mesh.vertices().len()).ok_or(FrameError::Size)?;
-        indices = indices.checked_add(draw.mesh.indices().len()).ok_or(FrameError::Size)?;
+        vertices = vertices
+            .checked_add(draw.mesh.vertices().len())
+            .ok_or(FrameError::Size)?;
+        indices = indices
+            .checked_add(draw.mesh.indices().len())
+            .ok_or(FrameError::Size)?;
     }
     if vertices > MAX_VERTICES {
         return Err(Error::TooManyVertices { count: vertices });

@@ -2852,7 +2852,11 @@ mod tests {
         let mut e = Exhibit::new(0).unwrap();
         e.stage = Stage::default();
         e.history = EditHistory::with_max_depth(2);
-        let node = e.stage.scene.add_root(Node::new("Private node label")).unwrap();
+        let node = e
+            .stage
+            .scene
+            .add_root(Node::new("Private node label"))
+            .unwrap();
         let peer = e.stage.scene.add_root(Node::new("Peer")).unwrap();
         let handle = e.stage.materials.insert(Material::default());
         let empty = r#"{"undoCount":0,"redoCount":0,"nextUndo":null,"nextRedo":null}"#;
@@ -2864,51 +2868,118 @@ mod tests {
         second.set_translation(Vec3::X * 2.0);
         let tx = e.history.begin_transaction();
         for (before, after) in [(before, first), (first, second)] {
-            e.history.execute(&mut e.stage, EditCommand::SetTransform {
-                node, before, after, transaction_id: Some(tx),
-            }).unwrap();
-            check(&e, r#"{"undoCount":1,"redoCount":0,"nextUndo":"transform","nextRedo":null}"#);
+            e.history
+                .execute(
+                    &mut e.stage,
+                    EditCommand::SetTransform {
+                        node,
+                        before,
+                        after,
+                        transaction_id: Some(tx),
+                    },
+                )
+                .unwrap();
+            check(
+                &e,
+                r#"{"undoCount":1,"redoCount":0,"nextUndo":"transform","nextRedo":null}"#,
+            );
         }
         let rename = |node, before: &str, after: &str| EditCommand::SetName {
-            node, before: before.into(), after: after.into(),
+            node,
+            before: before.into(),
+            after: after.into(),
         };
-        e.history.execute(&mut e.stage, rename(node, "Private node label", "Edited")).unwrap();
-        check(&e, r#"{"undoCount":2,"redoCount":0,"nextUndo":"rename","nextRedo":null}"#);
-        e.history.execute(&mut e.stage, EditCommand::SetVisibility {
-            node: peer, before: true, after: false,
-        }).unwrap();
-        check(&e, r#"{"undoCount":2,"redoCount":0,"nextUndo":"visibility","nextRedo":null}"#);
+        e.history
+            .execute(&mut e.stage, rename(node, "Private node label", "Edited"))
+            .unwrap();
+        check(
+            &e,
+            r#"{"undoCount":2,"redoCount":0,"nextUndo":"rename","nextRedo":null}"#,
+        );
+        e.history
+            .execute(
+                &mut e.stage,
+                EditCommand::SetVisibility {
+                    node: peer,
+                    before: true,
+                    after: false,
+                },
+            )
+            .unwrap();
+        check(
+            &e,
+            r#"{"undoCount":2,"redoCount":0,"nextUndo":"visibility","nextRedo":null}"#,
+        );
         assert!(e.undo().unwrap());
-        check(&e, r#"{"undoCount":1,"redoCount":1,"nextUndo":"rename","nextRedo":"visibility"}"#);
+        check(
+            &e,
+            r#"{"undoCount":1,"redoCount":1,"nextUndo":"rename","nextRedo":"visibility"}"#,
+        );
         assert!(e.redo().unwrap());
-        check(&e, r#"{"undoCount":2,"redoCount":0,"nextUndo":"visibility","nextRedo":null}"#);
+        check(
+            &e,
+            r#"{"undoCount":2,"redoCount":0,"nextUndo":"visibility","nextRedo":null}"#,
+        );
         let old_mat = e.stage.materials.get(handle).unwrap().as_ref().clone();
         let mut new_mat = old_mat.clone();
         new_mat.roughness = 0.75;
-        e.history.execute(&mut e.stage, EditCommand::SetMaterial {
-            handle, before: Box::new(old_mat), after: Box::new(new_mat),
-        }).unwrap();
-        check(&e, r#"{"undoCount":2,"redoCount":0,"nextUndo":"material","nextRedo":null}"#);
+        e.history
+            .execute(
+                &mut e.stage,
+                EditCommand::SetMaterial {
+                    handle,
+                    before: Box::new(old_mat),
+                    after: Box::new(new_mat),
+                },
+            )
+            .unwrap();
+        check(
+            &e,
+            r#"{"undoCount":2,"redoCount":0,"nextUndo":"material","nextRedo":null}"#,
+        );
         let delete = EditCommand::delete_node(&e.stage, node).unwrap();
         e.history.execute(&mut e.stage, delete).unwrap();
-        check(&e, r#"{"undoCount":2,"redoCount":0,"nextUndo":"hide_subtree","nextRedo":null}"#);
+        check(
+            &e,
+            r#"{"undoCount":2,"redoCount":0,"nextUndo":"hide_subtree","nextRedo":null}"#,
+        );
         assert!(e.undo().unwrap());
-        check(&e, r#"{"undoCount":1,"redoCount":1,"nextUndo":"material","nextRedo":"hide_subtree"}"#);
-        e.history.execute(&mut e.stage, EditCommand::Batch {
-            label: "Never expose this private label".into(),
-            commands: vec![rename(peer, "Peer", "Grouped peer"), EditCommand::SetVisibility {
-                node: peer, before: false, after: true,
-            }],
-        }).unwrap();
+        check(
+            &e,
+            r#"{"undoCount":1,"redoCount":1,"nextUndo":"material","nextRedo":"hide_subtree"}"#,
+        );
+        e.history
+            .execute(
+                &mut e.stage,
+                EditCommand::Batch {
+                    label: "Never expose this private label".into(),
+                    commands: vec![
+                        rename(peer, "Peer", "Grouped peer"),
+                        EditCommand::SetVisibility {
+                            node: peer,
+                            before: false,
+                            after: true,
+                        },
+                    ],
+                },
+            )
+            .unwrap();
         let batch = r#"{"undoCount":2,"redoCount":0,"nextUndo":"batch","nextRedo":null}"#;
         check(&e, batch);
         assert!(e.undo().unwrap());
-        check(&e, r#"{"undoCount":1,"redoCount":1,"nextUndo":"material","nextRedo":"batch"}"#);
+        check(
+            &e,
+            r#"{"undoCount":1,"redoCount":1,"nextUndo":"material","nextRedo":"batch"}"#,
+        );
         assert!(e.redo().unwrap());
         check(&e, batch);
         let mut foreign = Stage::default();
         let missing = foreign.scene.add_root(Node::new("Other scene")).unwrap();
-        assert!(e.history.execute(&mut e.stage, rename(missing, "Other scene", "Rejected")).is_err());
+        assert!(
+            e.history
+                .execute(&mut e.stage, rename(missing, "Other scene", "Rejected"))
+                .is_err()
+        );
         check(&e, batch);
 
         e.history.clear();
@@ -2917,16 +2988,28 @@ mod tests {
         assert!(!e.redo().unwrap());
         check(&e, empty);
 
-        e.history.execute(&mut e.stage, rename(peer, "Grouped peer", "Redo candidate")).unwrap();
+        e.history
+            .execute(&mut e.stage, rename(peer, "Grouped peer", "Redo candidate"))
+            .unwrap();
         assert!(e.undo().unwrap());
         e.stage.scene.remove_subtree(peer).unwrap();
         assert!(e.redo().is_err());
-        check(&e, r#"{"undoCount":0,"redoCount":1,"nextUndo":null,"nextRedo":"rename"}"#);
-        e.history.execute(&mut e.stage, rename(node, "Edited", "Undo candidate")).unwrap();
+        check(
+            &e,
+            r#"{"undoCount":0,"redoCount":1,"nextUndo":null,"nextRedo":"rename"}"#,
+        );
+        e.history
+            .execute(&mut e.stage, rename(node, "Edited", "Undo candidate"))
+            .unwrap();
         e.stage.scene.remove_subtree(node).unwrap();
         assert!(e.undo().is_err());
-        check(&e, r#"{"undoCount":1,"redoCount":0,"nextUndo":"rename","nextRedo":null}"#);
-        println!("R97_HISTORY_PREVIEW_NATIVE six_categories=1 coalesced=1 batch=1 cap=2 rejected=1 failed_undo_redo=1 readonly=1");
+        check(
+            &e,
+            r#"{"undoCount":1,"redoCount":0,"nextUndo":"rename","nextRedo":null}"#,
+        );
+        println!(
+            "R97_HISTORY_PREVIEW_NATIVE six_categories=1 coalesced=1 batch=1 cap=2 rejected=1 failed_undo_redo=1 readonly=1"
+        );
     }
 
     #[test]

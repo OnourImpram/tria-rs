@@ -49,9 +49,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x7f000000, 0x32800000, 0x80000000],
-        before: State { velocity: [0xff000000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x7f800000, 0x3f800000, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x7f000000, 0x3f800000, 0x80000000], sleeping: false, timer: 0x00000000 },
+        before: State {
+            velocity: [0xff000000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x7f800000, 0x3f800000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x7f000000, 0x3f800000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
     },
     Case {
         name: "recover_minus",
@@ -62,9 +74,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0xff000000, 0x32800000, 0x80000000],
-        before: State { velocity: [0x7f000000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0xff800000, 0x3f800000, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0xff000000, 0x3f800000, 0x80000000], sleeping: false, timer: 0x00000000 },
+        before: State {
+            velocity: [0x7f000000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0xff800000, 0x3f800000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0xff000000, 0x3f800000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
     },
     Case {
         name: "max_plus",
@@ -75,9 +99,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x7f000000, 0x32800000, 0x80000000],
-        before: State { velocity: [0xf3800000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x7f800000, 0x3f800000, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x7f7fffff, 0x3f800000, 0x80000000], sleeping: false, timer: 0x00000000 },
+        before: State {
+            velocity: [0xf3800000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x7f800000, 0x3f800000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x7f7fffff, 0x3f800000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
     },
     Case {
         name: "max_minus",
@@ -88,9 +124,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0xff000000, 0x32800000, 0x80000000],
-        before: State { velocity: [0x73800000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0xff800000, 0x3f800000, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0xff7fffff, 0x3f800000, 0x80000000], sleeping: false, timer: 0x00000000 },
+        before: State {
+            velocity: [0x73800000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0xff800000, 0x3f800000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0xff7fffff, 0x3f800000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
     },
     Case {
         name: "midpoint_plus",
@@ -101,9 +149,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x7f000000, 0x3f000000, 0x80000000],
-        before: State { velocity: [0xf3000000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x7f800000, 0x40000000, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0xf3000000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
+        before: State {
+            velocity: [0xf3000000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x7f800000, 0x40000000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0xf3000000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
     },
     Case {
         name: "midpoint_minus",
@@ -114,9 +174,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0xff000000, 0x3f000000, 0x80000000],
-        before: State { velocity: [0x73000000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0xff800000, 0x40000000, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x73000000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
+        before: State {
+            velocity: [0x73000000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0xff800000, 0x40000000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x73000000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
     },
     Case {
         name: "uncertified_plus",
@@ -127,9 +199,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x3fc6318d,
         unrelated_nonfinite: false,
         impulse: [0x7f780000, 0x3f000000, 0x80000000],
-        before: State { velocity: [0x80000001, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x7f800000, 0x3fc21084, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x80000001, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
+        before: State {
+            velocity: [0x80000001, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x7f800000, 0x3fc21084, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x80000001, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
     },
     Case {
         name: "uncertified_minus",
@@ -140,9 +224,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x3fc6318d,
         unrelated_nonfinite: false,
         impulse: [0xff780000, 0x3f000000, 0x80000000],
-        before: State { velocity: [0x00000001, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0xff800000, 0x3fc21084, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x00000001, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
+        before: State {
+            velocity: [0x00000001, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0xff800000, 0x3fc21084, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x00000001, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
     },
     Case {
         name: "product_overflow",
@@ -153,9 +249,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x7f000000, 0x3f000000, 0x80000000],
-        before: State { velocity: [0x00000000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x7f800000, 0x40000000, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x00000000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
+        before: State {
+            velocity: [0x00000000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x7f800000, 0x40000000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x00000000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
     },
     Case {
         name: "sum_overflow",
@@ -166,9 +274,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x3fc00000,
         unrelated_nonfinite: false,
         impulse: [0x7f000000, 0x3f000000, 0x80000000],
-        before: State { velocity: [0x7f000000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x7f800000, 0x3fc00000, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x7f000000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
+        before: State {
+            velocity: [0x7f000000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x7f800000, 0x3fc00000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x7f000000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
     },
     Case {
         name: "invalid_inverse_mass",
@@ -179,9 +299,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x3f800000, 0x3f000000, 0x80000000],
-        before: State { velocity: [0x3f000000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x7f800000, 0x7f800000, 0x7fc00000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x3f000000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
+        before: State {
+            velocity: [0x3f000000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x7f800000, 0x7f800000, 0x7fc00000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x3f000000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
     },
     Case {
         name: "invalid_prior_linear",
@@ -192,9 +324,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x3e800000, 0x3f000000, 0x80000000],
-        before: State { velocity: [0x7f800000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x7f800000, 0x40000000, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x7f800000, 0x3f800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
+        before: State {
+            velocity: [0x7f800000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x7f800000, 0x40000000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x7f800000, 0x3f800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
     },
     Case {
         name: "ordinary",
@@ -205,9 +349,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x3e800000, 0x3f000000, 0xbf800000],
-        before: State { velocity: [0x3f000000, 0xbf800000, 0x40000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x3f800000, 0x00000000, 0x00000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x3f800000, 0x00000000, 0x00000000], sleeping: false, timer: 0x00000000 },
+        before: State {
+            velocity: [0x3f000000, 0xbf800000, 0x40000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x3f800000, 0x00000000, 0x00000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x3f800000, 0x00000000, 0x00000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
     },
     Case {
         name: "signed_zero",
@@ -218,9 +374,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x80000000, 0x80000000, 0x00000000],
-        before: State { velocity: [0x80000000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x80000000, 0x00000000, 0x00000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x80000000, 0x00000000, 0x00000000], sleeping: false, timer: 0x00000000 },
+        before: State {
+            velocity: [0x80000000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x80000000, 0x00000000, 0x00000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x80000000, 0x00000000, 0x00000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
     },
     Case {
         name: "rounded_lost",
@@ -231,9 +399,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x32800000, 0xb2800000, 0x80000000],
-        before: State { velocity: [0x3f800000, 0xbf800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x3f800000, 0xbf800000, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x3f800000, 0xbf800000, 0x80000000], sleeping: false, timer: 0x00000000 },
+        before: State {
+            velocity: [0x3f800000, 0xbf800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x3f800000, 0xbf800000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x3f800000, 0xbf800000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
     },
     Case {
         name: "subnormal",
@@ -244,9 +424,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x3fc00000,
         unrelated_nonfinite: false,
         impulse: [0x00000001, 0x80000001, 0x80000000],
-        before: State { velocity: [0x00000001, 0x80000001, 0x00000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x00000002, 0x80000002, 0x00000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x00000002, 0x80000002, 0x00000000], sleeping: false, timer: 0x00000000 },
+        before: State {
+            velocity: [0x00000001, 0x80000001, 0x00000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x00000002, 0x80000002, 0x00000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x00000002, 0x80000002, 0x00000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
     },
     Case {
         name: "zero_wakes",
@@ -257,9 +449,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x00000000, 0x00000000, 0x80000000],
-        before: State { velocity: [0x3f800000, 0xc0000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x3f800000, 0xc0000000, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x3f800000, 0xc0000000, 0x80000000], sleeping: false, timer: 0x00000000 },
+        before: State {
+            velocity: [0x3f800000, 0xc0000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x3f800000, 0xc0000000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x3f800000, 0xc0000000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
     },
     Case {
         name: "awake_timer",
@@ -270,9 +474,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x3e800000, 0x3f000000, 0x3f400000],
-        before: State { velocity: [0x00000000, 0x00000000, 0x00000000], sleeping: false, timer: 0x3e000000 },
-        legacy: State { velocity: [0x3f000000, 0x3f800000, 0x3fc00000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x3f000000, 0x3f800000, 0x3fc00000], sleeping: false, timer: 0x00000000 },
+        before: State {
+            velocity: [0x00000000, 0x00000000, 0x00000000],
+            sleeping: false,
+            timer: 0x3e000000,
+        },
+        legacy: State {
+            velocity: [0x3f000000, 0x3f800000, 0x3fc00000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x3f000000, 0x3f800000, 0x3fc00000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
     },
     Case {
         name: "fixed",
@@ -283,9 +499,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x00000000,
         unrelated_nonfinite: false,
         impulse: [0x7f000000, 0x3f800000, 0x80000000],
-        before: State { velocity: [0x3f000000, 0xbf800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x3f000000, 0xbf800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        required: State { velocity: [0x3f000000, 0xbf800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
+        before: State {
+            velocity: [0x3f000000, 0xbf800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x3f000000, 0xbf800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        required: State {
+            velocity: [0x3f000000, 0xbf800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
     },
     Case {
         name: "kinematic",
@@ -296,9 +524,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x00000000,
         unrelated_nonfinite: false,
         impulse: [0x7f000000, 0x3f800000, 0x80000000],
-        before: State { velocity: [0x3f000000, 0xbf800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x3f000000, 0xbf800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        required: State { velocity: [0x3f000000, 0xbf800000, 0x80000000], sleeping: true, timer: 0x3f400000 },
+        before: State {
+            velocity: [0x3f000000, 0xbf800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x3f000000, 0xbf800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        required: State {
+            velocity: [0x3f000000, 0xbf800000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
     },
     Case {
         name: "negative_mass_field",
@@ -309,9 +549,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x3f800000, 0x3f000000, 0x80000000],
-        before: State { velocity: [0x3f800000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x3f800000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        required: State { velocity: [0x3f800000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
+        before: State {
+            velocity: [0x3f800000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x3f800000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        required: State {
+            velocity: [0x3f800000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
     },
     Case {
         name: "nan_mass_field",
@@ -322,9 +574,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x3f800000, 0x3f000000, 0x80000000],
-        before: State { velocity: [0x3f800000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x3f800000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        required: State { velocity: [0x3f800000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
+        before: State {
+            velocity: [0x3f800000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x3f800000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        required: State {
+            velocity: [0x3f800000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
     },
     Case {
         name: "nan_impulse",
@@ -335,9 +599,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x7fc00000, 0x3f000000, 0x80000000],
-        before: State { velocity: [0x3f800000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x3f800000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        required: State { velocity: [0x3f800000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
+        before: State {
+            velocity: [0x3f800000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x3f800000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        required: State {
+            velocity: [0x3f800000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
     },
     Case {
         name: "inf_impulse",
@@ -348,9 +624,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x7f800000, 0x3f000000, 0x80000000],
-        before: State { velocity: [0x3f800000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x3f800000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        required: State { velocity: [0x3f800000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
+        before: State {
+            velocity: [0x3f800000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x3f800000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        required: State {
+            velocity: [0x3f800000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
     },
     Case {
         name: "unrelated_invalid_public_bits",
@@ -361,9 +649,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: true,
         impulse: [0x3e800000, 0x3f000000, 0x80000000],
-        before: State { velocity: [0x00000000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x3f000000, 0x3f800000, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x3f000000, 0x3f800000, 0x80000000], sleeping: false, timer: 0x00000000 },
+        before: State {
+            velocity: [0x00000000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x3f000000, 0x3f800000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x3f000000, 0x3f800000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
     },
     Case {
         name: "sensor",
@@ -374,9 +674,21 @@ const CASES: &[Case] = &[
         inv_inertia: 0x40400000,
         unrelated_nonfinite: false,
         impulse: [0x3e800000, 0x3f000000, 0x80000000],
-        before: State { velocity: [0x00000000, 0x00000000, 0x80000000], sleeping: true, timer: 0x3f400000 },
-        legacy: State { velocity: [0x3f000000, 0x3f800000, 0x80000000], sleeping: false, timer: 0x00000000 },
-        required: State { velocity: [0x3f000000, 0x3f800000, 0x80000000], sleeping: false, timer: 0x00000000 },
+        before: State {
+            velocity: [0x00000000, 0x00000000, 0x80000000],
+            sleeping: true,
+            timer: 0x3f400000,
+        },
+        legacy: State {
+            velocity: [0x3f000000, 0x3f800000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
+        required: State {
+            velocity: [0x3f000000, 0x3f800000, 0x80000000],
+            sleeping: false,
+            timer: 0x00000000,
+        },
     },
     // END FROZEN R97 CASES
 ];
@@ -425,7 +737,11 @@ fn untouched(b: &RigidBody) -> Vec<u32> {
 
 fn expected_untouched(c: &Case) -> Vec<u32> {
     let mut out = vec![
-        if c.unrelated_nonfinite { INF } else { 0x3f80_0000 },
+        if c.unrelated_nonfinite {
+            INF
+        } else {
+            0x3f80_0000
+        },
         0xc000_0000,
         0x4040_0000,
         0x3f00_0000,
@@ -433,7 +749,11 @@ fn expected_untouched(c: &Case) -> Vec<u32> {
         0x3f00_0000,
         0xbf00_0000,
         0xbe00_0000,
-        if c.unrelated_nonfinite { NAN } else { 0x3e80_0000 },
+        if c.unrelated_nonfinite {
+            NAN
+        } else {
+            0x3e80_0000
+        },
         NEG_ZERO,
         0x3f00_0000,
         0xbe80_0000,
@@ -461,7 +781,9 @@ fn expected_untouched(c: &Case) -> Vec<u32> {
 fn body(c: &Case) -> RigidBody {
     let mut b = RigidBody::try_dynamic(
         Vec3::new(1.0, -2.0, 3.0),
-        ColliderShape::Box { half_extents: Vec3::ONE },
+        ColliderShape::Box {
+            half_extents: Vec3::ONE,
+        },
         f32::from_bits(c.constructor_mass),
     )
     .unwrap();
@@ -502,7 +824,12 @@ fn legacy(mut b: RigidBody, impulse: Vec3) -> RigidBody {
 fn check(c: &Case) {
     let before = body(c);
     let other_before = untouched(&before);
-    assert_eq!(other_before, expected_untouched(c), "authored unrelated {}", c.name);
+    assert_eq!(
+        other_before,
+        expected_untouched(c),
+        "authored unrelated {}",
+        c.name
+    );
     assert_eq!(state(&before), c.before, "authored touched {}", c.name);
     assert_eq!(raw_words(before.velocity), c.before.velocity);
     let old = legacy(before, vec(c.impulse));
@@ -542,7 +869,9 @@ fn case(name: &str) -> &Case {
 fn world_body() -> RigidBody {
     let mut b = RigidBody::try_dynamic(
         Vec3::new(1.0, 2.0, 3.0),
-        ColliderShape::Box { half_extents: Vec3::ONE },
+        ColliderShape::Box {
+            half_extents: Vec3::ONE,
+        },
         0.5,
     )
     .unwrap();
@@ -570,8 +899,16 @@ fn r97_impulse_rejected_world() {
     let original = world_body();
     let impulse = vec([0x7f00_0000, 0, 0]);
     let old = legacy(original, impulse);
-    let old_expected = State { velocity: [INF, 0, 0], sleeping: false, timer: 0 };
-    let required = State { velocity: [0; 3], sleeping: true, timer: 0x3f40_0000 };
+    let old_expected = State {
+        velocity: [INF, 0, 0],
+        sleeping: false,
+        timer: 0,
+    };
+    let required = State {
+        velocity: [0; 3],
+        sleeping: true,
+        timer: 0x3f40_0000,
+    };
     assert_eq!(state(&original), required);
     assert_eq!(state(&old), old_expected);
     assert_eq!(untouched(&old), untouched(&original));
@@ -589,7 +926,11 @@ fn r97_impulse_rejected_world() {
         untouched(&actual),
     );
     assert_eq!(untouched(&actual), untouched(&original));
-    assert_eq!(state(&actual), required, "R97_IMPULSE_REQUIRED rejected_world");
+    assert_eq!(
+        state(&actual),
+        required,
+        "R97_IMPULSE_REQUIRED rejected_world"
+    );
     // Old failure stops before stepping a nonfinite legacy result. The
     // corrected path must retain the exact sleeper and no contacts.
     let mut control = isolated_world(original);
@@ -647,7 +988,11 @@ fn r97_impulse_retained_world_ordinary() {
     let impulse = Vec3::new(0.25, 0.5, 0.75);
     let expected_velocity = [0x3f00_0000, 0x3f80_0000, 0x3fc0_0000];
     let expected_position = [0x3f90_0000, 0x4010_0000, 0x4058_0000];
-    let required = State { velocity: expected_velocity, sleeping: false, timer: 0 };
+    let required = State {
+        velocity: expected_velocity,
+        sleeping: false,
+        timer: 0,
+    };
     let old = legacy(original, impulse);
     assert_eq!(state(&old), required);
     let mut point = original;
@@ -695,66 +1040,55 @@ fn r97_impulse_recover_plus() {
     check(case("recover_plus"));
 }
 
-
 #[test]
 fn r97_impulse_recover_minus() {
     check(case("recover_minus"));
 }
-
 
 #[test]
 fn r97_impulse_max_plus() {
     check(case("max_plus"));
 }
 
-
 #[test]
 fn r97_impulse_max_minus() {
     check(case("max_minus"));
 }
-
 
 #[test]
 fn r97_impulse_midpoint_plus() {
     check(case("midpoint_plus"));
 }
 
-
 #[test]
 fn r97_impulse_midpoint_minus() {
     check(case("midpoint_minus"));
 }
-
 
 #[test]
 fn r97_impulse_uncertified_plus() {
     check(case("uncertified_plus"));
 }
 
-
 #[test]
 fn r97_impulse_uncertified_minus() {
     check(case("uncertified_minus"));
 }
-
 
 #[test]
 fn r97_impulse_product_overflow() {
     check(case("product_overflow"));
 }
 
-
 #[test]
 fn r97_impulse_sum_overflow() {
     check(case("sum_overflow"));
 }
 
-
 #[test]
 fn r97_impulse_invalid_inverse_mass() {
     check(case("invalid_inverse_mass"));
 }
-
 
 #[test]
 fn r97_impulse_invalid_prior_linear() {

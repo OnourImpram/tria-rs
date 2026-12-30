@@ -35,8 +35,7 @@ fn r97_part_batch_native_existing_partial() {
     let old = scene_state(&f.e);
     let gu = f.e.resource_node_uses(0, 0, 3, 4).unwrap();
     assert_eq!(gu, [1, 0, 1, 2, 0, 2]);
-    f.e.replace_node_part_binding(p, 0, 2, 2, HIGH, 2)
-        .unwrap();
+    f.e.replace_node_part_binding(p, 0, 2, 2, HIGH, 2).unwrap();
     let partial = rows(&f, p);
     assert_eq!(partial, [0, 2, 2, HIGH, 1, 1, 1, HIGH]);
     assert!(f.e.replace_node_part_binding(p, 1, 3, ALL, 0, 2).is_err());
@@ -45,8 +44,7 @@ fn r97_part_batch_native_existing_partial() {
     assert_eq!(f.e.resource_node_uses(0, 2, 3, 4).unwrap(), [1, 0, HIGH]);
     assert_eq!(f.e.resource_node_uses(0, 0, 3, 4).unwrap(), [2, 0, 2]);
     assert_eq!(f.e.telemetry_json(), old.0);
-    f.e.replace_node_part_binding(p, 0, 0, 0, 1, 2)
-        .unwrap();
+    f.e.replace_node_part_binding(p, 0, 0, 0, 1, 2).unwrap();
     assert_eq!(scene_state(&f.e), old);
     assert_eq!(rows(&f, p), baseline);
     f.e.replace_node_part_binding(p, 1, 3, 3, 0, 2).unwrap();
@@ -55,11 +53,22 @@ fn r97_part_batch_native_existing_partial() {
     assert_eq!(final_rows, [0, 2, 2, HIGH, 1, 3, 3, 0]);
     let rgba = f.e.render_cpu().unwrap();
     assert_eq!(rgba, literal(13));
-    assert_eq!(f.e.pick_pixel(24, 54).unwrap().first().copied(), Some(f64::from(p)));
+    assert_eq!(
+        f.e.pick_pixel(24, 54).unwrap().first().copied(),
+        Some(f64::from(p))
+    );
     assert!(f.e.pick_pixel(72, 54).unwrap().is_empty());
-    println!("R97_PART_BATCH_NATIVE CONTROL_ROWS {:?}", [baseline, partial, final_rows, peer, gu]);
+    println!(
+        "R97_PART_BATCH_NATIVE CONTROL_ROWS {:?}",
+        [baseline, partial, final_rows, peer, gu]
+    );
     println!("R97_PART_BATCH_NATIVE CONTROL_GLB {}", hex(&raw));
-    println!("R97_PART_BATCH_NATIVE CONTROL_MANUAL_GLB {}", hex(&f.e.export_scene_glb(false).unwrap()));
+    println!(
+        "R97_PART_BATCH_NATIVE CONTROL_MANUAL_GLB {}",
+        hex(&f.e.export_scene_glb(false).unwrap())
+    );
     println!("R97_PART_BATCH_NATIVE CONTROL_RGBA {}", hex(&rgba));
-    println!("R97_PART_BATCH_NATIVE CONTROL old_late_failure_partial=true old_single_atomic=true manual_reference=true peer=true reverse_uses=true");
+    println!(
+        "R97_PART_BATCH_NATIVE CONTROL old_late_failure_partial=true old_single_atomic=true manual_reference=true peer=true reverse_uses=true"
+    );
 }

@@ -62,9 +62,9 @@ fn r97_vox_raw_owned_surface() {
 fn r97_vox_raw_bounded() {
     let mut e = owner();
     let mut rows = Vec::new();
-    for (tag,size,h,n,ni,gold,error) in LIMITS {
+    for (tag, size, h, n, ni, gold, error) in LIMITS {
         let b = bound_input(tag);
-        assert_eq!(b.len(),size);
+        assert_eq!(b.len(), size);
         assert_eq!(fnv(&b), h);
         let before = state(&e);
         if let Some(want) = error {
