@@ -9,7 +9,7 @@ use tria::prelude::*;
 use tria_animation::{apply_fabrik_to_scene, apply_two_bone_ik_to_scene};
 use tria_assets::Limits;
 use tria_extras::{
-    EditCommand, EditHistory, GizmoMode, GizmoSpace, TransformGizmo, aabb_helper,
+    EditCommand, EditHistory, EditHistoryKind, GizmoMode, GizmoSpace, TransformGizmo, aabb_helper,
     camera_frustum_batch, skeleton_batch, sync_audio_to_stage, sync_gizmo_to_physics,
     sync_particle_system, sync_physics_to_stage, sync_projected_splats,
 };
@@ -2432,6 +2432,29 @@ impl Exhibit {
         self.history.can_redo()
     }
 
+    /// Deterministic, payload-free readback of the next Undo/Redo categories
+    /// and committed stack lengths. Does not mutate the scene or history.
+    #[must_use]
+    pub fn edit_history_preview_json(&self) -> String {
+        let preview = self.history.preview();
+        let token = |kind| match kind {
+            None => "null",
+            Some(EditHistoryKind::Transform) => r#""transform""#,
+            Some(EditHistoryKind::Rename) => r#""rename""#,
+            Some(EditHistoryKind::Visibility) => r#""visibility""#,
+            Some(EditHistoryKind::Material) => r#""material""#,
+            Some(EditHistoryKind::HideSubtree) => r#""hide_subtree""#,
+            Some(EditHistoryKind::Batch) => r#""batch""#,
+        };
+        let undo = preview.undo_count;
+        let redo = preview.redo_count;
+        let next_undo = token(preview.next_undo);
+        let next_redo = token(preview.next_redo);
+        format!(
+            r#"{{"undoCount":{undo},"redoCount":{redo},"nextUndo":{next_undo},"nextRedo":{next_redo}}}"#
+        )
+    }
+
     /// Legacy selected node ID (`0` when none or when the selected node has ID zero).
     #[must_use]
     pub fn selected_raw_id(&self) -> u64 {
@@ -2812,6 +2835,184 @@ mod tests {
     }
 
     #[test]
+    fn r97_history_preview_readback_is_authoritative_and_nonmutating() {
+        fn check(e: &Exhibit, expected: &str) {
+            let history = e.history.preview();
+            let tree = e.scene_tree_json();
+            let chosen = e.chosen;
+            for _ in 0..4 {
+                assert_eq!(e.edit_history_preview_json(), expected);
+            }
+            assert_eq!(e.history.preview(), history);
+            assert_eq!(e.scene_tree_json(), tree);
+            assert_eq!(e.chosen, chosen);
+            assert_eq!(e.can_undo(), history.undo_count != 0);
+            assert_eq!(e.can_redo(), history.redo_count != 0);
+        }
+        let mut e = Exhibit::new(0).unwrap();
+        e.stage = Stage::default();
+        e.history = EditHistory::with_max_depth(2);
+        let node = e
+            .stage
+            .scene
+            .add_root(Node::new("Private node label"))
+            .unwrap();
+        let peer = e.stage.scene.add_root(Node::new("Peer")).unwrap();
+        let handle = e.stage.materials.insert(Material::default());
+        let empty = r#"{"undoCount":0,"redoCount":0,"nextUndo":null,"nextRedo":null}"#;
+        check(&e, empty);
+        let before = *e.stage.scene.node(node).unwrap().transform();
+        let mut first = before;
+        first.set_translation(Vec3::X);
+        let mut second = before;
+        second.set_translation(Vec3::X * 2.0);
+        let tx = e.history.begin_transaction();
+        for (before, after) in [(before, first), (first, second)] {
+            e.history
+                .execute(
+                    &mut e.stage,
+                    EditCommand::SetTransform {
+                        node,
+                        before,
+                        after,
+                        transaction_id: Some(tx),
+                    },
+                )
+                .unwrap();
+            check(
+                &e,
+                r#"{"undoCount":1,"redoCount":0,"nextUndo":"transform","nextRedo":null}"#,
+            );
+        }
+        let rename = |node, before: &str, after: &str| EditCommand::SetName {
+            node,
+            before: before.into(),
+            after: after.into(),
+        };
+        e.history
+            .execute(&mut e.stage, rename(node, "Private node label", "Edited"))
+            .unwrap();
+        check(
+            &e,
+            r#"{"undoCount":2,"redoCount":0,"nextUndo":"rename","nextRedo":null}"#,
+        );
+        e.history
+            .execute(
+                &mut e.stage,
+                EditCommand::SetVisibility {
+                    node: peer,
+                    before: true,
+                    after: false,
+                },
+            )
+            .unwrap();
+        check(
+            &e,
+            r#"{"undoCount":2,"redoCount":0,"nextUndo":"visibility","nextRedo":null}"#,
+        );
+        assert!(e.undo().unwrap());
+        check(
+            &e,
+            r#"{"undoCount":1,"redoCount":1,"nextUndo":"rename","nextRedo":"visibility"}"#,
+        );
+        assert!(e.redo().unwrap());
+        check(
+            &e,
+            r#"{"undoCount":2,"redoCount":0,"nextUndo":"visibility","nextRedo":null}"#,
+        );
+        let old_mat = e.stage.materials.get(handle).unwrap().as_ref().clone();
+        let mut new_mat = old_mat.clone();
+        new_mat.roughness = 0.75;
+        e.history
+            .execute(
+                &mut e.stage,
+                EditCommand::SetMaterial {
+                    handle,
+                    before: Box::new(old_mat),
+                    after: Box::new(new_mat),
+                },
+            )
+            .unwrap();
+        check(
+            &e,
+            r#"{"undoCount":2,"redoCount":0,"nextUndo":"material","nextRedo":null}"#,
+        );
+        let delete = EditCommand::delete_node(&e.stage, node).unwrap();
+        e.history.execute(&mut e.stage, delete).unwrap();
+        check(
+            &e,
+            r#"{"undoCount":2,"redoCount":0,"nextUndo":"hide_subtree","nextRedo":null}"#,
+        );
+        assert!(e.undo().unwrap());
+        check(
+            &e,
+            r#"{"undoCount":1,"redoCount":1,"nextUndo":"material","nextRedo":"hide_subtree"}"#,
+        );
+        e.history
+            .execute(
+                &mut e.stage,
+                EditCommand::Batch {
+                    label: "Never expose this private label".into(),
+                    commands: vec![
+                        rename(peer, "Peer", "Grouped peer"),
+                        EditCommand::SetVisibility {
+                            node: peer,
+                            before: false,
+                            after: true,
+                        },
+                    ],
+                },
+            )
+            .unwrap();
+        let batch = r#"{"undoCount":2,"redoCount":0,"nextUndo":"batch","nextRedo":null}"#;
+        check(&e, batch);
+        assert!(e.undo().unwrap());
+        check(
+            &e,
+            r#"{"undoCount":1,"redoCount":1,"nextUndo":"material","nextRedo":"batch"}"#,
+        );
+        assert!(e.redo().unwrap());
+        check(&e, batch);
+        let mut foreign = Stage::default();
+        let missing = foreign.scene.add_root(Node::new("Other scene")).unwrap();
+        assert!(
+            e.history
+                .execute(&mut e.stage, rename(missing, "Other scene", "Rejected"))
+                .is_err()
+        );
+        check(&e, batch);
+
+        e.history.clear();
+        check(&e, empty);
+        assert!(!e.undo().unwrap());
+        assert!(!e.redo().unwrap());
+        check(&e, empty);
+
+        e.history
+            .execute(&mut e.stage, rename(peer, "Grouped peer", "Redo candidate"))
+            .unwrap();
+        assert!(e.undo().unwrap());
+        e.stage.scene.remove_subtree(peer).unwrap();
+        assert!(e.redo().is_err());
+        check(
+            &e,
+            r#"{"undoCount":0,"redoCount":1,"nextUndo":null,"nextRedo":"rename"}"#,
+        );
+        e.history
+            .execute(&mut e.stage, rename(node, "Edited", "Undo candidate"))
+            .unwrap();
+        e.stage.scene.remove_subtree(node).unwrap();
+        assert!(e.undo().is_err());
+        check(
+            &e,
+            r#"{"undoCount":1,"redoCount":0,"nextUndo":"rename","nextRedo":null}"#,
+        );
+        println!(
+            "R97_HISTORY_PREVIEW_NATIVE six_categories=1 coalesced=1 batch=1 cap=2 rejected=1 failed_undo_redo=1 readonly=1"
+        );
+    }
+
+    #[test]
     fn hierarchy_selection_retains_legacy_clear_and_missing_behavior() {
         let mut exhibit = Exhibit::new(7).unwrap();
         let id = exhibit
@@ -3145,3 +3346,6 @@ mod r94_selected_branch_glb_tests;
 
 #[cfg(test)]
 mod r95_restore_imported_transform_tests;
+
+#[cfg(test)]
+mod r97_history_preview_tests;

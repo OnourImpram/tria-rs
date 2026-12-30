@@ -86,6 +86,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | Ordinary PCD v0.7 | Native `tria_geometry::parse_pcd(bytes)` reads bounded ASCII, uncompressed little-endian binary or LZF field-major `binary_compressed` ordered points with complete F32 xyz, optional complete F32 normals, and explicit opaque packed U32/F32 `rgb` | Entire file up to 8 MiB, ASCII header up to 16 KiB, 250,000 points, compressed decoded bytes up to 7,000,000 with exact size-prefix and token validation, scalar size 4/count 1, arbitrary admitted field order, positive WIDTH × HEIGHT = POINTS (checked), omitted or identity VIEWPOINT. Organized grids flatten in original row-major order; no grid metadata, nonidentity pose, unknown fields, extra RGB high byte, automatic scene/URL/splat loading. Explicit bounded local PCD export is described below. |
 | Ordinary headerless ASCII XYZ or XYZRGB | Native `tria_geometry::parse_xyz(bytes)` and Web `engine.geometries.fromXyz(bytes)` read finite decimal xyz or xyz plus opaque unsigned sRGB byte triples into owned ordered points. | Complete source up to 8 MiB, each physical line up to 4096 bytes excluding its LF/CRLF terminator, 1–250,000 data rows of uniform width 3 or 6. Space, tab, blank lines, full-line comments and final unterminated line only. Identity indices, no welding, zero normals/UVs, optional linear RGBA; no header, arbitrary attributes, implicit format/scene/URL/splat inference. |
 | Ordinary legacy VTK 2.0/3.0 triangle POLYDATA | Native `tria_geometry::parse_vtk(bytes)` and Web `engine.geometries.fromVtk(bytes)` read ASCII or big-endian binary F32 positions, ordered indexed triangles, optional complete authored F32 normals and opaque point RGB. | Complete source up to 8 MiB, structural lines up to 4096 bytes, title up to 256 bytes, numeric tokens up to 64 bytes, 1–250,000 vertices and triangles each; exactly three indices per triangle. No welding, triangulation, XML, other cell types, arbitrary attributes, implicit scene/material/URL or format inference. |
+| Ordinary single-model MagicaVoxel VOX 150/200 | Native `tria_geometry::parse_vox(bytes)` and both CPU-capable Web entries’ `engine.geometries.fromVox(bytes)` convert one explicit local model to owned centered Y-up exposed unit-face triangles with outward normals, zero UVs and opaque linear vertex RGBA. | Exact shallow `MAIN` / `SIZE` / `XYZI` and optional `RGBA`, 8 MiB source, dimensions 1–256, at most 4,194,304 cells, 250,000 unique occupied voxels and 62,500 exposed quads (250,000 vertices and 375,000 index items). No interior faces, greedy meshing, multi-model scene graph, palette remapping, material, animation, implicit node/material creation, URL or format inference. |
 | Ordinary ASCII and binary PLY | Native `parse_ply`, opt-in `parse_ply_with_limits`, and Web `engine.geometries.fromPly(bytes)` retain supported geometry/topology, authored normals, UVs, linear vertex RGBA and face seams | Fixed Web 8 MiB exact source view plus separate logical header/record/scalar/index/vertex budgets; static geometry only. No automatic materials, texture lookup or Gaussian-splat inference. |
 | Bounded ordinary local binary PLY export | Native `to_ply_bounded(mesh, max_bytes)` and both CPU-capable Web entries' `engine.geometries.exportPly(id, maxBytes)` return owned little-endian file bytes with stored positions, normals, file-oriented primary UV, optional float sRGB RGB/linear alpha, ordered nonempty triangle faces or exact identity-indexed nonempty points | Entire file up to 8 MiB, 250,000 stored vertices and 750,000 index items; checked/fallible file allocation. Reject lines, empty triangles, nonidentity point indices, tangent/extra UV/skin/morph streams and out-of-[0,1] linear RGBA rather than silently dropping/clamping. Historical native `to_ply` behavior stays unchanged. Local geometry only, no scene/material/pose, URL/download or arbitrary PLY round-trip parity. |
 | Bounded explicit edge-only local binary PLY export | Native `to_ply_edges_bounded(mesh, max_bytes)` and both CPU-capable Web entries' `engine.geometries.exportPlyEdges(id, maxBytes)` return owned little-endian PLY with all stored positions, normals, file-oriented primary UV, optional float sRGB RGB/linear alpha and ordered uint `vertex1` / `vertex2` pairs including unused vertices, repeated/reversed pairs and self pairs. | Required complete file cap 0–8 MiB, at most 250,000 stored vertices and 750,000 index items, checked extent and fallible output reserve. Only nonempty LineList; no extra vertex streams, out-of-range linear RGBA, per-edge attributes, mixed topology, scene/material/pose or network/download. The existing ordinary PLY and STL writers still reject lines. |
@@ -267,6 +268,104 @@ SDK-owner mandatory verifier; the VTK scoped observation and the shared
 strict and final hard steps passed. This is a scoped VTK success, not an
 overall V3 provider success. No duplicate VTK build, package, compiler
 install or native execution was performed.
+
+
+### Native ordinary single-model MagicaVoxel VOX import
+
+`tria_geometry::parse_vox(&bytes)` reads one explicit caller-owned MagicaVoxel
+VOX version 150 or 200 model. The exact root is an empty-content `MAIN` chunk
+whose extent covers the complete input, containing `SIZE`, `XYZI` and an
+optional trailing `RGBA` leaf in that order. Chunk extents and nesting are
+checked; unknown chunks, duplicates and unsupported sequences are rejected.
+The declared dimensions are 1–256 each, with at most 4,194,304 cells and
+1–250,000 unique occupied voxels. Coordinates must lie within `SIZE`. Palette
+index zero is invalid for an occupied cell; each referenced palette entry
+must be opaque. The ordinary default palette or authored RGBA palette RGB
+bytes become stored linear RGBA via the same conversion as the PLY reader.
+The 256th authored RGBA entry is reserved and is not a voxel palette index.
+
+The returned static `TriangleList` contains only faces adjacent to empty
+space or the declared grid boundary. Each exposed unit quad uses four
+face-local vertices, six ordered triangle indices, outward axis normals
+and positive-zero primary UVs. Deterministic x-fastest voxel traversal and
+axis/side face order are independent of the original XYZI row order. A
+right-handed centered Y-up mapping transforms source coordinates `(x,y,z)`
+to `(x − sx/2, z − sz/2, sy/2 − y)` using the declared dimensions. No
+interior faces, welding or greedy meshing are performed. The complete source
+is limited to 8 MiB, and at most 62,500 exposed quads (250,000 stored
+vertices and 375,000 index items) are admitted. The complete bounded grid
+and exposed-face count are validated before allocating the owned output
+streams. Multi-model files, scene graphs, palette remapping, materials,
+animation and arbitrary chunks are not supported.
+
+Both CPU-capable Web entries expose the explicit caller-byte
+`engine.geometries.fromVox(bytes)`. The actual ordinary ArrayBuffer or
+Uint8Array byte view must fit within 8 MiB before WASM copying; shared
+backing buffers are rejected. A successful import creates independent local
+static geometry; malformed or over-limit inputs consume no geometry ID.
+No node, material, transform, URL, automatic format detection or other
+asset is inferred. Existing mesh imports and exports remain separate.
+
+The selected Three.js r188 VOXLoader and `buildMesh` reference is limited to
+seven valid ordinary single-model files. The original hosted reference
+compared dimensions, original XYZI rows, expanded exposed oriented
+unit-cell surface sets, normals, centered positions and palette RGB.
+Three.js may combine exposed unit faces; the comparison expands those
+surfaces rather than requiring identical mesh order, vertex count or
+triangulation. Endpoint palette RGB is exact and selected nonendpoint RGB
+uses the frozen reference tolerance. Malformed-file policy, resource caps,
+alpha, multimesh scene graphs, UVs, exporters, rendering and physical GPU
+performance are not parity claims. The independent Tria fixture uses
+literal authored PLY references and same-host complete packet/color
+comparisons; no universal native/WASM midtone bit equality is asserted.
+The original [hosted official reference](https://github.com/OnourImpram/tria-rs/actions/runs/52651776346)
+completed these seven comparisons before the new Tria importer was added;
+it is retained as the reference, not a new corrected-product execution.
+
+
+The corrected [native observation](https://github.com/OnourImpram/tria-rs/actions/runs/52657915662)
+passed six retained and eighteen desired named tests across twelve
+selectors: native geometry debug/release and four native executions of
+the raw WASM bridge (base/assets, debug/release), each with retained and
+desired observations. Independent review verified all 73 archived members
+and 72 manifest digests, eleven complete authored VOX/PLY wires and
+same-host packets, exact frame/depth/GLB controls, 43 typed malformed cases
+and eight limit cases. Raw denials preserved scene state and consumed no
+geometry ID. The earlier seven positive official reference observations
+and identical source tar were retained; no new official loader runtime
+was executed.
+
+The original [shared Web observation](https://github.com/OnourImpram/tria-rs/actions/runs/52657915662)
+recorded 946 of 947 source tests passing, with the only failure in an
+unrelated standalone SDK README TypeScript example. The eight VOX source
+tests and eight installed-package tests passed across both CPU-capable
+entries, including the eleven same-host positive geometry cases, all 43
+typed malformed cases, eight limit cases, intrinsic caller-byte boundary
+and atomic ownership controls. The original complete installed package
+suite passed 579 tests in 76 TAP blocks and strict declarations in both
+resolution modes. The VOX observer nevertheless stopped before its
+focused source declaration checks and mandatory hard join. Its four
+partial archive members and the original whole provider failure remain
+recorded; this was not a successful original whole Web job.
+
+The [targeted README-only recovery](https://github.com/OnourImpram/tria-rs/actions/runs/52661454426)
+passed the one missing README test. It reused the original ten generated
+binding files and thirty emitted files without another WASM build or
+TypeScript emission. The actual new canonical package has 70 members:
+69 literal previous members and only the corrected README. The targeted
+eight installed VOX tests passed against this newly installed package,
+and their 52 physical markers and eight logical observations match
+the earlier actual source and installed scope. The missing focused
+source Bundler and NodeNext strict checks both passed; the original
+installed strict results are carried from the earlier actual package on
+the basis of those 69 identical members, not a second installed
+declaration run. Independent review verified all 30 dedicated recovery
+members and 29 manifest digests, the exact reporter continuation inverse,
+and the actual VOX and shared mandatory hard joins. No new full source
+or installed suite, old VOX execution, official loader runtime or
+package/compiler setup beyond the single targeted shared recovery was
+performed. The 947 source contract cases were admitted across distinct
+runs, not as a new whole-suite execution.
 
 
 ### Bounded ordinary binary PCD export

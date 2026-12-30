@@ -20,6 +20,8 @@ mod display_lut;
 mod display_viewport;
 mod draw_upload;
 mod effects;
+#[cfg(not(target_arch = "wasm32"))]
+mod flat_shading;
 mod gpu;
 mod ibl;
 #[cfg(not(target_arch = "wasm32"))]
@@ -72,6 +74,8 @@ pub use diffuse_roughness::{
 pub use display_capture::GpuDisplayCaptureError;
 #[cfg(not(target_arch = "wasm32"))]
 pub use display_capture::{GpuDisplayCapture, GpuDisplayMap};
+#[cfg(not(target_arch = "wasm32"))]
+pub use flat_shading::{GpuDrawFlatShading, GpuFlatShadingError};
 pub use gpu::{GpuError, Options, Renderer, Stats};
 #[cfg(not(target_arch = "wasm32"))]
 pub use ibl_occlusion::GpuIblOcclusionError;

@@ -31,6 +31,7 @@ pub use error::{FieldIssue, FrameError, SubtreeCloneError};
 pub use flat::{FlatVertex, LineStyle, PointStyle, SizeUnit};
 mod flat_shading;
 pub use flat_shading::CpuFlatShadingError;
+mod punctual_lighting;
 pub use frame::{
     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
     DebugLineBatch, DebugLineVertex, Draw, DrawSurfacePick, EnvironmentMap, Frame, FramePicker,
@@ -41,6 +42,7 @@ pub use frame::{
 };
 pub use ibl::{EnvironmentCube, split_sum_table};
 pub use png::encode_png;
+pub use punctual_lighting::{CpuPunctualLight, CpuPunctualLightingError};
 pub use shared::SharedBuffer;
 pub use store::{Handle, Store};
 mod effects;

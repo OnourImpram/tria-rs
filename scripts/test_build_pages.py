@@ -128,6 +128,10 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r96-studio-import-recovery/browser.cjs",
                          "scripts/r96-studio-import-recovery/verify-recovery.py",
                          "scripts/r96-studio-import-recovery/fixtures.json",
+                         "scripts/r97-studio-history-preview/browser.cjs",
+                         "scripts/r97-studio-history-preview/verify-history-preview.py",
+                         "scripts/r97-studio-history-preview/fixtures.json",
+                         "apps/studio/src/r97_history_preview_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -2709,6 +2713,83 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-recovery.py"), "--self-test"], text=True)
         self.assertIn("R96 parser-only: exact authored paired-wire binary and unsafe IDs; no browser or product claim.", proof)
+
+
+    def test_permanent_studio_history_preview_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio persistent local import error recovery and unchanged scene evidence\n'
+        start = '      - name: Actual Studio read-only next Undo Redo history preview and native references\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "History preview must reuse the already built exact Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        for exact in (
+            'E="$RUNNER_TEMP/pages-browser-evidence/studio-history-preview"',
+            'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
+            "assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')",
+            "assert len(static)==35 and len(validate_landing(static))==37",
+            "assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded and input_snapshot(root,names,'studio')==record['inputs']",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==h((root/name).read_bytes())==digest,name",
+            "assert run>0 and attempt>0 and job=='build'",
+            "origin={'schema':'tria-r97-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},",
+            'env TRIA_R97_STUDIO_NATIVE_EVIDENCE="$E/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r97_history_preview_tests:: -- --nocapture --test-threads=1',
+            'cargo test --locked --manifest-path apps/studio/Cargo.toml --lib tests::r97_history_preview_readback_is_authoritative_and_nonmutating -- --exact --nocapture --test-threads=1',
+            'node --check scripts/r97-studio-history-preview/browser.cjs',
+            'python3 -B scripts/r97-studio-history-preview/verify-history-preview.py --self-test | tee "$E/pure.log"',
+            'capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r97-studio-history-preview/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/raw"',
+            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r97-studio-history-preview/verify-history-preview.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" --expected-host "$E/expected-host.json" --evidence "$E/raw" --native-evidence "$E/native" --native-log "$E/native.log"',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "assert a['schema']=='tria-r97-studio-history-preview-v1' and a['targetPassed'] is r['actualTargetPassed'] is True",
+            "assert r['schema']=='tria-r97-history-preview-independent-v1' and r['result']=='desired' and r['rawFiles']==581 and r['rawBrowserFiles']==488",
+            "and verified['rows']==51 and verified['rawFiles']==244 and verified['allCommittedCounts'] is verified['legacyAndNonmutation'] is True",
+            "assert nojs['count']==1 and nojs['hidden'] is nojs['treeHidden'] is nojs['skipHidden'] is True",
+            "for key,id in (('emptyRedo','redo-edit'),('emptyUndo','undo-edit')):",
+            "and (view=='desktop' or x['pointerType']=='touch') and q['serialBefore']==q['serialAfter']",
+            "assert len(browser_wanted)==488 and set(bmap)==browser_wanted and bmap==r['rawBrowser']",
+            "assert len(native_wanted)==93 and set(nmap)==native_wanted and nmap==r['native']['raw']",
+            "assert read_regular(e/'native.exit')==read_regular(e/'native-preview.exit')==b'0\\n'",
+            "R97_HISTORY_PREVIEW_NATIVE six_categories=1 coalesced=1 batch=1 cap=2 rejected=1 failed_undo_redo=1 readonly=1",
+            "assert len(meta)==19 and {p.name for p in e.iterdir() if p.is_file()}==meta",
+            "assert sum(p.is_file() for p in e.rglob('*'))==600",
+            'sha256sum --strict -c SHA256SUMS > /dev/null',
+            'test "$(wc -l < "$E/SHA256SUMS")" = 600',
+            'R97_PAGES_HISTORY_PREVIEW_HARD_PASS native=93 browser=488 rows_per_lane=51 native_reference_tests=2 native_preview_tests=1 nojs=2 current_raw=581 manifest=600 archive=601',
+            'test -z "$(git status --porcelain --untracked-files=no)"',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 1)
+        self.assertEqual(step.count('cargo test --locked --manifest-path apps/studio/Cargo.toml --lib'), 2)
+        self.assertEqual(step.count('capture "$E/actual.json"'), 1)
+        self.assertEqual(step.count('capture "$E/receipt.json"'), 1)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('npm install', step)
+        self.assertNotIn('old-controls.json', step)
+        self.assertNotIn('corrected-host/', step)
+        self.assertIn("- 'scripts/r97-studio-history-preview/**'", workflow)
+        folder = ROOT / "scripts/r97-studio-history-preview"
+        pins = {
+            "browser.cjs": "833b1e9cd6e8fbbc174bb5d4ce47608b6361be08044bc61c14cd0334dd3c9398",
+            "verify-history-preview.py": "1e12851cee9242b3e447be006cdeb8235c9ccfdd4249bb3af55d0ba55912b934",
+            "fixtures.json": "351717b09b0a4a387398d715a833d93d6d5eb269cbfd62ce2c2437744b20f3b8",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native_fixture = ROOT / "apps/studio/src/r97_history_preview_tests.rs"
+        self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
+                         "a6f842b48950fe7a63fd5f888f76f2799b38b8fd79b39925c3db11c8a580522c")
+        subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-history-preview.py"), "--self-test"], text=True)
+        self.assertIn("R97 parser-only: exact fixture binary, bounded typed preview, five invalid previews rejected; no browser/native/product claim.", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

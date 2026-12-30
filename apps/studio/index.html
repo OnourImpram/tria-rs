@@ -148,6 +148,7 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #export-selected-branch-glb[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #selected-branch-export-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 #scene-edit-help{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#scene-edit-history-preview{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .scene-edit-buttons{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));gap:7px;min-width:0}
 .scene-edit-buttons button{min-height:44px;min-width:0;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;font-size:12px;font-weight:650;scroll-margin-block:12px}
 .scene-edit-buttons button[aria-disabled=true]{color:var(--muted);background:var(--surface);cursor:not-allowed}
@@ -721,6 +722,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
           <button id="undo-edit" type="button" aria-disabled="true" aria-describedby="scene-edit-help">Undo</button>
           <button id="redo-edit" type="button" aria-disabled="true" aria-describedby="scene-edit-help">Redo</button>
         </div>
+        <p id="scene-edit-history-preview" role="status" aria-live="polite" aria-atomic="true" hidden></p>
       </div>
       <div class="card">
         <div id="hierarchy-find-controls" role="group" aria-label="Find in hierarchy" hidden>
@@ -1276,6 +1278,41 @@ $('tree').addEventListener('keydown', e => {
   setTreeTabStop(items[next[e.key]], true);
 });
 
+// Read only the committed native stack tops. Never infer a label from a
+// selection, UI action, pending drag, or private command payload.
+const historyPreviewLabels = Object.freeze({
+  transform: 'Edit transform', rename: 'Rename node', visibility: 'Change visibility',
+  material: 'Edit material', hide_subtree: 'Hide subtree', batch: 'Grouped edit'
+});
+function syncSceneEditHistoryPreview() {
+  const region = $('scene-edit-history-preview');
+  const unavailable = () => {
+    if (!region.hidden) region.hidden = true;
+    if (region.textContent) region.textContent = '';
+  };
+  if (!studio || typeof studio.edit_history_preview_json !== 'function') {
+    unavailable();
+    return;
+  }
+  let preview;
+  try { preview = JSON.parse(studio.edit_history_preview_json()); }
+  catch { unavailable(); return; }
+  const keys = ['undoCount', 'redoCount', 'nextUndo', 'nextRedo'];
+  const valid = (count, kind) => Number.isSafeInteger(count) && count >= 0 && count <= 256 &&
+    (count === 0 ? kind === null : typeof kind === 'string' && Object.hasOwn(historyPreviewLabels, kind));
+  if (!preview || typeof preview !== 'object' || Array.isArray(preview) ||
+      Object.keys(preview).length !== keys.length || !keys.every(key => Object.hasOwn(preview, key)) ||
+      !valid(preview.undoCount, preview.nextUndo) || !valid(preview.redoCount, preview.nextRedo) ||
+      (preview.undoCount > 0) !== studio.can_undo() || (preview.redoCount > 0) !== studio.can_redo()) {
+    unavailable();
+    return;
+  }
+  const label = kind => kind === null ? 'None' : historyPreviewLabels[kind];
+  const text = `Undo (${preview.undoCount}): ${label(preview.nextUndo)}. Redo (${preview.redoCount}): ${label(preview.nextRedo)}.`;
+  if (region.textContent !== text) region.textContent = text;
+  if (region.hidden) region.hidden = false;
+}
+
 // Keep native buttons focusable when unavailable; the same authoritative
 // scene history drives both button and existing viewport keyboard actions.
 function syncSceneEditActions(hasSelection) {
@@ -1286,6 +1323,7 @@ function syncSceneEditActions(hasSelection) {
   if (hasSelection !== undefined) setAvailable('hide-selected', hasSelection);
   setAvailable('undo-edit', !!studio?.can_undo());
   setAvailable('redo-edit', !!studio?.can_redo());
+  syncSceneEditHistoryPreview();
 }
 
 function runSceneEdit(kind) {

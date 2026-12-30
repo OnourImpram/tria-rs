@@ -137,8 +137,8 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
+| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `replaceParts`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk`, `fromVox` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -237,6 +237,18 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   RGBA; absent normals and UVs are zero. No welding, triangulation, other cell
   types, arbitrary point/cell data, XML, URL, automatic format detection or
   scene/material creation. Malformed or over-limit input consumes no geometry ID.
+- `engine.geometries.fromVox(bytes)` reads caller-owned ordinary single-model
+  MagicaVoxel VOX v150 or v200 on both CPU-capable entries. The actual ordinary
+  ArrayBuffer or Uint8Array view is capped at 8 MiB before WASM copying;
+  shared backing buffers are rejected. A strict MAIN contains SIZE, XYZI
+  and optional RGBA leaves, with 1..256 per dimension, up to 4,194,304 cells,
+  250,000 unique occupied voxels and 62,500 exposed unit quads. Referenced
+  palette entries must be opaque; default or authored sRGB bytes become
+  linear RGBA. Emits independent centered Y-up triangle geometry with
+  outward face-local normals, zero UVs and deterministic unit faces (no
+  internal faces or greedy meshing). Multi-model, scene graph, remapping,
+  animation and material chunks, URL reads and implicit node/material
+  creation are unsupported. Malformed or over-limit input consumes no ID.
 - `engine.geometries.exportPcd(id, maxBytes)` returns an owned ordinary binary
   PCD v0.7 `Uint8Array` on either CPU-capable Web entry. It copies one stored
   nonempty local static identity-indexed PointList, up to 250,000 points. The
@@ -1735,6 +1747,40 @@ no-op. Invalid requests leave the entire node unchanged. An edit preserves
 visibility, other attached parts and resource ownership, and issues no render.
 Layer mask zero is valid. Existing `setGeometryAt`,
 `setMaterialAt` and `setDrawLayerMaskAt` remain separate operations.
+
+When several such attachments on the same node must change together, use
+`scene.replaceParts(nodeId, parts, maxParts)`. Unlike sequential calls to
+`replacePart`, a late invalid record leaves every attachment unchanged:
+
+```ts
+import type { GeometryId, MaterialId, NodeId, Scene } from "@tria-rs/web";
+
+function replaceTwoParts(
+  scene: Scene, nodeId: NodeId,
+  rightGeometry: GeometryId, rightMaterial: MaterialId,
+  leftGeometry: GeometryId, leftMaterial: MaterialId,
+): Scene {
+  return scene.replaceParts(nodeId, new Uint32Array([
+    1, rightGeometry, rightMaterial, 0,          // inactive part
+    0, leftGeometry, leftMaterial, 0x80000000,  // layer 31
+  ]), 2);
+}
+```
+
+The packet is a nonempty array of unsigned 32-bit quadruples
+`[partIndex, geometryId, materialId, layerMask]`; a plain number array or an
+ordinary-buffer `Uint32Array` is copied before the raw call. Indices need not
+be sorted, but duplicates are rejected. The explicit part limit (1..4096)
+covers both the complete current list and the number of replacement rows
+(up to 16,384 words); untouched ordinals stay in place. Every current and
+replacement handle must be live and uniquely registered, including hidden
+siblings. Only selected old and new meshes must be static triangle lists;
+a static line or point sibling may remain unchanged. Skin or morph bindings
+anywhere on the node and incompatible final UV pairs are rejected. A fully
+validated equal request is a no-op. This is a single-node authored binding
+transaction, not a cross-node transaction, resource transfer, disposal or
+GPU buffer operation. It does not render, consume new resource IDs, change
+the node's visibility or transform, or retire existing resources.
 
 A file material name refers to its original imported material while it
 remains live. If all its users have been replaced or removed and you free it

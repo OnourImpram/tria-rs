@@ -24,7 +24,9 @@ pub use helpers::{
     camera_frustum_batch, camera_frustum_helper, grid_helper, grid_line_mesh, light_gizmo,
     push_debug_batch, skeleton_batch, skeleton_helper,
 };
-pub use history::{EditCommand, EditHistory, EditHistoryError, TombstoneEntry};
+pub use history::{
+    EditCommand, EditHistory, EditHistoryError, EditHistoryKind, EditHistoryPreview, TombstoneEntry,
+};
 
 #[cfg(test)]
 mod tests {

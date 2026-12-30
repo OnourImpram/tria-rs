@@ -560,6 +560,25 @@ export class Geometries {
     return this.raw.import_vtk(bytes);
   }
 
+  /**
+   * Parses caller-owned ordinary single-model MagicaVoxel VOX v150 or v200
+   * bytes as new independent centered Y-up static triangle geometry.
+   * The exact ordinary ArrayBuffer or Uint8Array view is capped at 8 MiB
+   * before WASM copying. Native limits are 1..256 per dimension, 4,194,304
+   * cells, 250,000 unique voxels and 62,500 exposed unit faces. Referenced
+   * opaque palette colors become linear RGBA. No greedy meshing, scene,
+   * material, URL, animation or format inference.
+   */
+  fromVox(data: FileData): GeometryId {
+    assertEngineLive(this.raw);
+    const bytes = sourceFileBytes(data, 8 * 1024 * 1024);
+    if (!isOrdinaryArrayBuffer(bytes.buffer)) {
+      throw new TypeError("expected ordinary VOX bytes backed by an ArrayBuffer");
+    }
+    assertEngineLive(this.raw);
+    return this.raw.import_vox(bytes);
+  }
+
   /** Adds a mesh. Any number of nodes can show it. */
   create(options: GeometryOptions): GeometryId {
     checkOptions("geometry", options, GEOMETRY_KEYS);
@@ -3064,6 +3083,56 @@ export class Scene {
     }
     this.raw.replace_node_part_binding(nodeId, partIndex, geometryId, materialId,
       layerMask, maxParts);
+    assertEngineLive(this.raw);
+    return this;
+  }
+
+  /**
+   * Atomically replaces a nonempty subset of one node's authored parts.
+   * Supply four unsigned 32-bit words per row:
+   * [partIndex, geometryId, materialId, layerMask], with unique, optionally
+   * unsorted indices. The explicit maxParts (1..4096) bounds the complete
+   * current node and the replacement row count. Copies the input before one
+   * raw call. All current and replacement handles must be live and uniquely
+   * registered, selected meshes must be static triangle lists, and no
+   * attachment on the node may carry skin or morph data. Validates final UV
+   * pairs and the entire request before an edit. Equal tuples are a no-op;
+   * other parts, node state and resource ownership stay unchanged.
+   */
+  replaceParts(nodeId: NodeId, parts: Uint32Array | readonly number[], maxParts: number): this {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(nodeId) || nodeId < 0 || nodeId > 0xffffffff) {
+      throw new TypeError("`nodeId` must be an unsigned 32-bit integer");
+    }
+    if (!Number.isInteger(maxParts) || maxParts < 1 || maxParts > 4096) {
+      throw new TypeError("part replacement limit must be an integer from 1 to 4096");
+    }
+    const typed = localTypedView(parts, "Uint32Array");
+    if (typed && !isOrdinaryArrayBuffer(typed.buffer)) {
+      throw new TypeError("part replacements must have ordinary ArrayBuffer storage");
+    }
+    const source = typed ?? (Array.isArray(parts) ? parts : null);
+    if (source === null) throw new TypeError("part replacements must be an array or Uint32Array");
+    const count = source.length;
+    assertEngineLive(this.raw);
+    if (!Number.isSafeInteger(count) || count <= 0 || count % 4 !== 0 || count > maxParts * 4) {
+      throw new TypeError("part replacements must be nonempty quadruples within maxParts");
+    }
+    const snapshot = new Uint32Array(count);
+    for (let i = 0; i < count; i++) {
+      if (!typed && !Object.hasOwn(source, i)) {
+        throw new TypeError("part replacements must not contain holes");
+      }
+      assertEngineLive(this.raw);
+      const value = source[i];
+      assertEngineLive(this.raw);
+      if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+        throw new TypeError("part replacements must contain unsigned 32-bit integers");
+      }
+      snapshot[i] = value;
+    }
+    assertEngineLive(this.raw);
+    this.raw.replace_node_part_bindings(nodeId, snapshot, maxParts);
     assertEngineLive(this.raw);
     return this;
   }

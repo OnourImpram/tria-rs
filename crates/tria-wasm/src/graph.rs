@@ -891,6 +891,143 @@ impl TriaEngine {
         Ok(())
     }
 
+    /// Atomically replaces a nonempty subset of one live node's authored
+    /// attachments: [part index, geometry id, material id, layer mask] per row.
+    ///
+    /// The explicit 1..=4096 part limit bounds both the complete current list
+    /// and the number of replacement rows. Indices may be unsorted, but must
+    /// be unique. All current and replacement resources must be live, uniquely
+    /// registered handles. Selected meshes before and after must be static
+    /// triangle lists; no binding on the node may have skin or morph data.
+    /// Final materials must accept their replacement meshes' UVs.
+    /// All validation precedes any edit; equal tuples are a no-op.
+    pub fn replace_node_part_bindings(
+        &mut self,
+        id: u32,
+        replacements: &[u32],
+        max_parts: u32,
+    ) -> Result<()> {
+        if !(1..=4096).contains(&max_parts) {
+            return Err("part replacement limit must be from 1 to 4096".into());
+        }
+        let (records, remainder) = replacements.as_chunks::<4>();
+        if records.is_empty() || !remainder.is_empty() || records.len() > max_parts as usize {
+            return Err(
+                "part replacements must be nonempty quadruples within the part limit".into(),
+            );
+        }
+        let node = *self.nodes.get(id)?;
+        self.stage.scene.node(node).ok_or("missing node")?;
+        if self.node_numbers.get(&node) != Some(&id) {
+            return Err("inconsistent node registration".into());
+        }
+        let parts = self.stage.node_bindings(node);
+        if parts.len() > max_parts as usize || records.len() > parts.len() {
+            return Err("part replacement limit exceeded or missing attachment".into());
+        }
+        if self.stage.node_morph_weights(node).is_some() {
+            return Err("part replacement does not support node morph weights".into());
+        }
+        let is_static = |mesh: &MeshData| {
+            mesh.joints().is_none() && mesh.weights().is_none() && mesh.morph_targets().is_empty()
+        };
+
+        // Track only handles used by this node or its requested replacements.
+        // Each auxiliary map has at most twice the explicit part bound.
+        let allocation_error = "could not allocate part replacement";
+        let mut meshes: HashMap<Handle<MeshData>, bool> = HashMap::new();
+        let mut materials: HashMap<Handle<Material>, bool> = HashMap::new();
+        let handles = parts.len() + records.len();
+        meshes.try_reserve(handles).map_err(|_| allocation_error)?;
+        materials
+            .try_reserve(handles)
+            .map_err(|_| allocation_error)?;
+        for part in parts {
+            let mesh = self.stage.meshes.get(part.mesh).ok_or("missing mesh")?;
+            self.stage
+                .materials
+                .get(part.material)
+                .ok_or("missing material")?;
+            if part.skin_index.is_some() || !is_static(mesh) {
+                return Err("part replacement does not support skin or morph bindings".into());
+            }
+            meshes.entry(part.mesh).or_insert(false);
+            materials.entry(part.material).or_insert(false);
+        }
+
+        let mut seen = [false; 4096];
+        let mut changed = false;
+        for &[part_index, geometry, material, mask] in records {
+            let index = part_index as usize;
+            let part = parts.get(index).ok_or("invalid part replacement index")?;
+            if std::mem::replace(&mut seen[index], true) {
+                return Err("duplicate part replacement index".into());
+            }
+            let mesh_handle = self.geometries.get(geometry)?.handle;
+            let material_handle = *self.materials.get(material)?;
+            let current = self.stage.meshes.get(part.mesh).ok_or("missing mesh")?;
+            let mesh = self.stage.meshes.get(mesh_handle).ok_or("missing mesh")?;
+            let material = self
+                .stage
+                .materials
+                .get(material_handle)
+                .ok_or("missing material")?;
+            if current.topology() != Topology::TriangleList
+                || mesh.topology() != Topology::TriangleList
+                || !is_static(mesh)
+            {
+                return Err(
+                    "selected and replacement geometry must be static triangle lists".into(),
+                );
+            }
+            material.validate_secondary_uv(mesh)?;
+            meshes.entry(mesh_handle).or_insert(false);
+            materials.entry(material_handle).or_insert(false);
+            changed |= part.mesh != mesh_handle
+                || part.material != material_handle
+                || part.layer_mask != mask;
+        }
+
+        // One immutable scan per live registry; reject stale or ambiguous
+        // registrations even for unselected siblings or a requested no-op.
+        for (_, geometry) in self.geometries.iter() {
+            if let Some(found) = meshes.get_mut(&geometry.handle)
+                && std::mem::replace(found, true)
+            {
+                return Err("ambiguous selected geometry registration".into());
+            }
+        }
+        for (_, material) in self.materials.iter() {
+            if let Some(found) = materials.get_mut(material)
+                && std::mem::replace(found, true)
+            {
+                return Err("ambiguous selected material registration".into());
+            }
+        }
+        if meshes.values().any(|found| !found) || materials.values().any(|found| !found) {
+            return Err("missing selected resource registration".into());
+        }
+        if !changed {
+            return Ok(());
+        }
+
+        // Immutable validation is complete. Copy the bounded current list,
+        // replace only the requested ordinals, and commit to Stage once.
+        let mut replacement = Vec::new();
+        replacement
+            .try_reserve_exact(parts.len())
+            .map_err(|_| allocation_error)?;
+        replacement.extend_from_slice(parts);
+        for &[part_index, geometry, material, mask] in records {
+            let part = &mut replacement[part_index as usize];
+            part.mesh = self.geometries.get(geometry)?.handle;
+            part.material = *self.materials.get(material)?;
+            part.layer_mask = mask;
+        }
+        self.stage.restore_node_bindings(node, replacement)?;
+        Ok(())
+    }
+
     /// Shows one mesh at a node in place of what it showed, detaching the old
     /// mesh's skin and morph animation bindings (not the node's transform).
     pub fn set_node_mesh(&mut self, id: u32, geometry: u32, material: u32) -> Result<()> {
@@ -1650,3 +1787,9 @@ mod r96_resource_uses_controls;
 
 #[cfg(test)]
 mod r96_resource_uses_tests;
+
+#[cfg(test)]
+mod r97_part_batch_controls;
+
+#[cfg(test)]
+mod r97_part_batch_tests;
