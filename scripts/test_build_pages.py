@@ -132,6 +132,16 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r97-studio-history-preview/verify-history-preview.py",
                          "scripts/r97-studio-history-preview/fixtures.json",
                          "apps/studio/src/r97_history_preview_tests.rs",
+                         "scripts/r97-studio-history-preview/browser-r100.cjs",
+                         "scripts/r97-studio-history-preview/verify-history-preview-r100.py",
+                         "scripts/r100-studio-redo-selection/browser.cjs",
+                         "scripts/r100-studio-redo-selection/verify.py",
+                         "scripts/r100-studio-redo-selection/fixture.glb",
+                         "scripts/r100-studio-redo-selection/fixture.sha256",
+                         "scripts/r100-studio-redo-selection/write_fixture.py",
+                         "scripts/r100-studio-redo-selection/prepare-current.py",
+                         "scripts/r100-studio-redo-selection/run-current.sh",
+                         "apps/studio/src/r100_redo_selection_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -2743,12 +2753,14 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             "origin={'schema':'tria-r97-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},",
             'env TRIA_R97_STUDIO_NATIVE_EVIDENCE="$E/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r97_history_preview_tests:: -- --nocapture --test-threads=1',
             'cargo test --locked --manifest-path apps/studio/Cargo.toml --lib tests::r97_history_preview_readback_is_authoritative_and_nonmutating -- --exact --nocapture --test-threads=1',
-            'node --check scripts/r97-studio-history-preview/browser.cjs',
-            'python3 -B scripts/r97-studio-history-preview/verify-history-preview.py --self-test | tee "$E/pure.log"',
-            'capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r97-studio-history-preview/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/raw"',
-            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r97-studio-history-preview/verify-history-preview.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" --expected-host "$E/expected-host.json" --evidence "$E/raw" --native-evidence "$E/native" --native-log "$E/native.log"',
+            'node --check scripts/r97-studio-history-preview/browser-r100.cjs',
+            'python3 -B scripts/r97-studio-history-preview/verify-history-preview-r100.py --self-test | tee "$E/pure.log"',
+            'capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r97-studio-history-preview/browser-r100.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/raw"',
+            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r97-studio-history-preview/verify-history-preview-r100.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" --expected-host "$E/expected-host.json" --evidence "$E/raw" --native-evidence "$E/native" --native-log "$E/native.log"',
             '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
             "assert a['schema']=='tria-r97-studio-history-preview-v1' and a['targetPassed'] is r['actualTargetPassed'] is True",
+            "assert a['redoSelectionContract']==r['redoSelectionContract']=='r100-retired-selection-cleared-v1'",
+            "assert lane['caps']['redo-tombstone']['state']['nativeName']=='' and lane['caps']['redo-tombstone']['state']['picked']=='—'",
             "assert r['schema']=='tria-r97-history-preview-independent-v1' and r['result']=='desired' and r['rawFiles']==581 and r['rawBrowserFiles']==488",
             "and verified['rows']==51 and verified['rawFiles']==244 and verified['allCommittedCounts'] is verified['legacyAndNonmutation'] is True",
             "assert nojs['count']==1 and nojs['hidden'] is nojs['treeHidden'] is nojs['skipHidden'] is True",
@@ -2781,15 +2793,87 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             "browser.cjs": "833b1e9cd6e8fbbc174bb5d4ce47608b6361be08044bc61c14cd0334dd3c9398",
             "verify-history-preview.py": "1e12851cee9242b3e447be006cdeb8235c9ccfdd4249bb3af55d0ba55912b934",
             "fixtures.json": "351717b09b0a4a387398d715a833d93d6d5eb269cbfd62ce2c2437744b20f3b8",
+            # The archived R97 originals above remain exact for R98/R99 pins.
+            # Current ordinary proof explicitly versions the retired-selection contract.
+            "browser-r100.cjs": "8bbdc14a7ecc2f62d910900165b88007976e5f2d5b8d6564ee68349b98710834",
+            "verify-history-preview-r100.py": "4f26ce9996b29c60f7cf92237991048ecbbee065dbeb063e4ed30b9f3158f058",
         }
         for name, expected in pins.items():
             self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
         native_fixture = ROOT / "apps/studio/src/r97_history_preview_tests.rs"
         self.assertEqual(hashlib.sha256(native_fixture.read_bytes()).hexdigest(),
                          "a6f842b48950fe7a63fd5f888f76f2799b38b8fd79b39925c3db11c8a580522c")
+        for runner, guard in (("browser.cjs", "verify-history-preview.py"),
+                              ("browser-r100.cjs", "verify-history-preview-r100.py")):
+            subprocess.run(["node", "--check", str(folder / runner)], check=True)
+            proof = subprocess.check_output([sys.executable, "-B", str(folder / guard), "--self-test"], text=True)
+            self.assertIn("R97 parser-only: exact fixture binary, bounded typed preview, five invalid previews rejected; no browser/native/product claim.", proof)
+        self.assertNotIn("node scripts/r97-studio-history-preview/browser.cjs", step)
+        self.assertNotIn("python3 -B scripts/r97-studio-history-preview/verify-history-preview.py ", step)
+
+
+    def test_permanent_studio_redo_selection_gate(self):
+        import ast
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio local textured glTF trio and retained reference controls\n'
+        start = '      - name: Actual Studio redo selection reconciliation and retained reference controls\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1)
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        for exact in (
+            'ROOT="$GITHUB_WORKSPACE"',
+            'E="$RUNNER_TEMP/pages-browser-evidence/studio-redo-selection"',
+            'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
+            'bash scripts/r100-studio-redo-selection/run-current.sh "$ROOT" "$P" "$B" "$E"',
+        ):
+            self.assertIn(exact, step)
+        self.assertNotIn("continue-on-error:", step)
+        self.assertNotIn("scripts/build_pages.py --output", step)
+        self.assertNotIn("npm install", step)
+        self.assertIn("- 'scripts/r100-studio-redo-selection/**'", workflow)
+        folder = ROOT / "scripts/r100-studio-redo-selection"
+        pins = {
+            "browser.cjs": "9d2ab6c71801bc56694bb0c1b8eaa1a5899a3095cd53c6e45bf5e1d7d412e50c",
+            "verify.py": "f44c6aa8a064a0a7a83904a3f799693412817e9c261df593871786d9456bc589",
+            "fixture.glb": "396154f1a756e4696fa01c5cfd62785a9bc0502dca780458c9d9e4cd14561b17",
+            "fixture.sha256": "09f0551232b087d255b7c19cfa6c40bb9a2128ddfed6e6d24ae332be8d78632d",
+            "write_fixture.py": "8098ad2595e731c3276a839876f077417d3985efc950938a1e14d9f1340699cc",
+            "prepare-current.py": "f93b105d6267b2d3a9c7a3f20c1387594fde5f63d7bc23263b137be8f91ae91c",
+            "run-current.sh": "c484675bb8e030386fe964c01fb617ca195ed580471e3f059fc5542be184792d",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        native = ROOT / "apps/studio/src/r100_redo_selection_tests.rs"
+        # Archived R100 old proof uses exact unformatted fixture 37acb2e401a705a24fd13c392d7e1ba1769a3385da2ee35f81402a75b80bbe11.
+        # Current source is the separately audited token-exact formatter output.
+        self.assertEqual(hashlib.sha256(native.read_bytes()).hexdigest(),
+                         "592955a4bc6489251ef6d974eca4c5056a5243a5decacffea9f7c6358c44255a")
+        wrapper = (folder / "run-current.sh").read_text(encoding="utf8")
+        for exact in (
+            '--expect desired',
+            'r100_native_existing_redo_selection_reference_and_raw_observation',
+            'r100_native_retained_sibling_and_authored_visibility_controls',
+            'r100_native_desired_redo_reconciles_selected_root_and_descendant',
+            'R100_PAGES_REDO_SELECTION_HARD_PASS native=33 browser=260 rows_per_lane=26 native_reference_tests=1 native_retained_tests=1 native_desired_tests=1 current_raw=293 manifest=309 archive=310',
+        ):
+            self.assertIn(exact, wrapper)
+        for forbidden in ("cargo build", "scripts/build_pages.py --output", "scripts/studio.py", "npm install --"):
+            self.assertNotIn(forbidden, wrapper)
         subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
-        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-history-preview.py"), "--self-test"], text=True)
-        self.assertIn("R97 parser-only: exact fixture binary, bounded typed preview, five invalid previews rejected; no browser/native/product claim.", proof)
+        subprocess.run(["bash", "-n", str(folder / "run-current.sh")], check=True)
+        ast.parse((folder / "prepare-current.py").read_text(encoding="utf8"))
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify.py"), "--self-test"], text=True)
+        self.assertIn("R100 parser/fixture only: 26 browser rows per lane; no runtime claim.", proof)
 
 
     def test_r98_writer_source_version_pin_is_exact(self):
@@ -2803,21 +2887,31 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         guard = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(guard)
         old = "e4e6351471d36e9490393bf1e20bb637fa0a0a4932a3bc0283fb57ffe802b479"
-        current = "f38b6e75b51f7a67bd642261bfdd84901d18cf34514f7080615541efe8728083"
+        r99 = "f38b6e75b51f7a67bd642261bfdd84901d18cf34514f7080615541efe8728083"
+        current = "0621920ea38078eeffd0260f45b39d1298ce194f0613f54a0856bb18f9c88446"
         exporter = (ROOT / "crates/tria/src/export.rs").read_bytes()
         self.assertEqual(hashlib.sha256(exporter).hexdigest(), current)
         guard.require_exporter_pin("r98", "old", old, old)
         guard.require_exporter_pin("r98", "desired", old, old)
-        guard.require_exporter_pin("r99-static-branch", "desired", current, current)
+        guard.require_exporter_pin("r99-static-branch", "desired", r99, r99)
+        guard.require_exporter_pin("r100-unlit-glb", "desired", current, current)
         changed = hashlib.sha256(exporter + b"\n").hexdigest()
         cases = (
             ("r98", "desired", current, current),
+            ("r98", "desired", r99, r99),
             ("r99-static-branch", "desired", old, old),
-            ("r99-static-branch", "old", current, current),
-            ("r99-static-branch", "desired", current, changed),
-            ("r99-static-branch", "desired", changed, current),
+            ("r99-static-branch", "desired", current, current),
+            ("r99-static-branch", "old", r99, r99),
+            ("r99-static-branch", "desired", r99, changed),
+            ("r99-static-branch", "desired", changed, r99),
             ("r99-static-branch", "desired", changed, changed),
-            ("r99-static-branch", "desired", current, old),
+            ("r99-static-branch", "desired", r99, old),
+            ("r100-unlit-glb", "old", current, current),
+            ("r100-unlit-glb", "desired", old, old),
+            ("r100-unlit-glb", "desired", r99, r99),
+            ("r100-unlit-glb", "desired", current, changed),
+            ("r100-unlit-glb", "desired", changed, current),
+            ("r100-unlit-glb", "desired", changed, changed),
             ("unknown", "desired", current, current),
         )
         for args in cases:
@@ -2855,7 +2949,7 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             'node --check scripts/r98-studio-glb-readiness/browser.cjs',
             'python3 -B scripts/r98-studio-glb-readiness/verify.py --self-test | tee "$E/pure.log"',
             'capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r98-studio-glb-readiness/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/raw"',
-            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r98-studio-glb-readiness/verify.py --expect desired --exporter-origin r99-static-branch',
+            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r98-studio-glb-readiness/verify.py --expect desired --exporter-origin r100-unlit-glb',
             '--desired-native-log "$E/native-desired.log"',
             '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
             "assert r['schema']=='tria-r98-studio-glb-readiness-independent-v1' and r['result']=='desired' and r['rawFiles']==261 and r['rawBrowserFiles']==216",
@@ -2888,7 +2982,7 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             'apps/studio/src/r98_glb_readiness_tests.rs': 'dee5554f2c6fe8297a8e67a6cea39662f5cfdd1ebb1d76ac40facd762a0923b0',
             'apps/studio/src/r98_glb_readiness_desired_tests.rs': '6ceeb134d5668c2dcfdaada26dd4600002f6172d027f6638e988b2a126ea52f8',
             'scripts/r98-studio-glb-readiness/browser.cjs': 'be952222f36f681beec1d2c502b4fce7d6bad11e1b35442812a332c20310223a',
-            'scripts/r98-studio-glb-readiness/verify.py': 'd338dcecaba71edc721378e5fedf0e1b7acd51d9637dc8903615dfb5c1a47f01',
+            'scripts/r98-studio-glb-readiness/verify.py': 'acab0ac25141e1095122b25904e7330b94cfa304bee067d8822bb19f9ed8d300',
             'scripts/r98-studio-glb-readiness/fixtures.json': '4b0b0634e60e08390f8338ed95572149138b92fe453917013e7bfdff066c17eb',
             'scripts/r98-studio-glb-readiness/desired-native.rs.txt': '7ff89e34727cca3cff633dccfefacd6c6302e50ac3f2279bc55ff7841f2919af',
         }.items():

@@ -910,6 +910,16 @@ export class TriaEngine {
    */
   remove_light(id: number): void;
   /**
+   * Authored attachment and shadow ownership of one regular light, without
+   * resolving its world pose, drawing, or changing the rig.
+   *
+   * The owned packet is `[node_present, node_id, shadow_present, near, bias]`.
+   * Presence flags are exactly 0 or 1; absent payload fields are +0. Node
+   * numbers (including 0) retain all u32 bits. Authored shadow settings are
+   * widened from f32 without the projection-time near clamp or bias offset.
+   */
+  light_binding(id: number): Float64Array;
+  /**
    * Sets the light from sky and ground.
    */
   set_hemisphere(sky_r: number, sky_g: number, sky_b: number, ground_r: number, ground_g: number, ground_b: number, intensity: number): void;
@@ -1218,6 +1228,7 @@ export interface InitOutput {
   readonly triaengine_join_physics_ball: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_join_physics_distance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
   readonly triaengine_join_physics_hinge: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
+  readonly triaengine_light_binding: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_light_ids: (a: number) => [number, number];
   readonly triaengine_light_kind: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_light_resolved_values: (a: number, b: number) => [number, number, number, number];

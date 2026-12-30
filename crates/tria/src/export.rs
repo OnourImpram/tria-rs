@@ -840,6 +840,61 @@ fn shapes(stage: &Stage, id: NodeId) -> impl Iterator<Item = (&Arc<MeshData>, &A
         .filter(|(mesh, _)| !mesh.indices().is_empty())
 }
 
+/// Validate only material data; keep ordinary writer errors identical.
+fn validate_export_material(m: &Material, node: &str) -> Result<(), ExportError> {
+    m.validate().map_err(|error| match error {
+        FrameError::InvalidMaterial(e) => invalid(
+            node,
+            e.field,
+            format!("is {}, expected {}", e.value, e.expected),
+        ),
+        other => invalid(node, "material", other.to_string()),
+    })
+}
+
+/// The emitted factor/strength pair keeps glTF's emissive factor at most one.
+fn exported_emissive(m: &Material) -> (f32, f32) {
+    let peak = m.emissive.into_iter().fold(1.0_f32, f32::max);
+    (peak, peak * m.emissive_strength)
+}
+
+/// KHR_materials_unlit cannot coexist with the physical material extensions.
+/// Optical transmission is authored, even on a MASK material. Lines and points
+/// also use native emissive strength (including styled flat primitives), unlike
+/// unlit triangles. An incompatible active wire contribution must fail rather
+/// than silently disappear. Check per exported draw, before any cache lookup.
+fn validate_unlit_draw(mesh: &MeshData, m: &Material, node: &str) -> Result<(), ExportError> {
+    if !m.is_unlit() {
+        return Ok(());
+    }
+    let (_, glow) = exported_emissive(m);
+    let incompatible = if m.transmission > 0.0 {
+        Some((
+            "transmission",
+            "cannot be represented together with KHR_materials_unlit",
+        ))
+    } else if mesh.topology() != Topology::TriangleList
+        && m.emissive != [0.0; 3]
+        && glow.is_finite()
+        && glow != 1.0
+    {
+        Some((
+            "emissive_strength",
+            "cannot preserve a line or point's emissive contribution with KHR_materials_unlit",
+        ))
+    } else {
+        None
+    };
+    if let Some((field, reason)) = incompatible {
+        // Do not mask a pre-existing invalid material error with this narrower
+        // representability check. The normal material path still validates all
+        // other inputs, including a non-finite factor/strength product.
+        validate_export_material(m, node)?;
+        return Err(invalid(node, field, reason));
+    }
+    Ok(())
+}
+
 /// Normals of unit length, or nothing when all are zero. A vertex without a usable normal
 /// takes the one its triangles give.
 fn unit_normals(mesh: &MeshData) -> Option<Vec<Vec3>> {
@@ -1150,6 +1205,7 @@ impl Writer {
         let mut targets = None;
         let mut names = Vec::new();
         for (mesh, material) in shapes(stage, id) {
+            validate_unlit_draw(mesh, material, name)?;
             let count = mesh.morph_targets().len();
             // Targetless primitives stay static. The glTF target count and
             // names belong to the nonempty groups, independent of draw order.
@@ -1519,14 +1575,7 @@ impl Writer {
         if let Some(at) = self.seen_materials.get(&key) {
             return Ok(*at);
         }
-        m.validate().map_err(|error| match error {
-            FrameError::InvalidMaterial(e) => invalid(
-                node,
-                e.field,
-                format!("is {}, expected {}", e.value, e.expected),
-            ),
-            other => invalid(node, "material", other.to_string()),
-        })?;
+        validate_export_material(m, node)?;
         let mut pbr = vec![
             format!("\"baseColorFactor\":{:?}", m.base_color),
             format!("\"metallicFactor\":{:?}", m.metallic),
@@ -1576,8 +1625,7 @@ impl Writer {
             sample_uv1,
         )?);
         // glTF keeps emissive factors within 1 and stores the rest as a strength.
-        let peak = m.emissive.into_iter().fold(1.0_f32, f32::max);
-        let glow = peak * m.emissive_strength;
+        let (peak, glow) = exported_emissive(m);
         let expected = "a finite product with `emissive_strength`";
         require(glow.is_finite(), node, "emissive", peak, expected)?;
         if m.emissive != [0.0; 3] {
@@ -1595,57 +1643,62 @@ impl Writer {
         if m.double_sided {
             all.push("\"doubleSided\":true".into());
         }
-        let base = Material::default();
         let mut extra: Vec<(&'static str, String)> = Vec::new();
         if m.is_unlit() {
+            // These extension parameters are dormant for unlit triangles.
+            // Keep the core factors, texture slots and coverage intact. Never
+            // declare incompatible physical extensions on an unlit material;
+            // active unrepresentable draws were rejected before caching.
             extra.push(("KHR_materials_unlit", String::new()));
-        }
-        if glow != 1.0 && m.emissive != [0.0; 3] {
-            let text = format!("\"emissiveStrength\":{glow:?}");
-            extra.push(("KHR_materials_emissive_strength", text));
-        }
-        if m.clearcoat > 0.0 {
-            let text = format!(
-                "\"clearcoatFactor\":{:?},\"clearcoatRoughnessFactor\":{:?}",
-                m.clearcoat, m.clearcoat_roughness
-            );
-            extra.push(("KHR_materials_clearcoat", text));
-        }
-        if m.sheen_color != [0.0; 3] {
-            let text = format!(
-                "\"sheenColorFactor\":{:?},\"sheenRoughnessFactor\":{:?}",
-                m.sheen_color, m.sheen_roughness
-            );
-            extra.push(("KHR_materials_sheen", text));
-        }
-        if m.iridescence > 0.0 {
-            let text = format!(
-                "\"iridescenceFactor\":{:?},\"iridescenceIor\":{:?},\
-                 \"iridescenceThicknessMaximum\":{:?}",
-                m.iridescence, m.iridescence_ior, m.iridescence_thickness
-            );
-            extra.push(("KHR_materials_iridescence", text));
-        }
-        if m.transmission > 0.0 {
-            let text = format!("\"transmissionFactor\":{:?}", m.transmission);
-            extra.push(("KHR_materials_transmission", text));
-        }
-        if m.specular != base.specular || m.specular_color != base.specular_color {
-            let text = format!(
-                "\"specularFactor\":{:?},\"specularColorFactor\":{:?}",
-                m.specular, m.specular_color
-            );
-            extra.push(("KHR_materials_specular", text));
-        }
-        if m.anisotropy > 0.0 {
-            let text = format!(
-                "\"anisotropyStrength\":{:?},\"anisotropyRotation\":{:?}",
-                m.anisotropy, m.anisotropy_rotation
-            );
-            extra.push(("KHR_materials_anisotropy", text));
-        }
-        if m.ior != base.ior {
-            extra.push(("KHR_materials_ior", format!("\"ior\":{:?}", m.ior)));
+        } else {
+            let base = Material::default();
+            if glow != 1.0 && m.emissive != [0.0; 3] {
+                let text = format!("\"emissiveStrength\":{glow:?}");
+                extra.push(("KHR_materials_emissive_strength", text));
+            }
+            if m.clearcoat > 0.0 {
+                let text = format!(
+                    "\"clearcoatFactor\":{:?},\"clearcoatRoughnessFactor\":{:?}",
+                    m.clearcoat, m.clearcoat_roughness
+                );
+                extra.push(("KHR_materials_clearcoat", text));
+            }
+            if m.sheen_color != [0.0; 3] {
+                let text = format!(
+                    "\"sheenColorFactor\":{:?},\"sheenRoughnessFactor\":{:?}",
+                    m.sheen_color, m.sheen_roughness
+                );
+                extra.push(("KHR_materials_sheen", text));
+            }
+            if m.iridescence > 0.0 {
+                let text = format!(
+                    "\"iridescenceFactor\":{:?},\"iridescenceIor\":{:?},\
+                     \"iridescenceThicknessMaximum\":{:?}",
+                    m.iridescence, m.iridescence_ior, m.iridescence_thickness
+                );
+                extra.push(("KHR_materials_iridescence", text));
+            }
+            if m.transmission > 0.0 {
+                let text = format!("\"transmissionFactor\":{:?}", m.transmission);
+                extra.push(("KHR_materials_transmission", text));
+            }
+            if m.specular != base.specular || m.specular_color != base.specular_color {
+                let text = format!(
+                    "\"specularFactor\":{:?},\"specularColorFactor\":{:?}",
+                    m.specular, m.specular_color
+                );
+                extra.push(("KHR_materials_specular", text));
+            }
+            if m.anisotropy > 0.0 {
+                let text = format!(
+                    "\"anisotropyStrength\":{:?},\"anisotropyRotation\":{:?}",
+                    m.anisotropy, m.anisotropy_rotation
+                );
+                extra.push(("KHR_materials_anisotropy", text));
+            }
+            if m.ior != base.ior {
+                extra.push(("KHR_materials_ior", format!("\"ior\":{:?}", m.ior)));
+            }
         }
         if !extra.is_empty() {
             let parts: Vec<String> = extra

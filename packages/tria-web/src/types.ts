@@ -668,6 +668,22 @@ export type LightValues =
     kind: "rect";
   } & Required<Omit<RectLightOptions, "node">>>;
 
+/**
+ * Owned authored binding of one regular light. This excludes the special sun
+ * and does not evaluate any node's world pose or shadow camera.
+ */
+export type LightBinding = Readonly<{
+  /** SDK ID of the followed node, or null for an unattached light. */
+  node: NodeId | null;
+  /** Stored point/spot shadow settings before renderer adjustment, or null. */
+  shadow: Readonly<{
+    /** Authored positive near plane before renderer adjustment. */
+    near: number;
+    /** Authored nonnegative depth bias (including signed zero). */
+    bias: number;
+  }> | null;
+}>;
+
 /** Packed equirectangular linear RGB HDR image, top row toward +Y. */
 export interface HdrEnvironmentPixels {
   /** Positive width, at most 4096. */
