@@ -253,7 +253,10 @@ pub(crate) fn discard(draw: &Draw, vp: Mat4) -> bool {
         return false;
     };
     let [x, y, z, w] = clip;
-    let magnitude = clip.into_iter().map(Interval::magnitude).fold(1.0, f64::max);
+    let magnitude = clip
+        .into_iter()
+        .map(Interval::magnitude)
+        .fold(1.0, f64::max);
     // The six bounds correspond to Corner::distances. f64 is used only
     // to bound the magnitude and compare a strict distance margin over
     // already certified represented clip endpoints.

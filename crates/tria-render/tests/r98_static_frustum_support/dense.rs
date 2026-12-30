@@ -46,8 +46,16 @@ pub fn grid() -> MeshData {
     let verts = (0..=64)
         .flat_map(|y| {
             (0..=64).map(move |x| {
-                let u = if x == 0 || x == 64 { x as f32 } else { x as f32 + 0.25 };
-                let v = if y == 0 || y == 64 { y as f32 } else { y as f32 + 0.375 };
+                let u = if x == 0 || x == 64 {
+                    x as f32
+                } else {
+                    x as f32 + 0.25
+                };
+                let v = if y == 0 || y == 64 {
+                    y as f32
+                } else {
+                    y as f32 + 0.375
+                };
                 vertex(Vec3::new(u / 64. - 0.5, v / 64. - 0.5, 0.))
             })
         })
@@ -72,9 +80,17 @@ pub fn material(rgb: [f32; 3]) -> Arc<Material> {
     })
 }
 pub fn draw(scene: &mut Scene, mesh: &Arc<MeshData>, mat: &Arc<Material>, model: Mat4) -> Draw {
-    Draw::new(scene.add_root(Node::new("R98 original draw")).unwrap(), mesh.clone(), mat.clone(), model)
-        .unwrap()
-        .with_shadows(NodeShadows { cast: false, receive: false })
+    Draw::new(
+        scene.add_root(Node::new("R98 original draw")).unwrap(),
+        mesh.clone(),
+        mat.clone(),
+        model,
+    )
+    .unwrap()
+    .with_shadows(NodeShadows {
+        cast: false,
+        receive: false,
+    })
 }
 pub fn dense_frame(perspective: bool) -> Frame {
     let mut f = camera(perspective);
@@ -96,13 +112,19 @@ pub fn dense_frame(perspective: bool) -> Frame {
     ];
     for offset in offsets {
         for _ in 0..4 {
-            f.draws.push(draw(&mut scene, &mesh, &blue, Mat4::from_translation(offset) * basis));
+            f.draws.push(draw(
+                &mut scene,
+                &mesh,
+                &blue,
+                Mat4::from_translation(offset) * basis,
+            ));
         }
     }
     // Later coplanar draw is a real tie-order witness, not a removed instance.
     f.draws.push(draw(&mut scene, &mesh, &blue, basis));
     // Layer- and fully-masked exclusions did not enter the old main batch.
-    f.draws.push(draw(&mut scene, &mesh, &red, basis).with_layer_mask(0));
+    f.draws
+        .push(draw(&mut scene, &mesh, &red, basis).with_layer_mask(0));
     let masked = Arc::new(Material {
         alpha_cutoff: Some(2.),
         ..(*red).clone()

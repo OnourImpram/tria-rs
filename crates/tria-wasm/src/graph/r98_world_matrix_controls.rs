@@ -26,7 +26,8 @@ pub(super) fn placed(
 ) -> u32 {
     let mut trs = STILL;
     trs[..3].copy_from_slice(&p);
-    e.add_node(name, parent, geometry, material, &trs, visible).unwrap()
+    e.add_node(name, parent, geometry, material, &trs, visible)
+        .unwrap()
 }
 
 pub(super) fn world(x: f32, y: f32, z: f32) -> [f32; 16] {
@@ -38,22 +39,67 @@ pub(super) fn world(x: f32, y: f32, z: f32) -> [f32; 16] {
 pub(super) fn fixture() -> Fixture {
     let mut e = engine();
     let g = [tri(&mut e, 0.), tri(&mut e, 0.)];
-    let m = [material(&mut e, [1., 0., 0.]), material(&mut e, [0., 1., 0.])];
+    let m = [
+        material(&mut e, [1., 0., 0.]),
+        material(&mut e, [0., 1., 0.]),
+    ];
     let parent = placed(&mut e, "parent", None, None, None, [1., -0.75, 0.], true);
-    let target = placed(&mut e, "target", Some(parent), Some(g[0]), Some(m[0]), [-2., 0., 0.], true);
-    let hidden = placed(&mut e, "hidden", Some(target), None, None, [0., 2., 0.], false);
-    let sibling = placed(&mut e, "sibling", Some(parent), None, None, [0., 3., 0.], false);
-    let peer = placed(&mut e, "peer", None, Some(g[1]), Some(m[1]), [1., 0.75, 0.], true);
+    let target = placed(
+        &mut e,
+        "target",
+        Some(parent),
+        Some(g[0]),
+        Some(m[0]),
+        [-2., 0., 0.],
+        true,
+    );
+    let hidden = placed(
+        &mut e,
+        "hidden",
+        Some(target),
+        None,
+        None,
+        [0., 2., 0.],
+        false,
+    );
+    let sibling = placed(
+        &mut e,
+        "sibling",
+        Some(parent),
+        None,
+        None,
+        [0., 3., 0.],
+        false,
+    );
+    let peer = placed(
+        &mut e,
+        "peer",
+        None,
+        Some(g[1]),
+        Some(m[1]),
+        [1., 0.75, 0.],
+        true,
+    );
     e.set_node_draw_layer_mask(target, 1).unwrap();
     e.set_node_draw_layer_mask(peer, 2).unwrap();
     e.set_active_draw_layer_mask(u32::MAX);
     e.set_node_shadows(target, Some(false), Some(true)).unwrap();
-    Fixture { e, parent, target, hidden, peer, sibling, g, m }
+    Fixture {
+        e,
+        parent,
+        target,
+        hidden,
+        peer,
+        sibling,
+        g,
+        m,
+    }
 }
 
 pub(super) fn literal(moved: bool) -> Vec<u8> {
     let mut rgba = BLACK.repeat((W * H) as usize);
-    let positions: [(i32, i32, [u8; 4]); 2] = [(if moved {72} else {24}, 54, RED), (72, 18, GREEN)];
+    let positions: [(i32, i32, [u8; 4]); 2] =
+        [(if moved { 72 } else { 24 }, 54, RED), (72, 18, GREEN)];
     for (cx, cy, color) in positions {
         let mut count = 0;
         for y in cy - 6..cy + 6 {
@@ -99,23 +145,46 @@ pub(super) struct NodeRecord {
 pub(super) fn snapshot(e: &TriaEngine) -> Snapshot {
     Snapshot {
         revision: e.stage.scene.revision(),
-        records: e.find_nodes(None, None).unwrap().into_iter().map(|id| {
-            let key = *e.nodes.get(id).unwrap();
-            NodeRecord {
-                id,
-                name: e.node_name(id).unwrap(),
-                parent: e.node_parent(id).unwrap(),
-                children: e.node_children(Some(id)).unwrap(),
-                local: e.node_values(id).unwrap().into_iter().map(f32::to_bits).collect(),
-                world: e.node_world(id).unwrap().into_iter().map(f32::to_bits).collect(),
-                visible: e.node_visible(id).unwrap(),
-                parts: e.node_part_bindings_snapshot(id, 2, 4).unwrap(),
-                selected: e.stage.is_node_selected(key),
-                shadows: [e.node_casts_shadow(id).unwrap(), e.node_receives_shadow(id).unwrap()],
-            }
-        }).collect(),
+        records: e
+            .find_nodes(None, None)
+            .unwrap()
+            .into_iter()
+            .map(|id| {
+                let key = *e.nodes.get(id).unwrap();
+                NodeRecord {
+                    id,
+                    name: e.node_name(id).unwrap(),
+                    parent: e.node_parent(id).unwrap(),
+                    children: e.node_children(Some(id)).unwrap(),
+                    local: e
+                        .node_values(id)
+                        .unwrap()
+                        .into_iter()
+                        .map(f32::to_bits)
+                        .collect(),
+                    world: e
+                        .node_world(id)
+                        .unwrap()
+                        .into_iter()
+                        .map(f32::to_bits)
+                        .collect(),
+                    visible: e.node_visible(id).unwrap(),
+                    parts: e.node_part_bindings_snapshot(id, 2, 4).unwrap(),
+                    selected: e.stage.is_node_selected(key),
+                    shadows: [
+                        e.node_casts_shadow(id).unwrap(),
+                        e.node_receives_shadow(id).unwrap(),
+                    ],
+                }
+            })
+            .collect(),
         roots: e.node_children(None).unwrap(),
-        counts: [e.nodes.len(), e.geometries.len(), e.materials.len(), e.textures.len()],
+        counts: [
+            e.nodes.len(),
+            e.geometries.len(),
+            e.materials.len(),
+            e.textures.len(),
+        ],
         glb: e.export_scene_glb(false).unwrap(),
         telemetry: e.telemetry_json(),
     }
@@ -127,7 +196,10 @@ fn r98_world_matrix_native_existing_local_control() {
     let n = f.target;
     assert_eq!(f.e.node_world(n).unwrap(), world(-1., -0.75, 0.));
     assert_eq!(f.e.render_cpu().unwrap(), literal(false));
-    assert_eq!(f.e.pick_pixel(24, 54).unwrap().first().copied(), Some(f64::from(n)));
+    assert_eq!(
+        f.e.pick_pixel(24, 54).unwrap().first().copied(),
+        Some(f64::from(n))
+    );
     let before = snapshot(&f.e);
     let target = world(1., -0.75, 0.);
     assert_eq!(f.e.update_instances_batch(&[n], &target).unwrap(), 1);
@@ -141,10 +213,24 @@ fn r98_world_matrix_native_existing_local_control() {
     assert_eq!(f.e.node_world(n).unwrap(), target);
     assert_eq!(f.e.node_world(f.hidden).unwrap(), world(1., 1.25, 0.));
     assert_eq!(f.e.render_cpu().unwrap(), literal(true));
-    assert_eq!(f.e.pick_pixel(72, 54).unwrap().first().copied(), Some(f64::from(n)));
+    assert_eq!(
+        f.e.pick_pixel(72, 54).unwrap().first().copied(),
+        Some(f64::from(n))
+    );
     assert!(f.e.pick_pixel(24, 54).unwrap().is_empty());
-    println!("R98_WORLD_NATIVE CONTROL initial=-1 local_as_world=2 desired=1 hidden_world=1,1.25 full_frame=true retained_handles=true");
-    println!("R98_WORLD_NATIVE CONTROL_GLB {}", super::r97_part_batch_controls::hex(&before.glb));
-    println!("R98_WORLD_NATIVE CONTROL_MANUAL_GLB {}", super::r97_part_batch_controls::hex(&f.e.export_scene_glb(false).unwrap()));
-    println!("R98_WORLD_NATIVE CONTROL_RGBA {}", super::r97_part_batch_controls::hex(&literal(true)));
+    println!(
+        "R98_WORLD_NATIVE CONTROL initial=-1 local_as_world=2 desired=1 hidden_world=1,1.25 full_frame=true retained_handles=true"
+    );
+    println!(
+        "R98_WORLD_NATIVE CONTROL_GLB {}",
+        super::r97_part_batch_controls::hex(&before.glb)
+    );
+    println!(
+        "R98_WORLD_NATIVE CONTROL_MANUAL_GLB {}",
+        super::r97_part_batch_controls::hex(&f.e.export_scene_glb(false).unwrap())
+    );
+    println!(
+        "R98_WORLD_NATIVE CONTROL_RGBA {}",
+        super::r97_part_batch_controls::hex(&literal(true))
+    );
 }

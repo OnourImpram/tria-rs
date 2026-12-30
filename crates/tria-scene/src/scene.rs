@@ -129,10 +129,16 @@ impl std::fmt::Display for WorldMatrixEditError {
             Self::MissingNode => "world matrix edit node is not in this scene",
             Self::InvalidHierarchy => "world matrix edit encountered an invalid hierarchy",
             Self::InvalidTarget => "world matrix edit requires a finite affine matrix",
-            Self::InvalidCurrentWorld => "world matrix edit encountered an invalid current world matrix",
+            Self::InvalidCurrentWorld => {
+                "world matrix edit encountered an invalid current world matrix"
+            }
             Self::SingularParent => "world matrix edit parent is singular or unrepresentable",
-            Self::UnrepresentableLocal => "world matrix edit cannot reconstruct a local TRS and desired world",
-            Self::InvalidDescendantWorld => "world matrix edit would invalidate a descendant world matrix",
+            Self::UnrepresentableLocal => {
+                "world matrix edit cannot reconstruct a local TRS and desired world"
+            }
+            Self::InvalidDescendantWorld => {
+                "world matrix edit would invalidate a descendant world matrix"
+            }
             Self::Allocation => "world matrix edit could not reserve traversal workspace",
         })
     }
@@ -748,7 +754,10 @@ impl Scene {
             }
         }
         if !no_op {
-            *self.node_mut(id).expect("validated world matrix edit node").transform_mut() = local;
+            *self
+                .node_mut(id)
+                .expect("validated world matrix edit node")
+                .transform_mut() = local;
         }
         Ok(())
     }

@@ -1,7 +1,7 @@
 //! Frozen desired-only direct typed readiness assertions. Register this exact
 //! source after old admission; no prospective method is stubbed on old code.
-use super::*;
 use super::r98_glb_readiness_tests::{assert_readonly_case, for_readiness_cases};
+use super::*;
 
 #[test]
 fn r98_native_desired_exact_glb_export_readiness_reasons() {

@@ -373,7 +373,9 @@ impl TriaEngine {
         if self.node_numbers.get(&node) != Some(&id) {
             return Err("inconsistent registered world matrix edit node".into());
         }
-        self.stage.scene.set_world_matrix_checked(node, desired, max_visited)?;
+        self.stage
+            .scene
+            .set_world_matrix_checked(node, desired, max_visited)?;
         Ok(())
     }
 

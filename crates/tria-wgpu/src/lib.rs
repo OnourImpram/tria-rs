@@ -104,9 +104,9 @@ pub use sheen_maps::{GpuDrawSheenMaps, GpuSheenMap, GpuSheenMapsError};
 pub use specular_maps::{GpuDrawSpecularMaps, GpuSpecularMap, GpuSpecularMapsError};
 #[cfg(not(target_arch = "wasm32"))]
 pub use view_depth_fog::{GpuDrawViewDepthFog, GpuViewDepthFogError, GpuViewDepthFogProfile};
+pub use wgpu;
 #[cfg(not(target_arch = "wasm32"))]
 pub use world_clip::{GpuClipKeep, GpuDrawClipVolume, GpuWorldClipPlane, GpuWorldClipVolumeError};
-pub use wgpu;
 
 pub mod gpu_types_v4;
 pub mod gpu_types_v5;

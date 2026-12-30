@@ -67,7 +67,10 @@ pub(super) fn snapshot(s: &Scene, ids: &[NodeId]) -> Snapshot {
                     parent: n.parent(),
                     children: n.children().to_vec(),
                     local: local_bits(n.transform()),
-                    world: s.world_matrix(id).ok().map(|m| m.elements.map(f32::to_bits)),
+                    world: s
+                        .world_matrix(id)
+                        .ok()
+                        .map(|m| m.elements.map(f32::to_bits)),
                     visible: n.is_visible(),
                 }
             })
@@ -101,7 +104,10 @@ fn r98_world_matrix_core_existing_local_control() {
     *s.node_mut(target).unwrap().transform_mut() = Transform::from_matrix(desired).unwrap();
     assert_eq!(s.world_matrix(target).unwrap(), translation(6., 0., 0.));
     // Existing safe manual route for this independently known translation.
-    s.node_mut(target).unwrap().transform_mut().set_translation(Vec3::new(-2., 0., 0.));
+    s.node_mut(target)
+        .unwrap()
+        .transform_mut()
+        .set_translation(Vec3::new(-2., 0., 0.));
     let final_state = snapshot(&s, &ids);
     assert_eq!(s.world_matrix(target).unwrap(), desired);
     assert_eq!(s.world_matrix(hidden).unwrap(), translation(2., 2., 0.));
@@ -110,5 +116,7 @@ fn r98_world_matrix_core_existing_local_control() {
     assert_eq!(final_state.rows[2].local, before.rows[2].local);
     assert_eq!(final_state.rows[0], before.rows[0]);
     assert_eq!(final_state.rows[3..], before.rows[3..]);
-    println!("R98_WORLD_CORE CONTROL initial=5 local_as_world=6 desired=2 child_world=2,2 unchanged_links=true hidden_local=true");
+    println!(
+        "R98_WORLD_CORE CONTROL initial=5 local_as_world=6 desired=2 child_world=2,2 unchanged_links=true hidden_local=true"
+    );
 }

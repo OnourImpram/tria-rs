@@ -1,6 +1,8 @@
 //! R98 desired checked world-space edit. One missing API site for the old baseline.
-use super::r98_world_matrix_controls::{fixture, local_bits, node, plain, scale, snapshot, translation};
 use super::Scene;
+use super::r98_world_matrix_controls::{
+    fixture, local_bits, node, plain, scale, snapshot, translation,
+};
 use crate::NodeId;
 use tria_math::{Mat4, Quat};
 
@@ -63,16 +65,40 @@ fn r98_world_matrix_core_atomic_identity_and_represented_shear() {
     let n = s.add_child(p, plain("turn", [0.; 3])).unwrap();
     let c = std::f32::consts::FRAC_1_SQRT_2;
     let desired = Mat4::from_cols([
-        2. * c, 3. * c, 0., 0., -2. * c, 3. * c, 0., 0., 0., 0., 1., 0., 8., 6., 0., 1.,
+        2. * c,
+        3. * c,
+        0.,
+        0.,
+        -2. * c,
+        3. * c,
+        0.,
+        0.,
+        0.,
+        0.,
+        1.,
+        0.,
+        8.,
+        6.,
+        0.,
+        1.,
     ]);
-    assert!((desired.elements[0] * desired.elements[4] + desired.elements[1] * desired.elements[5]).abs() > 2.);
+    assert!(
+        (desired.elements[0] * desired.elements[4] + desired.elements[1] * desired.elements[5])
+            .abs()
+            > 2.
+    );
     assert!(edit(&mut s, n, desired, 2));
     let actual = s.world_matrix(n).unwrap();
     for (a, b) in actual.elements.into_iter().zip(desired.elements) {
         assert!((a - b).abs() <= 2e-5 * 3.0_f32.max(a.abs()).max(b.abs()));
     }
-    assert_eq!(s.node(n).unwrap().transform().translation().to_array(), [2., 2., 0.]);
-    println!("R98_WORLD_CORE ATOMIC revision_once=true no_op_bits=true root_reflection=true inherited_world_shear=true hidden_local=true unrelated_unchanged=true");
+    assert_eq!(
+        s.node(n).unwrap().transform().translation().to_array(),
+        [2., 2., 0.]
+    );
+    println!(
+        "R98_WORLD_CORE ATOMIC revision_once=true no_op_bits=true root_reflection=true inherited_world_shear=true hidden_local=true unrelated_unchanged=true"
+    );
 }
 
 #[test]
@@ -108,7 +134,13 @@ fn r98_world_matrix_core_denials_before_mutation() {
     }
 
     let singular = s
-        .add_root(node("singular", [0.; 3], Quat::IDENTITY, [0., 1., 1.], true))
+        .add_root(node(
+            "singular",
+            [0.; 3],
+            Quat::IDENTITY,
+            [0., 1., 1.],
+            true,
+        ))
         .unwrap();
     let child = s.add_child(singular, plain("child", [1., 0., 0.])).unwrap();
     let before = snapshot(&s, &[singular, child]);
@@ -134,7 +166,13 @@ fn r98_world_matrix_core_denials_before_mutation() {
     let overflow = s
         .add_child(
             root,
-            node("hidden-huge", [0.; 3], Quat::IDENTITY, [f32::MAX / 4., 1., 1.], false),
+            node(
+                "hidden-huge",
+                [0.; 3],
+                Quat::IDENTITY,
+                [f32::MAX / 4., 1., 1.],
+                false,
+            ),
         )
         .unwrap();
     let before = snapshot(&s, &[root, overflow]);
@@ -142,13 +180,21 @@ fn r98_world_matrix_core_denials_before_mutation() {
     assert!(!edit(&mut s, root, scale(8., 1., 1.), 2));
     assert_eq!(snapshot(&s, &[root, overflow]), before);
     // Existing old invalid subtree is not silently repaired by this authoring edit.
-    s.node_mut(root).unwrap().transform_mut().set_scale(tria_math::Vec3::new(8., 1., 1.));
+    s.node_mut(root)
+        .unwrap()
+        .transform_mut()
+        .set_scale(tria_math::Vec3::new(8., 1., 1.));
     let invalid = snapshot(&s, &[root, overflow]);
     assert!(invalid.rows[1].world.is_none());
     assert!(!edit(&mut s, root, Mat4::IDENTITY, 2));
     assert_eq!(snapshot(&s, &[root, overflow]), invalid);
-    assert_eq!(local_bits(s.node(root).unwrap().transform()), invalid.rows[0].local);
-    println!("R98_WORLD_CORE DENIAL typed=15 atomic=true cap_before_edit=true cancellation=true singular_no_op_denied=true old_and_new_descendants_checked=true");
+    assert_eq!(
+        local_bits(s.node(root).unwrap().transform()),
+        invalid.rows[0].local
+    );
+    println!(
+        "R98_WORLD_CORE DENIAL typed=15 atomic=true cap_before_edit=true cancellation=true singular_no_op_denied=true old_and_new_descendants_checked=true"
+    );
 }
 
 #[test]
@@ -192,5 +238,7 @@ fn r98_world_matrix_core_exact_visit_cap() {
     let rev = wide.revision();
     assert!(!edit(&mut wide, n, translation(1., 0., 0.), 16_383));
     assert_eq!(wide.revision(), rev);
-    println!("R98_WORLD_CORE CAP visited=16384 deep=true wide=true extra_denied=true no_op_validates=true siblings_outside=true");
+    println!(
+        "R98_WORLD_CORE CAP visited=16384 deep=true wide=true extra_denied=true no_op_validates=true siblings_outside=true"
+    );
 }

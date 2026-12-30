@@ -34,10 +34,17 @@ fn wire(animated: bool) -> Vec<u8> {
         }
         assert_eq!(b.len(), 112);
     }
-    let mut j = (if animated { ANIMATED_JSON } else { STATIC_JSON }).as_bytes().to_vec();
+    let mut j = (if animated { ANIMATED_JSON } else { STATIC_JSON })
+        .as_bytes()
+        .to_vec();
     j.resize(j.len().next_multiple_of(4), b' ');
     let mut out = b"glTF".to_vec();
-    for v in [2_u32, u32::try_from(28 + j.len() + b.len()).unwrap(), u32::try_from(j.len()).unwrap(), 0x4e4f534a] {
+    for v in [
+        2_u32,
+        u32::try_from(28 + j.len() + b.len()).unwrap(),
+        u32::try_from(j.len()).unwrap(),
+        0x4e4f534a,
+    ] {
         out.extend_from_slice(&v.to_le_bytes());
     }
     out.extend_from_slice(&j);
@@ -51,7 +58,9 @@ fn wire(animated: bool) -> Vec<u8> {
 
 fn output() -> Option<std::path::PathBuf> {
     let out = std::env::var_os("TRIA_R98_STUDIO_NATIVE_EVIDENCE").map(std::path::PathBuf::from);
-    if let Some(dir) = &out { assert!(dir.is_dir()); }
+    if let Some(dir) = &out {
+        assert!(dir.is_dir());
+    }
     out
 }
 
@@ -94,7 +103,12 @@ fn ids(e: &Exhibit) -> [NodeId; 2] {
 
 fn empty_mesh(e: &mut Exhibit, node: NodeId) {
     let h = e.stage.node_bindings(node)[0].mesh;
-    assert!(e.stage.meshes.replace(h, MeshData::from_vertices(Vec::new(), Vec::new()).unwrap()).is_some());
+    assert!(
+        e.stage
+            .meshes
+            .replace(h, MeshData::from_vertices(Vec::new(), Vec::new()).unwrap())
+            .is_some()
+    );
     assert!(e.stage.meshes.get(h).unwrap().indices().is_empty());
 }
 fn stale_mesh(e: &mut Exhibit, node: NodeId) {
@@ -163,8 +177,14 @@ pub(super) fn for_readiness_cases(mut visit: impl FnMut(&str, &mut Exhibit, &str
     rb[0].layer_mask = 2;
     e.stage.restore_node_bindings(right, rb).unwrap();
     e.stage.layer_mask = 1;
-    assert_ne!(e.stage.node_bindings(left)[0].layer_mask & e.stage.layer_mask, 0);
-    assert_eq!(e.stage.node_bindings(right)[0].layer_mask & e.stage.layer_mask, 0);
+    assert_ne!(
+        e.stage.node_bindings(left)[0].layer_mask & e.stage.layer_mask,
+        0
+    );
+    assert_eq!(
+        e.stage.node_bindings(right)[0].layer_mask & e.stage.layer_mask,
+        0
+    );
     visit("active-layer-ready", &mut e, "ready");
     stale_mesh(&mut e, right);
     visit("layer-filtered-stale", &mut e, "ready");
@@ -176,7 +196,16 @@ pub(super) fn for_readiness_cases(mut visit: impl FnMut(&str, &mut Exhibit, &str
     let parent = e.stage.scene.add_root(parent).unwrap();
     e.stage.scene.reparent(right, Some(parent)).unwrap();
     assert!(e.stage.scene.node(right).unwrap().is_visible());
-    assert!(!e.stage.scene.world_nodes().unwrap().iter().find(|n| n.id == right).unwrap().visible);
+    assert!(
+        !e.stage
+            .scene
+            .world_nodes()
+            .unwrap()
+            .iter()
+            .find(|n| n.id == right)
+            .unwrap()
+            .visible
+    );
     stale_mesh(&mut e, right);
     visit("inherited-hidden-stale", &mut e, "ready");
 
@@ -206,11 +235,23 @@ pub(super) fn for_readiness_cases(mut visit: impl FnMut(&str, &mut Exhibit, &str
     let mut e = static_scene();
     let [_, right] = ids(&e);
     unsupported_material(&mut e, right);
-    visit("unsupported-material-after-ready", &mut e, "unsupported_draw");
+    visit(
+        "unsupported-material-after-ready",
+        &mut e,
+        "unsupported_draw",
+    );
 
     let mut e = static_scene();
     let [left, _] = ids(&e);
-    let mesh = MeshData::from_points(vec![Vertex { position: Vec3::ZERO, normal: Vec3::Z, uv: [0.0, 0.0] }], vec![0]).unwrap();
+    let mesh = MeshData::from_points(
+        vec![Vertex {
+            position: Vec3::ZERO,
+            normal: Vec3::Z,
+            uv: [0.0, 0.0],
+        }],
+        vec![0],
+    )
+    .unwrap();
     let h = e.stage.node_bindings(left)[0].mesh;
     assert!(e.stage.meshes.replace(h, mesh).is_some());
     visit("unsupported-topology", &mut e, "unsupported_draw");
@@ -219,13 +260,21 @@ pub(super) fn for_readiness_cases(mut visit: impl FnMut(&str, &mut Exhibit, &str
     let [left, right] = ids(&e);
     stale_mesh(&mut e, left);
     unsupported_material(&mut e, right);
-    visit("missing-first-unsupported-second", &mut e, "missing_binding");
+    visit(
+        "missing-first-unsupported-second",
+        &mut e,
+        "missing_binding",
+    );
 
     let mut e = static_scene();
     let [left, right] = ids(&e);
     unsupported_material(&mut e, left);
     stale_mesh(&mut e, right);
-    visit("unsupported-first-missing-second", &mut e, "unsupported_draw");
+    visit(
+        "unsupported-first-missing-second",
+        &mut e,
+        "unsupported_draw",
+    );
 
     let mut e = static_scene();
     let _ = ids(&e);
@@ -245,12 +294,32 @@ pub(super) fn for_readiness_cases(mut visit: impl FnMut(&str, &mut Exhibit, &str
 }
 
 pub(super) fn assert_readonly_case(e: &mut Exhibit, expected: &str, read: impl FnOnce(&Exhibit)) {
-    let before = (e.stage.scene.revision(), e.stage.meshes.len(), e.stage.materials.len(), e.stage.layer_mask,
-        e.static_local_glb, e.chosen, e.history.undo_len(), e.history.redo_len(), e.settings, e.last_time);
+    let before = (
+        e.stage.scene.revision(),
+        e.stage.meshes.len(),
+        e.stage.materials.len(),
+        e.stage.layer_mask,
+        e.static_local_glb,
+        e.chosen,
+        e.history.undo_len(),
+        e.history.redo_len(),
+        e.settings,
+        e.last_time,
+    );
     read(e);
     assert_eq!(e.can_export_static_glb(), expected == "ready");
-    let after = (e.stage.scene.revision(), e.stage.meshes.len(), e.stage.materials.len(), e.stage.layer_mask,
-        e.static_local_glb, e.chosen, e.history.undo_len(), e.history.redo_len(), e.settings, e.last_time);
+    let after = (
+        e.stage.scene.revision(),
+        e.stage.meshes.len(),
+        e.stage.materials.len(),
+        e.stage.layer_mask,
+        e.static_local_glb,
+        e.chosen,
+        e.history.undo_len(),
+        e.history.redo_len(),
+        e.settings,
+        e.last_time,
+    );
     assert_eq!(before, after);
 }
 
@@ -262,34 +331,72 @@ fn r98_native_existing_ordered_readiness_reference() {
         ("authored-animated.glb", wire(true)),
         ("authored-paired.gltf", PAIRED_JSON.as_bytes().to_vec()),
         ("authored-companion.bin", bin()),
-    ] { save(&out, name, &data); }
+    ] {
+        save(&out, name, &data);
+    }
 
     for_readiness_cases(|name, e, expected| {
         let world = e.stage.scene.world_nodes().is_ok();
         let source = e.static_local_glb;
-        let before = (e.stage.scene.revision(), e.stage.meshes.len(), e.stage.materials.len(), e.history.undo_len(), e.history.redo_len(), e.chosen);
+        let before = (
+            e.stage.scene.revision(),
+            e.stage.meshes.len(),
+            e.stage.materials.len(),
+            e.history.undo_len(),
+            e.history.redo_len(),
+            e.chosen,
+        );
         assert_readonly_case(e, expected, |e| {
-            for _ in 0..4 { assert_eq!(e.can_export_static_glb(), expected == "ready"); }
+            for _ in 0..4 {
+                assert_eq!(e.can_export_static_glb(), expected == "ready");
+            }
         });
         let result = e.export_static_glb();
         if expected == "ready" {
             let bytes = result.unwrap();
-            assert_eq!(bytes, tria::export::GlbExport::new(&e.stage).to_bytes().unwrap());
+            assert_eq!(
+                bytes,
+                tria::export::GlbExport::new(&e.stage).to_bytes().unwrap()
+            );
             assert_eq!(&bytes[..4], b"glTF");
             assert_eq!(bytes, e.export_static_glb().unwrap());
             save(&out, &format!("case-{name}.glb"), &bytes);
         } else {
             assert_eq!(result.unwrap_err().to_string(), LEGACY_DENIAL);
         }
-        assert_eq!(before, (e.stage.scene.revision(), e.stage.meshes.len(), e.stage.materials.len(), e.history.undo_len(), e.history.redo_len(), e.chosen));
-        println!("R98_GLB_NATIVE_CASE {name} {expected} source={source} world={world} ready={}", e.can_export_static_glb());
+        assert_eq!(
+            before,
+            (
+                e.stage.scene.revision(),
+                e.stage.meshes.len(),
+                e.stage.materials.len(),
+                e.history.undo_len(),
+                e.history.redo_len(),
+                e.chosen
+            )
+        );
+        println!(
+            "R98_GLB_NATIVE_CASE {name} {expected} source={source} world={world} ready={}",
+            e.can_export_static_glb()
+        );
     });
 }
 
 #[derive(Debug, PartialEq)]
-struct Shot { pixels: Vec<u8>, document: String, tree: String, glb: Option<Vec<u8>> }
+struct Shot {
+    pixels: Vec<u8>,
+    document: String,
+    tree: String,
+    glb: Option<Vec<u8>>,
+}
 
-fn shot(e: &mut Exhibit, out: &Option<std::path::PathBuf>, name: &str, counts: (usize, usize), draws: usize) -> Shot {
+fn shot(
+    e: &mut Exhibit,
+    out: &Option<std::path::PathBuf>,
+    name: &str,
+    counts: (usize, usize),
+    draws: usize,
+) -> Shot {
     assert_eq!((e.history.undo_len(), e.history.redo_len()), counts);
     assert_eq!((e.can_undo(), e.can_redo()), (counts.0 != 0, counts.1 != 0));
     assert!(!e.gizmo_visible && !e.gizmo.is_dragging());
@@ -300,9 +407,15 @@ fn shot(e: &mut Exhibit, out: &Option<std::path::PathBuf>, name: &str, counts: (
     fb.render(&frame).unwrap();
     let pixels = fb.rgba8().to_vec();
     assert_eq!(pixels.len(), 128 * 96 * 4);
-    if draws != 0 { assert!(pixels.as_chunks::<4>().0.iter().any(|p| p != &pixels[..4])); }
+    if draws != 0 {
+        assert!(pixels.as_chunks::<4>().0.iter().any(|p| p != &pixels[..4]));
+    }
     let document = e.export_scene_json().unwrap();
-    let tree = format!(r#"{{"tree":{},"parents":{}}}"#, e.scene_tree_json(), e.scene_tree_parents_json());
+    let tree = format!(
+        r#"{{"tree":{},"parents":{}}}"#,
+        e.scene_tree_json(),
+        e.scene_tree_parents_json()
+    );
     let ready = draws != 0;
     assert_eq!(e.can_export_static_glb(), ready);
     let glb = if ready {
@@ -310,22 +423,48 @@ fn shot(e: &mut Exhibit, out: &Option<std::path::PathBuf>, name: &str, counts: (
         assert_eq!(bytes, e.export_static_glb().unwrap());
         Some(bytes)
     } else {
-        assert_eq!(e.export_static_glb().unwrap_err().to_string(), LEGACY_DENIAL);
+        assert_eq!(
+            e.export_static_glb().unwrap_err().to_string(),
+            LEGACY_DENIAL
+        );
         None
     };
     assert_eq!(e.chosen, selected);
     assert_eq!((e.history.undo_len(), e.history.redo_len()), counts);
-    for (ext, bytes) in [("rgba", pixels.as_slice()), ("json", document.as_bytes()), ("tree.json", tree.as_bytes())] {
+    for (ext, bytes) in [
+        ("rgba", pixels.as_slice()),
+        ("json", document.as_bytes()),
+        ("tree.json", tree.as_bytes()),
+    ] {
         save(out, &format!("{name}.{ext}"), bytes);
     }
-    if let Some(bytes) = &glb { save(out, &format!("{name}.glb"), bytes); }
-    println!("R98_GLB_NATIVE_SHOT {name} {} {} {draws} {ready}", counts.0, counts.1);
-    Shot { pixels, document, tree, glb }
+    if let Some(bytes) = &glb {
+        save(out, &format!("{name}.glb"), bytes);
+    }
+    println!(
+        "R98_GLB_NATIVE_SHOT {name} {} {} {draws} {ready}",
+        counts.0, counts.1
+    );
+    Shot {
+        pixels,
+        document,
+        tree,
+        glb,
+    }
 }
 
 fn hide(e: &mut Exhibit, node: NodeId, before: bool, after: bool) {
     assert_eq!(e.stage.scene.node(node).unwrap().is_visible(), before);
-    e.history.execute(&mut e.stage, EditCommand::SetVisibility { node, before, after }).unwrap();
+    e.history
+        .execute(
+            &mut e.stage,
+            EditCommand::SetVisibility {
+                node,
+                before,
+                after,
+            },
+        )
+        .unwrap();
     assert_eq!(e.stage.scene.node(node).unwrap().is_visible(), after);
 }
 
@@ -364,5 +503,11 @@ fn r98_native_existing_visibility_writer_reference() {
     assert_eq!(final_shot.document, initial.document);
     assert_eq!(final_shot.glb, initial.glb);
     assert_ne!(final_shot.tree, initial.tree);
-    println!("R98_GLB_NATIVE_IDS {} {} {} {}", left.get(), right.get(), fl.get(), fr.get());
+    println!(
+        "R98_GLB_NATIVE_IDS {} {} {} {}",
+        left.get(),
+        right.get(),
+        fl.get(),
+        fr.get()
+    );
 }

@@ -3133,9 +3133,12 @@ impl Renderer {
             None
         };
         #[cfg(not(target_arch = "wasm32"))]
-        let opacity_for_charts = opacity_plan
-            .as_ref()
-            .filter(|_| !strict_ibl_occlusion && !strict_view_depth_fog && !strict_flat_shading && !strict_world_clip);
+        let opacity_for_charts = opacity_plan.as_ref().filter(|_| {
+            !strict_ibl_occlusion
+                && !strict_view_depth_fog
+                && !strict_flat_shading
+                && !strict_world_clip
+        });
         #[cfg(target_arch = "wasm32")]
         let opacity_for_charts = opacity_plan.as_ref();
         let opacity_bindings = if let Some(map) = opacity_for_charts {

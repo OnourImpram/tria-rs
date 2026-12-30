@@ -98,15 +98,33 @@ impl std::fmt::Display for GpuWorldClipVolumeError {
             Self::InvalidDraw(i) => write!(f, "absent or filtered world clip draw {i}"),
             Self::DuplicateDraw(i) => write!(f, "duplicate world clip draw {i}"),
             Self::InvalidPlaneCount(i) => write!(f, "invalid world clip plane count for draw {i}"),
-            Self::InvalidPlane { draw_index, plane_index } => {
-                write!(f, "invalid world clip plane {plane_index} in draw {draw_index}")
+            Self::InvalidPlane {
+                draw_index,
+                plane_index,
+            } => {
+                write!(
+                    f,
+                    "invalid world clip plane {plane_index} in draw {draw_index}"
+                )
             }
             Self::UnsupportedSurface(i) => write!(f, "unsupported world clip surface {i}"),
-            Self::InvalidVertex { draw_index, vertex_index } => {
-                write!(f, "invalid world clip vertex {vertex_index} in draw {draw_index}")
+            Self::InvalidVertex {
+                draw_index,
+                vertex_index,
+            } => {
+                write!(
+                    f,
+                    "invalid world clip vertex {vertex_index} in draw {draw_index}"
+                )
             }
-            Self::InvalidTriangle { draw_index, triangle_index } => {
-                write!(f, "invalid world clip triangle {triangle_index} in draw {draw_index}")
+            Self::InvalidTriangle {
+                draw_index,
+                triangle_index,
+            } => {
+                write!(
+                    f,
+                    "invalid world clip triangle {triangle_index} in draw {draw_index}"
+                )
             }
             Self::Gpu(e) => write!(f, "native world clip: {e}"),
         }
@@ -574,7 +592,10 @@ pub(crate) fn admit<'a>(
         }
         for (plane_index, plane) in q.planes.iter().enumerate() {
             if !valid_plane(*plane) {
-                return Err(E::InvalidPlane { draw_index: index, plane_index });
+                return Err(E::InvalidPlane {
+                    draw_index: index,
+                    plane_index,
+                });
             }
         }
     }
@@ -611,7 +632,10 @@ pub(crate) fn admit<'a>(
         }
         geometry(frame, draw, index, width, height)?;
     }
-    Ok(opacity_map::RecordMap::for_world_clip(requests.to_vec(), by_draw))
+    Ok(opacity_map::RecordMap::for_world_clip(
+        requests.to_vec(),
+        by_draw,
+    ))
 }
 
 fn valid_plane(p: GpuWorldClipPlane) -> bool {
@@ -635,7 +659,8 @@ pub(crate) fn uniform(q: GpuDrawClipVolume<'_>) -> [u32; 28] {
 }
 
 const ENTRY: &str = "fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool)";
-const SELECTED_ENTRY: &str = "fn fs_world_clip(p: VertexOut, @builtin(front_facing) front_facing: bool)";
+const SELECTED_ENTRY: &str =
+    "fn fs_world_clip(p: VertexOut, @builtin(front_facing) front_facing: bool)";
 const BASE: &str = "let base = tex_base * mat.base_color * p.vertex_color;";
 const CLIPPED_BASE: &str = "if (!world_clip_keeps(p.world_pos)) { discard; }\n    let base = tex_base * mat.base_color * p.vertex_color;";
 const CLIP_SHADER: &str = include_str!("../shaders/world_clip.wgsl");
@@ -643,7 +668,11 @@ const CLIP_SHADER: &str = include_str!("../shaders/world_clip.wgsl");
 fn compose() -> String {
     let mut source = compose_pbr_wgsl(RenderTier::WebGpuFull).into_owned();
     for seam in [ENTRY, BASE] {
-        assert_eq!(source.matches(seam).count(), 1, "world clip shader seam changed");
+        assert_eq!(
+            source.matches(seam).count(),
+            1,
+            "world clip shader seam changed"
+        );
     }
     source = source.replacen(ENTRY, SELECTED_ENTRY, 1);
     // Every ordinary implicit derivative/sample (including constant_uv)
@@ -653,11 +682,23 @@ fn compose() -> String {
     source
 }
 
-pub(crate) fn pipeline(device: &Device, pipe: &Pipelines, samples: u32) -> baked_lightmap::Pipeline {
+pub(crate) fn pipeline(
+    device: &Device,
+    pipe: &Pipelines,
+    samples: u32,
+) -> baked_lightmap::Pipeline {
     baked_lightmap::Pipeline::new_world_clip_variant(
-        device, pipe, samples, compose(), "fs_world_clip",
-        ["Tria private world clip material", "Tria native world clip layout",
-         "Tria native world clip shader", "Tria opaque world clip"],
+        device,
+        pipe,
+        samples,
+        compose(),
+        "fs_world_clip",
+        [
+            "Tria private world clip material",
+            "Tria native world clip layout",
+            "Tria native world clip shader",
+            "Tria opaque world clip",
+        ],
     )
 }
 
@@ -673,49 +714,115 @@ mod tests {
         let info = naga::valid::Validator::new(
             naga::valid::ValidationFlags::all(),
             naga::valid::Capabilities::all(),
-        ).validate(&module).unwrap();
-        let private: Vec<_> = module.global_variables.iter().filter_map(|(h, v)| {
-            let b = v.binding.as_ref()?;
-            (b.group == 2 && b.binding >= 10).then_some((h, b.binding, v.ty))
-        }).collect();
+        )
+        .validate(&module)
+        .unwrap();
+        let private: Vec<_> = module
+            .global_variables
+            .iter()
+            .filter_map(|(h, v)| {
+                let b = v.binding.as_ref()?;
+                (b.group == 2 && b.binding >= 10).then_some((h, b.binding, v.ty))
+            })
+            .collect();
         assert_eq!(private.len(), 1);
         assert_eq!(private[0].1, 10);
-        assert!(matches!(&module.types[private[0].2].inner, naga::TypeInner::Struct { span: 112, .. }));
+        assert!(matches!(
+            &module.types[private[0].2].inner,
+            naga::TypeInner::Struct { span: 112, .. }
+        ));
         for (i, ep) in module.entry_points.iter().enumerate() {
-            assert_eq!(!info.get_entry_point(i)[private[0].0].is_empty(), ep.name == "fs_world_clip");
+            assert_eq!(
+                !info.get_entry_point(i)[private[0].0].is_empty(),
+                ep.name == "fs_world_clip"
+            );
         }
-        assert_eq!(source.strip_suffix(CLIP_SHADER).unwrap().replacen(SELECTED_ENTRY, ENTRY, 1)
-            .replacen(CLIPPED_BASE, BASE, 1), ordinary.as_ref());
-        assert!(source.find("var tex_em = textureSample(").unwrap()
-            < source.find("if (!world_clip_keeps(p.world_pos))").unwrap());
+        assert_eq!(
+            source
+                .strip_suffix(CLIP_SHADER)
+                .unwrap()
+                .replacen(SELECTED_ENTRY, ENTRY, 1)
+                .replacen(CLIPPED_BASE, BASE, 1),
+            ordinary.as_ref()
+        );
+        assert!(
+            source.find("var tex_em = textureSample(").unwrap()
+                < source.find("if (!world_clip_keeps(p.world_pos))").unwrap()
+        );
     }
 
     #[test]
     fn r98_world_clip_private_admission_witness() {
         assert!(limits_eligible(&Limits::default()));
-        assert!(!limits_eligible(&Limits { max_bindings_per_bind_group: 10, ..Limits::default() }));
-        assert!(!limits_eligible(&Limits { max_uniform_buffers_per_shader_stage: 3, ..Limits::default() }));
-        let p = GpuWorldClipPlane { normal: Vec3::new(1.0 / 256.0, -0.0, 0.0), constant: -0.0 };
+        assert!(!limits_eligible(&Limits {
+            max_bindings_per_bind_group: 10,
+            ..Limits::default()
+        }));
+        assert!(!limits_eligible(&Limits {
+            max_uniform_buffers_per_shader_stage: 3,
+            ..Limits::default()
+        }));
+        let p = GpuWorldClipPlane {
+            normal: Vec3::new(1.0 / 256.0, -0.0, 0.0),
+            constant: -0.0,
+        };
         assert!(valid_plane(p));
-        assert!(!valid_plane(GpuWorldClipPlane { normal: Vec3::ZERO, constant: 0.0 }));
-        assert!(!valid_plane(GpuWorldClipPlane { normal: Vec3::new(1.0 / 512.0, 0.0, 0.0), constant: 0.0 }));
-        assert!(!valid_plane(GpuWorldClipPlane { normal: Vec3::X, constant: f32::NAN }));
+        assert!(!valid_plane(GpuWorldClipPlane {
+            normal: Vec3::ZERO,
+            constant: 0.0
+        }));
+        assert!(!valid_plane(GpuWorldClipPlane {
+            normal: Vec3::new(1.0 / 512.0, 0.0, 0.0),
+            constant: 0.0
+        }));
+        assert!(!valid_plane(GpuWorldClipPlane {
+            normal: Vec3::X,
+            constant: f32::NAN
+        }));
         let planes = [p; 6];
-        let q = |keep| uniform(GpuDrawClipVolume { draw_index: 3, planes: &planes, keep });
+        let q = |keep| {
+            uniform(GpuDrawClipVolume {
+                draw_index: 3,
+                planes: &planes,
+                keep,
+            })
+        };
         let all = q(GpuClipKeep::All);
         let any = q(GpuClipKeep::Any);
         assert_eq!(size_of::<[u32; 28]>(), 112);
-        assert_eq!(&all[..4], &[p.normal.x.to_bits(), (-0.0_f32).to_bits(), 0, (-0.0_f32).to_bits()]);
+        assert_eq!(
+            &all[..4],
+            &[
+                p.normal.x.to_bits(),
+                (-0.0_f32).to_bits(),
+                0,
+                (-0.0_f32).to_bits()
+            ]
+        );
         assert_eq!(&all[24..], &[6, 0, 0, 0]);
         assert_eq!(&any[24..], &[6, 1, 0, 0]);
-        assert_eq!(checked_texture_budget(0, 2048, 2048), Some(MAX_TEXTURE_BYTES));
+        assert_eq!(
+            checked_texture_budget(0, 2048, 2048),
+            Some(MAX_TEXTURE_BYTES)
+        );
         assert_eq!(checked_texture_budget(MAX_TEXTURE_BYTES, 1, 1), None);
         assert!(within_target_budget(2048, 2048));
         assert!(!within_target_budget(2049, 2048));
         assert!(positive_model(Mat4::from_scale(Vec3::new(2.0, 0.5, 1.0))));
         assert!(!positive_model(Mat4::from_scale(Vec3::new(-1.0, 1.0, 1.0))));
-        let w = |x, y| Witness { ndc: [x, y, 0.5, 1.0], ndc_error: [ERROR_FLOOR; 4] };
-        assert!(triangle_certified([w(-0.5, -0.5), w(0.5, -0.5), w(0.5, 0.5)], 64, 64));
-        assert!(!triangle_certified([w(-0.5, -0.5), w(0.0, -0.5), w(0.5, -0.5)], 64, 64));
+        let w = |x, y| Witness {
+            ndc: [x, y, 0.5, 1.0],
+            ndc_error: [ERROR_FLOOR; 4],
+        };
+        assert!(triangle_certified(
+            [w(-0.5, -0.5), w(0.5, -0.5), w(0.5, 0.5)],
+            64,
+            64
+        ));
+        assert!(!triangle_certified(
+            [w(-0.5, -0.5), w(0.0, -0.5), w(0.5, -0.5)],
+            64,
+            64
+        ));
     }
 }
