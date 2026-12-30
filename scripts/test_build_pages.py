@@ -2796,7 +2796,7 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             # The archived R97 originals above remain exact for R98/R99 pins.
             # Current ordinary proof explicitly versions the retired-selection contract.
             "browser-r100.cjs": "8bbdc14a7ecc2f62d910900165b88007976e5f2d5b8d6564ee68349b98710834",
-            "verify-history-preview-r100.py": "4f26ce9996b29c60f7cf92237991048ecbbee065dbeb063e4ed30b9f3158f058",
+            "verify-history-preview-r100.py": "0a267e7c06c1153e2333b02a8eb5b5a1e789f4e2cdaa6ed8f84747333be118d0",
         }
         for name, expected in pins.items():
             self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)

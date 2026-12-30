@@ -158,7 +158,7 @@ def status(s,want,x):
  exact(q['region'],dict(tag='P',role='status',live='polite',atomic='true',hidden=False,visible=s['tab']=='tab-tree',tabIndex=-1,containsInteractive=0,parent='scene-edit-actions',afterButtons=True,text=preview_text(x)))
  assert s['active']['id']!=STATUS
 def authored(root,d):
- f=safe(root/TEST[-1]);q=strict(f);assert pair(f)==d['fixtureSource']and q['schema']=='tria-r97-history-preview-authored-wire-v1'
+ f=safe(root/'scripts/r97-studio-history-preview/fixtures.json');q=strict(f);assert pair(f)==d['fixtureSource']and q['schema']=='tria-r97-history-preview-authored-wire-v1'
  assert q['triangleBinary']==pair(BIN)=={'bytes':78,'sha256':'e876dec40fd7f3b7991064d737a04605e414b5dc89869dfded688db4242fd22a'}
  wire=base64.b64decode(q['wire']['base64'],validate=True);assert pair(wire)==d['wire']==WIRE=={k:q['wire'][k]for k in ('bytes','sha256')}
  rust=safe(root/TEST[0]).decode();j=re.search(r'const JSON: &str = r#"(.*?)"#;',rust).group(1).encode();j+=b' '*((-len(j))%4);buf=BIN+b'\0'*((-len(BIN))%4)
