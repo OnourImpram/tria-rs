@@ -1,0 +1,456 @@
+{
+  "allExact": true,
+  "originalProviderOutcomes": {
+    "artifactId": 18233490786,
+    "hard": "failure",
+    "observer": "failure",
+    "oldNative": "success",
+    "oldOfficial": "success",
+    "sharedSource": "success",
+    "upload": "success"
+  },
+  "originalRoot": {
+    "commit": "cc209b00adf96bc1c4e0b9d8a8f8db138bfc0e2d",
+    "normalized": "916587ac3300eec4c49d3545fce81a18abf43c7e",
+    "normalizedTree": "60ae356d5767b4daca8448a2b410e373cda1d6ad",
+    "tree": "dacc864d9077902f1788f778b2bea8fd0eff9219"
+  },
+  "partial": {
+    "actualCommand": {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        "crates/tria/Cargo.toml",
+        "--no-default-features",
+        "--features",
+        "assets",
+        "--test",
+        "r99_static_branch_glb_tests",
+        "--",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "cwd": "/home/runner/work/tria-rs/tria-rs",
+      "exit": 0
+    },
+    "actualLeafLiteral": {
+      "bytes": 1364,
+      "sha256": "93535a9e48c3b4f02a2e4b39768d5a813044f0103f5fc07e6aa01c56f1228934"
+    },
+    "actualSelectedQuatWires": {
+      "plain:shear": {
+        "bytes": 2440,
+        "sha256": "a33f75bfb84b54cbe58cc6e0bdc98cb1ee71a4b6c49aa23e72e75b60f9b5e9cf"
+      },
+      "plain:singular": {
+        "bytes": 2464,
+        "sha256": "a5783fb8f141425a85e1192b83cac5d81355f1690d1cad5b563cf8007564b374"
+      },
+      "texture:shear": {
+        "bytes": 2764,
+        "sha256": "c96925c58ba1d5f2a678a9b2c0740d663daf7349a18a6c1b037e3c5829fae7de"
+      },
+      "texture:singular": {
+        "bytes": 2792,
+        "sha256": "63978bd91f7c3d2540183f599bcf7d06c599ef2e6cf76ab3029a4c6e811795d1"
+      }
+    },
+    "allExact": true,
+    "archive": {
+      "bytes": 74964,
+      "sha256": "d7b24bacb0e5f26690fc8a9264a0266f6fa9b182286fea4469c28be5d0b9d14d"
+    },
+    "artifact": 18233490786,
+    "currentFirstDebugCore": {
+      "actualExit": 0,
+      "capWitnesses": {
+        "bindings": {
+          "bytes": 1176,
+          "fnv64": "84e92b0d386ed680"
+        },
+        "candidates": {
+          "bytes": 1176,
+          "fnv64": "84e92b0d386ed680"
+        },
+        "indices": {
+          "bytes": 29584,
+          "fnv64": "944af4bb736188b3"
+        },
+        "name-bytes": {
+          "bytes": 1049748,
+          "fnv64": "5efc616f1bb14836"
+        },
+        "nodes": {
+          "bytes": 73792,
+          "fnv64": "b5f538bda678db99"
+        },
+        "texture-bytes": {
+          "bytes": 46952,
+          "fnv64": "768aefe2b9c3bb93"
+        },
+        "vertices": {
+          "bytes": 55516,
+          "fnv64": "adc6a32bc8906d35"
+        }
+      },
+      "classification": "no_gap_observed",
+      "markers": [
+        "R99_BRANCH_LIMITS 7 exact and 7 over",
+        "R99_BRANCH_DENIAL points topology hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL lines topology hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL toon shading model hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL skin-index skin hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL joints skin hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL weights skin hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL both skin hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL morph morph targets hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL node-weights morph weights hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL compressed-base compressed hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL compressed-normal compressed hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL compressed-mr compressed hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL compressed-ao compressed hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL compressed-emissive compressed hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL stale-geometry bindings hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL stale-material bindings hidden/masked/unrelated/shell=true unchanged=true",
+        "R99_BRANCH_DENIAL additional node=3 meshes=2 empty-with-valid=true transform=1"
+      ],
+      "names": [
+        "r99_bounded_branch_exact_wire_and_placement",
+        "r99_bounded_branch_exact_work_limits",
+        "r99_bounded_branch_typed_admission_and_exclusions"
+      ],
+      "wires": [
+        {
+          "bytes": 12288,
+          "field": "depth",
+          "sha256": "b59afc4389a24961b97c11719b4fb1fb2c3cab2d090e6beba8d536167804f8a9",
+          "tag": "plain"
+        },
+        {
+          "bytes": 2408,
+          "field": "glb",
+          "sha256": "28ef39d00c92c54813e05a10c6c0aede5b11eb79c86f1f756f84dcc5caeec3eb",
+          "tag": "plain"
+        },
+        {
+          "bytes": 1364,
+          "field": "leaf",
+          "sha256": "93535a9e48c3b4f02a2e4b39768d5a813044f0103f5fc07e6aa01c56f1228934",
+          "tag": "plain"
+        },
+        {
+          "bytes": 2384,
+          "field": "moved",
+          "sha256": "fbe6e2254cd5781af168fc02faecfbac607d718c86dc2c212c375d91647565f9",
+          "tag": "plain"
+        },
+        {
+          "bytes": 12288,
+          "field": "rgba",
+          "sha256": "9a42486fb4cb09a782a683fcb998ca64d45ac169123eec160b0fd0e06a9b1094",
+          "tag": "plain"
+        },
+        {
+          "bytes": 2440,
+          "field": "shear",
+          "sha256": "a33f75bfb84b54cbe58cc6e0bdc98cb1ee71a4b6c49aa23e72e75b60f9b5e9cf",
+          "tag": "plain"
+        },
+        {
+          "bytes": 2464,
+          "field": "singular",
+          "sha256": "a5783fb8f141425a85e1192b83cac5d81355f1690d1cad5b563cf8007564b374",
+          "tag": "plain"
+        },
+        {
+          "bytes": 2312,
+          "field": "glb",
+          "sha256": "b78937ae89dce00dae10631d643cfaada4695bfc341c9c7dd1fc910f47018cff",
+          "tag": "promoted"
+        },
+        {
+          "bytes": 12288,
+          "field": "depth",
+          "sha256": "b59afc4389a24961b97c11719b4fb1fb2c3cab2d090e6beba8d536167804f8a9",
+          "tag": "texture"
+        },
+        {
+          "bytes": 2732,
+          "field": "glb",
+          "sha256": "ee0373ef0412c17d7d4d9c700b36ea1854873fe94d7f2fc79015d47aa9260d84",
+          "tag": "texture"
+        },
+        {
+          "bytes": 1364,
+          "field": "leaf",
+          "sha256": "93535a9e48c3b4f02a2e4b39768d5a813044f0103f5fc07e6aa01c56f1228934",
+          "tag": "texture"
+        },
+        {
+          "bytes": 2708,
+          "field": "moved",
+          "sha256": "35b8016c475f1c2d77655faf2e3cc1fd13a9d47505cc372717b91d4f51aac554",
+          "tag": "texture"
+        },
+        {
+          "bytes": 12288,
+          "field": "rgba",
+          "sha256": "0a68a84d4fac9e053c19cfc8d057bef6e7969f2f479931a2bbc72f7ab13084ba",
+          "tag": "texture"
+        },
+        {
+          "bytes": 2764,
+          "field": "shear",
+          "sha256": "c96925c58ba1d5f2a678a9b2c0740d663daf7349a18a6c1b037e3c5829fae7de",
+          "tag": "texture"
+        },
+        {
+          "bytes": 2792,
+          "field": "singular",
+          "sha256": "63978bd91f7c3d2540183f599bcf7d06c599ef2e6cf76ab3029a4c6e811795d1",
+          "tag": "texture"
+        }
+      ]
+    },
+    "derivedQuaternion": [
+      0.0,
+      0.6,
+      0.8,
+      0.0
+    ],
+    "exactLiteralInverse": true,
+    "job": 163203488374,
+    "members": {
+      "cargo.command.json": {
+        "bytes": 108,
+        "sha256": "702e23a6b2f7243ebe4f4885bf733f1daea0631a98b87429cf02725afd99dfe0"
+      },
+      "cargo.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "cargo.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "cargo.stdout": {
+        "bytes": 37,
+        "sha256": "bd2b130b42ec14ace9f1fc99d33bd1602a77d7148d1929a519959bc702b42aa3"
+      },
+      "debug-core-desired.command.json": {
+        "bytes": 335,
+        "sha256": "2dcd9d5679aa456ec8cd576904ee2ac4587eba81b5377812696f015021e9ddff"
+      },
+      "debug-core-desired.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "debug-core-desired.stderr": {
+        "bytes": 4156,
+        "sha256": "f7e17641c1eefda91285fc31f00f755bf5f544487f3d3165207b6891eb6d4179"
+      },
+      "debug-core-desired.stdout": {
+        "bytes": 152382,
+        "sha256": "9fd27feaefbafa0da18df7d375783da5781af3ae7317d1dd2b17b5a07750e6ac"
+      },
+      "manifest.json": {
+        "bytes": 2279,
+        "sha256": "8054c45046241a69d854dd4c727299367f58b8a4ef10f6ed2ff33d942513c1b7"
+      },
+      "old-native-healthy.json": {
+        "bytes": 10973,
+        "sha256": "250f15944941500f556604dcb8dc5cc6c69f746209a4d6ebb4764247701534d4"
+      },
+      "old-official-join.json": {
+        "bytes": 11299,
+        "sha256": "a25a3a4760b01662e3c18132d1aec1a76ef477fcff1c09f5522bdb06cfa0377a"
+      },
+      "rustc.command.json": {
+        "bytes": 102,
+        "sha256": "7734d1db41160ce371545ad66f805dfa61fadae6ad44c3a2512699dc1ed16498"
+      },
+      "rustc.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "rustc.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "rustc.stdout": {
+        "bytes": 198,
+        "sha256": "e582bc0c85af96820a08c387aa34d86f27326eb54e3679012f364798ec954770"
+      },
+      "source-pin.json": {
+        "bytes": 201730,
+        "sha256": "44c6af95ff02e27d3d4f2754bf6c7f6eac3acdd412c872b1520abbcdafe7e578"
+      },
+      "summary.json": {
+        "bytes": 159,
+        "sha256": "502e16a83cc6c967c5f9ab6dcec2645bf879aaf264d1ab9f6fc702b4aaee953c"
+      }
+    },
+    "newNativeRuntime": false,
+    "noProviderRetrieval": true,
+    "oldAllCommonWiresExact": true,
+    "originalFrozenGuard": {
+      "bytes": 22906,
+      "sha256": "180f30e1472abb36c17eac526e9b5c71fa2203b2646b4197607ab4a4a75c7289"
+    },
+    "originalPerWireFailures": {
+      "plain:shear": "retained local quaternion, no matrix flatten",
+      "plain:singular": "retained local quaternion, no matrix flatten",
+      "texture:leaf": "exact image/texture inventory",
+      "texture:shear": "retained local quaternion, no matrix flatten",
+      "texture:singular": "retained local quaternion, no matrix flatten"
+    },
+    "originalSummary": {
+      "classification": "inconclusive",
+      "failedGuards": [
+        "retained local quaternion, no matrix flatten"
+      ],
+      "lane": "native",
+      "type": "ValueError"
+    },
+    "originalWholeJobFailureRetained": true,
+    "projectedGuard": {
+      "bytes": 22948,
+      "sha256": "3739997146a923d91b94fa4eadd88faaf271458270d32fefa25cadfe42f1a204"
+    },
+    "remainingActualSelectors": 11,
+    "run": 52731904390,
+    "scope": "R99 first corrected native actual; narrow pure observer projection only",
+    "sourceClauses": {
+      "desired": {
+        "bytes": 8816,
+        "sha256": "54aef2c171a1797b449927d116e6be403247d9d4093b85d9a1ed18192cac659e"
+      },
+      "quat": {
+        "bytes": 9091,
+        "sha256": "a63913f46f0e3a3100fecd0f4650b3e750d70a826d34c75bda9a750c3b0ec925"
+      },
+      "support": {
+        "bytes": 11452,
+        "sha256": "b8b30672d309c491eff779987ff9451368e249e9a44999358d2c06d3291353e9"
+      },
+      "writer": {
+        "bytes": 98214,
+        "sha256": "f38b6e75b51f7a67bd642261bfdd84901d18cf34514f7080615541efe8728083"
+      }
+    },
+    "sourcePin": {
+      "bytes": 201730,
+      "sha256": "44c6af95ff02e27d3d4f2754bf6c7f6eac3acdd412c872b1520abbcdafe7e578"
+    },
+    "sourcePins": {
+      "bytes": 203944,
+      "sha256": "3363051cdd7be8accdf412577eb8be632ad2f30659360cb365fa1ce061bc879e"
+    },
+    "tamper": [
+      {
+        "case": "wrong scalar/order quaternion",
+        "error": "retained local quaternion, no matrix flatten",
+        "rejected": true
+      },
+      {
+        "case": "wrong axis quaternion",
+        "error": "retained local quaternion, no matrix flatten",
+        "rejected": true
+      },
+      {
+        "case": "matrix flatten not admitted",
+        "error": "retained local quaternion, no matrix flatten",
+        "rejected": true
+      },
+      {
+        "case": "wrong scale remains denied",
+        "error": "authored local TRS selected",
+        "rejected": true
+      },
+      {
+        "case": "excluded leaf image remains denied",
+        "error": "exact image/texture inventory",
+        "rejected": true
+      },
+      {
+        "case": "excluded leaf texture remains denied",
+        "error": "exact image/texture inventory",
+        "rejected": true
+      },
+      {
+        "case": "missing required green texture remains denied",
+        "error": "list index out of range",
+        "rejected": true
+      }
+    ]
+  },
+  "partialReceipt": {
+    "bytes": 11924,
+    "sha256": "c216b18b0cf925e3a23dd4bae51eb7a4f5b76feac6fc5a198f8a636bf082b96e"
+  },
+  "providerLog": {
+    "bytes": 100295,
+    "sha256": "407588b578980cc426ca2c76f2f4ab7a7450ad3ecad14a37805bf103d12dc1c4"
+  },
+  "providerLogSelected": [
+    {
+      "line": 680,
+      "literal": "2026-12-30T10:34:57.9777976Z HEAD is now at cc209b00 test(r99): bind corrected actual scoped verification"
+    },
+    {
+      "line": 872,
+      "literal": "2026-12-30T10:35:39.9137734Z     \"retained local quaternion, no matrix flatten\""
+    },
+    {
+      "line": 877,
+      "literal": "2026-12-30T10:35:39.9268471Z ##[error]Process completed with exit code 1."
+    },
+    {
+      "line": 891,
+      "literal": "2026-12-30T10:35:40.0673916Z With the provided path, there will be 17 files uploaded"
+    },
+    {
+      "line": 896,
+      "literal": "2026-12-30T10:35:40.5123512Z Uploaded bytes 74964"
+    },
+    {
+      "line": 898,
+      "literal": "2026-12-30T10:35:40.5444632Z SHA256 digest of uploaded artifact zip is d7b24bacb0e5f26690fc8a9264a0266f6fa9b182286fea4469c28be5d0b9d14d"
+    },
+    {
+      "line": 901,
+      "literal": "2026-12-30T10:35:40.8675735Z Artifact r99-static-branch-glb-corrected-native has been successfully uploaded! Final size is 74964 bytes. Artifact ID is 18233490786"
+    },
+    {
+      "line": 915,
+      "literal": "2026-12-30T10:35:40.8867674Z   OLD_NATIVE: success"
+    },
+    {
+      "line": 916,
+      "literal": "2026-12-30T10:35:40.8867816Z   OLD_OFFICIAL: success"
+    },
+    {
+      "line": 917,
+      "literal": "2026-12-30T10:35:40.8867957Z   SHARED_SOURCE: success"
+    },
+    {
+      "line": 918,
+      "literal": "2026-12-30T10:35:40.8868096Z   OBSERVE: failure"
+    },
+    {
+      "line": 919,
+      "literal": "2026-12-30T10:35:40.8868225Z   UPLOAD: success"
+    },
+    {
+      "line": 920,
+      "literal": "2026-12-30T10:35:40.8868354Z   ARTIFACT_ID: 18233490786"
+    },
+    {
+      "line": 922,
+      "literal": "2026-12-30T10:35:40.8921383Z ##[error]Process completed with exit code 1."
+    }
+  ],
+  "rootOriginalFailureRetained": true
+}
