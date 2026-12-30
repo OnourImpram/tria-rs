@@ -393,6 +393,19 @@ export class TriaEngine {
    */
   node_world_normal_to_local(id: number, normal: Float32Array): Float32Array;
   /**
+   * Atomically replaces a nonempty subset of one live node's authored
+   * attachments: [part index, geometry id, material id, layer mask] per row.
+   *
+   * The explicit 1..=4096 part limit bounds both the complete current list
+   * and the number of replacement rows. Indices may be unsorted, but must
+   * be unique. All current and replacement resources must be live, uniquely
+   * registered handles. Selected meshes before and after must be static
+   * triangle lists; no binding on the node may have skin or morph data.
+   * Final materials must accept their replacement meshes' UVs.
+   * All validation precedes any edit; equal tuples are a no-op.
+   */
+  replace_node_part_bindings(id: number, replacements: Uint32Array, max_parts: number): void;
+  /**
    * Sets the stage-wide active draw-layer mask. Draw attachments participate
    * when their mask intersects this one, subject to authored visibility.
    * All bits are active by default. This is not camera-specific.
@@ -469,6 +482,12 @@ export class TriaEngine {
    * geometry admission remains in force. No node or material is created.
    */
   import_stl(bytes: Uint8Array): number;
+  /**
+   * Parses one bounded single-model MagicaVoxel VOX v150 or v200 file into
+   * independent local geometry containing only exposed unit faces and opaque
+   * palette colors. No node, material, URL or scene graph is created.
+   */
+  import_vox(bytes: Uint8Array): number;
   /**
    * Parses one bounded ordinary legacy ASCII or big-endian binary VTK
    * indexed triangular POLYDATA file into new independent static geometry.
@@ -1336,6 +1355,7 @@ export interface InitOutput {
   readonly triaengine_import_ply: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_import_scene_json: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_import_stl: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_import_vox: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_import_vtk: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_import_xyz: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_join_physics_ball: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
@@ -1411,6 +1431,7 @@ export interface InitOutput {
   readonly triaengine_render_cpu_ptr: (a: number, b: number) => void;
   readonly triaengine_reparent_many_preserving_world: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_replace_node_part_binding: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+  readonly triaengine_replace_node_part_bindings: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_resize: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_resource_node_uses: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_rotate_controls: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -1480,13 +1501,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2086: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1962: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2479: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2391: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3390: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3381: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8934: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2102: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1978: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2495: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2407: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3406: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3397: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8950: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

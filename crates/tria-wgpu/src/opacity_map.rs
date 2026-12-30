@@ -161,6 +161,8 @@ pub(crate) struct RecordMap<'a> {
     #[cfg(not(target_arch = "wasm32"))]
     ibl_occlusion: Option<Vec<usize>>,
     #[cfg(not(target_arch = "wasm32"))]
+    flat_shading: Option<Vec<usize>>,
+    #[cfg(not(target_arch = "wasm32"))]
     view_depth_fog: Option<Vec<crate::view_depth_fog::GpuDrawViewDepthFog>>,
 }
 
@@ -250,6 +252,7 @@ impl<'a> RecordMap<'a> {
             sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: None,
+            flat_shading: None,
             view_depth_fog: None,
         })
     }
@@ -272,6 +275,7 @@ impl<'a> RecordMap<'a> {
             sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: None,
+            flat_shading: None,
             view_depth_fog: None,
         }
     }
@@ -298,6 +302,7 @@ impl<'a> RecordMap<'a> {
             sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: None,
+            flat_shading: None,
             view_depth_fog: None,
         }
     }
@@ -325,6 +330,7 @@ impl<'a> RecordMap<'a> {
             sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: None,
+            flat_shading: None,
             view_depth_fog: None,
         }
     }
@@ -352,6 +358,7 @@ impl<'a> RecordMap<'a> {
             sheen: Some(requests),
             diffuse_roughness: None,
             ibl_occlusion: None,
+            flat_shading: None,
             view_depth_fog: None,
         }
     }
@@ -379,6 +386,7 @@ impl<'a> RecordMap<'a> {
             sheen: None,
             diffuse_roughness: Some(requests),
             ibl_occlusion: None,
+            flat_shading: None,
             view_depth_fog: None,
         }
     }
@@ -403,6 +411,7 @@ impl<'a> RecordMap<'a> {
             sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: Some(requests),
+            flat_shading: None,
             view_depth_fog: None,
         }
     }
@@ -415,6 +424,35 @@ impl<'a> RecordMap<'a> {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn ibl_selection(&self) -> crate::ibl_occlusion::Selection {
         crate::ibl_occlusion::Selection::new(self.records.iter().map(|r| r.index))
+    }
+
+    // Flat shading reuses the original packed observer, with no chart payload or private binding.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn for_flat_shading(requests: Vec<usize>, by_draw: HashMap<usize, usize>) -> Self {
+        let records = Vec::with_capacity(requests.len());
+        Self {
+            requests: Vec::new(),
+            by_draw,
+            records,
+            clearcoat: false,
+            anisotropy: false,
+            specular: None,
+            sheen: None,
+            diffuse_roughness: None,
+            ibl_occlusion: None,
+            flat_shading: Some(requests),
+            view_depth_fog: None,
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn is_flat_shading(&self) -> bool {
+        self.flat_shading.is_some()
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn flat_selection(&self) -> crate::flat_shading::Selection {
+        crate::flat_shading::Selection::new(self.records.iter().map(|r| r.index))
     }
 
     // View-depth fog shares only original packed-draw linkage, with no texture source.
@@ -434,6 +472,7 @@ impl<'a> RecordMap<'a> {
             sheen: None,
             diffuse_roughness: None,
             ibl_occlusion: None,
+            flat_shading: None,
             view_depth_fog: Some(requests),
         }
     }
@@ -487,6 +526,19 @@ impl<'a> RecordMap<'a> {
                     .records
                     .iter()
                     .map(|r| requests[r.request].draw_index)
+                    .collect::<HashSet<_>>()
+                    .len()
+                    == requests.len();
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(requests) = &self.flat_shading {
+            return self.records.len() == requests.len()
+                && self.records.windows(2).all(|w| w[0].index < w[1].index)
+                && self.records.iter().all(|r| r.request < requests.len())
+                && self
+                    .records
+                    .iter()
+                    .map(|r| requests[r.request])
                     .collect::<HashSet<_>>()
                     .len()
                     == requests.len();

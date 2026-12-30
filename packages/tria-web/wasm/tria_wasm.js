@@ -1095,6 +1095,29 @@ export class TriaEngine {
         return v2;
     }
     /**
+     * Atomically replaces a nonempty subset of one live node's authored
+     * attachments: [part index, geometry id, material id, layer mask] per row.
+     *
+     * The explicit 1..=4096 part limit bounds both the complete current list
+     * and the number of replacement rows. Indices may be unsorted, but must
+     * be unique. All current and replacement resources must be live, uniquely
+     * registered handles. Selected meshes before and after must be static
+     * triangle lists; no binding on the node may have skin or morph data.
+     * Final materials must accept their replacement meshes' UVs.
+     * All validation precedes any edit; equal tuples are a no-op.
+     * @param {number} id
+     * @param {Uint32Array} replacements
+     * @param {number} max_parts
+     */
+    replace_node_part_bindings(id, replacements, max_parts) {
+        const ptr0 = passArray32ToWasm0(replacements, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_replace_node_part_bindings(this.__wbg_ptr, id, ptr0, len0, max_parts);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Sets the stage-wide active draw-layer mask. Draw attachments participate
      * when their mask intersects this one, subject to authored visibility.
      * All bits are active by default. This is not camera-specific.
@@ -1286,6 +1309,22 @@ export class TriaEngine {
         const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.triaengine_import_stl(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Parses one bounded single-model MagicaVoxel VOX v150 or v200 file into
+     * independent local geometry containing only exposed unit faces and opaque
+     * palette colors. No node, material, URL or scene graph is created.
+     * @param {Uint8Array} bytes
+     * @returns {number}
+     */
+    import_vox(bytes) {
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_import_vox(this.__wbg_ptr, ptr0, len0);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }

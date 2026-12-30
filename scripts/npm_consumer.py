@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -3036,6 +3036,179 @@ def check_packed_vtk_import(stage, consumer):
             "indexItemLimit":750000}
 
 
+def check_packed_part_batch(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r97-part-batch.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "f5f470560b7b1970ec69181b267bd8df0b34216e1785408dc721a53bfbd013c6"
+    assert witness["installedFixtureSha256"] == "dfcf18838d57d1c11028247c0c6661f3a92a374412f2c5ba32e29b43ece06798"
+    source = (ROOT / "scripts/verify-r97-part-batch.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "41ee131c494360fc8aa74c07bb19eb5b77625b6678287717cbeed074a6ecf5d4"
+    guard = {"__name__": "r97_part_batch_packed_guard"}
+    exec(compile(source, "verify-r97-part-batch.py", "exec"), guard)
+    def digest(value):
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    texts = [line.removeprefix("# R97_PART_BATCH_WEB ") for line in lines
+             if line.startswith("# R97_PART_BATCH_WEB ")]
+    assert len(texts) == 8
+    rows = [guard["L"](text) for text in texts]
+    controls = [row for row in rows if row["case"] == "control"]
+    # Exact archived V1 source and installed controls, including complete
+    # frame/GLB and actual sequential partial versus manual final state. Reconstruct only the
+    # preserved old missing-method markers from these literal controls.
+    assert digest(controls) == "09b07be808a4f4f7a17bd8b41eed5e0f41e6cf79f81743cf8b0db53132892da1"
+    prior_rows = []
+    for row in controls:
+        prior_rows.append(row)
+        for name in ("atomic", "denials", "transport"):
+            prior_rows.append(dict(entry=row["entry"],goldDigest=guard["gd"](row["gold"]),
+                                   case=name+"-absent",types=["undefined","undefined"],
+                                   errorClass="TypeError",rawErrorClass="TypeError",unchanged=True))
+    assert digest(prior_rows) == "8febb1119e6f5f359d2042ff3065ba7d5778504f7a9e485dfd618191a3209255"
+    prior = dict(classification="confirmed_guarded_red",tests=8,positive=2,
+                 guardedRed=6,controls=controls,witnesses=prior_rows)
+    observed = guard["node"](("\n".join(lines)+"\n").encode(),0,"green",prior)
+    assert observed["positive"] == 8 and observed["guardedRed"] == 0
+    assert observed["witnesses"] == rows and observed["controls"] == controls
+    # The projected desired oracle comes from the admitted old controls and
+    # frozen independent literal row/frame formulas, not another observation.
+    assert digest(rows) == "ab0adccd29769e9ac05e3258561c774f6fb1665cd83af8483bbd55fa9cf150e4"
+    return {**witness,"markers":rows,"markerRowsSha256":digest(rows),
+            "rawMarkerSha256":hashlib.sha256("\n".join(texts).encode()).hexdigest(),
+            "allEightExact":True,"retainedOldReferenceExact":True,
+            "bothCpuCapableEntries":True,"trueMultipartAssetCpuOnly":True,
+            "singleNodeAtomicSubset":True,"uniqueUnsortedOrdinals":True,
+            "wholeNodeAndPacketCap":4096,"maxTransportWords":16384,
+            "allCurrentAndReplacementRegisteredHandles":True,
+            "finalPairUvAndStaticValidation":True,"noMutationOnFailureOrNoOp":True,
+            "noRenderOrResourceOwnershipTransfer":True,"oneRawCallPerBatch":True,
+            "all97NoncoerciveTransportDenials":True}
+
+
+def project_vox_marker_transport(stdout, reporter):
+    """Only rejoin incomplete VOX JSON in adjacent reporter fragments.
+
+    Keep every non-VOX line literal. A complete JSON row never absorbs another
+    line; the frozen guard independently checks ordered groups, per-group
+    parts SHA and the complete reconstructed rows. The recorded split inverse
+    reconstructs the entire original raw stream byte-for-byte.
+    """
+    assert reporter in ("tap", "spec") and stdout.endswith("\n")
+    prefix = "# " if reporter == "tap" else ""
+    prefixes = (prefix + "R97_VOX_WEB_PART ", prefix + "R97_VOX_WEB ")
+    pair = lambda b: dict(bytes=len(b), sha256=hashlib.sha256(b).hexdigest())
+    def decode(text):
+        def unique(items):
+            obj = {}
+            for key, val in items:
+                assert key not in obj, "duplicate VOX marker key"
+                obj[key] = val
+            return obj
+        return json.loads(text, object_pairs_hook=unique,
+                          parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)))
+    lines = stdout.splitlines(keepends=True)
+    out, inverse, markers, splits = [], [], [], []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        key = next((p for p in prefixes if line.startswith(p)), None)
+        if key is None:
+            out.append(line)
+            inverse.append(line)
+            i += 1
+            continue
+        assert line.endswith("\n") and "\r" not in line
+        first, start = line, i
+        payload = first[len(key):-1]
+        assert payload and all(32 <= ord(c) < 127 for c in payload)
+        fragments = [first]
+        positions = [len(first)-1]
+        while True:
+            assert len((key.removeprefix(prefix)+payload).encode()) < 60000
+            try:
+                row = decode(payload)
+                break
+            except json.JSONDecodeError:
+                i += 1
+                assert i < len(lines) and len(fragments) < 128
+                nxt = lines[i]
+                assert nxt.startswith(prefix) and nxt.endswith("\n") and "\r" not in nxt
+                suffix = nxt[len(prefix):-1]
+                assert suffix and all(32 <= ord(c) < 127 for c in suffix)
+                assert not re.match(r"\s*(?:R\d+_[A-Z_]+ |TAP |not ok |ok |Subtest: |tests |suites |pass |fail |cancelled |skipped |todo |duration_ms )", suffix)
+                payload += suffix
+                fragments.append(nxt)
+                positions.append(len(key)+len(payload))
+        assert isinstance(row, dict) and row["entry"] in ("CPU", "GPU-capable CPU")
+        assert row["case"] in ("healthy", "owned", "caps", "denials")
+        if key == prefixes[0]:
+            assert set(row) == {"entry", "case", "tag", "row"} and row["case"] in ("healthy", "owned")
+        else:
+            assert "tag" not in row
+        joined = key + payload + "\n"
+        out.append(joined)
+        markers.append(joined[len(prefix):-1])
+        rebuilt = [joined[:positions[0]]+"\n"]
+        for lo, hi in zip(positions, positions[1:]):
+            rebuilt.append(prefix + joined[lo:hi] + "\n")
+        assert rebuilt == fragments
+        inverse.extend(rebuilt)
+        if len(fragments) > 1:
+            splits.append(dict(line=start, entry=row["entry"], case=row["case"],
+                               tag=row.get("tag"), prefix=key,
+                               offsets=positions, original=[pair(x.encode()) for x in fragments],
+                               joined=pair(joined.encode())))
+        i += 1
+    projected = "".join(out)
+    assert "".join(inverse) == stdout and len(markers) == 52
+    return projected, markers, dict(original=pair(stdout.encode()),
+                                    projection=pair(projected.encode()),
+                                    inverseExact=True, transportOnly=True,
+                                    physicalMarkerRows=52, fragments=splits,
+                                    rawMarkerSha256=hashlib.sha256("\n".join(markers).encode()).hexdigest())
+
+
+def check_packed_vox_import(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r97-vox-import.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "e614fed65864730409c2afcf985822eb8b306f90c1ca04dcd4a3c67a9e9dff8b"
+    assert witness["installedFixtureSha256"] == "4a9f85afe1275e7a5e99e5426d6074f7b62ce00804d69a29cf7d8b3052396268"
+    path = ROOT / "scripts/verify-r97-vox-import.py"
+    source = path.read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "3082013f27fa46db7ea0409532fc85484f7b9381b073cd93e9c3fbd607472ced"
+    guard = {"__name__": "r97_vox_import_packed_guard", "__file__": str(path)}
+    exec(compile(source, str(path), "exec"), guard)
+    projected, physical, transport = project_vox_marker_transport("\n".join(lines)+"\n", "tap")
+    observed = guard["web"](projected, "", 0, "corrected", "tap")
+    rows = observed["markers"]
+    assert len(rows) == 8 and observed["passed"] == 8 and observed["failed"] == 0
+    def digest(value):
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    # All actual old source/installed rows are retained; reconstruct only the
+    # frozen intentional missing-method sentinel from each actual healthy row.
+    # The full old eight-row digest was independently admitted after exact
+    # original V1 source pure replay and actual V2 installed continuation.
+    old_rows = []
+    for control in [x for x in rows if x["case"] == "healthy"]:
+        old_rows.append(control)
+        for case in ("owned", "caps", "denials"):
+            old_rows.append(dict(entry=control["entry"],control=control["control"],
+                                 case=case+"-absent",types=["undefined","undefined"],
+                                 errorClass="TypeError",unchanged=True))
+    assert digest(old_rows) == "ca06e5de161ee314356eef4ad17f683bbc5ff0c0369b609fbb06e0c676994d6a"
+    # Projection is validated but timing/chunk boundaries never enter the
+    # deterministic release report; the actual raw log is retained separately.
+    assert len(physical) == 52 and transport["inverseExact"]
+    return {**witness,"markers":rows,"markerRowsSha256":digest(rows),
+            "rawMarkerSha256":transport["rawMarkerSha256"],"physicalMarkerRows":52,
+            "allEightExact":True,"retainedOldReferenceExact":True,
+            "bothCpuCapableEntries":True,"ownedLocalVoxTriangleGeometry":True,
+            "all43TypedDenials":True,"allEightCaps":True,"noIdConsumptionOnDenial":True,
+            "exactIntrinsicOrdinaryByteBoundary":True}
+
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -3217,6 +3390,10 @@ def main():
         package_report["resourceUsesWitness"]["types"]=packed_types["r96-resource-uses.types.ts"]
         package_report["vtkImportWitness"]=check_packed_vtk_import(stage,consumer)
         package_report["vtkImportWitness"]["types"]=packed_types["r96-vtk-import.types.ts"]
+        package_report["partBatchWitness"]=check_packed_part_batch(stage,consumer)
+        package_report["partBatchWitness"]["types"]=packed_types["r97-part-batch.types.ts"]
+        package_report["voxImportWitness"]=check_packed_vox_import(stage,consumer)
+        package_report["voxImportWitness"]["types"]=packed_types["r97-vox-import.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

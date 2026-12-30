@@ -711,11 +711,49 @@ impl RigidBody {
     }
 
     /// Applies an instantaneous linear impulse at the center of mass.
+    ///
+    /// Ordinary finite velocity components keep their f32 operation order.
+    /// A nonfinite component can be retried using a certified widened sum
+    /// of the represented inputs. Commit the complete finite velocity and
+    /// wake together, or leave the body unchanged.
     pub fn apply_impulse(&mut self, impulse: Vec3) {
-        if self.inv_mass > 0.0 && impulse.is_finite() {
-            self.velocity += impulse * self.inv_mass;
-            self.wake();
+        if !(self.inv_mass > 0.0
+            && self.inv_mass.is_finite()
+            && impulse.is_finite()
+            && self.velocity.is_finite())
+        {
+            return;
         }
+
+        let mut velocity = self.velocity;
+        velocity += impulse * self.inv_mass;
+        if !velocity.is_finite() {
+            let prior = self.velocity.to_array().map(f64::from);
+            let impulse = impulse.to_array().map(f64::from);
+            let inv_mass = f64::from(self.inv_mass);
+            let mut lanes = velocity.to_array();
+            for (i, lane) in lanes.iter_mut().enumerate() {
+                if lane.is_finite() {
+                    continue;
+                }
+                // A product of two finite represented f32 inputs is exact
+                // in f64. TwoSum certifies the addition without discarding
+                // a small residual near the f32 overflow boundary.
+                let kick = impulse[i] * inv_mass;
+                let sum = prior[i] + kick;
+                let virtual_kick = sum - prior[i];
+                let residual = (prior[i] - (sum - virtual_kick)) + (kick - virtual_kick);
+                let narrowed = sum as f32;
+                if residual != 0.0 || !narrowed.is_finite() {
+                    return;
+                }
+                *lane = narrowed;
+            }
+            velocity = Vec3::from_array(lanes);
+        }
+
+        self.velocity = velocity;
+        self.wake();
     }
 
     /// Applies an instantaneous impulse at `world_point`, affecting linear and angular velocity.
