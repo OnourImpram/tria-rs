@@ -504,11 +504,13 @@ mod tests {
         // rows, then ranks the intervals between successive dirty records.
         fn oracle(prev: &[u8], next: &[u8]) -> Vec<(usize, usize)> {
             let dirty: Vec<_> = next
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .enumerate()
                 .filter_map(|(i, row)| {
                     let off = i * 4;
-                    (prev.get(off..off + 4) != Some(row)).then_some(i)
+                    (prev.get(off..off + 4) != Some(row.as_slice())).then_some(i)
                 })
                 .collect();
             if dirty.is_empty() {

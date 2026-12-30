@@ -55,7 +55,7 @@ fn interleaved_clusters() -> MeshData {
     vertices.extend(grid_vertices(nx, ny, 3.0, 0.5));
     let one = grid_indices(nx, ny);
     let mut indices = Vec::with_capacity(2 * one.len());
-    for t in one.chunks_exact(3) {
+    for t in one.as_chunks::<3>().0 {
         indices.extend_from_slice(t);
         indices.extend(t.iter().map(|i| i + offset));
     }

@@ -600,6 +600,14 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
+function __wasm_bindgen_func_elem_2519(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2519(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_3430(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3430(arg0, arg1, addHeapObject(arg2));
+}
+
 function __wasm_bindgen_func_elem_2125(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
@@ -616,16 +624,8 @@ function __wasm_bindgen_func_elem_2125(arg0, arg1, arg2) {
     }
 }
 
-function __wasm_bindgen_func_elem_2519(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2519(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_3430(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3430(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_8977(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8977(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_8978(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_8978(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -6919,7 +6919,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8977(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_8978(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
