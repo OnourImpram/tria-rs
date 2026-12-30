@@ -1,0 +1,243 @@
+--- a/crates/tria/tests/glb_round_trip.rs
++++ b/crates/tria/tests/glb_round_trip.rs
+@@ -142,6 +142,76 @@
+     }
+ }
+ 
++// The original random generator deliberately draws all material combinations.
++// The glTF unlit extension excludes the physical extensions, and the writer's
++// documented R100 boundary denies active transmission and flat emission that
++// would require emissive-strength. Keep this test-side oracle independent of
++// the writer, and never consume an extra random number to make a draw legal.
++fn unlit_wire_conflict(m: &Material, topology: Topology) -> Option<&'static str> {
++    // This fixture authors the legacy unlit flag; the shading model is Standard.
++    assert_eq!(m.unlit, m.is_unlit());
++    if !m.unlit {
++        return None;
++    }
++    if m.transmission > 0.0 {
++        return Some("transmission");
++    }
++    let [red, green, blue] = m.emissive;
++    let bound = red.max(green).max(blue).max(1.0);
++    let needs_strength = (red > 0.0 || green > 0.0 || blue > 0.0)
++        && m.emissive_strength * bound != 1.0;
++    if matches!(topology, Topology::LineList | Topology::PointList) && needs_strength {
++        return Some("emissive_strength");
++    }
++    None
++}
++
++fn unlit_wire_projection(m: &Material) -> Material {
++    assert!(m.unlit);
++    let [red, green, blue] = m.emissive;
++    let bound = red.max(green).max(blue).max(1.0);
++    let d = Material::default();
++    Material {
++        // glTF core fallback factors remain; incompatible dormant extension
++        // parameters are absent from the file, not changed in the live input.
++        emissive: [red / bound, green / bound, blue / bound],
++        emissive_strength: 1.0,
++        clearcoat: d.clearcoat,
++        clearcoat_roughness: d.clearcoat_roughness,
++        sheen_color: d.sheen_color,
++        sheen_roughness: d.sheen_roughness,
++        iridescence: d.iridescence,
++        iridescence_ior: d.iridescence_ior,
++        iridescence_thickness: d.iridescence_thickness,
++        ior: d.ior,
++        specular: d.specular,
++        specular_color: d.specular_color,
++        anisotropy: d.anisotropy,
++        anisotropy_rotation: d.anisotropy_rotation,
++        transmission: d.transmission,
++        ..m.clone()
++    }
++}
++
++fn valid_wire_material(mut m: Material, topology: Topology) -> Material {
++    if unlit_wire_conflict(&m, topology).is_some() {
++        // Retain active physical values on a physical material, rather than
++        // silently dropping them or skipping this seed.
++        m.unlit = false;
++        m
++    } else if m.unlit {
++        unlit_wire_projection(&m)
++    } else {
++        m
++    }
++}
++
++#[derive(Clone, Copy)]
++enum MaterialDomain {
++    ValidWire,
++    OriginalMix,
++}
++
+ fn mesh(r: &mut Random) -> MeshData {
+     let topology = [
+         Topology::TriangleList,
+@@ -218,8 +288,9 @@
+     }
+ }
+ 
+-/// A stage that has a valid GLB form, extreme but legal values included.
+-fn case(r: &mut Random) -> Case {
++/// Generate the same geometry, transforms, attachments, lights, clips, and random
++/// material draws in both domains. ValidWire prepares representable materials.
++fn case(r: &mut Random, domain: MaterialDomain) -> Case {
+     let mut stage = Stage::default();
+     // A skin at rest multiplies matrices that cancel out, which needs moderate numbers.
+     let calm = r.chance(3);
+@@ -272,8 +343,14 @@
+                 let weights = (0..count).map(|_| [r.between(0.1, 9.0), r.unit(), 0.0, r.unit()]);
+                 shape = shape.with_skinning(joints, weights.collect()).unwrap();
+             }
++            let topology = shape.topology();
+             let mesh = stage.meshes.insert(shape);
+-            let material = stage.materials.insert(material(r));
++            let drawn = material(r);
++            let drawn = match domain {
++                MaterialDomain::ValidWire => valid_wire_material(drawn, topology),
++                MaterialDomain::OriginalMix => drawn,
++            };
++            let material = stage.materials.insert(drawn);
+             stage.attach(node, mesh, material).unwrap();
+         }
+         if targets > 0 {
+@@ -353,7 +430,7 @@
+     assert!((a - b).length() < limit, "{what}: {a:?} became {b:?}");
+ }
+ 
+-fn compare(case: &Case, back: &Imported) {
++fn compare(case: &Case, back: &Imported, unlit_wire: bool) {
+     let (stage, copy) = (&case.stage, &back.stage);
+     let mut order = Vec::new();
+     let world = stage.scene.world_nodes().unwrap();
+@@ -378,7 +455,13 @@
+         for (old, new) in old.iter().zip(new) {
+             let before = stage.materials.get(old.material).unwrap();
+             let after = copy.materials.get(new.material).unwrap();
+-            same_material(before, after);
++            if unlit_wire && before.unlit {
++                // Only the original mixed-domain test expects the documented
++                // dormant extension projection. All other comparisons stay strict.
++                same_material(&unlit_wire_projection(before), after);
++            } else {
++                same_material(before, after);
++            }
+             same_mesh(
+                 stage.meshes.get(old.mesh).unwrap(),
+                 copy.meshes.get(new.mesh).unwrap(),
+@@ -548,13 +631,14 @@
+ fn varied_stages_come_back_the_same() {
+     let (mut skins, mut clips, mut lights, mut meshes) = (0, 0, 0, 0);
+     for seed in 1..=600 {
+-        let case = case(&mut Random(
+-            0x9e37_79b9_7f4a_7c15_u64.wrapping_mul(seed) | 1,
+-        ));
++        let case = case(
++            &mut Random(0x9e37_79b9_7f4a_7c15_u64.wrapping_mul(seed) | 1),
++            MaterialDomain::ValidWire,
++        );
+         let bytes = case.export().unwrap_or_else(|e| panic!("seed {seed}: {e}"));
+         let back = Imported::glb(&bytes).unwrap_or_else(|e| panic!("seed {seed}: {e}"));
+         println!("seed {seed}");
+-        compare(&case, &back);
++        compare(&case, &back, false);
+         skins += case.skins.len();
+         clips += case.clips.len();
+         lights += case.stage.lights.points.len() + case.stage.lights.spots.len();
+@@ -564,6 +648,83 @@
+     assert!(skins > 100 && clips > 100 && lights > 500 && meshes > 1000);
+ }
+ 
++// Separately run every original seed, with material bytes and RNG untouched.
++// Expected denials are derived from the original draws, before export. The
++// generated stage has visible nodes/nonempty meshes; its preorder is stable.
++// Accepted mixed scenes still compare every old geometric, transform, light,
++// clip, texture and material assertion against the legal unlit wire defaults.
++#[test]
++fn original_mixed_material_stages_have_explicit_unlit_wire_boundaries() {
++    let (mut transmission, mut emissive, mut accepted) = (0, 0, 0);
++    let (mut accepted_unlit, mut accepted_physical) = (0, 0);
++    for seed in 1..=600 {
++        let start = 0x9e37_79b9_7f4a_7c15_u64.wrapping_mul(seed) | 1;
++        let mut raw_rng = Random(start);
++        let raw = case(&mut raw_rng, MaterialDomain::OriginalMix);
++        let mut legal_rng = Random(start);
++        let _legal = case(&mut legal_rng, MaterialDomain::ValidWire);
++        assert_eq!(raw_rng.0, legal_rng.0, "seed {seed}: RNG changed");
++        let stage = &raw.stage;
++        let mut expected = None;
++        let (mut unlit, mut physical) = (0, 0);
++        for item in stage.scene.world_nodes().unwrap() {
++            for binding in stage.node_bindings(item.id) {
++                let m = stage.materials.get(binding.material).unwrap();
++                let mesh = stage.meshes.get(binding.mesh).unwrap();
++                assert!(!mesh.indices().is_empty());
++                if m.unlit {
++                    unlit += 1;
++                } else {
++                    physical += 1;
++                }
++                if let Some(field) = unlit_wire_conflict(m, mesh.topology())
++                    && expected.is_none()
++                {
++                    let node = stage.scene.node(item.id).unwrap().name().to_owned();
++                    expected = Some((node, field));
++                }
++            }
++        }
++        match expected {
++            Some((node, field)) => {
++                let reason = match field {
++                    "transmission" => {
++                        transmission += 1;
++                        "cannot be represented together with KHR_materials_unlit"
++                    }
++                    "emissive_strength" => {
++                        emissive += 1;
++                        "cannot preserve a line or point's emissive contribution with KHR_materials_unlit"
++                    }
++                    _ => panic!("seed {seed}: unexpected oracle field {field}"),
++                };
++                assert_eq!(
++                    raw.export().err(),
++                    Some(ExportError::Invalid {
++                        node,
++                        field,
++                        reason: reason.to_owned(),
++                    }),
++                    "seed {seed}: expected typed material denial",
++                );
++            }
++            None => {
++                let bytes = raw.export().unwrap_or_else(|e| panic!("seed {seed}: {e}"));
++                let back = Imported::glb(&bytes).unwrap_or_else(|e| panic!("seed {seed}: {e}"));
++                compare(&raw, &back, true);
++                accepted += 1;
++                accepted_unlit += unlit;
++                accepted_physical += physical;
++            }
++        }
++    }
++    assert_eq!(transmission + emissive + accepted, 600);
++    assert!(transmission > 0 && emissive > 0 && accepted_unlit > 0 && accepted_physical > 0);
++    println!(
++        "original material seeds: transmission {transmission}, emissive {emissive}, accepted {accepted} (unlit {accepted_unlit}, physical {accepted_physical})"
++    );
++}
++
+ /// One field of a valid stage gets a value it may not be able to hold.
+ fn spoil(case: &mut Case, r: &mut Random) -> Result<(), MeshError> {
+     let bad = r.pick(&HOSTILE);
+@@ -690,7 +851,7 @@
+     let (mut named, mut written, mut rejected_at_ingestion) = (0, 0, 0);
+     for seed in 1..=3000 {
+         let mut r = Random(0x9e37_79b9_7f4a_7c15_u64.wrapping_mul(seed) | 1);
+-        let mut case = case(&mut r);
++        let mut case = case(&mut r, MaterialDomain::ValidWire);
+         if let Err(error) = spoil(&mut case, &mut r) {
+             assert_eq!(error, MeshError::InvalidSkinWeights);
+             assert!(error.to_string().contains("skin weights"));
