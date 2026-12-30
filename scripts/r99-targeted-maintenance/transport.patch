@@ -1,0 +1,386 @@
+diff --git a/scripts/npm_consumer.py b/scripts/npm_consumer.py
+--- a/scripts/npm_consumer.py
++++ b/scripts/npm_consumer.py
+@@ -3,6 +3,7 @@
+ import argparse
+ import hashlib
+ import json
++import os
+ import re
+ from pathlib import Path
+ import shutil
+@@ -64,7 +65,7 @@
+                   "resolutions":["Bundler","NodeNext"]} for name in fixtures}
+ 
+ 
+-def check_packed_node_fixture(stage, consumer, name, count, extra_replacements=(), *, compact_wasm_urls=False, asset_only=False):
++def check_packed_node_fixture(stage, consumer, name, count, extra_replacements=(), *, compact_wasm_urls=False, asset_only=False, preload=None, env=None):
+     # Reuse each actual source regression with only its exact relative
+     # import/URL substitutions. A package test must not resolve checkout source.
+     original=(stage / "test" / name).read_bytes()
+@@ -92,7 +93,11 @@
+         restored=restored.replace(after,before)
+     assert restored==original
+     (consumer / name).write_bytes(installed)
+-    result=subprocess.run(["node","--test","--test-reporter=tap",name],cwd=consumer,
++    command=["node"]
++    if preload is not None:
++        command.extend(["--import",preload.as_uri()])
++    command.extend(["--test","--test-reporter=tap",name])
++    result=subprocess.run(command,cwd=consumer,env=env,
+                           stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+     print(result.stdout,end="",flush=True)
+     result.check_returncode()
+@@ -101,11 +106,16 @@
+     for key,expected in (("tests",count),("suites",0),("pass",count),("fail",0),
+                          ("cancelled",0),("skipped",0),("todo",0)):
+         assert [line for line in lines if line.startswith("# "+key+" ")]==[f"# {key} {expected}"]
+-    return {
++    witness={
+         "sourceFixtureSha256":hashlib.sha256(original).hexdigest(),
+         "installedFixtureSha256":hashlib.sha256(installed).hexdigest(),
+         "literalReplacements":len(replacements),"inverseExact":True,"tests":count,
+-    },lines
++    }
++    if preload is not None:
++        decoded=result.stdout.encode("utf-8")
++        witness["transportTap"]={"bytes":len(decoded),"sha256":hashlib.sha256(decoded).hexdigest(),
++                                 "decodedStdout":result.stdout}
++    return witness,lines
+ 
+ 
+ def check_packed_primitive_placement(stage, consumer):
+@@ -3437,14 +3447,26 @@
+     return "".join(selected)
+ 
+ 
+-def static_branch_glb_observation(stdout, reporter):
++def static_branch_glb_observation(stdout, reporter, *, file_markers=None):
+     path=ROOT/"scripts/verify-r99-static-branch-glb.py"
+     source=path.read_bytes()
+     assert hashlib.sha256(source).hexdigest()=="180f30e1472abb36c17eac526e9b5c71fa2203b2646b4197607ab4a4a75c7289"  # frozen guard pin
+     guard={"__name__":"r99_static_branch_glb_packed_guard","__file__":str(path)}
+     exec(compile(source,str(path),"exec"),guard)
+-    scoped=static_branch_glb_spec_projection(stdout,guard["TITLES"])if reporter=="spec"else stdout
+-    q=guard["web"](scoped,"",0,"corrected",reporter)
++    if file_markers is not None:
++        # Verify real TAP results independently from the producer's complete
++        # structured records. Never repair or concatenate a split TAP marker.
++        from r99_branch_transport import TITLES, verify_tap
++        assert reporter=="tap" and TITLES==guard["TITLES"]
++        verify_tap(stdout,0)
++        q=guard["web_logical"](file_markers,"spec")
++        assert all(not v.get("absent",False) for v in q["markers"])
++        q["passed"]=8  # established by the separate real TAP result guard above
++        stdout=file_markers
++        reporter="spec"
++    else:
++        scoped=static_branch_glb_spec_projection(stdout,guard["TITLES"])if reporter=="spec"else stdout
++        q=guard["web"](scoped,"",0,"corrected",reporter)
+     rows=q["markers"];groups=q["rawGroups"]
+     assert len(rows)==len(groups)==8 and q["passed"]==8 and q["physicalRows"]==25
+     H,C=guard["H"],guard["C"]
+@@ -3489,9 +3511,17 @@
+                 explicitOutputCap=True,ownedIntrinsicResult=True,noSceneMutation=True)
+ 
+ 
+-def check_packed_static_branch_glb(stage, consumer):
+-    witness,lines=check_packed_node_fixture(stage,consumer,"r99-static-branch-glb.test.mjs",8,PACKED_RAW_IMPORTS,
+-                                           compact_wasm_urls=True)
++def check_packed_static_branch_glb(stage, consumer, records_dir):
++    from r99_branch_transport import records
++    fixture=consumer/"r99-static-branch-glb.test.mjs"
++    preload=ROOT/"scripts/r99-branch-transport-preload.mjs"
++    # This fresh evidence directory lives in the diagnostics output, not the
++    # package or fixture. Retain originals even after a failed package gate.
++    records_dir.mkdir(mode=0o700)
++    env={**os.environ,"TRIA_R99_BRANCH_EVIDENCE_DIR":str(records_dir),
++         "TRIA_R99_BRANCH_EVIDENCE_FIXTURE":str(fixture)}
++    witness,lines=check_packed_node_fixture(stage,consumer,fixture.name,8,PACKED_RAW_IMPORTS,
++                                           compact_wasm_urls=True,preload=preload,env=env)
+     assert witness["sourceFixtureSha256"]=="595840b109f1d73ca420526e2dad98be9ba4f60dff3a5fb111a186bc71cce250"
+     assert witness["installedFixtureSha256"]=="d70f5a4b17ea5b270f2320bd8f7fe615c5718fd0cc30d030d52c6f56cff7f4f7"
+     t="r99-static-branch-glb.types.ts"
+@@ -3499,7 +3529,13 @@
+     assert (consumer/t).read_bytes()==source
+     tp=hashlib.sha256(source).hexdigest()
+     assert tp=="8fa587a47bf160848fe05d0afed760caffc6e93094d0148377097e1b70ed20df"
+-    return {**witness,**static_branch_glb_observation("\n".join(lines)+"\n","tap"),
++    file_markers,transport=records(records_dir,witness["installedFixtureSha256"],
++                                   hashlib.sha256(preload.read_bytes()).hexdigest())
++    tap=witness.pop("transportTap")
++    assert tap["decodedStdout"].splitlines()==lines
++    transport["tapStdout"]=tap
++    return {**witness,**static_branch_glb_observation(tap["decodedStdout"],"tap",file_markers=file_markers),
++            "transport":transport,
+             "sourceTypeFixtureSha256":tp,"installedTypeFixtureSha256":tp,
+             "typeLiteralReplacements":0,"typeInverseExact":True}
+ 
+@@ -3695,7 +3731,7 @@
+         package_report["sceneSelectionWitness"]["types"]=packed_types["r98-scene-selection.types.ts"]
+         package_report["hierarchySnapshotWitness"]=check_packed_hierarchy_snapshot(stage,consumer)
+         package_report["hierarchySnapshotWitness"]["types"]=packed_types["r99-hierarchy-snapshot.types.ts"]
+-        package_report["staticBranchGlbWitness"]=check_packed_static_branch_glb(stage,consumer)
++        package_report["staticBranchGlbWitness"]=check_packed_static_branch_glb(stage,consumer,target/"r99-static-branch-transport")
+         package_report["staticBranchGlbWitness"]["types"]=packed_types["r99-static-branch-glb.types.ts"]
+         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
+ import {readFileSync} from 'node:fs';
+diff --git a/scripts/r99-branch-transport-preload.mjs b/scripts/r99-branch-transport-preload.mjs
+new file mode 100644
+--- /dev/null
++++ b/scripts/r99-branch-transport-preload.mjs
+@@ -0,0 +1,40 @@
++// Only the clean-room R99 branch fixture imports this preload. Capture its
++// complete authored diagnostic strings before the TAP child-stdout reporter
++// can split a single JSON row. Keep all other console output unchanged.
++import assert from "node:assert/strict";
++import {createHash} from "node:crypto";
++import {lstatSync, readFileSync, writeFileSync} from "node:fs";
++import {basename, isAbsolute, join, resolve} from "node:path";
++
++const dir=process.env.TRIA_R99_BRANCH_EVIDENCE_DIR;
++const fixture=process.env.TRIA_R99_BRANCH_EVIDENCE_FIXTURE;
++assert.equal(process.env.NODE_TEST_CONTEXT,"child-v8");
++assert.ok(dir && isAbsolute(dir) && lstatSync(dir).isDirectory());
++assert.ok(fixture && isAbsolute(fixture) && basename(fixture)==="r99-static-branch-glb.test.mjs");
++assert.equal(resolve(process.argv[1]),fixture);
++const sha=b=>createHash("sha256").update(b).digest("hex");
++function store(name,value){
++ // No overwrite or retry; a failed/partial write or duplicate worker is an
++ // invalid proof. The parent reads only after this process exits.
++ writeFileSync(join(dir,name),JSON.stringify(value)+"\n",{encoding:"utf8",flag:"wx",mode:0o600});
++}
++const worker={schema:"tria-r99-branch-transport-v1",pid:process.pid,context:"child-v8",
++ fixtureSha256:sha(readFileSync(fixture)),preloadSha256:sha(readFileSync(new URL(import.meta.url)))};
++store("worker.json",worker);
++let sequence=0;
++const original=console.log;
++console.log=function(...args){
++ const first=args[0];
++ if(typeof first!=="string"||!first.startsWith("R99_BRANCH_WEB"))return Reflect.apply(original,this,args);
++ assert.equal(args.length,1);
++ const split=first.indexOf(" ");
++ assert.ok(split>0);
++ const marker=first.slice(0,split),payload=first.slice(split+1);
++ assert.ok(marker==="R99_BRANCH_WEB_BYTES"||marker==="R99_BRANCH_WEB");
++ const body=Buffer.from(payload,"utf8");
++ assert.ok(body.length>0&&body.length<32768&&sequence<33&&!payload.includes("\n")&&!payload.includes("\r"));
++ store("record-"+String(sequence).padStart(2,"0")+".json",{
++  sequence,pid:process.pid,marker,bytes:body.length,sha256:sha(body),payload,
++ });
++ sequence++;
++};
+diff --git a/scripts/r99_branch_transport.py b/scripts/r99_branch_transport.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/r99_branch_transport.py
+@@ -0,0 +1,113 @@
++"""Strict file-channel guard for one installed R99 static branch fixture."""
++import hashlib
++import json
++from pathlib import Path
++import re
++import stat
++
++PREFIX = "R99_BRANCH_WEB"
++TITLES = [entry + ": R99 " + name
++          for entry in ("CPU", "GPU-capable CPU")
++          for name in ("existing whole export and manually isolated reference",
++                       "selected branch placement and owned result",
++                       "selected active denials and strict primitive bounds",
++                       "intrinsic result transport and liveness")]
++EXPECTED = []
++for entry in ("CPU", "GPU-capable CPU"):
++    for kind, labels in (
++        ("control", ("reference", "whole", "rgba")),
++        ("branch", ("reference", "leaf", "moved", "texture", "rgba") +
++         (("reload",) if entry == "GPU-capable CPU" else ())),
++        ("denials", ("reference", "masked", "raw")),
++        ("transport", ("reference",)),
++    ):
++        EXPECTED.extend((PREFIX + "_BYTES", entry, kind, label) for label in labels)
++        EXPECTED.append((PREFIX, entry, kind, None))
++
++def need(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++def unique(pairs):
++    result = {}
++    for key, value in pairs:
++        need(key not in result, "duplicate JSON key: " + key)
++        result[key] = value
++    return result
++
++def strict_json(data):
++    return json.loads(data, object_pairs_hook=unique,
++                      parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
++
++def sha(data):
++    return hashlib.sha256(data).hexdigest()
++
++def regular_json(path):
++    mode = path.lstat().st_mode
++    need(stat.S_ISREG(mode), "nonregular branch record: " + path.name)
++    size = path.stat().st_size
++    need(0 < size <= 131072, "oversized/empty branch record: " + path.name)
++    data = path.read_bytes()
++    need(len(data) == size and data.endswith(b"\n") and data.count(b"\n") == 1
++         and b"\r" not in data, "incomplete branch record: " + path.name)
++    row = strict_json(data.decode("utf-8"))
++    need(isinstance(row, dict), "branch record must be an object")
++    return row, {"file": path.name, "bytes": size, "sha256": sha(data)}
++
++def records(directory, fixture_sha, preload_sha):
++    directory = Path(directory)
++    need(not directory.is_symlink() and directory.is_dir(), "missing/private branch record directory")
++    names = [f"record-{i:02}.json" for i in range(len(EXPECTED))]
++    need(len(EXPECTED) == 33 and {p.name for p in directory.iterdir()} == {"worker.json", *names},
++         "missing, duplicate or extra branch record")
++    worker, worker_file = regular_json(directory / "worker.json")
++    need(set(worker) == {"schema", "pid", "context", "fixtureSha256", "preloadSha256"}
++         and worker["schema"] == "tria-r99-branch-transport-v1"
++         and type(worker["pid"]) is int and worker["pid"] > 0
++         and worker["context"] == "child-v8"
++         and worker["fixtureSha256"] == fixture_sha
++         and worker["preloadSha256"] == preload_sha
++         and re.fullmatch(r"[0-9a-f]{64}", fixture_sha)
++         and re.fullmatch(r"[0-9a-f]{64}", preload_sha),
++         "wrong branch worker/fixture")
++    lines = []
++    files = []
++    for sequence, (name, expected) in enumerate(zip(names, EXPECTED)):
++        row, file = regular_json(directory / name)
++        need(set(row) == {"sequence", "pid", "marker", "bytes", "sha256", "payload"}
++             and type(row["sequence"]) is int and row["sequence"] == sequence
++             and type(row["pid"]) is int and row["pid"] == worker["pid"]
++             and type(row["payload"]) is str
++             and type(row["bytes"]) is int, "wrong branch record identity")
++        payload = row["payload"]
++        body = payload.encode("utf-8")
++        need(0 < len(body) < 32768 and len(body) == row["bytes"]
++             and sha(body) == row["sha256"] and "\r" not in payload and "\n" not in payload,
++             "wrong branch record payload/length/hash")
++        parsed = strict_json(payload)
++        need(isinstance(parsed, dict)
++             and (row["marker"], parsed.get("entry"), parsed.get("kind"), parsed.get("label")) == expected,
++             "wrong branch marker/route/case/label order")
++        need(("label" in parsed) == (expected[3] is not None), "wrong physical/logical branch marker")
++        lines.append(row["marker"] + " " + payload)
++        files.append({**file, "marker": row["marker"], "payloadBytes": row["bytes"],
++                      "payloadSha256": row["sha256"]})
++    # The actual untouched payload strings, not reconstructed TAP output.
++    raw = "\n".join(lines) + "\n"
++    return raw, {"mode": "exclusive-worker-files", "worker": {**worker, **worker_file},
++                 "readerSha256": sha(Path(__file__).read_bytes()),
++                 "records": files, "rawMarkerStreamSha256": sha(raw.encode("utf-8"))}
++
++def verify_tap(stdout, rc):
++    need(rc == 0 and stdout.splitlines().count("TAP version 13") == 1
++         and stdout.splitlines().count("1..8") == 1, "actual complete successful TAP required")
++    lines = stdout.splitlines()
++    need(not any(line.startswith((PREFIX, "# " + PREFIX)) for line in lines),
++         "branch marker escaped the explicit file channel")
++    results = re.findall(r"(?m)^(ok|not ok) (\d+) - (.+)$", stdout)
++    need(results == [("ok", str(i), title) for i, title in enumerate(TITLES, 1)],
++         "actual eight ordered successful branch TAP titles")
++    for key, expected in (("tests", 8), ("suites", 0), ("pass", 8), ("fail", 0),
++                          ("cancelled", 0), ("skipped", 0), ("todo", 0)):
++        need([line for line in lines if line.startswith("# " + key + " ")] == [f"# {key} {expected}"],
++             "wrong branch TAP terminal count: " + key)
+diff --git a/scripts/test_release_quality.py b/scripts/test_release_quality.py
+--- a/scripts/test_release_quality.py
++++ b/scripts/test_release_quality.py
+@@ -888,5 +888,92 @@
+                 verify_archive(self.archive(**opts))
+ 
+ 
++
++class R99BranchFileTransportTests(unittest.TestCase):
++    # These are parser and identity controls, not invented GLB/render proof.
++    # The clean-room package run itself executes the frozen real fixture.
++    def fixture(self, directory):
++        import r99_branch_transport as t
++        fixture_hash="a"*64
++        def write(name, value):
++            (directory/name).write_bytes((json.dumps(value,separators=(",",":"))+"\n").encode())
++        write("worker.json",dict(schema="tria-r99-branch-transport-v1",pid=17,
++                                 context="child-v8",fixtureSha256=fixture_hash,preloadSha256="b"*64))
++        for i,(marker,entry,kind,label) in enumerate(t.EXPECTED):
++            item=dict(entry=entry,kind=kind)
++            if label is not None:
++                item.update(label=label,hex="ab"*(12288 if label=="reload" else 1))
++            payload=json.dumps(item,separators=(",",":"))
++            body=payload.encode()
++            write(f"record-{i:02}.json",dict(sequence=i,pid=17,marker=marker,
++                                             bytes=len(body),sha256=t.sha(body),payload=payload))
++        return fixture_hash
++
++    def test_exact_records_and_actual_tap_shape(self):
++        import r99_branch_transport as t
++        with tempfile.TemporaryDirectory() as folder:
++            directory=Path(folder)
++            h=self.fixture(directory)
++            raw,receipt=t.records(directory,h,"b"*64)
++            self.assertEqual(len(raw.splitlines()),33)
++            self.assertEqual(sum(x.startswith(t.PREFIX+"_BYTES ") for x in raw.splitlines()),25)
++            self.assertEqual(len(receipt["records"]),33)
++            self.assertEqual(receipt["rawMarkerStreamSha256"],t.sha(raw.encode()))
++            self.assertGreater(max(row["payloadBytes"] for row in receipt["records"]),24000)
++            for row in receipt["records"]:
++                self.assertEqual(row["sha256"],t.sha((directory/row["file"]).read_bytes()))
++        lines=["TAP version 13",*[f"ok {i} - {title}" for i,title in enumerate(t.TITLES,1)],
++               "1..8","# tests 8","# suites 0","# pass 8","# fail 0","# cancelled 0","# skipped 0","# todo 0"]
++        tap="\n".join(lines)+"\n"
++        t.verify_tap(tap,0)
++        for bad,rc in ((tap,1),(tap.replace("ok 1 - ","not ok 1 - ",1),0),
++                       (tap.replace("# pass 8","# pass 7"),0),
++                       (tap+"# R99_BRANCH_WEB {}\n",0),
++                       (tap.replace("selected branch placement","wrong title"),0)):
++            with self.subTest(rc=rc),self.assertRaises(ValueError):t.verify_tap(bad,rc)
++
++    def test_missing_extra_truncated_duplicate_and_foreign_files_fail_closed(self):
++        import r99_branch_transport as t
++        def modify(path, mutate):
++            row=json.loads(path.read_bytes())
++            mutate(row)
++            path.write_text(json.dumps(row)+"\n")
++        attacks={
++            "missing":lambda d:(d/"record-32.json").unlink(),
++            "extra":lambda d:(d/"extra.json").write_text("{}\n"),
++            "duplicate_row":lambda d:(d/"record-01.json").write_bytes((d/"record-00.json").read_bytes()),
++            "no_final_lf":lambda d:(d/"record-00.json").write_bytes((d/"record-00.json").read_bytes()[:-1]),
++            "truncated":lambda d:(d/"record-00.json").write_bytes((d/"record-00.json").read_bytes()[:-5]+b"\n"),
++            "duplicate_field":lambda d:(d/"record-00.json").write_text('{"sequence":0,"sequence":0}\n'),
++            "utf8":lambda d:(d/"record-00.json").write_bytes(b"\xff\n"),
++            "oversize":lambda d:(d/"record-00.json").write_bytes(b"a"*131073+b"\n"),
++            "hash":lambda d:modify(d/"record-00.json",lambda v:v.update(sha256="0"*64)),
++            "foreign_pid":lambda d:modify(d/"record-00.json",lambda v:v.update(pid=18)),
++            "foreign_route":lambda d:modify(d/"record-00.json",lambda v:v.update(marker="FOREIGN")),
++            "worker_missing":lambda d:(d/"worker.json").unlink(),
++            "worker_fixture":lambda d:modify(d/"worker.json",lambda v:v.update(fixtureSha256="0"*64)),
++            "worker_preload":lambda d:modify(d/"worker.json",lambda v:v.update(preloadSha256="0"*64)),
++            "wrong_case":lambda d:modify(d/"record-00.json",lambda v:v.update(
++                payload='{"entry":"CPU","kind":"wrong","label":"reference","hex":"ab"}',
++                bytes=len(b'{"entry":"CPU","kind":"wrong","label":"reference","hex":"ab"}'),
++                sha256=t.sha(b'{"entry":"CPU","kind":"wrong","label":"reference","hex":"ab"}'))),
++        }
++        for name,attack in attacks.items():
++            with self.subTest(name=name),tempfile.TemporaryDirectory() as folder:
++                directory=Path(folder);h=self.fixture(directory);attack(directory)
++                with self.assertRaises((ValueError,OSError)):t.records(directory,h,"b"*64)
++        # Avoid requiring symlink privilege on hosted Windows; simulate
++        # the lstat result while reading a real complete fixture.
++        with tempfile.TemporaryDirectory() as folder:
++            import stat
++            directory=Path(folder);h=self.fixture(directory)
++            original=Path.lstat
++            def symlink(path):
++                if path.name=="record-00.json":return mock.Mock(st_mode=stat.S_IFLNK)
++                return original(path)
++            with mock.patch.object(Path,"lstat",symlink),self.assertRaises(ValueError):
++                t.records(directory,h,"b"*64)
++
++
+ if __name__ == "__main__":
+     unittest.main()
