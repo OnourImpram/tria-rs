@@ -2871,6 +2871,37 @@ export class Scene {
     const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
     let outsideParent: NodeId | undefined;
     let nameOffset = 0;
+    // A returned internal edge must agree with the authored translation.
+    // Compose exactly the represented f32 products and left-associated sums
+    // of Mat4::mul_mat4's translation column. Its ordinary finite values
+    // remain unchanged; only failed components may use the native certified
+    // widened four-term sum. An outside parent's world is not in this packet.
+    const translation = (parentWorld: Mat4, position: Vec3Tuple, axis: number): number | undefined => {
+      const a = parentWorld[axis] * position[0];
+      const b = parentWorld[axis + 4] * position[1];
+      const c = parentWorld[axis + 8] * position[2];
+      const d = parentWorld[axis + 12];
+      const f32 = Math.fround;
+      const ordinary = f32(f32(f32(f32(a) + f32(b)) + f32(c)) + f32(d));
+      if (Number.isFinite(ordinary)) return ordinary;
+      const twoSum = (x: number, y: number): [number, number] => {
+        const sum = x + y;
+        const yVirtual = sum - x;
+        return [sum, (x - (sum - yVirtual)) + (y - yVirtual)];
+      };
+      let high = 0, low = 0;
+      for (const term of [a, b, c, d]) {
+        const [sum, error] = twoSum(high, term);
+        const [residual, secondary] = twoSum(low, error);
+        if (secondary !== 0) return undefined;
+        high = sum;
+        low = residual;
+      }
+      const [sum, remainder] = twoSum(high, low);
+      const narrowed = f32(sum);
+      return remainder === 0 && Number.isFinite(sum) && Number.isFinite(narrowed)
+        ? narrowed : undefined;
+    };
     for (let i = 0; i < count; i++) {
       const o = 16 + 124 * i;
       const id = view.getUint32(o, true);
@@ -2922,6 +2953,16 @@ export class Scene {
           !worldMatrix.every(Number.isFinite) ||
           worldMatrix[3] !== 0 || worldMatrix[7] !== 0 ||
           worldMatrix[11] !== 0 || worldMatrix[15] !== 1) throw invalid();
+      if (parent === null || parentRow !== undefined) {
+        for (let axis = 0; axis < 3; axis++) {
+          const expected = parent === null
+            ? transform.position[axis]
+            : translation(parentRow!.worldMatrix, transform.position, axis);
+          // Numeric equality accepts either zero sign without rewriting the
+          // represented packet bits in the returned local or world matrix.
+          if (expected === undefined || worldMatrix[12 + axis] !== expected) throw invalid();
+        }
+      }
       let name: string;
       try {
         name = decoder.decode(packet.subarray(table + offset, table + offset + length));
