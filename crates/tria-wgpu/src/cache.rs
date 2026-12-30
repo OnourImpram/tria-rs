@@ -658,6 +658,9 @@ pub(crate) struct Cache {
     pub draw_ids: wgpu::Buffer,
     draw_id_prefix: SequentialIds,
     draw_record_mirror: DrawRecordMirror,
+    // Native Full draw bytes are reusable only after a trustworthy submission.
+    #[cfg(not(target_arch = "wasm32"))]
+    draw_record_upload_pending: bool,
     // Native full-tier materials have a separate, bounded exact row mirror.
     // Only a trustworthy frame submission commits the attempted upload.
     #[cfg(not(target_arch = "wasm32"))]
@@ -840,6 +843,8 @@ impl Cache {
             draw_id_prefix: SequentialIds::default(),
             draw_record_mirror: DrawRecordMirror::default(),
             #[cfg(not(target_arch = "wasm32"))]
+            draw_record_upload_pending: false,
+            #[cfg(not(target_arch = "wasm32"))]
             material_row_mirror: DrawRecordMirror::default(),
             #[cfg(not(target_arch = "wasm32"))]
             material_upload_pending: false,
@@ -904,11 +909,25 @@ impl Cache {
         self.custom_pipelines.clear();
         self.custom_pipeline_pending = false;
         self.draw_id_prefix.invalidate();
+        #[cfg(not(target_arch = "wasm32"))]
+        self.invalidate_draw_record_upload();
+        #[cfg(target_arch = "wasm32")]
         self.draw_record_mirror.invalidate();
         #[cfg(not(target_arch = "wasm32"))]
         self.invalidate_material_upload();
         #[cfg(not(target_arch = "wasm32"))]
         self.invalidate_cluster_index_upload();
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn invalidate_draw_record_upload(&mut self) {
+        self.draw_record_mirror.invalidate();
+        self.draw_record_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn commit_draw_record_upload(&mut self) {
+        self.draw_record_upload_pending = false;
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -975,6 +994,10 @@ impl Cache {
     ) -> Result<bool, GpuError> {
         // An earlier admitted attempt may have queued writes but returned
         // before its trustworthy submission check. Do not reuse those bytes.
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.draw_record_upload_pending {
+            self.invalidate_draw_record_upload();
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if self.material_upload_pending {
             self.invalidate_material_upload();
@@ -1127,12 +1150,30 @@ impl Cache {
                     self.draw_record_mirror.invalidate();
                 }
                 reallocated |= replaced;
-                if !self.draw_record_mirror.upload(
+                #[cfg(not(target_arch = "wasm32"))]
+                let uploaded = {
+                    let pending = &mut self.draw_record_upload_pending;
+                    self.draw_record_mirror.upload_sparse_native(
+                        draw_bytes,
+                        size_of::<DrawRecordV5>(),
+                        s.draw_records.size(),
+                        |offset, bytes| {
+                            // Mark before the actual queue write. A subsequent
+                            // fallible frame operation must not make those
+                            // bytes trusted without a successful submission.
+                            *pending = true;
+                            queue.write_buffer(&s.draw_records, offset as u64, bytes);
+                        },
+                    )
+                };
+                #[cfg(target_arch = "wasm32")]
+                let uploaded = self.draw_record_mirror.upload(
                     draw_bytes,
                     size_of::<DrawRecordV5>(),
                     s.draw_records.size(),
                     |offset, bytes| queue.write_buffer(&s.draw_records, offset as u64, bytes),
-                ) {
+                );
+                if !uploaded {
                     return Err(GpuError::InvalidFrame(
                         "draw record upload exceeds allocation",
                     ));

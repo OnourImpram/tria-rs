@@ -19,11 +19,18 @@ right-handed WebGPU clip convention (X/Y from −W to +W, Z from 0 to W).
   conservative candidate allowance as the hierarchy.
 - `MeshBvh::triangles_in_frustum(frustum)` traverses the prebuilt index and
   returns intersecting original triangle ordinals in ascending order.
-  The candidate bounds test accounts for the narrow-phase tolerance, so an
-  uncertain retained triangle is not omitted just because the legacy
-  AABB test would reject its box. Empty, line and point meshes return no
-  triangle indices. The region query allocates its index result and traversal
-  storage; the existing allocation-free nearest-ray query is unchanged.
+  A subtree whose whole bounds have finite, strictly positive lower support
+  beyond the wider traversal allowance on all six planes contributes its
+  original triangle IDs directly, without testing every triangle. This proof
+  uses the full box's widened term magnitude and the same represented plane
+  arithmetic as the narrow phase. Boundary, cancellation and other uncertain
+  cases retain the existing conservative upper-support checks and actual
+  triangle clipping; one separating plane is still decisive even when another
+  plane cannot prove strict containment. An uncertain retained triangle is
+  not omitted just because the legacy AABB test would reject its box. Empty,
+  line and point meshes return no triangle indices. The region query allocates
+  its index result and traversal storage; the existing allocation-free
+  nearest-ray query is unchanged.
 
 For geometry stored in mesh-local coordinates, compose the camera's existing
 world-to-clip matrix with that mesh's model matrix to obtain a local frustum.
@@ -60,3 +67,13 @@ off-axis perspective and affine coordinate-space cases. They also verify
 closed boundary behavior, original-index ordering and the narrow/BVH
 uncertainty guard. The existing point and conservative AABB APIs retain
 their prior semantics.
+
+The R100 subtree path preserves closed triangle-hull semantics and sorted
+original ordinals, including coincident geometry. It neither changes
+`Frustum::intersects_triangle` nor assumes that every overlapping AABB contains
+an intersecting triangle. The frozen subtree regression covers contained,
+mixed, reflected/sheared and perspective grids, uncertainty, tangency, corner
+false positives and empty topology; its work counters count actual hierarchy
+classifications and triangle clipping calls, not elapsed time. Additional
+controls compare exact ID ranges against descendant leaf traversal for uneven
+partitions and verify strictly contained degenerate point/segment hulls.

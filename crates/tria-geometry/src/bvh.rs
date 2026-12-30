@@ -1,5 +1,6 @@
 use tria_math::{Mat4, Vec3};
 
+use crate::frustum::TriangleBoundsRelation;
 use crate::{Aabb, Frustum, MeshData, Ray, Vertex};
 
 mod closest_surface;
@@ -493,6 +494,28 @@ impl BoundsBvh {
         }
     }
 
+    // The immutable builder appends every left subtree's leaf IDs before
+    // appending its right subtree's IDs. No other IDs are inserted between
+    // them, so the first and last leaf of a subtree delimit an exact slice.
+    // Follow only its two boundary paths; no per-node storage or rebuild.
+    fn subtree_ids(&self, index: usize) -> &[usize] {
+        let mut at = index;
+        let start = loop {
+            match self.nodes[at].contents {
+                Contents::Branch { left, .. } => at = left,
+                Contents::Leaf { start, .. } => break start,
+            }
+        };
+        let mut at = index;
+        let end = loop {
+            match self.nodes[at].contents {
+                Contents::Branch { right, .. } => at = right,
+                Contents::Leaf { start, count } => break start + count,
+            }
+        };
+        &self.ids[start..end]
+    }
+
     /// Visits every pair of IDs whose leaves touch, each pair once and in no useful order.
     /// As with [`Self::search`], the callback tests the boxes of the two objects.
     ///
@@ -825,23 +848,48 @@ impl<'a> MeshBvh<'a> {
     /// overlaps a frustum in this mesh's coordinate space, sorted by triangle
     /// ordinal. Empty and non-triangle meshes return an empty list.
     ///
-    /// Traverses the existing conservative bounds hierarchy, then tests
-    /// actual triangles using [`Frustum::intersects_triangle`]. Boundary-near
-    /// results share that method's numerical allowance. This is geometric
-    /// selection, not visibility, alpha, back-face or occlusion testing.
+    /// Traverses the existing conservative bounds hierarchy. Strictly
+    /// contained subtrees contribute their original IDs directly; uncertain
+    /// leaves still test actual triangles using [`Frustum::intersects_triangle`].
+    /// Boundary-near results share that method's numerical allowance. This is
+    /// geometric selection, not visibility, alpha, back-face or occlusion testing.
     #[must_use]
     pub fn triangles_in_frustum(&self, frustum: Frustum) -> Vec<usize> {
+        self.triangles_in_frustum_observed(frustum, || {}, || {})
+    }
+
+    // Observe actual node classifications and narrow triangle calls in the
+    // same path used by the public entry. Ordinary calls supply no-op observers.
+    fn triangles_in_frustum_observed(
+        &self,
+        frustum: Frustum,
+        classify: impl Fn(),
+        mut clip: impl FnMut(),
+    ) -> Vec<usize> {
         let mut result = Vec::new();
-        self.tree.search(
-            |bounds| frustum.may_overlap_triangle_bounds(bounds),
-            |id| {
-                let triangle = self.mesh.get().triangle(id).map(|v| v.position);
-                if frustum.intersects_triangle(triangle) {
-                    result.push(id);
+        let mut open: Vec<usize> = self.tree.nodes.len().checked_sub(1).into_iter().collect();
+        while let Some(at) = open.pop() {
+            let node = self.tree.nodes[at];
+            classify();
+            match frustum.classify_triangle_bounds(node.bounds) {
+                TriangleBoundsRelation::Outside => {}
+                TriangleBoundsRelation::StrictlyInside => {
+                    result.extend_from_slice(self.tree.subtree_ids(at));
                 }
-                true
-            },
-        );
+                TriangleBoundsRelation::Uncertain => match node.contents {
+                    Contents::Branch { left, right } => open.extend([right, left]),
+                    Contents::Leaf { start, count } => {
+                        for &id in &self.tree.ids[start..start + count] {
+                            let triangle = self.mesh.get().triangle(id).map(|v| v.position);
+                            clip();
+                            if frustum.intersects_triangle(triangle) {
+                                result.push(id);
+                            }
+                        }
+                    }
+                },
+            }
+        }
         result.sort_unstable();
         result
     }
@@ -1019,3 +1067,69 @@ mod tests {
         assert!(relative_inverse_origin(origin, translation, Mat4::IDENTITY).is_none());
     }
 }
+
+#[cfg(test)]
+mod contained_subtree_tests {
+    use super::*;
+
+    #[test]
+    fn contained_subtree_id_interval_matches_descendant_walk() {
+        // Non-power-of-two partitions, uneven leaf sizes and repeated caller
+        // IDs: compare each exact slice with an independent leaf traversal.
+        for count in 1..38 {
+            let tree = BoundsBvh::new((0..count).map(|i| {
+                let center = Vec3::new((i % 5) as f32, (i % 3) as f32, 0.0);
+                (i % 7, Aabb::new(center, center).unwrap())
+            }));
+            for index in 0..tree.nodes.len() {
+                let mut expected = Vec::new();
+                let mut stack = vec![index];
+                while let Some(at) = stack.pop() {
+                    match tree.nodes[at].contents {
+                        Contents::Branch { left, right } => stack.extend([right, left]),
+                        Contents::Leaf { start, count } => {
+                            expected.extend_from_slice(&tree.ids[start..start + count]);
+                        }
+                    }
+                }
+                assert_eq!(tree.subtree_ids(index), expected.as_slice());
+            }
+        }
+    }
+
+    #[test]
+    fn contained_subtree_degenerate_hulls_keep_original_ordinals() {
+        // One closed point hull, one closed segment hull, and a duplicate
+        // geometric segment with its own original index, all strictly inside.
+        let a = Vec3::new(-0.25, 0.0, 0.5);
+        let b = Vec3::new(0.25, 0.0, 0.5);
+        let vertices = [a, a, a, a, b, a, a, b, a]
+            .map(|position| Vertex {
+                position,
+                normal: Vec3::Z,
+                uv: [0.0; 2],
+            })
+            .to_vec();
+        let mesh = MeshData::from_vertices(vertices, (0..9).collect()).unwrap();
+        let tree = MeshBvh::new(&mesh);
+        let region = Frustum::from_view_projection(Mat4::IDENTITY).unwrap();
+        assert!(
+            (0..3).all(|i| region.intersects_triangle(mesh.triangle(i).map(|v| v.position)))
+        );
+        let nodes = std::cell::Cell::new(0);
+        let clips = std::cell::Cell::new(0);
+        assert_eq!(
+            tree.triangles_in_frustum_observed(
+                region,
+                || nodes.set(nodes.get() + 1),
+                || clips.set(clips.get() + 1),
+            ),
+            vec![0, 1, 2]
+        );
+        assert_eq!(tree.triangles_in_frustum(region), vec![0, 1, 2]);
+        assert_eq!((nodes.get(), clips.get()), (1, 0));
+    }
+}
+
+#[cfg(test)]
+mod r100_frustum_subtree_tests;

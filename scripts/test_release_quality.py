@@ -888,5 +888,92 @@ class ArchiveTests(unittest.TestCase):
                 verify_archive(self.archive(**opts))
 
 
+
+class R99BranchFileTransportTests(unittest.TestCase):
+    # These are parser and identity controls, not invented GLB/render proof.
+    # The clean-room package run itself executes the frozen real fixture.
+    def fixture(self, directory):
+        import r99_branch_transport as t
+        fixture_hash="a"*64
+        def write(name, value):
+            (directory/name).write_bytes((json.dumps(value,separators=(",",":"))+"\n").encode())
+        write("worker.json",dict(schema="tria-r99-branch-transport-v1",pid=17,
+                                 context="child-v8",fixtureSha256=fixture_hash,preloadSha256="b"*64))
+        for i,(marker,entry,kind,label) in enumerate(t.EXPECTED):
+            item=dict(entry=entry,kind=kind)
+            if label is not None:
+                item.update(label=label,hex="ab"*(12288 if label=="reload" else 1))
+            payload=json.dumps(item,separators=(",",":"))
+            body=payload.encode()
+            write(f"record-{i:02}.json",dict(sequence=i,pid=17,marker=marker,
+                                             bytes=len(body),sha256=t.sha(body),payload=payload))
+        return fixture_hash
+
+    def test_exact_records_and_actual_tap_shape(self):
+        import r99_branch_transport as t
+        with tempfile.TemporaryDirectory() as folder:
+            directory=Path(folder)
+            h=self.fixture(directory)
+            raw,receipt=t.records(directory,h,"b"*64)
+            self.assertEqual(len(raw.splitlines()),33)
+            self.assertEqual(sum(x.startswith(t.PREFIX+"_BYTES ") for x in raw.splitlines()),25)
+            self.assertEqual(len(receipt["records"]),33)
+            self.assertEqual(receipt["rawMarkerStreamSha256"],t.sha(raw.encode()))
+            self.assertGreater(max(row["payloadBytes"] for row in receipt["records"]),24000)
+            for row in receipt["records"]:
+                self.assertEqual(row["sha256"],t.sha((directory/row["file"]).read_bytes()))
+        lines=["TAP version 13",*[f"ok {i} - {title}" for i,title in enumerate(t.TITLES,1)],
+               "1..8","# tests 8","# suites 0","# pass 8","# fail 0","# cancelled 0","# skipped 0","# todo 0"]
+        tap="\n".join(lines)+"\n"
+        t.verify_tap(tap,0)
+        for bad,rc in ((tap,1),(tap.replace("ok 1 - ","not ok 1 - ",1),0),
+                       (tap.replace("# pass 8","# pass 7"),0),
+                       (tap+"# R99_BRANCH_WEB {}\n",0),
+                       (tap.replace("selected branch placement","wrong title"),0)):
+            with self.subTest(rc=rc),self.assertRaises(ValueError):t.verify_tap(bad,rc)
+
+    def test_missing_extra_truncated_duplicate_and_foreign_files_fail_closed(self):
+        import r99_branch_transport as t
+        def modify(path, mutate):
+            row=json.loads(path.read_bytes())
+            mutate(row)
+            path.write_text(json.dumps(row)+"\n")
+        attacks={
+            "missing":lambda d:(d/"record-32.json").unlink(),
+            "extra":lambda d:(d/"extra.json").write_text("{}\n"),
+            "duplicate_row":lambda d:(d/"record-01.json").write_bytes((d/"record-00.json").read_bytes()),
+            "no_final_lf":lambda d:(d/"record-00.json").write_bytes((d/"record-00.json").read_bytes()[:-1]),
+            "truncated":lambda d:(d/"record-00.json").write_bytes((d/"record-00.json").read_bytes()[:-5]+b"\n"),
+            "duplicate_field":lambda d:(d/"record-00.json").write_text('{"sequence":0,"sequence":0}\n'),
+            "utf8":lambda d:(d/"record-00.json").write_bytes(b"\xff\n"),
+            "oversize":lambda d:(d/"record-00.json").write_bytes(b"a"*131073+b"\n"),
+            "hash":lambda d:modify(d/"record-00.json",lambda v:v.update(sha256="0"*64)),
+            "foreign_pid":lambda d:modify(d/"record-00.json",lambda v:v.update(pid=18)),
+            "foreign_route":lambda d:modify(d/"record-00.json",lambda v:v.update(marker="FOREIGN")),
+            "worker_missing":lambda d:(d/"worker.json").unlink(),
+            "worker_fixture":lambda d:modify(d/"worker.json",lambda v:v.update(fixtureSha256="0"*64)),
+            "worker_preload":lambda d:modify(d/"worker.json",lambda v:v.update(preloadSha256="0"*64)),
+            "wrong_case":lambda d:modify(d/"record-00.json",lambda v:v.update(
+                payload='{"entry":"CPU","kind":"wrong","label":"reference","hex":"ab"}',
+                bytes=len(b'{"entry":"CPU","kind":"wrong","label":"reference","hex":"ab"}'),
+                sha256=t.sha(b'{"entry":"CPU","kind":"wrong","label":"reference","hex":"ab"}'))),
+        }
+        for name,attack in attacks.items():
+            with self.subTest(name=name),tempfile.TemporaryDirectory() as folder:
+                directory=Path(folder);h=self.fixture(directory);attack(directory)
+                with self.assertRaises((ValueError,OSError)):t.records(directory,h,"b"*64)
+        # Avoid requiring symlink privilege on hosted Windows; simulate
+        # the lstat result while reading a real complete fixture.
+        with tempfile.TemporaryDirectory() as folder:
+            import stat
+            directory=Path(folder);h=self.fixture(directory)
+            original=Path.lstat
+            def symlink(path):
+                if path.name=="record-00.json":return mock.Mock(st_mode=stat.S_IFLNK)
+                return original(path)
+            with mock.patch.object(Path,"lstat",symlink),self.assertRaises(ValueError):
+                t.records(directory,h,"b"*64)
+
+
 if __name__ == "__main__":
     unittest.main()

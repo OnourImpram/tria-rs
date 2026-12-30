@@ -3,6 +3,17 @@
 ## [Unreleased]
 
 
+### Round 100: bounded raster spans, sparse native draw updates, subtree selection, Unlit GLB export, authored light bindings and Studio history
+
+- Add opt-in [native CPU conservative scanline spans](docs/CPU_SCANLINE_SPANS.md) for admitted sparse, clipped static Unlit triangles, retaining literal ordinary raster order, depth, coverage and unsupported-route fallbacks. The report counts actual work, not elapsed time or automatic acceleration.
+- Split native Full draw-record updates across at most four complete aligned ranges, preserving the largest qualifying clean gaps and invalidating queued-write trust after failed submission. [Native sparse draw records](docs/NATIVE_DRAW_RECORD_SPARSE_UPLOAD.md) retain the material, Tier1 and WASM routes; no physical GPU speed or VRAM claim.
+- Admit strictly contained finite BVH subtrees directly in [frustum triangle selection](docs/FRUSTUM_SELECTION.md), retaining sorted original indices and the existing conservative narrow phase for uncertain cases.
+- Emit effective Unlit GLB materials without incompatible dormant extensions, while denying unrepresentable active optical transmission and nontriangle emissive-strength cases in the exported scope. Retain physical sibling materials, supported texture slots, alpha coverage and source material state.
+- Expose owned authored regular-light binding snapshots via both SDK entries, separating attached node ID zero from an unattached light and preserving authored point/spot shadow near and bias before renderer adjustments.
+- [Reconcile Studio redo selection](docs/STUDIO_REDO_SELECTION.md) only when a successful redo retires the selected node or gizmo target, preserving ordinary authored visibility and unrelated live selections.
+- Harden the canonical installed branch-GLB evidence transport using isolated complete test-worker receipts, strict source/identity/hash checks and actual TAP/exit validation; retain previous archive provenance and original failures.
+- The [original R100 accepted-main regression proof](https://github.com/OnourImpram/tria-rs/actions/runs/52833236224) retained five independently admitted old scopes. The assets test initially failed in its setup because the whole scene contained a default lamp absent from a bounded branch. [Targeted V2](https://github.com/OnourImpram/tria-rs/actions/runs/52834001309) retained that original failure, corrected only test fixture lighting, reused the exact authenticated R99 package and independently admitted the sixth old scope. These are old-version witnesses, not corrected-runtime or release results.
+
 ### Round 99: conservative local lights, native vertex displacement, nearest-surface pruning, bounded branch export, hierarchy snapshots and Studio textured glTF
 
 - Add opt-in [CPU local-light candidate lists](docs/CPU_LOCAL_LIGHT_LISTS.md), preserving source order and ordinary fallback while omitting only certified out-of-range slots. No default acceleration or wall-clock claim.

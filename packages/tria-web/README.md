@@ -677,6 +677,32 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   an invalid composed transform may throw. Inspecting one light does not
   resolve other lights. The snapshot does not include attachment IDs, shadow
   ownership or special sun/hemisphere/ambient settings.
+- Inspect the same light's authored attachment and shadow settings with
+  `engine.lights.getBinding(id)` on either SDK entry. This returns an owned
+  `LightBinding` snapshot, independently of `get(id)` and without evaluating
+  the node's world transform:
+
+  ```ts
+  const lamp = engine.scene.addGroup("lamp", { position: [0, 2, 0] });
+  const lightId = engine.lights.addPoint({
+    position: [0, 0, 0], color: [1, 1, 1], intensity: 4, range: 8,
+    node: lamp, castShadow: { near: 0.2, bias: 0.001 },
+  });
+  const binding = engine.lights.getBinding(lightId);
+  console.log(binding.node, binding.shadow?.near, binding.shadow?.bias);
+  ```
+
+  Node ID 0 is valid; `node: null` means free, and `shadow: null` means that
+  regular light has no authored shadow. The numeric `near` and `bias` are
+  the stored finite f32 settings widened to JavaScript numbers (including a
+  signed-zero bias), not the effective values after renderer clamping or
+  offsetting. Directional and rectangle lights have no own shadow; the
+  special sun is excluded. Attachment IDs follow live node ownership
+  through detach/reparent/removal; imported glTF regular lights follow
+  their source nodes. JSON re-adoption creates new unattached light IDs.
+  Snapshots don't change after later edits, and neither getter draws.
+  Invalid or retired IDs and disposed owners throw. The previous `get(id)`
+  shape and pose-resolution behavior remain unchanged.
 - While studio or HDR image-based lighting is on, ambient and hemisphere light have no effect.
 - `engine.animate()` advances model clips and camera controls. With a loop of your own, call
   `engine.update(dt)` for that. It returns false when nothing moves, so you can stop drawing.
@@ -1916,6 +1942,14 @@ are not exported. Renderer-specific materials may become standard glTF materials
 point sizes are not carried over. GPU-only compressed textures and
 unrepresentable glTF values cause an error. Keep source assets for a
 lossless editing workflow.
+
+Effective Unlit materials export `KHR_materials_unlit` without dormant incompatible
+physical extensions; supported texture transforms, alpha coverage and double-sidedness
+are unchanged. Live authored material data is not edited. A visible Unlit draw with
+positive optical transmission, or a line/point with an incompatible active
+emissive-strength extension, throws rather than emitting a conflicting or silently
+altered file. The bounded branch exporter already excludes nontriangles and applies
+the same Unlit transmission admission only to selected active draws.
 
 Use `engine.exportGlbBranch(nodeId, maxBytes)` on either Web entry to hand
 off one currently visible static triangle branch, rather than the whole scene.
