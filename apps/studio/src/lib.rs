@@ -3385,3 +3385,6 @@ mod r98_glb_readiness_tests;
 
 #[cfg(test)]
 mod r98_glb_readiness_desired_tests;
+
+#[cfg(test)]
+mod r99_textured_gltf_trio_tests;

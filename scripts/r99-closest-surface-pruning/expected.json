@@ -1,0 +1,964 @@
+{
+  "facts": {
+    "cutoffWords": {
+      "397ffffe": "3e6fffffc0000080",
+      "397fffff": "3e70000000000010",
+      "39800000": "3e70000020000000",
+      "39800001": "3e70000060000040",
+      "lower": "3e6ffffffffffe00"
+    },
+    "diagonal": {
+      "expandedLimitBinary64": "3fd0000000000080",
+      "farExact": "9/32",
+      "farLowerBinary64": "3fd1fffffffffca0",
+      "nearExact": "1/4",
+      "nearLowerBinary64": "3fcffffffffffe00"
+    },
+    "huge": {
+      "farRatio": "99",
+      "lowerFar": "4c78bfffc7fffd44",
+      "lowerNear": "4c0ffffffffffe00",
+      "nearRatio": "1"
+    },
+    "lattice": {
+      "exactMinRejected": {
+        "local": "229/16",
+        "world": "1025/256"
+      },
+      "finiteAndBestEvaluations": [
+        2,
+        2
+      ],
+      "indices": 98304,
+      "missEvaluations": [
+        0,
+        0
+      ],
+      "noTimingClaim": true,
+      "panels": 16384,
+      "sixOldDistances": 32768,
+      "triangles": 32768,
+      "vertices": 65536
+    },
+    "preflight": {
+      "beforeAnyProjection": true,
+      "lateReferencedUnrepresentableX": "340282366920938463463374607431768211456",
+      "wideRowExactValidX": 0
+    },
+    "tinyInternalNearest": "positive squared distance u^2/17 < (u/2)^2; farther public-representable u is never selected"
+  },
+  "groups": [
+    {
+      "boundRows": [],
+      "name": "r99_lattice_local_finite_radius",
+      "oldCounts": [
+        32768
+      ],
+      "oldStatus": "red",
+      "requiredCounts": [
+        2
+      ],
+      "rows": [
+        {
+          "label": "lattice_local_finite",
+          "old": 32768,
+          "required": 2,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3f200000,3e800000,3e000000"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_lattice_world_finite_radius",
+      "oldCounts": [
+        32768
+      ],
+      "oldStatus": "red",
+      "requiredCounts": [
+        2
+      ],
+      "rows": [
+        {
+          "label": "lattice_world_finite",
+          "old": 32768,
+          "required": 2,
+          "wire": "0 3f000000 41840000,c0fe0000,40800000 3f200000,3e800000,3e000000"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_lattice_local_and_world_miss",
+      "oldCounts": [
+        32768,
+        32768
+      ],
+      "oldStatus": "red",
+      "requiredCounts": [
+        0,
+        0
+      ],
+      "rows": [
+        {
+          "label": "lattice_local_miss",
+          "old": 32768,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "lattice_world_miss",
+          "old": 32768,
+          "required": 0,
+          "wire": "none"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_lattice_local_best_cap",
+      "oldCounts": [
+        32768
+      ],
+      "oldStatus": "red",
+      "requiredCounts": [
+        2
+      ],
+      "rows": [
+        {
+          "label": "lattice_local_wide",
+          "old": 32768,
+          "required": 2,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3f200000,3e800000,3e000000"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_lattice_world_best_cap",
+      "oldCounts": [
+        32768
+      ],
+      "oldStatus": "red",
+      "requiredCounts": [
+        2
+      ],
+      "rows": [
+        {
+          "label": "lattice_world_wide",
+          "old": 32768,
+          "required": 2,
+          "wire": "0 3f000000 41840000,c0fe0000,40800000 3f200000,3e800000,3e000000"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_diagonal_bound_and_bvh_leaf",
+      "oldCounts": [
+        2,
+        2,
+        2
+      ],
+      "oldStatus": "red",
+      "requiredCounts": [
+        1,
+        1,
+        1
+      ],
+      "rows": [
+        {
+          "label": "diagonal_local",
+          "old": 2,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e800000,00000000 3f000000,3e800000,3e800000"
+        },
+        {
+          "label": "diagonal_world",
+          "old": 2,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e800000,00000000 3f000000,3e800000,3e800000"
+        },
+        {
+          "label": "diagonal_bvh_leaf",
+          "old": 2,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e800000,00000000 3f000000,3e800000,3e800000"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_diagonal_best_and_later_nearer",
+      "oldCounts": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "oldStatus": "red",
+      "requiredCounts": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "rows": [
+        {
+          "label": "diagonal_local_wide",
+          "old": 2,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e800000,00000000 3f000000,3e800000,3e800000"
+        },
+        {
+          "label": "diagonal_world_wide",
+          "old": 2,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e800000,00000000 3f000000,3e800000,3e800000"
+        },
+        {
+          "label": "later_nearer_local",
+          "old": 2,
+          "required": 2,
+          "wire": "1 3f000000 3e800000,3e800000,00000000 3f000000,3e800000,3e800000"
+        },
+        {
+          "label": "later_nearer_world",
+          "old": 2,
+          "required": 2,
+          "wire": "1 3f000000 3e800000,3e800000,00000000 3f000000,3e800000,3e800000"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_two_ulp_cutoff_proven_miss",
+      "oldCounts": [
+        1,
+        1,
+        0
+      ],
+      "oldStatus": "red",
+      "requiredCounts": [
+        0,
+        0,
+        0
+      ],
+      "rows": [
+        {
+          "label": "two_ulp_local",
+          "old": 1,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "two_ulp_world",
+          "old": 1,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "two_ulp_bvh_existing",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_extreme_local_and_world_bounds",
+      "oldCounts": [
+        2,
+        2
+      ],
+      "oldStatus": "red",
+      "requiredCounts": [
+        1,
+        1
+      ],
+      "rows": [
+        {
+          "label": "extreme_local",
+          "old": 2,
+          "required": 1,
+          "wire": "0 70000000 7b800001,7b800001,00000000 3f000000,3e800000,3e800000"
+        },
+        {
+          "label": "extreme_world",
+          "old": 2,
+          "required": 1,
+          "wire": "0 70000000 7b800001,7b800001,00000000 3f000000,3e800000,3e800000"
+        }
+      ]
+    },
+    {
+      "boundRows": [
+        "R99_BOUND strict_equal 3fcffffffffffe00 3fcffffffffffe00",
+        "R99_BOUND strict_below 3fcffffffffffe00 3fcffffffffffdff"
+      ],
+      "name": "r99_private_strict_padded_boundary",
+      "oldCounts": [
+        1,
+        1
+      ],
+      "oldStatus": "red",
+      "requiredCounts": [
+        1,
+        0
+      ],
+      "rows": [
+        {
+          "label": "private_equal",
+          "old": 1,
+          "required": 1,
+          "wire": "none"
+        },
+        {
+          "label": "private_below",
+          "old": 1,
+          "required": 0,
+          "wire": "none"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_padded_allowance_retains_projections",
+      "oldCounts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "oldStatus": "healthy",
+      "requiredCounts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "rows": [
+        {
+          "label": "one_ulp_lower_local",
+          "old": 1,
+          "required": 1,
+          "wire": "none"
+        },
+        {
+          "label": "one_ulp_lower_world",
+          "old": 1,
+          "required": 1,
+          "wire": "none"
+        },
+        {
+          "label": "one_ulp_lower_bvh",
+          "old": 1,
+          "required": 1,
+          "wire": "none"
+        },
+        {
+          "label": "cutoff_exact_local",
+          "old": 1,
+          "required": 1,
+          "wire": "0 39800000 00000000,00000000,39800000 3f800000,00000000,00000000"
+        },
+        {
+          "label": "cutoff_exact_world",
+          "old": 1,
+          "required": 1,
+          "wire": "0 39800000 00000000,00000000,39800000 3f800000,00000000,00000000"
+        },
+        {
+          "label": "cutoff_upper_local",
+          "old": 1,
+          "required": 1,
+          "wire": "0 39800000 00000000,00000000,39800000 3f800000,00000000,00000000"
+        },
+        {
+          "label": "zero_pad_local",
+          "old": 1,
+          "required": 1,
+          "wire": "none"
+        },
+        {
+          "label": "zero_pad_world",
+          "old": 1,
+          "required": 1,
+          "wire": "none"
+        },
+        {
+          "label": "zero_pad_bvh",
+          "old": 1,
+          "required": 1,
+          "wire": "none"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_private_nonfinite_controls",
+      "oldCounts": [
+        1,
+        1
+      ],
+      "oldStatus": "healthy",
+      "requiredCounts": [
+        1,
+        1
+      ],
+      "rows": [
+        {
+          "label": "private_infinite",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 00000000,00000000,3f000000 3f800000,00000000,00000000"
+        },
+        {
+          "label": "private_nan",
+          "old": 1,
+          "required": 1,
+          "wire": "none"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_internal_unrepresentable_nearest_stays_none",
+      "oldCounts": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "oldStatus": "healthy",
+      "requiredCounts": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "rows": [
+        {
+          "label": "tiny_first_local",
+          "old": 2,
+          "required": 2,
+          "wire": "none"
+        },
+        {
+          "label": "tiny_first_world",
+          "old": 2,
+          "required": 2,
+          "wire": "none"
+        },
+        {
+          "label": "tiny_first_bvh",
+          "old": 2,
+          "required": 2,
+          "wire": "none"
+        },
+        {
+          "label": "tiny_reversed_local",
+          "old": 2,
+          "required": 2,
+          "wire": "none"
+        },
+        {
+          "label": "tiny_reversed_world",
+          "old": 2,
+          "required": 2,
+          "wire": "none"
+        },
+        {
+          "label": "tiny_reversed_bvh",
+          "old": 2,
+          "required": 2,
+          "wire": "none"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_world_complete_referenced_preflight",
+      "oldCounts": [
+        1,
+        1,
+        0
+      ],
+      "oldStatus": "healthy",
+      "requiredCounts": [
+        1,
+        1,
+        0
+      ],
+      "rows": [
+        {
+          "label": "preflight_wide_valid",
+          "old": 1,
+          "required": 1,
+          "wire": "0 00000000 00000000,40100000,3e800000 3f000000,3e800000,3e800000"
+        },
+        {
+          "label": "preflight_wide_unused",
+          "old": 1,
+          "required": 1,
+          "wire": "0 00000000 00000000,40100000,3e800000 3f000000,3e800000,3e800000"
+        },
+        {
+          "label": "preflight_wide_invalid_late",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_ties_winding_and_aabb_empty_corner",
+      "oldCounts": [
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "oldStatus": "healthy",
+      "requiredCounts": [
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "rows": [
+        {
+          "label": "tie_local",
+          "old": 2,
+          "required": 2,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3f200000,3e800000,3e000000"
+        },
+        {
+          "label": "tie_world",
+          "old": 2,
+          "required": 2,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3f200000,3e800000,3e000000"
+        },
+        {
+          "label": "tie_bvh",
+          "old": 2,
+          "required": 2,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3f200000,3e800000,3e000000"
+        },
+        {
+          "label": "winding_0_local",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3f200000,3e800000,3e000000"
+        },
+        {
+          "label": "winding_0_world",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3f200000,3e800000,3e000000"
+        },
+        {
+          "label": "winding_1_local",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3f200000,3e000000,3e800000"
+        },
+        {
+          "label": "winding_1_world",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3f200000,3e000000,3e800000"
+        },
+        {
+          "label": "winding_2_local",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3e800000,3f200000,3e000000"
+        },
+        {
+          "label": "winding_2_world",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3e800000,3f200000,3e000000"
+        },
+        {
+          "label": "winding_3_local",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3e800000,3e000000,3f200000"
+        },
+        {
+          "label": "winding_3_world",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3e800000,3e000000,3f200000"
+        },
+        {
+          "label": "winding_4_local",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3e000000,3f200000,3e800000"
+        },
+        {
+          "label": "winding_4_world",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3e000000,3f200000,3e800000"
+        },
+        {
+          "label": "winding_5_local",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3e000000,3e800000,3f200000"
+        },
+        {
+          "label": "winding_5_world",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 3e800000,3e000000,00000000 3e000000,3e800000,3f200000"
+        },
+        {
+          "label": "empty_aabb_local",
+          "old": 1,
+          "required": 1,
+          "wire": "none"
+        },
+        {
+          "label": "empty_aabb_world",
+          "old": 1,
+          "required": 1,
+          "wire": "none"
+        },
+        {
+          "label": "empty_aabb_bvh",
+          "old": 1,
+          "required": 1,
+          "wire": "none"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_singular_signed_zero_and_affine_controls",
+      "oldCounts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "oldStatus": "healthy",
+      "requiredCounts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "rows": [
+        {
+          "label": "collapsed_segment",
+          "old": 1,
+          "required": 1,
+          "wire": "0 00000000 00000000,3e800000,80000000 00000000,3f400000,3e800000"
+        },
+        {
+          "label": "collapsed_point",
+          "old": 1,
+          "required": 1,
+          "wire": "0 00000000 80000000,00000000,80000000 3f800000,00000000,00000000"
+        },
+        {
+          "label": "on_surface_signed_zero",
+          "old": 1,
+          "required": 1,
+          "wire": "0 00000000 3e800000,3e800000,80000000 3f000000,3e800000,3e800000"
+        },
+        {
+          "label": "affine_shear",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 3f400000,3e800000,00000000 3f000000,3e800000,3e800000"
+        },
+        {
+          "label": "affine_rotation_reflection",
+          "old": 1,
+          "required": 1,
+          "wire": "0 3f000000 41040000,c0000000,3f800000 3f000000,3e800000,3e800000"
+        }
+      ]
+    },
+    {
+      "boundRows": [],
+      "name": "r99_invalid_domains_and_topology_no_projection",
+      "oldCounts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "oldStatus": "healthy",
+      "requiredCounts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "rows": [
+        {
+          "label": "invalid_0_local",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_0_world",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_0_bvh",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_1_local",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_1_world",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_1_bvh",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_2_local",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_2_world",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_2_bvh",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_3_local",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_3_world",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_3_bvh",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_4_local",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_4_world",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_4_bvh",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "topology_0_local",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "topology_0_world",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "topology_0_bvh",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "topology_1_local",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "topology_1_world",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "topology_1_bvh",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "topology_2_local",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "topology_2_world",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "topology_2_bvh",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_projective",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        },
+        {
+          "label": "invalid_nonfinite_model",
+          "old": 0,
+          "required": 0,
+          "wire": "none"
+        }
+      ]
+    }
+  ],
+  "schema": "tria-r99-closest-surface-pruning-independent-oracle-v1",
+  "scope": "Exact conditional work count and public geometry only; all real native observations mandatory, no timing or overall performance claim.",
+  "summary": {
+    "boundRows": 2,
+    "changedWorkRows": 16,
+    "healthyGroups": 7,
+    "oldRedGroups": 10,
+    "rows": 89,
+    "unchangedWorkRows": 73
+  }
+}

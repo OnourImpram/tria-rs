@@ -1703,6 +1703,10 @@ fn shade<
             // A selected zero contribution is not an ordinary-light fallback.
             continue;
         }
+        #[cfg(test)]
+        if TRACK_LOCAL {
+            r99_local_light_list_tests::visit(0);
+        }
         let to_l = pt.position - pos;
         let dist = to_l.length();
         if OPT_LOCAL && outside_local_range(dist, pt.range) {
@@ -1736,10 +1740,18 @@ fn shade<
             }
             continue;
         }
+        #[cfg(test)]
+        if TRACK_LOCAL {
+            r99_local_light_list_tests::visit(1);
+        }
         let prepared = if OPT_LOCAL {
             spot_cones[i].and_then(|cone| {
                 // Use the original attenuation_at subtraction, not a
                 // differently associated or approximate distance.
+                #[cfg(test)]
+                if TRACK_LOCAL {
+                    r99_local_light_list_tests::visit(2);
+                }
                 let to_frag = pos - sp.position;
                 let dist = to_frag.length();
                 dist.is_finite().then_some((cone, to_frag, dist))
@@ -7277,3 +7289,7 @@ mod r53_local_light_tests;
 #[cfg(test)]
 #[path = "r98_static_frustum_tests.rs"]
 mod r98_static_frustum_tests;
+
+#[cfg(test)]
+#[path = "r99_local_light_list_tests.rs"]
+mod r99_local_light_list_tests;

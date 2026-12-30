@@ -305,7 +305,14 @@ impl Candidate {
     }
 }
 
+#[cfg(test)]
+std::thread_local! {
+    static R99_PROJECTION_COUNT: core::cell::Cell<usize> = const { core::cell::Cell::new(0) };
+}
+
 fn closest_on_triangle(vertices: [Wide; 3], query: Wide) -> Option<Candidate> {
+    #[cfg(test)]
+    R99_PROJECTION_COUNT.with(|count| count.set(count.get() + 1));
     let [a, b, c] = vertices;
     let mut best: Option<Candidate> = None;
     let mut unresolved = [None; 4];
@@ -570,3 +577,7 @@ impl MeshBvh<'_> {
         candidate.finish(triangle)
     }
 }
+
+#[cfg(test)]
+#[path = "r99_closest_surface_pruning_tests.rs"]
+mod r99_closest_surface_pruning_tests;

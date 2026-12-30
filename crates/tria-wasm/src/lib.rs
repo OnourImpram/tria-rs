@@ -1227,3 +1227,9 @@ mod tests {
         assert!(part.is_finite() && part > 0.0);
     }
 }
+
+#[cfg(test)]
+mod r99_static_branch_glb_controls;
+
+#[cfg(test)]
+mod r99_static_branch_glb_tests;

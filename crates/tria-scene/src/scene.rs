@@ -1002,3 +1002,9 @@ mod r98_world_matrix_controls;
 
 #[cfg(test)]
 mod r98_world_matrix_tests;
+
+#[cfg(test)]
+mod r99_hierarchy_controls;
+
+#[cfg(test)]
+mod r99_hierarchy_tests;
