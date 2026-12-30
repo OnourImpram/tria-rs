@@ -19,11 +19,14 @@ def exact(a,b):assert json.dumps(a,sort_keys=True,separators=(',',':'))==json.du
 def safe(p):assert p.is_file()and not p.is_symlink()and p.resolve()==p,p;return p.read_bytes()
 # The historical R98 guard remains the default, including its old comparison.
 # R99 adds bounded static branch export without changing the legacy writer.
-# Admit that exact reviewed source only in an explicitly selected desired run,
+# R100 corrects incompatible unlit material extensions without changing the
+# historical supported literal controls. Admit each exact reviewed source only
+# in an explicitly selected desired run,
 # never by accepting a caller-provided digest or changing any raw controls.
 EXPORTER_PINS={
  'r98':'e4e6351471d36e9490393bf1e20bb637fa0a0a4932a3bc0283fb57ffe802b479',
  'r99-static-branch':'f38b6e75b51f7a67bd642261bfdd84901d18cf34514f7080615541efe8728083',
+ 'r100-unlit-glb':'0621920ea38078eeffd0260f45b39d1298ce194f0613f54a0856bb18f9c88446',
 }
 def require_exporter_pin(origin,expect,direct_sha,checkout_sha):
  assert origin in EXPORTER_PINS and expect in ('old','desired')

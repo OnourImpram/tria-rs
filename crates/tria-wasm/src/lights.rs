@@ -477,6 +477,70 @@ impl TriaEngine {
         Ok(name.to_string())
     }
 
+    /// Authored attachment and shadow ownership of one regular light, without
+    /// resolving its world pose, drawing, or changing the rig.
+    ///
+    /// The owned packet is `[node_present, node_id, shadow_present, near, bias]`.
+    /// Presence flags are exactly 0 or 1; absent payload fields are +0. Node
+    /// numbers (including 0) retain all u32 bits. Authored shadow settings are
+    /// widened from f32 without the projection-time near clamp or bias offset.
+    pub fn light_binding(&self, id: u32) -> Result<Vec<f64>> {
+        let (kind, index) = self.lights.find(id)?;
+        // Resolve the public ID through the current kind-local ordinal, not
+        // through shadow insertion order or the numerically unrelated ID.
+        let rig = &self.stage.lights;
+        let (lamps, count, shadows): (&[Lamp], usize, &[LightShadow]) = match kind {
+            Kind::Directional => (&self.lights.directionals, rig.directionals.len(), &[]),
+            Kind::Point => (&self.lights.points, rig.points.len(), &rig.point_shadows),
+            Kind::Spot => (&self.lights.spots, rig.spots.len(), &rig.spot_shadows),
+            Kind::Rect => (&self.lights.rects, rig.rects.len(), &[]),
+        };
+        if lamps.len() != count
+            || self
+                .lights
+                .all()
+                .filter(|lamp| lamp.id == id)
+                .nth(1)
+                .is_some()
+        {
+            return Err("inconsistent regular light binding registry".into());
+        }
+        let lamp = lamps.get(index).ok_or("missing regular light binding")?;
+        let mut packet = vec![0.0; 5];
+        if let Some(node) = lamp.node {
+            let number = self
+                .node_numbers
+                .get(&node)
+                .copied()
+                .ok_or("missing registered light binding node")?;
+            if self.nodes.get(number).ok().copied() != Some(node)
+                || self.stage.scene.node(node).is_none()
+            {
+                return Err("inconsistent registered light binding node".into());
+            }
+            packet[0] = 1.0;
+            packet[1] = f64::from(number);
+        }
+        if shadows.iter().any(|shadow| shadow.light >= count) {
+            return Err("inconsistent light binding shadow ordinal".into());
+        }
+        let mut selected = shadows.iter().filter(|shadow| shadow.light == index);
+        if let Some(shadow) = selected.next() {
+            if selected.next().is_some()
+                || !shadow.near.is_finite()
+                || shadow.near <= 0.0
+                || !shadow.bias.is_finite()
+                || shadow.bias < 0.0
+            {
+                return Err("invalid authored light binding shadow".into());
+            }
+            packet[2] = 1.0;
+            packet[3] = f64::from(shadow.near);
+            packet[4] = f64::from(shadow.bias);
+        }
+        Ok(packet)
+    }
+
     /// Numbers of a light in the order that `add_light` takes.
     pub fn light_values(&self, id: u32) -> Result<Vec<f32>> {
         let rig = &self.stage.lights;

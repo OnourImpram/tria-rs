@@ -1593,6 +1593,21 @@ round-tripped. Geometry compression (Draco/meshopt) and texture compression (KTX
 re-encoded. RGBA texture bytes can be converted between linear and sRGB for the target
 glTF slot; the alpha policy and original mip metadata are not guaranteed to survive. A
 GPU-only compressed texture fails rather than being exported as fake RGBA.
+
+Effective Unlit materials (including the legacy `unlit` flag) write
+`KHR_materials_unlit` without mutually incompatible physical extensions. Dormant
+clearcoat, sheen, iridescence, specular, anisotropy, IOR and triangle emissive-strength
+extension parameters are omitted from the wire, not removed from the live material.
+Base color, supported texture slots/transforms, alpha coverage and double-sidedness
+keep their ordinary export semantics. Physical sibling materials keep their own extensions,
+including when sharing the same decoded image or mesh. Visible nonempty Unlit draws with
+positive transmission are rejected as `ExportError::Invalid` for `transmission`
+(including MASK coverage); flat lines/points with a nonzero authored emissive factor
+and an incompatible emitted emissive-strength extension are rejected for
+`emissive_strength`, because their native emissive contribution would otherwise change.
+These checks apply in the visible export scope before shared caches. Hidden, masked-layer,
+empty or unrelated draws do not contribute. This is not a renderer change, a lossless
+physical-material conversion, or a guarantee of styled flat geometry equivalence.
 Light hierarchy/animation, original imported camera resources/bindings unless explicitly supplied, ignored material-extension maps, unsupported source
 sampler filter pairs, original image codec/profile, arbitrary material shading models, environment,
 shadows, particles, splats, debug lines and image effects do not survive as equivalent authored

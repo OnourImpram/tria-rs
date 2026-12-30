@@ -757,6 +757,222 @@ fn one_light_resolved_values_reject_only_the_target_nodes_invalid_pose() {
 }
 
 #[test]
+fn r100_light_binding_matches_exact_authored_ownership_without_draw() {
+    let mut e = engine();
+    let first = e
+        .add_node("first", None, None, None, &at([1., 2., 3.]), true)
+        .unwrap();
+    let peer = e
+        .add_node("peer", None, None, None, &at([1., 2., 3.]), true)
+        .unwrap();
+    assert_eq!((first, peer), (0, 1));
+    let mut short_point = POINT;
+    short_point[7] = 1.;
+    let p0 = e.add_light("point", &short_point).unwrap();
+    let d = e
+        .add_light("directional", &[0., 0., 1., 1., 1., 1., 1.])
+        .unwrap();
+    let p1 = e.add_light("point", &short_point).unwrap();
+    let s0 = e.add_light("spot", &SPOT).unwrap();
+    let r = e
+        .add_light(
+            "rect",
+            &[0., 0., 0., 0., 0., 0., 1., 1., 1., 1., 2., 1., 2.],
+        )
+        .unwrap();
+    let free = e.add_light("point", &short_point).unwrap();
+    let s1 = e.add_light("spot", &SPOT).unwrap();
+    e.attach_light(p0, Some(first)).unwrap();
+    e.attach_light(d, Some(peer)).unwrap();
+    e.attach_light(p1, Some(peer)).unwrap();
+    e.attach_light(s0, Some(first)).unwrap();
+    e.attach_light(r, Some(first)).unwrap();
+    // Reverse the ordinal order of shadow insertion, with interleaved kinds
+    // and public IDs. The authored near exceeds the rendered half-range.
+    e.set_light_shadow(free, true, 3.3, -0.).unwrap();
+    e.set_light_shadow(p0, true, 0.8, 0.02).unwrap();
+    e.set_light_shadow(s1, true, 0.7, 0.03).unwrap();
+    e.set_light_shadow(s0, true, 0.6, 0.04).unwrap();
+    let p0_expected = [1., 0., 1., f64::from(0.8_f32), f64::from(0.02_f32)];
+    let free_expected = [0., 0., 1., f64::from(3.3_f32), -0.];
+    let s1_expected = [0., 0., 1., f64::from(0.7_f32), f64::from(0.03_f32)];
+    let equal_bits = |actual: Vec<f64>, expected: [f64; 5]| {
+        assert_eq!(actual.len(), expected.len());
+        assert_eq!(
+            actual.into_iter().map(f64::to_bits).collect::<Vec<_>>(),
+            expected.map(f64::to_bits)
+        );
+    };
+    let before = e.export_scene_json().unwrap();
+    let revision = e.stage.scene.revision();
+    let values = e.light_values(p0).unwrap();
+    assert_eq!(
+        e.light_resolved_values(p0).unwrap(),
+        e.light_resolved_values(p1).unwrap()
+    );
+    assert_eq!(
+        e.light_resolved_values(p0).unwrap(),
+        e.light_resolved_values(free).unwrap()
+    );
+    equal_bits(e.light_binding(p0).unwrap(), p0_expected);
+    equal_bits(e.light_binding(d).unwrap(), [1., 1., 0., 0., 0.]);
+    equal_bits(e.light_binding(p1).unwrap(), [1., 1., 0., 0., 0.]);
+    equal_bits(
+        e.light_binding(s0).unwrap(),
+        [1., 0., 1., f64::from(0.6_f32), f64::from(0.04_f32)],
+    );
+    equal_bits(e.light_binding(r).unwrap(), [1., 0., 0., 0., 0.]);
+    equal_bits(e.light_binding(free).unwrap(), free_expected);
+    equal_bits(e.light_binding(s1).unwrap(), s1_expected);
+    assert_eq!(e.export_scene_json().unwrap(), before);
+    assert_eq!(e.stage.scene.revision(), revision);
+    assert_eq!(e.light_values(p0).unwrap(), values);
+    assert_eq!(e.frame_count, 0);
+    let owned = e.light_binding(p0).unwrap();
+    e.remove_light(p1).unwrap();
+    equal_bits(e.light_binding(free).unwrap(), free_expected);
+    e.remove_light(p0).unwrap();
+    equal_bits(e.light_binding(free).unwrap(), free_expected);
+    e.remove_light(s0).unwrap();
+    equal_bits(e.light_binding(s1).unwrap(), s1_expected);
+    for retired in [p0, p1, s0] {
+        assert!(e.light_binding(retired).is_err());
+    }
+    e.set_light_shadow(free, false, 0.1, 0.).unwrap();
+    equal_bits(e.light_binding(free).unwrap(), [0.; 5]);
+    e.set_light_shadow(free, true, 0.1, 0.).unwrap();
+    e.attach_light(free, Some(first)).unwrap();
+    equal_bits(
+        e.light_binding(free).unwrap(),
+        [1., 0., 1., f64::from(0.1_f32), 0.],
+    );
+    e.attach_light(free, None).unwrap();
+    e.remove_node(first).unwrap();
+    assert!(e.light_binding(r).is_err());
+    equal_bits(
+        e.light_binding(free).unwrap(),
+        [0., 0., 1., f64::from(0.1_f32), 0.],
+    );
+    equal_bits(owned, p0_expected);
+    assert_eq!(e.frame_count, 0);
+}
+
+#[test]
+fn r100_light_binding_rejects_inconsistent_registry_without_resolving_pose() {
+    let mut e = engine();
+    let n0 = e
+        .add_node("first", None, None, None, &at([1., 2., 3.]), true)
+        .unwrap();
+    let n1 = e
+        .add_node("peer", None, None, None, &at([1., 2., 3.]), true)
+        .unwrap();
+    let p0 = e.add_light("point", &POINT).unwrap();
+    let p1 = e.add_light("point", &POINT).unwrap();
+    let free = e.add_light("point", &POINT).unwrap();
+    e.attach_light(p0, Some(n0)).unwrap();
+    e.attach_light(p1, Some(n1)).unwrap();
+    let native0 = *e.nodes.get(n0).unwrap();
+    let native1 = *e.nodes.get(n1).unwrap();
+    let before = e.export_scene_json().unwrap();
+    let revision = e.stage.scene.revision();
+    let expect_bad = |e: &TriaEngine| {
+        assert!(e.light_binding(p0).unwrap_err().0.contains("binding node"));
+        assert_eq!(e.light_binding(p1).unwrap(), [1., 1., 0., 0., 0.]);
+        assert_eq!(e.light_binding(free).unwrap(), [0.; 5]);
+        assert_eq!(e.frame_count, 0);
+    };
+    assert_eq!(e.node_numbers.remove(&native0), Some(n0));
+    // Existing pose inspection does not identify the broken public mapping.
+    assert!(e.light_resolved_values(p0).is_ok());
+    expect_bad(&e);
+    assert_eq!(e.node_numbers.insert(native0, n1), None);
+    expect_bad(&e);
+    assert_eq!(e.node_numbers.insert(native0, n0), Some(n1));
+    *e.nodes.get_mut(n0).unwrap() = native1;
+    expect_bad(&e);
+    *e.nodes.get_mut(n0).unwrap() = native0;
+    assert_eq!(e.light_binding(p0).unwrap(), [1., 0., 0., 0., 0.]);
+    assert_eq!(e.stage.scene.revision(), revision);
+    assert_eq!(e.export_scene_json().unwrap(), before);
+    // Even a stale generational node with intact forward/reverse registration
+    // is not a valid attachment. Deliberately bypass facade cleanup in this
+    // final corruption control; a replacement scene slot cannot repair it.
+    e.stage.scene.remove_subtree(native0).unwrap();
+    assert!(e.stage.scene.node(native0).is_none());
+    expect_bad(&e);
+}
+
+#[test]
+fn r100_light_binding_rejects_corrupt_shadow_registry_and_keeps_metadata_on_overflow() {
+    let mut e = engine();
+    let point = e.add_light("point", &POINT).unwrap();
+    let spot = e.add_light("spot", &SPOT).unwrap();
+    let directional = e
+        .add_light("directional", &[0., 0., 1., 1., 1., 1., 1.])
+        .unwrap();
+    e.set_light_shadow(point, true, 3.3, -0.).unwrap();
+    e.set_light_shadow(spot, true, 0.8, 0.02).unwrap();
+    let good = e.light_binding(point).unwrap();
+    let spot_good = e.light_binding(spot).unwrap();
+    let saved = e.stage.lights.point_shadows[0];
+    e.stage.lights.point_shadows.push(saved);
+    assert!(e.light_binding(point).unwrap_err().0.contains("shadow"));
+    assert_eq!(e.light_binding(spot).unwrap(), spot_good);
+    assert_eq!(e.light_binding(directional).unwrap(), [0.; 5]);
+    assert_eq!(e.stage.lights.point_shadows.pop(), Some(saved));
+    for invalid in [
+        tria::render::LightShadow {
+            light: usize::MAX,
+            ..saved
+        },
+        tria::render::LightShadow {
+            near: f32::NAN,
+            ..saved
+        },
+        tria::render::LightShadow { bias: -1., ..saved },
+    ] {
+        e.stage.lights.point_shadows[0] = invalid;
+        assert!(e.light_binding(point).unwrap_err().0.contains("shadow"));
+        assert_eq!(e.light_binding(spot).unwrap(), spot_good);
+    }
+    e.stage.lights.point_shadows[0] = saved;
+    let stored_point = e.stage.lights.points.pop().unwrap();
+    assert!(e.light_binding(point).unwrap_err().0.contains("registry"));
+    e.stage.lights.points.push(stored_point);
+    assert_eq!(e.light_binding(point).unwrap(), good);
+    assert!(e.light_binding(point).unwrap()[4].is_sign_negative());
+
+    let mut large = STILL;
+    large[7..10].fill(1e30);
+    let parent = e.add_node("large", None, None, None, &large, true).unwrap();
+    let child = e
+        .add_node(
+            "overflow",
+            Some(parent),
+            None,
+            None,
+            &at([1e30, 0., 0.]),
+            true,
+        )
+        .unwrap();
+    e.attach_light(point, Some(child)).unwrap();
+    assert!(e.light_resolved_values(point).is_err());
+    let before = e.stage.scene.revision();
+    let binding = e.light_binding(point).unwrap();
+    assert_eq!(
+        binding[0..4],
+        [1., f64::from(child), 1., f64::from(3.3_f32)]
+    );
+    assert_eq!(binding[4].to_bits(), (-0.0_f64).to_bits());
+    assert_eq!(e.stage.scene.revision(), before);
+    assert_eq!(e.frame_count, 0);
+    e.attach_light(point, None).unwrap();
+    assert_eq!(e.light_binding(point).unwrap(), good);
+    e.remove_node(parent).unwrap();
+    assert_eq!(e.light_binding(point).unwrap(), good);
+}
+
+#[test]
 fn the_tree_moves_hides_finds_and_removes_whole_branches() {
     let mut engine = engine();
     let red = unlit(&mut engine, [1.0, 0.0, 0.0]);

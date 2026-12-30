@@ -2489,11 +2489,35 @@ impl Exhibit {
         Ok(changed)
     }
 
+    // History tombstones retire logical hierarchy identities. In contrast,
+    // authored visibility may hide a live node without retiring selection.
+    fn selection_target_retired(&self, id: NodeId) -> bool {
+        self.history.is_tombstoned(id) || self.stage.scene.node(id).is_none()
+    }
+
     /// Redoes the most recently undone authoritative `Stage` edit.
     pub fn redo(&mut self) -> Result<bool> {
         self.gizmo.cancel_drag(&mut self.stage);
         let changed = self.history.redo(&mut self.stage)?;
         if changed {
+            // A re-applied subtree tombstone can retire a node selected after
+            // Undo, including any descendant. Match direct deletion instead
+            // of leaving an invisible selection to filter temporary PBR
+            // overrides. Ordinary authored visibility does not retire a node.
+            let chosen_retired = self
+                .chosen
+                .is_some_and(|id| self.selection_target_retired(id));
+            let target_retired = self
+                .gizmo
+                .target
+                .is_some_and(|id| self.selection_target_retired(id));
+            if chosen_retired {
+                self.chosen = None;
+            }
+            if chosen_retired || target_retired {
+                self.gizmo.target = None;
+                self.gizmo.hovered_axis = None;
+            }
             self.discard_hidden_gizmo_hover();
         }
         Ok(changed)
@@ -3452,3 +3476,6 @@ mod r99_textured_gltf_trio_tests;
 
 #[cfg(test)]
 mod r99_textured_gltf_trio_desired_tests;
+
+#[cfg(test)]
+mod r100_redo_selection_tests;

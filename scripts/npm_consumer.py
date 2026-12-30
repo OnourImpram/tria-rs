@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 import shutil
@@ -38,9 +39,24 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts","r100-light-binding.types.ts")
     for name in fixtures:
-        if name=="r98-scene-selection.types.ts":
+        if name=="r100-light-binding.types.ts":
+            source=(stage/"test"/name).read_bytes()
+            installed=source
+            pairs=((b'"../src/index.ts"',b'"@tria-rs/web"'),(b'"../src/gpu.ts"',b'"@tria-rs/web/gpu"'))
+            for before,after in pairs:
+                assert installed.count(before)==1 and installed.count(after)==0
+                installed=installed.replace(before,after,1)
+            restored=installed
+            for before,after in reversed(pairs):
+                assert restored.count(after)==1
+                restored=restored.replace(after,before,1)
+            assert restored==source
+            assert hashlib.sha256(source).hexdigest()=="9978452022975757880f5cff35f03edbada5e602f117be488dea8fb58a157521"
+            assert hashlib.sha256(installed).hexdigest()=="336f2a0ebde768ff640a704637aa87b98476d09c13d873f2bd14701db75d4459"
+            (consumer/name).write_bytes(installed)
+        elif name=="r98-scene-selection.types.ts":
             source=(stage/"test"/name).read_bytes()
             before=b'"../src/gpu.ts"'
             after=b'"@tria-rs/web/gpu"'
@@ -64,7 +80,7 @@ def check_packed_types(stage, consumer):
                   "resolutions":["Bundler","NodeNext"]} for name in fixtures}
 
 
-def check_packed_node_fixture(stage, consumer, name, count, extra_replacements=(), *, compact_wasm_urls=False, asset_only=False):
+def check_packed_node_fixture(stage, consumer, name, count, extra_replacements=(), *, compact_wasm_urls=False, asset_only=False, preload=None, env=None):
     # Reuse each actual source regression with only its exact relative
     # import/URL substitutions. A package test must not resolve checkout source.
     original=(stage / "test" / name).read_bytes()
@@ -92,7 +108,11 @@ def check_packed_node_fixture(stage, consumer, name, count, extra_replacements=(
         restored=restored.replace(after,before)
     assert restored==original
     (consumer / name).write_bytes(installed)
-    result=subprocess.run(["node","--test","--test-reporter=tap",name],cwd=consumer,
+    command=["node"]
+    if preload is not None:
+        command.extend(["--import",preload.as_uri()])
+    command.extend(["--test","--test-reporter=tap",name])
+    result=subprocess.run(command,cwd=consumer,env=env,
                           stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     print(result.stdout,end="",flush=True)
     result.check_returncode()
@@ -101,11 +121,16 @@ def check_packed_node_fixture(stage, consumer, name, count, extra_replacements=(
     for key,expected in (("tests",count),("suites",0),("pass",count),("fail",0),
                          ("cancelled",0),("skipped",0),("todo",0)):
         assert [line for line in lines if line.startswith("# "+key+" ")]==[f"# {key} {expected}"]
-    return {
+    witness={
         "sourceFixtureSha256":hashlib.sha256(original).hexdigest(),
         "installedFixtureSha256":hashlib.sha256(installed).hexdigest(),
         "literalReplacements":len(replacements),"inverseExact":True,"tests":count,
-    },lines
+    }
+    if preload is not None:
+        decoded=result.stdout.encode("utf-8")
+        witness["transportTap"]={"bytes":len(decoded),"sha256":hashlib.sha256(decoded).hexdigest(),
+                                 "decodedStdout":result.stdout}
+    return witness,lines
 
 
 def check_packed_primitive_placement(stage, consumer):
@@ -135,6 +160,34 @@ def check_packed_light_inspection(stage, consumer):
     assert all(100<int(row[2])<=255 and row[3]!=row[4] for row in markers)
     return {**witness,"entries":[{"entry":row[1],"litCenterRed":int(row[2]),
                                 "litRgbaSha256":row[3],"darkRgbaSha256":row[4]} for row in markers]}
+
+
+def check_packed_light_binding(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,"r100-light-binding.test.mjs",14,PACKED_RAW_IMPORTS)
+    path=ROOT/"scripts/verify-r100-light-binding.py"
+    source=path.read_bytes()
+    assert hashlib.sha256(source).hexdigest()=="134bf3f1da5d79a458ae59abce9a23a7fca8739cb10bf3b1f295012f287c79f2"
+    guard={"__name__":"r100_light_binding_packed_guard"}
+    exec(compile(source,str(path),"exec"),guard)
+    assert witness["sourceFixtureSha256"]==guard["SOURCE_SHA"]
+    assert witness["installedFixtureSha256"]==guard["INSTALLED_SHA"]
+    assert witness["literalReplacements"]==6 and witness["inverseExact"] is True
+    observed=guard["validate"]("\n".join(lines)+"\n","green")
+    typ=stage/"test/r100-light-binding.types.ts"
+    assert hashlib.sha256(typ.read_bytes()).hexdigest()==guard["SOURCE_TYPE_SHA"]
+    assert hashlib.sha256((consumer/typ.name).read_bytes()).hexdigest()==guard["INSTALLED_TYPE_SHA"]
+    compiler=stage/"node_modules/typescript/bin/tsc"
+    config_path=consumer/"r100-light-binding-source-tsconfig.json"
+    for module,resolution in (("ESNext","Bundler"),("NodeNext","NodeNext")):
+        config={"compilerOptions":{"target":"ES2022","module":module,"moduleResolution":resolution,
+                "allowImportingTsExtensions":True,"lib":["ES2022","DOM"],"strict":True,
+                "skipLibCheck":False,"noEmit":True,"types":[]},"files":[str(typ.resolve())]}
+        config_path.write_text(json.dumps(config))
+        subprocess.run(["node",str(compiler),"--project",str(config_path)],cwd=consumer,check=True)
+        print("R100 direct-source strict declarations passed:",resolution)
+    config_path.unlink()
+    return {**witness,**observed,"sourceTypeResolutions":["Bundler","NodeNext"],
+            "typeLiteralReplacements":2,"typeInverseExact":True}
 
 
 def check_packed_node_inspection(stage, consumer):
@@ -3437,14 +3490,26 @@ def static_branch_glb_spec_projection(stdout, titles):
     return "".join(selected)
 
 
-def static_branch_glb_observation(stdout, reporter):
+def static_branch_glb_observation(stdout, reporter, *, file_markers=None):
     path=ROOT/"scripts/verify-r99-static-branch-glb.py"
     source=path.read_bytes()
     assert hashlib.sha256(source).hexdigest()=="180f30e1472abb36c17eac526e9b5c71fa2203b2646b4197607ab4a4a75c7289"  # frozen guard pin
     guard={"__name__":"r99_static_branch_glb_packed_guard","__file__":str(path)}
     exec(compile(source,str(path),"exec"),guard)
-    scoped=static_branch_glb_spec_projection(stdout,guard["TITLES"])if reporter=="spec"else stdout
-    q=guard["web"](scoped,"",0,"corrected",reporter)
+    if file_markers is not None:
+        # Verify real TAP results independently from the producer's complete
+        # structured records. Never repair or concatenate a split TAP marker.
+        from r99_branch_transport import TITLES, verify_tap
+        assert reporter=="tap" and TITLES==guard["TITLES"]
+        verify_tap(stdout,0)
+        q=guard["web_logical"](file_markers,"spec")
+        assert all(not v.get("absent",False) for v in q["markers"])
+        q["passed"]=8  # established by the separate real TAP result guard above
+        stdout=file_markers
+        reporter="spec"
+    else:
+        scoped=static_branch_glb_spec_projection(stdout,guard["TITLES"])if reporter=="spec"else stdout
+        q=guard["web"](scoped,"",0,"corrected",reporter)
     rows=q["markers"];groups=q["rawGroups"]
     assert len(rows)==len(groups)==8 and q["passed"]==8 and q["physicalRows"]==25
     H,C=guard["H"],guard["C"]
@@ -3489,9 +3554,17 @@ def static_branch_glb_observation(stdout, reporter):
                 explicitOutputCap=True,ownedIntrinsicResult=True,noSceneMutation=True)
 
 
-def check_packed_static_branch_glb(stage, consumer):
-    witness,lines=check_packed_node_fixture(stage,consumer,"r99-static-branch-glb.test.mjs",8,PACKED_RAW_IMPORTS,
-                                           compact_wasm_urls=True)
+def check_packed_static_branch_glb(stage, consumer, records_dir):
+    from r99_branch_transport import records
+    fixture=consumer/"r99-static-branch-glb.test.mjs"
+    preload=ROOT/"scripts/r99-branch-transport-preload.mjs"
+    # This fresh evidence directory lives in the diagnostics output, not the
+    # package or fixture. Retain originals even after a failed package gate.
+    records_dir.mkdir(mode=0o700)
+    env={**os.environ,"TRIA_R99_BRANCH_EVIDENCE_DIR":str(records_dir),
+         "TRIA_R99_BRANCH_EVIDENCE_FIXTURE":str(fixture)}
+    witness,lines=check_packed_node_fixture(stage,consumer,fixture.name,8,PACKED_RAW_IMPORTS,
+                                           compact_wasm_urls=True,preload=preload,env=env)
     assert witness["sourceFixtureSha256"]=="595840b109f1d73ca420526e2dad98be9ba4f60dff3a5fb111a186bc71cce250"
     assert witness["installedFixtureSha256"]=="d70f5a4b17ea5b270f2320bd8f7fe615c5718fd0cc30d030d52c6f56cff7f4f7"
     t="r99-static-branch-glb.types.ts"
@@ -3499,9 +3572,29 @@ def check_packed_static_branch_glb(stage, consumer):
     assert (consumer/t).read_bytes()==source
     tp=hashlib.sha256(source).hexdigest()
     assert tp=="8fa587a47bf160848fe05d0afed760caffc6e93094d0148377097e1b70ed20df"
-    return {**witness,**static_branch_glb_observation("\n".join(lines)+"\n","tap"),
+    file_markers,transport=records(records_dir,witness["installedFixtureSha256"],
+                                   hashlib.sha256(preload.read_bytes()).hexdigest())
+    tap=witness.pop("transportTap")
+    assert tap["decodedStdout"].splitlines()==lines
+    transport["tapStdout"]=tap
+    return {**witness,**static_branch_glb_observation(tap["decodedStdout"],"tap",file_markers=file_markers),
+            "transport":transport,
             "sourceTypeFixtureSha256":tp,"installedTypeFixtureSha256":tp,
             "typeLiteralReplacements":0,"typeInverseExact":True}
+
+
+
+def check_packed_unlit_glb(stage, consumer):
+    import runpy
+
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r100-unlit-glb.test.mjs", 20)
+    guard = runpy.run_path(str(ROOT / "scripts/r100-unlit-glb/verify-sdk-corrected.py"))
+    receipt = guard["sdk_observation"]("\n".join(lines) + "\n")
+    assert witness["sourceFixtureSha256"] == receipt["sourceFixtureSha256"]
+    assert witness["installedFixtureSha256"] == receipt["installedFixtureSha256"]
+    assert witness["literalReplacements"] == 4 and witness["inverseExact"]
+    return {**witness, **receipt}
 
 
 def main():
@@ -3695,8 +3788,11 @@ def main():
         package_report["sceneSelectionWitness"]["types"]=packed_types["r98-scene-selection.types.ts"]
         package_report["hierarchySnapshotWitness"]=check_packed_hierarchy_snapshot(stage,consumer)
         package_report["hierarchySnapshotWitness"]["types"]=packed_types["r99-hierarchy-snapshot.types.ts"]
-        package_report["staticBranchGlbWitness"]=check_packed_static_branch_glb(stage,consumer)
+        package_report["staticBranchGlbWitness"]=check_packed_static_branch_glb(stage,consumer,target/"r99-static-branch-transport")
         package_report["staticBranchGlbWitness"]["types"]=packed_types["r99-static-branch-glb.types.ts"]
+        package_report["lightBindingWitness"]=check_packed_light_binding(stage,consumer)
+        package_report["unlitGlbWitness"]=check_packed_unlit_glb(stage,consumer)
+        package_report["lightBindingWitness"]["types"]=packed_types["r100-light-binding.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

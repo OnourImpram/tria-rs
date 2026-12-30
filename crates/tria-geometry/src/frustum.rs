@@ -9,6 +9,14 @@ pub struct Frustum {
     planes: [[f64; 4]; 6],
 }
 
+/// Classification used only by the geometric triangle hierarchy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TriangleBoundsRelation {
+    Outside,
+    Uncertain,
+    StrictlyInside,
+}
+
 impl Frustum {
     /// Extracts the half-spaces −w ≤ x,y ≤ w and 0 ≤ z ≤ w.
     /// A singular or non-finite view-projection matrix is rejected.
@@ -140,17 +148,33 @@ impl Frustum {
         true
     }
 
-    /// A node test compatible with the triangle tolerance. Its magnitude
-    /// uses both interval endpoints, so it is monotone under containment.
-    /// Keep a wider arithmetic allowance for traversal than for clipping.
-    /// Do not reuse the legacy AABB predicate's magnitude from just the
-    /// maximizing corner: it can be smaller than a contained triangle's
-    /// full uncertainty allowance.
-    pub(crate) fn may_overlap_triangle_bounds(self, bounds: Aabb) -> bool {
-        self.planes.iter().all(|&plane| {
+    /// Classifies a triangle-hierarchy node without changing the narrow
+    /// triangle predicate. Separation uses exactly the original conservative
+    /// upper-support test. Admission requires a strictly positive lower
+    /// support on every plane beyond the wider whole-box arithmetic allowance.
+    pub(crate) fn classify_triangle_bounds(self, bounds: Aabb) -> TriangleBoundsRelation {
+        let mut strictly_inside = true;
+        for plane in self.planes {
             let (support, magnitude) = wide_support(plane, bounds);
-            triangle_support_possible(support, magnitude)
-        })
+            if !triangle_support_possible(support, magnitude) {
+                return TriangleBoundsRelation::Outside;
+            }
+            if strictly_inside {
+                let lower = minimum_support(plane, bounds);
+                let allowance = 2.0 * TRIANGLE_CLIP_ALLOWANCE * magnitude + f64::MIN_POSITIVE;
+                strictly_inside = support.is_finite()
+                    && lower.is_finite()
+                    && allowance.is_finite()
+                    && lower > allowance;
+            }
+            // A failed inclusion proof must not hide a later decisive
+            // separation. Continue the original upper-support checks.
+        }
+        if strictly_inside {
+            TriangleBoundsRelation::StrictlyInside
+        } else {
+            TriangleBoundsRelation::Uncertain
+        }
     }
 
     /// Includes points on the clip boundary to floating-point tolerance.
@@ -179,6 +203,22 @@ fn wide_support(plane: [f64; 4], bounds: Aabb) -> (f64, f64) {
         magnitude += plane[i].abs() * min[i].abs().max(max[i].abs());
     }
     (support, magnitude)
+}
+
+// The minimizing corner bounds the represented signed distance from below.
+// Keep the same multiplication/addition order as intersects_triangle. The
+// full-box magnitude from wide_support bounds the contained triangle's
+// uncertainty; the strict two-sided traversal allowance declines cancellation
+// or tangency rather than treating an uncertain vertex as proved interior.
+fn minimum_support(plane: [f64; 4], bounds: Aabb) -> f64 {
+    let min = bounds.min().to_array().map(f64::from);
+    let max = bounds.max().to_array().map(f64::from);
+    let mut support = plane[3];
+    for i in 0..3 {
+        let v = if plane[i] >= 0.0 { min[i] } else { max[i] };
+        support += plane[i] * v;
+    }
+    support
 }
 
 fn triangle_support_possible(support: f64, magnitude: f64) -> bool {
