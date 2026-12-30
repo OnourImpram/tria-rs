@@ -946,6 +946,16 @@ export class TriaEngine {
    */
   remove_light(id: number): void;
   /**
+   * Authored attachment and shadow ownership of one regular light, without
+   * resolving its world pose, drawing, or changing the rig.
+   *
+   * The owned packet is `[node_present, node_id, shadow_present, near, bias]`.
+   * Presence flags are exactly 0 or 1; absent payload fields are +0. Node
+   * numbers (including 0) retain all u32 bits. Authored shadow settings are
+   * widened from f32 without the projection-time near clamp or bias offset.
+   */
+  light_binding(id: number): Float64Array;
+  /**
    * Sets the light from sky and ground.
    */
   set_hemisphere(sky_r: number, sky_g: number, sky_b: number, ground_r: number, ground_g: number, ground_b: number, intensity: number): void;
@@ -1410,6 +1420,7 @@ export interface InitOutput {
   readonly triaengine_join_physics_ball: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_join_physics_distance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly triaengine_join_physics_hinge: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+  readonly triaengine_light_binding: (a: number, b: number, c: number) => void;
   readonly triaengine_light_ids: (a: number, b: number) => void;
   readonly triaengine_light_kind: (a: number, b: number, c: number) => void;
   readonly triaengine_light_resolved_values: (a: number, b: number, c: number) => void;
@@ -1554,13 +1565,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2121: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1997: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3425: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3416: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2514: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2426: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8969: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2519: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2431: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3430: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3421: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2125: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2001: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8978: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

@@ -2625,6 +2625,26 @@ export class TriaEngine {
         }
     }
     /**
+     * Authored attachment and shadow ownership of one regular light, without
+     * resolving its world pose, drawing, or changing the rig.
+     *
+     * The owned packet is `[node_present, node_id, shadow_present, near, bias]`.
+     * Presence flags are exactly 0 or 1; absent payload fields are +0. Node
+     * numbers (including 0) retain all u32 bits. Authored shadow settings are
+     * widened from f32 without the projection-time near clamp or bias offset.
+     * @param {number} id
+     * @returns {Float64Array}
+     */
+    light_binding(id) {
+        const ret = wasm.triaengine_light_binding(this.__wbg_ptr, id);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
      * Sets the light from sky and ground.
      * @param {number} sky_r
      * @param {number} sky_g

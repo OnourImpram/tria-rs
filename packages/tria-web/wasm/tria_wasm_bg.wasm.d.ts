@@ -72,6 +72,7 @@ export const triaengine_import_xyz: (a: number, b: number, c: number) => [number
 export const triaengine_join_physics_ball: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
 export const triaengine_join_physics_distance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
 export const triaengine_join_physics_hinge: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
+export const triaengine_light_binding: (a: number, b: number) => [number, number, number, number];
 export const triaengine_light_ids: (a: number) => [number, number];
 export const triaengine_light_kind: (a: number, b: number) => [number, number, number, number];
 export const triaengine_light_resolved_values: (a: number, b: number) => [number, number, number, number];

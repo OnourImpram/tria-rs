@@ -915,6 +915,8 @@ impl Renderer {
         let trustworthy = !backend_fault && result.is_ok();
         if !trustworthy {
             #[cfg(not(target_arch = "wasm32"))]
+            self.cache.invalidate_draw_record_upload();
+            #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_material_upload();
             #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_cluster_index_upload();
@@ -5590,6 +5592,7 @@ impl Renderer {
         if self.check_frame_errors()? {
             #[cfg(not(target_arch = "wasm32"))]
             {
+                self.cache.commit_draw_record_upload();
                 self.cache.commit_material_upload();
                 self.cache.commit_cluster_index_upload();
                 self.ibl.commit_yaw_upload();

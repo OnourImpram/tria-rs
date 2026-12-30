@@ -600,10 +600,18 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_2121(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_2519(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2519(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_3430(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3430(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_2125(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_2121(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_2125(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -616,16 +624,8 @@ function __wasm_bindgen_func_elem_2121(arg0, arg1, arg2) {
     }
 }
 
-function __wasm_bindgen_func_elem_3425(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3425(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_2514(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2514(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_8969(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8969(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_8978(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_8978(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -4092,6 +4092,35 @@ export class TriaEngine {
         }
     }
     /**
+     * Authored attachment and shadow ownership of one regular light, without
+     * resolving its world pose, drawing, or changing the rig.
+     *
+     * The owned packet is `[node_present, node_id, shadow_present, near, bias]`.
+     * Presence flags are exactly 0 or 1; absent payload fields are +0. Node
+     * numbers (including 0) retain all u32 bits. Authored shadow settings are
+     * widened from f32 without the projection-time near clamp or bias offset.
+     * @param {number} id
+     * @returns {Float64Array}
+     */
+    light_binding(id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_light_binding(retptr, this.__wbg_ptr, id);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v1 = getArrayF64FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 8, 8);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Sets the light from sky and ground.
      * @param {number} sky_r
      * @param {number} sky_g
@@ -6890,7 +6919,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8969(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_8978(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -7896,9 +7925,9 @@ function __wbg_get_imports() {
         const ret = getStringFromWasm0(arg0, arg1);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_288554e6ac15a55e = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 533, function: Function { arguments: [Externref], shim_idx: 534, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3416, __wasm_bindgen_func_elem_3425);
+    imports.wbg.__wbindgen_cast_542274cdbe37e02f = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 532, function: Function { arguments: [Externref], shim_idx: 533, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3421, __wasm_bindgen_func_elem_3430);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {
@@ -7913,7 +7942,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_ae8e568618d89b57 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 141, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 250, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2426, __wasm_bindgen_func_elem_2514);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2431, __wasm_bindgen_func_elem_2519);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_bbb4883c6389f1de = function(arg0, arg1) {
@@ -7938,7 +7967,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_dba575407e9744ac = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 61, function: Function { arguments: [Externref], shim_idx: 71, ret: Result(Externref), inner_ret: Some(Result(Externref)) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1997, __wasm_bindgen_func_elem_2121);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2001, __wasm_bindgen_func_elem_2125);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_e47ceb6027f5c92c = function(arg0, arg1) {

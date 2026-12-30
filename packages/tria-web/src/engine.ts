@@ -50,6 +50,7 @@ import type {
   HemisphereLightOptions,
   ImageSource,
   PixelSource,
+  LightBinding,
   LightId,
   LightShadowOptions,
   LightValues,
@@ -2131,6 +2132,47 @@ export class Lights {
       default:
         throw new Error("unknown light kind: " + kind);
     }
+  }
+
+  /**
+   * Owned authored attachment and point/spot shadow settings of one regular
+   * light, independent of world-pose resolution. Node 0 is a valid attachment,
+   * null means free. The shadow holds stored f32 values widened to numbers,
+   * before any renderer-specific clamp or bias adjustment. Does not draw.
+   */
+  getBinding(id: LightId): LightBinding {
+    assertEngineLive(this.raw);
+    // Do not interpolate or otherwise coerce a hostile nonnumeric ID.
+    if (typeof id !== "number" || !Number.isInteger(id) || id < 0 || id > 0xffffffff) {
+      throw new TypeError("lightId must be an unsigned 32-bit integer");
+    }
+    const rawPacket = this.raw.light_binding(id);
+    assertEngineLive(this.raw);
+    const invalid = () => new Error("invalid authored light binding packet");
+    let packet: Float64Array | null;
+    try {
+      packet = localTypedView(rawPacket, "Float64Array");
+    } catch {
+      throw invalid();
+    }
+    if (!packet || !isOrdinaryArrayBuffer(packet.buffer) || packet.length !== 5) throw invalid();
+    const hasNode = packet[0], node = packet[1], hasShadow = packet[2];
+    const near = packet[3], bias = packet[4];
+    const flag = (value: number) => Object.is(value, 0) || value === 1;
+    if (!flag(hasNode) || !flag(hasShadow)) throw invalid();
+    if (hasNode === 0 ? !Object.is(node, 0) :
+        (!Number.isInteger(node) || node < 0 || node > 0xffffffff || Object.is(node, -0))) {
+      throw invalid();
+    }
+    if (hasShadow === 0 ? (!Object.is(near, 0) || !Object.is(bias, 0)) :
+        (!Number.isFinite(near) || near <= 0 || !Object.is(Math.fround(near), near) ||
+          !Number.isFinite(bias) || bias < 0 || !Object.is(Math.fround(bias), bias))) {
+      throw invalid();
+    }
+    return {
+      node: hasNode === 1 ? node : null,
+      shadow: hasShadow === 1 ? { near, bias } : null,
+    };
   }
 
   /** Removes a directional, point, spot or rect light with its shadow. */

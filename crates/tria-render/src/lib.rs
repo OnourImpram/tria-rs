@@ -35,6 +35,8 @@ mod frustum_culling;
 pub use frustum_culling::CpuFrustumCullReport;
 mod local_light_lists;
 pub use local_light_lists::CpuLocalLightCullReport;
+mod scanline_spans;
+pub use scanline_spans::CpuScanlineSpanReport;
 mod punctual_lighting;
 pub use frame::{
     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
