@@ -1774,3 +1774,9 @@ mod r48_instance_color_tests {
         println!("R48_COLOR_RAW variants=3 geometry=1 red_and_white_alias=true exact_factors=true");
     }
 }
+
+#[cfg(test)]
+mod r98_scene_selection_controls;
+
+#[cfg(test)]
+mod r98_scene_selection_tests;

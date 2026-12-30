@@ -3349,3 +3349,6 @@ mod r95_restore_imported_transform_tests;
 
 #[cfg(test)]
 mod r97_history_preview_tests;
+
+#[cfg(test)]
+mod r98_glb_readiness_tests;

@@ -7207,3 +7207,7 @@ mod r50_cpu_unlit_tests;
 #[cfg(test)]
 #[path = "r53_local_light_tests.rs"]
 mod r53_local_light_tests;
+
+#[cfg(test)]
+#[path = "r98_static_frustum_tests.rs"]
+mod r98_static_frustum_tests;

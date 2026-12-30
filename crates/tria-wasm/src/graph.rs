@@ -1793,3 +1793,9 @@ mod r97_part_batch_controls;
 
 #[cfg(test)]
 mod r97_part_batch_tests;
+
+#[cfg(test)]
+mod r98_world_matrix_controls;
+
+#[cfg(test)]
+mod r98_world_matrix_tests;

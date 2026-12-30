@@ -1,0 +1,69 @@
+{
+  "schema": "tria-r98-studio-glb-readiness-authored-fixtures-v1",
+  "position": [
+    [
+      -0.375,
+      -0.375,
+      0
+    ],
+    [
+      0.375,
+      -0.375,
+      0
+    ],
+    [
+      0,
+      0.5,
+      0
+    ]
+  ],
+  "normal": [
+    0,
+    0,
+    1
+  ],
+  "indices": [
+    0,
+    1,
+    2
+  ],
+  "staticJson": "{\"asset\":{\"version\":\"2.0\",\"generator\":\"Tria R98 independently authored readiness fixture\"},\"scene\":0,\"scenes\":[{\"nodes\":[0,1]}],\"nodes\":[{\"name\":\"R98Left\",\"mesh\":0,\"translation\":[-0.625,0,0]},{\"name\":\"R98Right\",\"mesh\":1,\"translation\":[0.625,0,0]}],\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":1},\"indices\":2,\"material\":0}]},{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":1},\"indices\":2,\"material\":1}]}],\"materials\":[{\"name\":\"R98LeftStandard\",\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.75,0.25,0.125,1],\"metallicFactor\":0,\"roughnessFactor\":0.5},\"doubleSided\":false},{\"name\":\"R98RightStandard\",\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.125,0.25,0.75,1],\"metallicFactor\":0,\"roughnessFactor\":0.5},\"doubleSided\":false}],\"buffers\":[{\"byteLength\":78}],\"bufferViews\":[{\"buffer\":0,\"byteOffset\":0,\"byteLength\":36,\"target\":34962},{\"buffer\":0,\"byteOffset\":36,\"byteLength\":36,\"target\":34962},{\"buffer\":0,\"byteOffset\":72,\"byteLength\":6,\"target\":34963}],\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\",\"min\":[-0.375,-0.375,0],\"max\":[0.375,0.5,0]},{\"bufferView\":1,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"},{\"bufferView\":2,\"componentType\":5123,\"count\":3,\"type\":\"SCALAR\"}]}",
+  "animatedJson": "{\"asset\":{\"version\":\"2.0\",\"generator\":\"Tria R98 independently authored animated denial fixture\"},\"scene\":0,\"scenes\":[{\"nodes\":[0,1]}],\"nodes\":[{\"name\":\"R98Left\",\"mesh\":0,\"translation\":[-0.625,0,0]},{\"name\":\"R98Right\",\"mesh\":1,\"translation\":[0.625,0,0]}],\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":1},\"indices\":2,\"material\":0}]},{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":1},\"indices\":2,\"material\":1}]}],\"materials\":[{\"name\":\"R98LeftStandard\",\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.75,0.25,0.125,1],\"metallicFactor\":0,\"roughnessFactor\":0.5},\"doubleSided\":false},{\"name\":\"R98RightStandard\",\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.125,0.25,0.75,1],\"metallicFactor\":0,\"roughnessFactor\":0.5},\"doubleSided\":false}],\"buffers\":[{\"byteLength\":112}],\"bufferViews\":[{\"buffer\":0,\"byteOffset\":0,\"byteLength\":36,\"target\":34962},{\"buffer\":0,\"byteOffset\":36,\"byteLength\":36,\"target\":34962},{\"buffer\":0,\"byteOffset\":72,\"byteLength\":6,\"target\":34963},{\"buffer\":0,\"byteOffset\":80,\"byteLength\":8},{\"buffer\":0,\"byteOffset\":88,\"byteLength\":24}],\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\",\"min\":[-0.375,-0.375,0],\"max\":[0.375,0.5,0]},{\"bufferView\":1,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"},{\"bufferView\":2,\"componentType\":5123,\"count\":3,\"type\":\"SCALAR\"},{\"bufferView\":3,\"componentType\":5126,\"count\":2,\"type\":\"SCALAR\",\"min\":[0],\"max\":[1]},{\"bufferView\":4,\"componentType\":5126,\"count\":2,\"type\":\"VEC3\"}],\"animations\":[{\"name\":\"R98ActualClip\",\"samplers\":[{\"input\":3,\"output\":4,\"interpolation\":\"LINEAR\"}],\"channels\":[{\"sampler\":0,\"target\":{\"node\":0,\"path\":\"translation\"}}]}]}",
+  "pairedJson": "{\"asset\":{\"version\":\"2.0\",\"generator\":\"Tria R98 independently authored paired denial fixture\"},\"scene\":0,\"scenes\":[{\"nodes\":[0,1]}],\"nodes\":[{\"name\":\"R98Left\",\"mesh\":0,\"translation\":[-0.625,0,0]},{\"name\":\"R98Right\",\"mesh\":1,\"translation\":[0.625,0,0]}],\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":1},\"indices\":2,\"material\":0}]},{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":1},\"indices\":2,\"material\":1}]}],\"materials\":[{\"name\":\"R98LeftStandard\",\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.75,0.25,0.125,1],\"metallicFactor\":0,\"roughnessFactor\":0.5},\"doubleSided\":false},{\"name\":\"R98RightStandard\",\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.125,0.25,0.75,1],\"metallicFactor\":0,\"roughnessFactor\":0.5},\"doubleSided\":false}],\"buffers\":[{\"byteLength\":78,\"uri\":\"R98Geometry.bin\"}],\"bufferViews\":[{\"buffer\":0,\"byteOffset\":0,\"byteLength\":36,\"target\":34962},{\"buffer\":0,\"byteOffset\":36,\"byteLength\":36,\"target\":34962},{\"buffer\":0,\"byteOffset\":72,\"byteLength\":6,\"target\":34963}],\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\",\"min\":[-0.375,-0.375,0],\"max\":[0.375,0.5,0]},{\"bufferView\":1,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"},{\"bufferView\":2,\"componentType\":5123,\"count\":3,\"type\":\"SCALAR\"}]}",
+  "static": {
+    "name": "r98-static.glb",
+    "bytes": 1320,
+    "sha256": "254d81a2b996f5a2ff07a52ad34f7830857863d7cde0cab6f42e7f79b085c005",
+    "base64": "Z2xURgIAAAAoBQAAvAQAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAiLCJnZW5lcmF0b3IiOiJUcmlhIFI5OCBpbmRlcGVuZGVudGx5IGF1dGhvcmVkIHJlYWRpbmVzcyBmaXh0dXJlIn0sInNjZW5lIjowLCJzY2VuZXMiOlt7Im5vZGVzIjpbMCwxXX1dLCJub2RlcyI6W3sibmFtZSI6IlI5OExlZnQiLCJtZXNoIjowLCJ0cmFuc2xhdGlvbiI6Wy0wLjYyNSwwLDBdfSx7Im5hbWUiOiJSOThSaWdodCIsIm1lc2giOjEsInRyYW5zbGF0aW9uIjpbMC42MjUsMCwwXX1dLCJtZXNoZXMiOlt7InByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjAsIk5PUk1BTCI6MX0sImluZGljZXMiOjIsIm1hdGVyaWFsIjowfV19LHsicHJpbWl0aXZlcyI6W3siYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MCwiTk9STUFMIjoxfSwiaW5kaWNlcyI6MiwibWF0ZXJpYWwiOjF9XX1dLCJtYXRlcmlhbHMiOlt7Im5hbWUiOiJSOThMZWZ0U3RhbmRhcmQiLCJwYnJNZXRhbGxpY1JvdWdobmVzcyI6eyJiYXNlQ29sb3JGYWN0b3IiOlswLjc1LDAuMjUsMC4xMjUsMV0sIm1ldGFsbGljRmFjdG9yIjowLCJyb3VnaG5lc3NGYWN0b3IiOjAuNX0sImRvdWJsZVNpZGVkIjpmYWxzZX0seyJuYW1lIjoiUjk4UmlnaHRTdGFuZGFyZCIsInBick1ldGFsbGljUm91Z2huZXNzIjp7ImJhc2VDb2xvckZhY3RvciI6WzAuMTI1LDAuMjUsMC43NSwxXSwibWV0YWxsaWNGYWN0b3IiOjAsInJvdWdobmVzc0ZhY3RvciI6MC41fSwiZG91YmxlU2lkZWQiOmZhbHNlfV0sImJ1ZmZlcnMiOlt7ImJ5dGVMZW5ndGgiOjc4fV0sImJ1ZmZlclZpZXdzIjpbeyJidWZmZXIiOjAsImJ5dGVPZmZzZXQiOjAsImJ5dGVMZW5ndGgiOjM2LCJ0YXJnZXQiOjM0OTYyfSx7ImJ1ZmZlciI6MCwiYnl0ZU9mZnNldCI6MzYsImJ5dGVMZW5ndGgiOjM2LCJ0YXJnZXQiOjM0OTYyfSx7ImJ1ZmZlciI6MCwiYnl0ZU9mZnNldCI6NzIsImJ5dGVMZW5ndGgiOjYsInRhcmdldCI6MzQ5NjN9XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzMiLCJtaW4iOlstMC4zNzUsLTAuMzc1LDBdLCJtYXgiOlswLjM3NSwwLjUsMF19LHsiYnVmZmVyVmlldyI6MSwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjMsInR5cGUiOiJWRUMzIn0seyJidWZmZXJWaWV3IjoyLCJjb21wb25lbnRUeXBlIjo1MTIzLCJjb3VudCI6MywidHlwZSI6IlNDQUxBUiJ9XX1QAAAAQklOAAAAwL4AAMC+AAAAAAAAwD4AAMC+AAAAAAAAAAAAAAA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAQACAAAA"
+  },
+  "animated": {
+    "name": "r98-animated.glb",
+    "bytes": 1764,
+    "sha256": "10e169c2771164819d66a9baa27d68bdcb4cb968ae506218c4999959e37c64ab",
+    "base64": "Z2xURgIAAADkBgAAWAYAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAiLCJnZW5lcmF0b3IiOiJUcmlhIFI5OCBpbmRlcGVuZGVudGx5IGF1dGhvcmVkIGFuaW1hdGVkIGRlbmlhbCBmaXh0dXJlIn0sInNjZW5lIjowLCJzY2VuZXMiOlt7Im5vZGVzIjpbMCwxXX1dLCJub2RlcyI6W3sibmFtZSI6IlI5OExlZnQiLCJtZXNoIjowLCJ0cmFuc2xhdGlvbiI6Wy0wLjYyNSwwLDBdfSx7Im5hbWUiOiJSOThSaWdodCIsIm1lc2giOjEsInRyYW5zbGF0aW9uIjpbMC42MjUsMCwwXX1dLCJtZXNoZXMiOlt7InByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjAsIk5PUk1BTCI6MX0sImluZGljZXMiOjIsIm1hdGVyaWFsIjowfV19LHsicHJpbWl0aXZlcyI6W3siYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MCwiTk9STUFMIjoxfSwiaW5kaWNlcyI6MiwibWF0ZXJpYWwiOjF9XX1dLCJtYXRlcmlhbHMiOlt7Im5hbWUiOiJSOThMZWZ0U3RhbmRhcmQiLCJwYnJNZXRhbGxpY1JvdWdobmVzcyI6eyJiYXNlQ29sb3JGYWN0b3IiOlswLjc1LDAuMjUsMC4xMjUsMV0sIm1ldGFsbGljRmFjdG9yIjowLCJyb3VnaG5lc3NGYWN0b3IiOjAuNX0sImRvdWJsZVNpZGVkIjpmYWxzZX0seyJuYW1lIjoiUjk4UmlnaHRTdGFuZGFyZCIsInBick1ldGFsbGljUm91Z2huZXNzIjp7ImJhc2VDb2xvckZhY3RvciI6WzAuMTI1LDAuMjUsMC43NSwxXSwibWV0YWxsaWNGYWN0b3IiOjAsInJvdWdobmVzc0ZhY3RvciI6MC41fSwiZG91YmxlU2lkZWQiOmZhbHNlfV0sImJ1ZmZlcnMiOlt7ImJ5dGVMZW5ndGgiOjExMn1dLCJidWZmZXJWaWV3cyI6W3siYnVmZmVyIjowLCJieXRlT2Zmc2V0IjowLCJieXRlTGVuZ3RoIjozNiwidGFyZ2V0IjozNDk2Mn0seyJidWZmZXIiOjAsImJ5dGVPZmZzZXQiOjM2LCJieXRlTGVuZ3RoIjozNiwidGFyZ2V0IjozNDk2Mn0seyJidWZmZXIiOjAsImJ5dGVPZmZzZXQiOjcyLCJieXRlTGVuZ3RoIjo2LCJ0YXJnZXQiOjM0OTYzfSx7ImJ1ZmZlciI6MCwiYnl0ZU9mZnNldCI6ODAsImJ5dGVMZW5ndGgiOjh9LHsiYnVmZmVyIjowLCJieXRlT2Zmc2V0Ijo4OCwiYnl0ZUxlbmd0aCI6MjR9XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzMiLCJtaW4iOlstMC4zNzUsLTAuMzc1LDBdLCJtYXgiOlswLjM3NSwwLjUsMF19LHsiYnVmZmVyVmlldyI6MSwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjMsInR5cGUiOiJWRUMzIn0seyJidWZmZXJWaWV3IjoyLCJjb21wb25lbnRUeXBlIjo1MTIzLCJjb3VudCI6MywidHlwZSI6IlNDQUxBUiJ9LHsiYnVmZmVyVmlldyI6MywiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjIsInR5cGUiOiJTQ0FMQVIiLCJtaW4iOlswXSwibWF4IjpbMV19LHsiYnVmZmVyVmlldyI6NCwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjIsInR5cGUiOiJWRUMzIn1dLCJhbmltYXRpb25zIjpbeyJuYW1lIjoiUjk4QWN0dWFsQ2xpcCIsInNhbXBsZXJzIjpbeyJpbnB1dCI6Mywib3V0cHV0Ijo0LCJpbnRlcnBvbGF0aW9uIjoiTElORUFSIn1dLCJjaGFubmVscyI6W3sic2FtcGxlciI6MCwidGFyZ2V0Ijp7Im5vZGUiOjAsInBhdGgiOiJ0cmFuc2xhdGlvbiJ9fV19XX0gcAAAAEJJTgAAAMC+AADAvgAAAAAAAMA+AADAvgAAAAAAAAAAAAAAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAEAAgAAAAAAAAAAAIA/AAAgvwAAAAAAAAAAAACAvgAAAAAAAAAA"
+  },
+  "paired": {
+    "name": "r98-paired.gltf",
+    "bytes": 1240,
+    "sha256": "9179ec54ee122188f59133a9a722db80e31994d6569e893d7c32893b764d5de6",
+    "base64": "eyJhc3NldCI6eyJ2ZXJzaW9uIjoiMi4wIiwiZ2VuZXJhdG9yIjoiVHJpYSBSOTggaW5kZXBlbmRlbnRseSBhdXRob3JlZCBwYWlyZWQgZGVuaWFsIGZpeHR1cmUifSwic2NlbmUiOjAsInNjZW5lcyI6W3sibm9kZXMiOlswLDFdfV0sIm5vZGVzIjpbeyJuYW1lIjoiUjk4TGVmdCIsIm1lc2giOjAsInRyYW5zbGF0aW9uIjpbLTAuNjI1LDAsMF19LHsibmFtZSI6IlI5OFJpZ2h0IiwibWVzaCI6MSwidHJhbnNsYXRpb24iOlswLjYyNSwwLDBdfV0sIm1lc2hlcyI6W3sicHJpbWl0aXZlcyI6W3siYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MCwiTk9STUFMIjoxfSwiaW5kaWNlcyI6MiwibWF0ZXJpYWwiOjB9XX0seyJwcmltaXRpdmVzIjpbeyJhdHRyaWJ1dGVzIjp7IlBPU0lUSU9OIjowLCJOT1JNQUwiOjF9LCJpbmRpY2VzIjoyLCJtYXRlcmlhbCI6MX1dfV0sIm1hdGVyaWFscyI6W3sibmFtZSI6IlI5OExlZnRTdGFuZGFyZCIsInBick1ldGFsbGljUm91Z2huZXNzIjp7ImJhc2VDb2xvckZhY3RvciI6WzAuNzUsMC4yNSwwLjEyNSwxXSwibWV0YWxsaWNGYWN0b3IiOjAsInJvdWdobmVzc0ZhY3RvciI6MC41fSwiZG91YmxlU2lkZWQiOmZhbHNlfSx7Im5hbWUiOiJSOThSaWdodFN0YW5kYXJkIiwicGJyTWV0YWxsaWNSb3VnaG5lc3MiOnsiYmFzZUNvbG9yRmFjdG9yIjpbMC4xMjUsMC4yNSwwLjc1LDFdLCJtZXRhbGxpY0ZhY3RvciI6MCwicm91Z2huZXNzRmFjdG9yIjowLjV9LCJkb3VibGVTaWRlZCI6ZmFsc2V9XSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6NzgsInVyaSI6IlI5OEdlb21ldHJ5LmJpbiJ9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZU9mZnNldCI6MCwiYnl0ZUxlbmd0aCI6MzYsInRhcmdldCI6MzQ5NjJ9LHsiYnVmZmVyIjowLCJieXRlT2Zmc2V0IjozNiwiYnl0ZUxlbmd0aCI6MzYsInRhcmdldCI6MzQ5NjJ9LHsiYnVmZmVyIjowLCJieXRlT2Zmc2V0Ijo3MiwiYnl0ZUxlbmd0aCI6NiwidGFyZ2V0IjozNDk2M31dLCJhY2Nlc3NvcnMiOlt7ImJ1ZmZlclZpZXciOjAsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjozLCJ0eXBlIjoiVkVDMyIsIm1pbiI6Wy0wLjM3NSwtMC4zNzUsMF0sIm1heCI6WzAuMzc1LDAuNSwwXX0seyJidWZmZXJWaWV3IjoxLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzMifSx7ImJ1ZmZlclZpZXciOjIsImNvbXBvbmVudFR5cGUiOjUxMjMsImNvdW50IjozLCJ0eXBlIjoiU0NBTEFSIn1dfQ=="
+  },
+  "companion": {
+    "name": "R98Geometry.bin",
+    "bytes": 78,
+    "sha256": "e876dec40fd7f3b7991064d737a04605e414b5dc89869dfded688db4242fd22a",
+    "base64": "AADAvgAAwL4AAAAAAADAPgAAwL4AAAAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAABAAIA"
+  },
+  "contract": {
+    "api": "static_glb_export_readiness",
+    "legacyGeneric": "Open a supported local static triangle-mesh GLB with visible meshes.",
+    "ready": "Ready: download the visible supported static triangle meshes. The native writer may also include supported punctual lights.",
+    "unsupported_source": "Open a supported unanimated local static triangle-mesh GLB.",
+    "invalid_hierarchy": "The scene hierarchy cannot be evaluated for export. Correct the scene or reopen a supported GLB.",
+    "missing_binding": "A visible mesh or material binding is missing. Restore the binding or reopen the GLB.",
+    "unsupported_draw": "A visible draw cannot be exported as a static GLB. Open or restore a supported static triangle-mesh GLB.",
+    "no_visible_meshes": "No visible exportable meshes. Show a node or undo a hide.",
+    "busy": "Wait for the local asset to finish loading.",
+    "writerBodySha256": "8504c9b3b62d71a628ea6fef0c2ab4fa8272372e8b8445247510b843c5eaf1d0"
+  }
+}

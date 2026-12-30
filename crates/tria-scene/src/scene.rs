@@ -801,3 +801,9 @@ mod tests {
         assert!(scene.is_empty());
     }
 }
+
+#[cfg(test)]
+mod r98_world_matrix_controls;
+
+#[cfg(test)]
+mod r98_world_matrix_tests;
