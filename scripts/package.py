@@ -38,7 +38,8 @@ SHARED = {"AGENTS.md": "AGENTS.md",
           "crates/tria-assets/fixtures/r61-obj-points/buffer.bin": "fixtures/r61-obj-points/buffer.bin",
           "crates/tria-render/tests/support/r28_point_shadow_seam.rs": "tests/support/r28_point_shadow_seam.rs",
           "crates/tria-render/tests/support/r29_raw_mask.rs": "tests/support/r29_raw_mask.rs",
-          "crates/tria-render/tests/r64_ssao_absent_depth_support/mod.rs": "tests/r64_ssao_absent_depth_support/mod.rs"}
+          "crates/tria-render/tests/r64_ssao_absent_depth_support/mod.rs": "tests/r64_ssao_absent_depth_support/mod.rs",
+          "crates/tria/tests/support/r99_static_branch_glb.rs": "tests/support/r99_static_branch_glb.rs"}
 
 
 def regular(root, name):

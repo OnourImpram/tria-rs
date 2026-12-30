@@ -145,7 +145,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.getAuthoredCameras`, `model.getAnimationActions`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `toScreen`, `fromScreen`, `getViewMatrices`, `get`, `getUp`, `ray`, `rayAt` |
-| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickDrawSurfaceHits`, `pickRawRay`, `pickRawPointPixel`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
+| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickDrawSurfaceHits`, `pickRawRay`, `pickRawPointPixel`, `exportSceneJson`, `exportGlb`, `exportGlbBranch`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
 - Built-in shapes accept the same `NodeOptions` as `addMesh`, in addition to the
@@ -626,6 +626,25 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   const visibilityTarget = engine.scene.addGroup("Visibility target");
   const visibilityRows = engine.scene.visibilitySnapshot(256, visibilityTarget);
   console.log(visibilityRows[0]?.parent, visibilityRows[0]?.visibleInHierarchy);
+  ```
+- Use `engine.scene.hierarchySnapshot(maxVisited, maxBytes, under?)` for an
+  owned authored hierarchy suitable for an inspector, tree panel or a migrated
+  scene traversal. Both entries return `readonly NodeHierarchyRow[]` in
+  authored root/child preorder, including hidden descendants. Each row has
+  its registered ID, actual parent (possibly outside the requested subtree),
+  ordered children, exact name, copied local TRS and forward world matrix,
+  and both authored visibility flags. It resolves finite authored worlds
+  including singular and sheared forward matrices, not posed, camera, layer
+  or render visibility. The integer visit bound (1..16384) counts returned
+  nodes and all outside ancestors; the integer byte bound (16..16777216)
+  includes the header, rows and UTF-8 names. Invalid/stale IDs, exhausted
+  limits or invalid worlds throw without partial rows. No rendering or scene
+  edit occurs. The owned copies survive later edits, removals and disposal.
+
+  ```ts
+  const hierarchyRoot = engine.scene.addGroup("Hierarchy root");
+  const hierarchy = engine.scene.hierarchySnapshot(256, 64 * 1024, hierarchyRoot);
+  console.log(hierarchy[0]?.name, hierarchy[0]?.children, hierarchy[0]?.worldMatrix);
   ```
 - Nodes and resources have separate lifetimes. Removing an ordinary node removes its descendants,
   attached lights and physics bodies, but not the independent geometries, materials or images
@@ -1897,6 +1916,28 @@ are not exported. Renderer-specific materials may become standard glTF materials
 point sizes are not carried over. GPU-only compressed textures and
 unrepresentable glTF values cause an error. Keep source assets for a
 lossless editing workflow.
+
+Use `engine.exportGlbBranch(nodeId, maxBytes)` on either Web entry to hand
+off one currently visible static triangle branch, rather than the whole scene.
+Ancestor shells retain their local transforms and included child edges, keeping
+the selected branch in its current placement without reparenting the source.
+Hidden subtrees, masked or empty draws, siblings and other roots contribute no
+mesh resources. A visible masked-only node may remain as a transform-only node.
+Active nonempty draws must have live mesh/material handles, ordinary triangle
+topology, Standard/Physical/Unlit shading and decoded RGBA textures in the
+writer's supported slots, with no skin or morph data. Invalid or unsupported
+selected draws throw; cameras, lights, animation, physics and renderer-only
+effects are not included. This is not a render bake or lossless source export.
+
+The explicit integer `maxBytes` is between zero and 64 MiB inclusive and caps
+the complete returned GLB. Fixed native work limits are 4,096 included nodes,
+65,536 root/child candidates, 65,536 selected binding entries, 250,000 vertex
+items, 750,000 index items, 64 MiB of decoded RGBA input and 1 MiB of included
+UTF-8 node names. Geometry and texture input is charged per admitted binding
+even when resources are shared. The candidate budget includes unrelated roots
+and immediate children of included nodes, and the binding budget includes masked
+and empty entries. These are not a total scene or peak memory limit. The returned
+bytes are owned and independent; export does not draw or change scene identities.
 
 ### Physical pixel dimensions
 

@@ -87,6 +87,27 @@ impl Studio {
         Ok(warnings)
     }
 
+    /// Replace the scene with one local JSON glTF, its exact named binary
+    /// companion and exact named PNG. No current scene is changed on failure.
+    pub fn load_gltf_trio(
+        &mut self,
+        name: &str,
+        data: &[u8],
+        bin_name: &str,
+        bin: &[u8],
+        png_name: &str,
+        png: &[u8],
+    ) -> std::result::Result<String, JsValue> {
+        if !Exhibit::plain_local_trio_name(name, ".gltf") {
+            return Err(js("Choose a plain local .gltf filename."));
+        }
+        let fresh = Exhibit::load_gltf_trio(data, bin_name, bin, png_name, png).map_err(js)?;
+        let warnings = fresh.warnings.join(" · ");
+        self.exhibit = fresh;
+        self.last = None;
+        Ok(warnings)
+    }
+
     /// Advance simulation and extract a validated [`Frame`] for the viewport size.
     #[allow(clippy::too_many_arguments)]
     pub fn update(

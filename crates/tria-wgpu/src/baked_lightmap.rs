@@ -338,7 +338,7 @@ impl Pipeline {
             pipe,
             samples,
             source,
-            fragment_entry,
+            ["vs_main", fragment_entry],
             labels,
             &entries,
         )
@@ -376,7 +376,7 @@ impl Pipeline {
             pipe,
             samples,
             source,
-            fragment_entry,
+            ["vs_main", fragment_entry],
             labels,
             &entries,
         )
@@ -414,7 +414,7 @@ impl Pipeline {
             pipe,
             samples,
             source,
-            fragment_entry,
+            ["vs_main", fragment_entry],
             labels,
             &entries,
         )
@@ -452,7 +452,47 @@ impl Pipeline {
             pipe,
             samples,
             source,
-            fragment_entry,
+            ["vs_main", fragment_entry],
+            labels,
+            &entries,
+        )
+    }
+
+    /// Independent native vertex map: five ordinary fragment texture pairs
+    /// plus a private vertex texture/sampler and exact 32-byte vertex uniform.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn new_displacement_variant(
+        device: &Device,
+        pipe: &Pipelines,
+        samples: u32,
+        source: String,
+        labels: [&str; 4],
+    ) -> Self {
+        let f = wgpu::ShaderStages::FRAGMENT;
+        let v = wgpu::ShaderStages::VERTEX;
+        let mut entries = Vec::with_capacity(13);
+        for slot in 0..5 {
+            entries.push(tex2d_entry(slot * 2, f));
+            entries.push(sampler_entry(slot * 2 + 1, f));
+        }
+        entries.push(tex2d_entry(10, v));
+        entries.push(sampler_entry(11, v));
+        entries.push(wgpu::BindGroupLayoutEntry {
+            binding: 12,
+            visibility: v,
+            ty: wgpu::BindingType::Buffer {
+                ty: wgpu::BufferBindingType::Uniform,
+                has_dynamic_offset: false,
+                min_binding_size: wgpu::BufferSize::new(32),
+            },
+            count: None,
+        });
+        Self::with_entries(
+            device,
+            pipe,
+            samples,
+            source,
+            ["vs_displaced", "fs_main"],
             labels,
             &entries,
         )
@@ -463,7 +503,7 @@ impl Pipeline {
         pipe: &Pipelines,
         samples: u32,
         source: String,
-        fragment_entry: &str,
+        entry_points: [&str; 2],
         labels: [&str; 4],
         entries: &[wgpu::BindGroupLayoutEntry],
     ) -> Self {
@@ -496,7 +536,7 @@ impl Pipeline {
                 layout: Some(&pipeline_layout),
                 vertex: wgpu::VertexState {
                     module: &shader,
-                    entry_point: Some("vs_main"),
+                    entry_point: Some(entry_points[0]),
                     compilation_options: Default::default(),
                     buffers: &[
                         wgpu::VertexBufferLayout {
@@ -534,7 +574,7 @@ impl Pipeline {
                 },
                 fragment: Some(wgpu::FragmentState {
                     module: &shader,
-                    entry_point: Some(fragment_entry),
+                    entry_point: Some(entry_points[1]),
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format: HDR_FORMAT,

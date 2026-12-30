@@ -305,7 +305,14 @@ impl Candidate {
     }
 }
 
+#[cfg(test)]
+std::thread_local! {
+    static R99_PROJECTION_COUNT: core::cell::Cell<usize> = const { core::cell::Cell::new(0) };
+}
+
 fn closest_on_triangle(vertices: [Wide; 3], query: Wide) -> Option<Candidate> {
+    #[cfg(test)]
+    R99_PROJECTION_COUNT.with(|count| count.set(count.get() + 1));
     let [a, b, c] = vertices;
     let mut best: Option<Candidate> = None;
     let mut unresolved = [None; 4];
@@ -423,6 +430,14 @@ fn closest_in_positions(positions: [Vec3; 3], query: Wide, limit: f64) -> Option
     let bounds = Aabb::new(a.min(b).min(c), a.max(b).max(c))?;
     let vertices = positions.map(|position| position.to_array().map(f64::from));
     let lower = box_entry(bounds, query);
+    // A candidate that could pass the original filter has h <= limit
+    // and lower <= h + 32 * EPSILON * max(h, 1). That padded function
+    // is monotone on the admitted nonnegative squared distances, so a
+    // strict failure at limit proves that no such candidate can pass.
+    // Equality or an uncertain comparison keeps the original projection.
+    if lower > limit + 32.0 * f64::EPSILON * limit.max(1.0) {
+        return None;
+    }
     closest_on_triangle(vertices, query).filter(|hit| {
         hit.squared_distance <= limit
             && lower <= hit.squared_distance + 32.0 * f64::EPSILON * hit.squared_distance.max(1.0)
@@ -460,7 +475,10 @@ impl MeshData {
     /// f32 segment or nondegenerate triangle, without widening the cutoff.
     /// The existing widened candidate and rounded weights are still required;
     /// unresolved or inconsistent candidates are rejected. Ordinary projection
-    /// is f64, not exact real arithmetic. Use [`MeshBvh`] for repeated queries.
+    /// is f64, not exact real arithmetic. A necessary box bound can skip
+    /// projections that cannot pass the existing candidate filter; the
+    /// original inclusive cutoff and tie rule are unchanged.
+    /// Use [`MeshBvh`] for repeated queries.
     #[must_use]
     pub fn closest_surface_point(
         &self,
@@ -470,7 +488,11 @@ impl MeshData {
         let (query, limit) = domain(point, max_distance)?;
         let mut best: Option<(usize, Candidate)> = None;
         for i in 0..self.triangle_count() {
-            if let Some(candidate) = closest_in_mesh(self, i, query, limit)
+            // Later triangles cannot replace an equal or closer earlier
+            // candidate. Cap this probe by its widened squared distance,
+            // without narrowing a candidate before choosing the winner.
+            let candidate_limit = best.map_or(limit, |(_, old)| limit.min(old.squared_distance));
+            if let Some(candidate) = closest_in_mesh(self, i, query, candidate_limit)
                 && best.is_none_or(|(_, old)| candidate.squared_distance < old.squared_distance)
             {
                 best = Some((i, candidate));
@@ -494,6 +516,7 @@ impl MeshData {
     ///
     /// This linear scan allocates no transformed mesh. It preflights every
     /// referenced vertex before testing triangles, even for a zero cutoff.
+    /// It still transforms each triangle before any projection-bound rejection.
     /// Equal widened distances prefer the lower original triangle ordinal.
     /// It does not evaluate skinning, morph poses or renderer visibility.
     /// Shares the local-space methods' represented-coordinate zero certificate.
@@ -524,7 +547,8 @@ impl MeshData {
                 model.transform_point(b.position)?,
                 model.transform_point(c.position)?,
             ];
-            if let Some(candidate) = closest_in_positions(positions, query, limit)
+            let candidate_limit = best.map_or(limit, |(_, old)| limit.min(old.squared_distance));
+            if let Some(candidate) = closest_in_positions(positions, query, candidate_limit)
                 && best.is_none_or(|(_, old)| candidate.squared_distance < old.squared_distance)
             {
                 best = Some((i, candidate));
@@ -570,3 +594,7 @@ impl MeshBvh<'_> {
         candidate.finish(triangle)
     }
 }
+
+#[cfg(test)]
+#[path = "r99_closest_surface_pruning_tests.rs"]
+mod r99_closest_surface_pruning_tests;

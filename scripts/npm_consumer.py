@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts")
     for name in fixtures:
         if name=="r98-scene-selection.types.ts":
             source=(stage/"test"/name).read_bytes()
@@ -3354,6 +3354,156 @@ def check_packed_scene_selection(stage, consumer):
             "installedTypeFixtureSha256":hashlib.sha256(installed_type).hexdigest(),
             "typeLiteralReplacements":1,"typeInverseExact":True}
 
+def hierarchy_snapshot_observation(stdout, reporter):
+    assert reporter in ("tap", "spec")
+    source = (ROOT / "scripts/verify-r99-hierarchy-snapshot.py").read_bytes()
+    assert hashlib.sha256(source).hexdigest() == "b0543899055770610295e716bddaf65f4685dc32c4f0c55d0e059aeaced0704b"
+    guard = {"__name__": "r99_hierarchy_snapshot_packed_guard"}
+    exec(compile(source, "verify-r99-hierarchy-snapshot.py", "exec"), guard)
+    def digest(value):
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    prefix = ("# " if reporter == "tap" else "") + "R99_HIERARCHY_WEB "
+    texts = [line.removeprefix(prefix) for line in stdout.splitlines()
+             if line.startswith(prefix)]
+    assert len(texts) == 8
+    rows = [guard["L"](text) for text in texts]
+    controls = [row for row in rows if row["case"] == "control"]
+    # Exact genuinely observed old source and installed healthy references.
+    assert digest(controls) == "7e3d9a686ad9d6c58769959cc543d14d24945b939dcfd0ea53849f02bb90aeca"
+    old_rows = []
+    for control in controls:
+        old_rows.append(control)
+        for name in ("owned", "denials", "transport"):
+            old_rows.append(dict(entry=control["entry"],goldDigest=guard["gd"](control["gold"]),
+                                 case=name+"-absent",types=["undefined","undefined"],
+                                 unchanged=True,errorClass="TypeError",rawErrorClass="TypeError"))
+    old_digest = digest(old_rows)
+    assert old_digest == "be8ccff86d613989be3ff94a758a31ac96ece7a76cbafd7d63380d8e25739ccb"
+    prior = dict(classification="confirmed_guarded_red",tests=8,positive=2,
+                 guardedRed=6,controls=controls,witnesses=old_rows)
+    if reporter == "tap":
+        observed = guard["node"](stdout.encode(),0,"green",prior)
+    else:
+        observed = guard["node_spec"](stdout.encode(),0,prior)
+    assert observed["positive"] == 8 and observed["guardedRed"] == 0
+    assert observed["witnesses"] == rows and observed["controls"] == controls
+    # Projected desired digest uses only the independently admitted old
+    # controls and the frozen independent THS1/frame/denial oracle.
+    assert digest(rows) == "88176c312b7b5797b43684d95385fe6bb660a1bd90da3fb2e9a718a6cb0b6b22"
+    return dict(markers=rows,markerRowsSha256=digest(rows),
+                rawMarkerSha256=hashlib.sha256("\n".join(texts).encode()).hexdigest(),
+                oldMarkerRowsSha256=old_digest,oldControlsSha256=digest(controls),
+                allEightExact=True,retainedOldReferenceExact=True,bothCpuCapableEntries=True,
+                importedAssetCpuOnly=True,exactOwnedTHS1=True,authoredPreorder=True,
+                maxVisited=16384,maxBytes=16777216,visitedOutsideAncestors=True,
+                parentZeroAndUtf8Exact=True,noImplicitRender=True,oneRawCallPerSnapshot=True,
+                all49NoncoerciveDenials=True,all42MalformedPacketsDenied=True)
+
+
+def check_packed_hierarchy_snapshot(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r99-hierarchy-snapshot.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "174c8af72cc4a23fff12aaee2ef86fd9325306b40e0dde5840b4c90472e1646a"
+    assert witness["installedFixtureSha256"] == "34b3f86d07ac642981852f677e8c87fe4c0fb80bdb26c75632b944ebf396addf"
+    typ = "r99-hierarchy-snapshot.types.ts"
+    source_type = (stage / "test" / typ).read_bytes()
+    installed_type = (consumer / typ).read_bytes()
+    assert source_type == installed_type
+    assert hashlib.sha256(source_type).hexdigest() == "b9a63137449c846b676f6d59d49c225abcad4410b6d0d5bdbed4eb3ccb9b1007"
+    observation = hierarchy_snapshot_observation("\n".join(lines)+"\n","tap")
+    return {**witness,**observation,
+            "sourceTypeFixtureSha256":hashlib.sha256(source_type).hexdigest(),
+            "installedTypeFixtureSha256":hashlib.sha256(installed_type).hexdigest(),
+            "typeLiteralReplacements":0,"typeInverseExact":True}
+
+
+def static_branch_glb_spec_projection(stdout, titles):
+    # The shared spec reporter also contains the independent SDK R99 lane.
+    # Preserve only literal own result/marker lines, in their original order;
+    # the unprojected producer log and its complete count/exit stay mandatory.
+    assert len(titles)==len(set(titles))==8
+    own=set(titles);selected=[]
+    for line in stdout.splitlines(keepends=True):
+        literal=line.rstrip("\r\n")
+        if literal.startswith(("R99_BRANCH_WEB ","R99_BRANCH_WEB_BYTES ")):
+            selected.append(line)
+        elif literal.startswith("R99_BRANCH_WEB"):
+            raise ValueError("malformed own branch reporter marker")
+        else:
+            m=re.fullmatch(r"(✔|✖) ((?:CPU|GPU-capable CPU): R99 .+?) \([^\n]*\)",literal)
+            if m and m[2] in own:
+                selected.append(line)
+    return "".join(selected)
+
+
+def static_branch_glb_observation(stdout, reporter):
+    path=ROOT/"scripts/verify-r99-static-branch-glb.py"
+    source=path.read_bytes()
+    assert hashlib.sha256(source).hexdigest()=="180f30e1472abb36c17eac526e9b5c71fa2203b2646b4197607ab4a4a75c7289"  # frozen guard pin
+    guard={"__name__":"r99_static_branch_glb_packed_guard","__file__":str(path)}
+    exec(compile(source,str(path),"exec"),guard)
+    scoped=static_branch_glb_spec_projection(stdout,guard["TITLES"])if reporter=="spec"else stdout
+    q=guard["web"](scoped,"",0,"corrected",reporter)
+    rows=q["markers"];groups=q["rawGroups"]
+    assert len(rows)==len(groups)==8 and q["passed"]==8 and q["physicalRows"]==25
+    H,C=guard["H"],guard["C"]
+    def digest(value):
+        return H(json.dumps(value,sort_keys=True,separators=(",",":")).encode())
+    # The two genuine old healthy rows are the independent same-host whole
+    # writer controls. Recover the six genuine old absence observations only
+    # from the current unchanged physical reference rows, not new outcomes.
+    controls=[g for g in groups if g["summary"]["kind"]=="control"]
+    assert digest(controls)=="ef96647bca2999ff213274c404a1e1e5472a45d9e6d944c55eae833692f89d03"
+    prior=[]
+    for group in groups:
+        row=group["summary"]
+        if row["kind"]=="control":
+            prior.append(group)
+        else:
+            ref=group["physical"][0]
+            assert ref["row"]["label"]=="reference"
+            old=dict(entry=row["entry"],kind=row["kind"],absent=True,
+                     types=["undefined","undefined"],wrapperError="TypeError",
+                     rawError="TypeError",unchanged=True,wireCount=1,wireSha256=ref["sha256"])
+            prior.append(dict(summary=old,physical=[ref]))
+    assert digest(prior)=="37cb6d0d17211e4f1c29902bcf7a8004feb7bed43a9a0fab696e554984062f64"
+    old_hash=H(b"\n".join(C(g["summary"])for g in prior))
+    old_physical_hash=H(b"\n".join(C(r["row"])for g in prior for r in g["physical"]))
+    assert old_hash=="3bbdc8fba486c30fb3c2121c26110b913a951627ba5acea6d639b5470741af1f"
+    assert old_physical_hash=="617be3f7c56cbe480acc745a6f309f0054ecc428a7b154339446ff3b964370cb"
+    assert sum(len(g["physical"])for g in prior)==12
+    prefix="# " if reporter=="tap" else ""
+    logical=[l.removeprefix(prefix+"R99_BRANCH_WEB ")for l in stdout.splitlines()if l.startswith(prefix+"R99_BRANCH_WEB ")]
+    physical=[l.removeprefix(prefix+"R99_BRANCH_WEB_BYTES ")for l in stdout.splitlines()if l.startswith(prefix+"R99_BRANCH_WEB_BYTES ")]
+    assert len(logical)==8 and len(physical)==25
+    assert H("\n".join(logical).encode())==q["markerRowsSha256"]
+    assert [guard["P"](l.encode())for l in physical]==[{k:r[k]for k in ("bytes","sha256")}for g in groups for r in g["physical"]]
+    return dict(markers=rows,rawGroups=groups,markerRowsSha256=q["markerRowsSha256"],
+                rawMarkerSha256=H("\n".join(logical).encode()),
+                rawPhysicalMarkerSha256=H("\n".join(physical).encode()),
+                physicalMarkerRows=25,oldMarkerRowsSha256=old_hash,
+                oldPhysicalMarkerSha256=old_physical_hash,allEightExact=True,
+                retainedOldReferenceExact=True,bothCpuCapableEntries=True,
+                staticBranchLocalPlacement=True,activeDrawAdmission=True,
+                explicitOutputCap=True,ownedIntrinsicResult=True,noSceneMutation=True)
+
+
+def check_packed_static_branch_glb(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,"r99-static-branch-glb.test.mjs",8,PACKED_RAW_IMPORTS,
+                                           compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"]=="595840b109f1d73ca420526e2dad98be9ba4f60dff3a5fb111a186bc71cce250"
+    assert witness["installedFixtureSha256"]=="d70f5a4b17ea5b270f2320bd8f7fe615c5718fd0cc30d030d52c6f56cff7f4f7"
+    t="r99-static-branch-glb.types.ts"
+    source=(stage/"test"/t).read_bytes()
+    assert (consumer/t).read_bytes()==source
+    tp=hashlib.sha256(source).hexdigest()
+    assert tp=="8fa587a47bf160848fe05d0afed760caffc6e93094d0148377097e1b70ed20df"
+    return {**witness,**static_branch_glb_observation("\n".join(lines)+"\n","tap"),
+            "sourceTypeFixtureSha256":tp,"installedTypeFixtureSha256":tp,
+            "typeLiteralReplacements":0,"typeInverseExact":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -3543,6 +3693,10 @@ def main():
         package_report["worldMatrixEditWitness"]["types"]=packed_types["r98-world-matrix.types.ts"]
         package_report["sceneSelectionWitness"]=check_packed_scene_selection(stage,consumer)
         package_report["sceneSelectionWitness"]["types"]=packed_types["r98-scene-selection.types.ts"]
+        package_report["hierarchySnapshotWitness"]=check_packed_hierarchy_snapshot(stage,consumer)
+        package_report["hierarchySnapshotWitness"]["types"]=packed_types["r99-hierarchy-snapshot.types.ts"]
+        package_report["staticBranchGlbWitness"]=check_packed_static_branch_glb(stage,consumer)
+        package_report["staticBranchGlbWitness"]["types"]=packed_types["r99-static-branch-glb.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

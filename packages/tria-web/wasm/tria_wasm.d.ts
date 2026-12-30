@@ -324,6 +324,19 @@ export class TriaEngine {
    */
   pick_draw_surface_hits(origin: Float32Array, direction: Float32Array, max_draws: number): Float64Array;
   /**
+   * Captures owned authored hierarchy rows as the bounded little-endian THS1 packet.
+   *
+   * Header: magic THS1, row count, UTF-8 name-table byte count, visited
+   * count. Each 124-byte row has ID, actual parent or zero, flags (parent
+   * present, local visible, inherited visible), name offset and byte length,
+   * ten local TRS and sixteen column-major world f32 values. The final name
+   * table is contiguous, in row order. Zero is a valid registered node ID.
+   * Visit limits are 1..=16384; byte limits are 16..=16777216, including the
+   * header. Hidden nodes and outside ancestors count, but the latter are
+   * not returned. No pose, rendering or authoring state is changed.
+   */
+  node_hierarchy_snapshot(max_visited: number, max_bytes: number, under?: number | null): Uint8Array;
+  /**
    * Returns owned authored visibility rows in root/child preorder, including
    * hidden descendants and nodes outside the camera or active draw layers.
    *
@@ -1074,6 +1087,13 @@ export class TriaEngine {
    */
   update_instances_batch(ids: Uint32Array, matrices: Float32Array): number;
   /**
+   * Exports the selected visible static triangle branch as owned GLB bytes.
+   * Keeps transform-only ancestors, active draw filtering and the fixed native
+   * work limits. Checks the complete result against max_bytes (at most 64 MiB).
+   * Does not draw, allocate handles, or change the stage.
+   */
+  export_scene_glb_branch(id: number, max_bytes: number): Uint8Array;
+  /**
    * Packed local TRS update. Each id receives 10 floats: position xyz,
    * rotation xyzw and scale xyz. Unlike decomposing matrices, this preserves
    * authored components and supports zero scale. A bad record changes
@@ -1175,6 +1195,7 @@ export interface InitOutput {
   readonly triaengine_export_geometry_stl_magics: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_export_png: (a: number) => [number, number, number, number];
   readonly triaengine_export_scene_glb: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_export_scene_glb_branch: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_export_scene_glb_with_animations: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_export_scene_json: (a: number) => [number, number, number, number];
   readonly triaengine_find_nodes: (a: number, b: number, c: number, d: number) => [number, number, number, number];
@@ -1211,6 +1232,7 @@ export interface InitOutput {
   readonly triaengine_node_children: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_draw_layer_masks: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_geometries: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_node_hierarchy_snapshot: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_node_local_normal_to_world: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_node_local_to_world: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_node_materials: (a: number, b: number) => [number, number, number, number];

@@ -42,6 +42,8 @@ mod sheen_maps;
 mod specular_maps;
 mod transient;
 #[cfg(not(target_arch = "wasm32"))]
+mod vertex_displacement;
+#[cfg(not(target_arch = "wasm32"))]
 mod view_depth_fog;
 #[cfg(not(target_arch = "wasm32"))]
 mod world_clip;
@@ -102,6 +104,10 @@ pub use shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose
 pub use sheen_maps::{GpuDrawSheenMaps, GpuSheenMap, GpuSheenMapsError};
 #[cfg(not(target_arch = "wasm32"))]
 pub use specular_maps::{GpuDrawSpecularMaps, GpuSpecularMap, GpuSpecularMapsError};
+#[cfg(not(target_arch = "wasm32"))]
+pub use vertex_displacement::{
+    GpuDisplacementMapError, GpuDisplacementMapUv, GpuDrawDisplacementMap,
+};
 #[cfg(not(target_arch = "wasm32"))]
 pub use view_depth_fog::{GpuDrawViewDepthFog, GpuViewDepthFogError, GpuViewDepthFogProfile};
 pub use wgpu;
