@@ -1,0 +1,52 @@
+def hierarchy_translation_consistency_observation(stdout, reporter):
+    # Supplemental R99 V2 evidence: exact four genuine current test outcomes.
+    # Whole-source counts and canonical installed process exits remain separate.
+    entries=("CPU","GPU-capable CPU")
+    suffixes=("ordinary and certified recovery","malformed and external ancestry")
+    titles=[e+": R99 represented hierarchy translation "+s for e in entries for s in suffixes]
+    assert reporter in ("spec","tap")
+    lines=stdout.splitlines()
+    if reporter=="spec":
+        named=[(m[1],m[2]) for line in lines
+               if (m:=re.fullmatch(r"^[ \t]*(✔|✖) (.+?) \([0-9.eE+-]+ms\)$",line)) and m[2] in titles]
+        assert named==[("✔",t)for t in titles]
+    else:
+        named=[(m[1],m[2],m[3])for line in lines
+               if (m:=re.fullmatch(r"(ok|not ok) (\d+) - (.+)",line))]
+        assert named==[("ok",str(i+1),t)for i,t in enumerate(titles)]
+        for k,v in (("tests",4),("suites",0),("pass",4),("fail",0),("cancelled",0),("skipped",0),("todo",0)):
+            assert [l for l in lines if l.startswith("# "+k+" ")]==["# "+k+" "+str(v)]
+        assert lines.count("TAP version 13")==lines.count("1..4")==1
+    prefix=("# " if reporter=="tap" else "")+"R99_HIERARCHY_TRANSLATION "
+    raw=[l.removeprefix(prefix)for l in lines if l.startswith(prefix)]
+    assert len(raw)==4
+    rows=[json.loads(l)for l in raw]
+    ordinary=3*2**-23
+    expected=[]
+    for entry in entries:
+        expected.append(dict(entry=entry,case="represented",rows=8,ordinary=ordinary,
+            naive=ordinary+2**-45,certified=[3.5,-.75,0],bothProductsOverflow=True,
+            noncertifiableDenied=True,overflowMidpointDenied=True,shear=True,singular=True,
+            rootZeroBits=True,denied=5,ownedNoMutation=True))
+        expected.append(dict(entry=entry,case="integrity",whole=3,selected=2,denied=4,
+            numericZeroEquivalent=True,returnedZeroUnchanged=True,externalRootOpaque=True,
+            internalEdgeChecked=True,ownedNoMutation=True))
+    assert rows==expected
+    return dict(markers=rows,markerRowsSha256=hashlib.sha256(json.dumps(rows,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode()).hexdigest(),
+                rawMarkerSha256=hashlib.sha256("\n".join(raw).encode()).hexdigest(),
+                allFourExact=True,nativeOrdinaryF32Retained=True,certifiedOppositeOverflow=True,
+                noncertifiableAndNarrowingOverflowDenied=True,internalTranslationExact=True,
+                externalParentOmittedOnly=True,numericZeroAndReturnedBitsPreserved=True,
+                noSceneMutation=True)
+
+
+def check_packed_hierarchy_translation_consistency(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,
+        "r99-hierarchy-translation-consistency.test.mjs",4,PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"]=="5412721d062684de5278388556b0005ef0279bc36266b3ada98e630955a075bf"
+    assert witness["installedFixtureSha256"]=="7bb4c3d77c4fdb570356d1e544d5cb1c9187562d97ac3514fccde8208af0270a"
+    assert witness["literalReplacements"]==6 and witness["inverseExact"] and witness["tests"]==4
+    return {**witness,**hierarchy_translation_consistency_observation("\n".join(lines)+"\n","tap")}
+
+

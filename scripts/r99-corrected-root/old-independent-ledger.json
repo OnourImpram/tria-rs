@@ -1,0 +1,236 @@
+{
+  "schema": "tria-r99-old-independent-admission-v1",
+  "accepted": true,
+  "base": {
+    "commit": "e8d8e5d8414bf35f493b0afe686c2fd4e94a31a6",
+    "tree": "acf18318eb029c753c62fce635bb7348dee7d4f6"
+  },
+  "canonical": {
+    "commit": "5134efd9b883f93dea8a60bb6629c37dfccf39ee",
+    "tree": "3c7f7c348218fc70bccb0d522f438f1f5fbedce0"
+  },
+  "oldHelper": {
+    "commit": "a232e404c98605c06f14fa53a438f551a423cea3",
+    "tree": "d4c227a924414aba084e4178be423a6706bee7ad"
+  },
+  "run": 52723094718,
+  "allJobsSuccess": true,
+  "jobs": [
+    {
+      "id": 163173538819,
+      "conclusion": "success"
+    },
+    {
+      "id": 163173539151,
+      "conclusion": "success"
+    },
+    {
+      "id": 163173539162,
+      "conclusion": "success"
+    },
+    {
+      "id": 163173539166,
+      "conclusion": "success"
+    },
+    {
+      "id": 163173539290,
+      "conclusion": "success"
+    },
+    {
+      "id": 163173539298,
+      "conclusion": "success"
+    },
+    {
+      "id": 163173987061,
+      "conclusion": "success"
+    },
+    {
+      "id": 163173987076,
+      "conclusion": "success"
+    }
+  ],
+  "artifactCount": 12,
+  "archiveMembers": 2452,
+  "archiveUncompressedBytes": 186014495,
+  "scopes": {
+    "cpu": {
+      "accepted": true,
+      "independent": {
+        "bytes": 255473,
+        "sha256": "ab216ac40c482a2c51fe112c1ae271a405da358b3667f084593325b08fd8f7bd"
+      },
+      "jobs": [
+        163173987061
+      ],
+      "artifacts": [
+        {
+          "id": 18229865451,
+          "name": "r99-old-local-light-list-proof",
+          "bytes": 427291,
+          "sha256": "15c2d424fea53d922fb27b2f1dca6907c45003b863eba225d68ab4bf2952e6bb"
+        },
+        {
+          "id": 18227884334,
+          "name": "r99-official-three-188",
+          "bytes": 4489862,
+          "sha256": "334acf9c63ed78ba4998395928c4e590849f04cbe3a3cf6fd33485bf290cf2fe"
+        }
+      ]
+    },
+    "physics": {
+      "accepted": true,
+      "independent": {
+        "bytes": 31007,
+        "sha256": "9d349890b7043e13c0cd3bcec07cb1326f91a5eba48d029b58ee7ace55d3ded4"
+      },
+      "jobs": [
+        163173538819
+      ],
+      "artifacts": [
+        {
+          "id": 18229686218,
+          "name": "r99-closest-surface-pruning-old-proof",
+          "bytes": 43396,
+          "sha256": "dbb33b84251e0e952cf54d1dc2d46325bbdb9555e91e56c8345c69637e6c66b2"
+        }
+      ]
+    },
+    "gpu": {
+      "accepted": true,
+      "independent": {
+        "bytes": 763148,
+        "sha256": "ca7ca47630bf90fe95c7c73fa3166b3217992918f6b066949264771fd31cead8"
+      },
+      "jobs": [
+        163173987076,
+        163173539298
+      ],
+      "artifacts": [
+        {
+          "id": 18229009484,
+          "name": "r99-gpu-vertex-displacement-old-proof",
+          "bytes": 999261,
+          "sha256": "38f386f43dbba7cd35be4f83b888d4d6621e23c6583c57ae78f9e092cdcf8131"
+        },
+        {
+          "id": 18227884334,
+          "name": "r99-official-three-188",
+          "bytes": 4489862,
+          "sha256": "334acf9c63ed78ba4998395928c4e590849f04cbe3a3cf6fd33485bf290cf2fe"
+        }
+      ]
+    },
+    "sdk": {
+      "accepted": true,
+      "independent": {
+        "bytes": 62193,
+        "sha256": "28cbc94a047e2a135447d29a88a28b2b35383f87075fd2fef7ca3c4f34c50a2c"
+      },
+      "jobs": [
+        163173539166,
+        163173539162,
+        163173539298
+      ],
+      "artifacts": [
+        {
+          "id": 18229762131,
+          "name": "r99-sdk-hierarchy-old-native",
+          "bytes": 156455,
+          "sha256": "25d574fe9323778366311c80d723153a17acf45d7c53377f8e7c76aa87bd5ebe"
+        },
+        {
+          "id": 18228879301,
+          "name": "r99-sdk-hierarchy-old-node",
+          "bytes": 97389,
+          "sha256": "9696646352b39592b6b76f8235a6a5667ad5ec4947abdc6b59a927d18daca478"
+        },
+        {
+          "id": 18229630623,
+          "name": "r99-sdk-hierarchy-official-reference",
+          "bytes": 63498,
+          "sha256": "cdf139656a4e8ddd304dfa9bccabd78457dca0b8cf4cbccf243f043b3f8214e6"
+        },
+        {
+          "id": 18228897468,
+          "name": "r99-sdk-old-shared-setup",
+          "bytes": 70993,
+          "sha256": "b978974603e59f8f319899e64d04238a01efac7decd2f8445894fe13bfc141fe"
+        },
+        {
+          "id": 18227884334,
+          "name": "r99-official-three-188",
+          "bytes": 4489862,
+          "sha256": "334acf9c63ed78ba4998395928c4e590849f04cbe3a3cf6fd33485bf290cf2fe"
+        }
+      ]
+    },
+    "assets": {
+      "accepted": true,
+      "independent": {
+        "bytes": 336783,
+        "sha256": "4db48313ae20509531ffa506d26f2ce4aca97626600a5f5e0ec75122ec67726d"
+      },
+      "jobs": [
+        163173539290,
+        163173539162,
+        163173539298
+      ],
+      "artifacts": [
+        {
+          "id": 18229725915,
+          "name": "r99-static-branch-glb-old-native",
+          "bytes": 167485,
+          "sha256": "35a690c551bfedeec650ccf0e1486044eb69a4c396c2c4aaefaedb3fc31ed0f5"
+        },
+        {
+          "id": 18229532093,
+          "name": "r99-static-branch-glb-old-node",
+          "bytes": 113094,
+          "sha256": "fc883f044040e3b6b7b968e69e085c7db91890a971b32c30f70f656a4e0ab9f3"
+        },
+        {
+          "id": 18228687225,
+          "name": "r99-static-branch-glb-official-reference",
+          "bytes": 69745,
+          "sha256": "9cc7a0a84a715bd15c2b8561f21e13b90d79f375a0c0f9f16392fdcd90ab9263"
+        },
+        {
+          "id": 18228897468,
+          "name": "r99-sdk-old-shared-setup",
+          "bytes": 70993,
+          "sha256": "b978974603e59f8f319899e64d04238a01efac7decd2f8445894fe13bfc141fe"
+        },
+        {
+          "id": 18227884334,
+          "name": "r99-official-three-188",
+          "bytes": 4489862,
+          "sha256": "334acf9c63ed78ba4998395928c4e590849f04cbe3a3cf6fd33485bf290cf2fe"
+        }
+      ]
+    },
+    "studio": {
+      "accepted": true,
+      "independent": {
+        "bytes": 6981,
+        "sha256": "8373e0c9e1834804429694b712267da8fdaee2e45a06d6e245329a17a806ceae"
+      },
+      "jobs": [
+        163173539151
+      ],
+      "artifacts": [
+        {
+          "id": 18229805447,
+          "name": "r99-old-studio-textured-gltf-trio",
+          "bytes": 519382,
+          "sha256": "050357b363c8b94273f034bd7587885e36c4f1ee8a7832f934b4d88032721afe"
+        }
+      ]
+    }
+  },
+  "limitations": {
+    "physicalGpuClaim": false,
+    "performanceClaim": false,
+    "oldRuntimeRerun": false,
+    "correctedRuntimeRun": false
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "schema": "tria-r99-corrected-successful-scopes-v1",
+  "effective": {
+    "commit": "7d5ea823dae4e9b13504e534f7d733b9bc513a86",
+    "tree": "9a46840a755479ec376ce44d00d0ef32a0ea6b10",
+    "parent": "916587ac3300eec4c49d3545fce81a18abf43c7e"
+  },
+  "original": {
+    "run": 52731904390,
+    "commit": "cc209b00adf96bc1c4e0b9d8a8f8db138bfc0e2d",
+    "tree": "dacc864d9077902f1788f778b2bea8fd0eff9219",
+    "conclusion": "failure",
+    "successJobs": 6,
+    "failedJobs": 2
+  },
+  "nativeAssetV2": {
+    "run": 52734023597,
+    "job": 163210438185,
+    "commit": "452cbc923b8ea3f5eb69afc40b469107bc97eab0",
+    "tree": "e92a9b38570bc1e15e69051306d772317d85bd3d",
+    "conclusion": "success",
+    "artifact": {
+      "id": 18234188148,
+      "bytes": 211414,
+      "sha256": "b9db0c5a75c4c73a679dae197882865e084f294aebb78e71046d8be98be7ba74"
+    },
+    "log": {
+      "bytes": 88672,
+      "sha256": "0308ed9f6e4cc1ac3000e18079fb4fde4a49d65de0c8edde29f08f4b8857eee9"
+    },
+    "independent": {
+      "bytes": 117558,
+      "sha256": "76ef40437c52bf4353e565e8c453cabcaea6e49d4d551680d99b23a19e634ac6"
+    },
+    "peer": {
+      "bytes": 21258,
+      "sha256": "3ff6a105faa2c0176dfce9ca4798fb5012f9d6afdce794e279100ea48614857d"
+    },
+    "projection": {
+      "count": 1179,
+      "sha256": "8e8e4ec9078e3e8c1775e022e233aa238cf834e71f47b39fbeca5ef232f71475"
+    }
+  },
+  "scopes": {
+    "cpu": {
+      "job": 163203487674,
+      "artifact": {
+        "id": 18231909556,
+        "bytes": 930342,
+        "sha256": "75159cadb12844ada5ba5ad451d7299a055bde5d0e1dddd8ac7d01cd0fc39659"
+      },
+      "log": {
+        "bytes": 493965,
+        "sha256": "3ce661903b3bfa9f9782b9657bbae8fb43ae5ae494ead46aca52f0b47b77e499"
+      },
+      "independent": {
+        "bytes": 181261,
+        "sha256": "3a5b488a1533494c2a59bdfd3ce0a18e12cb9c7b81e7bdd01590daaeb2ba7a05"
+      },
+      "projection": {
+        "count": 419,
+        "sha256": "bfdee45d04e5a0453641d5706ae1829ef47f95ded3ee6add685aff1ddb94d49f"
+      }
+    },
+    "gpu": {
+      "job": 163203487702,
+      "artifact": {
+        "id": 18232403719,
+        "bytes": 1321920,
+        "sha256": "fd60379bdf3fc54047f34d758fc19cd03ac4e156ba6afb2150abf6f22c1ff352"
+      },
+      "log": {
+        "bytes": 1819231,
+        "sha256": "02385c108de53f776139b54af4bab0d013d2dea6d654938b80257b67ea84d65f"
+      },
+      "independent": {
+        "bytes": 1082854,
+        "sha256": "7115536a5368a4615a1491915f8faee3325532ce3ba870380f949e8736a25fd5"
+      },
+      "projection": {
+        "count": 1160,
+        "sha256": "e3bbe4e634261b7e088b5ef1080e299f3d37601888aa900e4737ac51b8056591"
+      }
+    },
+    "physics": {
+      "job": 163203268699,
+      "artifact": {
+        "id": 18233625309,
+        "bytes": 77628,
+        "sha256": "4e48f5092f3fb29460ab32505165183b7658ba1248e87d7a44efda21fcd66bf1"
+      },
+      "log": {
+        "bytes": 280080,
+        "sha256": "470b245d6c39f156ce5c954caa4ed721f60289b259d9f34aefb122e97f747c65"
+      },
+      "independent": {
+        "bytes": 73870,
+        "sha256": "452cd8563d8d2ddb6ce168ec7a35d329b38e591a2d51e980cb6d739627381416"
+      },
+      "projection": {
+        "count": 117,
+        "sha256": "464c4c1c58383111fc96c8af05c174b7f25f42722797a6878ec8802bd3534ee8"
+      }
+    },
+    "sdkNative": {
+      "job": 163203487746,
+      "artifact": {
+        "id": 18234140023,
+        "bytes": 122252,
+        "sha256": "d5bb83fc6527959db80b9ca007f36c825be156abf8774f5d713914e7577dac55"
+      },
+      "log": {
+        "bytes": 100494,
+        "sha256": "e1bb148cc67fe754d078ee995344216a8da29275eaf5e4dcd1443704dd1a57bf"
+      },
+      "independent": {
+        "bytes": 34709,
+        "sha256": "d9a283a1ec420d6d8b98181494d281d203d89c743286f9909b06ea2c54fdd6dd"
+      },
+      "projection": {
+        "count": 477,
+        "sha256": "f208f797c7561ad0f22b62b921f08a3287326c729f8a7350587d1ad3d49729ab"
+      }
+    },
+    "studio": {
+      "job": 163203269115,
+      "artifact": {
+        "id": 18233711400,
+        "bytes": 3513767,
+        "sha256": "7086ed61cc584b3898d9606165c30dce2b617a4a4f6a872f3d63070cfb8a4bd5"
+      },
+      "log": {
+        "bytes": 368741,
+        "sha256": "cf81bbdac5c45d233bbbccd029c43250bf56967a5a48752089133bdff23a90f1"
+      },
+      "independent": {
+        "bytes": 11069,
+        "sha256": "e94298f83e58c701b7b939a21484ac368f040dacbca042861c4da7cf4f6cfdf5"
+      },
+      "projection": {
+        "count": 332,
+        "sha256": "c35ffaefca9a2df7ba99b05255d16cb6cde3e2b5fa302ea3f8880b0ab9d3da15"
+      }
+    },
+    "officialSource": {
+      "job": 163203269196,
+      "artifact": {
+        "id": 18232477773,
+        "bytes": 4489862,
+        "sha256": "a6e1520e16da3235b58283c4447753cf757dbb0c0fbc36d1ce3ad5f0b87cd842"
+      },
+      "log": {
+        "bytes": 94068,
+        "sha256": "9cc107a7f6e541ca1509a69e48b90b94e25d6468cd2c70abeacce1a59ead06a9"
+      },
+      "independent": {
+        "bytes": 4490394,
+        "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+      }
+    }
+  }
+}

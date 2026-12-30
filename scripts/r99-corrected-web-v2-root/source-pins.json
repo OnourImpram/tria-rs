@@ -1,0 +1,110 @@
+{
+  "acceptedMain": {
+    "commit": "e8d8e5d8414bf35f493b0afe686c2fd4e94a31a6",
+    "tree": "acf18318eb029c753c62fce635bb7348dee7d4f6"
+  },
+  "bound": true,
+  "canonical": {
+    "commit": "5134efd9b883f93dea8a60bb6629c37dfccf39ee",
+    "tree": "3c7f7c348218fc70bccb0d522f438f1f5fbedce0"
+  },
+  "closureProjections": {
+    "assetNativeNonWeb": {
+      "count": 1179,
+      "sha256": "8e8e4ec9078e3e8c1775e022e233aa238cf834e71f47b39fbeca5ef232f71475"
+    },
+    "cpu": {
+      "count": 419,
+      "sha256": "bfdee45d04e5a0453641d5706ae1829ef47f95ded3ee6add685aff1ddb94d49f"
+    },
+    "gpu": {
+      "count": 1160,
+      "sha256": "e3bbe4e634261b7e088b5ef1080e299f3d37601888aa900e4737ac51b8056591"
+    },
+    "physics": {
+      "count": 117,
+      "sha256": "464c4c1c58383111fc96c8af05c174b7f25f42722797a6878ec8802bd3534ee8"
+    },
+    "sdkNativeNonWeb": {
+      "count": 477,
+      "sha256": "f208f797c7561ad0f22b62b921f08a3287326c729f8a7350587d1ad3d49729ab"
+    },
+    "studioCompilerAndOwner": {
+      "count": 332,
+      "sha256": "c35ffaefca9a2df7ba99b05255d16cb6cde3e2b5fa302ea3f8880b0ab9d3da15"
+    }
+  },
+  "delta": {
+    "packages/tria-web/src/engine.ts": {
+      "after": {
+        "bytes": 186650,
+        "sha256": "93d9615c49a93b7bfb0a447bef07c335438ba3e79c16d5431dd37be77a20f868"
+      },
+      "afterBlob": "18e2b0761c878f6199e89eb1eaa324406914e5c1",
+      "before": {
+        "bytes": 184605,
+        "sha256": "608eaf15a572713d2f9e095aec100373c4a5e84b9d7be5cf03d9605ee8d2fbba"
+      },
+      "beforeBlob": "d65991162e30c54711e4a5f1edb06e497a30e55d",
+      "status": "M"
+    },
+    "packages/tria-web/test/r99-hierarchy-translation-consistency.test.mjs": {
+      "after": {
+        "bytes": 8527,
+        "sha256": "5412721d062684de5278388556b0005ef0279bc36266b3ada98e630955a075bf"
+      },
+      "afterBlob": "807b43e8ba4a30adb263bb69af923e156863705a",
+      "status": "A"
+    }
+  },
+  "effective": {
+    "commit": "7d5ea823dae4e9b13504e534f7d733b9bc513a86",
+    "rawCommitSha256": "d55ce106a049f5a6a8eddda5596304e368862b46675dcb02e3b6fb77dde7980b",
+    "tree": "9a46840a755479ec376ce44d00d0ef32a0ea6b10"
+  },
+  "normalized": {
+    "commit": "916587ac3300eec4c49d3545fce81a18abf43c7e",
+    "tree": "60ae356d5767b4daca8448a2b410e373cda1d6ad"
+  },
+  "originalCorrected": {
+    "commit": "cc209b00adf96bc1c4e0b9d8a8f8db138bfc0e2d",
+    "helperManifest": {
+      "bytes": 8909,
+      "sha256": "097769202469095573325e3cdb60799c13e2a7fb40af06db21d00ca9b04ab82f"
+    },
+    "oldAdmission": {
+      "bytes": 6464,
+      "sha256": "9d5400b3150f58bdee75b6943714030838641aa1c0d1b8d09bbe3a386f46d43d"
+    },
+    "tree": "dacc864d9077902f1788f778b2bea8fd0eff9219",
+    "workflow": {
+      "bytes": 44454,
+      "sha256": "630475e64a2f647f625c564e14199014fa7f82d2d30b45598ba95e0b1e9488ed"
+    }
+  },
+  "originalOld": {
+    "commit": "a232e404c98605c06f14fa53a438f551a423cea3",
+    "tree": "d4c227a924414aba084e4178be423a6706bee7ad"
+  },
+  "originalWebMap": {
+    "bytes": 28422,
+    "sha256": "f484ced26c601b85db939b12770a6b29d417af281f8370e60b037564f89c82d3"
+  },
+  "preformat": {
+    "commit": "5d7bdfbb168c8b0b55fd1bcde1d4882b918f6f8a",
+    "tree": "34fb58c68ab913917b7b955696ef1093b0f9e289"
+  },
+  "schema": "r99-corrected-web-v2-root-source-pins-v1",
+  "studioCompiler": {
+    "count": 328,
+    "sha256": "f74312e2bac933a0ee69907a881f34d0d184bdcc238e7af14587fe0efe94b1e3"
+  },
+  "successfulScopes": {
+    "bytes": 5032,
+    "sha256": "a267df201e61a2c1489d0d7cd89b118871ee175104e71ed45cf0b4d94a5cba0c"
+  },
+  "webCompiler": {
+    "count": 438,
+    "sha256": "d58326f5f0c232e7feb7005efeffc222f774e805f7e433557f5f5b69d8dc0cd2"
+  }
+}
