@@ -24,8 +24,8 @@ fn r98_raw_selected_disjoint_public_routes_and_native_resolver() {
     // types compile here; actual execution of both complete public load routes is in WASM JS.
     let _: fn(&mut TriaEngine, &str, &Files, &str, bool, u32) -> Result<u32> =
         TriaEngine::load_gltf_scene;
-    let _: fn(&mut TriaEngine, &[u8], &Files, &str, bool, u32) -> Result<u32> =
-        TriaEngine::load_glb_scene;
+    type LoadGlbScene = fn(&mut TriaEngine, &[u8], &Files, &str, bool, u32) -> Result<u32>;
+    let _: LoadGlbScene = TriaEngine::load_glb_scene;
     let mut hashes = Vec::new();
     for ordinal in 0..3_u32 {
         let mut e = engine();
