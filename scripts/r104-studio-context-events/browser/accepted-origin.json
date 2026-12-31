@@ -1,0 +1,102 @@
+{
+  "browserArtifact": {
+    "artifactId": 18349765741,
+    "bytes": 182777212,
+    "name": "tria-pages-browser-evidence",
+    "runId": 53008637859,
+    "sha256": "03b64ca55d5337fadeaf60f6352483c365cb21f4c1f69d2ff0e0d18fd8f7dd6b"
+  },
+  "compileOrigin": {
+    "attempt": 1,
+    "job": "build",
+    "jobId": 164132625019,
+    "runId": 53008637859
+  },
+  "deploymentArtifact": {
+    "artifactId": 18349886138,
+    "bytes": 2922179,
+    "name": "github-pages",
+    "runId": 53008637859,
+    "sha256": "4ebbbcd65b150b8c237970caf87ccdb81a5c574a38bf9f92a8b9102f89e3c0f9"
+  },
+  "parents": [
+    "ac966eebf065259d76d2672d8a2316fd93d3de56",
+    "fa188742ec8e91e6c0d11f14a037034e2a855053"
+  ],
+  "previewMap": {
+    "bytes": 5164,
+    "sha256": "5c620811b62e9ddd61bef488ae4545e59dc5257e5193321ea5c8fefcc2329bb9"
+  },
+  "previewMapCanonicalSha256": "149115d5aae63d7a6c05ff2c1665dc1c180f95e85dc4d522a3984b848d80dc1a",
+  "schema": "tria-r104-studio-accepted-r103-pages-origin-v1",
+  "scope": "literal accepted R103 main Pages output/binding compiled in prior main build, not rebuilt for R104 OLD",
+  "source": {
+    "commit": "af32491d0322505f51a4ea17528c97a077cb59b8",
+    "tree": "c2e4fdb7c212944e47befcc3dabb931e480b8f4a"
+  },
+  "sourceFiles": {
+    "apps/studio/index.html": {
+      "bytes": 188995,
+      "sha256": "ac7b127a0f0e13a1d25bb6b79332eaf9d8438fca43eb42350418a654cb49ea1c"
+    },
+    "scripts/artifact_inputs.py": {
+      "bytes": 13766,
+      "sha256": "7433ee28888450c97a0ba28b0e4072f4746fe4fc924e12fc17bb428f99a5775a"
+    },
+    "scripts/browser-evidence.cjs": {
+      "bytes": 8792,
+      "sha256": "3017b7c37d7ee89dbfca2a76bd3c6a6afb9e8fa563a16ea9f6089acf285e742f"
+    },
+    "scripts/browser-launch.cjs": {
+      "bytes": 5034,
+      "sha256": "120ff7b2688b40ab3b24ea1af6427461ce0b47246a4aa969fbc98a8e1cbb9eeb"
+    },
+    "scripts/build_pages.py": {
+      "bytes": 29961,
+      "sha256": "2702a44f466b54b3641d8aa87e88851876547d5ed1b559975b77fb6e7049c362"
+    },
+    "scripts/package.py": {
+      "bytes": 27703,
+      "sha256": "ada26ed2a786cc4b6a08d4cf0ee51749f99741dbc678a13275d34ad637634ab4"
+    },
+    "scripts/r101-studio-export-gesture/verify.py": {
+      "bytes": 24994,
+      "sha256": "e6cd761632c4b81da12043892eab81d4729cf1826ade801ca443a8d0d115a07b"
+    },
+    "scripts/studio-gpu-fence.cjs": {
+      "bytes": 12616,
+      "sha256": "2f3fa06106e9f72c12f1d9fa8c752db1b93424c6b60683468ec35b33345a1b97"
+    }
+  },
+  "strictAcceptedReceipt": {
+    "bytes": 29113,
+    "sha256": "644779c929042495a71e40bafdb5ab7d493d3c12001bfe46a7611a93ae4e9451"
+  },
+  "studio": {
+    "binding": {
+      "bytes": 40980,
+      "sha256": "c36c66e2f620b01f6c7e55d334a12f33915b25fb4907dfd77995c40b1a3b788b"
+    },
+    "bytes": 3653045,
+    "embeddedWasmBytes": 6655033,
+    "embeddedWasmSha256": "90d860e58da213ba16b2f5cc001892b61f2b89457511fb8345841ef4d213c908",
+    "inputCount": 342,
+    "inputSha256": "26f4aec07531521722753b9948283758ae47a1b3083eb46f295c1be8e440be23",
+    "sha256": "9f5fc36e10db589f59195b9b7a534606a1d54723aee1c138e97b1d921451f3be"
+  },
+  "tar": {
+    "bytes": 4444160,
+    "directories": [
+      ".",
+      "assets",
+      "examples",
+      "migration",
+      "recipes",
+      "studio"
+    ],
+    "regularFiles": 37,
+    "sha256": "f6b1ce5d1faaf94be31a80b0eee26bacb0f74b4946fd0c45825c2a4eb2323d37",
+    "totalTarMembers": 43,
+    "zipMembers": 1
+  }
+}
