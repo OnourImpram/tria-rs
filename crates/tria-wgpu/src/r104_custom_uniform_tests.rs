@@ -164,7 +164,8 @@ fn renderer(tier1: bool, samples: u32) -> Renderer {
     );
     r
 }
-fn expected(tiles: &[Tile], variant: bool, dedup: bool) -> (Vec<u8>, Vec<(bool, u32, u32, u32)>) {
+type ExpectedCapture = (Vec<u8>, Vec<(bool, u32, u32, u32)>);
+fn expected(tiles: &[Tile], variant: bool, dedup: bool) -> ExpectedCapture {
     let mut map = HashMap::new();
     let mut bytes = Vec::new();
     let mut draws = Vec::new();
@@ -182,7 +183,7 @@ fn expected(tiles: &[Tile], variant: bool, dedup: bool) -> (Vec<u8>, Vec<(bool, 
     draws.sort_by_key(|t| t.0); // stable opaque then transparent native encoding.
     (bytes, draws)
 }
-fn check_capture(c: &Capture, want: &(Vec<u8>, Vec<(bool, u32, u32, u32)>)) {
+fn check_capture(c: &Capture, want: &ExpectedCapture) {
     if want.0.is_empty() {
         assert!(c.uploads.is_empty());
     } else {

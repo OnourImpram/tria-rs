@@ -134,7 +134,9 @@ fn repeated_reversed_mirrored() {
 fn repeated_closed_seam() {
     target("closed", [B, B, C, A, A], true, false, false);
 }
+// Preserve the exact dyadic OLD/NEW oracle fixture literal.
 #[test]
+#[allow(clippy::excessive_precision)]
 fn preserve_legacy_controls() {
     // Ordinary, tiny nonzero (even below Three's threshold), and active
     // repeated segment are deliberately outside the exact-outer scope.
