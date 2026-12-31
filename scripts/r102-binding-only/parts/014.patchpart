@@ -1,0 +1,100 @@
++    data=[parse(x) for x in rows]
++    new_sha=sha("\n".join(rows).encode())
++    for i,ent in enumerate(ENTRIES):
++        block=data[26*i:26*(i+1)]
++        assert all(x["entry"]==ent for x in block)
++        prior=block[0]
++        assert prior["case"]=="prior" and prior["highByteDenials"]==6
++        assert [(r["enc"],r["color"],r["kind"]) for r in prior["rows"]]==[(e,c,k) for e in ENCODINGS for c,k in (("","F"),("rgb","U"),("rgb","F"))]
++        for r,form in zip(block[1:25],FORMS):
++            assert r["case"]=="rgba" and (r["enc"],r["reverse"],r["normals"],r["opaque"])==form
++            assert r["old"] is old and r["desired"] is not old and r["atomic"] is True
++            for k in ("wire","oraclePacket","oracleGlb","oracleAccessor","oraclePly"):
++                packet(r[k])
++            assert r["oracleAccessor"]["bytes"]==128
++            expected="4228e6a0a284a7409247244f8217b2bb888b5835dce6fbe4b095822f531c03b9" if not form[-1] else "d3665f7e6c9991d49db659380c8c0ec8f07e3c37676a91c33a9540293c2a9d50"
++            assert r["oracleAccessor"]["sha256"]==expected
++            assert r["error"]==(OLD_NATIVE if old else None)
++            if not old:
++                assert r.pop("glb")==r["oracleGlb"]
++                assert r.pop("colorAccessor")==r["oracleAccessor"]
++                assert r.pop("ply")==r["oraclePly"]
++                assert r.pop("opaqueExport") is form[-1]
++            r.update(old=True,desired=False,error=OLD_NATIVE)
++        domain=block[-1]
++        assert domain["case"]=="domain" and domain["atomic"] is True and domain["unchangedCaps"]==2
++        assert [(v["name"]) for v in domain["rows"]]==list(DOMAINS)
++        for row in domain["rows"]:
++            assert row["old"] is old and row["desired"] is not old
++            assert row["error"]==(OLD_NATIVE if old else DOMAINS[row["name"]])
++            packet(row["wire"])
++            row.update(old=True,desired=False,error=OLD_NATIVE)
++    inverse=sha("\n".join(map(literal,data)).encode())
++    assert inverse==OLD_WEB_SHA
++    if old: assert new_sha==OLD_WEB_SHA
++    return {"mode":mode,"tests":52,"passes":summary["pass"],"requiredRed":summary["fail"],"markerSha256":new_sha,"inverseOldMarkerSha256":inverse,"literalReplacements":6,"inverseExact":True}
++
++def native_guard(mode,output,status,old_sha=None):
++    old=mode=="old"
++    assert status==(101 if old else 0)
++    assert re.search(r"(?m)^running 6 tests$",output)
++    summary=f"test result: {'FAILED' if old else 'ok'}. {1 if old else 6} passed; {5 if old else 0} failed; 0 ignored; 0 measured; 0 filtered out"
++    assert output.count(summary)==1
++    names=re.findall(r"(?m)^test (r102_[a-z0-9_]+) \.\.\.",output)
++    assert len(names)==6 and set(names)=={NATIVE_PRIOR,*NATIVE_REDS}
++    failure=re.findall(r"(?m)^    (r102_[a-z0-9_]+)$",output)
++    assert sorted(failure)==(sorted(NATIVE_REDS) if old else [])
++    for suffix in NATIVE_REDS.values():
++        assert output.count("R102_PCD_RGBA_REQUIRED "+suffix)==int(old),suffix
++    raw=re.findall(r"R102_PCD_RGBA_NATIVE [^\r\n]+",output)
++    assert len(raw)==57
++    # Prior rows never change; all other rows may only change the admitted
++    # old red to the precise desired proof. The OLD hosted raw hash is
++    # supplied to GREEN so fingerprints, caps and prior observations stay exact.
++    prior=[x for x in raw if " case=prior " in x]
++    high=[x for x in raw if " case=prior_high " in x]
++    assert len(prior)==9 and len(high)==3
++    for enc,c,k in [(enc,c,k) for enc in ENCODINGS for c,k in (("","F"),("rgb","U"),("rgb","F"))]:
++        assert sum(bool(re.fullmatch(fr'R102_PCD_RGBA_NATIVE case=prior enc={enc} color="{c}" kind={k} wire=[0-9a-f]{{16}} retained=true',x)) for x in prior)==1
++    for enc in ENCODINGS:
++        assert sum(bool(re.fullmatch(fr"R102_PCD_RGBA_NATIVE case=prior_high enc={enc} u=[0-9a-f]{{16}} f=[0-9a-f]{{16}} retained=true",x)) for x in high)==1
++    flags=f"old={boolean(old)} desired={boolean(not old)}"
++    valid=[x for x in raw if " case=valid " in x]
++    assert len(valid)==24
++    for enc,r,n,o in FORMS:
++        expect=fr"R102_PCD_RGBA_NATIVE case=valid enc={enc} reverse={boolean(r)} normals={boolean(n)} opaque={boolean(o)} wire=[0-9a-f]{{16}} {flags}"
++        assert sum(bool(re.fullmatch(expect,x)) for x in valid)==1,expect
++    domain=[x for x in raw if " case=domain " in x]
++    assert len(domain)==20
++    for name,want in DOMAINS.items():
++        expect=fr'R102_PCD_RGBA_NATIVE case=domain name={name} wire=[0-9a-f]{{16}} {flags} error="{re.escape(OLD_NATIVE if old else want)}"'
++        assert sum(bool(re.fullmatch(expect,x)) for x in domain)==1,expect
++    dense=[x for x in raw if " case=dense " in x]
++    assert len(dense)==1 and re.fullmatch(fr"R102_PCD_RGBA_NATIVE case=dense points=250000 decoded=7000000 wire=[0-9a-f]{{16}} {flags} unchanged_caps=4",dense[0])
++    raw_sha=sha("\n".join(raw).encode())
++    inverse=[]
++    for line in raw:
++        line=line.replace("old=false desired=true","old=true desired=false")
++        if " case=domain " in line: line=re.sub(r'error=".*"$',f'error="{OLD_NATIVE}"',line)
++        inverse.append(line)
++    inv=sha("\n".join(inverse).encode())
++    if old: assert inv==raw_sha and (old_sha is None or old_sha==raw_sha)
++    else: assert old_sha and inv==old_sha
++    return {"mode":mode,"tests":6,"passes":1 if old else 6,"requiredRed":5 if old else 0,"markerRows":57,"markerSha256":raw_sha,"inverseOldMarkerSha256":inv}
++
++def main():
++    p=argparse.ArgumentParser()
++    p.add_argument("mode",choices=("old","green"))
++    p.add_argument("lane",choices=("web","native"))
++    p.add_argument("--stdout",type=Path,required=True)
++    p.add_argument("--stderr",type=Path,required=True)
++    p.add_argument("--status",type=Path,required=True)
++    p.add_argument("--old-native-sha")
++    args=p.parse_args()
++    stdout=args.stdout.read_text();stderr=args.stderr.read_text();code=int(args.status.read_text())
++    if args.lane=="web": result=web_guard(args.mode,stdout,stderr,code)
++    else: result=native_guard(args.mode,stdout+"\n"+stderr,code,args.old_native_sha)
++    print(json.dumps(result,sort_keys=True,separators=(",",":")))
++
++if __name__=="__main__":
++    main()

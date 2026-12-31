@@ -1,0 +1,920 @@
++            let small = small.normal.to_array().map(f64::from);
++            let base = base.normal.to_array().map(f64::from);
++            small
++                .into_iter()
++                .zip(base)
++                .all(|(a, b)| (a - b).abs() <= TOL)
++        })
++        .count();
++    finish_target("tiny-capsule", &tiny, &tiny_profile, matches);
++}
++
++#[test]
++fn r102_control_ordinary_profiles() {
++    for (case, profile) in [
++        ("ordinary-cone", [(1.0, -1.0), (0.0, 1.0)]),
++        ("ordinary-lip", [(1.0, 0.0), (2.0, 0.0)]),
++        ("ordinary-slope", [(1.0, 0.0), (2.0, 1.0)]),
++    ] {
++        let m = direct_control(case, &profile, true);
++        assert_direction(&m, &profile);
++    }
++}
++
++#[test]
++fn r102_control_ordinary_weighting() {
++    let profile = [(1.0, 0.0), (2.0, 1.0), (4.0, 2.0), (5.0, 6.0)];
++    let mesh = direct_control("ordinary-weighted", &profile, true);
++    assert_direction(&mesh, &profile);
++    assert_facing(&mesh);
++}
++
++#[test]
++fn r102_control_ambiguous_chords() {
++    let duplicate = [(1.0, -0.0), (1.0, -0.0)];
++    let m = direct_control("duplicate-chord", &duplicate, true);
++    for (k, v) in m.vertices().iter().enumerate() {
++        assert!(near_normal(v.normal, 1.0, 0.0, (k % STRIDE) as u32));
++    }
++    let cusp = [(1.0, 0.0), (2.0, 1.0), (1.0, 0.0)];
++    let m = direct_control("cusp-chord", &cusp, true);
++    for (i, v) in m.vertices()[STRIDE..2 * STRIDE].iter().enumerate() {
++        assert!(near_normal(v.normal, 1.0, 0.0, i as u32));
++    }
++}
++
++#[test]
++fn r102_control_vertical_cylinders() {
++    let ordinary = [(1.0, 0.0), (1.0, 1.0)];
++    let tiny = [(SMALL, 0.0), (SMALL, SMALL)];
++    for (case, profile, all_old_bits) in [
++        ("vertical-ordinary", ordinary, true),
++        // Old short radial fallback has the correct direction. Recovery may
++        // normalize its axial signed zero differently; do not constrain that
++        // bit outside the ordinary healthy f32 branch.
++        ("vertical-tiny", tiny, false),
++    ] {
++        let mesh = direct_control(case, &profile, all_old_bits);
++        assert_direction(&mesh, &profile);
++    }
++}
++
++#[test]
++fn r102_control_invalid_inputs() {
++    let positive = [(1.0, 0.0), (2.0, 1.0)];
++    let negative = [(-1.0, 0.0), (2.0, 1.0)];
++    let nan = [(f32::NAN, 0.0), (2.0, 1.0)];
++    let infinite_y = [(1.0, f32::INFINITY), (2.0, 1.0)];
++    for (case, profile, radial, expected) in [
++        ("empty", &[][..], SEGMENTS, MeshError::InvalidPrimitive),
++        ("one", &positive[..1], SEGMENTS, MeshError::InvalidPrimitive),
++        (
++            "negative-radius",
++            &negative[..],
++            SEGMENTS,
++            MeshError::InvalidPrimitive,
++        ),
++        (
++            "nan-radius",
++            &nan[..],
++            SEGMENTS,
++            MeshError::InvalidPrimitive,
++        ),
++        (
++            "infinite-y",
++            &infinite_y[..],
++            SEGMENTS,
++            MeshError::InvalidPrimitive,
++        ),
++        (
++            "too-few-segments",
++            &positive[..],
++            2,
++            MeshError::InvalidPrimitive,
++        ),
++        (
++            "budget",
++            &positive[..],
++            u32::MAX,
++            MeshError::TooManyVertices,
++        ),
++    ] {
++        let error = lathe(profile, radial).unwrap_err();
++        assert_eq!(error, expected);
++        println!("R102_LATHE_INVALID case={case} error={error:?}");
++    }
++}
+diff --git a/crates/tria-render/src/r102_medium_band_index_tests.rs b/crates/tria-render/src/r102_medium_band_index_tests.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..37c8bb570dfb8b30f3c4819e11b13d31ba39c016
+--- /dev/null
++++ b/crates/tria-render/src/r102_medium_band_index_tests.rs
+@@ -0,0 +1,545 @@
++//! R102 frozen ordinary row-band source-primitive visit proof.
++//! Observed work is actual source visits, not clipped fan triangles, spare
++//! memory, GPU work or elapsed time. All observations are cfg(test)-only.
++use super::{BandIndexBudget, BandTriangleIndex, ScreenMesh};
++use crate::{Draw, Frame, Material, SoftwareFramebuffer, Texture};
++use std::sync::{
++    Arc, Mutex,
++    atomic::{AtomicBool, Ordering},
++};
++use tria_geometry::{MeshData, Vertex};
++use tria_math::{Mat4, Vec3};
++use tria_scene::{Node, NodeId, Scene};
++
++const SIZE: [u32; 2] = [128, 512];
++const RED: [u8; 4] = [255, 0, 0, 255];
++const DEPTH: f32 = 0.5;
++
++#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
++struct Work {
++    builds: usize,
++    visits: usize,
++    attached: usize,
++    cells: usize,
++    references: usize,
++    fallback: usize,
++}
++
++fn direct(triangles: usize, bands: usize) -> Work {
++    Work {
++        visits: triangles * bands,
++        ..Work::default()
++    }
++}
++
++fn indexed(builds: usize, visits: usize, cells: usize, references: usize, fallback: usize) -> Work {
++    Work {
++        builds,
++        visits,
++        attached: 1,
++        cells,
++        references,
++        fallback,
++    }
++}
++
++// The live pointer plus node binds observation to this fixture draw even
++// when unrelated ordinary unit tests render concurrently on other threads.
++// No captures overlap between the two R102 tests during an ordinary suite.
++struct Entry {
++    mesh: usize,
++    node: NodeId,
++    work: Work,
++}
++static SERIAL: Mutex<()> = Mutex::new(());
++static TRACE: Mutex<Option<Entry>> = Mutex::new(None);
++static ACTIVE: AtomicBool = AtomicBool::new(false);
++
++fn mesh_identity(draw: &Draw) -> usize {
++    Arc::as_ptr(&draw.mesh) as usize
++}
++
++fn with_entry(draw: &Draw, update: impl FnOnce(&mut Work)) {
++    if !ACTIVE.load(Ordering::Acquire) {
++        return;
++    }
++    let mut trace = TRACE.lock().expect("R102 observer mutex");
++    if let Some(entry) = trace.as_mut()
++        && entry.mesh == mesh_identity(draw)
++        && entry.node == draw.node
++    {
++        update(&mut entry.work);
++    }
++}
++
++pub(super) fn build_visit(draw: &Draw) {
++    with_entry(draw, |work| work.builds += 1);
++}
++
++pub(super) fn raster_visit(draw: &Draw) {
++    with_entry(draw, |work| work.visits += 1);
++}
++
++pub(super) fn attached(draw: &Draw, index: &BandTriangleIndex) {
++    with_entry(draw, |work| {
++        work.attached += 1;
++        work.cells += index.cells.len();
++        work.references += index.reference_count;
++        work.fallback += index.fallback.len();
++    });
++}
++
++struct Capture {
++    finished: bool,
++}
++
++impl Capture {
++    fn start(draw: &Draw) -> Self {
++        let mut trace = TRACE.lock().expect("R102 capture mutex");
++        assert!(trace.is_none());
++        *trace = Some(Entry {
++            mesh: mesh_identity(draw),
++            node: draw.node,
++            work: Work::default(),
++        });
++        drop(trace);
++        ACTIVE.store(true, Ordering::Release);
++        Self { finished: false }
++    }
++
++    fn finish(mut self) -> Work {
++        ACTIVE.store(false, Ordering::Release);
++        self.finished = true;
++        TRACE
++            .lock()
++            .expect("R102 capture mutex")
++            .take()
++            .unwrap()
++            .work
++    }
++}
++
++impl Drop for Capture {
++    fn drop(&mut self) {
++        if !self.finished {
++            ACTIVE.store(false, Ordering::Release);
++            if let Ok(mut trace) = TRACE.lock() {
++                *trace = None;
++            }
++        }
++    }
++}
++
++fn grid(n: u32, extent: f32, z: impl Fn(f32) -> f32) -> (Vec<Vertex>, Vec<u32>) {
++    let mut vertices = Vec::new();
++    let mut indices = Vec::new();
++    for y in 0..=n {
++        for x in 0..=n {
++            let u = x as f32 / n as f32;
++            let v = y as f32 / n as f32;
++            let px = (2.0 * u - 1.0) * extent;
++            let py = (2.0 * v - 1.0) * extent;
++            vertices.push(Vertex {
++                position: Vec3::new(px, py, z(px)),
++                normal: Vec3::Z,
++                uv: [u, v],
++            });
++        }
++    }
++    for y in 0..n {
++        for x in 0..n {
++            let a = y * (n + 1) + x;
++            indices.extend([a, a + 1, a + n + 2, a, a + n + 2, a + n + 1]);
++        }
++    }
++    (vertices, indices)
++}
++
++fn black_frame() -> Frame {
++    let mut f = Frame::new(Mat4::IDENTITY, Vec3::Z);
++    f.clear = [0.0, 0.0, 0.0, 1.0];
++    f
++}
++
++fn red_material() -> Material {
++    Material {
++        unlit: true,
++        base_color: [1.0, 0.0, 0.0, 1.0],
++        ..Default::default()
++    }
++}
++
++fn put(f: &mut Frame, mesh: MeshData, material: Material, selected: bool) {
++    let node = Scene::new().add_root(Node::new("R102-band-proof")).unwrap();
++    f.draws.push(
++        Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY)
++            .unwrap()
++            .with_selected(selected),
++    );
++    f.validate().unwrap();
++}
++
++fn red_grid(n: u32) -> Frame {
++    let (v, i) = grid(n, 1.0, |_| DEPTH);
++    let mut f = black_frame();
++    put(
++        &mut f,
++        MeshData::from_vertices(v, i).unwrap(),
++        red_material(),
++        false,
++    );
++    f
++}
++
++fn full_span() -> Frame {
++    let vertices = [(-5.0, -4.0), (5.0, -4.0), (0.0, 5.0)]
++        .map(|(x, y)| Vertex {
++            position: Vec3::new(x, y, DEPTH),
++            normal: Vec3::Z,
++            uv: [x, y],
++        })
++        .to_vec();
++    let ids = (0..512).flat_map(|_| [0, 1, 2]).collect();
++    let mut f = black_frame();
++    let mut material = red_material();
++    material.double_sided = true;
++    put(
++        &mut f,
++        MeshData::from_vertices(vertices, ids).unwrap(),
++        material,
++        false,
++    );
++    f
++}
++
++fn blended() -> Frame {
++    let (mut vertices, mut indices) = grid(16, 1.0, |_| DEPTH);
++    let mut colors = vec![[0.05, 0.8, 0.15, 1.0]; vertices.len()];
++    // Interleave three giant translucent primitives with the grid. Moving
++    // fallback IDs to the end instead of the original ordinal alters paint.
++    for (i, color) in [[1., 0., 0., 1.], [0., 0., 1., 1.], [1., 1., 0., 1.]]
++        .into_iter()
++        .enumerate()
++    {
++        let a = vertices.len() as u32;
++        for (x, y) in [(-5., -4.), (5., -4.), (0., 5.)] {
++            vertices.push(Vertex {
++                position: Vec3::new(x, y, DEPTH),
++                normal: Vec3::Z,
++                uv: [x, y],
++            });
++            colors.push(color);
++        }
++        let at = (indices.len() / 3) * (i + 1) / 4 * 3;
++        indices.splice(at..at, [a, a + 1, a + 2]);
++    }
++    let mesh = MeshData::from_vertices(vertices, indices)
++        .unwrap()
++        .with_colors(colors)
++        .unwrap();
++    let mut f = black_frame();
++    put(
++        &mut f,
++        mesh,
++        Material {
++            unlit: true,
++            blend: true,
++            double_sided: true,
++            base_color: [1., 1., 1., 0.35],
++            ..Default::default()
++        },
++        false,
++    );
++    f
++}
++
++fn masked_selected(size: [u32; 2]) -> Frame {
++    let eye = Vec3::Z * 2.0;
++    let camera = tria_camera::PerspectiveCamera::new(
++        eye,
++        Vec3::ZERO,
++        Vec3::Y,
++        1.0,
++        size[0] as f32 / size[1] as f32,
++        0.1,
++        8.0,
++    )
++    .unwrap();
++    let mut f = Frame::new_with_camera(
++        camera.view_matrix().unwrap(),
++        camera.projection_matrix().unwrap(),
++        eye,
++    );
++    f.clear = [0.0, 0.0, 0.0, 1.0];
++    f.post_process.outline_width = 3.0;
++    // Cross both the near and eye planes with genuine varying clip W.
++    let (v, i) = grid(16, 1.2, |x| 1.9 + x * 0.5);
++    let texture = Texture::new(
++        2,
++        2,
++        vec![
++            255, 0, 0, 255, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255,
++        ],
++    )
++    .unwrap();
++    put(
++        &mut f,
++        MeshData::from_vertices(v, i).unwrap(),
++        Material {
++            unlit: true,
++            double_sided: true,
++            texture: Some(Arc::new(texture)),
++            alpha_cutoff: Some(0.5),
++            ..Default::default()
++        },
++        true,
++    );
++    f
++}
++
++fn render(f: &Frame, size: [u32; 2], workers: usize) -> SoftwareFramebuffer {
++    let mut target = SoftwareFramebuffer::new(size[0], size[1]).unwrap();
++    target.render_with_workers(f, workers).unwrap();
++    target
++}
++
++fn render_observed(f: &Frame, size: [u32; 2], workers: usize) -> (SoftwareFramebuffer, Work) {
++    // The one selected-mask control is deliberately rendered separately
++    // without observation, because it also visits a selection pass.
++    assert_eq!(f.draws.len(), 1);
++    let capture = Capture::start(&f.draws[0]);
++    let target = render(f, size, workers);
++    (target, capture.finish())
++}
++
++fn raw(name: &str, workers: usize, image: &SoftwareFramebuffer) {
++    if let Some(dir) = std::env::var_os("TRIA_R102_MEDIUM_BANDS_RAW") {
++        let dir = std::path::PathBuf::from(dir);
++        std::fs::create_dir_all(&dir).unwrap();
++        let depth: Vec<u8> = image.depth().iter().flat_map(|z| z.to_le_bytes()).collect();
++        std::fs::write(dir.join(format!("{name}-w{workers}.rgba")), image.rgba8()).unwrap();
++        std::fs::write(dir.join(format!("{name}-w{workers}.depth")), depth).unwrap();
++    }
++}
++
++fn print_work(case: &str, workers: usize, work: Work) {
++    println!(
++        "R102_MEDIUM_WORK case={case} workers={workers} builds={} visits={} attached={} cells={} refs={} fallback={} total={}",
++        work.builds,
++        work.visits,
++        work.attached,
++        work.cells,
++        work.references,
++        work.fallback,
++        work.builds + work.visits,
++    );
++}
++
++fn assert_red(image: &SoftwareFramebuffer) {
++    assert!(image.pixels().iter().all(|p| *p == RED));
++    assert!(image.depth().iter().all(|z| z.to_bits() == DEPTH.to_bits()));
++}
++
++fn same(oracle: &SoftwareFramebuffer, actual: &SoftwareFramebuffer, name: &str) {
++    assert_eq!(oracle.rgba8(), actual.rgba8(), "{name}: RGBA");
++    assert_eq!(
++        oracle.depth().len(),
++        actual.depth().len(),
++        "{name}: depth length"
++    );
++    assert!(
++        oracle
++            .depth()
++            .iter()
++            .zip(actual.depth())
++            .all(|(a, b)| a.to_bits() == b.to_bits()),
++        "{name}: depth words"
++    );
++}
++
++fn prepare_denied(f: &Frame, name: &str, refs: usize, cells: usize) -> Work {
++    let draw = &f.draws[0];
++    let size = SIZE.map(|v| v as usize);
++    let mut mesh = ScreenMesh::new(f, draw, f.unjittered_view_projection(), size).unwrap();
++    let mut budget = BandIndexBudget {
++        references: refs,
++        cells,
++    };
++    let capture = Capture::start(draw);
++    mesh.prepare_band_triangles(draw, size, 8, &mut budget);
++    let work = capture.finish();
++    assert!(mesh.band_triangles.is_none(), "{name}: denied index");
++    assert_eq!(budget.references, refs, "{name}: reference budget");
++    assert_eq!(budget.cells, cells, "{name}: cell budget");
++    assert_eq!(work.attached, 0, "{name}: no actual index attachment");
++    assert_eq!(work.visits, 0, "{name}: constructor not rasterized");
++    print_work(name, 8, work);
++    work
++}
++
++#[test]
++fn r102_medium_band_index_positive_controls() {
++    // Recover a poisoned serialization lock after another test's intentional
++    // OLD desired failure, so the positive oracle still executes.
++    let _serial = SERIAL
++        .lock()
++        .unwrap_or_else(std::sync::PoisonError::into_inner);
++    let f = red_grid(16);
++    assert_eq!(f.draws[0].mesh.triangle_count(), 512);
++    let (oracle, first) = render_observed(&f, SIZE, 1);
++    assert_red(&oracle);
++    assert_eq!(first, direct(512, 1));
++    for workers in [0, 2] {
++        let (image, work) = render_observed(&f, SIZE, workers);
++        print_work("control-grid", workers, work);
++        assert_eq!(work, direct(512, if workers == 0 { 1 } else { 8 }));
++        same(&oracle, &image, "one/two-worker unchanged");
++        raw("control-grid", workers, &image);
++    }
++    print_work("control-grid", 1, first);
++    raw("control-grid", 1, &oracle);
++
++    let f = red_grid(4);
++    assert_eq!(f.draws[0].mesh.triangle_count(), 32);
++    let (image, work) = render_observed(&f, SIZE, 8);
++    print_work("low-count", 8, work);
++    assert_eq!(work, direct(32, 32));
++    assert_red(&image);
++    raw("low-count", 8, &image);
++
++    // Existing >=1024 source-triangle route must remain admitted, with
++    // exactly the same actual index cardinality and source visit work.
++    let f = red_grid(32);
++    let size = [64, 256];
++    assert_eq!(f.draws[0].mesh.triangle_count(), 2048);
++    let (oracle, first) = render_observed(&f, size, 1);
++    let (image, work) = render_observed(&f, size, 8);
++    print_work("legacy-dense", 1, first);
++    print_work("legacy-dense", 8, work);
++    assert_eq!(first, direct(2048, 1));
++    assert_eq!(work, indexed(2048, 2048, 32, 2048, 0));
++    assert_red(&oracle);
++    same(&oracle, &image, "existing dense admission");
++    raw("legacy-dense", 1, &oracle);
++    raw("legacy-dense", 8, &image);
++
++    // A visible full-span medium mesh fails the existing work criterion.
++    // It may now attempt preparation, but never consumes accepted budget.
++    let f = full_span();
++    assert_eq!(f.draws[0].mesh.triangle_count(), 512);
++    let budget = BandIndexBudget::new();
++    let deny = prepare_denied(&f, "fullspan-deny", budget.references, budget.cells);
++    assert!(matches!(deny.builds, 0 | 512));
++    let f = red_grid(16);
++    let cells = prepare_denied(&f, "zero-cell-deny", budget.references, 0);
++    assert_eq!(cells, Work::default());
++    let refs = prepare_denied(&f, "zero-ref-deny", 0, budget.cells);
++    assert!(matches!(refs.builds, 0 | 1));
++
++    // Corrected medium index must merge every fallback primitive in the
++    // original authored paint order. Capture actual old/new visits and
++    // verify exact compositing output against the single-band oracle.
++    let f = blended();
++    assert_eq!(f.draws[0].mesh.triangle_count(), 515);
++    let (oracle, first) = render_observed(&f, SIZE, 1);
++    assert_eq!(first, direct(515, 1));
++    assert!(
++        oracle
++            .depth()
++            .iter()
++            .all(|z| z.to_bits() == 1.0_f32.to_bits())
++    );
++    assert!(oracle.pixels().iter().any(|p| *p != [0, 0, 0, 255]));
++    assert!(
++        oracle.pixels().windows(2).any(|p| p[0] != p[1]),
++        "interleaved blend fixture must expose ordering"
++    );
++    print_work("blend-order", 1, first);
++    raw("blend-order", 1, &oracle);
++    for (workers, bands, refs) in [(8, 32, 1024), (17, 64, 2048)] {
++        let (image, work) = render_observed(&f, SIZE, workers);
++        print_work("blend-order", workers, work);
++        let old = direct(515, bands);
++        let desired = indexed(515, refs + 3 * bands, bands, refs + 3, 3);
++        assert!(work == old || work == desired, "{work:?}");
++        same(&oracle, &image, "interleaved fallback paint order");
++        raw("blend-order", workers, &image);
++    }
++
++    // Odd target, perspective near/eye clipping, texture alpha mask, and
++    // selection outline. The actual auxiliary pass has no observer so its
++    // repeated work is never attributed to the ordinary-color visit gate.
++    let size = [127, 513];
++    let f = masked_selected(size);
++    assert_eq!(f.draws[0].mesh.triangle_count(), 512);
++    let oracle = render(&f, size, 1);
++    assert!(oracle.depth().iter().any(|z| *z < 1.0));
++    assert!(
++        oracle
++            .depth()
++            .iter()
++            .any(|z| z.to_bits() == 1.0_f32.to_bits())
++    );
++    raw("clipped-mask-selected", 1, &oracle);
++    for workers in [8, 17] {
++        let image = render(&f, size, workers);
++        same(&oracle, &image, "clipped mask and selection");
++        raw("clipped-mask-selected", workers, &image);
++    }
++    println!("R102_MEDIUM_POSITIVE_CONTROLS_PASSED");
++}
++
++#[test]
++fn r102_medium_band_index_required_actual_work() {
++    let _serial = SERIAL
++        .lock()
++        .unwrap_or_else(std::sync::PoisonError::into_inner);
++    // One full-size 512-source-triangle grid, plus the 128-source
++    // secondary admission lower boundary. Record every actual result
++    // before the single named desired gate reports old failures.
++    let mut failures = Vec::new();
++    for (name, n, triangles, workers_cases) in [
++        (
++            "required-grid",
++            16,
++            512,
++            &[(4, 16, 512), (8, 32, 1024), (17, 64, 2048)][..],
++        ),
++        ("required-min", 8, 128, &[(17, 64, 1024)][..]),
++    ] {
++        let f = red_grid(n);
++        assert_eq!(f.draws[0].mesh.triangle_count(), triangles);
++        let (oracle, first) = render_observed(&f, SIZE, 1);
++        assert_eq!(first, direct(triangles, 1));
++        assert_red(&oracle);
++        print_work(name, 1, first);
++        raw(name, 1, &oracle);
++        if n == 8 {
++            // Active 32 bands but insufficient total work; must not
++            // attempt the secondary medium index.
++            let (image, work) = render_observed(&f, SIZE, 8);
++            print_work(name, 8, work);
++            assert_eq!(work, direct(triangles, 32));
++            same(&oracle, &image, "below secondary work threshold");
++            raw(name, 8, &image);
++        }
++        for &(workers, bands, refs) in workers_cases {
++            let (image, work) = render_observed(&f, SIZE, workers);
++            print_work(name, workers, work);
++            same(&oracle, &image, name);
++            raw(name, workers, &image);
++            let old = direct(triangles, bands);
++            let desired = indexed(triangles, refs, bands, refs, 0);
++            assert!(work == old || work == desired, "{work:?}");
++            if work != desired {
++                failures.push(format!("{name}/w{workers}: {work:?}"));
++            }
++        }
++    }
++    assert!(
++        failures.is_empty(),
++        "R102_MEDIUM_BAND_INDEX_REQUIRED: {}",
++        failures.join("; ")
++    );
++    println!("R102_MEDIUM_DESIRED_WORK_PASSED");
++}
+diff --git a/crates/tria-render/src/raster.rs b/crates/tria-render/src/raster.rs
+index 119f107fdf7730cbf4a04eedeadeaeb4374ebb24..8b8f3217cfcc86afc5f715d27e8157cfd3d6d5f7 100644
+--- a/crates/tria-render/src/raster.rs
++++ b/crates/tria-render/src/raster.rs
+@@ -4191,6 +4191,8 @@ impl ScreenMesh {
+             return;
+         }
+         if let Some(index) = BandTriangleIndex::new(self, draw, size, workers, budget) {
++            #[cfg(test)]
++            r102_medium_band_index_tests::attached(draw, &index);
+             budget.references -= index.reference_count;
+             budget.cells -= index.cells.len();
+             self.band_triangles = Some(index);
+@@ -4205,6 +4207,11 @@ impl ScreenMesh {
+ // do not spend time preparing indices.
+ const BAND_INDEX_MIN_TRIANGLES: usize = 1024;
+ const BAND_INDEX_MIN_BANDS: usize = 4;
++// Moderate input is worth a bounded construction pass only when the
++// existing raster would revisit it across many active row bands.
++const BAND_INDEX_MEDIUM_MIN_TRIANGLES: usize = 128;
++const BAND_INDEX_MEDIUM_MIN_BANDS: usize = 16;
++const BAND_INDEX_MEDIUM_MIN_WORK: u64 = 8192;
+ const BAND_INDEX_MAX_REFS_PER_TRIANGLE: usize = 8;
+ const BAND_INDEX_REF_BUDGET: usize = 1 << 20;
+ const BAND_INDEX_CELL_BUDGET: usize = 1 << 14;
+@@ -4242,7 +4249,7 @@ impl BandTriangleIndex {
+         budget: &BandIndexBudget,
+     ) -> Option<Self> {
+         let count = mesh.triangle_count(draw);
+-        if count < BAND_INDEX_MIN_TRIANGLES || u32::try_from(count).is_err() {
++        if count < BAND_INDEX_MEDIUM_MIN_TRIANGLES || u32::try_from(count).is_err() {
+             return None;
+         }
+         let band_height = band_rows(height, workers);
+@@ -4257,6 +4264,12 @@ impl BandTriangleIndex {
+         if band_count < BAND_INDEX_MIN_BANDS || band_count > budget.cells {
+             return None;
+         }
++        if count < BAND_INDEX_MIN_TRIANGLES
++            && (band_count < BAND_INDEX_MEDIUM_MIN_BANDS
++                || (count as u64 * band_count as u64) < BAND_INDEX_MEDIUM_MIN_WORK)
++        {
++            return None;
++        }
+         let mut cells = Vec::new();
+         cells.try_reserve_exact(band_count).ok()?;
+         cells.resize_with(band_count, Vec::new);
+@@ -4270,6 +4283,8 @@ impl BandTriangleIndex {
+         let face_cull = triangle_face_cull(draw, mesh.flat);
+         let mut visits: u64 = 0;
+         for id in 0..count {
++            #[cfg(test)]
++            r102_medium_band_index_tests::build_visit(draw);
+             // Derive the row span from the *actual* clipped and snapped
+             // raster triangles (not approximate projected source bounds).
+             // This also catches backfaces and triangles clipped beyond the
+@@ -5305,6 +5320,8 @@ impl Band<'_> {
+             // pieces use the same direction. The ordinary draw loop below
+             // remains unchanged, with a separate const-false sample route.
+             let mut triangle = |id| {
++                #[cfg(test)]
++                r102_medium_band_index_tests::raster_visit(draw);
+                 let context = TriangleContext {
+                     face_normal: Some(normals[id]),
+                     ..context
+@@ -5341,6 +5358,8 @@ impl Band<'_> {
+             ..Default::default()
+         };
+         let mut triangle = |tri| {
++            #[cfg(test)]
++            r102_medium_band_index_tests::raster_visit(draw);
+             visit_clipped_triangle(tri, |t| {
+                 // Separate ordinary, one-plane and section-volume sample
+                 // loops. Unbound triangles (including plain unlit) do not
+@@ -7593,3 +7612,7 @@ mod r99_local_light_list_tests;
+ #[cfg(test)]
+ #[path = "r101_static_rest_stream_tests.rs"]
+ mod r101_static_rest_stream_tests;
++
++#[cfg(test)]
++#[path = "r102_medium_band_index_tests.rs"]
++mod r102_medium_band_index_tests;
+diff --git a/crates/tria-wasm/src/geometry.rs b/crates/tria-wasm/src/geometry.rs
+index 5fa7564f1fff010f6e33c93102512c503cb9907c..75164b13b964ea02c616c0aa91875333939c8d73 100644
+--- a/crates/tria-wasm/src/geometry.rs
++++ b/crates/tria-wasm/src/geometry.rs
+@@ -465,6 +465,69 @@ impl TriaEngine {
+         Ok(())
+     }
+ 
++    /// Replaces a nonempty interval of stored scalar index items, with the
++    /// same cardinality and topology. The explicit max_bytes bounds the
++    /// complete represented static mesh (including hidden UV0), at most
++    /// 64 MiB. Transport and full native rebuild temporaries are additional.
++    /// Skin and morph streams are rejected. Exact no-ops retain the shared
++    /// allocation and primitive cache; changed connectivity uses the existing
++    /// whole-stream rebuild and normal policy without changing the handle.
++    pub fn update_geometry_indices_range(
++        &mut self,
++        id: u32,
++        first_index: u32,
++        indices: &[u32],
++        max_bytes: u32,
++    ) -> Result<()> {
++        const MAX_BYTES: u32 = 64 * 1024 * 1024;
++        if max_bytes > MAX_BYTES {
++            return Err(Failure("geometry range maxBytes exceeds 64 MiB".into()));
++        }
++        if indices.is_empty() {
++            return Err(Failure(
++                "geometry index range requires nonempty indices".into(),
++            ));
++        }
++        let geometry = self.geometries.get(id)?;
++        let source = self
++            .stage
++            .meshes
++            .get(geometry.handle)
++            .ok_or("missing mesh")?;
++        if source.joints().is_some()
++            || source.weights().is_some()
++            || !source.morph_targets().is_empty()
++        {
++            return Err(Failure(
++                "cannot edit an index range of geometry with skin or morph streams".into(),
++            ));
++        }
++        static_mesh_payload(source)
++            .filter(|&bytes| bytes <= max_bytes as usize)
++            .ok_or("geometry range payload exceeds maxBytes")?;
++        let first = first_index as usize;
++        let end = first
++            .checked_add(indices.len())
++            .filter(|&end| end <= source.indices().len())
++            .ok_or("geometry index range is outside the stored indices")?;
++        if indices
++            .iter()
++            .any(|&index| index as usize >= source.vertices().len())
++        {
++            return Err(Failure(
++                "geometry index range references a missing vertex".into(),
++            ));
++        }
++        if source.indices().get(first..end) == Some(indices) {
++            return Ok(());
++        }
++        let mut full = Vec::new();
++        full.try_reserve_exact(source.indices().len())?;
++        full.extend_from_slice(source.indices());
++        full[first..end].copy_from_slice(indices);
++        self.update_geometry(id, None, Some(full), None, None, None, None, None, None)
++    }
++
+     /// Edits a contiguous range of stored local positions, retaining the ID,
+     /// handle, topology, other streams and existing normal update policy.
+     /// Static mesh payload (including hidden UV0) is bounded by max_bytes,
+@@ -1672,6 +1735,9 @@ mod r95_vertex_attribute_range_tests;
+ #[cfg(test)]
+ mod r101_index_range_tests;
+ 
++#[cfg(test)]
++mod r102_index_range_update_tests;
++
+ #[cfg(test)]
+ mod r95_xyz_import_controls;
+ 
+diff --git a/crates/tria-wasm/src/geometry/r102_index_range_update_tests.rs b/crates/tria-wasm/src/geometry/r102_index_range_update_tests.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4691d4f51f6af55baf733c3316c6917a43bc3c6d
+--- /dev/null
++++ b/crates/tria-wasm/src/geometry/r102_index_range_update_tests.rs
+@@ -0,0 +1,305 @@
++//! Supplemental corrected native coverage for the selected-index edit bridge.
++use super::*;
++use std::sync::Arc;
++use tria::geometry::MorphTarget;
++
++const POS: [f32; 12] = [0., 0., 0., 1., 0., 0., 1., 1., 0., 0., 1., 0.];
++const IND: [u32; 9] = [3, 0, 1, 1, 2, 3, 3, 0, 2];
++const PATCH: [u32; 2] = [2, 0];
++const UPDATED: [u32; 9] = [3, 0, 2, 0, 2, 3, 3, 0, 2];
++const CAP: u32 = 64 * 1024 * 1024;
++const PAYLOAD: u32 = 164;
++const AUTHORED_PAYLOAD: u32 = 356;
++
++fn handle(e: &TriaEngine, id: u32) -> Handle<MeshData> {
++    e.geometries.get(id).unwrap().handle
++}
++fn allocation(e: &TriaEngine, id: u32) -> Arc<MeshData> {
++    Arc::clone(e.stage.meshes.get(handle(e, id)).unwrap())
++}
++fn replace(e: &mut TriaEngine, id: u32, mesh: MeshData) {
++    let h = handle(e, id);
++    assert!(e.stage.meshes.replace(h, mesh).is_some());
++}
++fn make(e: &mut TriaEngine, positions: Vec<f32>, indices: Vec<u32>, topology: &str) -> u32 {
++    e.create_geometry(
++        positions,
++        Some(indices),
++        None,
++        None,
++        None,
++        None,
++        None,
++        Some(topology.to_owned()),
++    )
++    .unwrap()
++}
++fn triangle(e: &mut TriaEngine) -> u32 {
++    make(e, POS.to_vec(), IND.to_vec(), "triangles")
++}
++fn full_update(e: &mut TriaEngine, id: u32, indices: &[u32]) {
++    e.update_geometry(
++        id,
++        None,
++        Some(indices.to_vec()),
++        None,
++        None,
++        None,
++        None,
++        None,
++        None,
++    )
++    .unwrap();
++}
++fn edit(e: &mut TriaEngine, id: u32, first: u32, indices: &[u32], cap: u32) -> Result<()> {
++    e.update_geometry_indices_range(id, first, indices, cap)
++}
++fn add_node(e: &mut TriaEngine, id: u32, name: &str, material: u32) -> u32 {
++    e.add_node(
++        name,
++        None,
++        Some(id),
++        Some(material),
++        &[0., 0., 0., 0., 0., 0., 1., 1., 1., 1.],
++        true,
++    )
++    .unwrap()
++}
++
++#[test]
++fn r102_index_range_update_native_identity_and_smooth_reference() {
++    let mut e = TriaEngine::new(16, 16).unwrap();
++    let source = triangle(&mut e);
++    let reference = triangle(&mut e);
++    let clone = e.clone_geometry(source).unwrap();
++    let material = e
++        .set_material(None, "unlit,baseColor", &[1., 1., 1., 1., 1.])
++        .unwrap();
++    let a = add_node(&mut e, source, "source A", material);
++    let b = add_node(&mut e, source, "source B", material);
++    let c = add_node(&mut e, clone, "clone", material);
++    let h = handle(&e, source);
++    let before = allocation(&e, source);
++    let packet = e.geometry_attributes_snapshot(source, PAYLOAD).unwrap();
++    let prior = e.geometry_index_range(source, 2, 2, 8).unwrap();
++    assert_eq!(prior, vec![0, 4, 9, 2, 2, 1, 1]);
++    assert_eq!(static_mesh_payload(&before), Some(PAYLOAD as usize));
++    assert!(Arc::ptr_eq(&before, &allocation(&e, clone)));
++    assert!(edit(&mut e, source, 2, &IND[2..4], PAYLOAD - 1).is_err());
++    edit(&mut e, source, 2, &IND[2..4], PAYLOAD).unwrap();
++    assert!(Arc::ptr_eq(&before, &allocation(&e, source)));
++    full_update(&mut e, reference, &UPDATED);

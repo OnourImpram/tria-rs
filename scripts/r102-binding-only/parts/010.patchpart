@@ -1,0 +1,313 @@
++    runner=dict(runId=run,attempt=attempt,job=job)
++    origin=dict(schema='tria-r102-studio-legacy-import-current-origin-v2',mode='fresh_for_observation',normalization='gizmo-overlay-paired-hidden-full-frame-v2',source=build,compileOrigin=runner,studio=studio)
++    expected=dict(host=host,build=build,runner=runner)
++    assert e.is_dir()
++    for name,val in [('origin.json',origin),('expected-host.json',expected)]:
++        with (e/name).open('x')as f:json.dump(val,f,sort_keys=True,indent=2);f.write('\n')
++    print(json.dumps(dict(result='PASS',reusedCurrentPagesBuild=True,pagesFiles=len(validate_landing(static)),host=host,build=build,compileOrigin=runner,studio=studio),sort_keys=True))
++if __name__=='__main__':main()
+diff --git a/scripts/r102-studio-legacy-import-transaction/normalized-v2/run-current.sh b/scripts/r102-studio-legacy-import-transaction/normalized-v2/run-current.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..b98a41770774a7ba3e2f46afddf23247b5f0ea95
+--- /dev/null
++++ b/scripts/r102-studio-legacy-import-transaction/normalized-v2/run-current.sh
+@@ -0,0 +1,56 @@
++#!/usr/bin/env bash
++# Current-only, same-job proof on sole already-bound fresh Pages Studio.
++set -euo pipefail
++[[ $# = 4 ]] || { echo "usage: $0 ROOT PAGES BINDING EVIDENCE" >&2; exit 2; }
++R="$(realpath "$1")"; P="$(realpath "$2")"; B="$(realpath "$3")"; E="$(realpath -m "$4")"
++[[ ! -e "$E" ]]; mkdir -p "$E"
++S="$R/scripts/r102-studio-legacy-import-transaction/normalized-v2"
++cd "$R"
++manifest() {
++  ( cd "$E"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS; sha256sum --strict -c SHA256SUMS >/dev/null )
++}
++finish() { local rc=$?; trap - EXIT; manifest || rc=1; exit "$rc"; }
++trap finish EXIT
++capture() {
++  local stdout="$1" stderr="$2" status="$3"; shift 3
++  local rc=0
++  "$@" >"$stdout" 2>"$stderr" || rc=$?
++  printf '%s\n' "$rc" >"$status"; [[ "$rc" = 0 ]]
++}
++capture "$E/prepare.stdout" "$E/prepare.stderr" "$E/prepare.exit" python3 -B "$S/prepare-current.py" --test-source "$R" --build-source "$R" --pages "$P" --binding "$B" --out "$E"
++[[ ! -s "$E/prepare.stderr" ]]
++capture "$E/source-check.actual.json" "$E/source-check.stderr" "$E/source-check.exit" node "$S/source-check.cjs" "$R/apps/studio/index.html"
++[[ ! -s "$E/source-check.stderr" ]]
++capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node "$S/browser.cjs" "$R" "$R" "$P" "$B" "$E/origin.json" "$E/raw"
++[[ ! -s "$E/actual.stderr" ]]
++origin_sha="$(sha256sum "$E/origin.json" | cut -d' ' -f1)"
++capture "$E/receipt.json" "$E/verify.stderr" "$E/verify.exit" python3 -B "$S/verify.py" --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$R" --build-source "$R" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$origin_sha" --expected-host "$E/expected-host.json" --evidence "$E/raw"
++[[ ! -s "$E/verify.stderr" ]]
++python3 -B - "$E" <<'PY'
++import hashlib,json,sys
++from pathlib import Path
++e=Path(sys.argv[1]);read=lambda n:json.loads((e/n).read_bytes())
++r=read('receipt.json');a=read('actual.json');o=read('origin.json');h=read('expected-host.json');p=read('source-check.actual.json')
++assert r['schema']=='tria-r102-studio-legacy-import-transaction-receipt-v2' and r['classification']=='confirmed_stale_legacy_replacement_discard' and r['result']=='desired' and r['actualTargetPassed'] is a['targetPassed'] is True and r['actualRunnerExit']==0
++assert a['schema']=='tria-r102-studio-legacy-import-transaction-v2' and a['browser']=='151.0.7922.34' and a['playwright']=='1.62.1' and a['signals']==dict(errors=[],external=[],http=[])
++s=r['source'];assert s==a['source'] and s['isOld'] is False and s['normalization']==o['normalization']=='gizmo-overlay-paired-hidden-full-frame-v2'
++assert dict(commit=s['commit'],tree=s['tree'])==dict(commit=s['buildCommit'],tree=s['buildTree'])==h['host']==h['build']==o['source']
++assert dict(runId=s['runId'],attempt=s['attempt'],job=s['job'])==s['compileOrigin']==h['runner']==o['compileOrigin']
++raw=(e/'actual.json').read_bytes();assert s['built']==o['studio'] and r['raw']==dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
++assert p['scope'].startswith('exact candidate JavaScript handler extracted from source; controlled stubs') and p['sourceSha256']==s['files']['apps/studio/index.html']['sha256'] and p['total']==len(p['passes'])==23 and all(x['pass'] is True for x in p['passes'])
++assert r['rawFiles']==498 and r['rowsPerLane']==43 and r['noJs']==2 and r['hdrPolicy']=='in_place_extension_and_magic_retained'
++assert [x['view'] for x in r['lanes']]==['desktop','mobile']
++for x in r['lanes']:
++    assert x['rows']==43 and x['actualChooserCount']==19 and x['oldRedCount']==0 and x['fixedCount']==4 and x['cases']==['retained']*4
++    assert x['healthyRetained']==['single','pair','wrong','cancel','rehabilitate','hdr-extension','hdr-magic-during-redo','overlay-only-held-read']
++assert all((e/n).read_bytes()==b'0\n' for n in ('prepare.exit','source-check.exit','actual.exit','verify.exit'))
++assert all((e/n).read_bytes()==b'' for n in ('prepare.stderr','source-check.stderr','actual.stderr','verify.stderr'))
++meta={'origin.json','expected-host.json','prepare.stdout','prepare.stderr','prepare.exit','source-check.actual.json','source-check.stderr','source-check.exit','actual.json','actual.stderr','actual.exit','receipt.json','verify.stderr','verify.exit'}
++assert len(meta)==14 and {x.name for x in e.iterdir()if x.is_file()}==meta
++assert len(list((e/'raw').iterdir()))==498 and sum(x.is_file()for x in e.rglob('*'))==512
++PY
++manifest
++test "$(wc -l < "$E/SHA256SUMS")" = 512
++test -z "$(git status --porcelain --untracked-files=no)"
++trap - EXIT
++echo 'R102_PAGES_LEGACY_IMPORT_TRANSACTION_HARD_PASS browser=498 rows_per_lane=43 choosers_per_lane=19 fixed=8 healthy=16 nojs=2 pure=23 manifest=512 archive=513'
+diff --git a/scripts/r102-studio-legacy-import-transaction/normalized-v2/source-check.cjs b/scripts/r102-studio-legacy-import-transaction/normalized-v2/source-check.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b154c503ea14e559655af75220f3aafb2007c765
+--- /dev/null
++++ b/scripts/r102-studio-legacy-import-transaction/normalized-v2/source-check.cjs
+@@ -0,0 +1,88 @@
++'use strict';
++const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
++assert.equal(process.argv.length,3);
++const b=fs.readFileSync(process.argv[2]),src=b.toString('utf8');
++const sourceSha256=require('node:crypto').createHash('sha256').update(b).digest('hex');
++const extract=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i);assert(i>=0&&j>i&&s.indexOf(a,i+a.length)<0,a);return s.slice(i,j)};
++const literalGuard=extract(src,'let pendingLegacyImport = null;','function syncTexturedGltfControl()');
++const actualLoad=extract(src,'async function loadAssetFiles(files) {','function chooseLocalTexturedTrio(files) {');
++const actualEdit=extract(src,'function runSceneEdit(kind) {','// The native gizmo owns effective axes');
++const actualPointer=extract(src,'vp.onpointerdown = e => {','vp.onpointermove = e => {');
++const actualToggle=extract(src,"$('gizmo-visible').onclick = () => {","$('clear-pick').onclick = () => {");
++const pureUnchanged=[
++ ['function watchTexturedImportInteraction() {','texturedGltfOpen.onclick = openTexturedGltfChooser;'],
++ ['async function predecodeAvifInGltf(name, rawBytes) {','// Local asset loading:'],
++ ["$('gizmo-visible').onclick = () => {","$('clear-pick').onclick = () => {"]
++];
++for(const [a,b]of pureUnchanged)assert(extract(src,a,b).length>0,'retained source route '+a);
++assert.equal((src.match(/invalidatePendingLegacyImport\(\);/g)||[]).length,2);
++assert(actualEdit.includes('invalidatePendingTexturedImport();\n    invalidatePendingLegacyImport();'));
++assert(actualPointer.includes('if (studio.gizmo_pointer_down(ndcX, ndcY)) {\n        // Accepted capture'));
++const STALE='Could not load asset: The scene changed while reading these files. Choose the local asset again.';
++const mkGate=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{promise,resolve,started:false}};
++const f=(name,bytes,gate=null)=>({name,size:bytes.length,webkitRelativePath:'',reads:0,async arrayBuffer(){this.reads++;if(gate){gate.started=true;await gate.promise}return Uint8Array.from(bytes).buffer}});
++const ascii=s=>Buffer.from(s,'ascii');
++const isIblNative=(name,data)=>['.hdr','.exr'].some(x=>name.replace(/[A-Z]/g,c=>c.toLowerCase()).endsWith(x))||ascii('#?RADIANCE').equals(Buffer.from(data).subarray(0,10))||ascii('#?RGBE').equals(Buffer.from(data).subarray(0,6))||Buffer.from([0x76,0x2f,0x31,0x01]).equals(Buffer.from(data).subarray(0,4));
++const noops=['syncLocalImportProblem','syncStaticGlbExport','syncLocalTranslationControls','syncLocalScaleControls','syncLocalRotationControls','syncImportedTransformControls','syncFrameSelectionControls','syncLocalNameControls','syncLocalVisibilityControls','syncAuthoredRoughnessControls','syncAuthoredBaseColorControls','syncLocalIblControls','syncClipPreviewControls','syncGizmoGestureControls','refreshTree','clearSceneJsonReport'];
++function fixture(){
++ let h='anchor',drag=false,accept=true,editAllowed=true,visible=true,predecodeGate=null;
++ const writes=[],errors=[],notes=[],controls=new Map(),events=[];
++ let focusRestores=0,successes=0,texturedInvalidations=0;
++ const native={
++  edit_history_preview_json:()=>h,selected_name:()=> 'left',
++  undo(){if(!editAllowed)return false;h='anchor';return true},
++  redo(){if(!editAllowed)return false;h='redone';return true},
++  delete_selected(){if(!editAllowed)return false;h='deleted';return true},
++  gizmo_pointer_down(){if(!accept)return false;drag=true;return true},
++  set_gizmo_visible(v){visible=v},
++  load(name,data){writes.push({route:isIblNative(name,data)?'ibl':'single',name,receiver:this});return isIblNative(name,data)?'HDR:4x2':''},
++  load_gltf_pair(name,data,binName,bin){writes.push({route:'pair',name,binName,receiver:this});return ''}
++ };
++ const ctrl=id=>{if(!controls.has(id))controls.set(id,{});return controls.get(id)};
++ const ctx=vm.createContext({Uint8Array,studio:native,mode:10,busy:false,gizmoDragOwner:null,pointers:new Map(),moved:false,dirty:false,LOCAL_ASSET_BYTES:64*1024*1024,SCENES:Array.from({length:11},()=>['old']),$ : ctrl,
++   vp:{focus(){},setPointerCapture(){},hasPointerCapture(){return true}},pointerNdc:()=>[0,0],gizmoDragging:()=>drag,
++   invalidatePendingTexturedImport:()=>texturedInvalidations++,
++   dropGizmoOwner(){return false},
++   fmtErr:e=>e.message,signal:m=>notes.push(m),reportLocalImportFailure:m=>errors.push(m),clearLocalImportProblem:()=>successes++,
++   preserveLocalImportFocus:()=>()=>focusRestores++,syncSceneHeader:m=>events.push(m),
++   fileExtension:file=>path.extname(file.name).toLowerCase(),localBinName:name=>/^[A-Za-z0-9_.-]+\.bin$/i.test(name),
++   chooseLocalPair(files){if(files.length!==2)throw new Error('pair count');return {file:files.find(x=>x.name.endsWith('.gltf')),companion:files.find(x=>x.name.endsWith('.bin'))}},
++   validateLocalPair(raw,companion){if(companion.name!=='R75Geometry.bin')throw new Error('Choose the named .bin companion "R75Geometry.bin", not "'+companion.name+'".')},
++   async predecodeAvifInGltf(name,raw){if(predecodeGate){predecodeGate.started=true;await predecodeGate.promise}return raw},
++   readGizmoState:()=>({visible,hasTarget:true}),syncGizmoControls:()=>({visible,mode:'Translate',effectiveSpace:'World'})
++ });
++ for(const n of noops)ctx[n]=()=>{};
++ vm.runInContext(literalGuard+'\n'+actualLoad+'\n'+actualEdit+'\n'+actualPointer+'\n'+actualToggle,ctx);
++ return {ctx,native,writes,errors,notes,events,get:()=>({busy:ctx.busy,pending:vm.runInContext('pendingLegacyImport',ctx),focusRestores,successes,texturedInvalidations,history:h,visible}),run:files=>ctx.loadAssetFiles(files),edit:k=>ctx.runSceneEdit(k),capture:()=>ctx.vp.onpointerdown({target:{tagName:'CANVAS'},button:0,pointerId:3}),cancel:()=>{drag=false;ctx.gizmoDragOwner=null;ctx.pointers.clear()},hide:()=>ctrl('gizmo-visible').onclick(),setHistory:v=>h=v,setDrag:v=>drag=v,accept:v=>accept=v,allowed:v=>editAllowed=v,predecode:g=>predecodeGate=g};
++}
++async function wait(g){for(let i=0;i<30&&!g.started;i++)await new Promise(resolve=>setImmediate(resolve));assert(g.started,'actual source reached awaited gate')}
++function settled(c){const s=c.get();assert.equal(s.busy,false);assert.equal(s.pending,null);assert.equal(s.focusRestores,1);return s}
++function denied(c){assert.deepEqual(c.errors,[STALE]);assert.equal(c.writes.length,0);assert.equal(settled(c).successes,0)}
++function imported(c,route){assert.deepEqual(c.errors,[]);assert.equal(c.writes.length,1);assert.equal(c.writes[0].route,route);assert.equal(c.writes[0].receiver,c.native);assert.equal(settled(c).successes,1)}
++const tests=[];
++const test=(name,fn)=>tests.push([name,fn]);
++const single=(g=null,name='asset.glb',bytes=ascii('glTF'))=>f(name,bytes,g);
++const pair=(g=null)=>[f('asset.gltf',ascii('{}')),f('R75Geometry.bin',ascii('bin'),g)];
++test('dispatch parity: explicit, magic, truncation, ordinary and near-miss prefixes',()=>{
++ const c=fixture();for(const [name,b]of [
++ ['map.HDR',Buffer.alloc(0)],['map.ExR',Buffer.alloc(0)],['asset.glb',ascii('#?RADIANCE')],['asset.Gltf',ascii('#?RGBE')],['asset.ply',Buffer.from([0x76,0x2f,0x31,0x01])],
++ ['asset.glb',ascii('#?RADIAN')],['asset.glb',ascii('x#?RGBE')],['asset.glb',Buffer.from([0x76,0x2f,0x31])],['asset.glb',Buffer.from([0x76,0x2f,0x31,0x00])],['a.hdr.glb',ascii('{}')],['normal.obj',ascii('v 1 2 3')],['foo.OTF',ascii('x')],['foo.glb',ascii('glTF')],['foo.gltf',ascii('#?RADIANCEwhatever')]
++ ])assert.equal(c.ctx.legacyLocalIbl(name,new Uint8Array(b)),isIblNative(name,b),name)
++});
++test('ordinary single',async()=>{const c=fixture();await c.run([single()]);imported(c,'single')});
++test('ordinary pair',async()=>{const c=fixture();await c.run(pair());imported(c,'pair')});
++for(const k of ['redo','undo','hide'])test('accepted '+k+' during single read invalidates',async()=>{const c=fixture(),g=mkGate(),p=c.run([single(g)]);await wait(g);c.edit(k);g.resolve();await p;denied(c)});
++test('pair companion read redone then undo ABA still stale',async()=>{const c=fixture(),g=mkGate(),p=c.run(pair(g));await wait(g);c.edit('redo');c.edit('undo');assert.equal(c.get().history,'anchor');g.resolve();await p;denied(c)});
++test('accepted captured gesture then canceled with same history stale',async()=>{const c=fixture(),g=mkGate(),p=c.run([single(g)]);await wait(g);c.capture();c.cancel();assert.equal(c.get().history,'anchor');g.resolve();await p;denied(c)});
++test('unaccepted pointer down not stale',async()=>{const c=fixture(),g=mkGate(),p=c.run([single(g)]);await wait(g);c.accept(false);c.capture();c.cancel();g.resolve();await p;imported(c,'single')});
++test('UI-only Hide during same pending read healthy',async()=>{const c=fixture(),g=mkGate(),p=c.run([single(g)]);await wait(g);c.hide();assert.equal(c.get().visible,false);g.resolve();await p;imported(c,'single')});
++test('unsuccessful authored operation not stale',async()=>{const c=fixture(),g=mkGate(),p=c.run([single(g)]);await wait(g);c.allowed(false);c.edit('redo');g.resolve();await p;imported(c,'single')});
++test('existing capture at request start stale even if canceled before read',async()=>{const c=fixture(),g=mkGate();c.setDrag(true);const p=c.run([single(g)]);await wait(g);c.cancel();g.resolve();await p;denied(c)});
++test('history drift defensive final guard',async()=>{const c=fixture(),g=mkGate(),p=c.run([single(g)]);await wait(g);c.setHistory('changed');g.resolve();await p;denied(c)});
++test('after predecode await, accepted edit stale',async()=>{const c=fixture(),g=mkGate();c.predecode(g);const p=c.run([single()]);await wait(g);c.edit('redo');g.resolve();await p;denied(c)});
++for(const [name,bytes]of [['map.HDR',ascii('hdr')],['map.EXR',ascii('exr')],['map.glb',ascii('#?RADIANCE')],['map.glb',ascii('#?RGBE')],['map.glb',Buffer.from([0x76,0x2f,0x31,0x01])]])test('in-place IBL despite authored edit '+name+' '+bytes.toString('hex'),async()=>{const c=fixture(),g=mkGate(),p=c.run([single(g,name,bytes)]);await wait(g);c.edit('redo');g.resolve();await p;imported(c,'ibl');assert.equal(c.get().history,'redone');assert.deepEqual(c.events,[])});
++test('owner changed while environment held fails closed',async()=>{const c=fixture(),g=mkGate(),p=c.run([single(g,'map.hdr',ascii('hdr'))]);await wait(g);c.ctx.studio={...c.native};g.resolve();await p;denied(c)});
++test('different mode after companion read fails closed',async()=>{const c=fixture(),g=mkGate(),p=c.run(pair(g));await wait(g);c.ctx.mode=9;g.resolve();await p;denied(c)});
++test('wrong companion retains original error',async()=>{const c=fixture();await c.run([f('asset.gltf',ascii('{}')),f('wrong.bin',ascii('bin'))]);assert.deepEqual(c.errors,['Could not load asset: Choose the named .bin companion "R75Geometry.bin", not "wrong.bin".']);assert.equal(c.writes.length,0);settled(c)});
++test('busy guard rejects second chooser without replacing owner',async()=>{const c=fixture(),g=mkGate(),p=c.run([single(g)]);await wait(g);await c.run([single(null,'second.glb')]);g.resolve();await p;imported(c,'single');assert.equal(c.writes[0].name,'asset.glb')});
++(async()=>{const out=[];for(const [name,fn]of tests){await fn();out.push({name,pass:true})}console.log(JSON.stringify({scope:'exact candidate JavaScript handler extracted from source; controlled stubs, not real browser or native evidence',sourceSha256,retainedSourceRegions:pureUnchanged.length,total:out.length,passes:out},null,2))})().catch(e=>{console.error(e);process.exitCode=1});
+diff --git a/scripts/r102-studio-legacy-import-transaction/normalized-v2/verify.py b/scripts/r102-studio-legacy-import-transaction/normalized-v2/verify.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f85f8d97764242e302ddac77239cfe8ba6ea71d4
+--- /dev/null
++++ b/scripts/r102-studio-legacy-import-transaction/normalized-v2/verify.py
+@@ -0,0 +1,243 @@
++#!/usr/bin/env python3
++"""Strict test-only R102 raw, actual source and old/desired classification verifier."""
++import argparse,base64,gzip,hashlib,io,json,re,struct,subprocess,sys
++from pathlib import Path
++BASE='scripts/r102-studio-legacy-import-transaction/'
++FIX='scripts/r96-studio-import-recovery/fixtures.json'
++HDR_SRC='apps/studio/src/r86_local_ibl_tests.rs'
++SOURCE='b81ccdda7a5fadb7279e458c78d9221f6ff46bf8'
++TREE='657013538b8b25164c4825a58be728d27a81737f'
++OLD_PIN='e2da87f6a990bff88d8d1d9d864ca60674697e03e4a60b21f03b2fbe78b4a832'
++PRODUCT=('apps/studio/index.html','apps/studio/src/lib.rs','apps/studio/src/browser.rs','crates/tria/src/export.rs')
++NORMAL=BASE+'normalized-v2/'
++TESTS=(FIX,HDR_SRC,BASE+'old-baseline.json',BASE+'browser.cjs',BASE+'verify.py',BASE+'README.md',NORMAL+'browser.cjs',NORMAL+'verify.py',NORMAL+'README.md',NORMAL+'source-check.cjs',NORMAL+'prepare-current.py',NORMAL+'run-current.sh')
++VIEWS=(('desktop',1440,900),('mobile',390,844))
++CASES=('pair-redo','single-redo','pair-aba','single-cancelled-gesture')
++ROWS=('reference-single','wrong','cancel','reference-pair',*[s for tag in CASES for s in ([tag+'-edited',tag+'-anchor-hidden',tag+'-anchor',tag+'-held',tag+'-drag',tag+'-cancelled-visible',tag+'-intervened',tag+'-result'] if tag.endswith('gesture') else [tag+'-edited',tag+'-anchor',tag+'-held',tag+'-redone',tag+'-intervened',tag+'-result'] if tag.endswith('aba') else [tag+'-edited',tag+'-anchor',tag+'-held',tag+'-redone',tag+'-result'])], 'rehabilitate',*[f'overlay-only-{n}' for n in ('edited','anchor-hidden','anchor','held','intervened','result')],'hdr-idle-edited','hdr-idle-anchor','hdr-idle-adopted','hdr-magic-edited','hdr-magic-anchor','hdr-magic-held','hdr-magic-redone','hdr-magic-result')
++EXT='r75-paired.gltf';BIN='R75Geometry.bin';GLB='r75-embedded.glb';INCOMING='r102-incoming.glb';HDR='r102-ambient.hdr';HDR_MAGIC='r102-ambient-magic.glb'
++LEFT,RIGHT='R75PairRed','R75PairBlue'
++STALE='Could not load asset: The scene changed while reading these files. Choose the local asset again.'
++WRONG='Could not load asset: Choose the named .bin companion "R75Geometry.bin", not "wrong.bin".'
++H=lambda b:hashlib.sha256(b).hexdigest()
++pair=lambda b:dict(bytes=len(b),sha256=H(b))
++def need(x,msg):
++    if not x:raise AssertionError(msg)
++def strict(b):
++    def keys(rows):
++        d={}
++        for k,v in rows:need(k not in d,'duplicate key '+k);d[k]=v
++        return d
++    return json.loads(b,object_pairs_hook=keys,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))
++def safe(p):
++    need(p.is_file()and not p.is_symlink()and p.resolve()==p,'unsafe path '+str(p));return p.read_bytes()
++def git(r,*args):return subprocess.check_output(['git','-C',str(r),*args])
++def tracked(r,n):
++    b=safe(r/n);need(b==git(r,'show','HEAD:'+n),'changed tracked source '+n);return b
++def ct(r):
++    a=git(r,'rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
++    need(len(a)==2 and all(re.fullmatch('[0-9a-f]{40}',n)for n in a)and not git(r,'status','--porcelain','--untracked-files=no'),'exact clean git checkout')
++    return dict(commit=a[0],tree=a[1])
++def provenance(a,d,want):
++    t,b,p,bp,op,hp=(x.resolve()for x in (a.test_source,a.build_source,a.pages,a.binding,a.origin,a.expected_host));s=d['source']
++    host,build=ct(t),ct(b);need((s['commit'],s['tree'],s['buildCommit'],s['buildTree'])==(host['commit'],host['tree'],build['commit'],build['tree']),'exact source and host')
++    run=dict(runId=s['runId'],attempt=s['attempt'],job=s['job']);need(type(run['runId'])is int and run['runId']>0 and type(run['attempt'])is int and run['attempt']>0 and re.fullmatch('[A-Za-z0-9_-]+',run['job']),'actual runner tuple')
++    need(strict(safe(hp))==dict(host=host,build=build,runner=run),'external exact host pin')
++    ob=tracked(t,BASE+'old-baseline.json');old=strict(ob);need(H(ob)==OLD_PIN and old['source']==dict(commit=SOURCE,tree=TREE),'frozen accepted B')
++    is_old=build==old['source'];need(is_old is (not want)and s['isOld']is is_old,'old/current actual source mode')
++    if is_old:
++        need(git(t,'rev-list','--parents','-n','1','HEAD').decode().split()[1:]==[SOURCE],'old test/host direct child of accepted B')
++        for n in PRODUCT:need(tracked(t,n)==tracked(b,n),'old host product byte-equivalent '+n)
++    pins={n:pair(tracked(b,n))for n in PRODUCT};need(not is_old or pins==old['sourceFiles'],'accepted old product pins')
++    need(s['files']=={**pins,**{n:pair(tracked(t,n))for n in TESTS}},'literal source/test files')
++    fixture=tracked(t,FIX);need(pair(fixture)==old['fixture']['source']==d['fixtureSource']and fixture==tracked(b,FIX),'literal accepted fixture')
++    f=strict(fixture);need(f['schema']=='tria-r96-admitted-r75-literal-wires-v1' and set(f['files'])=={EXT,BIN,GLB},'accepted fixture names')
++    wires={n:pair(base64.b64decode(x['base64'],validate=True))for n,x in f['files'].items()}
++    need(all(wires[n]=={k:x[k]for k in ('bytes','sha256')}for n,x in f['files'].items()),'literal accepted fixture wires')
++    hdr=b'#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 2 +X 4\n'+bytes([224,24,16,131,200,32,24,131])*4
++    need(pair(tracked(t,HDR_SRC))==old['fixture']['hdrSource'] and pair(hdr)==old['fixture']['hdrWire'],'literal admitted R86 HDR reference')
++    wires[HDR]=pair(hdr);need(d['wires']==wires,'actual fixture wire pins')
++    html=safe(p/'studio/index.html');bb=safe(bp);binding=strict(bb);need((binding['schema'],binding['kind'],binding['mode'])==('tria-build-input-binding-v1','studio','fresh_build')and len(html)<=8*1024*1024 and b'__WASM__'not in html,'actual HTML binding')
++    need(binding['outputs']=={'dist/Tria-Studio.html':H(html)},'literal HTML output')
++    files=binding['inputs']['files'];need(H(json.dumps(files,sort_keys=True,separators=(',',':')).encode())==binding['inputs']['sha256'],'closure declared hash')
++    for n,h in files.items():need(H(tracked(b,n))==h,'build input '+n)
++    sys.path.insert(0,str(b/'scripts'));from artifact_inputs import input_snapshot
++    names={n.decode()for n in git(b,'ls-tree','-r','--name-only','-z','HEAD').split(b'\0')if n}
++    need(input_snapshot(b,names,'studio')==binding['inputs'],'independent full Studio closure')
++    m=re.search(rb"const wasmGz = Uint8Array\.from\(atob\('([A-Za-z0-9+/=]+)'\)",html);need(m,'embedded WASM')
++    with gzip.GzipFile(fileobj=io.BytesIO(base64.b64decode(m[1],validate=True)))as z:wasm=z.read(64*1024*1024+1)
++    need(wasm[:8]==b'\0asm\1\0\0\0'and len(wasm)<=64*1024*1024 and H(wasm)==binding['embedded_wasm_sha256'],'actual WASM bytes')
++    built={**pair(html),'bindingSha256':H(bb),'bindingBytes':len(bb),'embeddedWasmSha256':H(wasm),'inputCount':len(files),'inputSha256':binding['inputs']['sha256']}
++    o_bytes=safe(op);o=strict(o_bytes);need(H(o_bytes)==a.expected_origin_sha and s['origin']==pair(o_bytes)and o['source']==build and o['studio']==built==s['built'] and o['compileOrigin']==s['compileOrigin'],'actual served bytes and precise external origin')
++    if is_old:need(o_bytes==ob and built==old['studio']and o['compileOrigin']==dict(runId=52910887995,attempt=1,job='build')and run['runId']!=o['compileOrigin']['runId'],'exact original accepted Pages compile reused')
++    else:need(o['schema']=='tria-r102-studio-legacy-import-current-origin-v2'and o['normalization']=='gizmo-overlay-paired-hidden-full-frame-v2'and o['mode']=='fresh_for_observation'and o['compileOrigin']==run,'current same Pages compile')
++    need(s['normalization']=='gizmo-overlay-paired-hidden-full-frame-v2','normalized V2 exact scenario identity')
++    return s,wires
++def glb(b):
++    need(b[:4]==b'glTF'and struct.unpack_from('<II',b,4)==(2,len(b)),'GLB header')
++    pos=12;chunks=[]
++    while pos<len(b):
++        need(pos+8<=len(b),'GLB chunk header');n,k=struct.unpack_from('<I4s',b,pos);pos+=8;need(n%4==0 and pos+n<=len(b),'GLB chunk extent');chunks.append((k,b[pos:pos+n]));pos+=n
++    need([k for k,_ in chunks] in ([b'JSON'],[b'JSON',b'BIN\0']),'GLB chunk order')
++    return strict(chunks[0][1])
++def actual_click(a,id,v):
++    e=a['event'];need(a['id']==e['id']==id and e['trusted']is True and type(e['detail'])is int and (e['detail']==0)==(v=='desktop')and a['activation']==('keyboard'if v=='desktop'else'touch'),'actual trusted activation '+id)
++    if v=='desktop':need(a['focus']['id']==id and a['focus']['focusVisible']is True and a['focus']['documentHasFocus']is True,'actual keyboard focus '+id)
++def history(s,u,r):
++    need(s['history']==dict(undoCount=u,redoCount=r,nextUndo='transform'if u else None,nextRedo='transform'if r else None)and (s['undo'],s['redo'])==(bool(u),bool(r)),'native exact authored history')
++def doc(raw,x,y=0):
++    d=strict(raw['document']);need([n['name']for n in d['nodes']]==[LEFT,RIGHT]and [n['translation']for n in d['nodes']]==[[x,y,0],[.625,0,0]],'actual author transforms')
++    for label in ('asset','branch'):
++        b=raw[label]
++        if b is None:continue
++        j=glb(b);ns=[n for n in j['nodes']if 'mesh'in n]
++        need([n['name']for n in ns]==([LEFT]if label=='branch'else[LEFT,RIGHT])and [n['translation']for n in ns]==([[x,y,0]]if label=='branch'else[[x,y,0],[.625,0,0]]),'actual static GLB node transforms')
++    return d
++def selected(s,u,r,x):
++    history(s,u,r);need(s['name']==GLB and s['nativeName']==s['picked']==LEFT and s['translation']==dict(nodeId=str(s['tree'][0]['id']),translation=[x,0,0])and [n['id']for n in s['tree']if n['selected']]==[s['tree'][0]['id']],'actual selected authored row')
++def fresh(s,raw,name,reference,prior=None):
++    history(s,0,0);need(s['name']==name and s['scene']==10 and not s['nativeName'] and s['picked']=='—' and not any(n['selected']for n in s['tree'])and s['branch']['nodeId']is None and not s['busy']and not s['dragging']and s['staticExport']is (name!=EXT),'actual genuine fresh scene')
++    need([n['name']for n in s['tree']]==[LEFT,RIGHT]and not s['iblNative']['custom'],'fresh scene names/source')
++    if prior:need(s['tree'][0]['id']>prior['tree'][-1]['id'],'actual new native IDs')
++    doc(raw,-.625);need(all(raw[k]==reference[k]for k in ('pixels','document','packet','asset'))and raw['branch']is None,'actual valid replacement equals healthy independent wire')
++def same_state(a,b,overlay=None):
++    keys=('scene','name','t','yaw','pitch','zoom','playing','dragging','owner','captured','backend','engine','physical','staticExport','address','settings','direct','groupFrame','undo','redo','tree','parents','nativeName','picked','branch','translation','restoreNative','gizmo','history','readiness','iblNative')
++    for k in keys:
++        if k=='gizmo' and overlay is not None:
++            need((a[k]['visible'],b[k]['visible'])==overlay and a[k]['hasTarget']is b[k]['hasTarget']is True and {n:x for n,x in a[k].items()if n!='visible'}=={n:x for n,x in b[k].items()if n!='visible'},'exact explicitly controlled gizmo overlay')
++        else:need(a[k]==b[k],'same authoritative scene/history/selection '+k)
++def visual_overlay(a,b,ra,rb,from_visible,to_visible):
++    same_state(a,b,(from_visible,to_visible))
++    need([{k:x for k,x in n.items()if k!='tabIndex'}for n in a['hierarchy']]==[{k:x for k,x in n.items()if k!='tabIndex'}for n in b['hierarchy']],'same visible semantic hierarchy')
++    need(all(ra[k]==rb[k]for k in ('document','packet','hierarchy','asset','branch'))and ra['pixels']!=rb['pixels'],'actual overlay raster difference, all five whole native wires equal')
++def overlay_gate(g,h):
++    expect=dict(name=h['heldName'],started=True,releaseReady=True,resolved=h['resolveStart'],busy=True)
++    need(g==dict(before=expect,after=expect),'same actual original pending read before and after trusted Hide')
++def same_author(a,b):
++    need({k:v for k,v in a.items()if k!='iblNative'}=={k:v for k,v in b.items()if k!='iblNative'},'exact normalized state')
++def recovery(s,problem):
++    t=s['target'];need(t['counts']==[1,1,1,1]and t['message']['text']==(problem or '')and t['group']['hidden']is (problem is None)and t['group']['role']=='region'and t['group']['liveDescendants']==0 and s['notice']['role']=='status','actual persistent single recovery region')
++    for k in ('retry','dismiss'):
++        x=t[k];enabled=problem is not None and not s['busy'];need(x['disabled']is not enabled and x['ariaDisabled']==str(not enabled).lower()and x['tabIndex']==(0 if enabled else -1),'recovery actionability')
++def chooser(a,v,names,wires,button='open'):
++    actual_click(a['action'],button,v)
++    need(a['input']=={'id':'file','accept':['.bin','.exr','.glb','.gltf','.hdr','.obj','.otf','.ply','.ttf'],'multiple':True} and a['chooserDelta']==1,'actual legacy chooser')
++    need(a['selected']==[dict(name=n,bytes=wires[GLB if n==INCOMING else HDR if n==HDR_MAGIC else BIN if n=='wrong.bin' else n]['bytes'])for n in names],'actual selected names and lengths')
++def verify_hold(h,release,v,names,gate,wires):
++    chooser(h['action'],v,names,wires)
++    need(h['heldName']==gate and h['actualReadStarted']is h['busy']is True and h['action']['reads']==h['action']['selected']and h['action']['reads'][-1]['name']==gate,'real read order and busy')
++    expected=wires[GLB if gate==INCOMING else HDR if gate==HDR_MAGIC else gate]
++    actual=base64.b64decode(release['base64'],validate=True);need(pair(actual)==expected and {k:v for k,v in release.items()if k!='base64'}==dict(name=gate,actualOriginalRead=True,**expected),'actual original deferred read bytes')
++def actual_lane(l,e,v,w,h,want,wires,seen):
++    need((l['view'],l['w'],l['h'])==(v,w,h)and l['targetPassed']is want and l['chooserCount']==19 and l['downloads']==0,'actual lane and whole chooser inventory')
++    caps=l['caps'];need(len(ROWS)==43 and set(caps)==set(ROWS),'exact 43 row inventory')
++    raw={};exts={'pixels':'rgba','document':'json','packet':'packet.json','hierarchy':'tree.json','asset':'glb','branch':'branch.glb'}
++    for row,c in caps.items():
++        s=c['state'];need(s['scene']==10 and s['engine']=='cpu' and s['backend']=='CPU · Rust/WASM'and not s['playing'],'actual CPU route')
++        rb={}
++        for k,ext in exts.items():
++            q=c[k]
++            if q is None:need(k in ('asset','branch'),'required raw missing');rb[k]=None;continue
++            name=v+'-'+row+'.'+ext;need(q['file']==name and name not in seen,'literal unique raw file');seen.add(name);b0=safe(e/name);need(pair(b0)=={k:q[k]for k in ('bytes','sha256')},'raw byte pin')
++            if k=='pixels':need((q['w'],q['h'],q['serial'])==(*s['physical'],s['serial'])and len(b0)==q['w']*q['h']*4 and len(set(b0))>2,'actual raw RGBA dimensions')
++            if k in ('asset','branch'):glb(b0)
++            rb[k]=b0

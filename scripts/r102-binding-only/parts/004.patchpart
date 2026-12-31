@@ -1,0 +1,269 @@
++    for name in &f {
++        let word = value(name, 4, &WORDS).to_le_bytes();
++        for _ in 0..250000 {
++            data.extend(word);
++        }
++    }
++    assert_eq!(data.len(), 7000000);
++    dense.extend(lzf_literal(&data));
++    assert!(dense.len() < CAP);
++    let digest = fnv(&dense);
++    let result = parse_pcd(&dense);
++    let old = matches!(&result,Err(MeshFileError::Format(s))if s==OLD);
++    if !old {
++        let m = result.unwrap();
++        let oracle = parse_ply(&gold_ply(true, true, &WORDS)).unwrap();
++        assert_eq!(m.topology(), Topology::PointList);
++        assert_eq!(m.vertices().len(), 250000);
++        assert_eq!(m.colors().unwrap().len(), 250000);
++        for (i, ((v, c), &idx)) in m
++            .vertices()
++            .iter()
++            .zip(m.colors().unwrap())
++            .zip(m.indices())
++            .enumerate()
++        {
++            assert_eq!(*v, oracle.vertices()[4]);
++            assert_eq!(
++                c.map(f32::to_bits),
++                oracle.colors().unwrap()[4].map(f32::to_bits)
++            );
++            assert_eq!(usize::try_from(idx).unwrap(), i);
++        }
++    }
++    println!(
++        "R102_PCD_RGBA_NATIVE case=dense points=250000 decoded=7000000 wire={digest:016x} old={old} desired={} unchanged_caps=4",
++        !old
++    );
++    assert!(!old, "R102_PCD_RGBA_REQUIRED dense");
++}
+diff --git a/docs/ASSETS.md b/docs/ASSETS.md
+index 3164e09a528176045ecbb958dadd6610b0cb6d9f..d576641ca4dbb401958931635b91bfe93cb2f929 100644
+--- a/docs/ASSETS.md
++++ b/docs/ASSETS.md
+@@ -139,7 +139,7 @@ renderer or export-byte parity.
+ |---|---|---|
+ | Wavefront OBJ | Polygon faces, explicit polylines and point elements, objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit face normals and smoothing groups | Each `o` or `g` starts a mesh; each material or face/line/point topology change retires a primitive. Generated face smoothing spans UV seams, material and topology batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. Point elements are position-only references. Backslash immediately before LF or CRLF (outside comments) joins a logical statement. No implicit vertex-only point clouds or free-form geometry. |
+ | Binary and ASCII STL | Native `parse_stl` and Web `engine.geometries.fromStl(bytes)` retain indexed positions, flat/fallback normals and explicit Magics-style binary facet colors in linear RGBA when the header contains a complete `COLOR=RGBA` marker | Web source bytes limited to 8 MiB, independent static geometry only. Unmarked/partial-marker binary and ASCII files remain colorless. No inferred VisCAM/SolidView convention or automatic material blending; explicit bounded Magics-style export is described below. |
+-| Ordinary PCD v0.7 | Native `tria_geometry::parse_pcd(bytes)` reads bounded ASCII, uncompressed little-endian binary or LZF field-major `binary_compressed` ordered points with complete F32 xyz, optional complete F32 normals, and explicit opaque packed U32/F32 `rgb` | Entire file up to 8 MiB, ASCII header up to 16 KiB, 250,000 points, compressed decoded bytes up to 7,000,000 with exact size-prefix and token validation, scalar size 4/count 1, arbitrary admitted field order, positive WIDTH × HEIGHT = POINTS (checked), omitted or identity VIEWPOINT. Organized grids flatten in original row-major order; no grid metadata, nonidentity pose, unknown fields, extra RGB high byte, automatic scene/URL/splat loading. Explicit bounded local PCD export is described below. |
++| Ordinary PCD v0.7 | Native `tria_geometry::parse_pcd(bytes)` reads bounded ASCII, uncompressed little-endian binary or LZF field-major `binary_compressed` ordered points with complete F32 xyz, optional complete F32 normals, and at most one packed color field: opaque U32/F32 `rgb` or U32 `rgba` with linear alpha | Entire file up to 8 MiB, ASCII header up to 16 KiB, 250,000 points, compressed decoded bytes up to 7,000,000 with exact size-prefix and token validation, scalar size 4/count 1, arbitrary admitted field order, positive WIDTH × HEIGHT = POINTS (checked), omitted or identity VIEWPOINT. Organized grids flatten in original row-major order; no grid metadata, nonidentity pose, unknown fields, mixed rgb/rgba fields, extra RGB high byte, automatic scene/URL/splat loading. Explicit bounded local PCD export is described below. |
+ | Ordinary headerless ASCII XYZ or XYZRGB | Native `tria_geometry::parse_xyz(bytes)` and Web `engine.geometries.fromXyz(bytes)` read finite decimal xyz or xyz plus opaque unsigned sRGB byte triples into owned ordered points. | Complete source up to 8 MiB, each physical line up to 4096 bytes excluding its LF/CRLF terminator, 1–250,000 data rows of uniform width 3 or 6. Space, tab, blank lines, full-line comments and final unterminated line only. Identity indices, no welding, zero normals/UVs, optional linear RGBA; no header, arbitrary attributes, implicit format/scene/URL/splat inference. |
+ | Ordinary legacy VTK 2.0/3.0 triangle POLYDATA | Native `tria_geometry::parse_vtk(bytes)` and Web `engine.geometries.fromVtk(bytes)` read ASCII or big-endian binary F32 positions, ordered indexed triangles, optional complete authored F32 normals and opaque point RGB. | Complete source up to 8 MiB, structural lines up to 4096 bytes, title up to 256 bytes, numeric tokens up to 64 bytes, 1–250,000 vertices and triangles each; exactly three indices per triangle. No welding, triangulation, XML, other cell types, arbitrary attributes, implicit scene/material/URL or format inference. |
+ | Ordinary single-model MagicaVoxel VOX 150/200 | Native `tria_geometry::parse_vox(bytes)` and both CPU-capable Web entries’ `engine.geometries.fromVox(bytes)` convert one explicit local model to owned centered Y-up exposed unit-face triangles with outward normals, zero UVs and opaque linear vertex RGBA. | Exact shallow `MAIN` / `SIZE` / `XYZI` and optional `RGBA`, 8 MiB source, dimensions 1–256, at most 4,194,304 cells, 250,000 unique occupied voxels and 62,500 exposed quads (250,000 vertices and 375,000 index items). No interior faces, greedy meshing, multi-model scene graph, palette remapping, material, animation, implicit node/material creation, URL or format inference. |
+@@ -162,7 +162,8 @@ renderer or export-byte parity.
+ `tria_geometry::parse_pcd(&bytes)` reads an explicit bounded ordinary PCD v0.7
+ cloud from caller-owned bytes. The admitted header uses `VERSION .7` or
+ `0.7`, unique scalar `FIELDS`, `SIZE 4`, `TYPE F` for xyz and optional complete
+-`normal_x` / `normal_y` / `normal_z`, optional `rgb` of `TYPE U` or `F`,
++`normal_x` / `normal_y` / `normal_z`, and either optional `rgb` of
++`TYPE U` or `F`, or optional `rgba` of `TYPE U` only (not both),
+ `COUNT 1` (or omitted COUNT), positive `WIDTH`, `HEIGHT` and `POINTS` with
+ checked `WIDTH × HEIGHT = POINTS`, and an omitted or identity `VIEWPOINT`.
+ This admits both ordinary flat clouds and consistent organized grids (up to
+@@ -182,7 +183,8 @@ including DATA newline, is capped at 16 KiB; the complete source at 8 MiB;
+ the point count at 250,000. Output streams are reserved fallibly after the
+ header, count and body shape/size are validated. A nonfinite position, normal
+ or float RGB value, or a malformed field, fails without returning a partial
+-mesh.
++mesh. Unsigned rgba ASCII words must be valid U32 integers; their high bits
++are not interpreted as F32 or subjected to float finiteness checks.
+ 
+ The result is an independent `MeshData` with `PointList` topology, identity
+ indices in original record order, zero UVs, zero normals when absent, and
+@@ -193,17 +195,27 @@ still writes a flat cloud (`WIDTH = POINTS`, `HEIGHT 1`).
+ Scalar float RGB text is interpreted as its F32
+ bit pattern, not its numeric magnitude; binary and scalar unsigned RGB words
+ retain the low 24 packed `0xRRGGBB` bits converted from sRGB, with alpha 1. A
+-nonzero high byte is outside this explicit opaque subset and rejected. No
+-welding, normal generation, automatic material/scene allocation, sensor
+-viewpoint application, organized-grid metadata, intensity/label/custom fields,
++nonzero high byte is outside this explicit opaque subset and rejected.
++Explicit scalar U32 `rgba` follows the PCL PointXYZRGBA packed convention:
++`0xAARRGGBB` (little-endian bytes B, G, R, A). RGB is converted from sRGB
++to linear vertex color, while alpha is linear A/255 and not premultiplied.
++Even an alpha-zero sample retains its represented RGB. Both packed color
++fields cannot occur together; the seven-field and decoded-byte limits
++are unchanged. This is import-only: the existing bounded PCD exporter
++rejects nonopaque alpha and writes only opaque RGB. An imported all-opaque
++RGBA cloud can use that canonical RGB export if its other streams and
++colors satisfy the existing representability checks. Native GLB and PLY
++exchange can carry the retained RGBA stream; material transparency and
++renderer alpha behavior are not implied. No welding, normal generation,
++automatic material/scene allocation, sensor viewpoint application, organized-grid metadata, intensity/label/custom fields,
+ automatic format detection, or Gaussian-splat loading is introduced. Both
+ CPU-capable Web entries expose explicit caller-byte import through
+ `engine.geometries.fromPcd(bytes)`. Native PLY, STL, and ordinary GLB paths
+ remain unchanged.
+ Valid authored flat and organized compressed and uncompressed fixture
+ comparisons with Three.js r188 cover ordered position, authored normal and
+-linear RGB data only; Three
+-returns nonindexed Points and
++linear RGB data only; explicit PCL rgba alpha import is not a Three.js
++r188 alpha-comparison claim. Three returns nonindexed Points and
+ Tria returns explicit identity indices. They do not imply renderer, transform,
+ metadata, malformed-file, loader-completeness or physical-GPU parity.
+ 
+diff --git a/docs/R102_VERIFIABLE_CHANGES.md b/docs/R102_VERIFIABLE_CHANGES.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..d0b4bfaaf3577169288ddad96f89eda4ad5ad5f0
+--- /dev/null
++++ b/docs/R102_VERIFIABLE_CHANGES.md
+@@ -0,0 +1,44 @@
++# R102 — bounded work, geometry and import transactions
++
++This document separates the test-first isolated observations from the ordinary
++integrated release gates. A successful isolated job is not an installed
++cross-platform release, a physical-GPU benchmark or a registry publication.
++
++| Change | Observable contract | Permanent regression route |
++|---|---|---|
++| CPU medium static mesh band indexing | Keep the existing bounded reference ratio, allocation limits, order and every output pixel/depth value; use the index for qualifying medium-sized meshes only. | `tria-render` ordinary debug/release test module `r102_medium_band_index_tests`. |
++| Native Full particle instance uploads | Bounded 2 MiB byte mirror; unchanged ordered records cause no write, changed contiguous span is written, above-capacity and replacement paths use complete upload/recovery. Tier1 and WASM are not altered. | Dedicated Linux software Vulkan Full1/Full4 readback gate; excluded from the generic adapter selector to avoid duplicate execution. |
++| Lathe profile normals | Stable finite unit normals for extreme profile slopes while retaining position, UV and index words and ordinary coordinates. | `tria-geometry/tests/r102_lathe_profile_normals.rs`; independent Three.js r188 profile reference and raw verifier. |
++| Packed PCD RGBA | Exactly one packed `rgba` U32 (0xAARRGGBB), including alpha zero with unassociated color; ASCII, binary and LZF field-major binary-compressed input. Prior opaque `rgb`, bounds and exporter policy remain. | Native test plus source and clean-room installed Web fixtures; the ordinary source/installed guard compares all literal rows. |
++| Selected index update | Bounded, owned contiguous U32 update for static geometry; invalid range, stale/missing geometry ID or unsupported skin/morph streams deny atomically. Existing API and unmodified vertex attributes remain. | Native standalone WASM-crate unit tests, Web source and installed entry fixtures, strict declaration checks. |
++| Studio legacy local import | An asynchronous single or paired import cannot overwrite a newer authored scene edit, including an accepted/cancelled gizmo gesture. Overlay-only visibility does not invalidate. HDR/EXR in-place dispatch remains separate. | Current normalized desktop/mobile browser transaction gate on the same fresh Pages build, including actual chooser, file, history, rendered pixels and no-JS controls. |
++
++## Isolated observations and limits
++
++The [five-lane current proof run](https://github.com/OnourImpram/tria-rs/actions/runs/52924532701)
++preserves each original artifact separately. CPU: 19 expected work rows per
++profile, two tests per debug/release profile and 76 byte-exact original raw
++comparisons. Lathe: ten tests each in debug and release, 171 targeted normals
++corrected with original position/UV/index words preserved. Native PCD: six tests
++each in debug and release, 57 identical literal rows and 22 prior controls.
++Native Full particles: 34 targeted cases resolved; actual queue writes decreased
++from 25 to 13 and uploaded bytes from 51,380,288 to 17,826,016 in each of two
++software Vulkan Full modes, with 152 cross-run evidence files compared. These
++measure queue work and readbacks, not frame-time, physical hardware throughput
++or application-wide performance.
++
++The original Web job failed before compilation on its excluded-workspace
++manifest selector. The [Web-only harness correction](https://github.com/OnourImpram/tria-rs/actions/runs/52925451926)
++targets the exact same frozen product and tests using the standalone
++`crates/tria-wasm/Cargo.toml`; it does not repeat the admitted native lanes.
++Keep any original failure distinct from subsequent evidence.
++
++## Integrated release gates
++
++The ordinary CI, fresh Web and Studio build-input bindings, canonical installed
++package, native Linux/macOS/Windows checks, Rust 1.88 compile checks, software
++browser and GPU readbacks, distribution inventory and independent gitless
++repack must still pass on the actual integrated candidate. Pages checks use
++the single published build, and deployment must be compared against the exact
++main build output. A local or hosted software renderer does not certify a
++physical GPU, iOS device or universal Three.js superiority.
+diff --git a/docs/THREEJS_REFERENCE.md b/docs/THREEJS_REFERENCE.md
+index 4d6ea984b3caafb218e64eb29b8cfdcb2feb9acc..83e907710f12ccda635b1ed3c785f74673edecb2 100644
+--- a/docs/THREEJS_REFERENCE.md
++++ b/docs/THREEJS_REFERENCE.md
+@@ -205,7 +205,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
+ | glTF meshopt compressed buffers | addon, MeshoptDecoder | partly | The native importer and asset-enabled Web loader share bounded EXT and `KHR_meshopt_compression` Release Candidate admission using the existing Rust decoder. Valid disjoint mixed namespaces and v0/v1/filter data, including COLOR, are supported within documented limits; only proven KHR-tagged fallbacks are skipped. No compressed GLB export or blanket RC conformance claim. |
+ | glTF authored material variant selection | external GLTFLoader plugin / application | partly | Native `inspect_gltf_material_variants` and `load_gltf_with_material_variant` select one authored ordinal per load, with ordinary default and unmapped fallback. The asset-capable Web entry exposes metadata-only `models.inspectMaterialVariants` and numeric `materialVariant` on load, including duplicate/empty names by ordinal. No runtime switching; GLB re-export flattens the chosen ordinary materials. |
+ | OBJ, STL, PLY | addon | yes | `Imported::obj`, `parse_stl`, `parse_ply` |
+-| Native ordinary PCD point clouds | addon, PCDLoader | scoped | `tria_geometry::parse_pcd` admits bounded flat or consistent organized v0.7 ASCII, uncompressed little-endian binary and LZF field-major `binary_compressed` with scalar F32 xyz, complete optional normals and packed opaque U32/F32 RGB. Exact decoded size and complete LZF grammar checked before decoded allocation (up to 7,000,000 bytes). Positive checked WIDTH × HEIGHT = POINTS, flattening organized rows into exact ordered identity-indexed PointList; no welding, grid metadata, arbitrary attributes, sensor pose or network. Explicit bounded ordinary binary PCD export is a separate scope below. Genuine r188 valid flat/organized compressed/uncompressed comparison only positions, authored normals and linear RGB (r188 nonindexed Points); no general loader or renderer parity. |
++| Native ordinary PCD point clouds | addon, PCDLoader | scoped | `tria_geometry::parse_pcd` admits bounded flat or consistent organized v0.7 ASCII, uncompressed little-endian binary and LZF field-major `binary_compressed` with scalar F32 xyz, complete optional normals and at most one packed color field: opaque U32/F32 rgb or U32 rgba (PCL 0xAARRGGBB with nonpremultiplied linear alpha). No mixed color fields. Exact decoded size and complete LZF grammar checked before decoded allocation (up to 7,000,000 bytes). Positive checked WIDTH × HEIGHT = POINTS, flattening organized rows into exact ordered identity-indexed PointList; no welding, grid metadata, arbitrary attributes, sensor pose or network. Explicit bounded ordinary binary PCD export is a separate scope below. Genuine r188 valid flat/organized compressed/uncompressed comparison only positions, authored normals and linear RGB (r188 nonindexed Points); rgba support is scoped PCL interoperability, not r188 alpha parity; no general loader or renderer parity. |
+ | Web caller-owned OBJ/MTL model bytes | addon, OBJLoader / MTLLoader | scoped | Asset-capable Web `models.loadObj(source, sidecars?, options?)` uses the existing native static OBJ/MTL reader, admitted faces/lines/points and diffuse/emissive/RGB normal slots, with literal caller-owned Map keys, bounded encoded/decoded resource admission and existing model ownership/GLB paths. No fetch, URL or path resolver, glTF animation/lights/variants, base-entry model API, or full MTL/rendering parity. |
+ | Binary STL explicit facet colors | addon, STLLoader | partly | Native `parse_stl` recognizes a complete Magics-style `COLOR=RGBA` header, default and RGB5 facet colors with linear RGBA, color-aware exact welding and degenerate normal fallback. Unmarked/partial headers and ASCII stay colorless; ordinary GLB can retain vertex colors. No inferred VisCAM or automatic material blend; the historical colorless writers are unchanged and the separate explicit Magics-style writer is described below. |
+ | Web STL geometry from caller bytes | addon, STLLoader | scoped | Both CPU-capable Web entries expose `engine.geometries.fromStl(bytes)` using the existing native binary/ASCII decoder. Exact ArrayBuffer/Uint8Array view, 8 MiB cap before WASM copy and native parse, independently editable local geometry with parsed normals/indices and admitted linear vertex RGBA. Explicit node/material binding; no automatic scene/material/blend, URL loader, Web OBJ geometry-only import or cross-renderer pixel parity. |
+@@ -216,7 +216,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
+ | OBJ explicit point elements | addon, OBJLoader / OBJExporter | partly | Native OBJ `p` import preserves positive/relative position references, duplicate occurrence order, optional RGBA and mixed topology/material batches. Native `to_obj` writes one position-only point per indexed occurrence with RGB; ordinary GLB export retains mode 0 geometry. No implicit vertex-only points, slash texture/normal references, scene/MTL export, implicit OBJ URL loader or point-style/picking expansion. |
+ | Web ordinary PLY geometry from caller bytes | addon, PLYLoader | scoped | Both CPU-capable Web entries expose `engine.geometries.fromPly(bytes)` through the existing native regular mesh reader with explicit bounded profile: exact 8 MiB view, 64 KiB header, 64/512 element/property, 1M record, 250k source vertex, 4M scalar, 750k conservative index, 500k output vertex and 1,024 selected face-list item limits. Retains admitted ASCII/LE/BE triangle/line/point geometry, normals, UVs and vertex/face colors; explicit node/material/ownership, no texture discovery, URLs, blend or Gaussian inference. No process-memory or cross-renderer parity claim. |
+ | Bounded ordinary PLY connectivity | addon, PLYLoader (valid ordinary triangle reference only) | scoped | Native `parse_ply_with_limits` and both CPU-capable Web `geometries.fromPly` routes require selected ordinary face/strip counts and indices to be parsed integral values within declared integer scalar domains before use. Signed strip restart remains supported; legacy unbounded `parse_ply`, existing corner-UV/face-color/edge rules and ignored lists retain their prior behavior. Genuine r188 comparison covers valid ASCII/LE/BE triangle positions and indices only, not malformed-file, strip or renderer parity. |
+-| Web ordinary PCD geometry from caller bytes | addon, PCDLoader | scoped | Both CPU-capable Web entries expose `engine.geometries.fromPcd(bytes)` through the existing bounded ordinary native parser. Exact 8 MiB ArrayBuffer/Uint8Array view before WASM copy; 16 KiB header, 250k points and 7 MB decoded compressed limits. Ordered identity-indexed local PointList, scalar F32 xyz, complete optional authored normals, optional packed opaque RGB as linear vertex RGBA and zero UVs. Consistent organized grids flatten in original row-major order without grid metadata. Independent editable resource, explicit node/material, atomic failure; no sensor pose, arbitrary attributes, URL or Gaussian inference. Genuine r188 comparison is valid ordered position/normal/linear RGB only (r188 nonindexed Points), not material, render or broad format parity. |
++| Web ordinary PCD geometry from caller bytes | addon, PCDLoader | scoped | Both CPU-capable Web entries expose `engine.geometries.fromPcd(bytes)` through the existing bounded ordinary native parser. Exact 8 MiB ArrayBuffer/Uint8Array view before WASM copy; 16 KiB header, 250k points and 7 MB decoded compressed limits. Ordered identity-indexed local PointList, scalar F32 xyz, complete optional authored normals, optional one packed color field (opaque U32/F32 rgb or U32 rgba with linear vertex alpha and sRGB-to-linear RGB), and zero UVs. Consistent organized grids flatten in original row-major order without grid metadata. Independent editable resource, explicit node/material, atomic failure; no sensor pose, arbitrary attributes, URL or Gaussian inference. Genuine r188 comparison is valid ordered position/normal/linear RGB only (r188 nonindexed Points), not alpha, material, render or broad format parity. The bounded PCD writer remains opaque RGB only. |
+ | Explicit ordinary headerless XYZ / XYZRGB geometry import from caller bytes | addon, XYZLoader | scoped | Native `tria_geometry::parse_xyz(bytes)` and both CPU-capable Web entries' `engine.geometries.fromXyz(bytes)` accept uniform ordinary finite decimal F32 xyz or xyz+unsigned decimal RGB bytes. Complete source <=8 MiB, physical lines <=4096 bytes excluding LF/CRLF, 1–250,000 rows, ASCII space/tab/full-line comments only. Ordered identity-indexed owned local PointList, represented signed zero and duplicate samples retained, zero normals/UVs, optional opaque linear RGBA via the same represented sRGB8 lattice as PCD. Reject malformed/oversized and shared backing inputs; no ID consumption on error, no automatic scene/material/pose/URL/splat inference. Genuine r188 valid ordered position and optional linear RGB only (r188 nonindexed/no normals/UV), not malformed policy, caps, exporter, renderer or physical-GPU parity. |
+ | Explicit ordinary legacy VTK POLYDATA indexed triangle import from caller bytes | addon, VTKLoader | scoped | Native `tria_geometry::parse_vtk(bytes)` and both CPU-capable Web entries' `engine.geometries.fromVtk(bytes)` accept legacy v2/3 ASCII or big-endian binary finite F32 positions, exactly indexed triangles, optional complete authored finite F32 normals and opaque point RGB (normalized ASCII sRGB or binary sRGB8, converted to linear RGBA). Complete source <=8 MiB, control line <=4096 bytes, title <=256 bytes, numeric token <=64 bytes, vertices/triangles <=250,000 each and index items <=750,000; preserve authored stored vertex/order/occurrences/winding and signed position/normal zero, no generated normals/UVs, no welding/triangulation/other cells, arbitrary point/cell attrs, XML or implicit scene/material/URL. Actual r188 ordinary valid position/index/normal/ASCII endpoint RGB reference only (upstream VTKLoader is deprecated); no binary RGB/malformed/caps/exporter/renderer or physical-GPU parity. Same-host PLY reference exact, not universal native/WASM midtone bit identity. |
+ | Explicit ordinary single-model MagicaVoxel VOX import | addon VOXLoader and buildMesh (positive exposed face/color reference only) | scoped native and both CPU-capable Web entries | `tria_geometry::parse_vox` and `geometries.fromVox(bytes)` accept v150/v200 strict MAIN/SIZE/XYZI/optional RGBA, 8 MiB source, 1..256 dimensions, 4,194,304 cells, 250k unique occupied voxels, 62,500 exposed unit quads. Centered Y-up deterministic face-local indexed triangles, outward normals, zero UVs and opaque referenced palette RGB decoded to linear. No interior faces, greedy meshing, advanced chunks, network or implicit scene/material creation. Actual r188 positive oriented faces/positions/normals/RGB only, no malformed-file, cap, alpha, renderer or general mesh-byte parity. |
+diff --git a/packages/tria-web/README.md b/packages/tria-web/README.md
+index 6765c79655b74bc122cd52eab45ac8b8979a6cbf..b641449912b00e1e5b134a8020d071508174ba77 100644
+--- a/packages/tria-web/README.md
++++ b/packages/tria-web/README.md
+@@ -138,7 +138,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
+ | | |
+ |---|---|
+ | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `replaceParts`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `setWorldMatrix`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
+-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk`, `fromVox` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
++| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk`, `fromVox` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updateIndexRange`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
+ | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
+ | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
+ | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
+@@ -204,9 +204,16 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
+   The actual ArrayBuffer or Uint8Array view is capped at 8 MiB before WASM
+   copying. The existing native parser also enforces a 16 KiB header, 250,000
+   points and 7,000,000 decoded compressed bytes. Scalar F32 xyz, complete
+-  optional authored normal triples and optional packed opaque U32/F32 RGB
+-  are retained in original order with identity indices, zero UVs and linear
+-  vertex RGBA when RGB is present. Positive WIDTH × HEIGHT must equal POINTS
++  optional authored normal triples and one optional packed color field
++  (opaque U32/F32 `rgb` or scalar U32 `rgba`) are retained in original
++  order with identity indices and zero UVs. Explicit PCL `rgba` stores
++  `0xAARRGGBB`: sRGB RGB is converted to linear and A/255 is retained
++  without premultiplication, even at alpha zero. The color fields cannot
++  coexist; float rgba and a nonzero high byte in rgb remain rejected. This
++  extends vertex-color import, not a new material, alpha-rendering or PCD
++  export mode. The existing writer rejects nonopaque alpha and may export
++  a representable all-opaque RGBA cloud as canonical opaque RGB.
++  Positive WIDTH × HEIGHT must equal POINTS
+   without overflow; organized grids flatten in original row-major order,
+   with no retained grid metadata. The bounded exporter still emits HEIGHT 1.
+   No welding, sensor-pose transform, arbitrary attributes, network fetch or
+@@ -441,6 +448,23 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
+   unchanged by subsequent updates, cloning, removal or disposal. No whole mesh
+   scan/copy, rendering, GPU-buffer readback or mutation. This is separate from
+   the seven existing vertex attribute selectors and from `readMesh`.
++- `engine.geometries.updateIndexRange(id, firstIndex, indices, maxBytes)`
++  replaces a nonempty interval of stored scalar index items on the same
++  static geometry ID, preserving its vertex/index counts, topology and every
++  attached user. The interval may cross primitive boundaries. The input is
++  an ordinary readonly number array, `Uint16Array` or `Uint32Array`; all items
++  must be unsigned 32-bit vertex indices in range. Only selected index items
++  cross the JavaScript boundary as an owned u32 snapshot. Unlike the read
++  method, the explicit integer budget from 0 to 64 MiB covers the **complete
++  represented static mesh**, including hidden UV0, not just the selected
++  input. The native complete rebuild and temporary transport memory are
++  additional. Skin and morph streams are rejected; existing computed normals
++  are recomputed as in a whole update, while authored normals and the other
++  streams, including tangents, remain stored. Independent clones and earlier
++  owned snapshots are unaffected. An exact no-op keeps its allocation and
++  primitive cache; a real edit retires that cache entry. Invalid input leaves
++  the geometry unchanged. This is not a GPU sub-buffer update or a guarantee
++  of reduced rendering time.
+ - `engine.geometries.recomputeTangents(id, maxBytes)` regenerates or replaces the
+   stored xyzw tangent stream of a nonempty static indexed triangle geometry
+   in either Web entry, using the existing native calculation on its base
+@@ -889,6 +913,30 @@ need additional temporary memory. Invalid input is rejected before the
+ resource changes. No rendering, GPU sub-buffer upload or performance
+ guarantee is implied.
+ 
++### Edit only a contiguous index range
++
++Both SDK entries can edit selected stored connectivity without supplying the
++entire index list from JavaScript. Use a zero-based scalar index offset,
++not a vertex or whole primitive number. For example, two index items may
++cross the boundary between adjacent triangles:
++
++```ts
++const panel = engine.geometries.create({
++  positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
++  indices: [3, 0, 1, 1, 2, 3, 3, 0, 2],
++});
++engine.geometries.updateIndexRange(panel, 2, new Uint16Array([2, 0]), 164);
++// The stored index list is now [3, 0, 2, 0, 2, 3, 3, 0, 2].
++```
++
++The explicit budget in this example is 164 bytes: four 32-byte represented
++vertices and nine u32 index items. Optional UV, color and tangent streams
++increase the budget; imported complementary UV0 is counted too. The patch
++itself uses an eight-byte u32 snapshot. Counts, topology and bindings remain
++unchanged. The supported static mesh is rebuilt on an actual change, following
++the existing normal policy. This operation neither resizes the mesh nor
++regenerates authored normal or tangent streams.
++
+ ### Edit only a contiguous vertex-color range
+ 
+ Both SDK entries can update an existing authored RGBA color stream without
+diff --git a/packages/tria-web/src/engine.ts b/packages/tria-web/src/engine.ts
+index 8e003467e8c8395b8a30ccdeb61fdaf40ff8499d..8ef946e0571bec891c4c0e7b125cc92137be108b 100644
+--- a/packages/tria-web/src/engine.ts
++++ b/packages/tria-web/src/engine.ts

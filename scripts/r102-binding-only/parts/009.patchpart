@@ -1,0 +1,293 @@
++async function hit(p,id){return p.evaluate(id=>{const b=document.getElementById(id),r=b.getBoundingClientRect(),v={x:r.x,y:r.y,w:r.width,h:r.height};return {rect:v,viewport:[innerWidth,innerHeight],scrollWidth:document.documentElement.scrollWidth,centerHit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')?.id===id}},id)}
++async function prepareButton(p,view,id,newControl=false){const q=p.locator('#'+id);await q.scrollIntoViewIfNeeded();
++ if(view==='desktop'){const f=await focus(p);if(f.id!==id)await tabTo(p,id,await p.evaluate(id=>!!(document.activeElement.compareDocumentPosition(document.getElementById(id))&Node.DOCUMENT_POSITION_PRECEDING),id));const a=await focus(p);assert(a.id===id&&a.focusVisible&&a.documentHasFocus&&a.outlineStyle!=='none'&&a.outlineWidth>=2)}
++ const geo=await hit(p,id),r=geo.rect;assert(r.w>=44&&r.h>=(newControl||view==='mobile'?44:38)&&r.x>=-1&&r.y>=-1&&r.x+r.w<=geo.viewport[0]+1&&r.y+r.h<=geo.viewport[1]+1&&geo.scrollWidth<=geo.viewport[0]+1&&geo.centerHit);return {...geo,focus:await focus(p)}}
++async function press(p,view,id,newControl=false){const geo=await prepareButton(p,view,id,newControl),n=await p.evaluate(()=>window.__r102Clicks.length);if(view==='mobile'){const b=await p.locator('#'+id).evaluate(e=>({aria:e.getAttribute('aria-disabled'),disabled:e.disabled}));if(b.aria==='true'&&!b.disabled&&id==='export-glb')await p.touchscreen.tap(geo.rect.x+geo.rect.w/2,geo.rect.y+geo.rect.h/2);else await p.locator('#'+id).tap()}else await p.keyboard.press('Enter');const es=await p.evaluate(n=>window.__r102Clicks.slice(n),n);assert.equal(es.length,1);assert(es[0].id===id&&es[0].trusted&&((es[0].detail===0)===(view==='desktop')));return {id,activation:view==='desktop'?'keyboard':'touch',event:es[0],...geo}}
++function payload(name,b){return {name,mimeType:name.endsWith('.gltf')?'model/gltf+json':name.endsWith('.glb')?'model/gltf-binary':name.endsWith('.png')?'image/png':'application/octet-stream',buffer:b}}
++async function choose(p,view,id,files,counter,route='legacy',paths=null){
++ const n=counter.choosers,m=await p.evaluate(()=>({selections:window.__r102FileSelections.length,reads:window.__r102Reads.length})),pending=p.waitForEvent('filechooser');const action=await press(p,view,id,id===RETRY||id===TOPEN),fc=await pending;
++ const input=await fc.element().evaluate(e=>({id:e.id,accept:e.accept.split(',').sort(),multiple:e.multiple})),expected=route==='trio'?{id:TFILE,accept:['.bin','.gltf','.png'],multiple:true}:{id:'file',accept:ACCEPT,multiple:true};
++ assert.deepEqual(input,expected);assert(fc.isMultiple()&&counter.choosers===n+1);const beforeFilesFocus=await focus(p);
++ await fc.setFiles(paths??files);const selected=files.map(f=>({name:f.name,bytes:f.bytes??f.buffer.length}));
++ if(files.length){await p.waitForFunction(n=>window.__r102FileSelections.length===n+1,m.selections);const selection=await p.evaluate(n=>window.__r102FileSelections[n],m.selections);assert.deepEqual(selection,{id:expected.id,files:selected})}
++ else {await tick(p);const after=await p.evaluate(n=>window.__r102FileSelections.slice(n),m.selections);assert(after.every(x=>x.id===expected.id&&x.files.length===0))}
++ return {action,input,selected,beforeFilesFocus,chooserDelta:1,readStart:m.reads};
++}
++async function observedReads(p,a){a.reads=await p.evaluate(n=>window.__r102Reads.slice(n),a.readStart);return a}
++async function success(p,view,id,files,counter,prior,name,route='legacy'){
++ const a=await choose(p,view,id,files,counter,route);await p.waitForFunction(({prior,name})=>!busy&&mode===10&&document.getElementById('name').textContent===name&&Number(document.getElementById('cpu').dataset.renderSerial)>prior,{prior,name});await waitFrame(p,10,prior);await tick(p);await observedReads(p,a);assert.deepEqual(a.reads.slice().sort((x,y)=>x.name.localeCompare(y.name)),a.selected.slice().sort((x,y)=>x.name.localeCompare(y.name)));return a
++}
++async function deny(p,view,id,files,counter,message=null,route='legacy',paths=null){
++ const a=await choose(p,view,id,files,counter,route,paths);await p.waitForFunction(x=>!busy&&!document.getElementById('notice').hidden&&(x===null?document.getElementById('notice').textContent.startsWith('Could not load asset: '):document.getElementById('notice').textContent===x),message);await tick(p);await observedReads(p,a);return a;
++}
++async function selectLeft(p,view){await goTab(p,'tab-tree',view);const before=await state(p),id=before.tree[0].id;if(view==='mobile')await p.locator('#tree>[role=treeitem][data-node-id="'+id+'"]').tap();else{await tabTo(p,'clear-pick');await p.keyboard.press('Tab');await p.keyboard.press('Home');assert.equal((await focus(p)).nodeId,id);await p.keyboard.press('Enter')}await waitFrame(p,10,before.serial);await tick(p);return id}
++async function translation(p,view){await goTab(p,'tab-inspector',view);const id='local-position-x',q=p.locator('#'+id);await q.scrollIntoViewIfNeeded();if(view==='mobile')await q.tap();else await tabTo(p,id,await p.evaluate(id=>!!(document.activeElement.compareDocumentPosition(document.getElementById(id))&Node.DOCUMENT_POSITION_PRECEDING),id));const n=await p.evaluate(()=>window.__r102Input.length),b=await state(p);await p.keyboard.press('Control+A');await p.keyboard.press('Backspace');await p.keyboard.type('-0.25');assert.equal(await q.inputValue(),'-0.25');await tick(p);assert.equal((await state(p)).serial,b.serial);const events=await p.evaluate(n=>window.__r102Input.slice(n),n);assert(events.length&&events.every(x=>x.id===id&&x.trusted)&&events.at(-1).value==='-0.25');const action=await press(p,view,'apply-local-translation',true);await waitFrame(p,10,b.serial);return {id,events,action}}
++function cameraProjection(doc,v){
++ const c=doc.camera,sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>a.map(x=>x/Math.hypot(...a));
++ const front=unit(sub(c.target,c.eye)),right=unit(cross(front,c.up)),up=cross(right,front),q=sub(v,c.eye),z=dot(q,front),t=Math.tan(c.fov_y/2);
++ return [dot(q,right)/(z*t*c.aspect),dot(q,up)/(z*t),z];
++}
++async function pointerPoints(p,dir,prior){
++ const doc=document(prior,dir),cam=doc.camera,t=doc.nodes[0].translation,org=[t[0],t[1],t[2]],length=Math.max(.25,Math.min(10,Math.hypot(...cam.eye.map((x,i)=>x-org[i]))*.18));
++ const pp=[.65,1.05].map(k=>cameraProjection(doc,[org[0],org[1]+length*k,org[2]]));
++ const q=await p.evaluate(pp=>{const r=document.getElementById('viewport').getBoundingClientRect(),v=pp.map(([x,y])=>({x:r.x+(x+1)*r.width/2,y:r.y+(1-y)*r.height/2,ndc:[x,y]}));return {start:v[0],end:v[1],viewport:[innerWidth,innerHeight],hits:v.map(v=>document.elementFromPoint(v.x,v.y)?.tagName)}},pp);
++ assert.deepEqual(q.hits,['CANVAS','CANVAS']);assert(Math.hypot(q.start.x-q.end.x,q.start.y-q.end.y)>4);return q;
++}
++const touch=(cdp,type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(v=>({id:11,x:v.x,y:v.y,radiusX:2,radiusY:2,force:.8}))});
++const captured=(p,id)=>p.evaluate(id=>document.getElementById('viewport').hasPointerCapture(id),id);
++const pointers=(p,n)=>p.evaluate(n=>window.__r102Pointers.slice(n),n);
++function typed(es,k,id,t){return es.some(x=>x.type===k&&x.id===id&&x.pointerType===t&&x.trusted===true)}
++
++async function keyboardFocus(p,id){
++ const initial=await focus(p),reverse=await p.evaluate(id=>!!(document.activeElement.compareDocumentPosition(document.getElementById(id))&Node.DOCUMENT_POSITION_PRECEDING),id);
++ const route=initial.id===id?{trace:[],active:initial}:await tabTo(p,id,reverse);
++ assert(route.active.id===id&&route.active.focusVisible&&route.active.documentHasFocus);return {initial,reverse,...route}
++}
++function movedOnly(a,b,d){
++ const x=document(a,d),y=document(b,d);assert.equal(x.nodes.length,2);assert.equal(y.nodes.length,2);assert.notDeepEqual(y.nodes[0].translation,x.nodes[0].translation);
++ const z=JSON.parse(JSON.stringify(y));z.nodes[0].translation=x.nodes[0].translation;assert.deepEqual(z,x);assert.notDeepEqual(bytes(a,d,'asset'),bytes(b,d,'asset'));assert.notDeepEqual(bytes(a,d,'pixels'),bytes(b,d,'pixels'));
++}
++async function startGesture(p,c,view,dir,prior,put,hold){
++ await p.locator('#viewport').scrollIntoViewIfNeeded();const pts=await pointerPoints(p,dir,prior),n=await p.evaluate(()=>window.__r102Pointers.length),cdp=view==='mobile'?await c.newCDPSession(p):null,ptr=cdp?'touch':'mouse';
++ if(cdp)await touch(cdp,'touchStart',[pts.start]);else{await p.mouse.move(pts.start.x,pts.start.y);await p.mouse.down()}
++ await tick(p);const ds=(await pointers(p,n)).filter(x=>x.type==='pointerdown'&&x.trusted&&x.target==='CANVAS');assert.equal(ds.length,1);const owner=ds[0].id;assert.equal(ds[0].pointerType,ptr);assert(await captured(p,owner)&&(await state(p)).dragging);
++ if(cdp)await touch(cdp,'touchMove',[pts.end]);else await p.mouse.move(pts.end.x,pts.end.y);
++ await p.waitForFunction(()=>gizmoDragging()&&!dirty&&busy);const held=await put(hold);assert(held.state.dragging&&await captured(p,owner)&&typed(await pointers(p,n),'pointermove',owner,ptr));movedOnly(prior,held,dir);
++ return {cdp,owner,ptr,n,pts,down:ds[0],held};
++}
++async function endGesture(p,g,view,put,name,commit){
++ assert(await captured(p,g.owner)&&(await state(p)).dragging);let cancelRoute=null;
++ if(commit){if(g.cdp)await touch(g.cdp,'touchEnd',[]);else await p.mouse.up()}
++ else if(g.cdp)await touch(g.cdp,'touchCancel',[]);
++ else{cancelRoute=await keyboardFocus(p,'viewport');assert(await captured(p,g.owner));await p.keyboard.press('Escape');await tick(p);await p.mouse.up()}
++ await p.waitForFunction(()=>!gizmoDragging()&&!dirty&&busy);const row=await put(name);assert(!await captured(p,g.owner));const events=await pointers(p,g.n);
++ assert(events.every(x=>x.trusted)&&typed(events,commit?'pointerup':g.cdp?'pointercancel':'pointerup',g.owner,g.ptr));
++ if(g.cdp)await g.cdp.detach();
++ return {row,proof:{points:g.pts,owner:g.owner,pointerType:g.ptr,down:g.down,events,captureAtStart:true,captureBeforeEnd:true,captureAfter:false,end:commit?'commit':g.cdp?'touchCancel':'Escape',cancelRoute}}
++}
++const INCOMING='r102-incoming.glb',HDR='r102-ambient.hdr',HDR_MAGIC='r102-ambient-magic.glb';
++const STALE='Could not load asset: The scene changed while reading these files. Choose the local asset again.';
++const WRONG='Could not load asset: Choose the named .bin companion "R75Geometry.bin", not "wrong.bin".';
++const CASES=['pair-redo','single-redo','pair-aba','single-cancelled-gesture'];
++const document=(r,d)=>JSON.parse(bytes(r,d,'document'));
++function historyState(s,u,r){assert.deepEqual(s.history,{undoCount:u,redoCount:r,nextUndo:u?'transform':null,nextRedo:r?'transform':null});assert.deepEqual([s.undo,s.redo],[u>0,r>0])}
++function authored(s,x,y=0){assert.equal(s.name,GLB);assert(s.staticExport&&s.nativeName===LEFT&&s.picked===LEFT&&s.translation.nodeId===String(s.tree[0].id));assert.deepEqual(s.translation.translation,[x,y,0]);assert.deepEqual(s.tree.filter(n=>n.selected).map(n=>n.id),[s.tree[0].id])}
++function retainedState(a,b,overlay=null){
++ const x=a.state,y=b.state;
++ for(const k of ['scene','name','t','yaw','pitch','zoom','playing','dragging','owner','captured','backend','engine','physical','staticExport','address','settings','direct','groupFrame','undo','redo','tree','parents','nativeName','picked','branch','translation','restoreNative','gizmo','history','readiness']){
++  if(k==='gizmo'&&overlay!==null){const {visible:av,...ag}=x.gizmo,{visible:bv,...bg}=y.gizmo;assert.deepEqual([av,bv],overlay);assert.deepEqual(ag,bg,k);assert(ag.hasTarget&&bg.hasTarget)}
++  else assert.deepEqual(x[k],y[k],k);
++ }
++ assert.deepEqual(x.hierarchy.map(({tabIndex,...v})=>v),y.hierarchy.map(({tabIndex,...v})=>v));
++}
++function retained(a,b,d,{environment=false}={}){
++ const x=a.state,y=b.state;
++ retainedState(a,b);
++ if(!environment){assert.deepEqual(x.iblNative,y.iblNative);rawEqual(a,b,d)}
++ else {
++  const q=document(a,d),z=document(b,d);for(const k of ['environment','sky']){delete q[k];delete z[k]}assert.deepEqual(q,z);
++  rawEqual(a,b,d,['hierarchy','asset','branch']);assert(y.serial>x.serial); // Unlit R75 geometry need not change pixels merely because IBL changes.
++  assert.deepEqual(y.iblNative,{custom:true,width:4,height:2});
++  const omission=JSON.parse(bytes(b,d,'packet')).omissions.filter(o=>o.code==='environment_image');
++  assert.deepEqual(omission,[{code:'environment_image',path:'stage',message:'the HDR environment image is not stored'}]);
++ }
++}
++// Two full unmodified frames deliberately differ in UI overlay/hover;
++// all five non-raster wires and authoritative scene state still agree.
++// The paired hidden-to-hidden observation retains full six-wire equality.
++function visualOverlayPair(a,b,d,from,to){
++ retainedState(a,b,[from,to]);assert.deepEqual(a.state.iblNative,b.state.iblNative);
++ rawEqual(a,b,d,['document','packet','hierarchy','asset','branch']);
++ assert.notDeepEqual(bytes(a,d,'pixels'),bytes(b,d,'pixels'),'actual visible gizmo overlay difference');
++}
++async function heldGate(p,h){
++ const q=await p.evaluate(()=>({name:window.__r102Hold?.name,started:window.__r102Hold?.started,releaseReady:typeof window.__r102Hold?.release==='function',resolved:window.__r102Resolved.length,busy}));
++ assert.deepEqual(q,{name:h.heldName,started:true,releaseReady:true,resolved:h.resolveStart,busy:true});return q;
++}
++async function hideHeldOverlay(p,view,h,dir,tag,actions,put,hidden,visible){
++ const before=await heldGate(p,h);await goTab(p,'tab-inspector',view);const b=await state(p);
++ assert(b.busy&&!b.dragging&&b.gizmo.visible&&b.serial===visible.state.serial);
++ actions[tag+'-hide']=await press(p,view,'gizmo-visible',true);
++ await waitFrame(p,10,b.serial,true);
++ const row=await put(tag+'-intervened'),after=await heldGate(p,h);
++ assert(row.state.busy&&!row.state.dragging&&!row.state.gizmo.visible&&row.state.serial>b.serial);
++ visualOverlayPair(visible,row,dir,true,false);retained(hidden,row,dir);historyState(row.state,0,1);
++ return {row,gate:{before,after}};
++}
++function fresh(row,reference,prior,dir,name,pairFile){
++ const s=row.state,ids=twin(s,!pairFile);assert.equal(s.name,name);historyState(s,0,0);
++ assert.deepEqual(document(row,dir).nodes[0].translation,[-.625,0,0]);assert(ids[0]>prior.state.tree.at(-1).id);
++ rawEqual(reference,row,dir,['pixels','document','packet','asset']);assert.equal(row.branch,null);problem(s,true);
++ assert(s.iblNative.custom===false&&!s.busy&&!s.dragging);return ids
++}
++async function editHistory(p,view,id,pending){
++ await goTab(p,'tab-tree',view);const b=await state(p);assert.equal(b.busy,pending);
++ assert.equal(await p.locator('#'+id).getAttribute('aria-disabled'),'false');
++ const action=await press(p,view,id,true);await waitFrame(p,10,b.serial,pending);await tick(p);return action
++}
++async function hold(p,view,files,counter,name){
++ assert.equal(await p.evaluate(()=>window.__r102Hold),null);
++ const r=await p.evaluate(name=>{window.__r102Hold={name,started:false,release:null};return window.__r102Resolved.length},name);
++ const action=await choose(p,view,'open',files,counter);
++ await p.waitForFunction(name=>busy&&window.__r102Hold?.name===name&&window.__r102Hold.started&&typeof window.__r102Hold.release==='function',name);
++ await tick(p);await observedReads(p,action);
++ assert.deepEqual(action.reads,action.selected);
++ assert.equal(action.reads.at(-1).name,name);assert.equal(await p.evaluate(()=>window.__r102Resolved.length),r);
++ return {action,heldName:name,resolveStart:r,busy:true,actualReadStarted:true}
++}
++async function release(p,h,wire){
++ await p.evaluate(()=>{const gate=window.__r102Hold;gate.release()});
++ await p.waitForFunction(r=>!busy&&!dirty&&window.__r102Hold===null&&window.__r102Resolved.length===r+1,h.resolveStart);
++ await tick(p);const record=await p.evaluate(r=>window.__r102Resolved[r],h.resolveStart);
++ assert.deepEqual({name:record.name,bytes:record.bytes},{name:h.heldName,bytes:wire.length});assert.deepEqual(Buffer.from(record.base64,'base64'),wire);
++ await observedReads(p,h.action);assert.deepEqual(h.action.reads,h.action.selected);
++ return {name:record.name,...pair(Buffer.from(record.base64,'base64')),base64:record.base64,actualOriginalRead:true}
++}
++async function lane(browser,origin,url,view,w,h,signals,fixtures,hdr,dir){
++ const {p,c}=await context(browser,origin,view,w,h,signals),counter={choosers:0,downloads:0},caps={},actions={},cases={};
++ p.on('filechooser',()=>counter.choosers++);p.on('download',()=>counter.downloads++);
++ const put=async n=>{assert(!(n in caps));return caps[n]=await capture(p,dir,view+'-'+n)};
++ const single=[payload(INCOMING,fixtures[GLB])],paired=[payload(EXT,fixtures[EXT]),payload(BIN,fixtures[BIN])],original=[payload(GLB,fixtures[GLB])];
++ async function anchor(tag,gizmo=false){
++  const b=await state(p);actions[tag+'-source-load']=await success(p,view,'open',original,counter,b.serial,GLB);
++  await selectLeft(p,view);actions[tag+'-translate']=await translation(p,view);const edited=await put(tag+'-edited');authored(edited.state,-.25);historyState(edited.state,1,0);
++  actions[tag+'-undo']=await editHistory(p,view,'undo-edit',false);
++  if(gizmo){await goTab(p,'tab-inspector',view);const hidden=await put(tag+'-anchor-hidden');authored(hidden.state,-.625);historyState(hidden.state,0,1);assert(!hidden.state.busy&&!hidden.state.gizmo.visible);problem(hidden.state,true);
++   actions[tag+'-show']=await press(p,view,'gizmo-visible',true);await waitFrame(p,10,hidden.state.serial)}
++  const a=await put(tag+'-anchor');authored(a.state,-.625);historyState(a.state,0,1);assert.equal(a.state.gizmo.visible,gizmo);
++  if(gizmo){assert(a.state.serial>caps[tag+'-anchor-hidden'].state.serial);visualOverlayPair(caps[tag+'-anchor-hidden'],a,dir,false,true)}
++  assert(!a.state.busy&&!a.state.dragging&&a.state.iblNative.custom===false);problem(a.state,true);return a
++ }
++ try{
++  await p.goto(url,{waitUntil:'load'});await waitFrame(p,0);await p.keyboard.press('Tab');const skip=await focus(p);assert.equal(skip.id,SKIP);await p.keyboard.press('Enter');assert.equal((await focus(p)).id,'viewport');
++  actions['reference-single']=await success(p,view,'open',single,counter,(await state(p)).serial,INCOMING);const rs=await put('reference-single');twin(rs.state,true);historyState(rs.state,0,0);problem(rs.state,true);
++  actions.wrong=await deny(p,view,'open',[paired[0],payload('wrong.bin',fixtures[BIN])],counter,WRONG);const wrong=await put('wrong');unchanged(rs,wrong,dir);problem(wrong.state,true,WRONG);assert.deepEqual(actions.wrong.reads,[{name:EXT,bytes:fixtures[EXT].length}]);
++  actions.cancel=await choose(p,view,RETRY,[],counter);await observedReads(p,actions.cancel);assert.deepEqual(actions.cancel.reads,[]);const cancelled=await put('cancel');unchanged(wrong,cancelled,dir);problem(cancelled.state,true,WRONG);
++  actions['reference-pair']=await success(p,view,RETRY,paired,counter,cancelled.state.serial,EXT);const rp=await put('reference-pair');twin(rp.state,false);historyState(rp.state,0,0);problem(rp.state,true);rawEqual(rs,rp,dir,['pixels','document']);
++  for(const tag of CASES){
++   const isPair=tag.startsWith('pair-'),gesture=tag.endsWith('gesture'),aba=tag.endsWith('aba'),a=await anchor(tag,gesture);
++   const h=await hold(p,view,isPair?paired:single,counter,isPair?BIN:INCOMING);
++   const held=await put(tag+'-held');assert(held.state.busy&&!held.state.dragging&&held.state.serial===a.state.serial);retained(a,held,dir);
++   let intervened,gestureProof=null;
++   if(gesture){
++    const g=await startGesture(p,c,view,dir,held,put,tag+'-drag');assert(g.held.state.busy&&g.held.state.captured);historyState(g.held.state,0,1);
++    const end=await endGesture(p,g,view,put,tag+'-cancelled-visible',false);
++    assert(end.row.state.busy&&!end.row.state.dragging&&!end.row.state.captured&&end.row.state.serial>g.held.state.serial);
++    visualOverlayPair(held,end.row,dir,true,true);historyState(end.row.state,0,1);
++    const normalized=await hideHeldOverlay(p,view,h,dir,tag,actions,put,caps[tag+'-anchor-hidden'],end.row);
++    intervened=normalized.row;gestureProof={...end.proof,overlayGate:normalized.gate};
++   }else{
++    actions[tag+'-redo']=await editHistory(p,view,'redo-edit',true);const redone=await put(tag+'-redone');authored(redone.state,-.25);historyState(redone.state,1,0);rawEqual(caps[tag+'-edited'],redone,dir);
++    assert.notDeepEqual(bytes(held,dir,'document'),bytes(redone,dir,'document'));assert.notDeepEqual(bytes(held,dir,'pixels'),bytes(redone,dir,'pixels'));
++    if(aba){actions[tag+'-undo-aba']=await editHistory(p,view,'undo-edit',true);intervened=await put(tag+'-intervened');authored(intervened.state,-.625);historyState(intervened.state,0,1);retained(held,intervened,dir)}
++    else intervened=redone;
++   }
++   assert(intervened.state.busy&&!intervened.state.dragging);
++   const released=await release(p,h,isPair?fixtures[BIN]:fixtures[GLB]);const result=await put(tag+'-result');
++   assert(!result.state.busy&&!result.state.dragging&&!result.state.captured);
++   const desired=result.state.target.message.text===STALE;
++   if(desired){retained(intervened,result,dir);assert.equal(intervened.state.serial,result.state.serial);problem(result.state,true,STALE);assert.equal(result.state.notice.text,STALE);assert(!result.state.notice.hidden);assert.equal(result.state.active.id,intervened.state.active.id)}
++   else {fresh(result,isPair?rp:rs,intervened,dir,isPair?EXT:INCOMING,isPair);assert(result.state.serial>intervened.state.serial);assert(!result.state.notice.text.startsWith('Could not load asset:'))}
++   cases[tag]={hold:h,release:released,gesture:gestureProof,intervened:gesture||aba?tag+'-intervened':tag+'-redone',result:desired?'retained':'legacy_replaced'};
++   if(tag==='pair-redo'){
++    actions.rehabilitate=await success(p,view,desired?RETRY:'open',paired,counter,result.state.serial,EXT);const rehab=await put('rehabilitate');fresh(rehab,rp,result,dir,EXT,true);
++   }
++  }
++  // Healthy negative control: Hide while the real read is pending, without
++  // accepting any later gesture or authored edit, must not invalidate it.
++  const oa=await anchor('overlay-only',true),pointerStart=await p.evaluate(()=>window.__r102Pointers.length),oh=await hold(p,view,single,counter,INCOMING);
++  const oheld=await put('overlay-only-held');assert(oheld.state.busy&&oheld.state.serial===oa.state.serial);retained(oa,oheld,dir);
++  const on=await hideHeldOverlay(p,view,oh,dir,'overlay-only',actions,put,caps['overlay-only-anchor-hidden'],oheld);
++  const pointerEvents=await pointers(p,pointerStart);assert(pointerEvents.every(x=>x.trusted&&!['pointerdown','gotpointercapture'].includes(x.type)));
++  const orel=await release(p,oh,fixtures[GLB]),ores=await put('overlay-only-result');
++  fresh(ores,rs,on.row,dir,INCOMING,false);assert(ores.state.serial>on.row.state.serial);assert(!ores.state.notice.text.startsWith('Could not load asset:'));
++  actions['overlay-only-load']={hold:oh,release:orel,overlayGate:on.gate,pointerStart,pointerEvents};
++  // HDR/EXR in-place native import is outside replacement invalidation. Verify
++  // both legacy extension and actual Radiance signature (with misleading .glb).
++  const idle=await anchor('hdr-idle');const hi=await choose(p,view,'open',[payload(HDR,hdr)],counter);
++  await p.waitForFunction(()=>!busy&&!dirty&&document.getElementById('notice').textContent.startsWith('Loaded HDR/EXR IBL environment map (4x2)'));
++  await observedReads(p,hi);actions['hdr-idle-load']=hi;assert.deepEqual(hi.reads,hi.selected);
++  const adopted=await put('hdr-idle-adopted');retained(idle,adopted,dir,{environment:true});problem(adopted.state,true);historyState(adopted.state,0,1);
++  const ha=await anchor('hdr-magic'),hh=await hold(p,view,[payload(HDR_MAGIC,hdr)],counter,HDR_MAGIC);
++  const hheld=await put('hdr-magic-held');retained(ha,hheld,dir);
++  actions['hdr-magic-redo']=await editHistory(p,view,'redo-edit',true);const he=await put('hdr-magic-redone');authored(he.state,-.25);historyState(he.state,1,0);
++  const hr=await release(p,hh,hdr);const done=await put('hdr-magic-result');retained(he,done,dir,{environment:true});problem(done.state,true);assert(done.state.notice.text.startsWith('Loaded HDR/EXR IBL environment map (4x2)'));assert.equal(done.state.active.id,he.state.active.id);actions['hdr-magic-load']={hold:hh,release:hr};
++  assert(counter.downloads===0);
++  const results=Object.values(cases).map(x=>x.result);assert(results.every(x=>x===results[0]),'partial/mixed product outcome');
++  return {view,w,h,skip,caps,actions,cases,chooserCount:counter.choosers,downloads:counter.downloads,targetPassed:results[0]==='retained'}
++ }finally{await c.close()}
++}
++async function noJs(browser,origin,url,view,w,h,signals){
++ const {c,p}=await context(browser,origin,view,w,h,signals,true);try{await p.goto(url,{waitUntil:'load'});return await p.evaluate(ids=>({count:ids.map(id=>document.querySelectorAll('#'+id).length),hidden:ids.map(id=>!document.getElementById(id).getClientRects().length),script:document.querySelector('.no-script').textContent.trim()}),GROUP_IDS)}finally{await c.close()}
++}
++async function main(){
++ assert.equal(process.argv.length,8);const [T,B,P,bp,op]=process.argv.slice(2,7).map(x=>fs.realpathSync(x)),dir=path.resolve(process.argv[7]);assert(!fs.existsSync(dir));fs.mkdirSync(dir);
++ const source=provenance(T,B,P,bp,op),fb=REG(path.join(T,FIX)),f=JSON.parse(fb),old=JSON.parse(REG(path.join(T,BASE+'old-baseline.json'))),fixtures={};
++ assert.equal(f.schema,'tria-r96-admitted-r75-literal-wires-v1');assert.deepEqual(Object.keys(f.files).sort(),[BIN,GLB,EXT].sort());for(const [n,x]of Object.entries(f.files)){const b=Buffer.from(x.base64,'base64');assert.deepEqual(pair(b),{bytes:x.bytes,sha256:x.sha256});fixtures[n]=b}
++ const hdr=Buffer.concat([Buffer.from('#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 2 +X 4\n'),Buffer.from(Array(4).fill([224,24,16,131,200,32,24,131]).flat())]);assert.deepEqual(pair(hdr),old.fixture.hdrWire);
++ const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://127.0.0.1');if(['/favicon.ico',PFX+'favicon.ico',PFX+'studio/favicon.ico'].includes(u.pathname)){res.writeHead(204).end();return}assert.equal(u.pathname,PFX+'studio/');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(REG(path.join(P,'studio/index.html')))}catch{res.writeHead(404).end('Not found')}});
++ await new Promise((ok,err)=>{server.once('error',err);server.listen(0,'127.0.0.1',ok)});const origin='http://127.0.0.1:'+server.address().port,url=origin+PFX+'studio/'+Q+'#cpu',signals={errors:[],external:[],http:[]};const {chromium}=require('playwright');let browser;
++ try{browser=await chromium.launch({headless:true,args:['--no-sandbox']});const lanes=[],controls=[];for(const [v,w,h]of VIEWS)lanes.push(await lane(browser,origin,url,v,w,h,signals,fixtures,hdr,dir));for(const [v,w,h]of VIEWS)controls.push(await noJs(browser,origin,url,v,w,h,signals));
++  assert.deepEqual(signals,{errors:[],external:[],http:[]});assert(lanes.every(x=>x.targetPassed===lanes[0].targetPassed));const targetPassed=lanes.every(x=>x.targetPassed);assert.equal(require('playwright/package.json').version,'1.62.1');assert.equal(browser.version(),'151.0.7922.34');
++  console.log(JSON.stringify({schema:'tria-r102-studio-legacy-import-transaction-v2',scope:SCOPE,source,targetPassed,fixtureSource:pair(fb),wires:{...Object.fromEntries(Object.entries(fixtures).map(([n,b])=>[n,pair(b)])),[HDR]:pair(hdr)},browser:browser.version(),playwright:'1.62.1',lanes,noJs:controls,signals},null,2));
++  if(!targetPassed)process.exitCode=1;
++ }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}}
++main().catch(e=>{console.error('R102_LEGACY_IMPORT_TRANSACTION_OBSERVATION_SETUP_FAILURE',e);process.exitCode=2});
+diff --git a/scripts/r102-studio-legacy-import-transaction/normalized-v2/prepare-current.py b/scripts/r102-studio-legacy-import-transaction/normalized-v2/prepare-current.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3deedafbd85961c4ef5c4b265d0fcb279eca6ba4
+--- /dev/null
++++ b/scripts/r102-studio-legacy-import-transaction/normalized-v2/prepare-current.py
+@@ -0,0 +1,60 @@
++#!/usr/bin/env python3
++"""Bind R102 normalized V2 to the sole already-produced current Pages Studio; no build."""
++import argparse,base64,gzip,hashlib,io,json,os,re,subprocess,sys
++from pathlib import Path
++
++PINS={'scripts/r102-studio-legacy-import-transaction/README.md': '3d9e4fbc600a439c30ebf2fed225222967bf3b10a7463c7638a6829e9150d804', 'scripts/r102-studio-legacy-import-transaction/browser.cjs': 'ee9476b69f441323be46ae7c8a3a42ea1d101d9d601594d295a5b195bf14b065', 'scripts/r102-studio-legacy-import-transaction/normalized-v2/README.md': 'bcd5f8dfe9af8c62928809a8f23fe969f49429705f4c62835b8456eb12726c6e', 'scripts/r102-studio-legacy-import-transaction/normalized-v2/browser.cjs': '2a28343d0eb500747d4ca9b86d0f22c5d98162a208eae15b0be472eaf5e315e8', 'scripts/r102-studio-legacy-import-transaction/normalized-v2/source-check.cjs': '8e7a2582154188fe432861b71c641d5a1b0b8ebf96f986318294103978e5a198', 'scripts/r102-studio-legacy-import-transaction/normalized-v2/verify.py': '8cf1cf23e5707f247132d69edb0c1dd32f8e04b95c26d6fe419f31efdd12e7e1', 'scripts/r102-studio-legacy-import-transaction/old-baseline.json': 'e2da87f6a990bff88d8d1d9d864ca60674697e03e4a60b21f03b2fbe78b4a832', 'scripts/r102-studio-legacy-import-transaction/verify.py': '8a05f17f4b637655d5263cb73220ba97b1cbb6afd506fa1d964dd05283332553'}
++
++def safe(path):
++    assert path.is_file() and not path.is_symlink() and path.resolve()==path,path
++    return path.read_bytes()
++H=lambda b:hashlib.sha256(b).hexdigest()
++pair=lambda b:dict(bytes=len(b),sha256=H(b))
++def g(root,*cmd):return subprocess.check_output(['git','-C',str(root),*cmd])
++def ct(root):
++    c,t=g(root,'rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
++    assert all(re.fullmatch('[0-9a-f]{40}',x)for x in (c,t))
++    assert not g(root,'status','--porcelain','--untracked-files=no')
++    return dict(commit=c,tree=t)
++def main():
++    p=argparse.ArgumentParser()
++    for k in ('test-source','build-source','pages','binding','out'):
++        p.add_argument('--'+k,type=Path,required=True)
++    a=p.parse_args();t,b,pages,bp,e=(x.resolve()for x in (a.test_source,a.build_source,a.pages,a.binding,a.out))
++    host,build=ct(t),ct(b)
++    assert host['commit']==os.environ['GITHUB_SHA']
++    assert build['commit']!='b81ccdda7a5fadb7279e458c78d9221f6ff46bf8'
++    # Ordinary Pages builds the actual host. A targeted producer may use a
++    # distinct exact clean candidate checkout that is the helper's sole parent.
++    assert host==build or g(t,'rev-list','--parents','-n','1','HEAD').decode().split()[1:]==[build['commit']]
++    run,attempt,job=int(os.environ['GITHUB_RUN_ID']),int(os.environ['GITHUB_RUN_ATTEMPT']),os.environ['GITHUB_JOB']
++    assert run>0 and attempt>0 and re.fullmatch('[A-Za-z0-9_-]+',job)
++    # Literal original and versioned normalized test sources from prior old admission.
++    for name,expected in PINS.items():
++        assert H(safe(t/name))==H(g(t,'show','HEAD:'+name))==expected,name
++    html=safe(pages/'studio/index.html');bb=safe(bp);binding=json.loads(bb)
++    assert (binding['schema'],binding['kind'],binding['mode'])==('tria-build-input-binding-v1','studio','fresh_build')
++    assert len(html)<=8*1024*1024 and b'__WASM__'not in html
++    sys.path.insert(0,str(b/'scripts'))
++    from artifact_inputs import input_snapshot,verify_binding,STUDIO_CONTRACT
++    from package import project,validate_studio,STUDIO
++    from build_pages import collect_pages_static,validate_landing,verify_output
++    names={n for n,_ in project(b)}
++    verify_binding(b,names,'studio',binding,{STUDIO:pages/'studio/index.html'})
++    static=collect_pages_static(b,names);verify_output(static,pages,validate_landing(static))
++    assert input_snapshot(b,names,'studio')==binding['inputs'] and binding['options']['contract']==STUDIO_CONTRACT
++    for n,h in binding['inputs']['files'].items():
++        assert H(g(b,'show','HEAD:'+n))==H(safe(b/n))==h,n
++    m=re.search(rb"const wasmGz = Uint8Array\.from\(atob\('([A-Za-z0-9+/=]+)'\)",html);assert m
++    with gzip.GzipFile(fileobj=io.BytesIO(base64.b64decode(m[1],validate=True)))as z:wasm=z.read(64*1024*1024+1)
++    assert 8<=len(wasm)<=64*1024*1024 and wasm[:8]==b'\0asm\1\0\0\0'
++    assert H(wasm)==binding['embedded_wasm_sha256']==validate_studio(pages/'studio/index.html')
++    studio={**pair(html),'bindingSha256':H(bb),'bindingBytes':len(bb),'embeddedWasmSha256':H(wasm),'inputCount':len(binding['inputs']['files']),'inputSha256':binding['inputs']['sha256']}

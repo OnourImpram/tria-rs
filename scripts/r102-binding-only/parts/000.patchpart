@@ -1,0 +1,720 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 0ce8d2ab1acfc5f721db33f4608edd1e9e578d82..eb6ad2ce918bc94d44ef072620a72beb80c51c09 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -112,6 +112,18 @@ jobs:
+           cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib gpu::r101_skin_upload_tests::r101_actual_skin_upload_matrix_rows -- --ignored --exact --nocapture --test-threads=1 2>&1 | tee dist/r101-native-skin/actual.log
+           test "$(find "$TRIA_R101_SKIN_EVIDENCE" -type f | wc -l)" = 262
+           grep -Fx 'R101_SKIN_DONE phase=desired modes=2 targets=42 unresolved=0 raw=262' dist/r101-native-skin/actual.log
++      - name: R102 native Full particle queue and rendered batch readback
++        run: |
++          set -euo pipefail
++          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
++          test -f "$icd"
++          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" WGPU_BACKEND=vulkan
++          export TRIA_R102_PARTICLE_EVIDENCE="$GITHUB_WORKSPACE/dist/r102-native-particles/raw"
++          mkdir -p "$TRIA_R102_PARTICLE_EVIDENCE"
++          unset TRIA_R102_EXPECT_OLD_RED
++          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib gpu::r102_particle_upload_tests::r102_actual_particle_instance_rows -- --ignored --exact --nocapture --test-threads=1 2>&1 | tee dist/r102-native-particles/actual.log
++          test "$(find "$TRIA_R102_PARTICLE_EVIDENCE" -type f | wc -l)" = 206
++          grep -Fx 'R102_PARTICLE_DONE phase=desired modes=2 targets=34 unresolved=0 raw=206' dist/r102-native-particles/actual.log
+       - run: python3 scripts/check.py --group studio --report dist/studio.json
+       - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
+       - run: python3 scripts/studio.py
+@@ -156,12 +168,16 @@ jobs:
+         run: xvfb-run -a node scripts/browser-smoke.cjs dist/test-linux-firefox
+       - name: Web package is current, typechecks and passes its tests
+         run: |
++          set -euo pipefail
+           python3 scripts/web_sources.py
+           cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml
+           python3 scripts/notices.py --web --check
+           npx tsc -p packages/tria-web
+-          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs
++          mkdir -p dist/r102-sdk
++          source_tap="dist/r102-sdk/source.log"
++          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs | tee "$source_tap"
+           python3 scripts/npm_consumer.py
++          python3 -B scripts/verify-r102-pcd-rgba-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r102-pcd-rgba.test.mjs | tee dist/r102-sdk/pcd-joined-receipt.json
+           node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
+       - name: Clean-room first local GLB preview from the canonical Web package
+         run: |
+diff --git a/.github/workflows/pages.yml b/.github/workflows/pages.yml
+index 3c7fa3166c09cd958a08a50d40cddaf34144529e..3b104786744021e0281c2af605adc6dac941b79b 100644
+--- a/.github/workflows/pages.yml
++++ b/.github/workflows/pages.yml
+@@ -69,6 +69,7 @@ on:
+       - 'scripts/r99-studio-textured-gltf-trio/**'
+       - 'scripts/r100-studio-redo-selection/**'
+       - 'scripts/r101-studio-export-gesture/**'
++      - 'scripts/r102-studio-legacy-import-transaction/**'
+       - 'scripts/r101-gpu-acquire/**'
+       - 'scripts/studio.py'
+       - 'scripts/package.py'
+@@ -3750,6 +3751,13 @@ jobs:
+           test "$(wc -l < "$E/SHA256SUMS")" = 4
+           echo 'R101_PAGES_GPU_ACQUIRE_HARD_PASS actual=11 retained=6 fixed=5 manifest=4 archive=5'
+           bash scripts/r101-studio-export-gesture/run-current.sh "$ROOT" "$ROOT/pages" "$RUNNER_TEMP/studio-pages.build.json" "$RUNNER_TEMP/pages-browser-evidence/studio-export-gesture"
++      - name: R102 legacy local import transaction ownership
++        run: |
++          set -euo pipefail
++          ROOT="$GITHUB_WORKSPACE"
++          E="$RUNNER_TEMP/pages-browser-evidence/studio-legacy-import-transaction"
++          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
++          bash scripts/r102-studio-legacy-import-transaction/normalized-v2/run-current.sh "$ROOT" "$P" "$B" "$E"
+       - uses: actions/upload-artifact@v4
+         if: always()
+         with:
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c2141bde445e79deb4ce3eb2fb64cdf310c4e475..8b948c7b8b79ee1cd52bfa9e5e387419a193b35b 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -3,6 +3,16 @@
+ ## [Unreleased]
+ 
+ 
++### Round 102: bounded medium raster work, native particle uploads, lathe normals, PCD RGBA, index updates and Studio import transactions
++
++- Preserve medium static CPU mesh triangle order and every color/depth output while using the existing bounded band index for qualifying work.
++- Bound native Full particle instance uploads by a 2 MiB ordered byte mirror, retaining full-upload fallback, submission invalidation, Tier1 and WASM behavior.
++- Correct finite lathe profile normals at extreme slopes without changing authored position, UV or index words.
++- Import packed PCD U32 RGBA in ASCII, binary and compressed encodings; preserve the prior RGB policy, bounds and opaque exporter.
++- Expose owned, explicitly budgeted selected static index updates through both SDK entries, retaining geometry bindings, unchanged attribute streams and atomic denial behavior.
++- Deny a stale legacy local Studio import after a newer authored edit, while preserving harmless overlay-only changes and separate HDR/EXR behavior.
++- [Isolated current evidence](https://github.com/OnourImpram/tria-rs/actions/runs/52924532701) independently admits the CPU, native particle, lathe and native PCD observations. The original Web selector failure stopped before compile; its [Web-only correction](https://github.com/OnourImpram/tria-rs/actions/runs/52925451926) preserves frozen product and tests. [Actual format-only normalization](https://github.com/OnourImpram/tria-rs/actions/runs/52925685139) reviewed six changed files out of eleven Rust inputs, with unchanged semantics. See [R102 contracts and gates](docs/R102_VERIFIABLE_CHANGES.md) for scope and limits; ordinary integrated evidence and live deployment are separately required.
++
+ ### Round 101: bounded static CPU preparation, native skin uploads, GPU ownership, PLY face colors, index reads and Studio export transactions
+ 
+ - Avoid a transient authored vertex stream for strictly admitted static ordinary CPU triangle draws, preserving fallback deformation and the final projected corner representation.
+diff --git a/apps/studio/index.html b/apps/studio/index.html
+index 9aabea99e69f319b84dbcb209cf8bc7dc040dd22..c308b8a325db4183b54b93841f30f8e74a6a20df 100644
+--- a/apps/studio/index.html
++++ b/apps/studio/index.html
+@@ -1350,6 +1350,7 @@ function runSceneEdit(kind) {
+       message = 'Redo applied.';
+     } else return;
+     invalidatePendingTexturedImport();
++    invalidatePendingLegacyImport();
+     const afterName = studio.selected_name();
+     if (afterName !== beforeName) $('picked').textContent = afterName || '—';
+     dirty = true;
+@@ -2640,6 +2641,8 @@ vp.onpointerdown = e => {
+     const [ndcX, ndcY] = pointerNdc(e);
+     try {
+       if (studio.gizmo_pointer_down(ndcX, ndcY)) {
++        // Accepted capture is sticky even if Escape/cancel restores the same history.
++        invalidatePendingLegacyImport();
+         gizmoDragOwner = e.pointerId;
+         syncStaticGlbExport();
+         syncLocalTranslationControls();
+@@ -3192,6 +3195,22 @@ let pendingTexturedImport = null;
+ function invalidatePendingTexturedImport() {
+   if (pendingTexturedImport) pendingTexturedImport.stale = true;
+ }
++// A legacy scene replacement must not overtake an accepted authored edit or
++// captured gizmo gesture. Keep this narrower than the textured trio watcher.
++let pendingLegacyImport = null;
++function invalidatePendingLegacyImport() {
++  if (pendingLegacyImport) pendingLegacyImport.stale = true;
++}
++// Mirror the in-place IBL dispatch in Studio::load (extension or magic). This
++// is a bounded prefix check, not an independent format parser.
++function legacyLocalIbl(name, data) {
++  const lower = name.toLowerCase();
++  if (lower.endsWith('.hdr') || lower.endsWith('.exr')) return true;
++  const prefix = String.fromCharCode(...data.subarray(0, 10));
++  return prefix.startsWith('#?RADIANCE') || prefix.startsWith('#?RGBE') ||
++    (data.length >= 4 && data[0] === 0x76 && data[1] === 0x2f &&
++      data[2] === 0x31 && data[3] === 0x01);
++}
+ function syncTexturedGltfControl() {
+   const available = typeof studio?.load_gltf_trio === 'function';
+   const enabled = available && !busy;
+@@ -3307,6 +3326,16 @@ async function loadAssetFiles(files) {
+   if (files.length === 1 && files[0].size > LOCAL_ASSET_BYTES) { reportLocalImportFailure('File exceeds 64 MiB limit.'); return; }
+   let file, companion = null;
+   const restoreImportFocus = preserveLocalImportFocus();
++  const request = { studio, mode, stale: gizmoDragging(), history: studio.edit_history_preview_json() };
++  pendingLegacyImport = request;
++  function ensureCurrent(replacing) {
++    if (pendingLegacyImport !== request || studio !== request.studio ||
++        mode !== request.mode || !busy ||
++        (replacing && (request.stale || gizmoDragging() ||
++          studio.edit_history_preview_json() !== request.history))) {
++      throw new Error('The scene changed while reading these files. Choose the local asset again.');
++    }
++  }
+   busy = true;
+   syncLocalImportProblem();
+   syncStaticGlbExport();
+@@ -3332,12 +3361,22 @@ async function loadAssetFiles(files) {
+     if (files.reduce((total, f) => total + f.size, 0) > LOCAL_ASSET_BYTES) {
+       throw new Error(companion ? '64 MiB combined file limit exceeded.' : '64 MiB file limit exceeded.');
+     }
++    // Pairs always replace; a single file can adopt an IBL map in place
++    // even when its extension is misleading, so classify its actual bytes.
++    if (companion) ensureCurrent(true);
+     const raw = new Uint8Array(await file.arrayBuffer());
++    ensureCurrent(companion !== null || !legacyLocalIbl(file.name, raw));
+     if (companion) validateLocalPair(raw, companion);
+     const data = await predecodeAvifInGltf(file.name, raw);
+-    const result = companion
+-      ? studio.load_gltf_pair(file.name, data, companion.name, new Uint8Array(await companion.arrayBuffer()))
+-      : studio.load(file.name, data);
++    ensureCurrent(companion !== null || !legacyLocalIbl(file.name, data));
++    let result;
++    if (companion) {
++      const bin = new Uint8Array(await companion.arrayBuffer());
++      ensureCurrent(true);
++      result = request.studio.load_gltf_pair(file.name, data, companion.name, bin);
++    } else {
++      result = request.studio.load(file.name, data);
++    }
+     if (result.startsWith('HDR:')) {
+       clearSceneJsonReport();
+       signal(`Loaded HDR/EXR IBL environment map (${result.slice(4)}) onto active scene.`);
+@@ -3356,6 +3395,7 @@ async function loadAssetFiles(files) {
+     }
+     reportLocalImportFailure('Could not load asset: ' + message);
+   } finally {
++    if (pendingLegacyImport === request) pendingLegacyImport = null;
+     busy = false;
+     syncLocalImportProblem();
+     restoreImportFocus();
+diff --git a/crates/tria-geometry/src/advanced.rs b/crates/tria-geometry/src/advanced.rs
+index 2a8ab6ea1caefdb58eb14a71caf12e4e979878fd..9c4364d84acc082933eb196b81f96a8dc4606c8a 100644
+--- a/crates/tria-geometry/src/advanced.rs
++++ b/crates/tria-geometry/src/advanced.rs
+@@ -385,6 +385,9 @@ pub fn capsule(
+ }
+ 
+ /// Builds a surface of revolution by spinning a 2D `(radius, y)` profile around the Y axis.
++///
++/// Nonzero meridian chords retain their direction even when their length is
++/// too small or large for the usual single-precision normalization.
+ pub fn lathe(profile: &[(f32, f32)], radial_segments: u32) -> Result<MeshData, MeshError> {
+     if profile.len() < 2
+         || radial_segments < 3
+@@ -414,10 +417,24 @@ pub fn lathe(profile: &[(f32, f32)], radial_segments: u32) -> Result<MeshData, M
+         };
+         // Outward normal in (r, y) plane for upward-sweeping profile is (dy, -dr)
+         let n_len = (dy * dy + dr * dr).sqrt();
+-        let (nr, ny) = if n_len > 1e-6 {
++        let (nr, ny) = if n_len.is_finite() && n_len > 1e-6 {
++            // Keep the ordinary single-precision path (including signed zeros).
+             (dy / n_len, -dr / n_len)
+         } else {
+-            (1.0, 0.0)
++            // Recover the represented chord before subtraction and squaring.
++            // Finite f32 endpoints have differences whose squares fit in f64,
++            // including the smallest nonzero f32 subnormal.
++            let before = profile[j.saturating_sub(1)];
++            let after = profile[(j + 1).min(rings - 1)];
++            let dr = f64::from(after.0) - f64::from(before.0);
++            let dy = f64::from(after.1) - f64::from(before.1);
++            let length = (dy * dy + dr * dr).sqrt();
++            if length == 0.0 {
++                // An exactly collapsed chord has no unique normal.
++                (1.0, 0.0)
++            } else {
++                ((dy / length) as f32, (-dr / length) as f32)
++            }
+         };
+ 
+         for i in 0..=radial_segments {
+diff --git a/crates/tria-geometry/src/pcd.rs b/crates/tria-geometry/src/pcd.rs
+index 9269e0734a199b02b54b96ee39f2063c3ab9cc07..07183d165c8f1d147971e3baeb700b4c6adc97c9 100644
+--- a/crates/tria-geometry/src/pcd.rs
++++ b/crates/tria-geometry/src/pcd.rs
+@@ -174,19 +174,21 @@ enum Field {
+     NormalY,
+     NormalZ,
+     Rgb,
++    Rgba,
+ }
+ 
+ #[derive(Clone, Copy)]
+-enum RgbEncoding {
+-    Unsigned,
+-    FloatBits,
++enum ColorEncoding {
++    RgbUnsigned,
++    RgbFloatBits,
++    RgbaUnsigned,
+ }
+ 
+ struct Schema {
+     fields: [Field; MAX_FIELDS],
+     count: usize,
+     points: usize,
+-    rgb: Option<RgbEncoding>,
++    color: Option<ColorEncoding>,
+ }
+ 
+ fn exact_values(value: Option<&str>, count: usize, expected: &str) -> bool {
+@@ -236,9 +238,17 @@ fn schema(h: &Header<'_>) -> Result<Schema> {
+             "normal_y" => Field::NormalY,
+             "normal_z" => Field::NormalZ,
+             "rgb" => Field::Rgb,
++            "rgba" => Field::Rgba,
+             _ => return bad("unsupported FIELDS entry"),
+         };
+         let bit = 1_u8 << field as u8;
++        // Exactly one packed-color field may be present. Check before the
++        // field-count admission, even when the other six fields are occupied.
++        if (field == Field::Rgb && mask & (1_u8 << Field::Rgba as u8) != 0)
++            || (field == Field::Rgba && mask & (1_u8 << Field::Rgb as u8) != 0)
++        {
++            return bad("rgb and rgba fields are mutually exclusive");
++        }
+         if count == MAX_FIELDS || mask & bit != 0 {
+             return bad("duplicate or excessive fields");
+         }
+@@ -261,12 +271,14 @@ fn schema(h: &Header<'_>) -> Result<Schema> {
+         return bad("TYPE is required");
+     };
+     let mut types = types.split_ascii_whitespace();
+-    let mut rgb = None;
++    let mut color = None;
+     for &field in &fields[..count] {
+         match (field, types.next()) {
+-            (Field::Rgb, Some("U")) => rgb = Some(RgbEncoding::Unsigned),
+-            (Field::Rgb, Some("F")) => rgb = Some(RgbEncoding::FloatBits),
++            (Field::Rgb, Some("U")) => color = Some(ColorEncoding::RgbUnsigned),
++            (Field::Rgb, Some("F")) => color = Some(ColorEncoding::RgbFloatBits),
+             (Field::Rgb, _) => return bad("rgb requires scalar U or F TYPE"),
++            (Field::Rgba, Some("U")) => color = Some(ColorEncoding::RgbaUnsigned),
++            (Field::Rgba, _) => return bad("rgba requires scalar U TYPE"),
+             (_, Some("F")) => {}
+             _ => return bad("xyz and normals require scalar F TYPE"),
+         }
+@@ -278,7 +290,7 @@ fn schema(h: &Header<'_>) -> Result<Schema> {
+         fields,
+         count,
+         points,
+-        rgb,
++        color,
+     })
+ }
+ 
+@@ -286,17 +298,18 @@ fn schema(h: &Header<'_>) -> Result<Schema> {
+ struct Record {
+     position: [f32; 3],
+     normal: [f32; 3],
+-    rgb: u32,
++    color: u32,
+ }
+ 
+ impl Record {
+     fn set(&mut self, field: Field, bits: u32) -> Result<()> {
+-        if field == Field::Rgb {
+-            // rgb is explicitly opaque: never interpret or silently drop a high byte.
+-            if bits & 0xff00_0000 != 0 {
++        if matches!(field, Field::Rgb | Field::Rgba) {
++            // Only rgb is explicitly opaque. rgba is a U32 packed word,
++            // including high-bit patterns that are not finite F32 values.
++            if field == Field::Rgb && bits & 0xff00_0000 != 0 {
+                 return bad("rgb must contain only the low 24 packed RGB bits");
+             }
+-            self.rgb = bits;
++            self.color = bits;
+             return Ok(());
+         }
+         let value = f32::from_bits(bits);
+@@ -310,14 +323,19 @@ impl Record {
+             Field::NormalX => self.normal[0] = value,
+             Field::NormalY => self.normal[1] = value,
+             Field::NormalZ => self.normal[2] = value,
+-            Field::Rgb => unreachable!("packed RGB handled above"),
++            Field::Rgb | Field::Rgba => unreachable!("packed color handled above"),
+         }
+         Ok(())
+     }
+ }
+ 
+-fn ascii_bits(field: Field, rgb: Option<RgbEncoding>, word: &str) -> Result<u32> {
+-    if field == Field::Rgb && matches!(rgb, Some(RgbEncoding::Unsigned)) {
++fn ascii_bits(field: Field, color: Option<ColorEncoding>, word: &str) -> Result<u32> {
++    if field == Field::Rgba {
++        return word
++            .parse::<u32>()
++            .map_err(|_| MeshFileError::Format("PCD invalid unsigned rgba word".into()));
++    }
++    if field == Field::Rgb && matches!(color, Some(ColorEncoding::RgbUnsigned)) {
+         return word
+             .parse::<u32>()
+             .map_err(|_| MeshFileError::Format("PCD invalid unsigned rgb word".into()));
+@@ -454,6 +472,7 @@ struct Output {
+     vertices: Vec<Vertex>,
+     indices: Vec<u32>,
+     colors: Option<Vec<[f32; 4]>>,
++    rgba: bool,
+ }
+ 
+ impl Output {
+@@ -461,11 +480,12 @@ impl Output {
+         Ok(Self {
+             vertices: reserve(schema.points)?,
+             indices: reserve(schema.points)?,
+-            colors: if schema.rgb.is_some() {
++            colors: if schema.color.is_some() {
+                 Some(reserve(schema.points)?)
+             } else {
+                 None
+             },
++            rgba: matches!(schema.color, Some(ColorEncoding::RgbaUnsigned)),
+         })
+     }
+ 
+@@ -478,12 +498,13 @@ impl Output {
+             uv: [0.; 2],
+         });
+         if let Some(colors) = &mut self.colors {
+-            let [b, g, r, _] = record.rgb.to_le_bytes();
++            let [b, g, r, a] = record.color.to_le_bytes();
++            let alpha = if self.rgba { f32::from(a) / 255. } else { 1. };
+             let c = Color::from_srgb(
+                 f32::from(r) / 255.,
+                 f32::from(g) / 255.,
+                 f32::from(b) / 255.,
+-                1.,
++                alpha,
+             );
+             colors.push([c.r, c.g, c.b, c.a]);
+         }
+@@ -500,9 +521,12 @@ impl Output {
+ ///
+ /// Supports ASCII, uncompressed little-endian binary, and LZF field-major
+ /// `binary_compressed` with complete scalar F32 xyz, optional complete F32
+-/// normals, and optional scalar U32 or F32
+-/// bit-packed `rgb` (only the low 24 bits, interpreted as sRGB, with opaque
+-/// linear alpha). Positive WIDTH and HEIGHT must multiply exactly to POINTS.
++/// normals, and one optional packed color field: scalar U32 or F32
++/// `rgb` (only the low 24 sRGB bits, with opaque linear alpha), or scalar
++/// U32 `rgba` (0xAARRGGBB, sRGB channels and unassociated linear A/255).
++/// The color fields are mutually exclusive; rgba is import-only (the
++/// bounded exporter still requires exactly representable opaque colors).
++/// Positive WIDTH and HEIGHT must multiply exactly to POINTS.
+ /// Organized grids are flattened in original row-major record order without
+ /// retaining grid metadata. Field order is independent of output order.
+ /// Missing normals and UVs become zero; coincident points are retained as
+@@ -554,7 +578,7 @@ pub fn parse_pcd(bytes: &[u8]) -> Result<MeshData> {
+         for line in text.lines().filter(|line| !line.trim_ascii().is_empty()) {
+             let mut record = Record::default();
+             for (&field, word) in fields.iter().zip(line.split_ascii_whitespace()) {
+-                record.set(field, ascii_bits(field, schema.rgb, word)?)?;
++                record.set(field, ascii_bits(field, schema.color, word)?)?;
+             }
+             output.push(record);
+         }
+diff --git a/crates/tria-geometry/tests/r102_lathe_profile_normals.rs b/crates/tria-geometry/tests/r102_lathe_profile_normals.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a223ec361e1adb4eacfe757bd5e93b7270e75006
+--- /dev/null
++++ b/crates/tria-geometry/tests/r102_lathe_profile_normals.rs
+@@ -0,0 +1,411 @@
++//! R102 frozen runtime witnesses: admitted lathe geometry, scale-stable
++//! meridian normals and literal ordinary-path controls. No product hooks.
++use std::f32::consts::{PI, TAU};
++
++use tria_geometry::{MeshData, MeshError, Topology, Vertex, capsule, lathe};
++use tria_math::Vec3;
++
++const SEGMENTS: u32 = 8;
++const STRIDE: usize = 9;
++const SMALL: f32 = f32::from_bits(0x3380_0000); // 2^-24
++const LIP: f32 = f32::from_bits(0x3480_0000); // 2^-22
++const LARGE: f32 = f32::from_bits(0x5f80_0000); // 2^64
++const TOL: f64 = 2.0e-6;
++
++type Profile = [(f32, f32)];
++
++fn f32_words<const N: usize>(v: [f32; N]) -> [u32; N] {
++    v.map(f32::to_bits)
++}
++
++fn vertex_words(v: &Vertex) -> [u32; 8] {
++    let [x, y, z] = v.position.to_array();
++    let [nx, ny, nz] = v.normal.to_array();
++    let [u, t] = v.uv;
++    f32_words([x, y, z, nx, ny, nz, u, t])
++}
++
++fn position_uv_words(v: &Vertex) -> [u32; 5] {
++    let [x, y, z] = v.position.to_array();
++    f32_words([x, y, z, v.uv[0], v.uv[1]])
++}
++
++// This literal old arithmetic is a compatibility witness. It is not the
++// desired normal oracle and cannot admit a failed setup as an expected red.
++fn old_meridian(profile: &Profile, j: usize) -> (f32, f32) {
++    let (r, y) = profile[j];
++    let (dr, dy) = if j == 0 {
++        (profile[1].0 - r, profile[1].1 - y)
++    } else if j == profile.len() - 1 {
++        (r - profile[j - 1].0, y - profile[j - 1].1)
++    } else {
++        (
++            profile[j + 1].0 - profile[j - 1].0,
++            profile[j + 1].1 - profile[j - 1].1,
++        )
++    };
++    let n_len = (dy * dy + dr * dr).sqrt();
++    if n_len > 1e-6 {
++        (dy / n_len, -dr / n_len)
++    } else {
++        (1.0, 0.0)
++    }
++}
++
++fn old_vertex(profile: &Profile, j: usize, i: u32) -> Vertex {
++    let (r, y) = profile[j];
++    let (nr, ny) = old_meridian(profile, j);
++    let u = i as f32 / SEGMENTS as f32;
++    let theta = u * TAU;
++    Vertex {
++        position: Vec3::new(r * theta.cos(), y, r * theta.sin()),
++        normal: Vec3::new(nr * theta.cos(), ny, nr * theta.sin())
++            .try_normalize()
++            .unwrap_or(Vec3::Y),
++        uv: [u, j as f32 / (profile.len() - 1) as f32],
++    }
++}
++
++fn exact_indices(rings: usize) -> Vec<u32> {
++    let mut indices = Vec::new();
++    for j in 0..u32::try_from(rings - 1).unwrap() {
++        for i in 0..SEGMENTS {
++            let a = j * (SEGMENTS + 1) + i;
++            let b = a + SEGMENTS + 1;
++            indices.extend([a, b, a + 1, b, b + 1, a + 1]);
++        }
++    }
++    indices
++}
++
++fn old_words_match(mesh: &MeshData, profile: &Profile) -> bool {
++    mesh.vertices().iter().enumerate().all(|(k, actual)| {
++        vertex_words(actual) == vertex_words(&old_vertex(profile, k / STRIDE, (k % STRIDE) as u32))
++    })
++}
++
++fn capture(case: &str, mesh: &MeshData, profile: &Profile) {
++    mesh.validate().unwrap();
++    assert_eq!(mesh.topology(), Topology::TriangleList);
++    assert_eq!(mesh.vertices().len(), profile.len() * STRIDE);
++    assert_eq!(mesh.indices(), exact_indices(profile.len()));
++    assert_eq!(
++        mesh.triangle_count(),
++        2 * SEGMENTS as usize * (profile.len() - 1)
++    );
++    assert!(mesh.tangents().is_none());
++    assert!(mesh.uv1().is_none());
++    assert!(mesh.source_uv0().is_none());
++    assert!(mesh.colors().is_none());
++    assert!(mesh.joints().is_none());
++    assert!(mesh.weights().is_none());
++    assert!(mesh.morph_targets().is_empty());
++    let bounds = mesh.bounds().unwrap();
++    let mut lo = Vec3::ONE * f32::INFINITY;
++    let mut hi = Vec3::ONE * f32::NEG_INFINITY;
++    for (k, vertex) in mesh.vertices().iter().enumerate() {
++        let expected = old_vertex(profile, k / STRIDE, (k % STRIDE) as u32);
++        assert_eq!(position_uv_words(vertex), position_uv_words(&expected));
++        assert!(vertex.position.is_finite() && vertex.normal.is_finite());
++        assert!(bounds.contains(vertex.position));
++        lo = lo.min(vertex.position);
++        hi = hi.max(vertex.position);
++    }
++    assert_eq!(f32_words(bounds.min().to_array()), f32_words(lo.to_array()));
++    assert_eq!(f32_words(bounds.max().to_array()), f32_words(hi.to_array()));
++
++    let profile_words: Vec<u32> = profile
++        .iter()
++        .flat_map(|&(r, y)| f32_words([r, y]))
++        .collect();
++    println!(
++        "R102_LATHE_PROFILE case={case} rings={} radial={SEGMENTS} words={profile_words:?}",
++        profile.len()
++    );
++    for (j, ring) in mesh.vertices().as_chunks::<STRIDE>().0.iter().enumerate() {
++        let words: Vec<u32> = ring.iter().flat_map(vertex_words).collect();
++        println!("R102_LATHE_RAW case={case} ring={j} words={words:?}");
++    }
++    println!("R102_LATHE_INDEX case={case} words={:?}", mesh.indices());
++}
++
++fn near_normal(v: Vec3, radial: f64, axial: f64, i: u32) -> bool {
++    // Analytic meridian direction and independently evaluated azimuth. Do not
++    // require identical libm treatment of the full-turn seam.
++    let angle = f64::from(i) / f64::from(SEGMENTS) * std::f64::consts::TAU;
++    let [x, y, z] = v.to_array().map(f64::from);
++    let want = [radial * angle.cos(), axial, radial * angle.sin()];
++    [x, y, z]
++        .into_iter()
++        .zip(want)
++        .all(|(actual, expected)| (actual - expected).abs() <= TOL)
++        && ((x * x + y * y + z * z).sqrt() - 1.0).abs() <= TOL
++}
++
++fn direct_target(case: &str, profile: &Profile, radial: f64, axial: f64) {
++    let mesh = lathe(profile, SEGMENTS).unwrap();
++    capture(case, &mesh, profile);
++    let mut matches = 0;
++    for (k, v) in mesh.vertices().iter().enumerate() {
++        matches += usize::from(near_normal(v.normal, radial, axial, (k % STRIDE) as u32));
++    }
++    finish_target(case, &mesh, profile, matches);
++}
++
++fn finish_target(case: &str, mesh: &MeshData, profile: &Profile, matches: usize) {
++    let vertices = mesh.vertices().len();
++    let desired = matches == vertices;
++    let legacy = old_words_match(mesh, profile);
++    println!(
++        "R102_LATHE_RESULT case={case} expected={vertices} matched={matches} desired={desired} legacy={legacy}"
++    );
++    if !desired {
++        // Only the actual unchanged old path with a failed analytic comparison
++        // is the expected baseline red. Partial/malformed fixes fail distinctly.
++        assert!(legacy, "unexpected nonlegacy mismatch {case}");
++        panic!("R102_LATHE_NORMAL_REQUIRED:{case}");
++    }
++}
++
++fn direct_control(case: &str, profile: &Profile, all_old_bits: bool) -> MeshData {
++    let mesh = lathe(profile, SEGMENTS).unwrap();
++    capture(case, &mesh, profile);
++    if all_old_bits {
++        assert!(old_words_match(&mesh, profile), "ordinary words: {case}");
++    }
++    println!("R102_LATHE_CONTROL case={case} literal_old={all_old_bits}");
++    mesh
++}
++
++fn chord_direction(profile: &Profile, j: usize) -> (f64, f64) {
++    let before = profile[j.saturating_sub(1)];
++    let after = profile[(j + 1).min(profile.len() - 1)];
++    let dr = f64::from(after.0) - f64::from(before.0);
++    let dy = f64::from(after.1) - f64::from(before.1);
++    let length = dr.hypot(dy);
++    assert!(length > 0.0);
++    (dy / length, -dr / length)
++}
++
++fn assert_direction(mesh: &MeshData, profile: &Profile) {
++    for (j, ring) in mesh.vertices().as_chunks::<STRIDE>().0.iter().enumerate() {
++        let (radial, axial) = chord_direction(profile, j);
++        for (i, vertex) in ring.iter().enumerate() {
++            assert!(near_normal(vertex.normal, radial, axial, i as u32));
++        }
++    }
++}
++
++// Verify front-facing ordinary nondegenerate faces independently of the
++// promoted direction oracle. Used only on ordinary positive-scale control.
++fn assert_facing(mesh: &MeshData) {
++    let wide = |v: Vec3| v.to_array().map(f64::from);
++    for tri in mesh.indices().as_chunks::<3>().0 {
++        let [a, b, c] = tri.map(|i| mesh.vertices()[i as usize]);
++        let [a0, b0, c0] = [a, b, c].map(|v| wide(v.position));
++        let ab: [f64; 3] = std::array::from_fn(|i| b0[i] - a0[i]);
++        let ac: [f64; 3] = std::array::from_fn(|i| c0[i] - a0[i]);
++        let cross = [
++            ab[1] * ac[2] - ab[2] * ac[1],
++            ab[2] * ac[0] - ab[0] * ac[2],
++            ab[0] * ac[1] - ab[1] * ac[0],
++        ];
++        assert!(cross.iter().any(|&x| x != 0.0));
++        for v in [a, b, c] {
++            let normal = wide(v.normal);
++            assert!(
++                cross
++                    .into_iter()
++                    .zip(normal)
++                    .map(|(x, n)| x * n)
++                    .sum::<f64>()
++                    > 0.0
++            );
++        }
++    }
++}
++
++fn capsule_profile(radius: f32, height: f32) -> Vec<(f32, f32)> {
++    // Only the existing ring positions/UV order are frozen here. Desired
++    // capsule normals are compared with the independent ordinary-scale mesh.
++    let half = height * 0.5;
++    let mut profile = Vec::new();
++    for i in 0..=4 {
++        let t = i as f32 / 4.0;
++        let phi = -PI * 0.5 + t * (PI * 0.5);
++        profile.push((radius * phi.cos().max(0.0), -half + radius * phi.sin()));
++    }
++    for i in 0..=4 {
++        let t = i as f32 / 4.0;
++        let phi = t * (PI * 0.5);
++        profile.push((radius * phi.cos().max(0.0), half + radius * phi.sin()));
++    }
++    profile
++}
++
++#[test]
++fn r102_desired_thin_lip() {
++    direct_target("thin-lip", &[(1.0, 0.0), (1.0 + LIP, 0.0)], 0.0, -1.0);
++}
++
++#[test]
++fn r102_desired_tiny_slope() {
++    let d = std::f64::consts::FRAC_1_SQRT_2;
++    direct_target("tiny-slope", &[(SMALL, 0.0), (2.0 * SMALL, SMALL)], d, -d);
++}
++
++#[test]
++fn r102_desired_large_slope() {
++    let d = std::f64::consts::FRAC_1_SQRT_2;
++    direct_target("large-slope", &[(LARGE, 0.0), (2.0 * LARGE, LARGE)], d, -d);
++}
++
++#[test]
++fn r102_desired_tiny_chord() {
++    let d = std::f64::consts::FRAC_1_SQRT_2;
++    direct_target(
++        "tiny-chord",
++        &[(1.0, 0.0), (1.0 + LIP, LIP), (1.0 + 2.0 * LIP, 2.0 * LIP)],
++        d,
++        -d,
++    );
++}
++
++#[test]
++fn r102_desired_tiny_capsule() {
++    let ordinary = capsule(1.0, 2.0, 4, SEGMENTS).unwrap();
++    let base_profile = capsule_profile(1.0, 2.0);
++    capture("capsule-ordinary-anchor", &ordinary, &base_profile);
++    assert!(old_words_match(&ordinary, &base_profile));
++    assert_direction(&ordinary, &base_profile);
++    // Distinguish cap orientation from a radial cylinder artifact.
++    assert!(ordinary.vertices()[0].normal.y < -0.9);
++    assert!(
++        ordinary.vertices()[ordinary.vertices().len() - STRIDE]
++            .normal
++            .y
++            > 0.9
++    );
++
++    let tiny = capsule(SMALL, 2.0 * SMALL, 4, SEGMENTS).unwrap();
++    let tiny_profile = capsule_profile(SMALL, 2.0 * SMALL);
++    capture("tiny-capsule", &tiny, &tiny_profile);
++    assert_eq!(tiny.indices(), ordinary.indices());
++    for (small, base) in tiny.vertices().iter().zip(ordinary.vertices()) {
++        assert_eq!(
++            f32_words(small.position.to_array()),
++            f32_words((base.position * SMALL).to_array())
++        );
++        assert_eq!(f32_words(small.uv), f32_words(base.uv));
++    }
++    let matches = tiny
++        .vertices()
++        .iter()
++        .zip(ordinary.vertices())
++        .filter(|(small, base)| {

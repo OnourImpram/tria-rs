@@ -1,0 +1,418 @@
++ const source=ply(normals,words!==null,words??opaque),id=e.geometries.fromPly(source),rid=r.import_ply(source);
++ return {id,rid,attr:attrs(e,id,normals,words),packet:packet(r,rid)};
++}
++function replace(b,a,n){const s=b.toString();assert.equal(s.split(a).length,2);return Buffer.from(s.replace(a,n));}
++function badCases(){
++ const a=wire("ascii",false,false,"rgba","U",WORDS),b=wire("binary",false,false,"rgba","U",WORDS);
++ const h=f=>header("ascii",f,"U",false,1,1);
++ const size="PCD requires scalar SIZE 4 fields and COUNT 1 (or omitted COUNT)",unsigned="PCD invalid unsigned rgba word";
++ const cases=[
++ ["mixed-rgb-first",h(["x","y","z","rgb","rgba"]),"PCD rgb and rgba fields are mutually exclusive"],
++ ["mixed-rgba-first",h(["rgba","x","y","z","rgb"]),"PCD rgb and rgba fields are mutually exclusive"],
++ ["mixed-normals-rgb-first",h(["x","y","z","normal_x","normal_y","normal_z","rgb","rgba"]),"PCD rgb and rgba fields are mutually exclusive"],
++ ["mixed-normals-rgba-first",h(["rgba","x","y","z","normal_x","normal_y","normal_z","rgb"]),"PCD rgb and rgba fields are mutually exclusive"],
++ ["duplicate-rgba",h(["x","y","z","rgba","rgba"]),"PCD duplicate or excessive fields"],
++ ["rgba-f",replace(a,"TYPE F F F U","TYPE F F F F"),"PCD rgba requires scalar U TYPE"],
++ ["rgba-i",replace(a,"TYPE F F F U","TYPE F F F I"),"PCD rgba requires scalar U TYPE"],
++ ["size8",replace(a,"SIZE 4 4 4 4","SIZE 4 4 4 8"),size],
++ ["count2",replace(a,"COUNT 1 1 1 1","COUNT 1 1 1 2"),size],
++ ["negative",replace(a,"4294967295","-1"),unsigned],
++ ["overflow",replace(a,"4294967295","4294967296"),unsigned],
++ ["fraction",replace(a,"4294967295","1.5"),unsigned],
++ ["nonfinite-color",replace(a,"4294967295","NaN"),unsigned],
++ ["nonfinite-xyz",replace(a,"-1 0 0.5 4294967295","NaN 0 0.5 4294967295"),"PCD nonfinite float field"],
++ ["binary-short",b.subarray(0,-1),"PCD binary body size mismatch"]
++ ];
++ const normal=wire("binary",false,true,"rgba","U",WORDS),ns=normal.indexOf("DATA binary\n")+12;normal.writeFloatLE(Infinity,ns+12);
++ cases.push(["nonfinite-normal",normal,"PCD nonfinite position or normal"]);
++ const l=wire("binary_compressed",false,false,"rgba","U",WORDS),s=l.indexOf("DATA binary_compressed\n")+23;
++ cases.push(["lzf-prefix",l.subarray(0,s+7),"PCD compressed size prefix is truncated"]);
++ const wrong=Buffer.from(l);wrong.writeUInt32LE(129,s+4);cases.push(["lzf-decoded",wrong,"PCD compressed decoded size mismatch"]);
++ cases.push(["lzf-history",Buffer.concat([l.subarray(0,s),u32(2),u32(128),Buffer.from([32,0])]),"PCD compressed backreference exceeds available history"]);
++ cases.push(["lzf-literal",Buffer.concat([l.subarray(0,s),u32(2),u32(128),Buffer.from([31,0])]),"PCD compressed literal is truncated"]);
++ assert.equal(cases.length,20);return cases;
++}
++for(const [entry,Engine,Raw] of [["CPU",Base,BaseRaw],["GPU-capable CPU",Asset,AssetRaw]]){
++ test(entry+": R102 prior ordinary RGB U/F and plain unchanged",t=>{
++  const e=own(t,Engine),r=rawOwn(t,Raw),rows=[];
++  for(const enc of encs){
++   for(const [color,kind] of [["","F"],["rgb","U"],["rgb","F"]]){
++    const words=color?opaque:null,g=byteGold(e,r,true,words),w=wire(enc,false,true,color,kind,low),id=e.geometries.fromPcd(w),rid=r.import_pcd(w);
++    assert.deepEqual(attrs(e,id,true,words),g.attr);assert.deepEqual(packet(r,rid),g.packet);
++    const exp=Buffer.from(e.geometries.exportPcd(id,CAP));assert.deepEqual(exp,Buffer.from(r.export_geometry_pcd(rid,CAP)));
++    assert.deepEqual(attrs(e,e.geometries.fromPcd(exp),true,words),g.attr);
++    rows.push({enc,color,kind,wire:pair(w),packet:pair(g.packet),export:pair(exp)});
++   }
++   for(const [kind,words] of [["U",WORDS],["F",WORDS.map(()=>0x80000000)]]){
++    const w=wire(enc,false,true,"rgb",kind,words),want="PCD rgb must contain only the low 24 packed RGB bits";
++    assert.equal(error(()=>e.geometries.fromPcd(w)),want);assert.equal(error(()=>r.import_pcd(w)),want);
++   }
++  }
++  mark({entry,case:"prior",rows,highByteDenials:6});
++ });
++ for(const enc of encs)for(const reverse of [false,true])for(const normals of [false,true])for(const isOpaque of [false,true]){
++  test(entry+": R102 rgba "+enc+" reverse="+reverse+" normals="+normals+" opaque="+isOpaque,t=>{
++   const words=isOpaque?opaque:WORDS,e=own(t,Engine),r=rawOwn(t,Raw),g=byteGold(e,r,normals,words);
++   const control=own(t,Engine),gid=control.geometries.fromPly(ply(normals,true,words));
++   const gold=attach(control,gid),oracleAccessor=colorAccessor(gold,g.attr.colors),oracleGlb=pair(gold);
++   const goldPly=Buffer.from(e.geometries.exportPly(g.id,CAP));assert.deepEqual(goldPly,Buffer.from(r.export_geometry_ply(g.rid,CAP)));
++   const oraclePly=pair(goldPly);
++   const w=wire(enc,reverse,normals,"rgba","U",words),before=state(e),rb=rawState(r),source=pair(w);
++   const a=probe(()=>e.geometries.fromPcd(w)),b=probe(()=>r.import_pcd(w));
++   const old=a.error===OLD&&b.error===OLD;
++   if(old){
++    assert.deepEqual(state(e),before);assert.deepEqual(rawState(r),rb);
++    assert.equal(e.geometries.fromPly(ply(normals,true,words)),g.id+1);assert.equal(r.import_ply(ply(normals,true,words)),g.rid+1);
++    mark({entry,case:"rgba",enc,reverse,normals,opaque:isOpaque,wire:source,oraclePacket:pair(g.packet),oracleGlb,oracleAccessor,oraclePly,old:true,desired:false,error:OLD,atomic:true});
++    assert.fail("R102_PCD_RGBA_REQUIRED valid");
++   }
++   assert.equal(a.error,null);assert.equal(b.error,null);
++   assert.equal(a.id,g.id+1);assert.equal(b.id,g.rid+1);
++   w.fill(0);
++   const got=attrs(e,a.id,normals,words);assert.deepEqual(got,g.attr);assert.deepEqual(packet(r,b.id),g.packet);
++   const out=Buffer.from(e.geometries.exportPly(a.id,CAP));assert.deepEqual(out,goldPly);assert.deepEqual(out,Buffer.from(r.export_geometry_ply(b.id,CAP)));
++   const glb=attach(e,a.id);
++   assert.deepEqual(glb,gold);const accessor=colorAccessor(glb,got.colors);
++   if(isOpaque){
++    const reference=wire(enc,reverse,normals,"rgb","U",low),id=e.geometries.fromPcd(reference);
++    assert.deepEqual(Buffer.from(e.geometries.exportPcd(a.id,CAP)),Buffer.from(e.geometries.exportPcd(id,CAP)));
++    assert.deepEqual(Buffer.from(e.geometries.exportPcd(a.id,CAP)),Buffer.from(r.export_geometry_pcd(b.id,CAP)));
++   }else{
++    assert.equal(error(()=>e.geometries.exportPcd(a.id,CAP)),OPAQUE);assert.equal(error(()=>r.export_geometry_pcd(b.id,CAP)),OPAQUE);
++   }
++   assert.deepEqual(attrs(e,a.id,normals,words),g.attr);assert.deepEqual(Buffer.from(e.exportGlb({camera:false})),glb);
++   mark({entry,case:"rgba",enc,reverse,normals,opaque:isOpaque,wire:source,oraclePacket:pair(g.packet),oracleGlb,oracleAccessor,oraclePly,old:false,desired:true,error:null,atomic:true,glb:pair(glb),colorAccessor:accessor,ply:pair(out),opaqueExport:isOpaque});
++  });
++ }
++ test(entry+": R102 rgba typed malformed domains and preserved limits",t=>{
++  const e=own(t,Engine),r=rawOwn(t,Raw),a=wire("ascii",false,false,"rgba","U",WORDS),g=byteGold(e,r,false,WORDS);
++  const before=state(e),rb=rawState(r),rows=[];
++  for(const [name,w,want] of badCases()){
++   const err=error(()=>e.geometries.fromPcd(w));assert.equal(error(()=>r.import_pcd(w)),err);
++   const old=err===OLD;if(!old)assert.equal(err,want);
++   assert.deepEqual(state(e),before);assert.deepEqual(rawState(r),rb);
++   rows.push({name,wire:pair(w),old,desired:!old,error:err});
++  }
++  const wide=header("ascii",["x","y","z","rgba"],"U",true,250001,250001),badView=replace(a,"VIEWPOINT 0 0 0 1 0 0 0","VIEWPOINT 1 0 0 1 0 0 0");
++  for(const [w,want] of [[wide,DIM],[badView,"PCD only omitted or identity VIEWPOINT is supported"]]){
++   assert.equal(error(()=>e.geometries.fromPcd(w)),want);assert.equal(error(()=>r.import_pcd(w)),want);
++  }
++  assert.deepEqual(state(e),before);assert.deepEqual(rawState(r),rb);
++  assert.equal(e.geometries.fromPly(ply(false,true,WORDS)),g.id+1);assert.equal(r.import_ply(ply(false,true,WORDS)),g.rid+1);
++  mark({entry,case:"domain",rows,atomic:true,unchangedCaps:2});
++  assert.ok(rows.every(x=>x.desired),"R102_PCD_RGBA_REQUIRED malformed");
++ });
++}
+diff --git a/scripts/check.py b/scripts/check.py
+index bb27d42f8e324c63047b656f9fcf57430e5c8e47..58ed51700737c5f5a61eabe667df122b17f60a85 100644
+--- a/scripts/check.py
++++ b/scripts/check.py
+@@ -200,7 +200,7 @@ def main():
+         if label=='gpu':
+             run('gpu-webgl-wasm',['cargo','clippy',*manifest,'--locked','--features','webgl','--lib','--target',WASM,'--','-D','warnings'])
+         if label=='gpu' and opts.adapter:
+-            harness=['--ignored','--test-threads=1','--nocapture','--skip','r101_actual_skin_upload_matrix_rows']
++            harness=['--ignored','--test-threads=1','--nocapture','--skip','r101_actual_skin_upload_matrix_rows','--skip','r102_actual_particle_instance_rows']
+             if opts.require_vulkan_parity:
+                 # Capture the strict parity comparison separately, not twice.
+                 run('tier0-vulkan-parity',[sys.executable,'scripts/parity_evidence.py','--out',str(opts.report.parent/'parity-vulkan')])
+diff --git a/scripts/npm_consumer.py b/scripts/npm_consumer.py
+index a782673a0ba951cad849ab38aabdfb7fbcaf8093..f108abaf8d9729f88e0a4f925fb505b9fde2c2ac 100644
+--- a/scripts/npm_consumer.py
++++ b/scripts/npm_consumer.py
+@@ -39,7 +39,7 @@ def check_packed_types(stage, consumer):
+               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
+               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
+               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
+-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts","r100-light-binding.types.ts","r101-index-range.types.ts")
++              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts","r100-light-binding.types.ts","r101-index-range.types.ts","r102-index-range-update.types.ts")
+     for name in fixtures:
+         if name=="r100-light-binding.types.ts":
+             source=(stage/"test"/name).read_bytes()
+@@ -63,6 +63,13 @@ def check_packed_types(stage, consumer):
+             guard={"__name__":"r101_index_range_type_guard"}
+             exec(compile(guard_source,str(path),"exec"),guard)
+             (consumer/name).write_bytes(guard["installed"]((stage/"test"/name).read_bytes(),True))
++        elif name=="r102-index-range-update.types.ts":
++            path=ROOT/"scripts/verify-r102-index-range-update.py"
++            guard_source=path.read_bytes()
++            assert hashlib.sha256(guard_source).hexdigest()=="7e1f9cc9c2ceda5ef65dde431c302a862bafd53ad373d4d74559462f0faf31f6"
++            guard={"__name__":"r102_index_range_update_type_guard"}
++            exec(compile(guard_source,str(path),"exec"),guard)
++            (consumer/name).write_bytes(guard["installed"]((stage/"test"/name).read_bytes(),True))
+         elif name=="r98-scene-selection.types.ts":
+             source=(stage/"test"/name).read_bytes()
+             before=b'"../src/gpu.ts"'
+@@ -232,6 +239,78 @@ def check_packed_index_range(stage, consumer):
+ 
+ 
+ 
++def check_packed_index_range_update(stage, consumer):
++    # The source/installed fixture and exact inverse are frozen against the
++    # admitted R102 OLD artifact. Keep the actual stderr separate here.
++    path=ROOT/"scripts/verify-r102-index-range-update.py"
++    source=path.read_bytes()
++    assert hashlib.sha256(source).hexdigest()=="7e1f9cc9c2ceda5ef65dde431c302a862bafd53ad373d4d74559462f0faf31f6"
++    guard={"__name__":"r102_index_range_update_packed_guard"}
++    exec(compile(source,str(path),"exec"),guard)
++    name="r102-index-range-update.test.mjs"
++    original=(stage/"test"/name).read_bytes()
++    installed=guard["installed"](original)
++    (consumer/name).write_bytes(installed)
++    result=subprocess.run(["node","--test","--test-reporter=tap",name],cwd=consumer,capture_output=True,text=True)
++    print(result.stdout,end="",flush=True)
++    if result.stderr:
++        print(result.stderr,end="",flush=True)
++    result.check_returncode()
++    observed=guard["validate"](result.stdout,"green",result.returncode,result.stderr)
++    typ=stage/"test/r102-index-range-update.types.ts"
++    assert guard["installed"](typ.read_bytes(),True)==(consumer/typ.name).read_bytes()
++    compiler=stage/"node_modules/typescript/bin/tsc"
++    config_path=consumer/"r102-index-range-update-source-tsconfig.json"
++    for module,resolution in (("ESNext","Bundler"),("NodeNext","NodeNext")):
++        config={"compilerOptions":{"target":"ES2022","module":module,"moduleResolution":resolution,
++                "allowImportingTsExtensions":True,"lib":["ES2022","DOM"],"strict":True,
++                "skipLibCheck":False,"noEmit":True,"types":[]},"files":[str(typ.resolve())]}
++        config_path.write_text(json.dumps(config))
++        check=subprocess.run(["node",str(compiler),"--project",str(config_path)],cwd=consumer,capture_output=True,text=True)
++        if check.stdout:
++            print(check.stdout,end="",flush=True)
++        if check.stderr:
++            print(check.stderr,end="",flush=True)
++        guard["validate_types"](check.stdout,check.stderr,check.returncode,"green")
++        print("R102 direct-source strict declarations passed:",resolution)
++    config_path.unlink()
++    return {"sourceFixtureSha256":guard["SOURCE_SHA"],"installedFixtureSha256":guard["INSTALLED_SHA"],
++            "literalReplacements":6,"inverseExact":True,**observed,
++            "sourceTypeResolutions":["Bundler","NodeNext"],"typeLiteralReplacements":2,"typeInverseExact":True}
++
++
++def check_packed_index_range_update_intrinsics(stage, consumer):
++    name="r102-index-range-update-intrinsics.test.mjs"
++    original=(stage/"test"/name).read_bytes()
++    assert hashlib.sha256(original).hexdigest()=="441e7cfef3d0df76dd93812240b33daa46444eb5d724589f5fee28b41d5fc2b8"
++    pairs=((b'"../src/index.ts"',b'"@tria-rs/web"'),(b'"../src/gpu.ts"',b'"@tria-rs/web/gpu"'))
++    installed=original
++    for before,after in pairs:
++        assert installed.count(before)==1 and after not in installed
++        installed=installed.replace(before,after)
++    assert hashlib.sha256(installed).hexdigest()=="6d982a013a85693b6cbb70809bb8ef0e8ff8d8bdb0c44977ae124055a7a6dd59"
++    restored=installed
++    for before,after in reversed(pairs):
++        assert restored.count(after)==1
++        restored=restored.replace(after,before)
++    assert restored==original
++    (consumer/name).write_bytes(installed)
++    result=subprocess.run(["node","--test","--test-reporter=tap",name],cwd=consumer,capture_output=True,text=True,check=True)
++    assert not result.stderr
++    print(result.stdout,end="",flush=True)
++    lines=result.stdout.splitlines()
++    assert lines.count("TAP version 13")==lines.count("1..2")==1
++    for key,expected in (("tests",2),("suites",0),("pass",2),("fail",0),("cancelled",0),("skipped",0),("todo",0)):
++        assert [line for line in lines if line.startswith("# "+key+" ")]==[f"# {key} {expected}"]
++    titles=["CPU: R102 index-range input copy invokes no mutable typed-array hooks",
++            "GPU-capable CPU: R102 index-range input copy invokes no mutable typed-array hooks"]
++    assert [line.removeprefix("# Subtest: ") for line in lines if line.startswith("# Subtest: ")]==titles
++    assert [line for line in lines if re.fullmatch(r"ok \d+ - .+",line)]==[f"ok {i} - {title}" for i,title in enumerate(titles,1)]
++    return {"sourceFixtureSha256":hashlib.sha256(original).hexdigest(),
++            "installedFixtureSha256":hashlib.sha256(installed).hexdigest(),
++            "literalReplacements":2,"inverseExact":True,"tests":2}
++
++
+ def check_packed_index_range_intrinsics(stage, consumer):
+     name="r101-index-range-intrinsics.test.mjs"
+     original=(stage/"test"/name).read_bytes()
+@@ -3682,6 +3761,33 @@ def check_packed_ply_face_ushort(stage, consumer):
+     return {**witness, **receipt}
+ 
+ 
++def check_packed_pcd_rgba(stage, consumer):
++    # Keep the actual installed TAP stderr separate and require all frozen
++    # tests, literal marker rows and their inverse OLD wire projection.
++    import runpy
++
++    path = ROOT / "scripts/verify-r102-pcd-rgba-v2.py"
++    assert hashlib.sha256(path.read_bytes()).hexdigest() == "d1ff6bb11a6ae60f8c4acc2a19e218f7a962fdbab6b49f65389f10b530d40b23"
++    guard = runpy.run_path(str(path))
++    name = "r102-pcd-rgba.test.mjs"
++    original = (stage / "test" / name).read_bytes()
++    installed = guard["installed_fixture"](original)
++    (consumer / name).write_bytes(installed)
++    result = subprocess.run(["node", "--test", "--test-reporter=tap", name],
++                            cwd=consumer, capture_output=True, text=True)
++    print(result.stdout, end="", flush=True)
++    if result.stderr:
++        print(result.stderr, end="", flush=True)
++    result.check_returncode()
++    receipt = guard["web_guard"]("green", result.stdout, result.stderr,
++                                 result.returncode)
++    assert receipt["markerSha256"] == "18c5e36e41613cf53fb6d5f86fd016008ded48ff6ae2567fcb6a2d8254363666"
++    assert receipt["inverseOldMarkerSha256"] == guard["OLD_WEB_SHA"]
++    return {"sourceFixtureSha256": guard["SOURCE_SHA"],
++            "installedFixtureSha256": guard["INSTALLED_SHA"],
++            **receipt, "actualStderrEmpty": True}
++
++
+ def main():
+     args = argparse.ArgumentParser(description=__doc__)
+     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
+@@ -3878,10 +3984,14 @@ def main():
+         package_report["lightBindingWitness"]=check_packed_light_binding(stage,consumer)
+         package_report["unlitGlbWitness"]=check_packed_unlit_glb(stage,consumer)
+         package_report["plyFaceUshortWitness"]=check_packed_ply_face_ushort(stage,consumer)
++        package_report["pcdRgbaWitness"]=check_packed_pcd_rgba(stage,consumer)
+         package_report["lightBindingWitness"]["types"]=packed_types["r100-light-binding.types.ts"]
+         package_report["indexRangeWitness"]=check_packed_index_range(stage,consumer)
+         package_report["indexRangeWitness"]["types"]=packed_types["r101-index-range.types.ts"]
+         package_report["indexRangeIntrinsicsWitness"]=check_packed_index_range_intrinsics(stage,consumer)
++        package_report["indexRangeUpdateWitness"]=check_packed_index_range_update(stage,consumer)
++        package_report["indexRangeUpdateWitness"]["types"]=packed_types["r102-index-range-update.types.ts"]
++        package_report["indexRangeUpdateIntrinsicsWitness"]=check_packed_index_range_update_intrinsics(stage,consumer)
+         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
+ import {readFileSync} from 'node:fs';
+ for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
+diff --git a/scripts/r102-lathe-profile-reference.mjs b/scripts/r102-lathe-profile-reference.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d620e503a0265ba04c3300faded17e8f353a1d74
+--- /dev/null
++++ b/scripts/r102-lathe-profile-reference.mjs
+@@ -0,0 +1,96 @@
++// Exact admitted official r188 geometry reference. The archive is supplied by
++// the proof runner, never fetched or substituted here.
++import { createHash } from "node:crypto";
++import { readFileSync, mkdtempSync, rmSync, statSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join, resolve } from "node:path";
++import { pathToFileURL } from "node:url";
++import { execFileSync } from "node:child_process";
++import assert from "node:assert/strict";
++
++const archive = resolve(process.argv[2] ?? "");
++assert.equal(process.argv.length, 3, "supply exact official npm archive");
++assert.ok(statSync(archive).isFile());
++const hash = bytes => createHash("sha256").update(bytes).digest("hex");
++const archiveBytes = readFileSync(archive);
++assert.equal(archiveBytes.length, 4_490_394);
++assert.equal(hash(archiveBytes), "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9");
++const files = {
++  "src/geometries/LatheGeometry.js": "1ec5f504eab419bf2f614d4171ffd5bac93be3a6bd75e2f0fa2b52011f73e52e",
++  "build/three.module.js": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d",
++  "build/three.core.js": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7",
++  "package.json": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196",
++};
++const temp = mkdtempSync(join(tmpdir(), "tria-r102-r188-lathe-"));
++try {
++  // Only literal SHA-pinned official executable module inputs are extracted.
++  execFileSync("tar", ["-xzf", archive, "-C", temp, ...Object.keys(files).map(n => "package/" + n)]);
++  const pkg = join(temp, "package");
++  for (const [name, expected] of Object.entries(files)) {
++    assert.equal(hash(readFileSync(join(pkg, name))), expected);
++  }
++  const metadata = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8"));
++  const THREE = await import(pathToFileURL(join(pkg, "build/three.module.js")).href);
++  assert.equal(metadata.name, "three");
++  assert.equal(metadata.version, "0.188.0");
++  assert.equal(THREE.REVISION, "188");
++  console.log("R102_LATHE_R188_META " + JSON.stringify({
++    version: metadata.version,
++    revision: THREE.REVISION,
++    archiveBytes: archiveBytes.length,
++    archiveSha256: hash(archiveBytes),
++    files,
++  }));
++
++  const small = 2 ** -24;
++  const lip = 2 ** -22;
++  const large = 2 ** 64;
++  const cases = [
++    ["thin-lip", [[1, 0], [1 + lip, 0]]],
++    ["tiny-slope", [[small, 0], [2 * small, small]]],
++    ["large-slope", [[large, 0], [2 * large, large]]],
++    ["tiny-chord", [[1, 0], [1 + lip, lip], [1 + 2 * lip, 2 * lip]]],
++  ];
++  const view = new DataView(new ArrayBuffer(4));
++  const word = x => {
++    view.setFloat32(0, x, true);
++    return view.getUint32(0, true);
++  };
++  for (const [name, source] of cases) {
++    const profile = source.map(p => p.map(Math.fround));
++    const geo = new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(...p)), 8);
++    const positions = geo.getAttribute("position");
++    const normals = geo.getAttribute("normal");
++    const uvs = geo.getAttribute("uv");
++    assert.ok(positions.array instanceof Float32Array);
++    assert.ok(normals.array instanceof Float32Array);
++    assert.ok(uvs.array instanceof Float32Array);
++    assert.equal(positions.count, profile.length * 9);
++    assert.equal(normals.count, positions.count);
++    assert.equal(uvs.count, positions.count);
++    assert.equal(geo.index.count, (profile.length - 1) * 8 * 6);
++    console.log("R102_LATHE_R188_PROFILE " + JSON.stringify({
++      case: name, rings: profile.length, radial: 8,
++      words: profile.flat().map(word),
++    }));
++    for (let j = 0; j < profile.length; ++j) {
++      const words = [];
++      for (let i = 0; i <= 8; ++i) {
++        // Actual Three buffers are angle-major. Only the observation is
++        // transposed to logical ring-major for the independent reader.
++        const k = i * profile.length + j;
++        words.push(...[
++          ...positions.array.slice(k * 3, k * 3 + 3),
++          ...normals.array.slice(k * 3, k * 3 + 3),
++          ...uvs.array.slice(k * 2, k * 2 + 2),
++        ].map(word));
++      }
++      console.log("R102_LATHE_R188_ROW " + JSON.stringify({ case: name, ring: j, words }));
++    }
++    console.log("R102_LATHE_R188_INDEX " + JSON.stringify({ case: name, words: [...geo.index.array] }));
++    geo.dispose();
++  }
++  console.log("R102_LATHE_R188_DONE cases=4 rings=9 raw_vertices=81");
++} finally {
++  rmSync(temp, { recursive: true, force: true });
++}
+diff --git a/scripts/r102-studio-legacy-import-transaction/README.md b/scripts/r102-studio-legacy-import-transaction/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..649068d7372c2493e52203a427cd713953b5e09f
+--- /dev/null
++++ b/scripts/r102-studio-legacy-import-transaction/README.md
+@@ -0,0 +1,35 @@
++# R102 actual legacy local replacement transaction
++Frozen **test-only** actual desktop 1440x900 and mobile 390x844 Chromium CPU/WASM observation. No product change in this draft. Four intended stale replacement witnesses per lane:
++1. Valid .gltf and named .bin pair, real second companion read held, trusted Redo.
++2. Valid renamed single GLB real first read held, trusted Redo.
++3. Valid pair second read held, trusted Redo then Undo. Full native authored state/raw/history returns to anchor (ABA).
++4. Valid single read held, real captured mouse/touch gizmo starts, visibly moves then Escape/touchCancel restores full raw/history before release. The actual accepted gesture, not final drag state alone, is the invalidating interaction.
++
++All use the exact admitted R75 legacy fixture files from R96 (test-source bytes are joined with the clean build source); only the input file name is changed for the single inbound. Actual File.arrayBuffer wrapper holds one named read, then invokes original native File.arrayBuffer on the actual chosen file; raw returned base64 and length/SHA are recorded. No native API replacement, DOM programmatic button click, fake scene, or mocked pixel result. Actual chooser, trusted keyboard/touch, native diagnostics, raw CPU RGBA, document, packet, tree, whole/branch GLB and capture lifecycle are observed. Valid old fresh load must match independent healthy positive pair/single raw frame+document+packet+GLB, with fresh IDs, erased selection/history and original X -.625; mere timeout/parser failure/unrelated assertion cannot pass. Desired stale recovery retains native state, full pre-release raw and history, focus and serial exactly. Existing recovery Retry/Dismiss remains usable; exact persistent message and one live announcement: `Could not load asset: The scene changed while reading these files. Choose the local asset again.` Explicit Retry after discard restores successful pair. Healthy initial single/pair, wrong companion and cancel retain existing behavior; conditional healthy old Open versus desired Retry after pair-redo. No user export downloads are synthesized.
++
++**Scope:** only *scene-replacing* legacy import requests invalidate on later authored edits/captured gesture. Native `Studio::load` treats `.hdr`, `.exr`, Radiance/RGBE or OpenEXR magic as existing in-place lighting adoption, which is not a scene replacement. Preserve healthy HDR extension and a real delayed Radiance-magic read with misleading GLB extension through Redo: current authored IDs, selection/history/GLB/branch preserved, native local IBL custom 4×2 and exact environment omission. Literal 77B RGBE fixture reproduces the admitted R86 red HDR source. R75 material is unlit: capture actual RGBA but do not assert changed pixel colors merely because lighting adopts. Ordinary legacy same-instance/mode/ownership checks still needed; do not claim renderer alpha, general camera/selection policy, or change dedicated R99 route. Sticky authored mutation/accepted capture invalidation is required for both ABA witnesses; check ownership before native synchronous load, split inline second companion await, preserve prior UI availability.
++
++## Old hosted run
++Use accepted B81ccdda7a5fadb7279e458c78d9221f6ff46bf8/tree657013538b8b25164c4825a58be728d27a81737f, previously observed actual main Pages run52910887995, original `github-pages` artifact18308910549 2,920,075B SHAaa7b71700c4d1c12db688287d08add110e6ec3d8a709baf24926f4543c7b411f (sole `artifact.tar`, `./studio/index.html`) and browser artifact18309225077 181,245,750B SHA0328a4209167aa155e9b352a51557625ce603b3bd4f51e1f1b96ffb6d76bd4fa (root `studio-pages.build.json`). Exact HTML and WASM/binding pins in `old-baseline.json`. Prefer existing exact original rematerialized file refs; do not rerun prior builds or live HTTPS. No old rebuild required. Root owns provider acquisition and remote.
++Clean test host H direct child of B, only test/runner changes; clean B source. Actual host GITHUB_SHA, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_JOB env. Pin exact expected host JSON: `{"host":{"commit":H,"tree":HT},"build":{"commit":B,"tree":BT},"runner":{"runId":ACTUAL,"attempt":1,"job":"studio"}}` (job actual). Old origin file must be exact frozen `old-baseline.json`. Install pinned Playwright 1.62.1 as existing Pages; local loopback route only, prohibit external HTTP. Browser runner exits 1 only after 4 valid late replacement witnesses in each lane, 0 only when all fixed, 2 on setup/assertion failure. Always preserve stdout/stderr/exit/raw. Then exact independent verifier:
++```sh
++B=/path/to/exact/accepted-main
++T=/path/to/clean/test-host
++P=/path/to/actual/old/pages
++BIND=/path/to/original/studio-pages.build.json
++O="$T/scripts/r102-studio-legacy-import-transaction/old-baseline.json"
++HFILE=/path/to/expected-host.json
++OUT=/path/to/new/evidence
++mkdir "$OUT"
++set +e
++node "$T/scripts/r102-studio-legacy-import-transaction/browser.cjs" "$T" "$B" "$P" "$BIND" "$O" "$OUT/raw" > "$OUT/actual.json" 2> "$OUT/actual.stderr"
++ec=$?
++set -e
++printf '%s\n' "$ec" > "$OUT/actual.exit"
++test "$ec" = 1
++test ! -s "$OUT/actual.stderr"
++python -B "$T/scripts/r102-studio-legacy-import-transaction/verify.py" --expect old --raw "$OUT/actual.json" --runner-exit "$OUT/actual.exit" --test-source "$T" --build-source "$B" --pages "$P" --binding "$BIND" --origin "$O" --expected-origin-sha "$(sha256sum "$O"|cut -d' ' -f1)" --expected-host "$HFILE" --evidence "$OUT/raw" > "$OUT/receipt.json"
++```
++Expected old complete 35 rows per lane, 392 literal raw files, 17 actual choosers each, 8 specific old reds total, 14 healthy named controls total, 2 no-JS; actual count only upon verified run. Desired 404 raw files, 8 fixed, no duplicate build. Current origin future recipe uses schema tria-r102-studio-legacy-import-current-origin-v1, mode fresh_for_observation, exact same source and actual same Pages compileOrigin run/attempt/job plus exact built shape, root-controlled. No current runner/product/CI changes here.
++
++The old helper is an expected-red observation, not a green test. R101 historical source binding and all prior guards remain untouched. A setup failure, missing actual source provenance, missing or extra raw files, partial result, or exit2 fails closed.
+diff --git a/scripts/r102-studio-legacy-import-transaction/browser.cjs b/scripts/r102-studio-legacy-import-transaction/browser.cjs
+new file mode 100644

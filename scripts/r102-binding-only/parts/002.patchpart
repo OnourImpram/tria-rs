@@ -1,0 +1,805 @@
++    let counts = (e.geometries.len(), e.stage.meshes.len());
++    let telemetry = e.telemetry_json();
++    edit(&mut e, source, 2, &PATCH, PAYLOAD).unwrap();
++    let result = allocation(&e, source);
++    assert!(!Arc::ptr_eq(&before, &result));
++    assert_eq!(result.as_ref(), allocation(&e, reference).as_ref());
++    assert_eq!(result.indices(), &UPDATED);
++    assert_eq!(result.vertices()[1].normal, Vec3::ZERO);
++    assert_eq!(
++        e.geometry_attributes_snapshot(source, PAYLOAD).unwrap(),
++        e.geometry_attributes_snapshot(reference, PAYLOAD).unwrap()
++    );
++    assert!(e.geometries.get(source).unwrap().smooth);
++    assert_eq!(handle(&e, source), h);
++    assert_eq!((e.geometries.len(), e.stage.meshes.len()), counts);
++    assert_eq!(e.telemetry_json(), telemetry);
++    assert_eq!(e.node_geometries(a).unwrap(), vec![source]);
++    assert_eq!(e.node_geometries(b).unwrap(), vec![source]);
++    assert_eq!(e.node_geometries(c).unwrap(), vec![clone]);
++    assert!(Arc::ptr_eq(&before, &allocation(&e, clone)));
++    assert_eq!(
++        e.geometry_attributes_snapshot(clone, PAYLOAD).unwrap(),
++        packet
++    );
++    assert_eq!(prior, vec![0, 4, 9, 2, 2, 1, 1]);
++    edit(&mut e, source, 2, &PATCH, PAYLOAD).unwrap();
++    assert!(Arc::ptr_eq(&result, &allocation(&e, source)));
++    println!(
++        "R102_INDEX_UPDATE_NATIVE identity=true smooth_reference=true complete_cap=true clone=true shared_bindings=true noop_arc=true"
++    );
++}
++
++fn authored(e: &mut TriaEngine) -> u32 {
++    let g = e
++        .create_geometry(
++            POS.to_vec(),
++            Some(IND.to_vec()),
++            Some([0., -0., 2.].repeat(4)),
++            Some([0., 0., 1., 0., 1., 1., 0., 1.].to_vec()),
++            Some([0.25, 0.5].repeat(4)),
++            Some([0.25, -0., 0.75, 1.].repeat(4)),
++            Some([1., -0., 0., 1.].repeat(4)),
++            None,
++        )
++        .unwrap();
++    let mut mesh = allocation(e, g).as_ref().clone();
++    mesh.set_source_uv0(Some(vec![[0.125, -0.]; 4])).unwrap();
++    replace(e, g, mesh);
++    g
++}
++
++#[test]
++fn r102_index_range_update_native_authored_bits_and_hidden_uv0() {
++    let mut e = TriaEngine::new(16, 16).unwrap();
++    let source = authored(&mut e);
++    let reference = authored(&mut e);
++    let before = allocation(&e, source);
++    let old = e
++        .geometry_attributes_snapshot(source, AUTHORED_PAYLOAD)
++        .unwrap();
++    assert_eq!(
++        static_mesh_payload(&before),
++        Some(AUTHORED_PAYLOAD as usize)
++    );
++    assert!(edit(&mut e, source, 2, &PATCH, AUTHORED_PAYLOAD - 1).is_err());
++    assert!(Arc::ptr_eq(&before, &allocation(&e, source)));
++    full_update(&mut e, reference, &UPDATED);
++    edit(&mut e, source, 2, &PATCH, AUTHORED_PAYLOAD).unwrap();
++    let result = allocation(&e, source);
++    let after = e
++        .geometry_attributes_snapshot(source, AUTHORED_PAYLOAD)
++        .unwrap();
++    assert_eq!(
++        after,
++        e.geometry_attributes_snapshot(reference, AUTHORED_PAYLOAD)
++            .unwrap()
++    );
++    // The native packet contains the explicit indices last, after all stored attributes.
++    let end = old.len() - IND.len() * 4;
++    assert_eq!(&old[..end], &after[..end]);
++    assert_eq!(result.indices(), &UPDATED);
++    assert!(!e.geometries.get(source).unwrap().smooth);
++    for v in result.vertices() {
++        assert_eq!(
++            v.normal.to_array().map(f32::to_bits),
++            [0.0_f32, -0., 2.].map(f32::to_bits)
++        );
++    }
++    assert_eq!(
++        result.tangents().unwrap()[0].map(f32::to_bits),
++        [1.0_f32, -0., 0., 1.].map(f32::to_bits)
++    );
++    assert_eq!(
++        result.colors().unwrap()[0][1].to_bits(),
++        (-0.0_f32).to_bits()
++    );
++    assert_eq!(
++        result.source_uv0().unwrap()[0][1].to_bits(),
++        (-0.0_f32).to_bits()
++    );
++    println!(
++        "R102_INDEX_UPDATE_NATIVE authored_bits=true hidden_uv0_cap=true literal_nonindex_packet=true full_reference=true"
++    );
++}
++
++#[test]
++fn r102_index_range_update_native_line_point_width_and_primitive_cache() {
++    let mut e = TriaEngine::new(16, 16).unwrap();
++    let line = make(&mut e, POS.to_vec(), vec![0, 0, 2, 3], "lines");
++    edit(&mut e, line, 1, &[3, 1], 144).unwrap();
++    assert_eq!(allocation(&e, line).indices(), &[0, 3, 1, 3]);
++    assert_eq!(allocation(&e, line).topology(), Topology::LineList);
++    let point = make(&mut e, POS.to_vec(), vec![0, 2, 1], "points");
++    edit(&mut e, point, 1, &[3], 140).unwrap();
++    assert_eq!(allocation(&e, point).indices(), &[0, 3, 1]);
++    assert_eq!(allocation(&e, point).topology(), Topology::PointList);
++    let wide = make(
++        &mut e,
++        vec![0.; 65537 * 3],
++        vec![65536, 0, 65535, 65536],
++        "points",
++    );
++    let h = handle(&e, wide);
++    assert!(edit(&mut e, wide, 1, &[65536], 2_097_199).is_err());
++    edit(&mut e, wide, 1, &[65536], 2_097_200).unwrap();
++    assert_eq!(
++        allocation(&e, wide).indices(),
++        &[65536, 65536, 65535, 65536]
++    );
++    assert_eq!(handle(&e, wide), h);
++    let primitive = e.primitive_geometry("box").unwrap();
++    let other = e.primitive_geometry("sphere").unwrap();
++    let before = allocation(&e, primitive);
++    let item = before.indices()[0];
++    let alternate = (item + 1) % before.vertices().len() as u32;
++    assert_ne!(item, alternate);
++    edit(&mut e, primitive, 0, &[item], CAP).unwrap();
++    assert_eq!(e.primitive_geometry("box").unwrap(), primitive);
++    assert!(Arc::ptr_eq(&before, &allocation(&e, primitive)));
++    edit(&mut e, primitive, 0, &[alternate], CAP).unwrap();
++    assert_ne!(e.primitive_geometry("box").unwrap(), primitive);
++    assert_eq!(e.primitive_geometry("sphere").unwrap(), other);
++    assert_eq!(before.indices()[0], item);
++    assert_eq!(allocation(&e, primitive).indices()[0], alternate);
++    println!(
++        "R102_INDEX_UPDATE_NATIVE line_crossing=true point=true wide_u32=true exact_cap=true primitive_noop=true changed_cache_only=true"
++    );
++}
++
++#[test]
++fn r102_index_range_update_native_atomic_denials() {
++    let mut e = TriaEngine::new(16, 16).unwrap();
++    let source = triangle(&mut e);
++    let retired = e.clone_geometry(source).unwrap();
++    e.remove_geometry(retired).unwrap();
++    let joint = triangle(&mut e);
++    let mut m = allocation(&e, joint).as_ref().clone();
++    m.set_joints(Some(vec![[0; 4]; 4])).unwrap();
++    replace(&mut e, joint, m);
++    let weight = triangle(&mut e);
++    let mut m = allocation(&e, weight).as_ref().clone();
++    m.set_weights(Some(vec![[1., 0., 0., 0.]; 4])).unwrap();
++    replace(&mut e, weight, m);
++    let morph = triangle(&mut e);
++    let mut m = allocation(&e, morph).as_ref().clone();
++    m.set_morph_targets(vec![MorphTarget {
++        name: Some("empty".into()),
++        ..Default::default()
++    }])
++    .unwrap();
++    replace(&mut e, morph, m);
++    let box_id = e.primitive_geometry("box").unwrap();
++    let empty = e.geometry_edges(box_id, std::f64::consts::PI).unwrap();
++    assert!(allocation(&e, empty).indices().is_empty());
++    let missing = triangle(&mut e);
++    let h = handle(&e, missing);
++    assert!(e.stage.meshes.remove(h).is_some());
++    let ids = [source, joint, weight, morph, empty];
++    let before = ids.map(|g| allocation(&e, g));
++    let counts = (e.geometries.len(), e.stage.meshes.len());
++    let shapes = e.shapes.clone();
++    let telemetry = e.telemetry_json();
++    let cases: [(u32, u32, &[u32], u32); 16] = [
++        (source, 0, &[], CAP),
++        (source, 8, &PATCH, CAP),
++        (source, 9, &[0], CAP),
++        (source, u32::MAX, &[0], CAP),
++        (source, 2, &[4, 0], CAP),
++        (source, 2, &[u32::MAX, 0], CAP),
++        (source, 2, &IND[2..4], PAYLOAD - 1),
++        (source, 2, &PATCH, CAP + 1),
++        (source, 2, &PATCH, 0),
++        (retired, 0, &[0], CAP),
++        (missing, 0, &[0], CAP),
++        (u32::MAX, 0, &[0], CAP),
++        (joint, 0, &[0], CAP),
++        (weight, 0, &[0], CAP),
++        (empty, 0, &[0], CAP),
++        (empty, 0, &[], CAP),
++    ];
++    for (g, first, indices, cap) in cases.into_iter().chain([(morph, 0, &[0][..], CAP)]) {
++        assert!(edit(&mut e, g, first, indices, cap).is_err());
++        for (g, old) in ids.iter().zip(&before) {
++            assert!(Arc::ptr_eq(old, &allocation(&e, *g)));
++        }
++        assert_eq!((e.geometries.len(), e.stage.meshes.len()), counts);
++        assert_eq!(e.shapes, shapes);
++        assert_eq!(e.telemetry_json(), telemetry);
++    }
++    assert_eq!(e.clone_geometry(source).unwrap(), missing + 1);
++    println!(
++        "R102_INDEX_UPDATE_NATIVE denials=17 no_partial=true stale_missing=true skin_morph=true arcs_retained=true ids_unconsumed=true"
++    );
++}
+diff --git a/crates/tria-wgpu/src/cache.rs b/crates/tria-wgpu/src/cache.rs
+index ef61b5d420533712c5f5c0695347fab53cd5f4b5..60328069d10deef01bb4a3559582bf19923ab857 100644
+--- a/crates/tria-wgpu/src/cache.rs
++++ b/crates/tria-wgpu/src/cache.rs
+@@ -25,6 +25,43 @@ use crate::{
+     shader_compose::{DATA_TEX_WIDTH, RenderTier},
+ };
+ 
++// R102 TEST-ONLY observer of actual particle queue-write arguments.
++#[cfg(all(test, not(target_arch = "wasm32")))]
++pub(crate) struct R102ParticleUpload {
++    pub offset: u64,
++    pub capacity: u64,
++    pub bytes: Vec<u8>,
++}
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++thread_local! {
++    static R102_PARTICLE_UPLOADS: std::cell::RefCell<Option<Vec<R102ParticleUpload>>> =
++        const { std::cell::RefCell::new(None) };
++}
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++pub(crate) fn r102_start_particle_uploads() {
++    R102_PARTICLE_UPLOADS.with(|trace| assert!(trace.replace(Some(Vec::new())).is_none()));
++}
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++pub(crate) fn r102_take_particle_uploads() -> Vec<R102ParticleUpload> {
++    R102_PARTICLE_UPLOADS.with(|trace| trace.take().expect("R102 observation active"))
++}
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++fn r102_record_particle_upload(offset: u64, capacity: u64, bytes: &[u8]) {
++    R102_PARTICLE_UPLOADS.with(|trace| {
++        if let Some(calls) = trace.borrow_mut().as_mut() {
++            calls.push(R102ParticleUpload {
++                offset,
++                capacity,
++                bytes: bytes.to_vec(),
++            });
++        }
++    });
++}
++
+ // R101 TEST-ONLY observer. Records the actual Full skin queue-write arguments
+ // after the queue call, no production counters or behavior changes.
+ #[cfg(all(test, not(target_arch = "wasm32")))]
+@@ -710,6 +747,12 @@ pub(crate) struct Cache {
+     skin_matrix_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
+     #[cfg(not(target_arch = "wasm32"))]
+     skin_upload_pending: bool,
++    // Native Full particles retain exact complete ordered instance rows.
++    // A queued write becomes reusable only after a trustworthy submission.
++    #[cfg(not(target_arch = "wasm32"))]
++    particle_instance_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
++    #[cfg(not(target_arch = "wasm32"))]
++    particle_upload_pending: bool,
+     // Native full-tier cluster indices have independent packet identity and
+     // trust. The light and cell streams still upload on every admitted frame.
+     #[cfg(not(target_arch = "wasm32"))]
+@@ -896,6 +939,10 @@ impl Cache {
+             #[cfg(not(target_arch = "wasm32"))]
+             skin_upload_pending: false,
+             #[cfg(not(target_arch = "wasm32"))]
++            particle_instance_mirror: DrawRecordMirror::default(),
++            #[cfg(not(target_arch = "wasm32"))]
++            particle_upload_pending: false,
++            #[cfg(not(target_arch = "wasm32"))]
+             cluster_index_packet: ClusterIndexPacketMirror::default(),
+             #[cfg(not(target_arch = "wasm32"))]
+             cluster_index_upload_pending: false,
+@@ -965,6 +1012,8 @@ impl Cache {
+         #[cfg(not(target_arch = "wasm32"))]
+         self.invalidate_skin_upload();
+         #[cfg(not(target_arch = "wasm32"))]
++        self.invalidate_particle_upload();
++        #[cfg(not(target_arch = "wasm32"))]
+         self.invalidate_cluster_index_upload();
+     }
+ 
+@@ -1001,6 +1050,17 @@ impl Cache {
+         self.skin_upload_pending = false;
+     }
+ 
++    #[cfg(not(target_arch = "wasm32"))]
++    pub(crate) fn invalidate_particle_upload(&mut self) {
++        self.particle_instance_mirror.invalidate();
++        self.particle_upload_pending = false;
++    }
++
++    #[cfg(not(target_arch = "wasm32"))]
++    pub(crate) fn commit_particle_upload(&mut self) {
++        self.particle_upload_pending = false;
++    }
++
+     #[cfg(not(target_arch = "wasm32"))]
+     pub(crate) fn invalidate_cluster_index_upload(&mut self) {
+         self.cluster_index_packet.invalidate();
+@@ -1067,6 +1127,10 @@ impl Cache {
+             self.invalidate_skin_upload();
+         }
+         #[cfg(not(target_arch = "wasm32"))]
++        if self.particle_upload_pending {
++            self.invalidate_particle_upload();
++        }
++        #[cfg(not(target_arch = "wasm32"))]
+         if self.cluster_index_upload_pending {
+             self.invalidate_cluster_index_upload();
+         }
+@@ -1490,16 +1554,7 @@ impl Cache {
+                 bytemuck::cast_slice(&prepared.splat_instances),
+             )?;
+         }
+-        if !prepared.particle_instances.is_empty() {
+-            upload_buffer(
+-                device,
+-                queue,
+-                &mut self.particle_instances,
+-                "Tria particle_instances",
+-                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+-                bytemuck::cast_slice(&prepared.particle_instances),
+-            )?;
+-        }
++        self.update_particle_instances(device, queue, &prepared.particle_instances)?;
+         if !prepared.flat_vertices.is_empty() {
+             upload_buffer(
+                 device,
+@@ -1524,6 +1579,65 @@ impl Cache {
+         Ok(reallocated)
+     }
+ 
++    fn update_particle_instances(
++        &mut self,
++        device: &wgpu::Device,
++        queue: &wgpu::Queue,
++        rows: &[crate::scene::ParticleInstanceGpu],
++    ) -> Result<(), GpuError> {
++        let bytes: &[u8] = bytemuck::cast_slice(rows);
++        #[cfg(not(target_arch = "wasm32"))]
++        if self.tier == RenderTier::WebGpuFull {
++            if rows.is_empty() {
++                // Empty frames do not write, but no inactive particle row
++                // remains trusted on the next nonempty frame.
++                self.invalidate_particle_upload();
++                return Ok(());
++            }
++            if ensure_buffer_capacity(
++                device,
++                &mut self.particle_instances,
++                "Tria particle_instances",
++                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
++                bytes.len() as u64,
++            )? {
++                self.invalidate_particle_upload();
++            }
++            let buffer = &self.particle_instances;
++            let pending = &mut self.particle_upload_pending;
++            if !self.particle_instance_mirror.upload(
++                bytes,
++                size_of::<crate::scene::ParticleInstanceGpu>(),
++                buffer.size(),
++                |offset, bytes| {
++                    // Mark before the actual queue write. A later fallible
++                    // operation must not commit unsubmitted particle bytes.
++                    *pending = true;
++                    queue.write_buffer(buffer, offset as u64, bytes);
++                    #[cfg(test)]
++                    r102_record_particle_upload(offset as u64, buffer.size(), bytes);
++                },
++            ) {
++                return Err(GpuError::InvalidFrame(
++                    "particle instance upload exceeds allocation",
++                ));
++            }
++            return Ok(());
++        }
++        // Tier 1 and Wasm retain the original full vertex-buffer write.
++        if !rows.is_empty() {
++            upload_buffer(
++                device,
++                queue,
++                &mut self.particle_instances,
++                "Tria particle_instances",
++                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
++                bytes,
++            )?;
++        }
++        Ok(())
++    }
++
+     fn update_draw_ids(
+         &mut self,
+         device: &wgpu::Device,
+@@ -2023,6 +2137,10 @@ fn upload_buffer(
+     let reallocated = ensure_buffer_capacity(device, buffer, label, usage, required)?;
+     queue.write_buffer(buffer, 0, bytes);
+     #[cfg(all(test, not(target_arch = "wasm32")))]
++    if label == "Tria particle_instances" {
++        r102_record_particle_upload(0, buffer.size(), bytes);
++    }
++    #[cfg(all(test, not(target_arch = "wasm32")))]
+     r87_record_cluster_upload(label, buffer.size(), [0, 0], bytes);
+     Ok(reallocated)
+ }
+diff --git a/crates/tria-wgpu/src/gpu.rs b/crates/tria-wgpu/src/gpu.rs
+index 4f100ad32b6b6eaac196e76a1bdac012219caa30..eed23f4f0342d795e7717580e2225c5536cc06c7 100644
+--- a/crates/tria-wgpu/src/gpu.rs
++++ b/crates/tria-wgpu/src/gpu.rs
+@@ -921,6 +921,8 @@ impl Renderer {
+             #[cfg(not(target_arch = "wasm32"))]
+             self.cache.invalidate_skin_upload();
+             #[cfg(not(target_arch = "wasm32"))]
++            self.cache.invalidate_particle_upload();
++            #[cfg(not(target_arch = "wasm32"))]
+             self.cache.invalidate_cluster_index_upload();
+             #[cfg(not(target_arch = "wasm32"))]
+             self.ibl.invalidate_yaw_trust();
+@@ -3166,6 +3168,8 @@ impl Renderer {
+         uploaded?;
+         #[cfg(all(test, not(target_arch = "wasm32")))]
+         r101_skin_upload_tests::after_cache_update(self)?;
++        #[cfg(all(test, not(target_arch = "wasm32")))]
++        r102_particle_upload_tests::after_cache_update(self)?;
+         #[cfg(not(target_arch = "wasm32"))]
+         if strict_additive && self.additive_blend_pipeline.is_none() {
+             self.additive_blend_pipeline =
+@@ -4859,11 +4863,29 @@ impl Renderer {
+                         pass.set_bind_group(1, self.cache.single_tex_group(pb.texture_key), &[]);
+                         if self.supports_first_instance {
+                             pass.draw_indexed(0..6, 0, pb.range.clone());
++                            #[cfg(all(test, not(target_arch = "wasm32")))]
++                            r102_particle_upload_tests::record_draw(
++                                pb.range.clone(),
++                                0,
++                                pb.range.clone(),
++                                pb.additive,
++                                pb.texture_key != 0,
++                                true,
++                            );
+                         } else {
+                             let off =
+                                 u64::from(pb.range.start) * size_of::<ParticleInstanceGpu>() as u64;
+                             pass.set_vertex_buffer(1, self.cache.particle_instances.slice(off..));
+                             pass.draw_indexed(0..6, 0, 0..(pb.range.end - pb.range.start));
++                            #[cfg(all(test, not(target_arch = "wasm32")))]
++                            r102_particle_upload_tests::record_draw(
++                                pb.range.clone(),
++                                off,
++                                0..(pb.range.end - pb.range.start),
++                                pb.additive,
++                                pb.texture_key != 0,
++                                false,
++                            );
+                         }
+                     }
+                 }
+@@ -5599,6 +5621,7 @@ impl Renderer {
+                 self.cache.commit_draw_record_upload();
+                 self.cache.commit_material_upload();
+                 self.cache.commit_skin_upload();
++                self.cache.commit_particle_upload();
+                 self.cache.commit_cluster_index_upload();
+                 self.ibl.commit_yaw_upload();
+             }
+@@ -8074,3 +8097,7 @@ mod r88_ordinary_full4_depth_graph_tests;
+ #[cfg(all(test, not(target_arch = "wasm32")))]
+ #[path = "r101_skin_upload_tests.rs"]
+ mod r101_skin_upload_tests;
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++#[path = "r102_particle_upload_tests.rs"]
++mod r102_particle_upload_tests;
+diff --git a/crates/tria-wgpu/src/r102_particle_phases.in b/crates/tria-wgpu/src/r102_particle_phases.in
+new file mode 100644
+index 0000000000000000000000000000000000000000..f684260dc37c3c5a30fd9d85e7c0cd50d8e1b138
+--- /dev/null
++++ b/crates/tria-wgpu/src/r102_particle_phases.in
+@@ -0,0 +1,28 @@
++[
++    Phase { name: "cold", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 2097152, fault: Fault::None },
++    Phase { name: "repeat", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 0, fault: Fault::None },
++    Phase { name: "camera", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 0, fault: Fault::None },
++    Phase { name: "blend", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 0, fault: Fault::None },
++    Phase { name: "texture", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 0, fault: Fault::None },
++    Phase { name: "split", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 0, fault: Fault::None },
++    Phase { name: "active-edit", rows: 65536, capacity: 2097152, desired_offset: 544, desired_bytes: 32, fault: Fault::None },
++    Phase { name: "adjacent-reorder", rows: 65536, capacity: 2097152, desired_offset: 1024, desired_bytes: 64, fault: Fault::None },
++    Phase { name: "shrink", rows: 32768, capacity: 2097152, desired_offset: 0, desired_bytes: 0, fault: Fault::None },
++    Phase { name: "regrow", rows: 65536, capacity: 2097152, desired_offset: 1048576, desired_bytes: 1048576, fault: Fault::None },
++    Phase { name: "warm", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 0, fault: Fault::None },
++    Phase { name: "empty", rows: 0, capacity: 2097152, desired_offset: 0, desired_bytes: 0, fault: Fault::None },
++    Phase { name: "restore", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 2097152, fault: Fault::None },
++    Phase { name: "portable-warm", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 0, fault: Fault::Portable },
++    Phase { name: "typed-abort", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 32, fault: Fault::Typed },
++    Phase { name: "typed-recovery", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 2097152, fault: Fault::None },
++    Phase { name: "typed-warm", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 0, fault: Fault::None },
++    Phase { name: "backend-abort", rows: 65536, capacity: 2097152, desired_offset: 32, desired_bytes: 32, fault: Fault::Backend },
++    Phase { name: "backend-recovery", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 2097152, fault: Fault::None },
++    Phase { name: "backend-warm", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 0, fault: Fault::None },
++    Phase { name: "clear-cache", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 2097152, fault: Fault::Clear },
++    Phase { name: "clear-warm", rows: 65536, capacity: 2097152, desired_offset: 0, desired_bytes: 0, fault: Fault::None },
++    Phase { name: "over-cap", rows: 65537, capacity: 4194304, desired_offset: 0, desired_bytes: 2097184, fault: Fault::None },
++    Phase { name: "over-cap-repeat", rows: 65537, capacity: 4194304, desired_offset: 0, desired_bytes: 2097184, fault: Fault::None },
++    Phase { name: "below-cap", rows: 65536, capacity: 4194304, desired_offset: 0, desired_bytes: 2097152, fault: Fault::None },
++    Phase { name: "final-warm", rows: 65536, capacity: 4194304, desired_offset: 0, desired_bytes: 0, fault: Fault::None },
++]
+diff --git a/crates/tria-wgpu/src/r102_particle_upload_tests.rs b/crates/tria-wgpu/src/r102_particle_upload_tests.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..cb3bb69be430bd72ba6d878823a1b4e1d7793350
+--- /dev/null
++++ b/crates/tria-wgpu/src/r102_particle_upload_tests.rs
+@@ -0,0 +1,623 @@
++//! Actual native Full particle queue payload and rendered batch witness.
++use super::*;
++use crate::{
++    RenderedImage,
++    cache::{R102ParticleUpload, r102_start_particle_uploads, r102_take_particle_uploads},
++};
++use std::{
++    cell::{Cell, RefCell},
++    ops::Range,
++    path::PathBuf,
++};
++use tria_math::{Mat4, Vec3};
++use tria_render::{
++    ColorSpace, ParticleBatch, ParticleInstance, Texture, TextureFilter, ToneMapMode,
++};
++
++const W: u32 = 64;
++const H: u32 = 64;
++const ROW: usize = 32;
++const N: usize = 65_536;
++const BLACK: [u8; 4] = [0, 0, 0, 255];
++const ABORT: &str = "R102 test-only one-shot abort after particle cache update";
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++enum Fault {
++    None,
++    Clear,
++    Portable,
++    Typed,
++    Backend,
++}
++
++#[derive(Clone, Copy)]
++struct Phase {
++    name: &'static str,
++    rows: usize,
++    capacity: u64,
++    desired_offset: usize,
++    desired_bytes: usize,
++    fault: Fault,
++}
++
++const PHASES: [Phase; 26] = include!("r102_particle_phases.in");
++
++#[derive(Clone, Debug, PartialEq, Eq)]
++struct DrawWitness {
++    logical: Range<u32>,
++    buffer_offset: u64,
++    actual: Range<u32>,
++    additive: bool,
++    textured: bool,
++    first_instance: bool,
++}
++
++thread_local! {
++    static AFTER_UPLOAD_FAULT: Cell<Fault> = const { Cell::new(Fault::None) };
++    static PARTICLE_DRAWS: RefCell<Option<Vec<DrawWitness>>> = const { RefCell::new(None) };
++}
++
++// The test hook is called after actual particle cache writes, before submission.
++// No production error or callback is replaced.
++pub(super) fn after_cache_update(renderer: &mut Renderer) -> Result<(), GpuError> {
++    match AFTER_UPLOAD_FAULT.with(|f| f.replace(Fault::None)) {
++        Fault::None => Ok(()),
++        Fault::Typed => Err(GpuError::InvalidFrame(ABORT)),
++        Fault::Backend => {
++            let _invalid = renderer
++                .device()
++                .create_shader_module(wgpu::ShaderModuleDescriptor {
++                    label: Some("R102 real backend fault after particle queue write"),
++                    source: wgpu::ShaderSource::Wgsl("not valid WGSL".into()),
++                });
++            let _ = renderer.device().poll(wgpu::Maintain::Wait);
++            renderer.check_frame_errors().map(|_| ())
++        }
++        _ => panic!("only post-write faults may be armed"),
++    }
++}
++
++// Observe the actual render pass arguments after its selected draw call.
++pub(super) fn record_draw(
++    logical: Range<u32>,
++    buffer_offset: u64,
++    actual: Range<u32>,
++    additive: bool,
++    textured: bool,
++    first_instance: bool,
++) {
++    PARTICLE_DRAWS.with(|trace| {
++        if let Some(draws) = trace.borrow_mut().as_mut() {
++            draws.push(DrawWitness {
++                logical,
++                buffer_offset,
++                actual,
++                additive,
++                textured,
++                first_instance,
++            });
++        }
++    });
++}
++
++fn literal_particle(index: usize) -> ParticleInstance {
++    let (position_size, color) = match index {
++        0 => ([-0.5, 0.0, -2.0, 0.25], [1.0, 0.0, 0.0, 0.5]),
++        1 => ([-0.5, 0.0, -2.0, 0.25], [0.0, 0.0, 1.0, 0.25]),
++        17 => ([0.5, 0.5, -2.0, 0.125], [0.0, 1.0, 0.0, 1.0]),
++        32 => ([0.5, -0.5, -2.0, 0.125], [0.875, 0.0, 0.0, 0.5]),
++        33 => ([0.5, -0.5, -2.0, 0.125], [0.0, 0.0, 1.0, 0.75]),
++        // Finite clipped zero-size filler. Distinct binary-exact rows, including
++        // both signs of zero, keep the stream large without heavy raster work.
++        i => (
++            [
++                8.0 + (i % 32) as f32 / 32.0,
++                (i % 8) as f32 / 8.0,
++                -2.0,
++                if i.is_multiple_of(2) { -0.0 } else { 0.0 },
++            ],
++            [
++                (i % 64) as f32 / 64.0,
++                ((i / 64) % 64) as f32 / 64.0,
++                ((i / 4096) % 32) as f32 / 32.0,
++                0.5,
++            ],
++        ),
++    };
++    ParticleInstance {
++        position_size,
++        color,
++    }
++}
++
++struct State {
++    rows: Vec<ParticleInstance>,
++    camera: bool,
++    additive: bool,
++    tinted: bool,
++    split: bool,
++}
++
++impl State {
++    fn new() -> Self {
++        Self {
++            rows: (0..=N).map(literal_particle).collect(),
++            camera: false,
++            additive: false,
++            tinted: false,
++            split: false,
++        }
++    }
++
++    fn advance(&mut self, name: &str) {
++        match name {
++            "camera" => self.camera = true,
++            "blend" => self.additive = true,
++            "texture" => self.tinted = true,
++            "split" => self.split = true,
++            "active-edit" => self.rows[17].position_size[0] = 0.25,
++            "adjacent-reorder" => self.rows.swap(32, 33),
++            "typed-abort" => self.rows[0].position_size[0] = -0.25,
++            "backend-abort" => self.rows[1].color = [0.0, 1.0, 0.0, 0.25],
++            _ => {}
++        }
++    }
++
++    fn ranges(&self, count: usize) -> Vec<(Range<usize>, bool)> {
++        if count == 0 {
++            return Vec::new();
++        }
++        assert!(count >= 16);
++        if self.split {
++            vec![(0..2, self.additive), (2..16, false), (16..count, false)]
++        } else {
++            vec![(0..2, self.additive), (2..count, false)]
++        }
++    }
++}
++
++struct Textures {
++    white: Arc<Texture>,
++    tinted: Arc<Texture>,
++}
++
++impl Textures {
++    fn new() -> Self {
++        let make = |rgba: [u8; 4]| {
++            Arc::new(
++                Texture::new(1, 1, rgba.to_vec())
++                    .unwrap()
++                    .with_color_space(ColorSpace::Linear)
++                    .with_filter(TextureFilter::Nearest),
++            )
++        };
++        Self {
++            white: make([255; 4]),
++            tinted: make([64, 255, 64, 255]),
++        }
++    }
++}
++
++fn authored(state: &State, phase: Phase, textures: &Textures) -> Frame {
++    let camera = if state.camera { 0.125 } else { 0.0 };
++    let projection = Mat4::orthographic_rh_zo(-1.0, 1.0, -1.0, 1.0, 0.0, 4.0).unwrap();
++    let mut frame = Frame::new_with_camera(
++        Mat4::from_translation(Vec3::new(camera, 0.0, 0.0)),
++        projection,
++        Vec3::new(-camera, 0.0, 0.0),
++    );
++    frame.clear = [0.0, 0.0, 0.0, 1.0];
++    frame.ambient = [0.0; 3];
++    frame.sun.color = [0.0; 3];
++    frame.lights.sun = None;
++    frame.lights.hemisphere = None;
++    frame.lights.environment = None;
++    frame.environment = None;
++    frame.csm = None;
++    frame.post_process.tone_map = ToneMapMode::Linear;
++    frame.post_process.outline_width = 0.0;
++    for (range, additive) in state.ranges(phase.rows) {
++        let texture = if range.start == 0 && state.tinted {
++            textures.tinted.clone()
++        } else {
++            textures.white.clone()
++        };
++        frame.particle_batches.push(ParticleBatch {
++            instances: state.rows[range].to_vec().into(),
++            additive,
++            texture: Some(texture),
++        });
++    }
++    frame.validate().unwrap();
++    frame
++}
++
++// Literal little-endian field packing; no Prepared, bytemuck or product helper.
++fn exact_table(state: &State, phase: Phase) -> Vec<u8> {
++    let mut bytes = Vec::with_capacity(phase.rows * ROW);
++    for row in &state.rows[..phase.rows] {
++        for v in row.position_size.into_iter().chain(row.color) {
++            bytes.extend(v.to_le_bytes());
++        }
++    }
++    bytes
++}
++
++fn expected_draws(state: &State, phase: Phase, first_instance: bool) -> Vec<DrawWitness> {
++    state
++        .ranges(phase.rows)
++        .into_iter()
++        .map(|(r, additive)| {
++            let logical = r.start as u32..r.end as u32;
++            let (buffer_offset, actual) = if first_instance {
++                (0, logical.clone())
++            } else {
++                (
++                    u64::from(logical.start) * ROW as u64,
++                    0..(logical.end - logical.start),
++                )
++            };
++            DrawWitness {
++                logical,
++                buffer_offset,
++                actual,
++                additive,
++                textured: true,
++                first_instance,
++            }
++        })
++        .collect()
++}
++
++fn renderer(mode: &str, samples: u32, role: &str) -> Renderer {
++    let r = pollster::block_on(Renderer::headless(Options {
++        force_fallback_adapter: true,
++        sample_count: samples,
++        shadow_size: 0,
++        force_tier1: false,
++    }))
