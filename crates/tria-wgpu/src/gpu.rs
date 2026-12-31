@@ -923,6 +923,8 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_particle_upload();
             #[cfg(not(target_arch = "wasm32"))]
+            self.cache.invalidate_splat_upload();
+            #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_cluster_index_upload();
             #[cfg(not(target_arch = "wasm32"))]
             self.ibl.invalidate_yaw_trust();
@@ -3170,6 +3172,8 @@ impl Renderer {
         r101_skin_upload_tests::after_cache_update(self)?;
         #[cfg(all(test, not(target_arch = "wasm32")))]
         r102_particle_upload_tests::after_cache_update(self)?;
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        r103_splat_upload_tests::after_cache_update(self)?;
         #[cfg(not(target_arch = "wasm32"))]
         if strict_additive && self.additive_blend_pipeline.is_none() {
             self.additive_blend_pipeline =
@@ -4833,6 +4837,11 @@ impl Renderer {
                         wgpu::IndexFormat::Uint16,
                     );
                     pass.draw_indexed(0..6, 0, 0..data.splat_instances.len() as u32);
+                    #[cfg(all(test, not(target_arch = "wasm32")))]
+                    r103_splat_upload_tests::record_draw(
+                        0..6,
+                        0..data.splat_instances.len() as u32,
+                    );
                 }
 
                 // 6. GPU Instanced Billboard Particles (additive & alpha)
@@ -5622,6 +5631,7 @@ impl Renderer {
                 self.cache.commit_material_upload();
                 self.cache.commit_skin_upload();
                 self.cache.commit_particle_upload();
+                self.cache.commit_splat_upload();
                 self.cache.commit_cluster_index_upload();
                 self.ibl.commit_yaw_upload();
             }
@@ -8101,3 +8111,7 @@ mod r101_skin_upload_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r102_particle_upload_tests.rs"]
 mod r102_particle_upload_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r103_splat_upload_tests.rs"]
+mod r103_splat_upload_tests;

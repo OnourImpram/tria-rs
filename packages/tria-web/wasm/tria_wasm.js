@@ -2402,6 +2402,29 @@ export class TriaEngine {
         }
     }
     /**
+     * Copies a nonempty rectangle of stored decoded level-zero RGBA8 bytes.
+     * The payload budget bounds only the requested rectangle (at most 64 MiB).
+     * The eleven little-endian u32 header words describe the full dimensions,
+     * rectangle, color space, U/V wrapping, filter and linear-level-zero flag.
+     * No mip filtering, GPU readback, color conversion or full-image copy.
+     * @param {number} id
+     * @param {number} x
+     * @param {number} y
+     * @param {number} width
+     * @param {number} height
+     * @param {number} max_bytes
+     * @returns {Uint8Array}
+     */
+    texture_pixel_region(id, x, y, width, height, max_bytes) {
+        const ret = wasm.triaengine_texture_pixel_region(this.__wbg_ptr, id, x, y, width, height, max_bytes);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
      * Returns owned ordered pairs of registered material IDs and authored
      * texture-slot masks for the live texture view. Bits zero through five
      * identify base color, normal, metallic-roughness, occlusion, emissive

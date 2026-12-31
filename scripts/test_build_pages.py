@@ -162,6 +162,15 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r102-studio-legacy-import-transaction/normalized-v2/verify.py",
                          "scripts/r102-studio-legacy-import-transaction/old-baseline.json",
                          "scripts/r102-studio-legacy-import-transaction/verify.py",
+                         "scripts/r103-studio-audio-activation/README.md",
+                         "scripts/r103-studio-audio-activation/browser.cjs",
+                         "scripts/r103-studio-audio-activation/current/README-pages.md",
+                         "scripts/r103-studio-audio-activation/current/prepare-pages.py",
+                         "scripts/r103-studio-audio-activation/current/run-current.sh",
+                         "scripts/r103-studio-audio-activation/current/source-controls.cjs",
+                         "scripts/r103-studio-audio-activation/old-baseline.json",
+                         "scripts/r103-studio-audio-activation/run-old.sh",
+                         "scripts/r103-studio-audio-activation/verify.py",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -4794,6 +4803,55 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
         self.assertIn("verify_output(", prepare)
         self.assertIn("fresh_for_observation", prepare)
         for forbidden in ("cargo build", "npm install", "scripts/build_pages.py --output"):
+            self.assertNotIn(forbidden, wrapper)
+            self.assertNotIn(forbidden, prepare)
+
+    def test_permanent_r103_spatial_audio_activation_gate(self):
+        import hashlib
+        from package import ROOT
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: R102 legacy local import transaction ownership\n'
+        step = '      - name: R103 spatial audio activation and pending worklet ownership\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1)
+        self.assertEqual(workflow.count(step), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(step))
+        self.assertLess(workflow.index(step), workflow.index(upload))
+        self.assertIn("- 'scripts/r103-studio-audio-activation/**'", workflow)
+        body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
+        command = 'bash scripts/r103-studio-audio-activation/current/run-current.sh "$ROOT" "$P" "$B" "$E"'
+        self.assertEqual(workflow.count(command), 1)
+        for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-audio-activation"',
+                      'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', command):
+            self.assertIn(exact, body)
+        for forbidden in ("continue-on-error:", "cargo build", "npm install", "scripts/build_pages.py --output"):
+            self.assertNotIn(forbidden, body)
+        pins = {
+            "scripts/r103-studio-audio-activation/README.md": "209ec01175445103b5345d8d2891367f80ce8475ec1804b6bf1d31ddd5a6fa70",
+            "scripts/r103-studio-audio-activation/browser.cjs": "7158b2e78b777b801f92223fe9b17644e3771c6b8c7fc481e5318b048ccfa3f7",
+            "scripts/r103-studio-audio-activation/current/README-pages.md": "b173d0782cb88ba124d847006d52346d7e7f16cfd9b24ea550e32933eb20e771",
+            "scripts/r103-studio-audio-activation/current/prepare-pages.py": "52fdb659f6c23575883fb9eb8251546dfc2898b8325bacde4257286825132a8c",
+            "scripts/r103-studio-audio-activation/current/run-current.sh": "3fd82c1ad731d80248ca0ab05b0b7b6cc8357830fe0f05b30e61d550ddf0e438",
+            "scripts/r103-studio-audio-activation/current/source-controls.cjs": "61b90b400e8b830c498029e65daf5a95b34101708a7272cbe9984ed6ad096d0d",
+            "scripts/r103-studio-audio-activation/old-baseline.json": "e42d95de6add98d3d64775a661c42b63844a79b95af6744e41c102602d16f3d0",
+            "scripts/r103-studio-audio-activation/run-old.sh": "6502bfa6bc56684370061fcc250218fca8065a83348f9590e5be82264947f4c5",
+            "scripts/r103-studio-audio-activation/verify.py": "726c7194499abd12fe94e7213c309fc28aeb89e871260c7e06eaf4ad6fb4ecf0",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
+        folder = ROOT / "scripts/r103-studio-audio-activation/current"
+        wrapper = (folder / "run-current.sh").read_text(encoding="utf8")
+        prepare = (folder / "prepare-pages.py").read_text(encoding="utf8")
+        for exact in ("--expect desired", "--expected-origin-sha", "trap finish EXIT",
+                      "source-controls.cjs", 'node "$S/browser.cjs" "$R" "$R" "$P" "$B"',
+                      "verify.py", "R103_PAGES_SPATIAL_AUDIO_ACTIVATION_HARD_PASS fixed=6 healthy=2 old_red=0 pure_source_controls=24 real_worklet_and_pcm=1 reused_pages_build=1"):
+            self.assertIn(exact, wrapper)
+        for exact in ("verify_binding(", "verify_output(", "input_snapshot(",
+                      'c==os.environ[\'GITHUB_SHA\']', "reusedCurrentPagesBuild=True"):
+            self.assertIn(exact, prepare)
+        for forbidden in ("cargo build", "npm install", "scripts/studio.py --output", "scripts/build_pages.py --output"):
             self.assertNotIn(forbidden, wrapper)
             self.assertNotIn(forbidden, prepare)
 

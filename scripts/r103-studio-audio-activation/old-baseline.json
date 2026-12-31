@@ -1,0 +1,58 @@
+{
+  "actualProvider": {
+    "browserArtifact": 18320638311,
+    "browserOriginal": {
+      "bytes": 182500653,
+      "sha256": "43d4a99f2de1a68b8f55d2c89a126b45ab493e96747e8e2eae7fa50fb3a86749"
+    },
+    "job": 163908429305,
+    "pagesArtifact": 18321017237,
+    "pagesOriginal": {
+      "bytes": 2922001,
+      "sha256": "62e9cff3b6addeef1092f41e92409ce9b8a0a8437500b4d6460689c17f795596"
+    },
+    "run": 52941451117,
+    "strictReceiptSha256": "d28425742f53b25bdf2d0f17e556bf80f0b0fd86784d70a4ce6156c30135346b"
+  },
+  "compileOrigin": {
+    "attempt": 1,
+    "job": "build",
+    "runId": 52941451117
+  },
+  "schema": "tria-r103-studio-audio-old-origin-v1",
+  "source": {
+    "commit": "ac966eebf065259d76d2672d8a2316fd93d3de56",
+    "tree": "45ba926f9e5c3dc0a8ae3791bdde2ce3354e8096"
+  },
+  "sourceFiles": {
+    "apps/studio/index.html": {
+      "bytes": 185540,
+      "sha256": "2814277201d26a56d9454ba35ad48f1edc72b7c2c7645acc06de6121e58436a0"
+    },
+    "apps/studio/src/browser.rs": {
+      "bytes": 36836,
+      "sha256": "b74ac18f9eb417d9af28a4db003735f17316b921be818119f8ab4f063ca74115"
+    },
+    "apps/studio/src/lib.rs": {
+      "bytes": 133177,
+      "sha256": "4741ae741d57dd2edea1fd80de3f23368e6b78f8a442f31dd01d8683c5b4d385"
+    },
+    "apps/studio/src/scenes.rs": {
+      "bytes": 58116,
+      "sha256": "d42c1469fc46b4ce79f98df45a5950ba5cb939ad8539830e1b0e4172abb22766"
+    },
+    "crates/tria-audio/src/lib.rs": {
+      "bytes": 26031,
+      "sha256": "1ff07b0bb3237a9412ea131574b9efda7f24aeddc0ac539d5927804979d18b5a"
+    }
+  },
+  "studio": {
+    "bindingBytes": 40582,
+    "bindingSha256": "0444a47c765264d4be22397f78387d8355f87addeec08e428b7d6aed49cc1e8c",
+    "bytes": 3647314,
+    "embeddedWasmSha256": "ad4c4cb7c452229766dbcb6b9c15f11c1b9a89252eed87dce5d361057b247eea",
+    "inputCount": 339,
+    "inputSha256": "c01e68c73ab9eed12949cef598a48a37de13adfb10a8bef42aa69a7928b5b9bd",
+    "sha256": "6a5e8aa6ec818306741936ac37f7d9c53ead9709fd4d9de43f14c54641018099"
+  }
+}
