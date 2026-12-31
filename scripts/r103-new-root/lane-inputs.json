@@ -1,0 +1,10 @@
+[
+  [
+    "cpu",
+    [
+      "cpu/r103-cpu-product.patch",
+      "cpu/r103-cpu-new-observer.patch"
+    ],
+    "d52e0794201fc6115dffade43e1b2e36a86954e1"
+  ]
+]

@@ -1,0 +1,8 @@
+25bea12d2615ec9f62f64e178fa5ca91cc2a950dc05803dca23ee96361fd37e9  scripts/r103-new-root/cpu/r103-cpu-new-observer.patch
+031f6ff7ae098b5e6949501ae8472d1a3174de224519521dd32f369e21e24642  scripts/r103-new-root/cpu/r103-cpu-product.patch
+1ee064ff4d6147b19117fe6cd7c1f607a18d814a41246a85d8680458a1094f1d  scripts/r103-new-root/cpu/r103-raw-point-bands-old-proof.patch
+0afe0973b605846a2e0d8ff7ca5e9e23bf7420ec9426c31b5dd91ed878c32d75  scripts/r103-new-root/cpu/run-new-current.sh
+174a4824917ce884c8073bf22dcdffe89f7ecc914f96a02b4676b035ac284db6  scripts/r103-new-root/cpu/verify-new.py
+e9173d50bbe0197f044573f5dd0dd023e21d2182ae83dd053552ac30ab6a3616  scripts/r103-new-root/cpu/verify-old.py
+c7b87ccbdee7f070c1214b4b43e823feeb04e6b794dba4ce04c140e0a65f4bf7  scripts/r103-new-root/lane-inputs.json
+f438be0fefdfb02a0bf66005866a0afb2a55eae05563a45b4767809f5ab15713  scripts/r103-new-root/prepare.sh
