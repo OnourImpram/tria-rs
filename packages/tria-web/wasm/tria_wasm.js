@@ -1717,6 +1717,30 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Edits nonempty contiguous pairs of stored primary sampling UVs.
+     *
+     * The complete represented static mesh, including hidden UV0, must fit
+     * max_bytes (at most 64 MiB). The selected transport and native mesh
+     * copy are additional temporary memory. All other stored attributes
+     * (including normals, UV1, complementary UV0 and tangents), topology,
+     * normal update policy, mesh handle and node bindings are retained.
+     * Skin and morph streams are rejected. Exact bitwise no-ops retain the
+     * shared allocation and primitive cache; an actual edit retires only
+     * that geometry's cached primitive. No rendering or upload is implied.
+     * @param {number} id
+     * @param {number} first_vertex
+     * @param {Float32Array} uvs
+     * @param {number} max_bytes
+     */
+    update_geometry_uvs_range(id, first_vertex, uvs, max_bytes) {
+        const ptr0 = passArrayF32ToWasm0(uvs, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_update_geometry_uvs_range(this.__wbg_ptr, id, first_vertex, ptr0, len0, max_bytes);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Copies one stored nonempty local triangle geometry to owned Magics-style
      * binary STL with exactly representable facet RGB and common alpha8.
      * The complete file fits max_bytes, at most 8 MiB, and 250,000 stored vertices.

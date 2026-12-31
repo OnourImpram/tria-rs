@@ -187,6 +187,7 @@ export const triaengine_update_geometry: (a: number, b: number, c: number, d: nu
 export const triaengine_update_geometry_colors_range: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
 export const triaengine_update_geometry_indices_range: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
 export const triaengine_update_geometry_positions_range: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+export const triaengine_update_geometry_uvs_range: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
 export const triaengine_update_instances_batch: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
 export const triaengine_update_texture: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
 export const triaengine_update_texture_region: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number];

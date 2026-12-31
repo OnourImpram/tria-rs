@@ -139,6 +139,32 @@ jobs:
           grep -Fx 'R103_SPLAT_MODE mode=full1 projected_phases=23 raw_phases=3 projected_calls=13 projected_bytes=17825856 projected_reference_bytes=45088176 unresolved=0' dist/r103-native-splats/actual.log
           grep -Fx 'R103_SPLAT_MODE mode=full4 projected_phases=23 raw_phases=3 projected_calls=13 projected_bytes=17825856 projected_reference_bytes=45088176 unresolved=0' dist/r103-native-splats/actual.log
           test "$(grep -Fxc 'R103_SPLAT_DONE phase=desired modes=2 downlevel=2 targets=30 unresolved=0' dist/r103-native-splats/actual.log)" = 1
+      - name: R104 native custom shader uniform slots and rendered draw readback
+        run: |
+          set -euo pipefail
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" WGPU_BACKEND=vulkan CARGO_TERM_COLOR=never
+          d="$GITHUB_WORKSPACE/dist/r104-native-custom-uniforms"
+          test ! -e "$d"
+          mkdir -p "$d/raw"
+          export TRIA_R104_CUSTOM_RAW="$d/raw"
+          unset TRIA_R104_EXPECT_OLD_RED
+          rc=0
+          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib gpu::r104_custom_uniform_tests::r104_actual_custom_uniform_slots -- --ignored --exact --nocapture --test-threads=1 > "$d/stdout.log" 2> "$d/stderr.log" || rc=$?
+          printf '%s\n' "$rc" > "$d/exit.txt"
+          cat "$d/stdout.log"; cat "$d/stderr.log" >&2
+          verified=0
+          python3 -B scripts/verify-r104-gpu-custom-uniform.py "$TRIA_R104_CUSTOM_RAW" "$d/stdout.log" "$d/exit.txt" > "$d/independent-receipt.json" 2> "$d/oracle.stderr" || verified=$?
+          printf '%s\n' "$verified" > "$d/oracle.exit"
+          cat "$d/independent-receipt.json"; cat "$d/oracle.stderr" >&2
+          test "$rc" = 0
+          test "$verified" = 0
+          test ! -s "$d/oracle.stderr"
+          test "$(find "$TRIA_R104_CUSTOM_RAW" -type f | wc -l)" = 156
+          for mode in full1 full4 tier1; do
+            test "$(grep -Fxc "R104_MODE mode=$mode target_cases=6 old=false healthy=4" "$d/stdout.log")" = 1
+          done
       - run: python3 scripts/check.py --group studio --report dist/studio.json
       - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
       - run: python3 scripts/studio.py
@@ -196,6 +222,9 @@ jobs:
           mkdir -p dist/r103-sdk
           python3 -B scripts/verify-r103-hdr-legacy-rle-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r103-hdr-legacy-rle.test.mjs | tee dist/r103-sdk/hdr-legacy-joined-receipt.json
           python3 -B scripts/verify-r103-texture-read-region-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r103-texture-read-region.test.mjs | tee dist/r103-sdk/texture-read-region-joined-receipt.json
+          mkdir -p dist/r104-sdk
+          python3 -B scripts/verify-r104-dds-bc2-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r104-dds-bc2.test.mjs | tee dist/r104-sdk/dds-bc2-joined-receipt.json
+          python3 -B scripts/verify-r104-uv-range-update-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r104-uv-range-update.test.mjs | tee dist/r104-sdk/uv-range-update-joined-receipt.json
           node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
       - name: Clean-room first local GLB preview from the canonical Web package
         run: |

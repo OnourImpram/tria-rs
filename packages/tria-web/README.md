@@ -138,7 +138,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `replaceParts`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `setWorldMatrix`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk`, `fromVox` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updateIndexRange`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk`, `fromVox` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updateIndexRange`, `updatePositionsRange`, `updateColorsRange`, `updateUvsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -465,6 +465,18 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   primitive cache; a real edit retires that cache entry. Invalid input leaves
   the geometry unchanged. This is not a GPU sub-buffer update or a guarantee
   of reduced rendering time.
+- `engine.geometries.updateUvsRange(id, firstVertex, uvs, maxBytes)` edits a
+  nonempty contiguous interval of stored primary sampling UV pairs on a
+  static mesh. The explicit integer budget (0 to 64 MiB) covers the complete
+  represented mesh, not just the selected pairs, including hidden source UV0.
+  Finite Float32 values are not clamped and signed zero is retained. The same
+  geometry ID, topology, counts, bindings, normal update policy and all other
+  stored bits (including UV1, complementary UV0, normals and tangents) stay.
+  Independent clones and earlier owned snapshots are unaffected. Skin and
+  morph streams are rejected. Only the selected input crosses the JS boundary;
+  the owned snapshot and native mesh copy require additional temporary memory.
+  Exact bitwise no-ops retain the shared allocation and primitive cache.
+  Tangent regeneration, rendering and GPU sub-buffer upload are not implied.
 - `engine.geometries.recomputeTangents(id, maxBytes)` regenerates or replaces the
   stored xyzw tangent stream of a nonempty static indexed triangle geometry
   in either Web entry, using the existing native calculation on its base
@@ -514,7 +526,11 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   per key); native parser/image limits and a 64 MiB logical decoded RGBA8
   texture-view budget apply separately. Static triangle/line/point geometry,
   supported diffuse/emissive/normal maps, material names and warnings follow
-  the existing native OBJ reader. Missing MTL libraries warn; unresolved
+  the existing native OBJ reader. Ordinary single-level legacy DXT3/BC2 DDS
+  image sidecars decode to owned straight RGBA8, with independent four-bit
+  alpha expanded to eight bits and RGB retained even at zero alpha. This
+  does not add DXT2/4, DDS export, DX10, mip chains, compressed GPU upload
+  or glTF DDS image extensions. Missing MTL libraries warn; unresolved
   referenced images fail during import. Returned models use the existing
   scene/edit/removal ownership and ordinary GLB export. Reuse your input bytes
   after the synchronous call returns. This is not a Web OBJ URL loader, texture
@@ -970,6 +986,28 @@ The required `maxBytes` is a whole represented static mesh budget, at most
 64 MiB. The input also fits that budget. Snapshot copying and the native
 whole-mesh replacement need additional temporary memory; no rendering or
 GPU sub-buffer upload is performed.
+
+### Edit only a contiguous primary UV range
+
+The offset counts stored vertices, each carrying two sampling coordinates.
+Both SDK entries accept a Float32Array or readonly numeric array and require
+the explicit whole-mesh budget.
+
+```ts
+const uvTriangle = engine.geometries.create({
+  positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+  uvs: [0, 0, 1, 0, 0, 1],
+});
+engine.geometries.updateUvsRange(uvTriangle, 1, new Float32Array([0.75, 0.25]), 108);
+```
+
+The 108-byte cap includes three interleaved 32-byte vertices and three u32
+indices. The selected UV input is eight bytes; optional streams increase the
+whole-mesh cap. This updates the primary sampling UVs only, not the distinct
+authored UV1 or complementary imported UV0. Stored normals, tangents and
+other attributes are preserved bit for bit, including on a previously baked
+smooth-normal mesh. This operation does not recompute tangents for a changed
+UV layout; call the explicit tangent regeneration method if appropriate.
 
 ### Combine compatible local geometry pieces
 

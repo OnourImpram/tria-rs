@@ -1,5 +1,5 @@
 //! Pure-Rust, zero-`unsafe` bounded decoders for Radiance RGBE (`.hdr`), OpenEXR (`.exr`),
-//! Truevision TGA (`.tga`), ordinary Windows BMP24, legacy DDS DXT1/BC1, DXT5/BC3,
+//! Truevision TGA (`.tga`), ordinary Windows BMP24, legacy DDS DXT1/BC1, DXT3/BC2, DXT5/BC3,
 //! tightly packed legacy DDS BGR24 and BGRA32, and optional KTX2 GPU-compressed textures.
 
 use crate::{AssetError, Limits, Result, RgbaImage};
@@ -866,7 +866,7 @@ pub(crate) fn decode_bmp24(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     })
 }
 
-// Legacy DDS BC1 and BC3 use the same RGB565 endpoint expansion.
+// Legacy DDS BC1, BC2 and BC3 use the same RGB565 endpoint expansion.
 fn dds_rgb565(value: u16) -> [u8; 3] {
     let r = (value >> 11) as u8;
     let g = ((value >> 5) & 63) as u8;
@@ -921,8 +921,41 @@ fn decode_dds_bc1_blocks(payload: &[u8], pixels: &mut [u8], w: usize, h: usize, 
     }
 }
 
-/// Decode one ordinary legacy two-dimensional DXT1/BC1, DXT5/BC3, BGR24 or
-/// BGRA32 surface into owned, top-left row-major straight RGBA8 under existing
+// A checked BC2 block has sixteen independent explicit four-bit alpha
+// values in its first eight bytes, least-significant nibble first. Its
+// trailing RGB565 block always uses four colors, including when the packed
+// endpoints are equal or reversed; alpha never premultiplies RGB.
+fn decode_dds_bc2_blocks(payload: &[u8], pixels: &mut [u8], w: usize, h: usize, blocks_x: usize) {
+    for (i, block) in payload.as_chunks::<16>().0.iter().enumerate() {
+        let alpha = u64::from_le_bytes([
+            block[0], block[1], block[2], block[3], block[4], block[5], block[6], block[7],
+        ]);
+        let c0 = dds_rgb565(u16::from_le_bytes([block[8], block[9]]));
+        let c1 = dds_rgb565(u16::from_le_bytes([block[10], block[11]]));
+        let colors = [
+            c0,
+            c1,
+            std::array::from_fn(|j| dds_mix(c0[j], c1[j], 2, 3)),
+            std::array::from_fn(|j| dds_mix(c0[j], c1[j], 1, 3)),
+        ];
+        let color_indices = u32::from_le_bytes([block[12], block[13], block[14], block[15]]);
+        let x0 = (i % blocks_x) * 4;
+        let y0 = (i / blocks_x) * 4;
+        for y in 0..(h - y0).min(4) {
+            for x in 0..(w - x0).min(4) {
+                let selector = y * 4 + x;
+                let rgb = colors[((color_indices >> (2 * selector)) & 3) as usize];
+                let a = (((alpha >> (4 * selector)) & 15) as u8) * 17;
+                let offset = ((y0 + y) * w + x0 + x) * 4;
+                pixels[offset..offset + 3].copy_from_slice(&rgb);
+                pixels[offset + 3] = a;
+            }
+        }
+    }
+}
+
+/// Decode one ordinary legacy two-dimensional DXT1/BC1, DXT3/BC2, DXT5/BC3,
+/// BGR24 or BGRA32 surface into owned, top-left row-major straight RGBA8 under existing
 /// image limits. Only a single level is admitted, not a cube, volume, DX10
 /// layout, extra mip data, padded raw rows, or another pixel format. Validate
 /// the entire encoded payload before allocating the output; edge blocks
@@ -974,6 +1007,7 @@ pub(crate) fn decode_dds(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
         ));
     }
     let bc1 = &bytes[84..88] == b"DXT1";
+    let bc2 = &bytes[84..88] == b"DXT3";
     let raw_stride = if raw {
         if word(84) != 0
             || word(92) != 0x00ff_0000
@@ -994,7 +1028,7 @@ pub(crate) fn decode_dds(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
             }
         }
     } else {
-        if word(80) != 4 || (!bc1 && &bytes[84..88] != b"DXT5") {
+        if word(80) != 4 || (!bc1 && !bc2 && &bytes[84..88] != b"DXT5") {
             // Retain the existing typed diagnostic for other formats/flags.
             return Err(AssetError::Unsupported(
                 "DDS supports only the legacy DXT5/BC3 FourCC".into(),
@@ -1080,6 +1114,14 @@ pub(crate) fn decode_dds(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     }
     if bc1 {
         decode_dds_bc1_blocks(payload, &mut pixels, w, h, blocks_x);
+        return Ok(RgbaImage {
+            width,
+            height,
+            pixels,
+        });
+    }
+    if bc2 {
+        decode_dds_bc2_blocks(payload, &mut pixels, w, h, blocks_x);
         return Ok(RgbaImage {
             width,
             height,

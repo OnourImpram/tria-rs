@@ -217,6 +217,18 @@ fn r90_dds_rgb_legacy_controls() {
     ] {
         retained(name, w, h, &from_hex(wire), &from_hex(want));
     }
+    // Retain the exact former R79 DXT3 denial as a positive ordinary
+    // BC2 control. Its authored packed pixels are not BC3's alpha palette.
+    let dxt3 = patch(BC3[1].3, 84, u32::from_le_bytes(*b"DXT3"));
+    retained(
+        "r79-dxt3-legacy",
+        BC3[1].1,
+        BC3[1].2,
+        &dxt3,
+        &from_hex(
+            "ff00002200ff00ddaa55000055aa0000aa005500ff00008800ff0088aa55006655aa00ccaa005577ff0000aa00ff00ffaa55008855aa0088aa005511",
+        ),
+    );
     let bc1 = from_hex(BC1[0].3);
     for (name, wire, want) in [
         (
@@ -230,11 +242,6 @@ fn r90_dds_rgb_legacy_controls() {
             unsupported(LEGACY_LAYOUT),
         ),
         (
-            "r79-dxt3-legacy",
-            patch(BC3[1].3, 84, u32::from_le_bytes(*b"DXT3")),
-            unsupported(LEGACY_LAYOUT),
-        ),
-        (
             "r88-mixed-pitch-linear",
             patch(&bc1, 8, 0x8100f),
             decode(OLD),
@@ -242,7 +249,7 @@ fn r90_dds_rgb_legacy_controls() {
         (
             "r88-bc1-dxt3",
             patch(&bc1, 84, u32::from_le_bytes(*b"DXT3")),
-            unsupported(LEGACY_LAYOUT),
+            decode("DDS block payload length mismatch"),
         ),
     ] {
         let e = assets::decode_image(&wire, Limits::default()).unwrap_err();

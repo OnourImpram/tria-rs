@@ -295,7 +295,8 @@ fn r88_dds_bc1_malformed_and_caps() {
         (
             "dxt3",
             patch(&raw, 84, u32::from_le_bytes(*b"DXT3")),
-            layout(),
+            // R104 recognizes DXT3, but this exact BC1-sized block is too short.
+            decode("DDS block payload length mismatch"),
         ),
         (
             "dxt4",

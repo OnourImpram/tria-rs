@@ -477,6 +477,7 @@ const GEOMETRY_KEYS: Keys<GeometryOptions> = {
 // Capture the constructor before a caller can replace it or its prototype
 // methods. The selected range copies primitive values without iteration.
 const IndexRangeArray = Uint32Array;
+const UvRangeArray = Float32Array;
 
 /** Meshes from your own data, `engine.geometries`. */
 export class Geometries {
@@ -770,6 +771,56 @@ export class Geometries {
     }
     assertEngineLive(this.raw);
     this.raw.update_geometry_colors_range(id, firstVertex, snapshot, maxBytes);
+    assertEngineLive(this.raw);
+    return this;
+  }
+
+  /**
+   * Edits nonempty contiguous pairs of stored primary sampling UVs starting
+   * at a zero-based vertex. All other stored attributes (including normals,
+   * UV1, complementary imported UV0 and tangents), topology, normal update
+   * policy, geometry ID and existing node bindings stay. Independent clones
+   * and owned snapshots are unaffected. Finite Float32 values are not
+   * clamped; signed zero is retained. Skin and morph streams are rejected.
+   * The explicit maxBytes budget bounds the complete static mesh (including
+   * hidden UV0), at most 64 MiB. Only selected pairs cross the JS boundary;
+   * snapshot and native mesh-copy temporaries are additional. An exact
+   * bitwise no-op retains the allocation and cached primitive. No tangent
+   * regeneration, rendering or GPU sub-buffer upload is implied.
+   */
+  updateUvsRange(id: GeometryId, firstVertex: number, uvs: Float32Array | readonly number[], maxBytes: number): this {
+    assertEngineLive(this.raw);
+    if (!Number.isSafeInteger(id) || id < 0 || id > 0xffffffff ||
+        !Number.isSafeInteger(firstVertex) || firstVertex < 0 || firstVertex > 0xffffffff) {
+      throw new RangeError("geometryId and firstVertex must be unsigned 32-bit integers");
+    }
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
+      throw new RangeError("maxBytes must be a whole number of bytes from 0 to 64 MiB");
+    }
+    const typed = ordinaryTypedView(uvs, "Float32Array");
+    const source = typed?.view ?? (Array.isArray(uvs) ? uvs : null);
+    if (source === null) throw new TypeError("UV input must be an array or ordinary Float32Array");
+    const count = typed ? typed.length : source.length;
+    assertEngineLive(this.raw);
+    if (!Number.isSafeInteger(count) || count <= 0 || count % 2 !== 0 ||
+        firstVertex + count / 2 > 0xffffffff || count * 4 > maxBytes) {
+      throw new RangeError("UV input must be nonempty pairs within the vertex and byte budget");
+    }
+    const snapshot = new UvRangeArray(count);
+    for (let i = 0; i < count; i++) {
+      const value = source[i];
+      assertEngineLive(this.raw);
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        throw new TypeError("UV input must contain finite numbers");
+      }
+      const rounded = Math.fround(value);
+      if (!Number.isFinite(rounded) || (value !== 0 && rounded === 0)) {
+        throw new RangeError("UV element is outside Float32 range");
+      }
+      snapshot[i] = rounded;
+    }
+    assertEngineLive(this.raw);
+    this.raw.update_geometry_uvs_range(id, firstVertex, snapshot, maxBytes);
     assertEngineLive(this.raw);
     return this;
   }

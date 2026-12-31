@@ -328,7 +328,7 @@ fn r79_prior_dds_malformed_and_caps_deny() {
     wrong_magic[..4].copy_from_slice(b"XDDS");
     let mut extra = s.wire.to_vec();
     extra.push(0);
-    // Valid containers outside the deliberately single-level legacy DXT5 profile.
+    // Valid containers outside the ordinary single-level legacy DDS profile.
     let a = SAMPLES[0];
     let mut mipped = a.wire.to_vec();
     mipped[8..12].copy_from_slice(&0x000a1007_u32.to_le_bytes());
@@ -356,7 +356,6 @@ fn r79_prior_dds_malformed_and_caps_deny() {
         ("pixel-format-flags", patch_u32(s, 80, 0x40)),
         ("dxt1", patch_u32(s, 84, u32::from_le_bytes(*b"DXT1"))),
         ("dxt2", patch_u32(s, 84, u32::from_le_bytes(*b"DXT2"))),
-        ("dxt3", patch_u32(s, 84, u32::from_le_bytes(*b"DXT3"))),
         ("dxt4", patch_u32(s, 84, u32::from_le_bytes(*b"DXT4"))),
         ("dx10", patch_u32(s, 84, u32::from_le_bytes(*b"DX10"))),
         ("no-caps-texture", patch_u32(s, 108, 0)),
@@ -376,6 +375,22 @@ fn r79_prior_dds_malformed_and_caps_deny() {
         );
         write_raw(&format!("deny-{name}.dds"), &bytes);
     }
+    // R104 admits the exact former DXT3 denial wire: a BC3-sized
+    // block grid relabeled DXT3 is ordinary BC2, not malformed.
+    let dxt3 = patch_u32(s, 84, u32::from_le_bytes(*b"DXT3"));
+    let decoded = assets::decode_image(&dxt3, bounds(s, dxt3.len())).unwrap();
+    assert_eq!([decoded.width, decoded.height], [s.width, s.height]);
+    assert_eq!(
+        hex(&decoded.pixels),
+        "ff00002200ff00ddaa55000055aa0000aa005500ff00008800ff0088aa55006655aa00ccaa005577ff0000aa00ff00ffaa55008855aa0088aa005511"
+    );
+    println!(
+        "R79_DDS_RECLASSIFIED case=dxt3 wire={} rgba={} accepted=true",
+        fnv(&dxt3),
+        fnv(&decoded.pixels)
+    );
+    write_raw("r104-retained-dxt3.dds", &dxt3);
+    write_raw("r104-retained-dxt3.rgba", &decoded.pixels);
     let cap = bounds(s, s.wire.len());
     for (name, lim) in [
         (

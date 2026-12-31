@@ -1181,6 +1181,11 @@ impl Prepared {
 
         let mut custom_instances = Vec::<CustomInstance>::new();
         let mut custom_params = Vec::<CustomParamsUniformV5>::new();
+        // A frame has one immutable source per shader handle. Assign its
+        // uniform slot on the first admitted occurrence, independent of
+        // texture, transparency, material or mesh identity. Do not persist
+        // this map across frames, or merge distinct handles by their bytes.
+        let mut custom_param_slots = HashMap::<tria_render::ShaderHandle, u32>::new();
         let mut custom_draws = Vec::<CustomDrawItem>::new();
 
         let mut stats = Stats::default();
@@ -1222,15 +1227,18 @@ impl Prepared {
                     model: draw.model.elements,
                     normal: normal12,
                 });
-                let p = shader.uniform_params;
-                let params_index = custom_params.len() as u32;
-                custom_params.push(CustomParamsUniformV5 {
-                    params: [
-                        [p[0], p[1], p[2], p[3]],
-                        [p[4], p[5], p[6], p[7]],
-                        [p[8], p[9], p[10], p[11]],
-                        [p[12], p[13], p[14], p[15]],
-                    ],
+                let params_index = *custom_param_slots.entry(handle).or_insert_with(|| {
+                    let p = shader.uniform_params;
+                    let index = custom_params.len() as u32;
+                    custom_params.push(CustomParamsUniformV5 {
+                        params: [
+                            [p[0], p[1], p[2], p[3]],
+                            [p[4], p[5], p[6], p[7]],
+                            [p[8], p[9], p[10], p[11]],
+                            [p[12], p[13], p[14], p[15]],
+                        ],
+                    });
+                    index
                 });
                 let base_tex_key = draw
                     .material
@@ -2620,6 +2628,135 @@ pub(crate) fn texture_wgpu_format(cs: ColorSpace) -> wgpu::TextureFormat {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn r104_custom_uniform_first_seen_handles_and_visibility_controls() {
+        use tria_geometry::MeshData;
+        use tria_render::{Store, Texture};
+        use tria_scene::{Node, Scene};
+
+        let mesh = Arc::new(MeshData::plane(0.25, 0.25).unwrap());
+        let texture = Arc::new(Texture::new(1, 1, vec![255; 4]).unwrap());
+        let mut params = [0.0; 16];
+        params[0] = -0.0;
+        params[15] = 0.25;
+        let source = CustomShaderSource::new("identical shader source", "nonempty")
+            .with_uniform_params(params);
+        let mut shaders = Store::default();
+        let a = shaders.insert(source.clone());
+        let b = shaders.insert(source.clone());
+        let skip = shaders.insert(source.clone());
+        assert_ne!(a, b);
+        let projection = Mat4::orthographic_rh_zo(-4.0, 4.0, -4.0, 4.0, 0.0, 4.0).unwrap();
+        let mut frame = Frame::new_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO);
+        frame.layer_mask = 1;
+        for handle in [a, b, skip] {
+            frame
+                .custom_shaders
+                .insert(handle, Arc::new(source.clone()));
+        }
+        let mut scene = Scene::new();
+        let mut draw = |handle, blend, alpha_cutoff, texture| {
+            Draw::new(
+                scene.add_root(Node::new("custom uniform rows")).unwrap(),
+                mesh.clone(),
+                Arc::new(Material {
+                    shading_model: ShadingModel::CustomShader(handle),
+                    blend,
+                    alpha_cutoff,
+                    texture,
+                    ..Default::default()
+                }),
+                Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0)),
+            )
+            .unwrap()
+        };
+        let mut hidden = draw(skip, false, None, None);
+        hidden.layer_mask = 2;
+        frame.draws.push(hidden);
+        frame.draws.push(draw(a, false, None, None));
+        frame.draws.push(draw(b, true, None, None));
+        frame.draws.push(draw(a, true, None, Some(texture)));
+        let fully_masked = draw(skip, false, Some(1.25), None);
+        assert!(fully_masked.material.fully_masked());
+        frame.draws.push(fully_masked);
+        frame.draws.push(draw(b, false, None, None));
+        frame.shadow_casters.push(draw(skip, false, None, None));
+
+        let words = |row: &CustomParamsUniformV5| row.params.map(|v| v.map(f32::to_bits));
+        let expected_words = |p: [f32; 16]| -> [[u32; 4]; 4] {
+            core::array::from_fn(|i| core::array::from_fn(|j| p[i * 4 + j].to_bits()))
+        };
+        for full in [true, false] {
+            let p = Prepared::new(&frame, 0, 64, 64, true, full, false).unwrap();
+            assert_eq!(p.custom_instances.len(), 4);
+            assert_eq!(p.custom_params.len(), 2);
+            assert_eq!(p.custom_draws.len(), 4);
+            assert_eq!(
+                p.custom_draws
+                    .iter()
+                    .map(|d| d.params_index)
+                    .collect::<Vec<_>>(),
+                [0, 1, 0, 1]
+            );
+            assert_eq!(
+                p.custom_draws
+                    .iter()
+                    .map(|d| d.instance_index)
+                    .collect::<Vec<_>>(),
+                [0, 1, 2, 3]
+            );
+            assert_eq!(
+                p.custom_draws
+                    .iter()
+                    .map(|d| d.transparent)
+                    .collect::<Vec<_>>(),
+                [false, true, true, false]
+            );
+            assert_eq!(p.custom_draws[0].base_tex_key, 0);
+            assert_ne!(p.custom_draws[2].base_tex_key, 0);
+            assert_eq!(words(&p.custom_params[0]), expected_words(params));
+            assert_eq!(words(&p.custom_params[1]), expected_words(params));
+        }
+
+        // Source replacement with the same handle must not retain old-frame
+        // uniforms. Reverse authored order to change first-seen slot identity.
+        let mut replacement = params;
+        replacement[0] = 1.0;
+        replacement[15] = -0.0;
+        frame
+            .custom_shaders
+            .insert(a, Arc::new(source.with_uniform_params(replacement)));
+        frame.draws.reverse();
+        for full in [true, false] {
+            let p = Prepared::new(&frame, 0, 64, 64, true, full, false).unwrap();
+            assert_eq!(p.custom_instances.len(), 4);
+            assert_eq!(p.custom_params.len(), 2);
+            assert_eq!(
+                p.custom_draws
+                    .iter()
+                    .map(|d| d.params_index)
+                    .collect::<Vec<_>>(),
+                [0, 1, 0, 1]
+            );
+            assert_eq!(
+                p.custom_draws
+                    .iter()
+                    .map(|d| d.instance_index)
+                    .collect::<Vec<_>>(),
+                [0, 1, 2, 3]
+            );
+            assert_eq!(
+                p.custom_draws
+                    .iter()
+                    .map(|d| d.transparent)
+                    .collect::<Vec<_>>(),
+                [false, true, true, false]
+            );
+            assert_eq!(words(&p.custom_params[0]), expected_words(params));
+            assert_eq!(words(&p.custom_params[1]), expected_words(replacement));
+        }
+    }
 
     #[test]
     fn orthographic_preparation_keeps_custom_mixed_transparent_order() {

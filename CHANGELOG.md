@@ -3,6 +3,18 @@
 ## [Unreleased]
 
 
+### Round 104: bounded particle routing, custom shader uniform reuse, repeated-neighbor curves, BC2, selected UV updates and Studio context ownership
+
+- Route qualifying CPU particle occurrences to bands without changing source order, color or depth. Both native profiles passed four isolated tests each; all 48 raw color/depth files match their OLD counterparts. Work counts decreased for dense cases; no elapsed-time claim.
+- Reuse one custom shader uniform slot per admitted handle within a frame, preserving draw order and distinct handles. In the isolated software Vulkan Full1, Full4 and Tier1 observations, each target workload's queue writes fell from 1,446,144 to 7,168 bytes, with all 54 corresponding image files byte-identical. This is not a physical GPU or universal speed claim.
+- Correct finite repeated outer Catmull–Rom neighbors while retaining the prior path for endpoints, genuine tiny intervals and degenerate inputs. See [geometry evidence](docs/R104_GEOMETRY_EVIDENCE.md).
+- Support bounded BC2/DXT3 texture payloads with independent four-bit alpha and four-color RGB565 interpolation; retain BC1/BC3 behavior and typed malformed-input denial.
+- Provide bounded, owned selected primary sampling UV updates through both SDK entries; preserve other stored attributes, bindings and atomic denial behavior.
+- Ignore context events from detached or non-current Studio canvases before applying state changes; preserve genuine current canvas loss and recovery.
+- [OLD original](https://github.com/OnourImpram/tria-rs/actions/runs/53018363322), [targeted native OLD correction](https://github.com/OnourImpram/tria-rs/actions/runs/53019534453) and [isolated NEW original](https://github.com/OnourImpram/tria-rs/actions/runs/53021722298) retain provider failures separately from actual independently checked runtime results. Studio observer-only failures were checked offline against the same original raw data, not relabeled or rerun.
+- [Canonical format and fresh Web producer](https://github.com/OnourImpram/tria-rs/actions/runs/53023753011) independently verified 19 Rust input files, 12 formatter-modified files with preserved semantics, 458 compiler inputs, 469 source/output stamp rows, 11 bound outputs and 13 generated files. Full ordinary quality and Pages gates remain required before release.
+
+
 ### Round 103: bounded raw points, native splat uploads, continuous torus-knot frames, legacy HDR, selected texture inspection and Studio audio activation
 
 - Build an optional bounded per-band occurrence index for qualifying raw CPU points, preserving repeated source order, clip coverage and exact color/depth work. The [CPU-only V2 original](https://github.com/OnourImpram/tria-rs/actions/runs/52955592006) passed four tests per native debug/release profile; all 64 corresponding original OLD and NEW RGBA/depth files are identical. The original V1 compile failure is kept separately; preserve the existing private helper name used by R102 tests. These are work counts, not elapsed performance.

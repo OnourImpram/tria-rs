@@ -281,6 +281,9 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                 splat_test = "r103_actual_splat_instance_rows"
                 self.assertIn(splat_test, skipped)
                 self.assertEqual(broad.split().count(splat_test), 1)
+                custom_test = "r104_actual_custom_uniform_slots"
+                self.assertIn(custom_test, skipped)
+                self.assertEqual(broad.split().count(custom_test), 1)
                 if strict:
                     self.assertTrue({"cpu_and_gpu_draw_the_same_picture", *capture_tests} <= skipped)
                     self.assertEqual(names.count("r74-display-capture-proof"), 1)
@@ -320,6 +323,15 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
             "grep -Fxc 'R103_SPLAT_DONE phase=desired modes=2 downlevel=2 targets=30 unresolved=0'",
             workflow,
         )
+        custom_selector = "gpu::r104_custom_uniform_tests::r104_actual_custom_uniform_slots"
+        self.assertEqual(workflow.count(custom_selector), 1)
+        self.assertIn("--lib " + custom_selector + " -- --ignored --exact --nocapture --test-threads=1", workflow)
+        self.assertIn('test "$(find "$TRIA_R104_CUSTOM_RAW" -type f | wc -l)" = 156', workflow)
+        self.assertIn('python3 -B scripts/verify-r104-gpu-custom-uniform.py "$TRIA_R104_CUSTOM_RAW" "$d/stdout.log" "$d/exit.txt"', workflow)
+        self.assertIn('test "$verified" = 0', workflow)
+        self.assertIn('R104_MODE mode=$mode target_cases=6 old=false healthy=4', workflow)
+        self.assertEqual(hashlib.sha256((ROOT / "scripts/verify-r104-gpu-custom-uniform.py").read_bytes()).hexdigest(),
+                         "f4920626d4281da8b6e5a7d7f1b2bd21d668913c2e636a2aef67c5ef54509de4")
 
 
 class TierEvidenceTests(unittest.TestCase):

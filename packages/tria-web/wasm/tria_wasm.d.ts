@@ -588,6 +588,19 @@ export class TriaEngine {
    */
   export_geometry_ply_edges(id: number, max_bytes: number): Uint8Array;
   /**
+   * Edits nonempty contiguous pairs of stored primary sampling UVs.
+   *
+   * The complete represented static mesh, including hidden UV0, must fit
+   * max_bytes (at most 64 MiB). The selected transport and native mesh
+   * copy are additional temporary memory. All other stored attributes
+   * (including normals, UV1, complementary UV0 and tangents), topology,
+   * normal update policy, mesh handle and node bindings are retained.
+   * Skin and morph streams are rejected. Exact bitwise no-ops retain the
+   * shared allocation and primitive cache; an actual edit retires only
+   * that geometry's cached primitive. No rendering or upload is implied.
+   */
+  update_geometry_uvs_range(id: number, first_vertex: number, uvs: Float32Array, max_bytes: number): void;
+  /**
    * Copies one stored nonempty local triangle geometry to owned Magics-style
    * binary STL with exactly representable facet RGB and common alpha8.
    * The complete file fits max_bytes, at most 8 MiB, and 250,000 stored vertices.
@@ -1368,6 +1381,7 @@ export interface InitOutput {
   readonly triaengine_update_geometry_colors_range: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
   readonly triaengine_update_geometry_indices_range: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
   readonly triaengine_update_geometry_positions_range: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+  readonly triaengine_update_geometry_uvs_range: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
   readonly triaengine_update_instances_batch: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_update_texture: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
   readonly triaengine_update_texture_region: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number];
