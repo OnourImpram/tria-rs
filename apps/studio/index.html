@@ -3045,10 +3045,12 @@ $('export-json').onclick = () => {
 };
 
 // Wave C.2 WebAudio Spatial Audio Bridge (user-gesture AudioContext + inline Blob AudioWorkletNode)
-let audioCtx = null;
-let audioNode = null;
+// A session owns one real context and worklet. Publish Audio On only after
+// module registration, node connection, context resume and pump setup succeed.
+let audioSession = null;
 let audioPumpId = 0;
 let audioEnabled = false;
+let audioPending = false;
 const AUDIO_WORKLET_SRC = `
 class TriaSpatialProcessor extends AudioWorkletProcessor {
   constructor() {
@@ -3079,59 +3081,153 @@ class TriaSpatialProcessor extends AudioWorkletProcessor {
 registerProcessor('tria-spatial-audio', TriaSpatialProcessor);
 `;
 
-async function toggleSpatialAudio() {
-  if (audioEnabled) {
-    audioEnabled = false;
-    if (audioPumpId) { clearInterval(audioPumpId); audioPumpId = 0; }
-    if (audioCtx) { try { await audioCtx.suspend(); } catch {} }
-    $('audio-btn').setAttribute('aria-pressed', 'false');
-    $('audio-lbl').textContent = 'Audio Off';
-    return;
+function syncAudioControls() {
+  const button = $('audio-btn');
+  button.setAttribute('aria-pressed', String(audioEnabled));
+  $('audio-lbl').textContent = audioEnabled ? 'Audio On' : 'Audio Off';
+  // Keep the same keyboard-focusable control while async ownership is pending.
+  if (audioPending) {
+    button.setAttribute('aria-busy', 'true');
+    button.setAttribute('aria-disabled', 'true');
+  } else {
+    button.removeAttribute('aria-busy');
+    button.removeAttribute('aria-disabled');
   }
+}
+
+function stopAudioPump() {
+  audioEnabled = false;
+  if (audioPumpId) { clearInterval(audioPumpId); audioPumpId = 0; }
+}
+
+async function disposeAudioSession(session) {
+  if (!session) return;
+  if (audioSession === session) audioSession = null;
+  const { context, node } = session;
+  if (node) {
+    try { node.removeEventListener('processorerror', session.onProcessorError); } catch {}
+    try { node.disconnect(); } catch {}
+    try { node.port.close(); } catch {}
+  }
+  try { if (context.state !== 'closed') await context.close(); } catch {}
+}
+
+async function failAudioSession(session, error) {
+  if (audioSession !== session || audioPending) return;
+  // Retire the active owner before awaiting browser cleanup. A stale callback
+  // or a second processor error must not act on a subsequent replacement.
+  audioPending = true;
+  stopAudioPump();
+  syncAudioControls();
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) { signal('WebAudio AudioContext unavailable in this browser.'); return; }
-    if (!audioCtx) {
-      audioCtx = new AC();
-      if (audioCtx.audioWorklet) {
-        const blobUrl = URL.createObjectURL(new Blob([AUDIO_WORKLET_SRC], { type: 'application/javascript' }));
-        try {
-          await audioCtx.audioWorklet.addModule(blobUrl);
-        } finally {
-          URL.revokeObjectURL(blobUrl);
-        }
-        audioNode = new AudioWorkletNode(audioCtx, 'tria-spatial-audio', {
-          numberOfInputs: 0,
-          numberOfOutputs: 1,
-          outputChannelCount: [2],
-        });
-        audioNode.connect(audioCtx.destination);
+    await disposeAudioSession(session);
+    signal('Spatial WebAudio stopped: ' + fmtErr(error));
+  } finally {
+    audioPending = false;
+    syncAudioControls();
+  }
+}
+
+function startAudioPump(session) {
+  const { context, node } = session;
+  const sr = Math.round(context.sampleRate || 48000);
+  audioPumpId = setInterval(() => {
+    if (!audioEnabled || audioSession !== session) return;
+    try {
+      if (context.state !== 'running') throw Error('AudioContext is ' + context.state + '.');
+      if (!studio || !studio.has_audio()) return;
+      const pcm = studio.mix_audio_stereo(1024, sr);
+      if (!(pcm instanceof Float32Array) || pcm.length !== 2048) {
+        throw Error('Invalid spatial audio PCM frame.');
       }
+      const copy = new Float32Array(pcm);
+      node.port.postMessage(copy, [copy.buffer]);
+    } catch (e) {
+      session.failure = e;
+      void failAudioSession(session, e);
     }
-    await audioCtx.resume();
+  }, 20);
+}
+
+async function toggleSpatialAudio() {
+  if (audioPending) return;
+  audioPending = true;
+  syncAudioControls();
+  let session = audioSession;
+  const stopping = audioEnabled;
+  try {
+    if (stopping) {
+      // Stop producing PCM immediately; retain only a successfully suspended,
+      // healthy session so an ordinary subsequent On can reuse its worklet.
+      stopAudioPump();
+      syncAudioControls();
+      if (!session) throw Error('Missing active audio session.');
+      await session.context.suspend();
+      if (session.failure) throw session.failure;
+      if (session.context.state !== 'suspended') {
+        throw Error('AudioContext did not suspend.');
+      }
+      return;
+    }
+
+    if (session && (session.failure || session.context.state === 'closed')) {
+      await disposeAudioSession(session);
+      session = null;
+    }
+
+    if (!session) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) throw Error('WebAudio AudioContext unavailable in this browser.');
+      // The local candidate is not the published owner until fully ready.
+      session = { context: new AC(), node: null, onProcessorError: null, failure: null };
+      const context = session.context;
+      if (!context.audioWorklet || typeof context.audioWorklet.addModule !== 'function' ||
+          typeof AudioWorkletNode !== 'function') {
+        throw Error('AudioWorklet unavailable in this browser.');
+      }
+      const blobUrl = URL.createObjectURL(new Blob([AUDIO_WORKLET_SRC], { type: 'application/javascript' }));
+      try {
+        await context.audioWorklet.addModule(blobUrl);
+      } finally {
+        URL.revokeObjectURL(blobUrl);
+      }
+      const node = new AudioWorkletNode(context, 'tria-spatial-audio', {
+        numberOfInputs: 0,
+        numberOfOutputs: 1,
+        outputChannelCount: [2],
+      });
+      session.node = node;
+      const owner = session;
+      owner.onProcessorError = () => {
+        owner.failure = Error('AudioWorklet processor error.');
+        if (audioSession === owner) void failAudioSession(owner, owner.failure);
+      };
+      node.addEventListener('processorerror', owner.onProcessorError);
+      node.connect(context.destination);
+    }
+
+    await session.context.resume();
+    if (session.failure) throw session.failure;
+    if (session.context.state !== 'running') {
+      throw Error('AudioContext did not resume.');
+    }
+    audioSession = session;
+    startAudioPump(session);
     audioEnabled = true;
-    $('audio-btn').setAttribute('aria-pressed', 'true');
-    $('audio-lbl').textContent = 'Audio On';
-    if (!audioPumpId && audioNode) {
-      const sr = Math.round(audioCtx.sampleRate || 48000);
-      audioPumpId = setInterval(() => {
-        if (!audioEnabled || !studio || !audioNode || !studio.has_audio()) return;
-        try {
-          const pcm = studio.mix_audio_stereo(1024, sr);
-          if (pcm && pcm.length > 0) {
-            const copy = new Float32Array(pcm);
-            audioNode.port.postMessage(copy, [copy.buffer]);
-          }
-        } catch {}
-      }, 20);
-    }
+    syncAudioControls();
     if (studio && !studio.has_audio()) {
       signal('Spatial WebAudio armed (switch to Scene 05 for live 3D spatial audio).');
     } else {
       signal('Spatial WebAudio (AudioWorklet) streaming live 3D PCM.');
     }
   } catch (e) {
-    signal('Spatial WebAudio init failed: ' + fmtErr(e));
+    stopAudioPump();
+    syncAudioControls();
+    await disposeAudioSession(session);
+    signal((stopping ? 'Spatial WebAudio stop failed: ' : 'Spatial WebAudio init failed: ') + fmtErr(e));
+  } finally {
+    audioPending = false;
+    syncAudioControls();
   }
 }
 $('audio-btn').onclick = toggleSpatialAudio;
