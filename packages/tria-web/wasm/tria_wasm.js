@@ -1620,6 +1620,26 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Copies an arbitrary interval of authored stored index items as owned u32 words.
+     * Packet: topology, vertex count, total index count, first index, selected count,
+     * followed by the selected stored indices. The explicit cap covers the selected
+     * payload only (not the five-word header), at most 64 MiB. No pose or GPU reads.
+     * @param {number} id
+     * @param {number} first_index
+     * @param {number} index_count
+     * @param {number} max_bytes
+     * @returns {Uint32Array}
+     */
+    geometry_index_range(id, first_index, index_count, max_bytes) {
+        const ret = wasm.triaengine_geometry_index_range(this.__wbg_ptr, id, first_index, index_count, max_bytes);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
      * Bakes a finite, invertible column-major affine matrix into a new static
      * local geometry. Preserves represented streams and the source's normal
      * update policy. The stored payload (including hidden UV0) must fit the

@@ -3585,7 +3585,7 @@ impl SoftwareFramebuffer {
                     mesh,
                 ) in chunk
                 {
-                    *mesh = ScreenMesh::new_with_complementary(
+                    *mesh = ScreenMesh::new_main_with_complementary(
                         frame,
                         draw,
                         cpu_vp,
@@ -3605,6 +3605,14 @@ impl SoftwareFramebuffer {
                                 .is_some_and(PreparedIridescenceMaps::needs_complementary)
                             || diffuse.is_some_and(PreparedDiffuseRoughness::needs_complementary),
                     );
+                    #[cfg(test)]
+                    if let Ok(prepared) = mesh {
+                        r101_static_rest_stream_tests::prepared(
+                            draw,
+                            prepared.corners.len(),
+                            prepared.flat,
+                        );
+                    }
                 }
             });
             let mut batch = batch
@@ -4001,6 +4009,28 @@ impl ScreenMesh {
         frame: &Frame,
         draw: &Draw,
         vp: Mat4,
+        size: [usize; 2],
+        explicit_complementary: bool,
+    ) -> Result<Self, FrameError> {
+        Self::new_impl::<false>(frame, draw, vp, size, explicit_complementary)
+    }
+
+    // Ordinary main-color preparation alone may borrow a certified static
+    // rest stream. Auxiliary constructors retain their legacy path.
+    fn new_main_with_complementary(
+        frame: &Frame,
+        draw: &Draw,
+        vp: Mat4,
+        size: [usize; 2],
+        explicit_complementary: bool,
+    ) -> Result<Self, FrameError> {
+        Self::new_impl::<true>(frame, draw, vp, size, explicit_complementary)
+    }
+
+    fn new_impl<const MAIN_REST_STREAM: bool>(
+        frame: &Frame,
+        draw: &Draw,
+        vp: Mat4,
         [width, height]: [usize; 2],
         explicit_complementary: bool,
     ) -> Result<Self, FrameError> {
@@ -4026,6 +4056,56 @@ impl ScreenMesh {
             });
         }
         let vertices = draw.mesh.vertices();
+        let mut corners = Vec::new();
+        corners
+            .try_reserve_exact(vertices.len())
+            .map_err(|_| FrameError::Size)?;
+        // Admit only plain triangle rest geometry: dormant or unbound
+        // deformation data deliberately retains the original complete path.
+        // The borrowed iterator reproduces the undeformed tuple exactly,
+        // including the authored tangent hand and signed zeros.
+        if MAIN_REST_STREAM
+            && draw.mesh.topology() == Topology::TriangleList
+            && draw.skin_index.is_none()
+            && draw.mesh.joints().is_none()
+            && draw.mesh.weights().is_none()
+            && draw.morph_weights.is_empty()
+            && draw.mesh.morph_targets().is_empty()
+        {
+            let tangents = draw.mesh.tangents();
+            let rest = vertices.iter().enumerate().map(|(vi, v)| {
+                (
+                    v.position,
+                    v.normal,
+                    tangents.map_or([0.0, 0.0, 0.0, 0.0], |ts| ts[vi]),
+                )
+            });
+            return Self::project_corners(draw, vp, height, explicit_complementary, corners, rest);
+        }
+
+        let deformed = deform_vertices(frame, draw);
+        #[cfg(test)]
+        r101_static_rest_stream_tests::temporary(
+            draw,
+            deformed.len(),
+            deformed.capacity(),
+            vertices.len(),
+        );
+        Self::project_corners(draw, vp, height, explicit_complementary, corners, deformed)
+    }
+
+    // Both streams share the exact original per-corner projection and row
+    // accounting. The generic iterator requires no scratch allocation or
+    // per-vertex admission branch.
+    fn project_corners(
+        draw: &Draw,
+        vp: Mat4,
+        height: usize,
+        explicit_complementary: bool,
+        mut corners: Vec<Corner>,
+        deformed: impl IntoIterator<Item = (Vec3, Vec3, [f32; 4])>,
+    ) -> Result<Self, FrameError> {
+        let vertices = draw.mesh.vertices();
         let colors = draw.mesh.colors();
         let secondary_uvs = if explicit_complementary || draw.material.uses_secondary_pbr_uv() {
             draw.mesh.secondary_sampling_uv()
@@ -4035,17 +4115,9 @@ impl ScreenMesh {
         // An orientation-reversing model changes the authored tangent
         // frame's hand. Leave deformation and missing/zero hands alone.
         let reflected_tangent = draw.mesh.tangents().is_some() && upper3_det(draw.model) < 0.0;
-        let mut corners = Vec::new();
-        corners
-            .try_reserve_exact(vertices.len())
-            .map_err(|_| FrameError::Size)?;
         let (mut low, mut high) = (f32::INFINITY, f32::NEG_INFINITY);
         let mut in_front = true;
-        for (vi, (v, (pos, norm, tang))) in vertices
-            .iter()
-            .zip(deform_vertices(frame, draw))
-            .enumerate()
-        {
+        for (vi, (v, (pos, norm, tang))) in vertices.iter().zip(deformed).enumerate() {
             let p = draw
                 .model
                 .transform_point(pos)
@@ -7517,3 +7589,7 @@ mod r98_static_frustum_tests;
 #[cfg(test)]
 #[path = "r99_local_light_list_tests.rs"]
 mod r99_local_light_list_tests;
+
+#[cfg(test)]
+#[path = "r101_static_rest_stream_tests.rs"]
+mod r101_static_rest_stream_tests;

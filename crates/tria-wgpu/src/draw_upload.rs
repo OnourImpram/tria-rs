@@ -359,6 +359,80 @@ mod tests {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn native_skin_matrix_mirror_preserves_exact_64_byte_rows_and_cap() {
+        const ROW: usize = 64;
+        const CAP: usize = 2 * 1024 * 1024;
+        let mut mirror = DrawRecordMirror::<CAP>::default();
+        let mut device = vec![0xcd; CAP + ROW];
+        let mut table = vec![0; 4096 * ROW];
+        let upload = |mirror: &mut DrawRecordMirror<CAP>, device: &mut [u8], next: &[u8]| {
+            let mut writes = Vec::new();
+            assert!(
+                mirror.upload(next, ROW, device.len() as u64, |offset, bytes| {
+                    assert!(offset.is_multiple_of(ROW) && bytes.len().is_multiple_of(ROW));
+                    writes.push((offset, bytes.len()));
+                    device[offset..offset + bytes.len()].copy_from_slice(bytes);
+                })
+            );
+            assert!(writes.len() <= 1);
+            assert_eq!(&device[..next.len()], next);
+            assert!(mirror.previous.capacity() <= CAP);
+            writes
+        };
+
+        assert_eq!(upload(&mut mirror, &mut device, &table), [(0, 4096 * ROW)]);
+        assert!(upload(&mut mirror, &mut device, &table).is_empty());
+        let at = 2047 * ROW + 48;
+        table[at..at + 4].copy_from_slice(&(-0.0_f32).to_le_bytes());
+        assert_eq!(
+            upload(&mut mirror, &mut device, &table),
+            [(2047 * ROW, ROW)]
+        );
+        // Even arithmetically equivalent signed zeros are distinct bytes.
+        assert!(upload(&mut mirror, &mut device, &table).is_empty());
+        table[at..at + 4].copy_from_slice(&0.0_f32.to_le_bytes());
+        table[2111 * ROW + 48] = 1;
+        assert_eq!(
+            upload(&mut mirror, &mut device, &table),
+            [(2047 * ROW, 65 * ROW)],
+            "skin upload retains one coarse span, not sparse draw splitting"
+        );
+
+        let saved = table.clone();
+        table.truncate(2048 * ROW);
+        assert!(upload(&mut mirror, &mut device, &table).is_empty());
+        table = saved;
+        assert_eq!(
+            upload(&mut mirror, &mut device, &table),
+            [(2048 * ROW, 2048 * ROW)],
+            "newly active suffix is unknown despite retained GPU capacity"
+        );
+
+        mirror.invalidate();
+        table.resize(CAP, 3);
+        assert_eq!(upload(&mut mirror, &mut device, &table), [(0, CAP)]);
+        assert!(upload(&mut mirror, &mut device, &table).is_empty());
+        table.resize(CAP + ROW, 7);
+        assert_eq!(upload(&mut mirror, &mut device, &table), [(0, CAP + ROW)]);
+        assert!(mirror.previous.is_empty());
+        assert_eq!(upload(&mut mirror, &mut device, &table), [(0, CAP + ROW)]);
+        table.truncate(4096 * ROW);
+        assert_eq!(upload(&mut mirror, &mut device, &table), [(0, table.len())]);
+        assert!(upload(&mut mirror, &mut device, &table).is_empty());
+
+        assert!(
+            !mirror.upload(&table, ROW, (table.len() - ROW) as u64, |_, _| {
+                panic!("undersized allocation must never be written")
+            })
+        );
+        assert!(mirror.previous.is_empty());
+        assert_eq!(upload(&mut mirror, &mut device, &table), [(0, table.len())]);
+        mirror.invalidate();
+        assert_eq!(upload(&mut mirror, &mut device, &table), [(0, table.len())]);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     fn sparse_upload<const LIMIT: usize>(
         mirror: &mut DrawRecordMirror<LIMIT>,
         device: &mut [u8],

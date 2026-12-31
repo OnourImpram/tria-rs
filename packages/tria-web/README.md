@@ -189,9 +189,12 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   items (750,000), output vertices (500,000 across both seam phases), and
   selected face/strip index-list corners (1,024). Selected ordinary face/strip
   counts and indices require parsed integral values in declared integer scalar
-  domains; signed strip restart is retained. Existing selected corner-UV,
-  face-color, edge and ignored-list rules stay unchanged. These are logical
-  limits, not total process-memory guarantees. Invalid or oversized input consumes no
+  domains; signed strip restart is retained. Complete scalar unsigned-byte
+  or unsigned-short face RGB and optional same-depth alpha use the full
+  declared range and existing color-seam processing. Mixed-depth or
+  incomplete groups stay unselected; selected corner-UV, edge and ignored-list
+  rules are unchanged. These are logical limits, not total process-memory
+  guarantees. Invalid or oversized input consumes no
   geometry ID. Explicitly bind a material/node and release unused geometry;
   no URL fetch, texture attribution, material blending, or Gaussian-splat
   inference is performed. `engine.splats.loadPly` remains a separate API.
@@ -423,6 +426,21 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   out-of-range intervals, skin/morph streams and invalid transport are rejected.
   Returned arrays remain owned after later edits, removal or disposal. No whole
   mesh copy, indices, render, GPU-buffer readback, pose sampling or mutation.
+- `engine.geometries.readIndexRange(id, firstIndex, indexCount, maxBytes)` reads a
+  bounded interval of **stored index items**, not vertex or primitive ordinals, in
+  either Web entry. A `GeometryIndexRange` contains the topology, total vertex
+  count, total stored index count, first index offset and an independent mutable
+  `Uint32Array` named `indices`. The explicit integer budget from 0 to 64 MiB
+  bounds just the selected payload (four bytes per item); the fixed transport
+  header and temporary transport memory are additional. Intervals may cross
+  primitive boundaries. An empty interval at any valid offset, including the
+  end, returns owned empty indices. Geometries created without explicit indices
+  expose their stored identity indices. Imported skin and morph connectivity is
+  authored data, not a sampled pose. Invalid or retired IDs, invalid intervals,
+  malformed transport and exceeded budgets are rejected. Returned indices remain
+  unchanged by subsequent updates, cloning, removal or disposal. No whole mesh
+  scan/copy, rendering, GPU-buffer readback or mutation. This is separate from
+  the seven existing vertex attribute selectors and from `readMesh`.
 - `engine.geometries.recomputeTangents(id, maxBytes)` regenerates or replaces the
   stored xyzw tangent stream of a nonempty static indexed triangle geometry
   in either Web entry, using the existing native calculation on its base

@@ -229,7 +229,7 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #node-name:disabled,#apply-node-name[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #node-name-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #export-glb{min-width:44px}
-#export-glb[aria-disabled=true]{color:var(--muted);cursor:not-allowed}
+#export-json[aria-disabled=true],#export-glb[aria-disabled=true]{color:var(--muted);cursor:not-allowed}
 #scene-glb-export-scope,#local-pair-import-scope{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 #scene-glb-export-availability{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 #scene-json-export-scope{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
@@ -2363,16 +2363,37 @@ async function acquireGpu(preferWebGl2Only = forcedWebGl2) {
   gpuState = 'Rebuilding';
   if (gpu) { try { gpu.free(); } catch {} gpu = null; }
   let lastErr = '';
-  const withTimeout = (p, label) => Promise.race([
-    p,
-    new Promise((_, reject) => setTimeout(() => reject(label + ' init timeout'), 8000))
-  ]);
+  const disposeUnownedGpu = created => { try { created.free(); } catch {} };
+  const withTimeout = (p, label) => new Promise((resolve, reject) => {
+    // A timeout abandons ownership, not the asynchronous constructor itself.
+    // Release any wrapper that materializes after that attempt was abandoned.
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(label + ' init timeout');
+    }, 8000);
+    Promise.resolve(p).then(created => {
+      if (settled) {
+        disposeUnownedGpu(created);
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      resolve(created);
+    }, error => {
+      if (settled) return; // Observe a late rejection without reviving the attempt.
+      settled = true;
+      clearTimeout(timer);
+      reject(error);
+    });
+  });
 
   if (!preferWebGl2Only && navigator.gpu) {
     try {
       const canvas = resetGpuCanvas();
       const created = await withTimeout(wasm_bindgen.GpuCanvas.create_webgpu(canvas), 'WebGPU');
-      if (gen !== gpuGen) { created.free(); return false; }
+      if (gen !== gpuGen) { disposeUnownedGpu(created); return false; }
       gpu = created;
       gpuLabel = gpu.backend_label() || 'WebGPU · 4× MSAA';
       gpuState = 'Ready';
@@ -2382,14 +2403,17 @@ async function acquireGpu(preferWebGl2Only = forcedWebGl2) {
       dirty = true;
       return true;
     } catch (e) {
+      if (gen !== gpuGen) return false;
       lastErr = fmtErr(e);
     }
   }
 
+  // A superseded acquisition must not replace the newer owner's canvas.
+  if (gen !== gpuGen) return false;
   try {
     const canvas = resetGpuCanvas();
     const created = await withTimeout(wasm_bindgen.GpuCanvas.create_webgl2(canvas), 'WebGL2');
-    if (gen !== gpuGen) { created.free(); return false; }
+    if (gen !== gpuGen) { disposeUnownedGpu(created); return false; }
     gpu = created;
     gpuLabel = gpu.backend_label() || 'WebGL2 · GLES';
     gpuState = 'Ready';
@@ -2399,6 +2423,7 @@ async function acquireGpu(preferWebGl2Only = forcedWebGl2) {
     dirty = true;
     return true;
   } catch (e) {
+    if (gen !== gpuGen) return false;
     lastErr = lastErr ? `${lastErr}; WebGL2: ${fmtErr(e)}` : fmtErr(e);
   }
 
@@ -2573,7 +2598,7 @@ function dropGizmoOwner(releaseCapture = false) {
 }
 
 function syncGizmoGestureControls() {
-  syncSelectedBranchExport();
+  syncStaticGlbExport();
   syncSceneEditActions();
   syncLocalTranslationControls();
   syncLocalScaleControls();
@@ -2616,7 +2641,7 @@ vp.onpointerdown = e => {
     try {
       if (studio.gizmo_pointer_down(ndcX, ndcY)) {
         gizmoDragOwner = e.pointerId;
-        syncSelectedBranchExport();
+        syncStaticGlbExport();
         syncLocalTranslationControls();
         syncLocalScaleControls();
         syncLocalRotationControls();
@@ -2891,9 +2916,25 @@ const staticGlbReadinessMessages = Object.freeze({
   no_visible_meshes: 'No visible exportable meshes. Show a node or undo a hide.',
   ready: 'Ready: download the visible supported static triangle meshes. The native writer may also include supported punctual lights.'
 });
+// The native whole-scene methods remain useful during a render preview. Only
+// user-facing header scene downloads must wait for the captured edit to end.
+const sceneExportDuringGizmo = 'Finish the pointer gizmo edit before exporting the scene.';
+const sceneJsonExportScope = $('scene-json-export-scope').textContent;
+function syncSceneJsonGestureExport() {
+  const button = $('export-json'), scope = $('scene-json-export-scope');
+  const dragging = gizmoDragging();
+  if (dragging) {
+    if (button.getAttribute('aria-disabled') !== 'true') button.setAttribute('aria-disabled', 'true');
+  } else if (button.hasAttribute('aria-disabled')) {
+    button.removeAttribute('aria-disabled');
+  }
+  const text = dragging ? `${sceneJsonExportScope} ${sceneExportDuringGizmo}` : sceneJsonExportScope;
+  if (scope.textContent !== text) scope.textContent = text;
+}
 function currentStaticGlbExportReadiness() {
-  // Busy is a browser-only precedence; never invent or change native state.
+  // Busy and capture ownership are browser-only; native readiness is unchanged.
   if (busy) return { available: false, explanation: 'Wait for the local asset to finish loading.' };
+  if (gizmoDragging()) return { available: false, explanation: sceneExportDuringGizmo };
   if (studio && typeof studio.static_glb_export_readiness === 'function') {
     try {
       const reason = studio.static_glb_export_readiness();
@@ -2916,6 +2957,7 @@ function syncStaticGlbExport() {
   if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
   const hint = $('scene-glb-export-availability');
   if (hint.textContent !== explanation) hint.textContent = explanation;
+  syncSceneJsonGestureExport();
   syncSelectedBranchExport();
 }
 
@@ -2975,6 +3017,10 @@ function showSceneJsonReport(omissions) {
 
 $('export-json').onclick = () => {
   if (!studio) return;
+  if (gizmoDragging()) {
+    signal(sceneExportDuringGizmo);
+    return;
+  }
   clearSceneJsonReport();
   try {
     const { document: json, omissions } = JSON.parse(studio.export_scene_json_packet());

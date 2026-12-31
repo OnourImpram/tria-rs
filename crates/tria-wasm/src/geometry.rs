@@ -1179,6 +1179,71 @@ impl TriaEngine {
         }
     }
 
+    /// Copies an arbitrary interval of authored stored index items as owned u32 words.
+    /// Packet: topology, vertex count, total index count, first index, selected count,
+    /// followed by the selected stored indices. The explicit cap covers the selected
+    /// payload only (not the five-word header), at most 64 MiB. No pose or GPU reads.
+    pub fn geometry_index_range(
+        &self,
+        id: u32,
+        first_index: u32,
+        index_count: u32,
+        max_bytes: u32,
+    ) -> Result<Vec<u32>> {
+        const MAX_BYTES: u32 = 64 * 1024 * 1024;
+        const HEADER_WORDS: usize = 5;
+        if max_bytes > MAX_BYTES {
+            return Err(Failure("`maxBytes` must be at most 64 MiB".into()));
+        }
+        let end = first_index
+            .checked_add(index_count)
+            .ok_or("geometry index range overflow")?;
+        let count = index_count as usize;
+        count
+            .checked_mul(std::mem::size_of::<u32>())
+            .filter(|&bytes| bytes <= max_bytes as usize)
+            .ok_or("geometry index range exceeds maxBytes")?;
+
+        let handle = self.geometries.get(id)?.handle;
+        let mesh = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        let vertex_count = u32::try_from(mesh.vertices().len())
+            .map_err(|_| Failure("geometry vertex count exceeds u32".into()))?;
+        let indices = mesh.indices();
+        let total_index_count = u32::try_from(indices.len())
+            .map_err(|_| Failure("geometry index count exceeds u32".into()))?;
+        let (topology, group) = match mesh.topology() {
+            Topology::TriangleList => (0, 3),
+            Topology::LineList => (1, 2),
+            Topology::PointList => (2, 1),
+        };
+        if !total_index_count.is_multiple_of(group) || (total_index_count != 0 && vertex_count == 0)
+        {
+            return Err(Failure("invalid stored geometry index count".into()));
+        }
+        let selected = indices
+            .get(first_index as usize..end as usize)
+            .ok_or("geometry index range out of bounds")?;
+        if selected.iter().any(|&index| index >= vertex_count) {
+            return Err(Failure("invalid selected geometry index".into()));
+        }
+        // Bounds and selected values are admitted before allocating. Deliberately
+        // do not validate/copy the whole mesh or reject authored deforming topology.
+        let words = HEADER_WORDS
+            .checked_add(count)
+            .ok_or("geometry index range packet length overflow")?;
+        let mut packet = Vec::new();
+        packet.try_reserve_exact(words)?;
+        packet.extend_from_slice(&[
+            topology,
+            vertex_count,
+            total_index_count,
+            first_index,
+            index_count,
+        ]);
+        packet.extend_from_slice(selected);
+        Ok(packet)
+    }
+
     /// One bounded closest-point query on the stored static indexed triangle surface.
     ///
     /// Empty `matrix` selects local units; 16 column-major finite affine numbers
@@ -1603,6 +1668,9 @@ mod r95_vertex_attribute_range_controls;
 
 #[cfg(test)]
 mod r95_vertex_attribute_range_tests;
+
+#[cfg(test)]
+mod r101_index_range_tests;
 
 #[cfg(test)]
 mod r95_xyz_import_controls;

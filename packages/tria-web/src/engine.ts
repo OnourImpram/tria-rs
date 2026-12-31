@@ -3,7 +3,7 @@ import type { TriaEngine as RawEngine } from "../wasm/tria_wasm.js";
 import { FrameLoop, OrbitControls, trackRendererLoop, untrackRendererLoop } from "./controls.ts";
 import { AssetTransfer, sourceFileBytes } from "./asset-transport.ts";
 import { fetchBytes, readPixels } from "./images.ts";
-import { arrayBufferBytes, isOrdinaryArrayBuffer, localTypedView, requiredTypedView } from "./views.ts";
+import { arrayBufferBytes, exactOrdinaryTypedView, isOrdinaryArrayBuffer, localTypedView, requiredTypedView } from "./views.ts";
 import {
   checkId,
   checkNumber,
@@ -41,6 +41,7 @@ import type {
   GeometryInfo,
   GeometryMeshSnapshot,
   GeometryAttributeSnapshot,
+  GeometryIndexRange,
   GeometryVertexAttribute,
   GeometryClosestSurfacePoint,
   GeometryOptions,
@@ -471,6 +472,10 @@ const GEOMETRY_KEYS: Keys<GeometryOptions> = {
   tangents: true,
   topology: true,
 };
+
+// Capture the constructor before a caller can replace it or its prototype
+// methods. The selected range copies primitive values without iteration.
+const IndexRangeArray = Uint32Array;
 
 /** Meshes from your own data, `engine.geometries`. */
 export class Geometries {
@@ -1219,6 +1224,58 @@ export class Geometries {
       if (!Number.isFinite(value)) throw new Error("invalid geometry attribute range value");
     }
     return new Float32Array(view);
+  }
+
+  /**
+   * Copies an arbitrary interval of authored stored index items, without copying
+   * positions/attributes or sampling a deformed pose. The explicit maxBytes
+   * limits only the selected u32 payload to 0..64 MiB. A valid empty interval,
+   * including at the end, returns an owned empty array. Header and temporary
+   * transport memory are additional; returned metadata and indices describe the
+   * same stored geometry read, including skin/morph authored connectivity.
+   */
+  readIndexRange(
+    id: GeometryId,
+    firstIndex: number,
+    indexCount: number,
+    maxBytes: number,
+  ): GeometryIndexRange {
+    assertEngineLive(this.raw);
+    if (!Number.isSafeInteger(id) || id < 0 || id > 0xffffffff ||
+        !Number.isSafeInteger(firstIndex) || firstIndex < 0 || firstIndex > 0xffffffff ||
+        !Number.isSafeInteger(indexCount) || indexCount < 0 || indexCount > 0xffffffff) {
+      throw new RangeError("geometryId, firstIndex and indexCount must be unsigned 32-bit integers");
+    }
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
+      throw new RangeError("maxBytes must be a whole number of bytes from 0 to 64 MiB");
+    }
+    const end = firstIndex + indexCount;
+    if (end > 0xffffffff || indexCount * 4 > maxBytes) {
+      throw new RangeError("geometry index range exceeds index or byte budget");
+    }
+
+    const rawRange = this.raw.geometry_index_range(id, firstIndex, indexCount, maxBytes);
+    assertEngineLive(this.raw);
+    const header = 5;
+    const packet = exactOrdinaryTypedView(rawRange, "Uint32Array", header + indexCount);
+    if (!packet) throw new Error("invalid geometry index range result");
+    const code = packet[0], vertexCount = packet[1], totalIndexCount = packet[2];
+    const offset = packet[3], count = packet[4];
+    const topology = code === 0 ? "triangles" : code === 1 ? "lines" : code === 2 ? "points" : null;
+    const group = code === 0 ? 3 : code === 1 ? 2 : 1;
+    if (topology === null || totalIndexCount % group !== 0 ||
+        (totalIndexCount !== 0 && vertexCount === 0) || offset !== firstIndex ||
+        count !== indexCount || end > totalIndexCount) {
+      throw new Error("invalid geometry index range packet");
+    }
+    const indices = new IndexRangeArray(indexCount);
+    for (let i = 0; i < indexCount; i++) {
+      const index = packet[header + i];
+      if (index >= vertexCount) throw new Error("invalid geometry index range value");
+      indices[i] = index;
+    }
+    assertEngineLive(this.raw);
+    return { topology, vertexCount, totalIndexCount, firstIndex: offset, indices };
   }
 
   /** Counts and bounds of a mesh. */

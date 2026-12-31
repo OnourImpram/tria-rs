@@ -68,6 +68,8 @@ on:
       - 'scripts/r98-studio-glb-readiness/**'
       - 'scripts/r99-studio-textured-gltf-trio/**'
       - 'scripts/r100-studio-redo-selection/**'
+      - 'scripts/r101-studio-export-gesture/**'
+      - 'scripts/r101-gpu-acquire/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
       - 'scripts/artifact_inputs.py'
@@ -2114,10 +2116,10 @@ jobs:
           (e/'native-origin.json').write_text(json.dumps(ori,sort_keys=True,indent=2)+'\n')
           PY
           node --check scripts/r87-studio-local-visibility/visibility-browser.cjs
-          python3 -B scripts/r87-studio-local-visibility/verify-visibility.py --self-test | tee "$E/pure.log"
+          python3 -B scripts/r87-studio-local-visibility/verify-visibility-r101.py --self-test | tee "$E/pure.log"
           test ! -e "$E/raw"
           capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r87-studio-local-visibility/visibility-browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"
-          capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r87-studio-local-visibility/verify-visibility.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d ' ' -f 1)" --expected-host "$E/expected-host.json" --oracle "$E/native" --native-origin "$E/native-origin.json" --expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d ' ' -f 1)" --expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d ' ' -f 1)" --evidence "$E/raw"
+          capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r87-studio-local-visibility/verify-visibility-r101.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d ' ' -f 1)" --expected-host "$E/expected-host.json" --oracle "$E/native" --native-origin "$E/native-origin.json" --expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d ' ' -f 1)" --expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d ' ' -f 1)" --evidence "$E/raw"
           cat "$E/actual.stderr" "$E/guard.stderr" "$E/receipt.json"
           [[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]
           python3 -B - "$E" <<'PY'
@@ -2125,6 +2127,7 @@ jobs:
           from pathlib import Path
           e=Path(sys.argv[1]);raw=(e/'actual.json').read_bytes();a=json.loads(raw);r=json.loads((e/'receipt.json').read_bytes())
           assert r['classification']=='observed_non_destructive_reversible_local_visibility' and r['allExact'] and r['actualTargetLanes']==2
+          assert r['headerExportContract']=='r101-captured-header-guard-v1' and r['currentGuard']=={'bytes':32414,'sha256':'02e48a183b721df9969be467c80b0ca91b6060e928f8e7fb4423f96b340396f0'}
           assert r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
           assert a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and r['noJs']==2
           n=r['native'];assert n=={'files':92,'completeCpuRgba':18,'completeGlb':17,'nativeReferenceOnly':True,'exactBindingsAndResourceCounts':True,'oneCommandPerToggle':True,'laterRenameRetained':True,'allHiddenRestored':True,'inheritedOwnVisibilityIndependent':True,'legacyDeleteControls':True}
@@ -3732,6 +3735,21 @@ jobs:
           E="$RUNNER_TEMP/pages-browser-evidence/studio-redo-selection"
           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
           bash scripts/r100-studio-redo-selection/run-current.sh "$ROOT" "$P" "$B" "$E"
+      - name: R101 captured scene export and GPU acquire ownership
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/gpu-acquire-ownership"
+          mkdir "$E"
+          S="$ROOT/scripts/r101-gpu-acquire"
+          rc=0
+          node --test --test-reporter=tap "$S/ownership.test.cjs" > "$E/actual.tap" 2> "$E/actual.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$E/actual.exit"
+          python -B "$S/verify.py" --mode green --tap "$E/actual.tap" --stderr "$E/actual.stderr" --exit "$E/actual.exit" --source "$ROOT/apps/studio/index.html" > "$E/receipt.json"
+          ( cd "$E"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS; sha256sum --strict -c SHA256SUMS >/dev/null )
+          test "$(wc -l < "$E/SHA256SUMS")" = 4
+          echo 'R101_PAGES_GPU_ACQUIRE_HARD_PASS actual=11 retained=6 fixed=5 manifest=4 archive=5'
+          bash scripts/r101-studio-export-gesture/run-current.sh "$ROOT" "$ROOT/pages" "$RUNNER_TEMP/studio-pages.build.json" "$RUNNER_TEMP/pages-browser-evidence/studio-export-gesture"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

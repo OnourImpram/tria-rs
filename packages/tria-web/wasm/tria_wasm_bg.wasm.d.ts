@@ -58,6 +58,7 @@ export const triaengine_geometry_attribute_range: (a: number, b: number, c: numb
 export const triaengine_geometry_attributes_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_geometry_closest_surface_point: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
 export const triaengine_geometry_edges: (a: number, b: number, c: number) => [number, number, number];
+export const triaengine_geometry_index_range: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
 export const triaengine_geometry_info: (a: number, b: number) => [number, number, number, number];
 export const triaengine_geometry_mesh_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_get_shader_wgsl: (a: number, b: number) => [number, number];

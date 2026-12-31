@@ -552,6 +552,13 @@ export class TriaEngine {
    */
   export_geometry_stl(id: number, max_bytes: number): Uint8Array;
   /**
+   * Copies an arbitrary interval of authored stored index items as owned u32 words.
+   * Packet: topology, vertex count, total index count, first index, selected count,
+   * followed by the selected stored indices. The explicit cap covers the selected
+   * payload only (not the five-word header), at most 64 MiB. No pose or GPU reads.
+   */
+  geometry_index_range(id: number, first_index: number, index_count: number, max_bytes: number): Uint32Array;
+  /**
    * Bakes a finite, invertible column-major affine matrix into a new static
    * local geometry. Preserves represented streams and the source's normal
    * update policy. The stored payload (including hidden UV0) must fit the
@@ -1214,6 +1221,7 @@ export interface InitOutput {
   readonly triaengine_geometry_attributes_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_geometry_closest_surface_point: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
   readonly triaengine_geometry_edges: (a: number, b: number, c: number) => [number, number, number];
+  readonly triaengine_geometry_index_range: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
   readonly triaengine_geometry_info: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_geometry_mesh_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_get_shader_wgsl: (a: number, b: number) => [number, number];

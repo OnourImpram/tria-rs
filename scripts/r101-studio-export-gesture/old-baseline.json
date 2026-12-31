@@ -1,0 +1,44 @@
+{
+  "browserArtifact": {
+    "bytes": 176972496,
+    "id": 18285978842,
+    "sha256": "ada22018f4fc816294cbf292e6b1290d93be775708066eb2254282e4821d0252"
+  },
+  "compileOrigin": {
+    "attempt": 1,
+    "job": "build",
+    "runId": 52857702425
+  },
+  "deployArtifact": {
+    "bytes": 2920309,
+    "id": 18286685448,
+    "sha256": "c47dcedd267f6f3f169312bdd9fa1e7181ac653fd231f1d031da1aefc8736642"
+  },
+  "fixture": {
+    "path": "scripts/r97-studio-history-preview/fixtures.json",
+    "sha256": "351717b09b0a4a387398d715a833d93d6d5eb269cbfd62ce2c2437744b20f3b8",
+    "wire": {
+      "bytes": 1312,
+      "sha256": "23576a53471003330b7c8d57830d3fe0e49e18f5887b1cea3c8fce298e26c70f"
+    }
+  },
+  "schema": "tria-r101-studio-export-gesture-old-baseline-v1",
+  "source": {
+    "commit": "04604566bb3818e2dc8721cf27d21734ddabc000",
+    "tree": "067aa0537c9001a71e2251ed8ae2c8a498906c2a"
+  },
+  "studio": {
+    "binding": {
+      "bytes": 39689,
+      "sha256": "47a5ead32156c50e6f852513f02bcb731ce9a40f872b6e5df28b5410eb3833e6"
+    },
+    "bytes": 3642633,
+    "embeddedWasm": {
+      "bytes": 6647171,
+      "sha256": "93e49f27e8d45e135f6ab19fe5cf361e966cdbf91ca07da054b3bc667fc5ec84"
+    },
+    "inputCount": 332,
+    "inputSha256": "69222a1ea83f9b08660ccf28db1d5a1b9a6a720c72ee030b066ce22d30d446f3",
+    "sha256": "67bcd29e99a18e807ae15c323b8d8ccbbf92af6b9fa1d356353238e1ab185dd4"
+  }
+}

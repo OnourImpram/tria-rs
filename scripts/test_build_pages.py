@@ -100,6 +100,7 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "apps/studio/src/r86_local_ibl_tests.rs",
                          "scripts/r87-studio-local-visibility/visibility-browser.cjs",
                          "scripts/r87-studio-local-visibility/verify-visibility.py",
+                         "scripts/r87-studio-local-visibility/verify-visibility-r101.py",
                          "apps/studio/src/r87_local_visibility_tests.rs",
                          "scripts/r88-studio-clip-preview/clip-preview-browser.cjs",
                          "scripts/r88-studio-clip-preview/verify-clip-preview.py",
@@ -142,6 +143,15 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r100-studio-redo-selection/prepare-current.py",
                          "scripts/r100-studio-redo-selection/run-current.sh",
                          "apps/studio/src/r100_redo_selection_tests.rs",
+                         "scripts/r101-gpu-acquire/ownership.test.cjs",
+                         "scripts/r101-gpu-acquire/pins.json",
+                         "scripts/r101-gpu-acquire/verify.py",
+                         "scripts/r101-studio-export-gesture/README.md",
+                         "scripts/r101-studio-export-gesture/browser.cjs",
+                         "scripts/r101-studio-export-gesture/old-baseline.json",
+                         "scripts/r101-studio-export-gesture/verify.py",
+                         "scripts/r101-studio-export-gesture/prepare-current.py",
+                         "scripts/r101-studio-export-gesture/run-current.sh",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -1823,7 +1833,7 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                   '-- --exact --nocapture --test-threads=1')
         runner = ('node scripts/r87-studio-local-visibility/visibility-browser.cjs '
                   '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
-        guard = ('python3 -B scripts/r87-studio-local-visibility/verify-visibility.py --expect desired '
+        guard = ('python3 -B scripts/r87-studio-local-visibility/verify-visibility-r101.py --expect desired '
                  '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
                  '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
                  '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
@@ -1856,6 +1866,8 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
             "r['classification']=='observed_non_destructive_reversible_local_visibility' and r['allExact']",
             "r['actualTargetLanes']==2",
+            "r['headerExportContract']=='r101-captured-header-guard-v1'",
+            "r['currentGuard']=={'bytes':32414,'sha256':'02e48a183b721df9969be467c80b0ca91b6060e928f8e7fb4423f96b340396f0'}",
             "r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
             "a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and r['noJs']==2",
             "n=={'files':92,'completeCpuRgba':18,'completeGlb':17,'nativeReferenceOnly':True,'exactBindingsAndResourceCounts':True,'oneCommandPerToggle':True,'laterRenameRetained':True,'allHiddenRestored':True,'inheritedOwnVisibilityIndependent':True,'legacyDeleteControls':True}",
@@ -1884,6 +1896,7 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         pins = {
             "visibility-browser.cjs": "56ca6c7018c9c85af3164a21fcceaceb431569658b90ab50edf3c3980c9cd4c2",
             "verify-visibility.py": "4d7b5e313720e43a709da888b6539f81ae03e5e8cced7df2064970281b0aff74",
+            "verify-visibility-r101.py": "02e48a183b721df9969be467c80b0ca91b6060e928f8e7fb4423f96b340396f0",
         }
         for name, expected in pins.items():
             self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
@@ -1893,6 +1906,8 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "visibility-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-visibility.py"), "--self-test"], text=True)
         self.assertIn("malformed buffers, GLBs, duplicate IDs and inheritance denied; exact inventory", proof)
+        current = subprocess.check_output([sys.executable, "-B", str(folder / "verify-visibility-r101.py"), "--self-test"], text=True)
+        self.assertEqual(current, proof)
 
 
     def test_permanent_studio_clip_preview_gate(self):
@@ -4684,6 +4699,44 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
                      "scripts/pages-tasks/verify-normal-repair-lesson.py"):
             self.assertTrue((ROOT / name).is_file(), name)
             self.assertTrue(any(fnmatchcase(name, pattern) for pattern in patterns), name)
+
+
+    def test_permanent_r101_studio_capture_and_acquire_gate(self):
+        import hashlib
+        from package import ROOT
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        step = '      - name: R101 captured scene export and GPU acquire ownership\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1)
+        self.assertEqual(workflow.count(step), 1)
+        self.assertLess(workflow.index(build), workflow.index(step))
+        self.assertLess(workflow.index(step), workflow.index(upload))
+        body = workflow.split(step,1)[1].split('\n      - ',1)[0]
+        for exact in ('node --test --test-reporter=tap "$S/ownership.test.cjs"',
+                      'python -B "$S/verify.py" --mode green',
+                      'bash scripts/r101-studio-export-gesture/run-current.sh "$ROOT" "$ROOT/pages" "$RUNNER_TEMP/studio-pages.build.json" "$RUNNER_TEMP/pages-browser-evidence/studio-export-gesture"'):
+            self.assertIn(exact, body)
+        for forbidden in ("continue-on-error:", "scripts/build_pages.py --output", "npm install"):
+            self.assertNotIn(forbidden, body)
+        pins = {
+            "scripts/r101-gpu-acquire/ownership.test.cjs": "89fb0b4e21ffdc5204d4fa6f2c43a653fd9012a802dec3a93eac33820b72e063",
+            "scripts/r101-gpu-acquire/pins.json": "0fe3eb0753cfc9c3f6a58d7228994b15e2921400a12b9e3028833cf32ae5e4b5",
+            "scripts/r101-gpu-acquire/verify.py": "22df81dee75deb29f6178c3ec3f4d44b5801d89911cf3a91efe0fb96912b46b1",
+            "scripts/r101-studio-export-gesture/README.md": "1150061bdb74cb92b847a7bec48d60330f966f776069d0e6bf9b7261ea697d97",
+            "scripts/r101-studio-export-gesture/browser.cjs": "44e0fbad337b08d3938ceb3165f9b067866850529b6114326380ea7106b667f3",
+            "scripts/r101-studio-export-gesture/old-baseline.json": "4e6cadec0db2fc15af04da10fd92df81d7a2883a86245b9b08510a7bbd8589d9",
+            "scripts/r101-studio-export-gesture/verify.py": "e6cd761632c4b81da12043892eab81d4729cf1826ade801ca443a8d0d115a07b",
+            "scripts/r101-studio-export-gesture/prepare-current.py": "26e9d24c8fc96256057b53f943f0e4df270e7bc09533947b2e28df8264dc4008",
+            "scripts/r101-studio-export-gesture/run-current.sh": "82a352815198fe3389bf4c6661f616f7ef49b670704d12ffe152b7498e781894",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
+        wrapper = (ROOT / "scripts/r101-studio-export-gesture/run-current.sh").read_text(encoding="utf8")
+        self.assertIn("--expect desired", wrapper)
+        self.assertIn("R101_PAGES_HEADER_EXPORT_GESTURE_HARD_PASS browser=200", wrapper)
+        for forbidden in ("cargo build", "npm install", "scripts/build_pages.py --output"):
+            self.assertNotIn(forbidden, wrapper)
 
 if __name__ == "__main__":
     unittest.main()

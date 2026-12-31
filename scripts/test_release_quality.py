@@ -271,6 +271,10 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                 names = [row["name"] for row in checks]
                 broad = next(row["command"] for row in checks if row["name"] == "adapter-tests")
                 skipped = {broad.split()[i + 1] for i, part in enumerate(broad.split()) if part == "--skip"}
+                # R101 has its own software Vulkan/raw-evidence gate in CI.
+                skin_test = "r101_actual_skin_upload_matrix_rows"
+                self.assertIn(skin_test, skipped)
+                self.assertEqual(broad.split().count(skin_test), 1)
                 if strict:
                     self.assertTrue({"cpu_and_gpu_draw_the_same_picture", *capture_tests} <= skipped)
                     self.assertEqual(names.count("r74-display-capture-proof"), 1)
@@ -281,6 +285,14 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                 else:
                     self.assertTrue(set(capture_tests).isdisjoint(skipped))
                     self.assertNotIn("r74-display-capture-proof", names)
+
+        # A generic exclusion must not remove or weaken the exact dedicated gate.
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        selector = "gpu::r101_skin_upload_tests::r101_actual_skin_upload_matrix_rows"
+        self.assertEqual(workflow.count(selector), 1)
+        self.assertIn("--lib " + selector + " -- --ignored --exact --nocapture --test-threads=1", workflow)
+        self.assertIn('test "$(find "$TRIA_R101_SKIN_EVIDENCE" -type f | wc -l)" = 262', workflow)
+        self.assertIn("grep -Fx 'R101_SKIN_DONE phase=desired modes=2 targets=42 unresolved=0 raw=262'", workflow)
 
 
 class TierEvidenceTests(unittest.TestCase):
