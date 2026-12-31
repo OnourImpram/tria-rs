@@ -674,6 +674,71 @@ impl TriaEngine {
         Ok(())
     }
 
+    /// Edits nonempty contiguous pairs of stored primary sampling UVs.
+    ///
+    /// The complete represented static mesh, including hidden UV0, must fit
+    /// max_bytes (at most 64 MiB). The selected transport and native mesh
+    /// copy are additional temporary memory. All other stored attributes
+    /// (including normals, UV1, complementary UV0 and tangents), topology,
+    /// normal update policy, mesh handle and node bindings are retained.
+    /// Skin and morph streams are rejected. Exact bitwise no-ops retain the
+    /// shared allocation and primitive cache; an actual edit retires only
+    /// that geometry's cached primitive. No rendering or upload is implied.
+    pub fn update_geometry_uvs_range(
+        &mut self,
+        id: u32,
+        first_vertex: u32,
+        uvs: &[f32],
+        max_bytes: u32,
+    ) -> Result<()> {
+        const MAX_BYTES: u32 = 64 * 1024 * 1024;
+        if max_bytes > MAX_BYTES {
+            return Err(Failure("geometry UV maxBytes exceeds 64 MiB".into()));
+        }
+        let (pairs, remainder) = uvs.as_chunks::<2>();
+        if pairs.is_empty() || !remainder.is_empty() {
+            return Err(Failure("geometry UV range requires nonempty pairs".into()));
+        }
+        let handle = self.geometries.get(id)?.handle;
+        let source = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        if source.joints().is_some()
+            || source.weights().is_some()
+            || !source.morph_targets().is_empty()
+        {
+            return Err(Failure(
+                "cannot edit a UV range of geometry with skin or morph streams".into(),
+            ));
+        }
+        static_mesh_payload(source)
+            .filter(|&bytes| bytes <= max_bytes as usize)
+            .ok_or("geometry UV payload exceeds maxBytes")?;
+        let first = first_vertex as usize;
+        let end = first
+            .checked_add(pairs.len())
+            .filter(|&end| end <= source.vertices().len())
+            .ok_or("geometry UV range is outside the stored vertices")?;
+        finite("uvs", uvs)?;
+        if source.vertices()[first..end]
+            .iter()
+            .zip(pairs)
+            .all(|(vertex, uv)| vertex.uv.map(f32::to_bits) == uv.map(f32::to_bits))
+        {
+            return Ok(());
+        }
+
+        // An ordinary whole-stream rebuild may recompute stored smooth
+        // normals (for example after a baked transform). Retain the exact
+        // existing representation and change only the selected UV pairs.
+        let mut mesh = source.as_ref().clone();
+        mesh.set_primary_uvs_range(first, pairs)?;
+        self.stage
+            .meshes
+            .replace(handle, mesh)
+            .ok_or("missing mesh")?;
+        self.shapes.retain(|_, shape| *shape != id);
+        Ok(())
+    }
+
     /// Id of a built-in shape. All nodes with the same shape share it.
     pub fn primitive_geometry(&mut self, kind: &str) -> Result<u32> {
         if let Some(&id) = self.shapes.get(kind) {
@@ -1739,6 +1804,9 @@ mod r101_index_range_tests;
 mod r102_index_range_update_tests;
 
 #[cfg(test)]
+mod r104_uv_range_update_tests;
+
+#[cfg(test)]
 mod r95_xyz_import_controls;
 
 #[cfg(test)]
@@ -1755,3 +1823,6 @@ mod r97_vox_import_controls;
 
 #[cfg(test)]
 mod r97_vox_import_tests;
+
+#[cfg(test)]
+mod r104_uv_range_controls;

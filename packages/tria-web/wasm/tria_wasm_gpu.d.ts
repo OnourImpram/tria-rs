@@ -624,6 +624,19 @@ export class TriaEngine {
    */
   export_geometry_ply_edges(id: number, max_bytes: number): Uint8Array;
   /**
+   * Edits nonempty contiguous pairs of stored primary sampling UVs.
+   *
+   * The complete represented static mesh, including hidden UV0, must fit
+   * max_bytes (at most 64 MiB). The selected transport and native mesh
+   * copy are additional temporary memory. All other stored attributes
+   * (including normals, UV1, complementary UV0 and tangents), topology,
+   * normal update policy, mesh handle and node bindings are retained.
+   * Skin and morph streams are rejected. Exact bitwise no-ops retain the
+   * shared allocation and primitive cache; an actual edit retires only
+   * that geometry's cached primitive. No rendering or upload is implied.
+   */
+  update_geometry_uvs_range(id: number, first_vertex: number, uvs: Float32Array, max_bytes: number): void;
+  /**
    * Copies one stored nonempty local triangle geometry to owned Magics-style
    * binary STL with exactly representable facet RGB and common alpha8.
    * The complete file fits max_bytes, at most 8 MiB, and 250,000 stored vertices.
@@ -1582,6 +1595,7 @@ export interface InitOutput {
   readonly triaengine_update_geometry_colors_range: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_update_geometry_indices_range: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_update_geometry_positions_range: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly triaengine_update_geometry_uvs_range: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_update_instances_batch: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_update_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_update_texture_region: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => void;
@@ -1593,13 +1607,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2532: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2444: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2136: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2012: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3443: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3434: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8987: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_3450: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3441: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2139: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2017: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2539: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2451: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8999: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

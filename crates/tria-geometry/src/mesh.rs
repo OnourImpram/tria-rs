@@ -472,6 +472,33 @@ impl MeshData {
         Ok(())
     }
 
+    /// Sets a nonempty contiguous range of stored primary sampling coordinates.
+    ///
+    /// Validates the full range and all values before editing. Other represented
+    /// attributes and bounds are unchanged, including authored UV1 and the
+    /// complementary source UV0. Finite UV pairs are not clamped. Tangents
+    /// are not recomputed.
+    pub fn set_primary_uvs_range(
+        &mut self,
+        first_vertex: usize,
+        uvs: &[[f32; 2]],
+    ) -> Result<(), MeshError> {
+        let end = first_vertex
+            .checked_add(uvs.len())
+            .filter(|&end| end <= self.vertices.len())
+            .ok_or(MeshError::AttributeLengthMismatch)?;
+        if uvs.is_empty() {
+            return Err(MeshError::AttributeLengthMismatch);
+        }
+        if uvs.iter().flatten().any(|v| !v.is_finite()) {
+            return Err(MeshError::NonFiniteVertex);
+        }
+        for (vertex, &uv) in self.vertices[first_vertex..end].iter_mut().zip(uvs) {
+            vertex.uv = uv;
+        }
+        Ok(())
+    }
+
     /// Attaches secondary texture coordinates (`TEXCOORD_1`) after validating length and finiteness.
     pub fn with_uv1(mut self, uv1: Vec<[f32; 2]>) -> Result<Self, MeshError> {
         self.set_uv1(Some(uv1))?;

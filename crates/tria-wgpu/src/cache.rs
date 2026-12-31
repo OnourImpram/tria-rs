@@ -2252,6 +2252,10 @@ fn upload_buffer(
     let reallocated = ensure_buffer_capacity(device, buffer, label, usage, required)?;
     queue.write_buffer(buffer, 0, bytes);
     #[cfg(all(test, not(target_arch = "wasm32")))]
+    if label == "Tria custom_params" {
+        crate::gpu::r104_custom_uniform_tests::record_upload(buffer.size(), bytes);
+    }
+    #[cfg(all(test, not(target_arch = "wasm32")))]
     if label == "Tria particle_instances" {
         r102_record_particle_upload(0, buffer.size(), bytes);
     }

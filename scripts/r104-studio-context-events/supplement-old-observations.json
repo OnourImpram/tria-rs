@@ -1,0 +1,392 @@
+[
+  {
+    "after": {
+      "active": 3,
+      "activeCanvas": 4,
+      "activeConnected": true,
+      "autoDisabled": false,
+      "autoLabel": "WebGL2 \u00b7 GLES",
+      "currentCanvas": 4,
+      "dirty": true,
+      "engine": "auto",
+      "frees": [
+        1,
+        1,
+        0
+      ],
+      "gen": 3,
+      "label": "WebGL2 \u00b7 GLES",
+      "notices": [],
+      "routes": [
+        "webgl2",
+        "webgpu",
+        "webgl2"
+      ],
+      "state": "Ready"
+    },
+    "before": {
+      "active": null,
+      "activeCanvas": null,
+      "activeConnected": null,
+      "autoDisabled": false,
+      "autoLabel": "WebGL2 \u00b7 GLES",
+      "currentCanvas": 3,
+      "dirty": true,
+      "engine": "auto",
+      "frees": [
+        1,
+        0
+      ],
+      "gen": 2,
+      "label": "WebGL2 \u00b7 GLES",
+      "notices": [],
+      "routes": [
+        "webgl2",
+        "webgpu"
+      ],
+      "state": "Rebuilding"
+    },
+    "event": {
+      "cancelable": false,
+      "connectedAfter": false,
+      "connectedBefore": false,
+      "currentAfter": false,
+      "currentBefore": false,
+      "dispatch": true,
+      "prevented": false,
+      "target": 2,
+      "trusted": false,
+      "type": "webglcontextrestored"
+    },
+    "id": "detached-restore-pending",
+    "immediate": {
+      "active": null,
+      "activeCanvas": null,
+      "activeConnected": null,
+      "autoDisabled": false,
+      "autoLabel": "WebGL2 \u00b7 GLES",
+      "currentCanvas": 4,
+      "dirty": true,
+      "engine": "auto",
+      "frees": [
+        1,
+        0,
+        0
+      ],
+      "gen": 3,
+      "label": "WebGL2 \u00b7 GLES",
+      "notices": [],
+      "routes": [
+        "webgl2",
+        "webgpu",
+        "webgl2"
+      ],
+      "state": "Rebuilding"
+    },
+    "immediateStable": false,
+    "pendingTimers": 0,
+    "resolved": false
+  },
+  {
+    "after": {
+      "active": null,
+      "activeCanvas": null,
+      "activeConnected": null,
+      "autoDisabled": false,
+      "autoLabel": "WebGL2 \u00b7 GLES",
+      "currentCanvas": 3,
+      "dirty": true,
+      "engine": "cpu",
+      "frees": [
+        1,
+        1
+      ],
+      "gen": 3,
+      "label": "WebGL2 \u00b7 GLES",
+      "notices": [
+        "WebGL2 context lost; temporarily rendering on CPU/WASM while waiting for restore."
+      ],
+      "routes": [
+        "webgl2",
+        "webgl2"
+      ],
+      "state": "Lost"
+    },
+    "before": {
+      "active": 2,
+      "activeCanvas": 3,
+      "activeConnected": true,
+      "autoDisabled": false,
+      "autoLabel": "WebGL2 \u00b7 GLES",
+      "currentCanvas": 3,
+      "dirty": false,
+      "engine": "auto",
+      "frees": [
+        1,
+        0
+      ],
+      "gen": 2,
+      "label": "WebGL2 \u00b7 GLES",
+      "notices": [],
+      "routes": [
+        "webgl2",
+        "webgl2"
+      ],
+      "state": "Ready"
+    },
+    "event": {
+      "cancelable": true,
+      "connectedAfter": false,
+      "connectedBefore": false,
+      "currentAfter": false,
+      "currentBefore": false,
+      "dispatch": false,
+      "prevented": true,
+      "target": 2,
+      "trusted": false,
+      "type": "webglcontextlost"
+    },
+    "id": "same-backend-detached-lost",
+    "immediate": {
+      "active": null,
+      "activeCanvas": null,
+      "activeConnected": null,
+      "autoDisabled": false,
+      "autoLabel": "WebGL2 \u00b7 GLES",
+      "currentCanvas": 3,
+      "dirty": true,
+      "engine": "cpu",
+      "frees": [
+        1,
+        1
+      ],
+      "gen": 3,
+      "label": "WebGL2 \u00b7 GLES",
+      "notices": [
+        "WebGL2 context lost; temporarily rendering on CPU/WASM while waiting for restore."
+      ],
+      "routes": [
+        "webgl2",
+        "webgl2"
+      ],
+      "state": "Lost"
+    },
+    "immediateStable": false,
+    "pendingTimers": 0,
+    "stateStable": false
+  },
+  {
+    "after": {
+      "active": 3,
+      "activeCanvas": 4,
+      "activeConnected": true,
+      "autoDisabled": false,
+      "autoLabel": "WebGL2 \u00b7 GLES",
+      "currentCanvas": 4,
+      "dirty": true,
+      "engine": "auto",
+      "frees": [
+        1,
+        1,
+        0
+      ],
+      "gen": 3,
+      "label": "WebGL2 \u00b7 GLES",
+      "notices": [],
+      "routes": [
+        "webgl2",
+        "webgl2",
+        "webgl2"
+      ],
+      "state": "Ready"
+    },
+    "before": {
+      "active": 2,
+      "activeCanvas": 3,
+      "activeConnected": true,
+      "autoDisabled": false,
+      "autoLabel": "WebGL2 \u00b7 GLES",
+      "currentCanvas": 3,
+      "dirty": false,
+      "engine": "auto",
+      "frees": [
+        1,
+        0
+      ],
+      "gen": 2,
+      "label": "WebGL2 \u00b7 GLES",
+      "notices": [],
+      "routes": [
+        "webgl2",
+        "webgl2"
+      ],
+      "state": "Ready"
+    },
+    "event": {
+      "cancelable": false,
+      "connectedAfter": false,
+      "connectedBefore": false,
+      "currentAfter": false,
+      "currentBefore": false,
+      "dispatch": true,
+      "prevented": false,
+      "target": 2,
+      "trusted": false,
+      "type": "webglcontextrestored"
+    },
+    "id": "same-backend-detached-restored",
+    "immediate": {
+      "active": null,
+      "activeCanvas": null,
+      "activeConnected": null,
+      "autoDisabled": false,
+      "autoLabel": "WebGL2 \u00b7 GLES",
+      "currentCanvas": 4,
+      "dirty": false,
+      "engine": "auto",
+      "frees": [
+        1,
+        1,
+        0
+      ],
+      "gen": 3,
+      "label": "WebGL2 \u00b7 GLES",
+      "notices": [],
+      "routes": [
+        "webgl2",
+        "webgl2",
+        "webgl2"
+      ],
+      "state": "Rebuilding"
+    },
+    "immediateStable": false,
+    "pendingTimers": 0,
+    "stateStable": false
+  },
+  {
+    "after": {
+      "active": 3,
+      "activeCanvas": 4,
+      "activeConnected": true,
+      "autoDisabled": false,
+      "autoLabel": "WebGL2 \u00b7 GLES",
+      "currentCanvas": 4,
+      "dirty": true,
+      "engine": "auto",
+      "frees": [
+        1,
+        1,
+        0
+      ],
+      "gen": 4,
+      "label": "WebGL2 \u00b7 GLES",
+      "notices": [
+        "WebGL2 context lost; temporarily rendering on CPU/WASM while waiting for restore."
+      ],
+      "routes": [
+        "webgl2",
+        "webgl2",
+        "webgl2"
+      ],
+      "state": "Ready"
+    },
+    "before": {
+      "active": 2,
+      "activeCanvas": 3,
+      "activeConnected": true,
+      "autoDisabled": false,
+      "autoLabel": "WebGL2 \u00b7 GLES",
+      "currentCanvas": 3,
+      "dirty": false,
+      "engine": "auto",
+      "frees": [
+        1,
+        0
+      ],
+      "gen": 2,
+      "label": "WebGL2 \u00b7 GLES",
+      "notices": [],
+      "routes": [
+        "webgl2",
+        "webgl2"
+      ],
+      "state": "Ready"
+    },
+    "id": "same-backend-current-recovery",
+    "loss": {
+      "cancelable": true,
+      "connectedAfter": true,
+      "connectedBefore": true,
+      "currentAfter": true,
+      "currentBefore": true,
+      "dispatch": false,
+      "prevented": true,
+      "target": 3,
+      "trusted": false,
+      "type": "webglcontextlost"
+    },
+    "lost": {
+      "active": null,
+      "activeCanvas": null,
+      "activeConnected": null,
+      "autoDisabled": false,
+      "autoLabel": "WebGL2 \u00b7 GLES",
+      "currentCanvas": 3,
+      "dirty": true,
+      "engine": "cpu",
+      "frees": [
+        1,
+        1
+      ],
+      "gen": 3,
+      "label": "WebGL2 \u00b7 GLES",
+      "notices": [
+        "WebGL2 context lost; temporarily rendering on CPU/WASM while waiting for restore."
+      ],
+      "routes": [
+        "webgl2",
+        "webgl2"
+      ],
+      "state": "Lost"
+    },
+    "pendingTimers": 0,
+    "rebuilding": {
+      "active": null,
+      "activeCanvas": null,
+      "activeConnected": null,
+      "autoDisabled": false,
+      "autoLabel": "WebGL2 \u00b7 GLES",
+      "currentCanvas": 4,
+      "dirty": true,
+      "engine": "cpu",
+      "frees": [
+        1,
+        1,
+        0
+      ],
+      "gen": 4,
+      "label": "WebGL2 \u00b7 GLES",
+      "notices": [
+        "WebGL2 context lost; temporarily rendering on CPU/WASM while waiting for restore."
+      ],
+      "routes": [
+        "webgl2",
+        "webgl2",
+        "webgl2"
+      ],
+      "state": "Rebuilding"
+    },
+    "restore": {
+      "cancelable": false,
+      "connectedAfter": false,
+      "connectedBefore": true,
+      "currentAfter": false,
+      "currentBefore": true,
+      "dispatch": true,
+      "prevented": false,
+      "target": 3,
+      "trusted": false,
+      "type": "webglcontextrestored"
+    }
+  }
+]
