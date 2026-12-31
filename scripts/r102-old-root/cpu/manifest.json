@@ -1,0 +1,426 @@
+{
+  "base": "b81ccdda7a5fadb7279e458c78d9221f6ff46bf8",
+  "baseTree": "657013538b8b25164c4825a58be728d27a81737f",
+  "files": {
+    "frozen-test-only.patch": {
+      "bytes": 18340,
+      "sha256": "47b06c58831041b1f0f4a3f137b5c16f1f96d81ad190b29a939449c0d277ec4f"
+    },
+    "frozen/r102_medium_band_index_tests.rs": {
+      "bytes": 17563,
+      "sha256": "f1f18a590d21e20f41a32cb2622cf0c0479e328953255f7802972aaf19eb9a0f"
+    },
+    "observer-only.patch": {
+      "bytes": 2061,
+      "sha256": "24a93c38c1060bfaaf73c40c878e49ca9a18001291ac25f941b00ec2706160a4"
+    },
+    "r102-medium-band-old-proof.patch": {
+      "bytes": 20401,
+      "sha256": "0cbc8167a729d15fd9fccd58ee438b924b74f0195ca49d2ef8b07131085eb45a"
+    },
+    "run-old.sh": {
+      "bytes": 1164,
+      "sha256": "13ba0a41c41909d6eb6846f14871a9e75b91acd3f80586cd9b559d96dcf8901a"
+    },
+    "verify-old.py": {
+      "bytes": 9088,
+      "sha256": "5137a5f0a7e84e9645835e16bbf8e567897854eed1837335be940d4479943254"
+    }
+  },
+  "oldExpected": {
+    "exit": 101,
+    "namedRed": "raster::r102_medium_band_index_tests::r102_medium_band_index_required_actual_work",
+    "positive": 1,
+    "rawFiles": {
+      "blend-order-w1.depth": 262144,
+      "blend-order-w1.rgba": 262144,
+      "blend-order-w17.depth": 262144,
+      "blend-order-w17.rgba": 262144,
+      "blend-order-w8.depth": 262144,
+      "blend-order-w8.rgba": 262144,
+      "clipped-mask-selected-w1.depth": 260604,
+      "clipped-mask-selected-w1.rgba": 260604,
+      "clipped-mask-selected-w17.depth": 260604,
+      "clipped-mask-selected-w17.rgba": 260604,
+      "clipped-mask-selected-w8.depth": 260604,
+      "clipped-mask-selected-w8.rgba": 260604,
+      "control-grid-w0.depth": 262144,
+      "control-grid-w0.rgba": 262144,
+      "control-grid-w1.depth": 262144,
+      "control-grid-w1.rgba": 262144,
+      "control-grid-w2.depth": 262144,
+      "control-grid-w2.rgba": 262144,
+      "legacy-dense-w1.depth": 65536,
+      "legacy-dense-w1.rgba": 65536,
+      "legacy-dense-w8.depth": 65536,
+      "legacy-dense-w8.rgba": 65536,
+      "low-count-w8.depth": 262144,
+      "low-count-w8.rgba": 262144,
+      "required-grid-w1.depth": 262144,
+      "required-grid-w1.rgba": 262144,
+      "required-grid-w17.depth": 262144,
+      "required-grid-w17.rgba": 262144,
+      "required-grid-w4.depth": 262144,
+      "required-grid-w4.rgba": 262144,
+      "required-grid-w8.depth": 262144,
+      "required-grid-w8.rgba": 262144,
+      "required-min-w1.depth": 262144,
+      "required-min-w1.rgba": 262144,
+      "required-min-w17.depth": 262144,
+      "required-min-w17.rgba": 262144,
+      "required-min-w8.depth": 262144,
+      "required-min-w8.rgba": 262144
+    },
+    "work": {
+      "blend-order-w1": [
+        0,
+        515,
+        0,
+        0,
+        0,
+        0,
+        515
+      ],
+      "blend-order-w17": [
+        0,
+        32960,
+        0,
+        0,
+        0,
+        0,
+        32960
+      ],
+      "blend-order-w8": [
+        0,
+        16480,
+        0,
+        0,
+        0,
+        0,
+        16480
+      ],
+      "control-grid-w0": [
+        0,
+        512,
+        0,
+        0,
+        0,
+        0,
+        512
+      ],
+      "control-grid-w1": [
+        0,
+        512,
+        0,
+        0,
+        0,
+        0,
+        512
+      ],
+      "control-grid-w2": [
+        0,
+        4096,
+        0,
+        0,
+        0,
+        0,
+        4096
+      ],
+      "fullspan-deny-w8": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "legacy-dense-w1": [
+        0,
+        2048,
+        0,
+        0,
+        0,
+        0,
+        2048
+      ],
+      "legacy-dense-w8": [
+        2048,
+        2048,
+        1,
+        32,
+        2048,
+        0,
+        4096
+      ],
+      "low-count-w8": [
+        0,
+        1024,
+        0,
+        0,
+        0,
+        0,
+        1024
+      ],
+      "required-grid-w1": [
+        0,
+        512,
+        0,
+        0,
+        0,
+        0,
+        512
+      ],
+      "required-grid-w17": [
+        0,
+        32768,
+        0,
+        0,
+        0,
+        0,
+        32768
+      ],
+      "required-grid-w4": [
+        0,
+        8192,
+        0,
+        0,
+        0,
+        0,
+        8192
+      ],
+      "required-grid-w8": [
+        0,
+        16384,
+        0,
+        0,
+        0,
+        0,
+        16384
+      ],
+      "required-min-w1": [
+        0,
+        128,
+        0,
+        0,
+        0,
+        0,
+        128
+      ],
+      "required-min-w17": [
+        0,
+        8192,
+        0,
+        0,
+        0,
+        0,
+        8192
+      ],
+      "required-min-w8": [
+        0,
+        4096,
+        0,
+        0,
+        0,
+        0,
+        4096
+      ],
+      "zero-cell-deny-w8": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "zero-ref-deny-w8": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "oldSourcePins": {
+    "crates/tria-render/src/r102_medium_band_index_tests.rs": "f1f18a590d21e20f41a32cb2622cf0c0479e328953255f7802972aaf19eb9a0f",
+    "crates/tria-render/src/raster.rs": "93f889e0f3b05d75158dc6391317bdc7cf16367b5d6480b91a77c579e7de39ed"
+  },
+  "prospectiveDesiredWork": {
+    "blend-order-w1": [
+      0,
+      515,
+      0,
+      0,
+      0,
+      0,
+      515
+    ],
+    "blend-order-w17": [
+      515,
+      2240,
+      1,
+      64,
+      2051,
+      3,
+      2755
+    ],
+    "blend-order-w8": [
+      515,
+      1120,
+      1,
+      32,
+      1027,
+      3,
+      1635
+    ],
+    "control-grid-w0": [
+      0,
+      512,
+      0,
+      0,
+      0,
+      0,
+      512
+    ],
+    "control-grid-w1": [
+      0,
+      512,
+      0,
+      0,
+      0,
+      0,
+      512
+    ],
+    "control-grid-w2": [
+      0,
+      4096,
+      0,
+      0,
+      0,
+      0,
+      4096
+    ],
+    "fullspan-deny-w8": [
+      512,
+      0,
+      0,
+      0,
+      0,
+      0,
+      512
+    ],
+    "legacy-dense-w1": [
+      0,
+      2048,
+      0,
+      0,
+      0,
+      0,
+      2048
+    ],
+    "legacy-dense-w8": [
+      2048,
+      2048,
+      1,
+      32,
+      2048,
+      0,
+      4096
+    ],
+    "low-count-w8": [
+      0,
+      1024,
+      0,
+      0,
+      0,
+      0,
+      1024
+    ],
+    "required-grid-w1": [
+      0,
+      512,
+      0,
+      0,
+      0,
+      0,
+      512
+    ],
+    "required-grid-w17": [
+      512,
+      2048,
+      1,
+      64,
+      2048,
+      0,
+      2560
+    ],
+    "required-grid-w4": [
+      512,
+      512,
+      1,
+      16,
+      512,
+      0,
+      1024
+    ],
+    "required-grid-w8": [
+      512,
+      1024,
+      1,
+      32,
+      1024,
+      0,
+      1536
+    ],
+    "required-min-w1": [
+      0,
+      128,
+      0,
+      0,
+      0,
+      0,
+      128
+    ],
+    "required-min-w17": [
+      128,
+      1024,
+      1,
+      64,
+      1024,
+      0,
+      1152
+    ],
+    "required-min-w8": [
+      0,
+      4096,
+      0,
+      0,
+      0,
+      0,
+      4096
+    ],
+    "zero-cell-deny-w8": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "zero-ref-deny-w8": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  "scope": "Test-only OLD proof; all source primitive visits actual fixture observer; expected arithmetic is prospective, no compile/run or timing claim."
+}

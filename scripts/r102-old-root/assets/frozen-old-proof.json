@@ -1,0 +1,36 @@
+{
+  "base": "b81ccdda7a5fadb7279e458c78d9221f6ff46bf8",
+  "tree": "657013538b8b25164c4825a58be728d27a81737f",
+  "patchSha256": "e8fc0b7e869aa50d86a2227138f86e1d421e36758ef0a5fad3c978fae7cb1074",
+  "files": {
+    "crates/tria/tests/r102_pcd_rgba.rs": "775fedec42fcb936f8a06b49610db4e5cb361c4154176225f7c6e103bbefdcee",
+    "packages/tria-web/test/r102-pcd-rgba.test.mjs": "b13564df878301c26944d47e6824c295cf11ed22f2c039769599a2af8a574f0f",
+    "scripts/verify-r102-pcd-rgba.py": "1d751d1afe5a357f62caac7e6e2feedee89f7621a6c791661534dc651cc622ed"
+  },
+  "installedSha256": "045bdad537817db38c80d086bb75199adc1f5fac8b849ca87c602ff1d1ea65a7",
+  "oldWebMarkerSha256": "8d97b9930e15fc0d55fcd05b2b04b8e552fe3d15c7561f5cfb681b58aa82184b",
+  "oldRuntime": {
+    "source": {
+      "sha256": "8b967e876ef8f6a31aad7e74601ebc5a5f457cfe00e17d7ff77023b217cab637",
+      "bytes": 99591
+    },
+    "installed": {
+      "sha256": "2f3b7fc2a74fe6773a4ffa941e052d86833c644a2701db69a65791996ac54cfc",
+      "bytes": 98185
+    }
+  },
+  "native": {
+    "tests": 6,
+    "prior": 1,
+    "requiredRed": 5,
+    "markers": 57,
+    "actualHostedPending": true
+  },
+  "web": {
+    "tests": 52,
+    "prior": 2,
+    "requiredRed": 50,
+    "markers": 52
+  },
+  "scope": "test-only; current local actual R101 source and installed canonical already accepted; native uncompiled"
+}
