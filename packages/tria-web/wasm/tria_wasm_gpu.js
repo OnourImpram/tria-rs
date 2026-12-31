@@ -600,8 +600,8 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_3443(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3443(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_2532(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2532(arg0, arg1, addHeapObject(arg2));
 }
 
 function __wasm_bindgen_func_elem_2136(arg0, arg1, arg2) {
@@ -620,8 +620,8 @@ function __wasm_bindgen_func_elem_2136(arg0, arg1, arg2) {
     }
 }
 
-function __wasm_bindgen_func_elem_2532(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2532(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_3443(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3443(arg0, arg1, addHeapObject(arg2));
 }
 
 function __wasm_bindgen_func_elem_8987(arg0, arg1, arg2, arg3) {
