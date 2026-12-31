@@ -1,0 +1,169 @@
+diff --git a/crates/tria-wgpu/src/cache.rs b/crates/tria-wgpu/src/cache.rs
+--- a/crates/tria-wgpu/src/cache.rs
++++ b/crates/tria-wgpu/src/cache.rs
+@@ -747,6 +747,12 @@
+     skin_matrix_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
+     #[cfg(not(target_arch = "wasm32"))]
+     skin_upload_pending: bool,
++    // Native Full particles retain exact complete ordered instance rows.
++    // A queued write becomes reusable only after a trustworthy submission.
++    #[cfg(not(target_arch = "wasm32"))]
++    particle_instance_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
++    #[cfg(not(target_arch = "wasm32"))]
++    particle_upload_pending: bool,
+     // Native full-tier cluster indices have independent packet identity and
+     // trust. The light and cell streams still upload on every admitted frame.
+     #[cfg(not(target_arch = "wasm32"))]
+@@ -933,6 +939,10 @@
+             #[cfg(not(target_arch = "wasm32"))]
+             skin_upload_pending: false,
+             #[cfg(not(target_arch = "wasm32"))]
++            particle_instance_mirror: DrawRecordMirror::default(),
++            #[cfg(not(target_arch = "wasm32"))]
++            particle_upload_pending: false,
++            #[cfg(not(target_arch = "wasm32"))]
+             cluster_index_packet: ClusterIndexPacketMirror::default(),
+             #[cfg(not(target_arch = "wasm32"))]
+             cluster_index_upload_pending: false,
+@@ -1002,6 +1012,8 @@
+         #[cfg(not(target_arch = "wasm32"))]
+         self.invalidate_skin_upload();
+         #[cfg(not(target_arch = "wasm32"))]
++        self.invalidate_particle_upload();
++        #[cfg(not(target_arch = "wasm32"))]
+         self.invalidate_cluster_index_upload();
+     }
+ 
+@@ -1036,6 +1048,17 @@
+     #[cfg(not(target_arch = "wasm32"))]
+     pub(crate) fn commit_skin_upload(&mut self) {
+         self.skin_upload_pending = false;
++    }
++
++    #[cfg(not(target_arch = "wasm32"))]
++    pub(crate) fn invalidate_particle_upload(&mut self) {
++        self.particle_instance_mirror.invalidate();
++        self.particle_upload_pending = false;
++    }
++
++    #[cfg(not(target_arch = "wasm32"))]
++    pub(crate) fn commit_particle_upload(&mut self) {
++        self.particle_upload_pending = false;
+     }
+ 
+     #[cfg(not(target_arch = "wasm32"))]
+@@ -1102,6 +1125,10 @@
+         #[cfg(not(target_arch = "wasm32"))]
+         if self.skin_upload_pending {
+             self.invalidate_skin_upload();
++        }
++        #[cfg(not(target_arch = "wasm32"))]
++        if self.particle_upload_pending {
++            self.invalidate_particle_upload();
+         }
+         #[cfg(not(target_arch = "wasm32"))]
+         if self.cluster_index_upload_pending {
+@@ -1527,16 +1554,7 @@
+                 bytemuck::cast_slice(&prepared.splat_instances),
+             )?;
+         }
+-        if !prepared.particle_instances.is_empty() {
+-            upload_buffer(
+-                device,
+-                queue,
+-                &mut self.particle_instances,
+-                "Tria particle_instances",
+-                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+-                bytemuck::cast_slice(&prepared.particle_instances),
+-            )?;
+-        }
++        self.update_particle_instances(device, queue, &prepared.particle_instances)?;
+         if !prepared.flat_vertices.is_empty() {
+             upload_buffer(
+                 device,
+@@ -1559,6 +1577,65 @@
+         }
+ 
+         Ok(reallocated)
++    }
++
++    fn update_particle_instances(
++        &mut self,
++        device: &wgpu::Device,
++        queue: &wgpu::Queue,
++        rows: &[crate::scene::ParticleInstanceGpu],
++    ) -> Result<(), GpuError> {
++        let bytes: &[u8] = bytemuck::cast_slice(rows);
++        #[cfg(not(target_arch = "wasm32"))]
++        if self.tier == RenderTier::WebGpuFull {
++            if rows.is_empty() {
++                // Empty frames do not write, but no inactive particle row
++                // remains trusted on the next nonempty frame.
++                self.invalidate_particle_upload();
++                return Ok(());
++            }
++            if ensure_buffer_capacity(
++                device,
++                &mut self.particle_instances,
++                "Tria particle_instances",
++                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
++                bytes.len() as u64,
++            )? {
++                self.invalidate_particle_upload();
++            }
++            let buffer = &self.particle_instances;
++            let pending = &mut self.particle_upload_pending;
++            if !self.particle_instance_mirror.upload(
++                bytes,
++                size_of::<crate::scene::ParticleInstanceGpu>(),
++                buffer.size(),
++                |offset, bytes| {
++                    // Mark before the actual queue write. A later fallible
++                    // operation must not commit unsubmitted particle bytes.
++                    *pending = true;
++                    queue.write_buffer(buffer, offset as u64, bytes);
++                    #[cfg(test)]
++                    r102_record_particle_upload(offset as u64, buffer.size(), bytes);
++                },
++            ) {
++                return Err(GpuError::InvalidFrame(
++                    "particle instance upload exceeds allocation",
++                ));
++            }
++            return Ok(());
++        }
++        // Tier 1 and Wasm retain the original full vertex-buffer write.
++        if !rows.is_empty() {
++            upload_buffer(
++                device,
++                queue,
++                &mut self.particle_instances,
++                "Tria particle_instances",
++                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
++                bytes,
++            )?;
++        }
++        Ok(())
+     }
+ 
+     fn update_draw_ids(
+diff --git a/crates/tria-wgpu/src/gpu.rs b/crates/tria-wgpu/src/gpu.rs
+--- a/crates/tria-wgpu/src/gpu.rs
++++ b/crates/tria-wgpu/src/gpu.rs
+@@ -920,6 +920,8 @@
+             self.cache.invalidate_material_upload();
+             #[cfg(not(target_arch = "wasm32"))]
+             self.cache.invalidate_skin_upload();
++            #[cfg(not(target_arch = "wasm32"))]
++            self.cache.invalidate_particle_upload();
+             #[cfg(not(target_arch = "wasm32"))]
+             self.cache.invalidate_cluster_index_upload();
+             #[cfg(not(target_arch = "wasm32"))]
+@@ -5619,6 +5621,7 @@
+                 self.cache.commit_draw_record_upload();
+                 self.cache.commit_material_upload();
+                 self.cache.commit_skin_upload();
++                self.cache.commit_particle_upload();
+                 self.cache.commit_cluster_index_upload();
+                 self.ibl.commit_yaw_upload();
+             }
