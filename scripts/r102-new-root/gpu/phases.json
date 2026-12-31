@@ -1,0 +1,1135 @@
+{
+  "capacityBytes": 2097152,
+  "height": 64,
+  "modes": [
+    "full1",
+    "full4"
+  ],
+  "phases": [
+    {
+      "cameraShift": false,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "f39223a20f025feeeb02ca94ecdc5781e3a277a60a4b6ca2bec6ae3f3dc32bf1"
+      },
+      "draws": [
+        {
+          "additive": false,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 2,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "cold",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "f39223a20f025feeeb02ca94ecdc5781e3a277a60a4b6ca2bec6ae3f3dc32bf1"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "f39223a20f025feeeb02ca94ecdc5781e3a277a60a4b6ca2bec6ae3f3dc32bf1"
+      },
+      "tintedFirstBatch": false
+    },
+    {
+      "cameraShift": false,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 0,
+        "calls": 0,
+        "offset": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "draws": [
+        {
+          "additive": false,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 2,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "repeat",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "f39223a20f025feeeb02ca94ecdc5781e3a277a60a4b6ca2bec6ae3f3dc32bf1"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "f39223a20f025feeeb02ca94ecdc5781e3a277a60a4b6ca2bec6ae3f3dc32bf1"
+      },
+      "tintedFirstBatch": false
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 0,
+        "calls": 0,
+        "offset": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "draws": [
+        {
+          "additive": false,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 2,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "camera",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "f39223a20f025feeeb02ca94ecdc5781e3a277a60a4b6ca2bec6ae3f3dc32bf1"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "f39223a20f025feeeb02ca94ecdc5781e3a277a60a4b6ca2bec6ae3f3dc32bf1"
+      },
+      "tintedFirstBatch": false
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 0,
+        "calls": 0,
+        "offset": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 2,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "blend",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "f39223a20f025feeeb02ca94ecdc5781e3a277a60a4b6ca2bec6ae3f3dc32bf1"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "f39223a20f025feeeb02ca94ecdc5781e3a277a60a4b6ca2bec6ae3f3dc32bf1"
+      },
+      "tintedFirstBatch": false
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 0,
+        "calls": 0,
+        "offset": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 2,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "texture",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "f39223a20f025feeeb02ca94ecdc5781e3a277a60a4b6ca2bec6ae3f3dc32bf1"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "f39223a20f025feeeb02ca94ecdc5781e3a277a60a4b6ca2bec6ae3f3dc32bf1"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 0,
+        "calls": 0,
+        "offset": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "split",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "f39223a20f025feeeb02ca94ecdc5781e3a277a60a4b6ca2bec6ae3f3dc32bf1"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "f39223a20f025feeeb02ca94ecdc5781e3a277a60a4b6ca2bec6ae3f3dc32bf1"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 32,
+        "calls": 1,
+        "offset": 544,
+        "sha256": "d814c0bfa5a0e27dbca3c90652c29df2ced5c6ba477797a48d89ee2a5408dd2b"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "active-edit",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "bf1fbf8f2ab0c94dbdd790729106f148a7decde3c9a5bf64a87accd17574becb"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "bf1fbf8f2ab0c94dbdd790729106f148a7decde3c9a5bf64a87accd17574becb"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 64,
+        "calls": 1,
+        "offset": 1024,
+        "sha256": "0f00934976712f7f5833c93f93005fcbf266ee8ba4886492f0a8afd5de4e043e"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "adjacent-reorder",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "3084f2c5ee414bdb6ba27623a56bdf27bab9769ad72924810f3579971426d70a"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "3084f2c5ee414bdb6ba27623a56bdf27bab9769ad72924810f3579971426d70a"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 0,
+        "calls": 0,
+        "offset": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 32768,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "shrink",
+      "old": {
+        "bytes": 1048576,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "b33f27ec3dd27b7547a13cf3cc3c5479125c068006ace97c0876978f0691a3e9"
+      },
+      "rows": 32768,
+      "table": {
+        "bytes": 1048576,
+        "sha256": "b33f27ec3dd27b7547a13cf3cc3c5479125c068006ace97c0876978f0691a3e9"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 1048576,
+        "calls": 1,
+        "offset": 1048576,
+        "sha256": "c36a0e76c3e7471f0725b280563b963e57ad431f5ab6809d3e07a37e1c9af9f6"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "regrow",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "3084f2c5ee414bdb6ba27623a56bdf27bab9769ad72924810f3579971426d70a"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "3084f2c5ee414bdb6ba27623a56bdf27bab9769ad72924810f3579971426d70a"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 0,
+        "calls": 0,
+        "offset": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "warm",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "3084f2c5ee414bdb6ba27623a56bdf27bab9769ad72924810f3579971426d70a"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "3084f2c5ee414bdb6ba27623a56bdf27bab9769ad72924810f3579971426d70a"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 0,
+        "calls": 0,
+        "offset": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "draws": [],
+      "fault": "none",
+      "name": "empty",
+      "old": {
+        "bytes": 0,
+        "calls": 0,
+        "offset": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "rows": 0,
+      "table": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "3084f2c5ee414bdb6ba27623a56bdf27bab9769ad72924810f3579971426d70a"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "restore",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "3084f2c5ee414bdb6ba27623a56bdf27bab9769ad72924810f3579971426d70a"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "3084f2c5ee414bdb6ba27623a56bdf27bab9769ad72924810f3579971426d70a"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 0,
+        "calls": 0,
+        "offset": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "portable",
+      "name": "portable-warm",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "3084f2c5ee414bdb6ba27623a56bdf27bab9769ad72924810f3579971426d70a"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "3084f2c5ee414bdb6ba27623a56bdf27bab9769ad72924810f3579971426d70a"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": false,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 32,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "f90f5be516f245839ee16ebfd74551ca445ec7dee0d586d76262474b29a98ce1"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "typed",
+      "name": "typed-abort",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "42c623e142189ed53ed6c6009922ad0e72b02cf607662d92b35ef42f7cd267d6"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "42c623e142189ed53ed6c6009922ad0e72b02cf607662d92b35ef42f7cd267d6"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "42c623e142189ed53ed6c6009922ad0e72b02cf607662d92b35ef42f7cd267d6"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "typed-recovery",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "42c623e142189ed53ed6c6009922ad0e72b02cf607662d92b35ef42f7cd267d6"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "42c623e142189ed53ed6c6009922ad0e72b02cf607662d92b35ef42f7cd267d6"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 0,
+        "calls": 0,
+        "offset": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "typed-warm",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "42c623e142189ed53ed6c6009922ad0e72b02cf607662d92b35ef42f7cd267d6"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "42c623e142189ed53ed6c6009922ad0e72b02cf607662d92b35ef42f7cd267d6"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": false,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 32,
+        "calls": 1,
+        "offset": 32,
+        "sha256": "1950839468d78b776b9294017d6372ef7a8d1afbf4a2a5577ce34bf438add5c9"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "backend",
+      "name": "backend-abort",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "backend-recovery",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 0,
+        "calls": 0,
+        "offset": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "backend-warm",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "clear",
+      "name": "clear-cache",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 2097152,
+      "desired": {
+        "bytes": 0,
+        "calls": 0,
+        "offset": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "clear-warm",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 4194304,
+      "desired": {
+        "bytes": 2097184,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "5f03814a00a813af65ae94f3553707d9f4d7f0d4deff0d7ff2dbfa6c4cd87d88"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65537,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "over-cap",
+      "old": {
+        "bytes": 2097184,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "5f03814a00a813af65ae94f3553707d9f4d7f0d4deff0d7ff2dbfa6c4cd87d88"
+      },
+      "rows": 65537,
+      "table": {
+        "bytes": 2097184,
+        "sha256": "5f03814a00a813af65ae94f3553707d9f4d7f0d4deff0d7ff2dbfa6c4cd87d88"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 4194304,
+      "desired": {
+        "bytes": 2097184,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "5f03814a00a813af65ae94f3553707d9f4d7f0d4deff0d7ff2dbfa6c4cd87d88"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65537,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "over-cap-repeat",
+      "old": {
+        "bytes": 2097184,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "5f03814a00a813af65ae94f3553707d9f4d7f0d4deff0d7ff2dbfa6c4cd87d88"
+      },
+      "rows": 65537,
+      "table": {
+        "bytes": 2097184,
+        "sha256": "5f03814a00a813af65ae94f3553707d9f4d7f0d4deff0d7ff2dbfa6c4cd87d88"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 4194304,
+      "desired": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "below-cap",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "tintedFirstBatch": true
+    },
+    {
+      "cameraShift": true,
+      "candidateImage": true,
+      "capacity": 4194304,
+      "desired": {
+        "bytes": 0,
+        "calls": 0,
+        "offset": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "draws": [
+        {
+          "additive": true,
+          "end": 2,
+          "start": 0,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 16,
+          "start": 2,
+          "textured": true
+        },
+        {
+          "additive": false,
+          "end": 65536,
+          "start": 16,
+          "textured": true
+        }
+      ],
+      "fault": "none",
+      "name": "final-warm",
+      "old": {
+        "bytes": 2097152,
+        "calls": 1,
+        "offset": 0,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "rows": 65536,
+      "table": {
+        "bytes": 2097152,
+        "sha256": "6119d7dfc6b825d18ae62a850cee96c4970867a791b74d6d24394809c2c8aabf"
+      },
+      "tintedFirstBatch": true
+    }
+  ],
+  "rawFiles": 206,
+  "rowBytes": 32,
+  "scope": "independent predictions only; no actual GPU was run",
+  "width": 64
+}

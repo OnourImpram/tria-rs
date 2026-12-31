@@ -1,0 +1,896 @@
+diff --git a/crates/tria-geometry/tests/r102_lathe_profile_normals.rs b/crates/tria-geometry/tests/r102_lathe_profile_normals.rs
+new file mode 100644
+index 0000000..bea5c63
+--- /dev/null
++++ b/crates/tria-geometry/tests/r102_lathe_profile_normals.rs
+@@ -0,0 +1,378 @@
++//! R102 frozen runtime witnesses: admitted lathe geometry, scale-stable
++//! meridian normals and literal ordinary-path controls. No product hooks.
++use std::f32::consts::{PI, TAU};
++
++use tria_geometry::{MeshData, MeshError, Topology, Vertex, capsule, lathe};
++use tria_math::Vec3;
++
++const SEGMENTS: u32 = 8;
++const STRIDE: usize = 9;
++const SMALL: f32 = f32::from_bits(0x3380_0000); // 2^-24
++const LIP: f32 = f32::from_bits(0x3480_0000); // 2^-22
++const LARGE: f32 = f32::from_bits(0x5f80_0000); // 2^64
++const TOL: f64 = 2.0e-6;
++
++type Profile = [(f32, f32)];
++
++fn f32_words<const N: usize>(v: [f32; N]) -> [u32; N] {
++    v.map(f32::to_bits)
++}
++
++fn vertex_words(v: &Vertex) -> [u32; 8] {
++    let [x, y, z] = v.position.to_array();
++    let [nx, ny, nz] = v.normal.to_array();
++    let [u, t] = v.uv;
++    f32_words([x, y, z, nx, ny, nz, u, t])
++}
++
++fn position_uv_words(v: &Vertex) -> [u32; 5] {
++    let [x, y, z] = v.position.to_array();
++    f32_words([x, y, z, v.uv[0], v.uv[1]])
++}
++
++// This literal old arithmetic is a compatibility witness. It is not the
++// desired normal oracle and cannot admit a failed setup as an expected red.
++fn old_meridian(profile: &Profile, j: usize) -> (f32, f32) {
++    let (r, y) = profile[j];
++    let (dr, dy) = if j == 0 {
++        (profile[1].0 - r, profile[1].1 - y)
++    } else if j == profile.len() - 1 {
++        (r - profile[j - 1].0, y - profile[j - 1].1)
++    } else {
++        (
++            profile[j + 1].0 - profile[j - 1].0,
++            profile[j + 1].1 - profile[j - 1].1,
++        )
++    };
++    let n_len = (dy * dy + dr * dr).sqrt();
++    if n_len > 1e-6 {
++        (dy / n_len, -dr / n_len)
++    } else {
++        (1.0, 0.0)
++    }
++}
++
++fn old_vertex(profile: &Profile, j: usize, i: u32) -> Vertex {
++    let (r, y) = profile[j];
++    let (nr, ny) = old_meridian(profile, j);
++    let u = i as f32 / SEGMENTS as f32;
++    let theta = u * TAU;
++    Vertex {
++        position: Vec3::new(r * theta.cos(), y, r * theta.sin()),
++        normal: Vec3::new(nr * theta.cos(), ny, nr * theta.sin())
++            .try_normalize()
++            .unwrap_or(Vec3::Y),
++        uv: [u, j as f32 / (profile.len() - 1) as f32],
++    }
++}
++
++fn exact_indices(rings: usize) -> Vec<u32> {
++    let mut indices = Vec::new();
++    for j in 0..u32::try_from(rings - 1).unwrap() {
++        for i in 0..SEGMENTS {
++            let a = j * (SEGMENTS + 1) + i;
++            let b = a + SEGMENTS + 1;
++            indices.extend([a, b, a + 1, b, b + 1, a + 1]);
++        }
++    }
++    indices
++}
++
++fn old_words_match(mesh: &MeshData, profile: &Profile) -> bool {
++    mesh.vertices().iter().enumerate().all(|(k, actual)| {
++        vertex_words(actual) == vertex_words(&old_vertex(profile, k / STRIDE, (k % STRIDE) as u32))
++    })
++}
++
++fn capture(case: &str, mesh: &MeshData, profile: &Profile) {
++    mesh.validate().unwrap();
++    assert_eq!(mesh.topology(), Topology::TriangleList);
++    assert_eq!(mesh.vertices().len(), profile.len() * STRIDE);
++    assert_eq!(mesh.indices(), exact_indices(profile.len()));
++    assert_eq!(
++        mesh.triangle_count(),
++        2 * SEGMENTS as usize * (profile.len() - 1)
++    );
++    assert!(mesh.tangents().is_none());
++    assert!(mesh.uv1().is_none());
++    assert!(mesh.source_uv0().is_none());
++    assert!(mesh.colors().is_none());
++    assert!(mesh.joints().is_none());
++    assert!(mesh.weights().is_none());
++    assert!(mesh.morph_targets().is_empty());
++    let bounds = mesh.bounds().unwrap();
++    let mut lo = Vec3::ONE * f32::INFINITY;
++    let mut hi = Vec3::ONE * f32::NEG_INFINITY;
++    for (k, vertex) in mesh.vertices().iter().enumerate() {
++        let expected = old_vertex(profile, k / STRIDE, (k % STRIDE) as u32);
++        assert_eq!(position_uv_words(vertex), position_uv_words(&expected));
++        assert!(vertex.position.is_finite() && vertex.normal.is_finite());
++        assert!(bounds.contains(vertex.position));
++        lo = lo.min(vertex.position);
++        hi = hi.max(vertex.position);
++    }
++    assert_eq!(f32_words(bounds.min().to_array()), f32_words(lo.to_array()));
++    assert_eq!(f32_words(bounds.max().to_array()), f32_words(hi.to_array()));
++
++    let profile_words: Vec<u32> = profile
++        .iter()
++        .flat_map(|&(r, y)| f32_words([r, y]))
++        .collect();
++    println!(
++        "R102_LATHE_PROFILE case={case} rings={} radial={SEGMENTS} words={profile_words:?}",
++        profile.len()
++    );
++    for (j, ring) in mesh.vertices().as_chunks::<STRIDE>().0.iter().enumerate() {
++        let words: Vec<u32> = ring.iter().flat_map(vertex_words).collect();
++        println!("R102_LATHE_RAW case={case} ring={j} words={words:?}");
++    }
++    println!("R102_LATHE_INDEX case={case} words={:?}", mesh.indices());
++}
++
++fn near_normal(v: Vec3, radial: f64, axial: f64, i: u32) -> bool {
++    // Analytic meridian direction and independently evaluated azimuth. Do not
++    // require identical libm treatment of the full-turn seam.
++    let angle = f64::from(i) / f64::from(SEGMENTS) * std::f64::consts::TAU;
++    let [x, y, z] = v.to_array().map(f64::from);
++    let want = [radial * angle.cos(), axial, radial * angle.sin()];
++    [x, y, z]
++        .into_iter()
++        .zip(want)
++        .all(|(actual, expected)| (actual - expected).abs() <= TOL)
++        && ((x * x + y * y + z * z).sqrt() - 1.0).abs() <= TOL
++}
++
++fn direct_target(case: &str, profile: &Profile, radial: f64, axial: f64) {
++    let mesh = lathe(profile, SEGMENTS).unwrap();
++    capture(case, &mesh, profile);
++    let mut matches = 0;
++    for (k, v) in mesh.vertices().iter().enumerate() {
++        matches += usize::from(near_normal(v.normal, radial, axial, (k % STRIDE) as u32));
++    }
++    finish_target(case, &mesh, profile, matches);
++}
++
++fn finish_target(case: &str, mesh: &MeshData, profile: &Profile, matches: usize) {
++    let vertices = mesh.vertices().len();
++    let desired = matches == vertices;
++    let legacy = old_words_match(mesh, profile);
++    println!(
++        "R102_LATHE_RESULT case={case} expected={vertices} matched={matches} desired={desired} legacy={legacy}"
++    );
++    if !desired {
++        // Only the actual unchanged old path with a failed analytic comparison
++        // is the expected baseline red. Partial/malformed fixes fail distinctly.
++        assert!(legacy, "unexpected nonlegacy mismatch {case}");
++        panic!("R102_LATHE_NORMAL_REQUIRED:{case}");
++    }
++}
++
++fn direct_control(case: &str, profile: &Profile, all_old_bits: bool) -> MeshData {
++    let mesh = lathe(profile, SEGMENTS).unwrap();
++    capture(case, &mesh, profile);
++    if all_old_bits {
++        assert!(old_words_match(&mesh, profile), "ordinary words: {case}");
++    }
++    println!("R102_LATHE_CONTROL case={case} literal_old={all_old_bits}");
++    mesh
++}
++
++fn chord_direction(profile: &Profile, j: usize) -> (f64, f64) {
++    let before = profile[j.saturating_sub(1)];
++    let after = profile[(j + 1).min(profile.len() - 1)];
++    let dr = f64::from(after.0) - f64::from(before.0);
++    let dy = f64::from(after.1) - f64::from(before.1);
++    let length = dr.hypot(dy);
++    assert!(length > 0.0);
++    (dy / length, -dr / length)
++}
++
++fn assert_direction(mesh: &MeshData, profile: &Profile) {
++    for (j, ring) in mesh.vertices().as_chunks::<STRIDE>().0.iter().enumerate() {
++        let (radial, axial) = chord_direction(profile, j);
++        for (i, vertex) in ring.iter().enumerate() {
++            assert!(near_normal(vertex.normal, radial, axial, i as u32));
++        }
++    }
++}
++
++// Verify front-facing ordinary nondegenerate faces independently of the
++// promoted direction oracle. Used only on ordinary positive-scale control.
++fn assert_facing(mesh: &MeshData) {
++    let wide = |v: Vec3| v.to_array().map(f64::from);
++    for tri in mesh.indices().as_chunks::<3>().0 {
++        let [a, b, c] = tri.map(|i| mesh.vertices()[i as usize]);
++        let [a0, b0, c0] = [a, b, c].map(|v| wide(v.position));
++        let ab: [f64; 3] = std::array::from_fn(|i| b0[i] - a0[i]);
++        let ac: [f64; 3] = std::array::from_fn(|i| c0[i] - a0[i]);
++        let cross = [
++            ab[1] * ac[2] - ab[2] * ac[1],
++            ab[2] * ac[0] - ab[0] * ac[2],
++            ab[0] * ac[1] - ab[1] * ac[0],
++        ];
++        assert!(cross.iter().any(|&x| x != 0.0));
++        for v in [a, b, c] {
++            let normal = wide(v.normal);
++            assert!(
++                cross
++                    .into_iter()
++                    .zip(normal)
++                    .map(|(x, n)| x * n)
++                    .sum::<f64>()
++                    > 0.0
++            );
++        }
++    }
++}
++
++fn capsule_profile(radius: f32, height: f32) -> Vec<(f32, f32)> {
++    // Only the existing ring positions/UV order are frozen here. Desired
++    // capsule normals are compared with the independent ordinary-scale mesh.
++    let half = height * 0.5;
++    let mut profile = Vec::new();
++    for i in 0..=4 {
++        let t = i as f32 / 4.0;
++        let phi = -PI * 0.5 + t * (PI * 0.5);
++        profile.push((radius * phi.cos().max(0.0), -half + radius * phi.sin()));
++    }
++    for i in 0..=4 {
++        let t = i as f32 / 4.0;
++        let phi = t * (PI * 0.5);
++        profile.push((radius * phi.cos().max(0.0), half + radius * phi.sin()));
++    }
++    profile
++}
++
++#[test]
++fn r102_desired_thin_lip() {
++    direct_target("thin-lip", &[(1.0, 0.0), (1.0 + LIP, 0.0)], 0.0, -1.0);
++}
++
++#[test]
++fn r102_desired_tiny_slope() {
++    let d = std::f64::consts::FRAC_1_SQRT_2;
++    direct_target("tiny-slope", &[(SMALL, 0.0), (2.0 * SMALL, SMALL)], d, -d);
++}
++
++#[test]
++fn r102_desired_large_slope() {
++    let d = std::f64::consts::FRAC_1_SQRT_2;
++    direct_target("large-slope", &[(LARGE, 0.0), (2.0 * LARGE, LARGE)], d, -d);
++}
++
++#[test]
++fn r102_desired_tiny_chord() {
++    let d = std::f64::consts::FRAC_1_SQRT_2;
++    direct_target(
++        "tiny-chord",
++        &[(1.0, 0.0), (1.0 + LIP, LIP), (1.0 + 2.0 * LIP, 2.0 * LIP)],
++        d,
++        -d,
++    );
++}
++
++#[test]
++fn r102_desired_tiny_capsule() {
++    let ordinary = capsule(1.0, 2.0, 4, SEGMENTS).unwrap();
++    let base_profile = capsule_profile(1.0, 2.0);
++    capture("capsule-ordinary-anchor", &ordinary, &base_profile);
++    assert!(old_words_match(&ordinary, &base_profile));
++    assert_direction(&ordinary, &base_profile);
++    // Distinguish cap orientation from a radial cylinder artifact.
++    assert!(ordinary.vertices()[0].normal.y < -0.9);
++    assert!(ordinary.vertices()[ordinary.vertices().len() - STRIDE].normal.y > 0.9);
++
++    let tiny = capsule(SMALL, 2.0 * SMALL, 4, SEGMENTS).unwrap();
++    let tiny_profile = capsule_profile(SMALL, 2.0 * SMALL);
++    capture("tiny-capsule", &tiny, &tiny_profile);
++    assert_eq!(tiny.indices(), ordinary.indices());
++    for (small, base) in tiny.vertices().iter().zip(ordinary.vertices()) {
++        assert_eq!(
++            f32_words(small.position.to_array()),
++            f32_words((base.position * SMALL).to_array())
++        );
++        assert_eq!(f32_words(small.uv), f32_words(base.uv));
++    }
++    let matches = tiny
++        .vertices()
++        .iter()
++        .zip(ordinary.vertices())
++        .filter(|(small, base)| {
++            let small = small.normal.to_array().map(f64::from);
++            let base = base.normal.to_array().map(f64::from);
++            small.into_iter().zip(base).all(|(a, b)| (a - b).abs() <= TOL)
++        })
++        .count();
++    finish_target("tiny-capsule", &tiny, &tiny_profile, matches);
++}
++
++#[test]
++fn r102_control_ordinary_profiles() {
++    for (case, profile) in [
++        ("ordinary-cone", [(1.0, -1.0), (0.0, 1.0)]),
++        ("ordinary-lip", [(1.0, 0.0), (2.0, 0.0)]),
++        ("ordinary-slope", [(1.0, 0.0), (2.0, 1.0)]),
++    ] {
++        let m = direct_control(case, &profile, true);
++        assert_direction(&m, &profile);
++    }
++}
++
++#[test]
++fn r102_control_ordinary_weighting() {
++    let profile = [(1.0, 0.0), (2.0, 1.0), (4.0, 2.0), (5.0, 6.0)];
++    let mesh = direct_control("ordinary-weighted", &profile, true);
++    assert_direction(&mesh, &profile);
++    assert_facing(&mesh);
++}
++
++#[test]
++fn r102_control_ambiguous_chords() {
++    let duplicate = [(1.0, -0.0), (1.0, -0.0)];
++    let m = direct_control("duplicate-chord", &duplicate, true);
++    for (k, v) in m.vertices().iter().enumerate() {
++        assert!(near_normal(v.normal, 1.0, 0.0, (k % STRIDE) as u32));
++    }
++    let cusp = [(1.0, 0.0), (2.0, 1.0), (1.0, 0.0)];
++    let m = direct_control("cusp-chord", &cusp, true);
++    for (i, v) in m.vertices()[STRIDE..2 * STRIDE].iter().enumerate() {
++        assert!(near_normal(v.normal, 1.0, 0.0, i as u32));
++    }
++}
++
++#[test]
++fn r102_control_vertical_cylinders() {
++    let ordinary = [(1.0, 0.0), (1.0, 1.0)];
++    let tiny = [(SMALL, 0.0), (SMALL, SMALL)];
++    for (case, profile, all_old_bits) in [
++        ("vertical-ordinary", ordinary, true),
++        // Old short radial fallback has the correct direction. Recovery may
++        // normalize its axial signed zero differently; do not constrain that
++        // bit outside the ordinary healthy f32 branch.
++        ("vertical-tiny", tiny, false),
++    ] {
++        let mesh = direct_control(case, &profile, all_old_bits);
++        assert_direction(&mesh, &profile);
++    }
++}
++
++#[test]
++fn r102_control_invalid_inputs() {
++    let positive = [(1.0, 0.0), (2.0, 1.0)];
++    let negative = [(-1.0, 0.0), (2.0, 1.0)];
++    let nan = [(f32::NAN, 0.0), (2.0, 1.0)];
++    let infinite_y = [(1.0, f32::INFINITY), (2.0, 1.0)];
++    for (case, profile, radial, expected) in [
++        ("empty", &[][..], SEGMENTS, MeshError::InvalidPrimitive),
++        ("one", &positive[..1], SEGMENTS, MeshError::InvalidPrimitive),
++        ("negative-radius", &negative[..], SEGMENTS, MeshError::InvalidPrimitive),
++        ("nan-radius", &nan[..], SEGMENTS, MeshError::InvalidPrimitive),
++        ("infinite-y", &infinite_y[..], SEGMENTS, MeshError::InvalidPrimitive),
++        ("too-few-segments", &positive[..], 2, MeshError::InvalidPrimitive),
++        ("budget", &positive[..], u32::MAX, MeshError::TooManyVertices),
++    ] {
++        let error = lathe(profile, radial).unwrap_err();
++        assert_eq!(error, expected);
++        println!("R102_LATHE_INVALID case={case} error={error:?}");
++    }
++}
+diff --git a/scripts/r102-lathe-profile-reference.mjs b/scripts/r102-lathe-profile-reference.mjs
+new file mode 100644
+index 0000000..d620e50
+--- /dev/null
++++ b/scripts/r102-lathe-profile-reference.mjs
+@@ -0,0 +1,96 @@
++// Exact admitted official r188 geometry reference. The archive is supplied by
++// the proof runner, never fetched or substituted here.
++import { createHash } from "node:crypto";
++import { readFileSync, mkdtempSync, rmSync, statSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join, resolve } from "node:path";
++import { pathToFileURL } from "node:url";
++import { execFileSync } from "node:child_process";
++import assert from "node:assert/strict";
++
++const archive = resolve(process.argv[2] ?? "");
++assert.equal(process.argv.length, 3, "supply exact official npm archive");
++assert.ok(statSync(archive).isFile());
++const hash = bytes => createHash("sha256").update(bytes).digest("hex");
++const archiveBytes = readFileSync(archive);
++assert.equal(archiveBytes.length, 4_490_394);
++assert.equal(hash(archiveBytes), "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9");
++const files = {
++  "src/geometries/LatheGeometry.js": "1ec5f504eab419bf2f614d4171ffd5bac93be3a6bd75e2f0fa2b52011f73e52e",
++  "build/three.module.js": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d",
++  "build/three.core.js": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7",
++  "package.json": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196",
++};
++const temp = mkdtempSync(join(tmpdir(), "tria-r102-r188-lathe-"));
++try {
++  // Only literal SHA-pinned official executable module inputs are extracted.
++  execFileSync("tar", ["-xzf", archive, "-C", temp, ...Object.keys(files).map(n => "package/" + n)]);
++  const pkg = join(temp, "package");
++  for (const [name, expected] of Object.entries(files)) {
++    assert.equal(hash(readFileSync(join(pkg, name))), expected);
++  }
++  const metadata = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8"));
++  const THREE = await import(pathToFileURL(join(pkg, "build/three.module.js")).href);
++  assert.equal(metadata.name, "three");
++  assert.equal(metadata.version, "0.188.0");
++  assert.equal(THREE.REVISION, "188");
++  console.log("R102_LATHE_R188_META " + JSON.stringify({
++    version: metadata.version,
++    revision: THREE.REVISION,
++    archiveBytes: archiveBytes.length,
++    archiveSha256: hash(archiveBytes),
++    files,
++  }));
++
++  const small = 2 ** -24;
++  const lip = 2 ** -22;
++  const large = 2 ** 64;
++  const cases = [
++    ["thin-lip", [[1, 0], [1 + lip, 0]]],
++    ["tiny-slope", [[small, 0], [2 * small, small]]],
++    ["large-slope", [[large, 0], [2 * large, large]]],
++    ["tiny-chord", [[1, 0], [1 + lip, lip], [1 + 2 * lip, 2 * lip]]],
++  ];
++  const view = new DataView(new ArrayBuffer(4));
++  const word = x => {
++    view.setFloat32(0, x, true);
++    return view.getUint32(0, true);
++  };
++  for (const [name, source] of cases) {
++    const profile = source.map(p => p.map(Math.fround));
++    const geo = new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(...p)), 8);
++    const positions = geo.getAttribute("position");
++    const normals = geo.getAttribute("normal");
++    const uvs = geo.getAttribute("uv");
++    assert.ok(positions.array instanceof Float32Array);
++    assert.ok(normals.array instanceof Float32Array);
++    assert.ok(uvs.array instanceof Float32Array);
++    assert.equal(positions.count, profile.length * 9);
++    assert.equal(normals.count, positions.count);
++    assert.equal(uvs.count, positions.count);
++    assert.equal(geo.index.count, (profile.length - 1) * 8 * 6);
++    console.log("R102_LATHE_R188_PROFILE " + JSON.stringify({
++      case: name, rings: profile.length, radial: 8,
++      words: profile.flat().map(word),
++    }));
++    for (let j = 0; j < profile.length; ++j) {
++      const words = [];
++      for (let i = 0; i <= 8; ++i) {
++        // Actual Three buffers are angle-major. Only the observation is
++        // transposed to logical ring-major for the independent reader.
++        const k = i * profile.length + j;
++        words.push(...[
++          ...positions.array.slice(k * 3, k * 3 + 3),
++          ...normals.array.slice(k * 3, k * 3 + 3),
++          ...uvs.array.slice(k * 2, k * 2 + 2),
++        ].map(word));
++      }
++      console.log("R102_LATHE_R188_ROW " + JSON.stringify({ case: name, ring: j, words }));
++    }
++    console.log("R102_LATHE_R188_INDEX " + JSON.stringify({ case: name, words: [...geo.index.array] }));
++    geo.dispose();
++  }
++  console.log("R102_LATHE_R188_DONE cases=4 rings=9 raw_vertices=81");
++} finally {
++  rmSync(temp, { recursive: true, force: true });
++}
+diff --git a/scripts/verify-r102-lathe-profile-normals.py b/scripts/verify-r102-lathe-profile-normals.py
+new file mode 100644
+index 0000000..cd1f172
+--- /dev/null
++++ b/scripts/verify-r102-lathe-profile-normals.py
+@@ -0,0 +1,404 @@
++#!/usr/bin/env python3
++"""R102 strict old/corrected raw log guard. No renderer or compiler execution."""
++import argparse
++import hashlib
++import json
++import math
++from pathlib import Path
++import re
++import struct
++
++TOL = 2e-6
++N = 8
++STRIDE = 9
++SMALL = 2.0 ** -24
++LIP = 2.0 ** -22
++LARGE = 2.0 ** 64
++TARGETS = {
++    "thin-lip": "r102_desired_thin_lip",
++    "tiny-slope": "r102_desired_tiny_slope",
++    "large-slope": "r102_desired_large_slope",
++    "tiny-chord": "r102_desired_tiny_chord",
++    "tiny-capsule": "r102_desired_tiny_capsule",
++}
++CONTROL_TESTS = {
++    "r102_control_ordinary_profiles",
++    "r102_control_ordinary_weighting",
++    "r102_control_ambiguous_chords",
++    "r102_control_vertical_cylinders",
++    "r102_control_invalid_inputs",
++}
++CONTROLS = {
++    "ordinary-cone": True,
++    "ordinary-lip": True,
++    "ordinary-slope": True,
++    "ordinary-weighted": True,
++    "duplicate-chord": True,
++    "cusp-chord": True,
++    "vertical-ordinary": True,
++    "vertical-tiny": False,
++}
++DIRECT = {
++    "thin-lip": [(1., 0.), (1. + LIP, 0.)],
++    "tiny-slope": [(SMALL, 0.), (2. * SMALL, SMALL)],
++    "large-slope": [(LARGE, 0.), (2. * LARGE, LARGE)],
++    "tiny-chord": [(1., 0.), (1. + LIP, LIP), (1. + 2. * LIP, 2. * LIP)],
++    "ordinary-cone": [(1., -1.), (0., 1.)],
++    "ordinary-lip": [(1., 0.), (2., 0.)],
++    "ordinary-slope": [(1., 0.), (2., 1.)],
++    "ordinary-weighted": [(1., 0.), (2., 1.), (4., 2.), (5., 6.)],
++    "duplicate-chord": [(1., -0.), (1., -0.)],
++    "cusp-chord": [(1., 0.), (2., 1.), (1., 0.)],
++    "vertical-ordinary": [(1., 0.), (1., 1.)],
++    "vertical-tiny": [(SMALL, 0.), (SMALL, SMALL)],
++}
++CASES = set(DIRECT) | {"tiny-capsule", "capsule-ordinary-anchor"}
++INVALID = {
++    "empty": "InvalidPrimitive", "one": "InvalidPrimitive",
++    "negative-radius": "InvalidPrimitive", "nan-radius": "InvalidPrimitive",
++    "infinite-y": "InvalidPrimitive", "too-few-segments": "InvalidPrimitive",
++    "budget": "TooManyVertices",
++}
++REF_CASES = {"thin-lip", "tiny-slope", "large-slope", "tiny-chord"}
++REF_ARCHIVE = "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
++REF_FILES = {
++    "src/geometries/LatheGeometry.js": "1ec5f504eab419bf2f614d4171ffd5bac93be3a6bd75e2f0fa2b52011f73e52e",
++    "build/three.module.js": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d",
++    "build/three.core.js": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7",
++    "package.json": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196",
++}
++
++
++def need(ok, label):
++    if not ok:
++        raise ValueError(label)
++
++
++def sha(raw):
++    return hashlib.sha256(raw).hexdigest()
++
++
++def pair(raw):
++    return {"bytes": len(raw), "sha256": sha(raw)}
++
++
++def strict_json(s):
++    def unique(entries):
++        result = {}
++        for k, v in entries:
++            need(k not in result, "duplicate JSON key")
++            result[k] = v
++        return result
++    return json.loads(s, object_pairs_hook=unique,
++                      parse_constant=lambda v: (_ for _ in ()).throw(ValueError(v)))
++
++
++def word(x):
++    return struct.unpack("<I", struct.pack("<f", x))[0]
++
++
++def value(n):
++    return struct.unpack("<f", struct.pack("<I", n))[0]
++
++
++def word_list(s, length=None):
++    v = strict_json(s) if isinstance(s, str) else s
++    need(type(v) is list and (length is None or len(v) == length)
++         and all(type(x) is int and 0 <= x <= 0xffffffff for x in v), "literal u32 row")
++    return v
++
++
++def insert(table, key, v):
++    need(key not in table, f"duplicate row {key}")
++    table[key] = v
++
++
++def test_status(stdout, stderr, old, expected_exit):
++    # Rust --nocapture prints first marker after the test title on the same
++    # line. Keep that output, and parse the actual libtest title/outcome.
++    selected = set(TARGETS.values()) | CONTROL_TESTS
++    statuses = {}
++    current = None
++    for line in stdout.splitlines():
++        m = re.fullmatch(r"test (r102_[a-z_]+) \.\.\.(?:\s+(.*))?", line)
++        if m:
++            need(current is None and m[1] in selected and m[1] not in statuses,
++                 "unexpected or duplicate libtest title")
++            current = m[1]
++            line = m[2] or ""
++        if line in {"ok", "FAILED"}:
++            need(current is not None, "unowned libtest outcome")
++            statuses[current] = line
++            current = None
++    want = {n: ("FAILED" if old and n in TARGETS.values() else "ok") for n in selected}
++    need(current is None and statuses == want, "exact ten named test outcomes")
++    need(sum(line == "running 10 tests" for line in stdout.splitlines()) == 1, "exact test count")
++    summary = ("test result: FAILED. 5 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out;"
++               if old else
++               "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;")
++    need(sum(line.startswith(summary) for line in stdout.splitlines()) == 1, "exact libtest summary")
++    need(expected_exit == (101 if old else 0), "actual process exit")
++    merged = stdout + "\n" + stderr
++    sentinels = re.findall(r"^R102_LATHE_NORMAL_REQUIRED:([a-z-]+)\s*$", merged, re.MULTILINE)
++    need(sorted(sentinels) == (sorted(TARGETS) if old else []), "exact expected panic sentinels")
++    panic_titles = re.findall(r"^thread '([^']+)'(?: \(\d+\))? panicked at ", merged, re.MULTILINE)
++    need(sorted(panic_titles) == (sorted(TARGETS.values()) if old else []), "only intended panics")
++    return statuses
++
++
++def parse_native(stdout):
++    profiles, rows, indices, results, controls, invalid = {}, {}, {}, {}, {}, {}
++    for line in stdout.splitlines():
++        if "R102_LATHE_" not in line:
++            continue
++        # Ignore the expected sentinel only here; test_status checks it
++        # separately in the actual stdout and stderr.
++        line = line[line.index("R102_LATHE_"):]
++        if line.startswith("R102_LATHE_NORMAL_REQUIRED:"):
++            continue
++        m = re.fullmatch(r"R102_LATHE_PROFILE case=([a-z-]+) rings=(\d+) radial=(\d+) words=(\[.*\])", line)
++        if m:
++            rings = int(m[2])
++            need(m[1] in CASES and 2 <= rings <= 10 and int(m[3]) == N, "profile admission")
++            insert(profiles, m[1], word_list(m[4], 2 * rings))
++            continue
++        m = re.fullmatch(r"R102_LATHE_RAW case=([a-z-]+) ring=(\d+) words=(\[.*\])", line)
++        if m:
++            insert(rows, (m[1], int(m[2])), word_list(m[3], 8 * STRIDE))
++            continue
++        m = re.fullmatch(r"R102_LATHE_INDEX case=([a-z-]+) words=(\[.*\])", line)
++        if m:
++            insert(indices, m[1], word_list(m[2]))
++            continue
++        m = re.fullmatch(r"R102_LATHE_RESULT case=([a-z-]+) expected=(\d+) matched=(\d+) desired=(true|false) legacy=(true|false)", line)
++        if m:
++            insert(results, m[1], (int(m[2]), int(m[3]), m[4] == "true", m[5] == "true"))
++            continue
++        m = re.fullmatch(r"R102_LATHE_CONTROL case=([a-z-]+) literal_old=(true|false)", line)
++        if m:
++            insert(controls, m[1], m[2] == "true")
++            continue
++        m = re.fullmatch(r"R102_LATHE_INVALID case=([a-z-]+) error=([A-Za-z]+)", line)
++        if m:
++            insert(invalid, m[1], m[2])
++            continue
++        raise ValueError("foreign or truncated R102 LATHE marker: " + line[:120])
++    need(set(profiles) == set(indices) == CASES and set(results) == set(TARGETS)
++         and controls == CONTROLS and invalid == INVALID, "complete exact case inventory")
++    need(set(rows) == {(case, j) for case, p in profiles.items() for j in range(len(p)//2)}
++         and len(rows) == 48, "complete 48 logical rings")
++    return profiles, rows, indices, results, controls, invalid
++
++
++def profile_values(profile):
++    return [(value(profile[i]), value(profile[i+1])) for i in range(0, len(profile), 2)]
++
++
++def direction(profile, j):
++    a, b = profile[max(0, j-1)], profile[min(len(profile)-1, j+1)]
++    dr, dy = b[0] - a[0], b[1] - a[1]
++    length = math.hypot(dr, dy)
++    return (dy / length, -dr / length) if length else (1., 0.)
++
++
++def expected_normal(radial, axial, i, official=False):
++    theta = (i / N) * math.tau
++    return ((radial*math.sin(theta), axial, radial*math.cos(theta)) if official else
++            (radial*math.cos(theta), axial, radial*math.sin(theta)))
++
++
++def near_normal(words, want):
++    n = tuple(value(x) for x in words[3:6])
++    return (all(abs(a-b) <= TOL for a, b in zip(n, want, strict=True))
++            and abs(math.sqrt(sum(x*x for x in n))-1.) <= TOL)
++
++
++def geometry_indices(rings, official=False):
++    indices = []
++    if official:
++        for i in range(N):
++            for j in range(rings-1):
++                a = j+i*rings
++                b, c, d = a+rings, a+rings+1, a+1
++                indices.extend([a, b, d, c, d, b])
++    else:
++        for j in range(rings-1):
++            for i in range(N):
++                a = j*STRIDE+i
++                b = a+STRIDE
++                indices.extend([a, b, a+1, b, b+1, a+1])
++    return indices
++
++
++def vertices(ring):
++    return [ring[i:i+8] for i in range(0, len(ring), 8)]
++
++
++def geometry(profile, case, rows, indices, official=False):
++    p = profile_values(profile)
++    need(all(math.isfinite(r) and math.isfinite(y) and r >= 0 for r,y in p), "finite represented profile")
++    need(indices[case] == geometry_indices(len(p), official), f"exact index order {case}")
++    for j, (r, y) in enumerate(p):
++        for i, w in enumerate(vertices(rows[case, j])):
++            x0, y0, z0, *_ = map(value, w)
++            need(all(math.isfinite(value(k)) for k in w), f"finite raw row {case}")
++            t = i/N*math.tau
++            x, z = (r*math.sin(t), r*math.cos(t)) if official else (r*math.cos(t), r*math.sin(t))
++            need(abs(x0-x) <= TOL*r and abs(z0-z) <= TOL*r and w[1] == word(y),
++                 f"represented positions {case}/{j}/{i}")
++            need(w[6:] == [word(i/N), word(j/(len(p)-1))], f"UV words {case}/{j}/{i}")
++
++
++def validate_native(parsed, old):
++    profiles, rows, indices, results, _, _ = parsed
++    for case, sample in DIRECT.items():
++        need(profiles[case] == [word(x) for p in sample for x in p], f"exact dyadic profile {case}")
++    # Capsule points use f32 trigonometry, so admit the genuine represented
++    # old authored profile only within a small analytic tolerance. Scaling
++    # is an exact binary exponent relationship, not an epsilon comparison.
++    cap = profile_values(profiles["capsule-ordinary-anchor"])
++    need(len(cap) == 10 and len(profiles["tiny-capsule"]) == 20, "capsule ring count")
++    for j in range(10):
++        t = (j if j < 5 else j-5)/4
++        theta = (-math.pi/2+t*math.pi/2) if j < 5 else t*math.pi/2
++        want = (max(0., math.cos(theta)), (-1 if j<5 else 1)+math.sin(theta))
++        need(all(abs(a-b) <= TOL for a,b in zip(cap[j],want,strict=True)), "capsule analytic profile")
++    need(profiles["tiny-capsule"] == [word(value(w)*SMALL) for w in profiles["capsule-ordinary-anchor"]],
++         "capsule exact power-of-two profile")
++    for case, profile in profiles.items():
++        geometry(profile, case, rows, indices)
++        p = profile_values(profile)
++        matches = 0
++        for j in range(len(p)):
++            for i, w in enumerate(vertices(rows[case,j])):
++                if case == "tiny-capsule":
++                    anchor = vertices(rows["capsule-ordinary-anchor",j])[i]
++                    want = [value(k) for k in anchor[3:6]]
++                    need(w[:3] == [word(value(k)*SMALL) for k in anchor[:3]] and w[6:] == anchor[6:],
++                         "capsule actual position bit scale and same UV")
++                else:
++                    want = expected_normal(*direction(p,j),i)
++                matches += int(near_normal(w,want))
++                if old and case in TARGETS:
++                    legacy = (0.,1.) if case == "large-slope" else (1.,0.)
++                    need(near_normal(w,expected_normal(*legacy,i)), f"actual literal old direction class {case}")
++        total = len(p)*STRIDE
++        if case in TARGETS:
++            need(results[case] == (total,matches,not old,old), f"actual analytic normal result {case}")
++            need((matches < total) if old else (matches == total), f"exact expected normal admission {case}")
++        else:
++            need(matches == total, f"healthy analytic direction {case}")
++    need(value(rows["capsule-ordinary-anchor",0][4]) < -.9 and
++         value(rows["capsule-ordinary-anchor",9][4]) > .9, "positive cap direction controls")
++
++
++def validate_reference(raw):
++    profiles, rows, indices = {}, {}, {}
++    meta = None
++    done = False
++    for line in raw.decode("utf-8").splitlines():
++        m = re.fullmatch(r"R102_LATHE_R188_(META|PROFILE|ROW|INDEX) (\{.*\})", line)
++        if m:
++            obj = strict_json(m[2])
++            need(not done, "reference rows after completion")
++            kind = m[1]
++            if kind == "META":
++                need(meta is None, "duplicate reference identity")
++                meta = obj
++            elif kind == "PROFILE":
++                need(set(obj) == {"case","rings","radial","words"}
++                     and obj["case"] in REF_CASES and obj["radial"] == N
++                     and obj["rings"] == len(DIRECT[obj["case"]]), "reference profile identity")
++                insert(profiles,obj["case"],word_list(obj["words"],2*obj["rings"]))
++            elif kind == "ROW":
++                need(set(obj) == {"case","ring","words"} and type(obj["ring"]) is int, "reference row identity")
++                insert(rows,(obj["case"],obj["ring"]),word_list(obj["words"],8*STRIDE))
++            else:
++                need(set(obj) == {"case","words"}, "reference index identity")
++                insert(indices,obj["case"],word_list(obj["words"]))
++        else:
++            need(line == "R102_LATHE_R188_DONE cases=4 rings=9 raw_vertices=81" and not done,
++                 "foreign reference log line")
++            done = True
++    need(meta == {"version":"0.188.0","revision":"188","archiveBytes":4490394,
++                  "archiveSha256":REF_ARCHIVE,"files":REF_FILES} and done, "exact official r188 identity")
++    need(set(profiles) == set(indices) == REF_CASES and
++         set(rows) == {(case,j) for case in REF_CASES for j in range(len(DIRECT[case]))}
++         and len(rows)==9,"exact official four cases nine rings")
++    for case, profile in profiles.items():
++        need(profile == [word(x) for p in DIRECT[case] for x in p], "exact reference represented input")
++        geometry(profile,case,rows,indices,True)
++        p = profile_values(profile)
++        for j in range(len(p)):
++            for i, w in enumerate(vertices(rows[case,j])):
++                need(near_normal(w,expected_normal(*direction(p,j),i,True)),
++                     f"official r188 actual meridian normal {case}/{j}/{i}")
++    return {"source":meta,"cases":4,"rings":9,"vertices":81,"rawLog":pair(raw)}
++
++
++def compare_previous(current, previous):
++    cp, cr, ci, *_ = current
++    pp, pr, pi, *_ = previous
++    need(cp == pp and ci == pi and set(cr) == set(pr), "exact retained profiles/index buffers")
++    normal_changes = 0
++    exact_control_rows = 0
++    for key, row in cr.items():
++        case = key[0]
++        before = pr[key]
++        if case not in TARGETS and case != "vertical-tiny":
++            need(row == before, f"literal retained ordinary row {key}")
++            exact_control_rows += 1
++        for a,b in zip(vertices(row),vertices(before),strict=True):
++            need(a[:3] == b[:3] and a[6:] == b[6:], f"retained actual positions/UV {key}")
++            if a[3:6] != b[3:6]:
++                normal_changes += 1
++    need(normal_changes > 0, "actual intended normal changes")
++    return {"allPositionsUvAndIndexWordsLiteral":True,"ordinaryRowsLiteral":exact_control_rows,
++            "normalWordsChangedVertices":normal_changes}
++
++
++def main():
++    ap = argparse.ArgumentParser(description=__doc__)
++    ap.add_argument("--mode", choices=["old","corrected"], required=True)
++    ap.add_argument("--stdout", type=Path, required=True)
++    ap.add_argument("--stderr", type=Path, required=True)
++    ap.add_argument("--exit", type=Path, required=True)
++    ap.add_argument("--reference-log", type=Path)
++    ap.add_argument("--old-stdout", type=Path)
++    ap.add_argument("--old-stderr", type=Path)
++    ap.add_argument("--old-exit", type=Path)
++    ap.add_argument("--output", type=Path, required=True)
++    args = ap.parse_args()
++    old = args.mode == "old"
++    raw_out, raw_err, ex = args.stdout.read_bytes(), args.stderr.read_bytes(), args.exit.read_bytes()
++    need(ex == (b"101\n" if old else b"0\n"), "literal process exit file")
++    stdout, stderr = raw_out.decode("utf-8"), raw_err.decode("utf-8")
++    statuses = test_status(stdout,stderr,old,int(ex))
++    parsed = parse_native(stdout)
++    validate_native(parsed,old)
++    ref = validate_reference(args.reference_log.read_bytes()) if args.reference_log else None
++    prior_paths = [args.old_stdout,args.old_stderr,args.old_exit]
++    need(all(p is None for p in prior_paths) or (not old and all(p is not None for p in prior_paths)),
++         "all prior raw channels required together")
++    prior = None
++    if all(p is not None for p in prior_paths):
++        before, err, code = [p.read_bytes() for p in prior_paths]
++        need(code == b"101\n", "literal original OLD process exit")
++        text = before.decode("utf-8")
++        test_status(text,err.decode("utf-8"),True,101)
++        previous = parse_native(text)
++        validate_native(previous,True)
++        prior = {"stdout":pair(before),"stderr":pair(err),"exit":pair(code),
++                 **compare_previous(parsed,previous)}
++    receipt = {"schema":"tria-r102-lathe-profile-raw-v1","mode":args.mode,
++               "stdout":pair(raw_out),"stderr":pair(raw_err),"exit":pair(ex),
++               "statuses":statuses,"rawMeshes":14,"rawRings":48,"rawVertices":432,
++               "rawTriangles":544,"invalidControls":7,"officialReference":ref,
++               "priorActualComparison":prior}
++    args.output.write_text(json.dumps(receipt,sort_keys=True,indent=2)+"\n")
++    print(f"R102_LATHE_GUARD {args.mode}: exact ten tests, 14 meshes, 48 rings, 432 vertices, 544 triangles")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
