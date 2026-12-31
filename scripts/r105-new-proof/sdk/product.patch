@@ -1,0 +1,167 @@
+diff --git a/crates/tria-wasm/src/graph.rs b/crates/tria-wasm/src/graph.rs
+index d08f6700fec7c4ce66a7796aa152f9e1a8be2682..7f75dec5a8e47800fe90575d81633e38390e885a 100644
+--- a/crates/tria-wasm/src/graph.rs
++++ b/crates/tria-wasm/src/graph.rs
+@@ -151,6 +151,49 @@
+     let length = transformed[0].hypot(transformed[1]).hypot(transformed[2]);
+     if !length.is_finite() || length == 0.0 {
+         return Err("transformed normal has no finite nonzero direction".into());
++    }
++    Ok(transformed.map(|value| (value / length) as f32).to_vec())
++}
++
++// Convert an authored linear direction, not an affine point or a surface
++// normal. A singular basis is admissible forward if the selected direction
++// does not collapse. Only the reverse direction needs a represented inverse.
++fn transform_node_direction(
++    engine: &TriaEngine,
++    id: u32,
++    direction: &[f32],
++    to_local: bool,
++) -> Result<Vec<f32>> {
++    let node = *engine.nodes.get(id)?;
++    let direction = <[f32; 3]>::try_from(direction).map_err(|_| "a direction has three numbers")?;
++    finite("direction", &direction)?;
++    if direction.iter().all(|&value| value == 0.0) {
++        return Err("direction must be nonzero".into());
++    }
++    let mut linear = engine.stage.scene.world_matrix(node)?;
++    if !linear.is_affine() {
++        return Err("node world transform must be finite and affine".into());
++    }
++    // Strip translation before inversion, so even a distant origin whose
++    // inverse position overflows remains usable for a linear direction.
++    linear.elements[12..15].fill(0.0);
++    let matrix = if to_local {
++        linear
++            .inverse()
++            .ok_or("node world linear transform has no representable inverse")?
++    } else {
++        linear
++    };
++    // Products of finite f32 components fit in f64, including products of
++    // subnormals. Normalize before narrowing; neither the intermediate
++    // length nor linear coordinates need be representable in f32.
++    let d = direction.map(f64::from);
++    let m = matrix.elements.map(f64::from);
++    let transformed: [f64; 3] =
++        core::array::from_fn(|row| m[row] * d[0] + m[row + 4] * d[1] + m[row + 8] * d[2]);
++    let length = transformed[0].hypot(transformed[1]).hypot(transformed[2]);
++    if !length.is_finite() || length == 0.0 {
++        return Err("transformed direction has no finite nonzero direction".into());
+     }
+     Ok(transformed.map(|value| (value / length) as f32).to_vec())
+ }
+@@ -405,6 +448,20 @@
+     /// admission as the forward conversion. Does not change or render the scene.
+     pub fn node_world_normal_to_local(&self, id: u32, normal: &[f32]) -> Result<Vec<f32>> {
+         transform_node_normal(self, id, normal, true)
++    }
++
++    /// Converts an authored local direction through its world linear basis.
++    /// Returns an owned unit vector; ignores translation, preserves reflection
++    /// and shear, and allows singular forward bases only for nonzero results.
++    pub fn node_local_direction_to_world(&self, id: u32, direction: &[f32]) -> Result<Vec<f32>> {
++        transform_node_direction(self, id, direction, false)
++    }
++
++    /// Converts a world direction through the inverse authored linear basis.
++    /// Rejects singular or unrepresentable linear inverses and zero/nonfinite
++    /// directions. Returns an owned unit vector without changing or rendering.
++    pub fn node_world_direction_to_local(&self, id: u32, direction: &[f32]) -> Result<Vec<f32>> {
++        transform_node_direction(self, id, direction, true)
+     }
+ 
+     /// Name of a node.
+diff --git a/packages/tria-web/src/engine.ts b/packages/tria-web/src/engine.ts
+index 353eb1f13131d34e33e21489becfcdad982837ad..9167578da6042fd0cdd61cdbf39c5436fae8d151 100644
+--- a/packages/tria-web/src/engine.ts
++++ b/packages/tria-web/src/engine.ts
+@@ -2697,6 +2697,60 @@
+   return [x, y, z];
+ }
+ 
++// A captured constructor prevents user-replaced globals and species from
++// participating in the owned input snapshot.
++const DirectionVectorArray = Float32Array;
++
++/** Snapshot a nonzero linear direction and validate the native unit result. */
++function convertNodeDirection(
++  raw: RawEngine, nodeId: NodeId, direction: Vec3Tuple, toLocal: boolean,
++): [number, number, number] {
++  assertEngineLive(raw);
++  if (!Number.isInteger(nodeId) || nodeId < 0 || nodeId > 0xffffffff) {
++    throw new TypeError("`nodeId` must be an unsigned 32-bit integer");
++  }
++  if (typeof direction !== "object" || direction === null) {
++    throw new TypeError("direction must contain three finite Float32 numbers");
++  }
++  const length = direction.length;
++  assertEngineLive(raw);
++  if (length !== 3) throw new TypeError("direction must contain three finite Float32 numbers");
++  const packed = new DirectionVectorArray(3);
++  // Structural inputs are snapshotted by indexed reads only. After each
++  // caller-controlled read, stop immediately if it disposed the owner.
++  for (let i = 0; i < 3; i += 1) {
++    const value = direction[i];
++    assertEngineLive(raw);
++    if (typeof value !== "number" || !Number.isFinite(value)) {
++      throw new TypeError("direction components must be finite numbers");
++    }
++    const narrowed = Math.fround(value);
++    if (!Number.isFinite(narrowed) || (value !== 0 && narrowed === 0)) {
++      throw new RangeError("direction component is outside Float32 range");
++    }
++    packed[i] = narrowed;
++  }
++  if (packed[0] === 0 && packed[1] === 0 && packed[2] === 0) {
++    throw new RangeError("direction must be nonzero");
++  }
++  assertEngineLive(raw);
++  const packet = toLocal
++    ? raw.node_world_direction_to_local(nodeId, packed)
++    : raw.node_local_direction_to_world(nodeId, packed);
++  assertEngineLive(raw);
++  // Require the native packet's actual brand, ordinary backing and length,
++  // not shadowable metadata. Copy only three indexed numbers into a tuple.
++  const result = exactOrdinaryTypedView(packet, "Float32Array", 3);
++  if (!result) throw new Error("invalid native direction result");
++  const x = result[0], y = result[1], z = result[2];
++  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) ||
++      Math.abs(Math.hypot(x, y, z) - 1) > 1e-6) {
++    throw new Error("invalid native unit direction result");
++  }
++  assertEngineLive(raw);
++  return [x, y, z];
++}
++
+ /** The node tree, `engine.scene`. */
+ export class Scene {
+   private readonly raw: RawEngine;
+@@ -2983,6 +3037,26 @@
+    */
+   worldNormalToLocal(nodeId: NodeId, normal: Vec3Tuple): [number, number, number] {
+     return convertNodeNormal(this.raw, nodeId, normal, true);
++  }
++
++  /**
++   * Converts a local direction through the current authored world linear
++   * basis, ignoring translation. Returns an owned unit tuple, not a point or
++   * an inverse-transpose normal. A singular forward basis is allowed when
++   * the selected direction does not collapse to zero. No scene or pose edit.
++   */
++  localDirectionToWorld(nodeId: NodeId, direction: Vec3Tuple): [number, number, number] {
++    return convertNodeDirection(this.raw, nodeId, direction, false);
++  }
++
++  /**
++   * Converts a world direction through the inverse current authored linear
++   * basis, ignoring translation. Returns an owned unit tuple. Rejects invalid
++   * nodes, zero/nonfinite directions and singular or unrepresentable linear
++   * inverses. Does not render or evaluate a posed mesh.
++   */
++  worldDirectionToLocal(nodeId: NodeId, direction: Vec3Tuple): [number, number, number] {
++    return convertNodeDirection(this.raw, nodeId, direction, true);
+   }
+ 
+   /**

@@ -1,0 +1,741 @@
+{
+  "artifact": {
+    "bytes": 4838856,
+    "sha256": "26dc3b5d1097158ec2af6f4d8aa0834824d7152fd8a59608368c566cb2318ff3"
+  },
+  "artifactId": 18363025572,
+  "attempt": 1,
+  "browserGuard": {
+    "bytes": 18360,
+    "sha256": "7ab7a2d06228dfdcbc49637f3f2bcfbf2f0e7dbacbe1006e41a2e4a01bb31538"
+  },
+  "browserReport": {
+    "bytes": 12504,
+    "sha256": "ae51026860f38f31b87b7902bcdb125633f55d9653ea5d9417b6bb2df89d295d"
+  },
+  "cases": [
+    {
+      "frames": [
+        {
+          "bytes": 1679040,
+          "colors": 155,
+          "file": "ctrl-digit-local-before.rgba",
+          "height": 583,
+          "sha256": "22c13e5c53efe87b7e45dcf5abbc15293fa99508353e2a949e2794e6ddb08ef2",
+          "width": 720
+        },
+        {
+          "bytes": 1679040,
+          "colors": 68983,
+          "file": "ctrl-digit-local-step1.rgba",
+          "height": 583,
+          "sha256": "c6e8dc5b0c965c53163c4dca2a3958f99d5f2b044645c5a1c1f32d0bd5a055d0",
+          "width": 720
+        }
+      ],
+      "id": "ctrl-digit-local",
+      "status": "old_modifier_consumed",
+      "steps": [
+        {
+          "afterScene": 1,
+          "afterSerial": 4,
+          "afterStudio": 2,
+          "beforeScene": 10,
+          "beforeSerial": 3,
+          "beforeStudio": 1,
+          "chord": "Control+2",
+          "event": {
+            "alt": false,
+            "altGraph": false,
+            "ctrl": true,
+            "id": "viewport",
+            "key": "2",
+            "meta": false,
+            "prevented": true,
+            "repeat": false,
+            "shift": false,
+            "tag": "DIV",
+            "trusted": true
+          },
+          "pixelsChanged": true
+        }
+      ],
+      "trace": {
+        "bytes": 22899,
+        "file": "ctrl-digit-local.json",
+        "sha256": "d14472957485614d87304d0dc4f24a2cd7ef91765fe240ced4d5d2e19209926c"
+      }
+    },
+    {
+      "frames": [
+        {
+          "bytes": 1679040,
+          "colors": 62020,
+          "file": "ctrl-orbit-before.rgba",
+          "height": 583,
+          "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5",
+          "width": 720
+        },
+        {
+          "bytes": 1679040,
+          "colors": 62715,
+          "file": "ctrl-orbit-step1.rgba",
+          "height": 583,
+          "sha256": "4c4a2a815780024e6d48ee18ef59c9c2519ac548cd5e475ec744d4e5d5a78018",
+          "width": 720
+        }
+      ],
+      "id": "ctrl-orbit",
+      "status": "old_modifier_consumed",
+      "steps": [
+        {
+          "afterScene": 0,
+          "afterSerial": 2,
+          "afterStudio": 1,
+          "beforeScene": 0,
+          "beforeSerial": 1,
+          "beforeStudio": 1,
+          "chord": "Control+ArrowRight",
+          "event": {
+            "alt": false,
+            "altGraph": false,
+            "ctrl": true,
+            "id": "viewport",
+            "key": "ArrowRight",
+            "meta": false,
+            "prevented": true,
+            "repeat": false,
+            "shift": false,
+            "tag": "DIV",
+            "trusted": true
+          },
+          "pixelsChanged": true
+        }
+      ],
+      "trace": {
+        "bytes": 11800,
+        "file": "ctrl-orbit.json",
+        "sha256": "1485f7a9adf25cd8d2fe397acae341608aa83c8672a72afc8eeceebd7420bdd9"
+      }
+    },
+    {
+      "frames": [
+        {
+          "bytes": 1679040,
+          "colors": 62020,
+          "file": "alt-orbit-before.rgba",
+          "height": 583,
+          "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5",
+          "width": 720
+        },
+        {
+          "bytes": 1679040,
+          "colors": 62582,
+          "file": "alt-orbit-step1.rgba",
+          "height": 583,
+          "sha256": "a481fb5cbbcc0a6521b68387c465524c8fc335abe39c439f48eebb111f6b997d",
+          "width": 720
+        }
+      ],
+      "id": "alt-orbit",
+      "status": "old_modifier_consumed",
+      "steps": [
+        {
+          "afterScene": 0,
+          "afterSerial": 2,
+          "afterStudio": 1,
+          "beforeScene": 0,
+          "beforeSerial": 1,
+          "beforeStudio": 1,
+          "chord": "Alt+ArrowUp",
+          "event": {
+            "alt": true,
+            "altGraph": false,
+            "ctrl": false,
+            "id": "viewport",
+            "key": "ArrowUp",
+            "meta": false,
+            "prevented": true,
+            "repeat": false,
+            "shift": false,
+            "tag": "DIV",
+            "trusted": true
+          },
+          "pixelsChanged": true
+        }
+      ],
+      "trace": {
+        "bytes": 11780,
+        "file": "alt-orbit.json",
+        "sha256": "9d66df7cef5ab8e1f381a7538c52f600b44c2de021104f4dc2c5555fe8c61e3b"
+      }
+    },
+    {
+      "frames": [
+        {
+          "bytes": 1679040,
+          "colors": 62020,
+          "file": "meta-orbit-before.rgba",
+          "height": 583,
+          "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5",
+          "width": 720
+        },
+        {
+          "bytes": 1679040,
+          "colors": 62430,
+          "file": "meta-orbit-step1.rgba",
+          "height": 583,
+          "sha256": "e3a387ac28187cf5893733327d6f3b508bbab803acd8daaea1ed0abb85871028",
+          "width": 720
+        }
+      ],
+      "id": "meta-orbit",
+      "status": "old_modifier_consumed",
+      "steps": [
+        {
+          "afterScene": 0,
+          "afterSerial": 2,
+          "afterStudio": 1,
+          "beforeScene": 0,
+          "beforeSerial": 1,
+          "beforeStudio": 1,
+          "chord": "Meta+ArrowLeft",
+          "event": {
+            "alt": false,
+            "altGraph": false,
+            "ctrl": false,
+            "id": "viewport",
+            "key": "ArrowLeft",
+            "meta": true,
+            "prevented": true,
+            "repeat": false,
+            "shift": false,
+            "tag": "DIV",
+            "trusted": true
+          },
+          "pixelsChanged": true
+        }
+      ],
+      "trace": {
+        "bytes": 11791,
+        "file": "meta-orbit.json",
+        "sha256": "7234987ac1f9552e51c46f475aea34f391e12fee6830c0fd4bed20cd6f3c621f"
+      }
+    },
+    {
+      "frames": [
+        {
+          "bytes": 1679040,
+          "colors": 62020,
+          "file": "ctrl-alt-orbit-before.rgba",
+          "height": 583,
+          "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5",
+          "width": 720
+        },
+        {
+          "bytes": 1679040,
+          "colors": 61782,
+          "file": "ctrl-alt-orbit-step1.rgba",
+          "height": 583,
+          "sha256": "c31eb5d9f4554167b3b50bad64896ff6004508791fed1654f7146c0c6ea98eb8",
+          "width": 720
+        }
+      ],
+      "id": "ctrl-alt-orbit",
+      "status": "old_modifier_consumed",
+      "steps": [
+        {
+          "afterScene": 0,
+          "afterSerial": 2,
+          "afterStudio": 1,
+          "beforeScene": 0,
+          "beforeSerial": 1,
+          "beforeStudio": 1,
+          "chord": "Control+Alt+ArrowDown",
+          "event": {
+            "alt": true,
+            "altGraph": false,
+            "ctrl": true,
+            "id": "viewport",
+            "key": "ArrowDown",
+            "meta": false,
+            "prevented": true,
+            "repeat": false,
+            "shift": false,
+            "tag": "DIV",
+            "trusted": true
+          },
+          "pixelsChanged": true
+        }
+      ],
+      "trace": {
+        "bytes": 12132,
+        "file": "ctrl-alt-orbit.json",
+        "sha256": "a38313bfdc40b1233e1203c550593e032faa4c6f3c51aa42eb92deaaf9b7338c"
+      }
+    },
+    {
+      "frames": [
+        {
+          "bytes": 1679040,
+          "colors": 62020,
+          "file": "plain-digit-before.rgba",
+          "height": 583,
+          "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5",
+          "width": 720
+        },
+        {
+          "bytes": 1679040,
+          "colors": 68983,
+          "file": "plain-digit-step1.rgba",
+          "height": 583,
+          "sha256": "c6e8dc5b0c965c53163c4dca2a3958f99d5f2b044645c5a1c1f32d0bd5a055d0",
+          "width": 720
+        }
+      ],
+      "id": "plain-digit",
+      "status": "healthy",
+      "steps": [
+        {
+          "afterScene": 1,
+          "afterSerial": 2,
+          "afterStudio": 2,
+          "beforeScene": 0,
+          "beforeSerial": 1,
+          "beforeStudio": 1,
+          "chord": "2",
+          "event": {
+            "alt": false,
+            "altGraph": false,
+            "ctrl": false,
+            "id": "viewport",
+            "key": "2",
+            "meta": false,
+            "prevented": true,
+            "repeat": false,
+            "shift": false,
+            "tag": "DIV",
+            "trusted": true
+          },
+          "pixelsChanged": true
+        }
+      ],
+      "trace": {
+        "bytes": 16239,
+        "file": "plain-digit.json",
+        "sha256": "c1e85af871088422383e816e616de58a47e5ce0393d0f603f9b50d0bf324ab2f"
+      }
+    },
+    {
+      "frames": [
+        {
+          "bytes": 1679040,
+          "colors": 62020,
+          "file": "plain-orbit-before.rgba",
+          "height": 583,
+          "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5",
+          "width": 720
+        },
+        {
+          "bytes": 1679040,
+          "colors": 62715,
+          "file": "plain-orbit-step1.rgba",
+          "height": 583,
+          "sha256": "4c4a2a815780024e6d48ee18ef59c9c2519ac548cd5e475ec744d4e5d5a78018",
+          "width": 720
+        }
+      ],
+      "id": "plain-orbit",
+      "status": "healthy",
+      "steps": [
+        {
+          "afterScene": 0,
+          "afterSerial": 2,
+          "afterStudio": 1,
+          "beforeScene": 0,
+          "beforeSerial": 1,
+          "beforeStudio": 1,
+          "chord": "ArrowRight",
+          "event": {
+            "alt": false,
+            "altGraph": false,
+            "ctrl": false,
+            "id": "viewport",
+            "key": "ArrowRight",
+            "meta": false,
+            "prevented": true,
+            "repeat": false,
+            "shift": false,
+            "tag": "DIV",
+            "trusted": true
+          },
+          "pixelsChanged": true
+        }
+      ],
+      "trace": {
+        "bytes": 11458,
+        "file": "plain-orbit.json",
+        "sha256": "da8d1ce35429028833735742dd641616750acc65f491c1510c3a0bf627cced2b"
+      }
+    },
+    {
+      "frames": [
+        {
+          "bytes": 1679040,
+          "colors": 155,
+          "file": "edit-chords-before.rgba",
+          "height": 583,
+          "sha256": "22c13e5c53efe87b7e45dcf5abbc15293fa99508353e2a949e2794e6ddb08ef2",
+          "width": 720
+        },
+        {
+          "bytes": 1679040,
+          "colors": 155,
+          "file": "edit-chords-step1.rgba",
+          "height": 583,
+          "sha256": "22c13e5c53efe87b7e45dcf5abbc15293fa99508353e2a949e2794e6ddb08ef2",
+          "width": 720
+        },
+        {
+          "bytes": 1679040,
+          "colors": 155,
+          "file": "edit-chords-step2.rgba",
+          "height": 583,
+          "sha256": "22c13e5c53efe87b7e45dcf5abbc15293fa99508353e2a949e2794e6ddb08ef2",
+          "width": 720
+        },
+        {
+          "bytes": 1679040,
+          "colors": 155,
+          "file": "edit-chords-step3.rgba",
+          "height": 583,
+          "sha256": "22c13e5c53efe87b7e45dcf5abbc15293fa99508353e2a949e2794e6ddb08ef2",
+          "width": 720
+        },
+        {
+          "bytes": 1679040,
+          "colors": 155,
+          "file": "edit-chords-step4.rgba",
+          "height": 583,
+          "sha256": "22c13e5c53efe87b7e45dcf5abbc15293fa99508353e2a949e2794e6ddb08ef2",
+          "width": 720
+        }
+      ],
+      "id": "edit-chords",
+      "status": "healthy",
+      "steps": [
+        {
+          "afterScene": 10,
+          "afterSerial": 4,
+          "afterStudio": 1,
+          "beforeScene": 10,
+          "beforeSerial": 3,
+          "beforeStudio": 1,
+          "chord": "Control+z",
+          "event": {
+            "alt": false,
+            "altGraph": false,
+            "ctrl": true,
+            "id": "viewport",
+            "key": "z",
+            "meta": false,
+            "prevented": true,
+            "repeat": false,
+            "shift": false,
+            "tag": "DIV",
+            "trusted": true
+          },
+          "pixelsChanged": false
+        },
+        {
+          "afterScene": 10,
+          "afterSerial": 5,
+          "afterStudio": 1,
+          "beforeScene": 10,
+          "beforeSerial": 4,
+          "beforeStudio": 1,
+          "chord": "Control+y",
+          "event": {
+            "alt": false,
+            "altGraph": false,
+            "ctrl": true,
+            "id": "viewport",
+            "key": "y",
+            "meta": false,
+            "prevented": true,
+            "repeat": false,
+            "shift": false,
+            "tag": "DIV",
+            "trusted": true
+          },
+          "pixelsChanged": false
+        },
+        {
+          "afterScene": 10,
+          "afterSerial": 6,
+          "afterStudio": 1,
+          "beforeScene": 10,
+          "beforeSerial": 5,
+          "beforeStudio": 1,
+          "chord": "Meta+z",
+          "event": {
+            "alt": false,
+            "altGraph": false,
+            "ctrl": false,
+            "id": "viewport",
+            "key": "z",
+            "meta": true,
+            "prevented": true,
+            "repeat": false,
+            "shift": false,
+            "tag": "DIV",
+            "trusted": true
+          },
+          "pixelsChanged": false
+        },
+        {
+          "afterScene": 10,
+          "afterSerial": 7,
+          "afterStudio": 1,
+          "beforeScene": 10,
+          "beforeSerial": 6,
+          "beforeStudio": 1,
+          "chord": "Meta+Shift+z",
+          "event": {
+            "alt": false,
+            "altGraph": false,
+            "ctrl": false,
+            "id": "viewport",
+            "key": "z",
+            "meta": true,
+            "prevented": true,
+            "repeat": false,
+            "shift": true,
+            "tag": "DIV",
+            "trusted": true
+          },
+          "pixelsChanged": false
+        }
+      ],
+      "trace": {
+        "bytes": 27639,
+        "file": "edit-chords.json",
+        "sha256": "c5faa6f7124d3cd8587763e848e1fca061b2bb4ccd406e736e6829f23d504e53"
+      }
+    },
+    {
+      "frames": [
+        {
+          "bytes": 1679040,
+          "colors": 62020,
+          "file": "input-focus-before.rgba",
+          "height": 583,
+          "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5",
+          "width": 720
+        },
+        {
+          "bytes": 1679040,
+          "colors": 62020,
+          "file": "input-focus-step1.rgba",
+          "height": 583,
+          "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5",
+          "width": 720
+        }
+      ],
+      "id": "input-focus",
+      "status": "healthy",
+      "steps": [
+        {
+          "afterScene": 0,
+          "afterSerial": 1,
+          "afterStudio": 1,
+          "beforeScene": 0,
+          "beforeSerial": 1,
+          "beforeStudio": 1,
+          "chord": "Control+a",
+          "event": {
+            "alt": false,
+            "altGraph": false,
+            "ctrl": true,
+            "id": "hierarchy-find",
+            "key": "a",
+            "meta": false,
+            "prevented": false,
+            "repeat": false,
+            "shift": false,
+            "tag": "INPUT",
+            "trusted": true
+          },
+          "pixelsChanged": false
+        }
+      ],
+      "trace": {
+        "bytes": 15736,
+        "file": "input-focus.json",
+        "sha256": "100fa3b941da89fc924c97fc787a0786081169bab21ffcb4512b979a384ae0a9"
+      }
+    }
+  ],
+  "counts": {
+    "healthy": 4,
+    "oldRed": 5,
+    "principalEvents": 12,
+    "rawFiles": 30,
+    "rgba": 21
+  },
+  "fixture": {
+    "bytes": 1328,
+    "sha256": "396154f1a756e4696fa01c5cfd62785a9bc0502dca780458c9d9e4cd14561b17"
+  },
+  "host": {
+    "commit": "b11ac4931f1f8ea75d53ae23ce3d094451a9041f",
+    "tree": "a258fe1881c013865034796718d17d4c18235a8b"
+  },
+  "jobId": 164249512802,
+  "oldBrowserGuardSha256": "213de9b851874ddd27e06328f631b119acb319b4e37bda33033d0331a1dba3ff",
+  "prepare": {
+    "bytes": 6717,
+    "sha256": "f2209c8fb8e97f4a5dc5cb64a65a9913d730788b28dc1ce3980d0a5bf4151e0b"
+  },
+  "providerLog": {
+    "bytes": 132907,
+    "sha256": "d0e07e039e2c65edd898cfec924116a32ebb283ce62f1b3b1d731f30933cd18b"
+  },
+  "pureReceipt": {
+    "bytes": 5825,
+    "sha256": "354bcb26645c19a190ed1d055440ff87491c07d479908fe51ed31725525a040d"
+  },
+  "raw": {
+    "alt-orbit-before.rgba": {
+      "bytes": 1679040,
+      "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5"
+    },
+    "alt-orbit-step1.rgba": {
+      "bytes": 1679040,
+      "sha256": "a481fb5cbbcc0a6521b68387c465524c8fc335abe39c439f48eebb111f6b997d"
+    },
+    "alt-orbit.json": {
+      "bytes": 11780,
+      "sha256": "9d66df7cef5ab8e1f381a7538c52f600b44c2de021104f4dc2c5555fe8c61e3b"
+    },
+    "ctrl-alt-orbit-before.rgba": {
+      "bytes": 1679040,
+      "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5"
+    },
+    "ctrl-alt-orbit-step1.rgba": {
+      "bytes": 1679040,
+      "sha256": "c31eb5d9f4554167b3b50bad64896ff6004508791fed1654f7146c0c6ea98eb8"
+    },
+    "ctrl-alt-orbit.json": {
+      "bytes": 12132,
+      "sha256": "a38313bfdc40b1233e1203c550593e032faa4c6f3c51aa42eb92deaaf9b7338c"
+    },
+    "ctrl-digit-local-before.rgba": {
+      "bytes": 1679040,
+      "sha256": "22c13e5c53efe87b7e45dcf5abbc15293fa99508353e2a949e2794e6ddb08ef2"
+    },
+    "ctrl-digit-local-step1.rgba": {
+      "bytes": 1679040,
+      "sha256": "c6e8dc5b0c965c53163c4dca2a3958f99d5f2b044645c5a1c1f32d0bd5a055d0"
+    },
+    "ctrl-digit-local.json": {
+      "bytes": 22899,
+      "sha256": "d14472957485614d87304d0dc4f24a2cd7ef91765fe240ced4d5d2e19209926c"
+    },
+    "ctrl-orbit-before.rgba": {
+      "bytes": 1679040,
+      "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5"
+    },
+    "ctrl-orbit-step1.rgba": {
+      "bytes": 1679040,
+      "sha256": "4c4a2a815780024e6d48ee18ef59c9c2519ac548cd5e475ec744d4e5d5a78018"
+    },
+    "ctrl-orbit.json": {
+      "bytes": 11800,
+      "sha256": "1485f7a9adf25cd8d2fe397acae341608aa83c8672a72afc8eeceebd7420bdd9"
+    },
+    "edit-chords-before.rgba": {
+      "bytes": 1679040,
+      "sha256": "22c13e5c53efe87b7e45dcf5abbc15293fa99508353e2a949e2794e6ddb08ef2"
+    },
+    "edit-chords-step1.rgba": {
+      "bytes": 1679040,
+      "sha256": "22c13e5c53efe87b7e45dcf5abbc15293fa99508353e2a949e2794e6ddb08ef2"
+    },
+    "edit-chords-step2.rgba": {
+      "bytes": 1679040,
+      "sha256": "22c13e5c53efe87b7e45dcf5abbc15293fa99508353e2a949e2794e6ddb08ef2"
+    },
+    "edit-chords-step3.rgba": {
+      "bytes": 1679040,
+      "sha256": "22c13e5c53efe87b7e45dcf5abbc15293fa99508353e2a949e2794e6ddb08ef2"
+    },
+    "edit-chords-step4.rgba": {
+      "bytes": 1679040,
+      "sha256": "22c13e5c53efe87b7e45dcf5abbc15293fa99508353e2a949e2794e6ddb08ef2"
+    },
+    "edit-chords.json": {
+      "bytes": 27639,
+      "sha256": "c5faa6f7124d3cd8587763e848e1fca061b2bb4ccd406e736e6829f23d504e53"
+    },
+    "input-focus-before.rgba": {
+      "bytes": 1679040,
+      "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5"
+    },
+    "input-focus-step1.rgba": {
+      "bytes": 1679040,
+      "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5"
+    },
+    "input-focus.json": {
+      "bytes": 15736,
+      "sha256": "100fa3b941da89fc924c97fc787a0786081169bab21ffcb4512b979a384ae0a9"
+    },
+    "meta-orbit-before.rgba": {
+      "bytes": 1679040,
+      "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5"
+    },
+    "meta-orbit-step1.rgba": {
+      "bytes": 1679040,
+      "sha256": "e3a387ac28187cf5893733327d6f3b508bbab803acd8daaea1ed0abb85871028"
+    },
+    "meta-orbit.json": {
+      "bytes": 11791,
+      "sha256": "7234987ac1f9552e51c46f475aea34f391e12fee6830c0fd4bed20cd6f3c621f"
+    },
+    "plain-digit-before.rgba": {
+      "bytes": 1679040,
+      "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5"
+    },
+    "plain-digit-step1.rgba": {
+      "bytes": 1679040,
+      "sha256": "c6e8dc5b0c965c53163c4dca2a3958f99d5f2b044645c5a1c1f32d0bd5a055d0"
+    },
+    "plain-digit.json": {
+      "bytes": 16239,
+      "sha256": "c1e85af871088422383e816e616de58a47e5ce0393d0f603f9b50d0bf324ab2f"
+    },
+    "plain-orbit-before.rgba": {
+      "bytes": 1679040,
+      "sha256": "06fda23b4b58a1f950cc7126d08d1e50aa7e235afc8f33b301a0ebdc22a458e5"
+    },
+    "plain-orbit-step1.rgba": {
+      "bytes": 1679040,
+      "sha256": "4c4a2a815780024e6d48ee18ef59c9c2519ac548cd5e475ec744d4e5d5a78018"
+    },
+    "plain-orbit.json": {
+      "bytes": 11458,
+      "sha256": "da8d1ce35429028833735742dd641616750acc65f491c1510c3a0bf627cced2b"
+    }
+  },
+  "runId": 53043830464,
+  "schema": "tria-r105-modifier-accepted-old-v2-v1",
+  "source": {
+    "commit": "e962137a1b61ae4a4b923966d8e082dcef0f54ac",
+    "tree": "5ba9b6ba984a6fcd75e8121b92aad6f5f6520af0"
+  },
+  "strictReceipt": {
+    "bytes": 19759,
+    "sha256": "faff66adbd18e4d5dd2571bbf2b8f4c33403ddbc4a4bdd00b1f38245f3f3fc33"
+  },
+  "transportBrowserSha256": "59977c5a85708ca933745c9c8f89221ce6d1cbd33551980cb8a15ecdd258a438"
+}

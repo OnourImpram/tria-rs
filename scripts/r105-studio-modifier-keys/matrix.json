@@ -1,0 +1,890 @@
+[
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": true,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "ctrl-digit",
+    "key": "2",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "scene",
+          1
+        ]
+      ],
+      "prevented": true
+    },
+    "required": true,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "meta-digit",
+    "key": "2",
+    "meta": true,
+    "old": {
+      "actions": [
+        [
+          "scene",
+          1
+        ]
+      ],
+      "prevented": true
+    },
+    "required": true,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": true,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "alt-digit",
+    "key": "2",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "scene",
+          1
+        ]
+      ],
+      "prevented": true
+    },
+    "required": true,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": true,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "ctrl-orbit",
+    "key": "ArrowRight",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "orbit",
+          14,
+          0
+        ]
+      ],
+      "prevented": true
+    },
+    "required": true,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": true,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "alt-orbit",
+    "key": "ArrowUp",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "orbit",
+          0,
+          12
+        ]
+      ],
+      "prevented": true
+    },
+    "required": true,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "meta-orbit",
+    "key": "ArrowLeft",
+    "meta": true,
+    "old": {
+      "actions": [
+        [
+          "orbit",
+          -14,
+          0
+        ]
+      ],
+      "prevented": true
+    },
+    "required": true,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": true,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "ctrl-reset",
+    "key": "r",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "reset"
+        ]
+      ],
+      "prevented": true
+    },
+    "required": true,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "meta-gizmo",
+    "key": "s",
+    "meta": true,
+    "old": {
+      "actions": [
+        [
+          "gizmo",
+          2,
+          true
+        ]
+      ],
+      "prevented": true
+    },
+    "required": true,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": true,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "ctrl-zoom",
+    "key": "+",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "zoom",
+          0.85
+        ]
+      ],
+      "prevented": true
+    },
+    "required": true,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": true,
+    "altGraph": true,
+    "ctrl": true,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "ctrl-alt-digit",
+    "key": "2",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "scene",
+          1
+        ]
+      ],
+      "prevented": true
+    },
+    "required": true,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": true,
+    "ctrl": false,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "altgraph-digit",
+    "key": "2",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "scene",
+          1
+        ]
+      ],
+      "prevented": true
+    },
+    "required": true,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": true,
+    "altGraph": true,
+    "ctrl": true,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "ctrl-alt-edit",
+    "key": "z",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "edit",
+          "undo"
+        ]
+      ],
+      "prevented": true
+    },
+    "required": true,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": true,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "ctrl-meta-edit",
+    "key": "z",
+    "meta": true,
+    "old": {
+      "actions": [
+        [
+          "edit",
+          "undo"
+        ]
+      ],
+      "prevented": true
+    },
+    "required": true,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": true,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "meta-alt-redo",
+    "key": "Z",
+    "meta": true,
+    "old": {
+      "actions": [
+        [
+          "edit",
+          "redo"
+        ]
+      ],
+      "prevented": true
+    },
+    "required": true,
+    "shift": true,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [
+        [
+          "scene",
+          1
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "plain-digit",
+    "key": "2",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "scene",
+          1
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [
+        [
+          "scene",
+          9
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "plain-zero",
+    "key": "0",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "scene",
+          9
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [
+        [
+          "orbit",
+          14,
+          0
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "plain-orbit",
+    "key": "ArrowRight",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "orbit",
+          14,
+          0
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [
+        [
+          "zoom",
+          0.85
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "shift-plus",
+    "key": "+",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "zoom",
+          0.85
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": true,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [
+        [
+          "gizmo",
+          2,
+          true
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "shift-mode",
+    "key": "S",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "gizmo",
+          2,
+          true
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": true,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [
+        [
+          "play"
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "plain-space",
+    "key": " ",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "play"
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [
+        [
+          "edit",
+          "hide"
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "plain-delete",
+    "key": "Delete",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "edit",
+          "hide"
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": true,
+    "desired": {
+      "actions": [
+        [
+          "edit",
+          "undo"
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "ctrl-undo",
+    "key": "z",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "edit",
+          "undo"
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [
+        [
+          "edit",
+          "undo"
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "meta-undo",
+    "key": "z",
+    "meta": true,
+    "old": {
+      "actions": [
+        [
+          "edit",
+          "undo"
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": true,
+    "desired": {
+      "actions": [
+        [
+          "edit",
+          "redo"
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "ctrl-shift-redo",
+    "key": "Z",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "edit",
+          "redo"
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": true,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [
+        [
+          "edit",
+          "redo"
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "meta-shift-redo",
+    "key": "Z",
+    "meta": true,
+    "old": {
+      "actions": [
+        [
+          "edit",
+          "redo"
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": true,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": true,
+    "desired": {
+      "actions": [
+        [
+          "edit",
+          "redo"
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "ctrl-y-redo",
+    "key": "y",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "edit",
+          "redo"
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [
+        [
+          "edit",
+          "redo"
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "meta-y-redo",
+    "key": "y",
+    "meta": true,
+    "old": {
+      "actions": [
+        [
+          "edit",
+          "redo"
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": false,
+    "target": "viewport"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": true,
+    "desired": {
+      "actions": [
+        [
+          "edit",
+          "undo"
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "ctrl-body-undo",
+    "key": "z",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "edit",
+          "undo"
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": false,
+    "target": "body"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": true,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "input-edit",
+    "key": "z",
+    "meta": false,
+    "old": {
+      "actions": [],
+      "prevented": false
+    },
+    "required": false,
+    "shift": false,
+    "target": "input"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "textarea-edit",
+    "key": "z",
+    "meta": true,
+    "old": {
+      "actions": [],
+      "prevented": false
+    },
+    "required": false,
+    "shift": false,
+    "target": "textarea"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": true,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "button-digit",
+    "key": "2",
+    "meta": false,
+    "old": {
+      "actions": [],
+      "prevented": false
+    },
+    "required": false,
+    "shift": false,
+    "target": "button"
+  },
+  {
+    "alt": true,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "select-orbit",
+    "key": "ArrowRight",
+    "meta": false,
+    "old": {
+      "actions": [],
+      "prevented": false
+    },
+    "required": false,
+    "shift": false,
+    "target": "select"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "link-digit",
+    "key": "2",
+    "meta": false,
+    "old": {
+      "actions": [],
+      "prevented": false
+    },
+    "required": false,
+    "shift": false,
+    "target": "link"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [],
+      "prevented": false
+    },
+    "id": "body-digit",
+    "key": "2",
+    "meta": false,
+    "old": {
+      "actions": [],
+      "prevented": false
+    },
+    "required": false,
+    "shift": false,
+    "target": "body"
+  },
+  {
+    "alt": false,
+    "altGraph": false,
+    "ctrl": false,
+    "desired": {
+      "actions": [
+        [
+          "cancel"
+        ]
+      ],
+      "prevented": true
+    },
+    "id": "plain-escape",
+    "key": "Escape",
+    "meta": false,
+    "old": {
+      "actions": [
+        [
+          "cancel"
+        ]
+      ],
+      "prevented": true
+    },
+    "required": false,
+    "shift": false,
+    "target": "viewport"
+  }
+]

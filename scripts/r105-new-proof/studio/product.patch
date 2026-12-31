@@ -1,0 +1,24 @@
+diff --git a/apps/studio/index.html b/apps/studio/index.html
+--- a/apps/studio/index.html
++++ b/apps/studio/index.html
+@@ -3658,7 +3658,10 @@
+ // Keyboard shortcuts (1-9, 0 switch scenes; Space play/pause; R reset; G/E/S gizmo; X world/local; Ctrl+Z/Y undo/redo; Del soft-delete; +/- zoom; Arrows orbit)
+ addEventListener('keydown', e => {
+   if (e.target.closest('button,select,input,textarea')) return;
+-  if ((e.ctrlKey || e.metaKey) && studio) {
++  // Leave Alt/AltGraph and mixed Ctrl+Meta chords to the browser or OS.
++  if (e.altKey || e.getModifierState('AltGraph') || (e.ctrlKey && e.metaKey)) return;
++  if (e.ctrlKey || e.metaKey) {
++    if (!studio) return;
+     const k = e.key.toLowerCase();
+     if (k === 'z' && !e.shiftKey) {
+       e.preventDefault();
+@@ -3670,6 +3673,8 @@
+       runSceneEdit('redo');
+       return;
+     }
++    // Only explicit undo/redo owns a Ctrl/Cmd chord; never fall through.
++    return;
+   }
+   // Viewport shortcuts never consume keyboard actions on other controls or links.
+   if (e.target !== vp) return;

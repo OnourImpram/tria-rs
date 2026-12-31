@@ -1,0 +1,50 @@
+diff --git a/crates/tria-assets/src/gltf/access.rs b/crates/tria-assets/src/gltf/access.rs
+--- a/crates/tria-assets/src/gltf/access.rs
++++ b/crates/tria-assets/src/gltf/access.rs
+@@ -53,6 +53,7 @@
+ #[derive(Clone, Copy)]
+ pub(super) enum Usage {
+     Position,
++    MorphPosition,
+     Normal,
+     Tangent,
+     Uv,
+@@ -441,6 +442,11 @@
+         let quantized = self.quantized && matches!(a.component_type, BYTE | SHORT | U8 | U16);
+         let valid = match usage {
+             Usage::Position => float || quantized,
++            // KHR_mesh_quantization allows unsigned base positions, but morph
++            // position offsets must be signed BYTE/SHORT (raw or normalized).
++            Usage::MorphPosition => {
++                float || (quantized && matches!(a.component_type, BYTE | SHORT))
++            }
+             Usage::Normal | Usage::Tangent => {
+                 float || (quantized && a.normalized && matches!(a.component_type, BYTE | SHORT))
+             }
+diff --git a/crates/tria-assets/src/gltf/geometry.rs b/crates/tria-assets/src/gltf/geometry.rs
+--- a/crates/tria-assets/src/gltf/geometry.rs
++++ b/crates/tria-assets/src/gltf/geometry.rs
+@@ -205,18 +205,18 @@
+     let mut geo_morphs = Vec::with_capacity(p.targets.len());
+     for (ti, target) in p.targets.iter().enumerate() {
+         charge(&mut limits.max_samples, n.max(count), "morph samples")?;
+-        let offset = |key: &str| -> Result<Option<Vec<Vec3>>> {
++        let offset = |key: &str, usage: Usage| -> Result<Option<Vec<Vec3>>> {
+             target
+                 .get(key)
+                 .map(|&id| {
+-                    let entries = reader.values::<3>(id, Usage::Position, count)?;
++                    let entries = reader.values::<3>(id, usage, count)?;
+                     Ok(remap(entries.into_iter().map(vec3).collect(), order))
+                 })
+                 .transpose()
+         };
+-        let positions = offset("POSITION")?;
+-        let normals = offset("NORMAL")?;
+-        let tangent_deltas = offset("TANGENT")?;
++        let positions = offset("POSITION", Usage::MorphPosition)?;
++        let normals = offset("NORMAL", Usage::Normal)?;
++        let tangent_deltas = offset("TANGENT", Usage::Tangent)?;
+         if !p.attributes.contains_key("TANGENT") && tangent_deltas.is_some() {
+             return Err(AssetError::Invalid("morph tangent without base tangent"));
+         }
