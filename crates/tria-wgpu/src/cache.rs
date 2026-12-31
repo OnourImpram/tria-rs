@@ -25,6 +25,43 @@ use crate::{
     shader_compose::{DATA_TEX_WIDTH, RenderTier},
 };
 
+// R103 TEST-ONLY observer of actual splat queue-write arguments.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) struct R103SplatUpload {
+    pub offset: u64,
+    pub capacity: u64,
+    pub bytes: Vec<u8>,
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+thread_local! {
+    static R103_SPLAT_UPLOADS: std::cell::RefCell<Option<Vec<R103SplatUpload>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) fn r103_start_splat_uploads() {
+    R103_SPLAT_UPLOADS.with(|slot| assert!(slot.replace(Some(Vec::new())).is_none()));
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) fn r103_take_splat_uploads() -> Vec<R103SplatUpload> {
+    R103_SPLAT_UPLOADS.with(|slot| slot.take().expect("R103 active observation"))
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+fn r103_record_splat_upload(offset: u64, capacity: u64, bytes: &[u8]) {
+    R103_SPLAT_UPLOADS.with(|slot| {
+        if let Some(trace) = slot.borrow_mut().as_mut() {
+            trace.push(R103SplatUpload {
+                offset,
+                capacity,
+                bytes: bytes.to_vec(),
+            });
+        }
+    });
+}
+
 // R102 TEST-ONLY observer of actual particle queue-write arguments.
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) struct R102ParticleUpload {
@@ -753,6 +790,13 @@ pub(crate) struct Cache {
     particle_instance_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
     #[cfg(not(target_arch = "wasm32"))]
     particle_upload_pending: bool,
+    // Native Full Gaussian splats retain exact complete ordered projected
+    // instance rows (raw splats have already been projected and sorted).
+    // Trust queued bytes only after a successful frame submission.
+    #[cfg(not(target_arch = "wasm32"))]
+    splat_instance_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
+    #[cfg(not(target_arch = "wasm32"))]
+    splat_upload_pending: bool,
     // Native full-tier cluster indices have independent packet identity and
     // trust. The light and cell streams still upload on every admitted frame.
     #[cfg(not(target_arch = "wasm32"))]
@@ -943,6 +987,10 @@ impl Cache {
             #[cfg(not(target_arch = "wasm32"))]
             particle_upload_pending: false,
             #[cfg(not(target_arch = "wasm32"))]
+            splat_instance_mirror: DrawRecordMirror::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            splat_upload_pending: false,
+            #[cfg(not(target_arch = "wasm32"))]
             cluster_index_packet: ClusterIndexPacketMirror::default(),
             #[cfg(not(target_arch = "wasm32"))]
             cluster_index_upload_pending: false,
@@ -1014,6 +1062,8 @@ impl Cache {
         #[cfg(not(target_arch = "wasm32"))]
         self.invalidate_particle_upload();
         #[cfg(not(target_arch = "wasm32"))]
+        self.invalidate_splat_upload();
+        #[cfg(not(target_arch = "wasm32"))]
         self.invalidate_cluster_index_upload();
     }
 
@@ -1059,6 +1109,17 @@ impl Cache {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn commit_particle_upload(&mut self) {
         self.particle_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn invalidate_splat_upload(&mut self) {
+        self.splat_instance_mirror.invalidate();
+        self.splat_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn commit_splat_upload(&mut self) {
+        self.splat_upload_pending = false;
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1129,6 +1190,10 @@ impl Cache {
         #[cfg(not(target_arch = "wasm32"))]
         if self.particle_upload_pending {
             self.invalidate_particle_upload();
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.splat_upload_pending {
+            self.invalidate_splat_upload();
         }
         #[cfg(not(target_arch = "wasm32"))]
         if self.cluster_index_upload_pending {
@@ -1544,16 +1609,7 @@ impl Cache {
                 )?;
             }
         }
-        if !prepared.splat_instances.is_empty() {
-            upload_buffer(
-                device,
-                queue,
-                &mut self.splat_instances,
-                "Tria splat_instances",
-                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-                bytemuck::cast_slice(&prepared.splat_instances),
-            )?;
-        }
+        self.update_splat_instances(device, queue, &prepared.splat_instances)?;
         self.update_particle_instances(device, queue, &prepared.particle_instances)?;
         if !prepared.flat_vertices.is_empty() {
             upload_buffer(
@@ -1631,6 +1687,65 @@ impl Cache {
                 queue,
                 &mut self.particle_instances,
                 "Tria particle_instances",
+                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                bytes,
+            )?;
+        }
+        Ok(())
+    }
+
+    fn update_splat_instances(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        rows: &[crate::scene::SplatInstanceGpu],
+    ) -> Result<(), GpuError> {
+        let bytes: &[u8] = bytemuck::cast_slice(rows);
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.tier == RenderTier::WebGpuFull {
+            if rows.is_empty() {
+                // Empty frames do not write, but no inactive splat row
+                // remains trusted on the next nonempty frame.
+                self.invalidate_splat_upload();
+                return Ok(());
+            }
+            if ensure_buffer_capacity(
+                device,
+                &mut self.splat_instances,
+                "Tria splat_instances",
+                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                bytes.len() as u64,
+            )? {
+                self.invalidate_splat_upload();
+            }
+            let buffer = &self.splat_instances;
+            let pending = &mut self.splat_upload_pending;
+            if !self.splat_instance_mirror.upload(
+                bytes,
+                size_of::<crate::scene::SplatInstanceGpu>(),
+                buffer.size(),
+                |offset, bytes| {
+                    // Mark before the actual queue write. A later fallible
+                    // operation must not commit unsubmitted splat bytes.
+                    *pending = true;
+                    queue.write_buffer(buffer, offset as u64, bytes);
+                    #[cfg(test)]
+                    r103_record_splat_upload(offset as u64, buffer.size(), bytes);
+                },
+            ) {
+                return Err(GpuError::InvalidFrame(
+                    "splat instance upload exceeds allocation",
+                ));
+            }
+            return Ok(());
+        }
+        // Tier 1 and Wasm retain the original full vertex-buffer write.
+        if !rows.is_empty() {
+            upload_buffer(
+                device,
+                queue,
+                &mut self.splat_instances,
+                "Tria splat_instances",
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 bytes,
             )?;
@@ -2139,6 +2254,10 @@ fn upload_buffer(
     #[cfg(all(test, not(target_arch = "wasm32")))]
     if label == "Tria particle_instances" {
         r102_record_particle_upload(0, buffer.size(), bytes);
+    }
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    if label == "Tria splat_instances" {
+        r103_record_splat_upload(0, buffer.size(), bytes);
     }
     #[cfg(all(test, not(target_arch = "wasm32")))]
     r87_record_cluster_upload(label, buffer.size(), [0, 0], bytes);

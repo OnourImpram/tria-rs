@@ -124,6 +124,21 @@ jobs:
           cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib gpu::r102_particle_upload_tests::r102_actual_particle_instance_rows -- --ignored --exact --nocapture --test-threads=1 2>&1 | tee dist/r102-native-particles/actual.log
           test "$(find "$TRIA_R102_PARTICLE_EVIDENCE" -type f | wc -l)" = 206
           grep -Fx 'R102_PARTICLE_DONE phase=desired modes=2 targets=34 unresolved=0 raw=206' dist/r102-native-particles/actual.log
+      - name: R103 native Full Gaussian splat queue and rendered batch readback
+        run: |
+          set -euo pipefail
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" WGPU_BACKEND=vulkan
+          export TRIA_R103_SPLAT_EVIDENCE="$GITHUB_WORKSPACE/dist/r103-native-splats/raw"
+          mkdir -p "$TRIA_R103_SPLAT_EVIDENCE"
+          unset TRIA_R103_EXPECT_OLD_RED
+          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib gpu::r103_splat_upload_tests::r103_actual_splat_instance_rows -- --ignored --exact --nocapture --test-threads=1 2>&1 | tee dist/r103-native-splats/actual.log
+          test "$(find "$TRIA_R103_SPLAT_EVIDENCE" -type f | wc -l)" = 210
+          test "$(grep -c 'R103_SPLAT_' dist/r103-native-splats/actual.log)" = 218
+          grep -Fx 'R103_SPLAT_MODE mode=full1 projected_phases=23 raw_phases=3 projected_calls=13 projected_bytes=17825856 projected_reference_bytes=45088176 unresolved=0' dist/r103-native-splats/actual.log
+          grep -Fx 'R103_SPLAT_MODE mode=full4 projected_phases=23 raw_phases=3 projected_calls=13 projected_bytes=17825856 projected_reference_bytes=45088176 unresolved=0' dist/r103-native-splats/actual.log
+          test "$(grep -Fxc 'R103_SPLAT_DONE phase=desired modes=2 downlevel=2 targets=30 unresolved=0' dist/r103-native-splats/actual.log)" = 1
       - run: python3 scripts/check.py --group studio --report dist/studio.json
       - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
       - run: python3 scripts/studio.py
@@ -178,6 +193,9 @@ jobs:
           node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs | tee "$source_tap"
           python3 scripts/npm_consumer.py
           python3 -B scripts/verify-r102-pcd-rgba-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r102-pcd-rgba.test.mjs | tee dist/r102-sdk/pcd-joined-receipt.json
+          mkdir -p dist/r103-sdk
+          python3 -B scripts/verify-r103-hdr-legacy-rle-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r103-hdr-legacy-rle.test.mjs | tee dist/r103-sdk/hdr-legacy-joined-receipt.json
+          python3 -B scripts/verify-r103-texture-read-region-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r103-texture-read-region.test.mjs | tee dist/r103-sdk/texture-read-region-joined-receipt.json
           node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
       - name: Clean-room first local GLB preview from the canonical Web package
         run: |

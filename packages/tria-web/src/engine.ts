@@ -99,6 +99,7 @@ import type {
   TextureMetadata,
   TextureOptions,
   TexturePixelSnapshot,
+  TexturePixelRegion,
   TextureSamplingOptions,
   TextureTransportOptions,
   UvTransform,
@@ -1355,6 +1356,9 @@ function textureFilter(options: TextureOptions): "linear" | "nearest" {
   return filter;
 }
 
+// The selected-region boundary copies indexed bytes with the captured constructor.
+const TextureRegionArray = Uint8Array;
+
 /** Images for materials, `engine.textures`. */
 export class Textures {
   private readonly raw: RawEngine;
@@ -1573,6 +1577,74 @@ export class Textures {
       wrapU: wraps[u], wrapV: wraps[v],
       filter: sampling === 0 ? "linear" : "nearest",
       linearLevelZero: flag === 1,
+    };
+  }
+
+  /**
+   * Copies a nonempty rectangle of original stored decoded level-zero RGBA8
+   * pixels, using zero-based top-left coordinates. The explicit 0–64 MiB
+   * maxBytes budget bounds only width * height * 4 selected bytes; header
+   * and transport memory are additional. Decoded stored mip pyramids are
+   * read at level zero; compressed textures are rejected. The result owns
+   * tightly packed unpremultiplied RGBA8 bytes and metadata from one native
+   * packet. No full-image copy, filtering, color conversion or GPU readback.
+   */
+  readRegion(
+    id: TextureId,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    maxBytes: number,
+  ): TexturePixelRegion {
+    assertEngineLive(this.raw);
+    if (!Number.isSafeInteger(id) || id < 0 || id > 0xffffffff ||
+        !Number.isSafeInteger(x) || x < 0 || x > 0xffffffff ||
+        !Number.isSafeInteger(y) || y < 0 || y > 0xffffffff ||
+        !Number.isSafeInteger(width) || width <= 0 || width > 0xffffffff ||
+        !Number.isSafeInteger(height) || height <= 0 || height > 0xffffffff) {
+      throw new RangeError("textureId, x and y must be unsigned 32-bit integers; width and height must be positive unsigned 32-bit integers");
+    }
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
+      throw new RangeError("maxBytes must be a whole number of bytes from 0 to 64 MiB");
+    }
+    const endX = x + width, endY = y + height;
+    const payload = width * height * 4;
+    if (endX > 0xffffffff || endY > 0xffffffff ||
+        !Number.isSafeInteger(payload) || payload > maxBytes) {
+      throw new RangeError("texture region exceeds coordinate or byte budget");
+    }
+
+    const rawRegion = this.raw.texture_pixel_region(id, x, y, width, height, maxBytes);
+    assertEngineLive(this.raw);
+    const header = 44;
+    const packet = exactOrdinaryTypedView(rawRegion, "Uint8Array", header + payload);
+    if (!packet) throw new Error("invalid texture region result");
+    // Decode the little-endian header through primitive indexed access. Neither
+    // mutable backing-buffer metadata nor iterator/species methods are used.
+    const word = (at: number): number =>
+      (packet[at] | (packet[at + 1] << 8) | (packet[at + 2] << 16) | (packet[at + 3] << 24)) >>> 0;
+    const textureWidth = word(0), textureHeight = word(4);
+    const left = word(8), top = word(12), w = word(16), h = word(20);
+    const color = word(24), u = word(28), v = word(32), sampling = word(36), flag = word(40);
+    const fullPixels = textureWidth * textureHeight;
+    if (textureWidth === 0 || textureHeight === 0 || !Number.isSafeInteger(fullPixels) ||
+        fullPixels > 64 * 1024 * 1024 ||
+        left !== x || top !== y || w !== width || h !== height ||
+        endX > textureWidth || endY > textureHeight ||
+        color > 1 || u > 2 || v > 2 || sampling > 1 || flag > 1 ||
+        (flag === 1 && sampling !== 0)) {
+      throw new Error("invalid texture region packet");
+    }
+
+    const data = new TextureRegionArray(payload);
+    for (let i = 0; i < payload; i++) data[i] = packet[header + i];
+    assertEngineLive(this.raw);
+    const wraps = ["repeat", "mirror", "clamp"] as const;
+    return {
+      textureWidth, textureHeight, x: left, y: top, width: w, height: h, data,
+      colorSpace: color === 0 ? "srgb" : "linear", wrapU: wraps[u], wrapV: wraps[v],
+      filter: sampling === 0 ? "linear" : "nearest", linearLevelZero: flag === 1,
     };
   }
 

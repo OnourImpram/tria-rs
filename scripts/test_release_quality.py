@@ -278,6 +278,9 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                 particle_test = "r102_actual_particle_instance_rows"
                 self.assertIn(particle_test, skipped)
                 self.assertEqual(broad.split().count(particle_test), 1)
+                splat_test = "r103_actual_splat_instance_rows"
+                self.assertIn(splat_test, skipped)
+                self.assertEqual(broad.split().count(splat_test), 1)
                 if strict:
                     self.assertTrue({"cpu_and_gpu_draw_the_same_picture", *capture_tests} <= skipped)
                     self.assertEqual(names.count("r74-display-capture-proof"), 1)
@@ -301,6 +304,22 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
         self.assertIn("--lib " + particle_selector + " -- --ignored --exact --nocapture --test-threads=1", workflow)
         self.assertIn('test "$(find "$TRIA_R102_PARTICLE_EVIDENCE" -type f | wc -l)" = 206', workflow)
         self.assertIn("grep -Fx 'R102_PARTICLE_DONE phase=desired modes=2 targets=34 unresolved=0 raw=206'", workflow)
+        splat_selector = "gpu::r103_splat_upload_tests::r103_actual_splat_instance_rows"
+        self.assertEqual(workflow.count(splat_selector), 1)
+        self.assertIn("--lib " + splat_selector + " -- --ignored --exact --nocapture --test-threads=1", workflow)
+        self.assertIn('test "$(find "$TRIA_R103_SPLAT_EVIDENCE" -type f | wc -l)" = 210', workflow)
+        self.assertIn("test \"$(grep -c 'R103_SPLAT_' dist/r103-native-splats/actual.log)\" = 218", workflow)
+        for mode in ("full1", "full4"):
+            self.assertIn(
+                "grep -Fx 'R103_SPLAT_MODE mode=" + mode +
+                " projected_phases=23 raw_phases=3 projected_calls=13 projected_bytes=17825856 "
+                "projected_reference_bytes=45088176 unresolved=0'",
+                workflow,
+            )
+        self.assertIn(
+            "grep -Fxc 'R103_SPLAT_DONE phase=desired modes=2 downlevel=2 targets=30 unresolved=0'",
+            workflow,
+        )
 
 
 class TierEvidenceTests(unittest.TestCase):
