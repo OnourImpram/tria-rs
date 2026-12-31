@@ -104,6 +104,9 @@ def installed_observation(root, stdout, stderr, exitcode):
     assert receipt["passed"] == 3 and receipt["failed"] == 0
     assert receipt["admitted"] == 35 and receipt["oldTargetCases"] == 35
     assert receipt["rawSha256"] == GREEN and receipt["rawBytes"] == 33495
+    stderr_bytes = stderr.encode("utf-8")
+    receipt.update(exit=exitcode, stderrBytes=len(stderr_bytes),
+                   stderrSha256=sha(stderr_bytes))
     return {"sourceFixtureSha256": SOURCE_SHA, "installedFixtureSha256": INSTALLED_SHA,
             "corpusSha256": CORPUS_SHA, "literalReplacements": 3, "inverseExact": True,
             "priorActualOldArtifact": OLD_ARTIFACT, "priorActualOldArchiveSha256": OLD_ARCHIVE_SHA,
