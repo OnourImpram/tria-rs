@@ -670,6 +670,16 @@ export class TriaEngine {
    */
   update_geometry_colors_range(id: number, first_vertex: number, rgba: Float32Array, max_bytes: number): void;
   /**
+   * Replaces a nonempty interval of stored scalar index items, with the
+   * same cardinality and topology. The explicit max_bytes bounds the
+   * complete represented static mesh (including hidden UV0), at most
+   * 64 MiB. Transport and full native rebuild temporaries are additional.
+   * Skin and morph streams are rejected. Exact no-ops retain the shared
+   * allocation and primitive cache; changed connectivity uses the existing
+   * whole-stream rebuild and normal policy without changing the handle.
+   */
+  update_geometry_indices_range(id: number, first_index: number, indices: Uint32Array, max_bytes: number): void;
+  /**
    * One bounded closest-point query on the stored static indexed triangle surface.
    *
    * Empty `matrix` selects local units; 16 column-major finite affine numbers
@@ -1561,6 +1571,7 @@ export interface InitOutput {
   readonly triaengine_update: (a: number, b: number, c: number) => void;
   readonly triaengine_update_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number, s: number) => void;
   readonly triaengine_update_geometry_colors_range: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly triaengine_update_geometry_indices_range: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_update_geometry_positions_range: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_update_instances_batch: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_update_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
@@ -1573,13 +1584,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_3434: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3425: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2129: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2005: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2523: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2435: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8982: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2527: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2439: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3438: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3429: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2133: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2009: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8987: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

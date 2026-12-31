@@ -139,7 +139,7 @@ renderer or export-byte parity.
 |---|---|---|
 | Wavefront OBJ | Polygon faces, explicit polylines and point elements, objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit face normals and smoothing groups | Each `o` or `g` starts a mesh; each material or face/line/point topology change retires a primitive. Generated face smoothing spans UV seams, material and topology batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. Point elements are position-only references. Backslash immediately before LF or CRLF (outside comments) joins a logical statement. No implicit vertex-only point clouds or free-form geometry. |
 | Binary and ASCII STL | Native `parse_stl` and Web `engine.geometries.fromStl(bytes)` retain indexed positions, flat/fallback normals and explicit Magics-style binary facet colors in linear RGBA when the header contains a complete `COLOR=RGBA` marker | Web source bytes limited to 8 MiB, independent static geometry only. Unmarked/partial-marker binary and ASCII files remain colorless. No inferred VisCAM/SolidView convention or automatic material blending; explicit bounded Magics-style export is described below. |
-| Ordinary PCD v0.7 | Native `tria_geometry::parse_pcd(bytes)` reads bounded ASCII, uncompressed little-endian binary or LZF field-major `binary_compressed` ordered points with complete F32 xyz, optional complete F32 normals, and explicit opaque packed U32/F32 `rgb` | Entire file up to 8 MiB, ASCII header up to 16 KiB, 250,000 points, compressed decoded bytes up to 7,000,000 with exact size-prefix and token validation, scalar size 4/count 1, arbitrary admitted field order, positive WIDTH × HEIGHT = POINTS (checked), omitted or identity VIEWPOINT. Organized grids flatten in original row-major order; no grid metadata, nonidentity pose, unknown fields, extra RGB high byte, automatic scene/URL/splat loading. Explicit bounded local PCD export is described below. |
+| Ordinary PCD v0.7 | Native `tria_geometry::parse_pcd(bytes)` reads bounded ASCII, uncompressed little-endian binary or LZF field-major `binary_compressed` ordered points with complete F32 xyz, optional complete F32 normals, and at most one packed color field: opaque U32/F32 `rgb` or U32 `rgba` with linear alpha | Entire file up to 8 MiB, ASCII header up to 16 KiB, 250,000 points, compressed decoded bytes up to 7,000,000 with exact size-prefix and token validation, scalar size 4/count 1, arbitrary admitted field order, positive WIDTH × HEIGHT = POINTS (checked), omitted or identity VIEWPOINT. Organized grids flatten in original row-major order; no grid metadata, nonidentity pose, unknown fields, mixed rgb/rgba fields, extra RGB high byte, automatic scene/URL/splat loading. Explicit bounded local PCD export is described below. |
 | Ordinary headerless ASCII XYZ or XYZRGB | Native `tria_geometry::parse_xyz(bytes)` and Web `engine.geometries.fromXyz(bytes)` read finite decimal xyz or xyz plus opaque unsigned sRGB byte triples into owned ordered points. | Complete source up to 8 MiB, each physical line up to 4096 bytes excluding its LF/CRLF terminator, 1–250,000 data rows of uniform width 3 or 6. Space, tab, blank lines, full-line comments and final unterminated line only. Identity indices, no welding, zero normals/UVs, optional linear RGBA; no header, arbitrary attributes, implicit format/scene/URL/splat inference. |
 | Ordinary legacy VTK 2.0/3.0 triangle POLYDATA | Native `tria_geometry::parse_vtk(bytes)` and Web `engine.geometries.fromVtk(bytes)` read ASCII or big-endian binary F32 positions, ordered indexed triangles, optional complete authored F32 normals and opaque point RGB. | Complete source up to 8 MiB, structural lines up to 4096 bytes, title up to 256 bytes, numeric tokens up to 64 bytes, 1–250,000 vertices and triangles each; exactly three indices per triangle. No welding, triangulation, XML, other cell types, arbitrary attributes, implicit scene/material/URL or format inference. |
 | Ordinary single-model MagicaVoxel VOX 150/200 | Native `tria_geometry::parse_vox(bytes)` and both CPU-capable Web entries’ `engine.geometries.fromVox(bytes)` convert one explicit local model to owned centered Y-up exposed unit-face triangles with outward normals, zero UVs and opaque linear vertex RGBA. | Exact shallow `MAIN` / `SIZE` / `XYZI` and optional `RGBA`, 8 MiB source, dimensions 1–256, at most 4,194,304 cells, 250,000 unique occupied voxels and 62,500 exposed quads (250,000 vertices and 375,000 index items). No interior faces, greedy meshing, multi-model scene graph, palette remapping, material, animation, implicit node/material creation, URL or format inference. |
@@ -162,7 +162,8 @@ renderer or export-byte parity.
 `tria_geometry::parse_pcd(&bytes)` reads an explicit bounded ordinary PCD v0.7
 cloud from caller-owned bytes. The admitted header uses `VERSION .7` or
 `0.7`, unique scalar `FIELDS`, `SIZE 4`, `TYPE F` for xyz and optional complete
-`normal_x` / `normal_y` / `normal_z`, optional `rgb` of `TYPE U` or `F`,
+`normal_x` / `normal_y` / `normal_z`, and either optional `rgb` of
+`TYPE U` or `F`, or optional `rgba` of `TYPE U` only (not both),
 `COUNT 1` (or omitted COUNT), positive `WIDTH`, `HEIGHT` and `POINTS` with
 checked `WIDTH × HEIGHT = POINTS`, and an omitted or identity `VIEWPOINT`.
 This admits both ordinary flat clouds and consistent organized grids (up to
@@ -182,7 +183,8 @@ including DATA newline, is capped at 16 KiB; the complete source at 8 MiB;
 the point count at 250,000. Output streams are reserved fallibly after the
 header, count and body shape/size are validated. A nonfinite position, normal
 or float RGB value, or a malformed field, fails without returning a partial
-mesh.
+mesh. Unsigned rgba ASCII words must be valid U32 integers; their high bits
+are not interpreted as F32 or subjected to float finiteness checks.
 
 The result is an independent `MeshData` with `PointList` topology, identity
 indices in original record order, zero UVs, zero normals when absent, and
@@ -193,17 +195,27 @@ still writes a flat cloud (`WIDTH = POINTS`, `HEIGHT 1`).
 Scalar float RGB text is interpreted as its F32
 bit pattern, not its numeric magnitude; binary and scalar unsigned RGB words
 retain the low 24 packed `0xRRGGBB` bits converted from sRGB, with alpha 1. A
-nonzero high byte is outside this explicit opaque subset and rejected. No
-welding, normal generation, automatic material/scene allocation, sensor
-viewpoint application, organized-grid metadata, intensity/label/custom fields,
+nonzero high byte is outside this explicit opaque subset and rejected.
+Explicit scalar U32 `rgba` follows the PCL PointXYZRGBA packed convention:
+`0xAARRGGBB` (little-endian bytes B, G, R, A). RGB is converted from sRGB
+to linear vertex color, while alpha is linear A/255 and not premultiplied.
+Even an alpha-zero sample retains its represented RGB. Both packed color
+fields cannot occur together; the seven-field and decoded-byte limits
+are unchanged. This is import-only: the existing bounded PCD exporter
+rejects nonopaque alpha and writes only opaque RGB. An imported all-opaque
+RGBA cloud can use that canonical RGB export if its other streams and
+colors satisfy the existing representability checks. Native GLB and PLY
+exchange can carry the retained RGBA stream; material transparency and
+renderer alpha behavior are not implied. No welding, normal generation,
+automatic material/scene allocation, sensor viewpoint application, organized-grid metadata, intensity/label/custom fields,
 automatic format detection, or Gaussian-splat loading is introduced. Both
 CPU-capable Web entries expose explicit caller-byte import through
 `engine.geometries.fromPcd(bytes)`. Native PLY, STL, and ordinary GLB paths
 remain unchanged.
 Valid authored flat and organized compressed and uncompressed fixture
 comparisons with Three.js r188 cover ordered position, authored normal and
-linear RGB data only; Three
-returns nonindexed Points and
+linear RGB data only; explicit PCL rgba alpha import is not a Three.js
+r188 alpha-comparison claim. Three returns nonindexed Points and
 Tria returns explicit identity indices. They do not imply renderer, transform,
 metadata, malformed-file, loader-completeness or physical-GPU parity.
 

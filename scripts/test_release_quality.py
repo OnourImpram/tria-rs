@@ -275,6 +275,9 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                 skin_test = "r101_actual_skin_upload_matrix_rows"
                 self.assertIn(skin_test, skipped)
                 self.assertEqual(broad.split().count(skin_test), 1)
+                particle_test = "r102_actual_particle_instance_rows"
+                self.assertIn(particle_test, skipped)
+                self.assertEqual(broad.split().count(particle_test), 1)
                 if strict:
                     self.assertTrue({"cpu_and_gpu_draw_the_same_picture", *capture_tests} <= skipped)
                     self.assertEqual(names.count("r74-display-capture-proof"), 1)
@@ -293,6 +296,11 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
         self.assertIn("--lib " + selector + " -- --ignored --exact --nocapture --test-threads=1", workflow)
         self.assertIn('test "$(find "$TRIA_R101_SKIN_EVIDENCE" -type f | wc -l)" = 262', workflow)
         self.assertIn("grep -Fx 'R101_SKIN_DONE phase=desired modes=2 targets=42 unresolved=0 raw=262'", workflow)
+        particle_selector = "gpu::r102_particle_upload_tests::r102_actual_particle_instance_rows"
+        self.assertEqual(workflow.count(particle_selector), 1)
+        self.assertIn("--lib " + particle_selector + " -- --ignored --exact --nocapture --test-threads=1", workflow)
+        self.assertIn('test "$(find "$TRIA_R102_PARTICLE_EVIDENCE" -type f | wc -l)" = 206', workflow)
+        self.assertIn("grep -Fx 'R102_PARTICLE_DONE phase=desired modes=2 targets=34 unresolved=0 raw=206'", workflow)
 
 
 class TierEvidenceTests(unittest.TestCase):

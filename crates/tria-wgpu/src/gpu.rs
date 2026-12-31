@@ -921,6 +921,8 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_skin_upload();
             #[cfg(not(target_arch = "wasm32"))]
+            self.cache.invalidate_particle_upload();
+            #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_cluster_index_upload();
             #[cfg(not(target_arch = "wasm32"))]
             self.ibl.invalidate_yaw_trust();
@@ -3166,6 +3168,8 @@ impl Renderer {
         uploaded?;
         #[cfg(all(test, not(target_arch = "wasm32")))]
         r101_skin_upload_tests::after_cache_update(self)?;
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        r102_particle_upload_tests::after_cache_update(self)?;
         #[cfg(not(target_arch = "wasm32"))]
         if strict_additive && self.additive_blend_pipeline.is_none() {
             self.additive_blend_pipeline =
@@ -4859,11 +4863,29 @@ impl Renderer {
                         pass.set_bind_group(1, self.cache.single_tex_group(pb.texture_key), &[]);
                         if self.supports_first_instance {
                             pass.draw_indexed(0..6, 0, pb.range.clone());
+                            #[cfg(all(test, not(target_arch = "wasm32")))]
+                            r102_particle_upload_tests::record_draw(
+                                pb.range.clone(),
+                                0,
+                                pb.range.clone(),
+                                pb.additive,
+                                pb.texture_key != 0,
+                                true,
+                            );
                         } else {
                             let off =
                                 u64::from(pb.range.start) * size_of::<ParticleInstanceGpu>() as u64;
                             pass.set_vertex_buffer(1, self.cache.particle_instances.slice(off..));
                             pass.draw_indexed(0..6, 0, 0..(pb.range.end - pb.range.start));
+                            #[cfg(all(test, not(target_arch = "wasm32")))]
+                            r102_particle_upload_tests::record_draw(
+                                pb.range.clone(),
+                                off,
+                                0..(pb.range.end - pb.range.start),
+                                pb.additive,
+                                pb.texture_key != 0,
+                                false,
+                            );
                         }
                     }
                 }
@@ -5599,6 +5621,7 @@ impl Renderer {
                 self.cache.commit_draw_record_upload();
                 self.cache.commit_material_upload();
                 self.cache.commit_skin_upload();
+                self.cache.commit_particle_upload();
                 self.cache.commit_cluster_index_upload();
                 self.ibl.commit_yaw_upload();
             }
@@ -8074,3 +8097,7 @@ mod r88_ordinary_full4_depth_graph_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r101_skin_upload_tests.rs"]
 mod r101_skin_upload_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r102_particle_upload_tests.rs"]
+mod r102_particle_upload_tests;

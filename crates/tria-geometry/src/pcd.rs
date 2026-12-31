@@ -174,19 +174,21 @@ enum Field {
     NormalY,
     NormalZ,
     Rgb,
+    Rgba,
 }
 
 #[derive(Clone, Copy)]
-enum RgbEncoding {
-    Unsigned,
-    FloatBits,
+enum ColorEncoding {
+    RgbUnsigned,
+    RgbFloatBits,
+    RgbaUnsigned,
 }
 
 struct Schema {
     fields: [Field; MAX_FIELDS],
     count: usize,
     points: usize,
-    rgb: Option<RgbEncoding>,
+    color: Option<ColorEncoding>,
 }
 
 fn exact_values(value: Option<&str>, count: usize, expected: &str) -> bool {
@@ -236,9 +238,17 @@ fn schema(h: &Header<'_>) -> Result<Schema> {
             "normal_y" => Field::NormalY,
             "normal_z" => Field::NormalZ,
             "rgb" => Field::Rgb,
+            "rgba" => Field::Rgba,
             _ => return bad("unsupported FIELDS entry"),
         };
         let bit = 1_u8 << field as u8;
+        // Exactly one packed-color field may be present. Check before the
+        // field-count admission, even when the other six fields are occupied.
+        if (field == Field::Rgb && mask & (1_u8 << Field::Rgba as u8) != 0)
+            || (field == Field::Rgba && mask & (1_u8 << Field::Rgb as u8) != 0)
+        {
+            return bad("rgb and rgba fields are mutually exclusive");
+        }
         if count == MAX_FIELDS || mask & bit != 0 {
             return bad("duplicate or excessive fields");
         }
@@ -261,12 +271,14 @@ fn schema(h: &Header<'_>) -> Result<Schema> {
         return bad("TYPE is required");
     };
     let mut types = types.split_ascii_whitespace();
-    let mut rgb = None;
+    let mut color = None;
     for &field in &fields[..count] {
         match (field, types.next()) {
-            (Field::Rgb, Some("U")) => rgb = Some(RgbEncoding::Unsigned),
-            (Field::Rgb, Some("F")) => rgb = Some(RgbEncoding::FloatBits),
+            (Field::Rgb, Some("U")) => color = Some(ColorEncoding::RgbUnsigned),
+            (Field::Rgb, Some("F")) => color = Some(ColorEncoding::RgbFloatBits),
             (Field::Rgb, _) => return bad("rgb requires scalar U or F TYPE"),
+            (Field::Rgba, Some("U")) => color = Some(ColorEncoding::RgbaUnsigned),
+            (Field::Rgba, _) => return bad("rgba requires scalar U TYPE"),
             (_, Some("F")) => {}
             _ => return bad("xyz and normals require scalar F TYPE"),
         }
@@ -278,7 +290,7 @@ fn schema(h: &Header<'_>) -> Result<Schema> {
         fields,
         count,
         points,
-        rgb,
+        color,
     })
 }
 
@@ -286,17 +298,18 @@ fn schema(h: &Header<'_>) -> Result<Schema> {
 struct Record {
     position: [f32; 3],
     normal: [f32; 3],
-    rgb: u32,
+    color: u32,
 }
 
 impl Record {
     fn set(&mut self, field: Field, bits: u32) -> Result<()> {
-        if field == Field::Rgb {
-            // rgb is explicitly opaque: never interpret or silently drop a high byte.
-            if bits & 0xff00_0000 != 0 {
+        if matches!(field, Field::Rgb | Field::Rgba) {
+            // Only rgb is explicitly opaque. rgba is a U32 packed word,
+            // including high-bit patterns that are not finite F32 values.
+            if field == Field::Rgb && bits & 0xff00_0000 != 0 {
                 return bad("rgb must contain only the low 24 packed RGB bits");
             }
-            self.rgb = bits;
+            self.color = bits;
             return Ok(());
         }
         let value = f32::from_bits(bits);
@@ -310,14 +323,19 @@ impl Record {
             Field::NormalX => self.normal[0] = value,
             Field::NormalY => self.normal[1] = value,
             Field::NormalZ => self.normal[2] = value,
-            Field::Rgb => unreachable!("packed RGB handled above"),
+            Field::Rgb | Field::Rgba => unreachable!("packed color handled above"),
         }
         Ok(())
     }
 }
 
-fn ascii_bits(field: Field, rgb: Option<RgbEncoding>, word: &str) -> Result<u32> {
-    if field == Field::Rgb && matches!(rgb, Some(RgbEncoding::Unsigned)) {
+fn ascii_bits(field: Field, color: Option<ColorEncoding>, word: &str) -> Result<u32> {
+    if field == Field::Rgba {
+        return word
+            .parse::<u32>()
+            .map_err(|_| MeshFileError::Format("PCD invalid unsigned rgba word".into()));
+    }
+    if field == Field::Rgb && matches!(color, Some(ColorEncoding::RgbUnsigned)) {
         return word
             .parse::<u32>()
             .map_err(|_| MeshFileError::Format("PCD invalid unsigned rgb word".into()));
@@ -454,6 +472,7 @@ struct Output {
     vertices: Vec<Vertex>,
     indices: Vec<u32>,
     colors: Option<Vec<[f32; 4]>>,
+    rgba: bool,
 }
 
 impl Output {
@@ -461,11 +480,12 @@ impl Output {
         Ok(Self {
             vertices: reserve(schema.points)?,
             indices: reserve(schema.points)?,
-            colors: if schema.rgb.is_some() {
+            colors: if schema.color.is_some() {
                 Some(reserve(schema.points)?)
             } else {
                 None
             },
+            rgba: matches!(schema.color, Some(ColorEncoding::RgbaUnsigned)),
         })
     }
 
@@ -478,12 +498,13 @@ impl Output {
             uv: [0.; 2],
         });
         if let Some(colors) = &mut self.colors {
-            let [b, g, r, _] = record.rgb.to_le_bytes();
+            let [b, g, r, a] = record.color.to_le_bytes();
+            let alpha = if self.rgba { f32::from(a) / 255. } else { 1. };
             let c = Color::from_srgb(
                 f32::from(r) / 255.,
                 f32::from(g) / 255.,
                 f32::from(b) / 255.,
-                1.,
+                alpha,
             );
             colors.push([c.r, c.g, c.b, c.a]);
         }
@@ -500,9 +521,12 @@ impl Output {
 ///
 /// Supports ASCII, uncompressed little-endian binary, and LZF field-major
 /// `binary_compressed` with complete scalar F32 xyz, optional complete F32
-/// normals, and optional scalar U32 or F32
-/// bit-packed `rgb` (only the low 24 bits, interpreted as sRGB, with opaque
-/// linear alpha). Positive WIDTH and HEIGHT must multiply exactly to POINTS.
+/// normals, and one optional packed color field: scalar U32 or F32
+/// `rgb` (only the low 24 sRGB bits, with opaque linear alpha), or scalar
+/// U32 `rgba` (0xAARRGGBB, sRGB channels and unassociated linear A/255).
+/// The color fields are mutually exclusive; rgba is import-only (the
+/// bounded exporter still requires exactly representable opaque colors).
+/// Positive WIDTH and HEIGHT must multiply exactly to POINTS.
 /// Organized grids are flattened in original row-major record order without
 /// retaining grid metadata. Field order is independent of output order.
 /// Missing normals and UVs become zero; coincident points are retained as
@@ -554,7 +578,7 @@ pub fn parse_pcd(bytes: &[u8]) -> Result<MeshData> {
         for line in text.lines().filter(|line| !line.trim_ascii().is_empty()) {
             let mut record = Record::default();
             for (&field, word) in fields.iter().zip(line.split_ascii_whitespace()) {
-                record.set(field, ascii_bits(field, schema.rgb, word)?)?;
+                record.set(field, ascii_bits(field, schema.color, word)?)?;
             }
             output.push(record);
         }

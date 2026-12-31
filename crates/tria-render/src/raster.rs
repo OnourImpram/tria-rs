@@ -4191,6 +4191,8 @@ impl ScreenMesh {
             return;
         }
         if let Some(index) = BandTriangleIndex::new(self, draw, size, workers, budget) {
+            #[cfg(test)]
+            r102_medium_band_index_tests::attached(draw, &index);
             budget.references -= index.reference_count;
             budget.cells -= index.cells.len();
             self.band_triangles = Some(index);
@@ -4205,6 +4207,11 @@ impl ScreenMesh {
 // do not spend time preparing indices.
 const BAND_INDEX_MIN_TRIANGLES: usize = 1024;
 const BAND_INDEX_MIN_BANDS: usize = 4;
+// Moderate input is worth a bounded construction pass only when the
+// existing raster would revisit it across many active row bands.
+const BAND_INDEX_MEDIUM_MIN_TRIANGLES: usize = 128;
+const BAND_INDEX_MEDIUM_MIN_BANDS: usize = 16;
+const BAND_INDEX_MEDIUM_MIN_WORK: u64 = 8192;
 const BAND_INDEX_MAX_REFS_PER_TRIANGLE: usize = 8;
 const BAND_INDEX_REF_BUDGET: usize = 1 << 20;
 const BAND_INDEX_CELL_BUDGET: usize = 1 << 14;
@@ -4242,7 +4249,7 @@ impl BandTriangleIndex {
         budget: &BandIndexBudget,
     ) -> Option<Self> {
         let count = mesh.triangle_count(draw);
-        if count < BAND_INDEX_MIN_TRIANGLES || u32::try_from(count).is_err() {
+        if count < BAND_INDEX_MEDIUM_MIN_TRIANGLES || u32::try_from(count).is_err() {
             return None;
         }
         let band_height = band_rows(height, workers);
@@ -4255,6 +4262,12 @@ impl BandTriangleIndex {
         let last_band = (end - 1) / band_height;
         let band_count = last_band - first_band + 1;
         if band_count < BAND_INDEX_MIN_BANDS || band_count > budget.cells {
+            return None;
+        }
+        if count < BAND_INDEX_MIN_TRIANGLES
+            && (band_count < BAND_INDEX_MEDIUM_MIN_BANDS
+                || (count as u64 * band_count as u64) < BAND_INDEX_MEDIUM_MIN_WORK)
+        {
             return None;
         }
         let mut cells = Vec::new();
@@ -4270,6 +4283,8 @@ impl BandTriangleIndex {
         let face_cull = triangle_face_cull(draw, mesh.flat);
         let mut visits: u64 = 0;
         for id in 0..count {
+            #[cfg(test)]
+            r102_medium_band_index_tests::build_visit(draw);
             // Derive the row span from the *actual* clipped and snapped
             // raster triangles (not approximate projected source bounds).
             // This also catches backfaces and triangles clipped beyond the
@@ -5305,6 +5320,8 @@ impl Band<'_> {
             // pieces use the same direction. The ordinary draw loop below
             // remains unchanged, with a separate const-false sample route.
             let mut triangle = |id| {
+                #[cfg(test)]
+                r102_medium_band_index_tests::raster_visit(draw);
                 let context = TriangleContext {
                     face_normal: Some(normals[id]),
                     ..context
@@ -5341,6 +5358,8 @@ impl Band<'_> {
             ..Default::default()
         };
         let mut triangle = |tri| {
+            #[cfg(test)]
+            r102_medium_band_index_tests::raster_visit(draw);
             visit_clipped_triangle(tri, |t| {
                 // Separate ordinary, one-plane and section-volume sample
                 // loops. Unbound triangles (including plain unlit) do not
@@ -7593,3 +7612,7 @@ mod r99_local_light_list_tests;
 #[cfg(test)]
 #[path = "r101_static_rest_stream_tests.rs"]
 mod r101_static_rest_stream_tests;
+
+#[cfg(test)]
+#[path = "r102_medium_band_index_tests.rs"]
+mod r102_medium_band_index_tests;

@@ -3,7 +3,7 @@ import type { TriaEngine as RawEngine } from "../wasm/tria_wasm.js";
 import { FrameLoop, OrbitControls, trackRendererLoop, untrackRendererLoop } from "./controls.ts";
 import { AssetTransfer, sourceFileBytes } from "./asset-transport.ts";
 import { fetchBytes, readPixels } from "./images.ts";
-import { arrayBufferBytes, exactOrdinaryTypedView, isOrdinaryArrayBuffer, localTypedView, requiredTypedView } from "./views.ts";
+import { arrayBufferBytes, exactOrdinaryTypedView, isOrdinaryArrayBuffer, localTypedView, ordinaryTypedView, requiredTypedView } from "./views.ts";
 import {
   checkId,
   checkNumber,
@@ -622,6 +622,58 @@ export class Geometries {
       floats("tangents", options.tangents),
       options.topology,
     );
+    return this;
+  }
+
+  /**
+   * Replaces a nonempty contiguous interval of stored index items, not whole
+   * primitive ordinals. The topology, vertex/index counts, geometry ID and
+   * every existing binding stay. Independently cloned geometries and prior
+   * owned snapshots are unaffected. Skin and morph streams are rejected.
+   * The explicit maxBytes limits the complete represented static mesh (up to
+   * 64 MiB), not just the selected input. Only selected indices cross the JS
+   * boundary; the native same-cardinality rebuild and temporary transport
+   * storage are additional. Computed normals follow the existing update
+   * policy; authored normals and other streams (including tangents) stay.
+   * An exact no-op retains the allocation and cached primitive. No rendering
+   * or GPU sub-buffer upload is implied.
+   */
+  updateIndexRange(
+    id: GeometryId,
+    firstIndex: number,
+    indices: Uint32Array | Uint16Array | readonly number[],
+    maxBytes: number,
+  ): this {
+    assertEngineLive(this.raw);
+    if (!Number.isSafeInteger(id) || id < 0 || id > 0xffffffff ||
+        !Number.isSafeInteger(firstIndex) || firstIndex < 0 || firstIndex > 0xffffffff) {
+      throw new RangeError("geometryId and firstIndex must be unsigned 32-bit integers");
+    }
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
+      throw new RangeError("maxBytes must be a whole number of bytes from 0 to 64 MiB");
+    }
+    const typed = ordinaryTypedView(indices, "Uint32Array") ??
+      ordinaryTypedView(indices, "Uint16Array");
+    const source = typed?.view ?? (Array.isArray(indices) ? indices : null);
+    if (!source) throw new TypeError("indices must be an array or ordinary Uint16Array or Uint32Array");
+    const count = typed ? typed.length : source.length;
+    assertEngineLive(this.raw);
+    if (!Number.isSafeInteger(count) || count <= 0 ||
+        firstIndex + count > 0xffffffff || count * 4 > maxBytes) {
+      throw new RangeError("geometry index range must be nonempty and within the index and byte budget");
+    }
+    const snapshot = new IndexRangeArray(count);
+    for (let i = 0; i < count; i++) {
+      const value = source[i];
+      assertEngineLive(this.raw);
+      if (!Number.isSafeInteger(value) || value < 0 || value > 0xffffffff) {
+        throw new RangeError("indices must contain unsigned 32-bit integers");
+      }
+      snapshot[i] = value;
+    }
+    assertEngineLive(this.raw);
+    this.raw.update_geometry_indices_range(id, firstIndex, snapshot, maxBytes);
+    assertEngineLive(this.raw);
     return this;
   }
 

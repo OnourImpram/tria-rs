@@ -152,6 +152,16 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r101-studio-export-gesture/verify.py",
                          "scripts/r101-studio-export-gesture/prepare-current.py",
                          "scripts/r101-studio-export-gesture/run-current.sh",
+                         "scripts/r102-studio-legacy-import-transaction/README.md",
+                         "scripts/r102-studio-legacy-import-transaction/browser.cjs",
+                         "scripts/r102-studio-legacy-import-transaction/normalized-v2/README.md",
+                         "scripts/r102-studio-legacy-import-transaction/normalized-v2/browser.cjs",
+                         "scripts/r102-studio-legacy-import-transaction/normalized-v2/prepare-current.py",
+                         "scripts/r102-studio-legacy-import-transaction/normalized-v2/run-current.sh",
+                         "scripts/r102-studio-legacy-import-transaction/normalized-v2/source-check.cjs",
+                         "scripts/r102-studio-legacy-import-transaction/normalized-v2/verify.py",
+                         "scripts/r102-studio-legacy-import-transaction/old-baseline.json",
+                         "scripts/r102-studio-legacy-import-transaction/verify.py",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -4737,6 +4747,55 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
         self.assertIn("R101_PAGES_HEADER_EXPORT_GESTURE_HARD_PASS browser=200", wrapper)
         for forbidden in ("cargo build", "npm install", "scripts/build_pages.py --output"):
             self.assertNotIn(forbidden, wrapper)
+
+    def test_permanent_r102_legacy_import_transaction_gate(self):
+        import hashlib
+        from package import ROOT
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: R101 captured scene export and GPU acquire ownership\n'
+        step = '      - name: R102 legacy local import transaction ownership\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1)
+        self.assertEqual(workflow.count(step), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(step))
+        self.assertLess(workflow.index(step), workflow.index(upload))
+        self.assertIn("- 'scripts/r102-studio-legacy-import-transaction/**'", workflow)
+        body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
+        for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-legacy-import-transaction"',
+                      'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
+                      'bash scripts/r102-studio-legacy-import-transaction/normalized-v2/run-current.sh "$ROOT" "$P" "$B" "$E"'):
+            self.assertIn(exact, body)
+        for forbidden in ("continue-on-error:", "cargo build", "npm install", "scripts/build_pages.py --output"):
+            self.assertNotIn(forbidden, body)
+        pins = {
+            "scripts/r102-studio-legacy-import-transaction/README.md": "3d9e4fbc600a439c30ebf2fed225222967bf3b10a7463c7638a6829e9150d804",
+            "scripts/r102-studio-legacy-import-transaction/browser.cjs": "ee9476b69f441323be46ae7c8a3a42ea1d101d9d601594d295a5b195bf14b065",
+            "scripts/r102-studio-legacy-import-transaction/normalized-v2/README.md": "bcd5f8dfe9af8c62928809a8f23fe969f49429705f4c62835b8456eb12726c6e",
+            "scripts/r102-studio-legacy-import-transaction/normalized-v2/browser.cjs": "2a28343d0eb500747d4ca9b86d0f22c5d98162a208eae15b0be472eaf5e315e8",
+            "scripts/r102-studio-legacy-import-transaction/normalized-v2/prepare-current.py": "109be6d29a7af99c716a6dbbe5a83eaf8811dda691371020beb9c8bf57e52364",
+            "scripts/r102-studio-legacy-import-transaction/normalized-v2/run-current.sh": "1c97e0132ae36ed313cbee9751f2c95ddc26bee3b5f4f3663bfb4d9afb0faa60",
+            "scripts/r102-studio-legacy-import-transaction/normalized-v2/source-check.cjs": "8e7a2582154188fe432861b71c641d5a1b0b8ebf96f986318294103978e5a198",
+            "scripts/r102-studio-legacy-import-transaction/normalized-v2/verify.py": "8cf1cf23e5707f247132d69edb0c1dd32f8e04b95c26d6fe419f31efdd12e7e1",
+            "scripts/r102-studio-legacy-import-transaction/old-baseline.json": "e2da87f6a990bff88d8d1d9d864ca60674697e03e4a60b21f03b2fbe78b4a832",
+            "scripts/r102-studio-legacy-import-transaction/verify.py": "8a05f17f4b637655d5263cb73220ba97b1cbb6afd506fa1d964dd05283332553",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
+        folder = ROOT / "scripts/r102-studio-legacy-import-transaction/normalized-v2"
+        wrapper = (folder / "run-current.sh").read_text(encoding="utf8")
+        prepare = (folder / "prepare-current.py").read_text(encoding="utf8")
+        for exact in ("--expect desired", "--expected-origin-sha", "trap finish EXIT",
+                      "source-check.cjs", "browser.cjs", "verify.py",
+                      "R102_PAGES_LEGACY_IMPORT_TRANSACTION_HARD_PASS browser=498 rows_per_lane=43 choosers_per_lane=19 fixed=8 healthy=16 nojs=2 pure=23 manifest=512 archive=513"):
+            self.assertIn(exact, wrapper)
+        self.assertIn("verify_binding(", prepare)
+        self.assertIn("verify_output(", prepare)
+        self.assertIn("fresh_for_observation", prepare)
+        for forbidden in ("cargo build", "npm install", "scripts/build_pages.py --output"):
+            self.assertNotIn(forbidden, wrapper)
+            self.assertNotIn(forbidden, prepare)
 
 if __name__ == "__main__":
     unittest.main()
