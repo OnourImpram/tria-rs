@@ -185,6 +185,18 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r104-studio-context-events/supplement-old-observations.json",
                          "scripts/r104-studio-context-events/verify-supplemental.py",
                          "scripts/r104-studio-context-events/verify.py",
+                         "scripts/r105-studio-modifier-keys/README.md",
+                         "scripts/r105-studio-modifier-keys/accepted-old.json",
+                         "scripts/r105-studio-modifier-keys/accepted-origin.json",
+                         "scripts/r105-studio-modifier-keys/browser.cjs",
+                         "scripts/r105-studio-modifier-keys/matrix.json",
+                         "scripts/r105-studio-modifier-keys/modifier-routing.test.cjs",
+                         "scripts/r105-studio-modifier-keys/ordinary-browser.cjs",
+                         "scripts/r105-studio-modifier-keys/prepare-ordinary.py",
+                         "scripts/r105-studio-modifier-keys/run-ordinary.sh",
+                         "scripts/r105-studio-modifier-keys/verify-browser.py",
+                         "scripts/r105-studio-modifier-keys/verify-ordinary.py",
+                         "scripts/r105-studio-modifier-keys/verify-pure.py",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -4932,6 +4944,74 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
             self.assertNotIn(forbidden, body)
             self.assertNotIn(forbidden, wrapper)
             self.assertNotIn(forbidden, prepare)
+
+    def test_permanent_r105_studio_modifier_ownership_gate(self):
+        import ast
+        import hashlib
+        from package import ROOT
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: R104 current Studio canvas context event ownership\n'
+        step = '      - name: R105 current Studio modifier-key ownership\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1)
+        self.assertEqual(workflow.count(step), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(step))
+        self.assertLess(workflow.index(step), workflow.index(upload))
+        self.assertIn("- 'scripts/r105-studio-modifier-keys/**'", workflow)
+        body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
+        command = 'bash scripts/r105-studio-modifier-keys/run-ordinary.sh "$ROOT" "$P" "$B" "$E"'
+        self.assertEqual(workflow.count(command), 1)
+        for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-modifier-ownership"',
+                      'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', command):
+            self.assertIn(exact, body)
+        pins = {
+            "scripts/r105-studio-modifier-keys/README.md": "7d4f2fc50ba49af615b6998c7a68f454207b8d960fe3216d070f70fbbc5f6407",
+            "scripts/r105-studio-modifier-keys/accepted-old.json": "b0f3fb42513ada4198027f0f919535e5fafe38c5d7912d71ff9f333bb6e67d5e",
+            "scripts/r105-studio-modifier-keys/accepted-origin.json": "eaddf95a583c752f354d3aad14263b1733a5b3632aff65287616e0e7c37c9862",
+            "scripts/r105-studio-modifier-keys/browser.cjs": "59977c5a85708ca933745c9c8f89221ce6d1cbd33551980cb8a15ecdd258a438",
+            "scripts/r105-studio-modifier-keys/matrix.json": "53069626551f028961d16c0373b0b8512c0178b376a983c3e4ea166406e673f4",
+            "scripts/r105-studio-modifier-keys/modifier-routing.test.cjs": "bc4d86aa1e5303f835d071765a5374423497168dc507dbc8a1054fec73858f47",
+            "scripts/r105-studio-modifier-keys/ordinary-browser.cjs": "daa86be115036d4ab15fabfbce0161de6ecdfe42a983909817a5123aab30c376",
+            "scripts/r105-studio-modifier-keys/prepare-ordinary.py": "e003fdc9835df5830d007f5a50580586ecdee411c51c44e5b83d57025a1bb84b",
+            "scripts/r105-studio-modifier-keys/run-ordinary.sh": "9b41503ed76db683cd1fcba650118dba74390cff50cd624963095fe44c7b76cb",
+            "scripts/r105-studio-modifier-keys/verify-browser.py": "213de9b851874ddd27e06328f631b119acb319b4e37bda33033d0331a1dba3ff",
+            "scripts/r105-studio-modifier-keys/verify-ordinary.py": "357f9d957692c98bc4ed3b1de586fd365631f12395e4bade827821769b8dad21",
+            "scripts/r105-studio-modifier-keys/verify-pure.py": "2e9cae50a740691d8bd6ab7d6fa03427fadb877a2cc0680eeff10be4b70a463e",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
+        folder = ROOT / "scripts/r105-studio-modifier-keys"
+        wrapper = (folder / "run-ordinary.sh").read_text(encoding="utf8")
+        prepare = (folder / "prepare-ordinary.py").read_text(encoding="utf8")
+        guard = (folder / "verify-ordinary.py").read_text(encoding="utf8")
+        for exact in ('trap finish EXIT', '--mode green', 'capture browser browser.json node "$S/ordinary-browser.cjs"',
+                      'capture verify verify.json python3 -B "$S/verify-ordinary.py"',
+                      'R105_PAGES_STUDIO_MODIFIER_OWNERSHIP_HARD_PASS pure_corrected=14 pure_healthy=21 browser_fixed=5 browser_healthy=4 rgba=21 traces=9 raw=30 old_same_name=16 old_baseline=5 trusted_native_file=2 reused_pages_build=1 manifest=47 archive=48'):
+            self.assertIn(exact, wrapper)
+        self.assertEqual(wrapper.count('capture browser browser.json node "$S/ordinary-browser.cjs"'), 1)
+        self.assertEqual(wrapper.count('node --test --test-reporter=tap'), 1)
+        for exact in ('verify_binding(', 'verify_output(', 'input_snapshot(', "t==r and host==source",
+                      'literal current corrected handler in actual built standalone'):
+            self.assertIn(exact, prepare)
+        self.assertTrue(any(isinstance(n, ast.Import) and any(a.name == "sys" for a in n.names)
+                            for n in ast.parse(guard).body), "Independent browser verifier imports sys")
+        for exact in ('subprocess.run([sys.executable', 'spec.loader.exec_module(v)',
+                      'v.judge(raw,trace_data,spec,seen,False)', "old['raw']", "oldJoin",
+                      "sameNameFrames", "correctedToOldBaseline"):
+            self.assertIn(exact, guard)
+        old = (folder / "browser.cjs").read_bytes()
+        current = (folder / "ordinary-browser.cjs").read_bytes()
+        begin, end = b'function provenance(', b'\nasync function settle('
+        self.assertEqual(old[:old.index(begin)], current[:current.index(begin)])
+        self.assertEqual(old[old.index(end):], current[current.index(end):])
+        for forbidden in ("continue-on-error:", "cargo build", "npm install", "scripts/studio.py --output",
+                          "scripts/build_pages.py --output", 'cp -a "$P"'):
+            self.assertNotIn(forbidden, body)
+            self.assertNotIn(forbidden, wrapper)
+            self.assertNotIn(forbidden, prepare)
+
 
 if __name__ == "__main__":
     unittest.main()

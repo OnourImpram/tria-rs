@@ -155,6 +155,49 @@ fn transform_node_normal(
     Ok(transformed.map(|value| (value / length) as f32).to_vec())
 }
 
+// Convert an authored linear direction, not an affine point or a surface
+// normal. A singular basis is admissible forward if the selected direction
+// does not collapse. Only the reverse direction needs a represented inverse.
+fn transform_node_direction(
+    engine: &TriaEngine,
+    id: u32,
+    direction: &[f32],
+    to_local: bool,
+) -> Result<Vec<f32>> {
+    let node = *engine.nodes.get(id)?;
+    let direction = <[f32; 3]>::try_from(direction).map_err(|_| "a direction has three numbers")?;
+    finite("direction", &direction)?;
+    if direction.iter().all(|&value| value == 0.0) {
+        return Err("direction must be nonzero".into());
+    }
+    let mut linear = engine.stage.scene.world_matrix(node)?;
+    if !linear.is_affine() {
+        return Err("node world transform must be finite and affine".into());
+    }
+    // Strip translation before inversion, so even a distant origin whose
+    // inverse position overflows remains usable for a linear direction.
+    linear.elements[12..15].fill(0.0);
+    let matrix = if to_local {
+        linear
+            .inverse()
+            .ok_or("node world linear transform has no representable inverse")?
+    } else {
+        linear
+    };
+    // Products of finite f32 components fit in f64, including products of
+    // subnormals. Normalize before narrowing; neither the intermediate
+    // length nor linear coordinates need be representable in f32.
+    let d = direction.map(f64::from);
+    let m = matrix.elements.map(f64::from);
+    let transformed: [f64; 3] =
+        core::array::from_fn(|row| m[row] * d[0] + m[row + 4] * d[1] + m[row + 8] * d[2]);
+    let length = transformed[0].hypot(transformed[1]).hypot(transformed[2]);
+    if !length.is_finite() || length == 0.0 {
+        return Err("transformed direction has no finite nonzero direction".into());
+    }
+    Ok(transformed.map(|value| (value / length) as f32).to_vec())
+}
+
 #[wasm_bindgen]
 impl TriaEngine {
     /// Adds a node below `parent`, or at the top, and returns its id.
@@ -405,6 +448,20 @@ impl TriaEngine {
     /// admission as the forward conversion. Does not change or render the scene.
     pub fn node_world_normal_to_local(&self, id: u32, normal: &[f32]) -> Result<Vec<f32>> {
         transform_node_normal(self, id, normal, true)
+    }
+
+    /// Converts an authored local direction through its world linear basis.
+    /// Returns an owned unit vector; ignores translation, preserves reflection
+    /// and shear, and allows singular forward bases only for nonzero results.
+    pub fn node_local_direction_to_world(&self, id: u32, direction: &[f32]) -> Result<Vec<f32>> {
+        transform_node_direction(self, id, direction, false)
+    }
+
+    /// Converts a world direction through the inverse authored linear basis.
+    /// Rejects singular or unrepresentable linear inverses and zero/nonfinite
+    /// directions. Returns an owned unit vector without changing or rendering.
+    pub fn node_world_direction_to_local(&self, id: u32, direction: &[f32]) -> Result<Vec<f32>> {
+        transform_node_direction(self, id, direction, true)
     }
 
     /// Name of a node.
@@ -1960,3 +2017,6 @@ mod r99_hierarchy_controls;
 
 #[cfg(test)]
 mod r99_hierarchy_tests;
+
+#[cfg(test)]
+mod r105_node_direction_tests;

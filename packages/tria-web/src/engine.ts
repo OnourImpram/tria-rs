@@ -2697,6 +2697,60 @@ function convertNodeNormal(
   return [x, y, z];
 }
 
+// A captured constructor prevents user-replaced globals and species from
+// participating in the owned input snapshot.
+const DirectionVectorArray = Float32Array;
+
+/** Snapshot a nonzero linear direction and validate the native unit result. */
+function convertNodeDirection(
+  raw: RawEngine, nodeId: NodeId, direction: Vec3Tuple, toLocal: boolean,
+): [number, number, number] {
+  assertEngineLive(raw);
+  if (!Number.isInteger(nodeId) || nodeId < 0 || nodeId > 0xffffffff) {
+    throw new TypeError("`nodeId` must be an unsigned 32-bit integer");
+  }
+  if (typeof direction !== "object" || direction === null) {
+    throw new TypeError("direction must contain three finite Float32 numbers");
+  }
+  const length = direction.length;
+  assertEngineLive(raw);
+  if (length !== 3) throw new TypeError("direction must contain three finite Float32 numbers");
+  const packed = new DirectionVectorArray(3);
+  // Structural inputs are snapshotted by indexed reads only. After each
+  // caller-controlled read, stop immediately if it disposed the owner.
+  for (let i = 0; i < 3; i += 1) {
+    const value = direction[i];
+    assertEngineLive(raw);
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      throw new TypeError("direction components must be finite numbers");
+    }
+    const narrowed = Math.fround(value);
+    if (!Number.isFinite(narrowed) || (value !== 0 && narrowed === 0)) {
+      throw new RangeError("direction component is outside Float32 range");
+    }
+    packed[i] = narrowed;
+  }
+  if (packed[0] === 0 && packed[1] === 0 && packed[2] === 0) {
+    throw new RangeError("direction must be nonzero");
+  }
+  assertEngineLive(raw);
+  const packet = toLocal
+    ? raw.node_world_direction_to_local(nodeId, packed)
+    : raw.node_local_direction_to_world(nodeId, packed);
+  assertEngineLive(raw);
+  // Require the native packet's actual brand, ordinary backing and length,
+  // not shadowable metadata. Copy only three indexed numbers into a tuple.
+  const result = exactOrdinaryTypedView(packet, "Float32Array", 3);
+  if (!result) throw new Error("invalid native direction result");
+  const x = result[0], y = result[1], z = result[2];
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) ||
+      Math.abs(Math.hypot(x, y, z) - 1) > 1e-6) {
+    throw new Error("invalid native unit direction result");
+  }
+  assertEngineLive(raw);
+  return [x, y, z];
+}
+
 /** The node tree, `engine.scene`. */
 export class Scene {
   private readonly raw: RawEngine;
@@ -2983,6 +3037,26 @@ export class Scene {
    */
   worldNormalToLocal(nodeId: NodeId, normal: Vec3Tuple): [number, number, number] {
     return convertNodeNormal(this.raw, nodeId, normal, true);
+  }
+
+  /**
+   * Converts a local direction through the current authored world linear
+   * basis, ignoring translation. Returns an owned unit tuple, not a point or
+   * an inverse-transpose normal. A singular forward basis is allowed when
+   * the selected direction does not collapse to zero. No scene or pose edit.
+   */
+  localDirectionToWorld(nodeId: NodeId, direction: Vec3Tuple): [number, number, number] {
+    return convertNodeDirection(this.raw, nodeId, direction, false);
+  }
+
+  /**
+   * Converts a world direction through the inverse current authored linear
+   * basis, ignoring translation. Returns an owned unit tuple. Rejects invalid
+   * nodes, zero/nonfinite directions and singular or unrepresentable linear
+   * inverses. Does not render or evaluate a posed mesh.
+   */
+  worldDirectionToLocal(nodeId: NodeId, direction: Vec3Tuple): [number, number, number] {
+    return convertNodeDirection(this.raw, nodeId, direction, true);
   }
 
   /**

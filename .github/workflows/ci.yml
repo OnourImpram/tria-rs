@@ -165,6 +165,33 @@ jobs:
           for mode in full1 full4 tier1; do
             test "$(grep -Fxc "R104_MODE mode=$mode target_cases=6 old=false healthy=4" "$d/stdout.log")" = 1
           done
+      - name: R105 native Full morph weight queue and rendered readback
+        run: |
+          set -euo pipefail
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" WGPU_BACKEND=vulkan CARGO_TERM_COLOR=never
+          d="$GITHUB_WORKSPACE/dist/r105-native-morph"
+          test ! -e "$d"
+          mkdir -p "$d/raw"
+          export TRIA_R105_MORPH_EVIDENCE="$d/raw"
+          unset TRIA_R105_EXPECT_OLD_RED
+          rc=0
+          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib gpu::r105_morph_upload_tests::r105_actual_morph_weight_uploads -- --ignored --exact --nocapture --test-threads=1 > "$d/test.log" 2>&1 || rc=$?
+          printf '%s\n' "$rc" > "$d/exit.txt"
+          cat "$d/test.log"
+          verified=0
+          python3 -B scripts/verify-r105-gpu-morph.py --raw "$TRIA_R105_MORPH_EVIDENCE" --log "$d/test.log" --exit "$d/exit.txt" > "$d/independent-receipt.json" 2> "$d/oracle.stderr" || verified=$?
+          printf '%s\n' "$verified" > "$d/oracle.exit"
+          cat "$d/independent-receipt.json"; cat "$d/oracle.stderr" >&2
+          test "$rc" = 0
+          test "$verified" = 0
+          test ! -s "$d/oracle.stderr"
+          test "$(find "$TRIA_R105_MORPH_EVIDENCE" -type f | wc -l)" = 201
+          for mode in full1 full4; do
+            test "$(grep -Fxc "R105_MORPH_MODE mode=$mode phases=25 red=0 calls=16 bytes=320020 reference_bytes=565768 raw=99" "$d/test.log")" = 1
+          done
+          test "$(grep -Fxc 'R105_MORPH_DONE phase=desired modes=2 targets=28 red=0 raw=201' "$d/test.log")" = 1
       - run: python3 scripts/check.py --group studio --report dist/studio.json
       - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
       - run: python3 scripts/studio.py
@@ -224,7 +251,10 @@ jobs:
           python3 -B scripts/verify-r103-texture-read-region-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r103-texture-read-region.test.mjs | tee dist/r103-sdk/texture-read-region-joined-receipt.json
           mkdir -p dist/r104-sdk
           python3 -B scripts/verify-r104-dds-bc2-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r104-dds-bc2.test.mjs | tee dist/r104-sdk/dds-bc2-joined-receipt.json
+          mkdir -p dist/r105-sdk
+          python3 -B scripts/verify-r105-morph-quantization-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r105-morph-quantization.test.mjs | tee dist/r105-sdk/morph-quantization-joined-receipt.json
           python3 -B scripts/verify-r104-uv-range-update-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r104-uv-range-update.test.mjs | tee dist/r104-sdk/uv-range-update-joined-receipt.json
+          python3 -B scripts/verify-r105-node-direction-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r105-node-direction.test.mjs | tee dist/r105-sdk/node-direction-joined-receipt.json
           node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
       - name: Clean-room first local GLB preview from the canonical Web package
         run: |

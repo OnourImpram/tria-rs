@@ -3818,10 +3818,17 @@ impl SoftwareFramebuffer {
             // Gaussian splats (reference EWA alpha compositing), instanced billboard
             // particles (additive or alpha) and debug lines, all depth-tested in order.
             let splats = project_splats(frame, width, height);
+            #[cfg(test)]
+            r105_splat_band_tests::register(frame, &splats);
+            let splat_index = SplatBandIndex::prepare(&splats, width, height, workers);
             let particles = ParticleBandIndex::prepare(frame, width, height, workers);
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
             for_each(bands, workers, |mut band| {
-                band.draw_splats(&splats);
+                if let Some(index) = &splat_index {
+                    band.draw_indexed_splats(&splats, index);
+                } else {
+                    band.draw_splats(&splats);
+                }
                 if let Some(particles) = &particles {
                     band.draw_indexed_particles(particles);
                 } else {
@@ -3829,6 +3836,8 @@ impl SoftwareFramebuffer {
                 }
                 band.draw_debug_lines(frame, cpu_vp);
             });
+            #[cfg(test)]
+            r105_splat_band_tests::unregister(frame);
         }
 
         let outline = frame.has_outline().then(|| {
@@ -6314,39 +6323,53 @@ impl Band<'_> {
     fn draw_splats(&mut self, splats: &[DrawSplat]) {
         let (w, h) = (self.width as f32, self.height as f32);
         for s in splats {
-            let cx = (s.ndc_x * 0.5 + 0.5) * w;
-            let cy = (0.5 - s.ndc_y * 0.5) * h;
-            let min_x = (cx - s.radius_px).floor().max(0.0) as usize;
-            let max_x = (cx + s.radius_px).ceil().min(w) as usize;
-            let min_y = (cy - s.radius_px).floor().max(0.0) as usize;
-            let max_y = (cy + s.radius_px).ceil().min(h) as usize;
-            for y in min_y.max(self.top)..max_y.min(self.bottom()) {
-                for x in min_x..max_x.min(self.width) {
-                    let idx = self.index(x, y);
-                    if s.ndc_z >= self.depth[idx] {
-                        continue;
-                    }
-                    let dx = (x as f32 + 0.5) - cx;
-                    let dy = (y as f32 + 0.5) - cy;
-                    let power = -0.5
-                        * (s.conic[0] * dx * dx
-                            + 2.0 * s.conic[1] * dx * dy
-                            + s.conic[2] * dy * dy);
-                    if power > 0.0 {
-                        continue;
-                    }
-                    let alpha = (s.rgba[3] * power.exp()).min(0.99);
-                    if alpha < 0.004 {
-                        continue;
-                    }
-                    let dst = self.hdr[idx];
-                    self.hdr[idx] = [
-                        s.rgba[0] * alpha + dst[0] * (1.0 - alpha),
-                        s.rgba[1] * alpha + dst[1] * (1.0 - alpha),
-                        s.rgba[2] * alpha + dst[2] * (1.0 - alpha),
-                        alpha + dst[3] * (1.0 - alpha),
-                    ];
+            #[cfg(test)]
+            r105_splat_band_tests::visit(s);
+            self.draw_splat(s, &SplatFootprint::new(s, w, h));
+        }
+    }
+
+    fn draw_indexed_splats(&mut self, splats: &[DrawSplat], index: &SplatBandIndex) {
+        for &i in &index.bands[self.top / index.band_height] {
+            #[cfg(test)]
+            r105_splat_band_tests::visit(&splats[i]);
+            self.draw_splat(&splats[i], &index.footprints[i]);
+        }
+    }
+
+    fn draw_splat(&mut self, s: &DrawSplat, footprint: &SplatFootprint) {
+        let SplatFootprint {
+            cx,
+            cy,
+            min_x,
+            max_x,
+            min_y,
+            max_y,
+        } = *footprint;
+        for y in min_y.max(self.top)..max_y.min(self.bottom()) {
+            for x in min_x..max_x.min(self.width) {
+                let idx = self.index(x, y);
+                if s.ndc_z >= self.depth[idx] {
+                    continue;
                 }
+                let dx = (x as f32 + 0.5) - cx;
+                let dy = (y as f32 + 0.5) - cy;
+                let power = -0.5
+                    * (s.conic[0] * dx * dx + 2.0 * s.conic[1] * dx * dy + s.conic[2] * dy * dy);
+                if power > 0.0 {
+                    continue;
+                }
+                let alpha = (s.rgba[3] * power.exp()).min(0.99);
+                if alpha < 0.004 {
+                    continue;
+                }
+                let dst = self.hdr[idx];
+                self.hdr[idx] = [
+                    s.rgba[0] * alpha + dst[0] * (1.0 - alpha),
+                    s.rgba[1] * alpha + dst[1] * (1.0 - alpha),
+                    s.rgba[2] * alpha + dst[2] * (1.0 - alpha),
+                    alpha + dst[3] * (1.0 - alpha),
+                ];
             }
         }
     }
@@ -6649,6 +6672,114 @@ struct DrawSplat {
     conic: [f32; 3],
     radius_px: f32,
     rgba: [f32; 4],
+}
+
+// Derive the exact previous integer half-open footprint once. The direct
+// renderer uses this same arithmetic, including all existing float casts.
+#[derive(Clone, Copy)]
+struct SplatFootprint {
+    cx: f32,
+    cy: f32,
+    min_x: usize,
+    max_x: usize,
+    min_y: usize,
+    max_y: usize,
+}
+
+impl SplatFootprint {
+    fn new(s: &DrawSplat, w: f32, h: f32) -> Self {
+        let cx = (s.ndc_x * 0.5 + 0.5) * w;
+        let cy = (0.5 - s.ndc_y * 0.5) * h;
+        Self {
+            cx,
+            cy,
+            min_x: (cx - s.radius_px).floor().max(0.0) as usize,
+            max_x: (cx + s.radius_px).ceil().min(w) as usize,
+            min_y: (cy - s.radius_px).floor().max(0.0) as usize,
+            max_y: (cy + s.radius_px).ceil().min(h) as usize,
+        }
+    }
+}
+
+struct SplatBandIndex {
+    footprints: Vec<SplatFootprint>,
+    bands: Vec<Vec<usize>>,
+    band_height: usize,
+}
+
+impl SplatBandIndex {
+    const MIN_SPLATS: usize = 1024;
+    const MAX_SPLATS: usize = 65_536;
+    const MAX_BANDS: usize = 4096;
+    const MAX_REFERENCES: usize = 262_144;
+
+    // Only a complete, bounded index may replace the direct renderer. Keep
+    // source order (including equal painter-depth ties) within every band.
+    fn prepare(splats: &[DrawSplat], width: usize, height: usize, workers: usize) -> Option<Self> {
+        if width == 0
+            || height == 0
+            || workers <= 1
+            || !(Self::MIN_SPLATS..=Self::MAX_SPLATS).contains(&splats.len())
+        {
+            return None;
+        }
+        let band_height = band_rows(height, workers);
+        let count = height.div_ceil(band_height);
+        if count <= 1 || count > Self::MAX_BANDS {
+            return None;
+        }
+        let mut footprints = Vec::new();
+        footprints.try_reserve_exact(splats.len()).ok()?;
+        let mut bands: Vec<Vec<usize>> = Vec::new();
+        bands.try_reserve_exact(count).ok()?;
+        bands.resize_with(count, Vec::new);
+        let (w, h) = (width as f32, height as f32);
+        let mut references = 0usize;
+        for (i, s) in splats.iter().enumerate() {
+            #[cfg(test)]
+            r105_splat_band_tests::classify(s);
+            let footprint = SplatFootprint::new(s, w, h);
+            let (cx, cy, radius) = (footprint.cx, footprint.cy, s.radius_px);
+            // Retain original cast/loop behavior for unusual represented
+            // nonfinite bounds instead of assuming a finite row footprint.
+            if ![
+                cx,
+                cy,
+                radius,
+                cx - radius,
+                cx + radius,
+                cy - radius,
+                cy + radius,
+            ]
+            .iter()
+            .all(|x| x.is_finite())
+            {
+                return None;
+            }
+            footprints.push(footprint);
+            let last = footprint.max_y.min(height);
+            if footprint.min_x >= footprint.max_x.min(width) || footprint.min_y >= last {
+                continue;
+            }
+            let first_band = footprint.min_y / band_height;
+            let last_band = (last - 1) / band_height;
+            references = references.checked_add(last_band - first_band + 1)?;
+            if references > Self::MAX_REFERENCES {
+                return None;
+            }
+            for cell in &mut bands[first_band..=last_band] {
+                cell.try_reserve(1).ok()?;
+                cell.push(i);
+                #[cfg(test)]
+                r105_splat_band_tests::reference(s);
+            }
+        }
+        Some(Self {
+            footprints,
+            bands,
+            band_height,
+        })
+    }
 }
 
 /// Projects every splat to a screen-space ellipse, sorted back to front.
@@ -7931,3 +8062,11 @@ mod r104_particle_band_tests;
 #[cfg(test)]
 #[path = "r104_particle_band_safety_tests.rs"]
 mod r104_particle_band_safety_tests;
+
+#[cfg(test)]
+#[path = "r105_splat_band_tests.rs"]
+mod r105_splat_band_tests;
+
+#[cfg(test)]
+#[path = "r105_splat_band_safety_tests.rs"]
+mod r105_splat_band_safety_tests;

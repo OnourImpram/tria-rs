@@ -3,6 +3,19 @@
 ## [Unreleased]
 
 
+### Round 105: bounded Gaussian splat routing, native morph uploads, stable quaternion extraction, quantized glTF morph validation, direction conversions and Studio shortcut ownership
+
+- Route qualifying projected CPU Gaussian splat occurrences by band with a bounded stable reference index; preserve source order, EWA compositing and depth. The isolated debug and release tests retained all 64 literal OLD color/depth files. Dense 17-worker raster visits fell from 524,288 to 8,192 (plus 8,192 classification and reference operations); this is a work-count observation, not an elapsed-time result.
+- Reuse bounded native Full morph-weight storage across trustworthy submissions and retain complete upload on growth, fault or invalidation. In the isolated software Vulkan Full1 and Full4 workloads, each candidate issued 16 writes totaling 320,020 bytes instead of 25 writes totaling 565,768 bytes. All 99 corresponding RGBA files are identical; this is not a physical GPU or speed claim.
+- Stabilize finite, nonzero quaternion conversion at extreme and subnormal scales without altering the usual finite arithmetic path. Both native profiles passed all six isolated analytic tests, including four corrections and two retained controls.
+- Reject unsupported quantized glTF morph-target encodings with typed, atomic denials while preserving legal base attributes and supported signed morph encodings. Native and both SDK entry paths retained the exact healthy controls; 35 malformed encodings now receive the intended denial.
+- Provide authored affine local/world direction conversion, distinct from point and normal conversion, through both SDK entries. The methods return owned unit tuples and retain invalid-input and scene-ownership checks.
+- Keep Ctrl/Cmd and Alt-modified Studio shortcuts from falling through to unrelated scene and viewport actions; preserve supported edit chords, focus exclusion and ordinary viewport input. Five corrected and four healthy browser scenarios independently passed with full fenced pixels and actual trusted events.
+- [Original OLD proof](https://github.com/OnourImpram/tria-rs/actions/runs/53042336174), [targeted GPU and Studio OLD transport proof](https://github.com/OnourImpram/tria-rs/actions/runs/53043830464) and [seven isolated NEW proofs](https://github.com/OnourImpram/tria-rs/actions/runs/53045439159) preserve earlier setup failures separately from successful tested outcomes. Integrated ordinary quality and fresh Pages checks remain mandatory before release.
+- The [canonical formatter, strict lint and fresh Web producer](https://github.com/OnourImpram/tria-rs/actions/runs/53048034019) passed all three format operations and all six strict checks; 13 input Rust paths were audited, five formatter-modified files retained their semantics, and one fresh Web build bound 462 inputs and 11 outputs. Full ordinary platform and Pages checks are still required.
+
+
+
 ### Round 104: bounded particle routing, custom shader uniform reuse, repeated-neighbor curves, BC2, selected UV updates and Studio context ownership
 
 - Route qualifying CPU particle occurrences to bands without changing source order, color or depth. Both native profiles passed four isolated tests each; all 48 raw color/depth files match their OLD counterparts. Work counts decreased for dense cases; no elapsed-time claim.

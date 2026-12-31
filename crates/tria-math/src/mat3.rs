@@ -79,13 +79,18 @@ impl Mat3 {
             });
         }
         let len_sq = q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z;
-        if len_sq <= DET_EPSILON {
-            return Err(MathError::DegenerateInput {
+        // Preserve ordinary normalization exactly. A finite, nonzero
+        // quaternion represents the same rotation at every nonzero scale;
+        // a small or overflowing squared norm is not a zero rotation.
+        let (w, x, y, z) = if len_sq > DET_EPSILON && len_sq.is_finite() {
+            let inv = 1.0 / len_sq.sqrt();
+            (q.w * inv, q.x * inv, q.y * inv, q.z * inv)
+        } else {
+            let q = q.try_normalize().ok_or(MathError::DegenerateInput {
                 context: "Mat3::from_quat",
-            });
-        }
-        let inv = 1.0 / len_sq.sqrt();
-        let (w, x, y, z) = (q.w * inv, q.x * inv, q.y * inv, q.z * inv);
+            })?;
+            (q.w, q.x, q.y, q.z)
+        };
 
         let xx = x * x;
         let yy = y * y;

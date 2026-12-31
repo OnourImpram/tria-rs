@@ -921,6 +921,8 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_skin_upload();
             #[cfg(not(target_arch = "wasm32"))]
+            self.cache.invalidate_morph_upload();
+            #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_particle_upload();
             #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_splat_upload();
@@ -3174,6 +3176,8 @@ impl Renderer {
         r102_particle_upload_tests::after_cache_update(self)?;
         #[cfg(all(test, not(target_arch = "wasm32")))]
         r103_splat_upload_tests::after_cache_update(self)?;
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        r105_morph_upload_tests::after_cache_update(self)?;
         #[cfg(not(target_arch = "wasm32"))]
         if strict_additive && self.additive_blend_pipeline.is_none() {
             self.additive_blend_pipeline =
@@ -5646,6 +5650,7 @@ impl Renderer {
                 self.cache.commit_draw_record_upload();
                 self.cache.commit_material_upload();
                 self.cache.commit_skin_upload();
+                self.cache.commit_morph_upload();
                 self.cache.commit_particle_upload();
                 self.cache.commit_splat_upload();
                 self.cache.commit_cluster_index_upload();
@@ -8135,3 +8140,7 @@ mod r103_splat_upload_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r104_custom_uniform_tests.rs"]
 pub(crate) mod r104_custom_uniform_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r105_morph_upload_tests.rs"]
+pub(crate) mod r105_morph_upload_tests;
