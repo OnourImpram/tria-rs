@@ -302,12 +302,15 @@ export interface TexturePixelSnapshot extends Readonly<Required<TextureOptions>>
 export interface TexturePixelRegion extends Readonly<Required<TextureOptions>> {
   /** Stored texture width and height, not the rectangle dimensions. */
   readonly textureWidth: number;
+  /** Stored level-zero texture height in texels, not the rectangle height. */
   readonly textureHeight: number;
   /** Zero-based top-left rectangle coordinates in the stored image. */
   readonly x: number;
+  /** Zero-based top-left row of the rectangle in the stored image. */
   readonly y: number;
   /** Positive rectangle width and height. */
   readonly width: number;
+  /** Positive rectangle height in texels. */
   readonly height: number;
   /** Mutable caller-owned RGBA8 bytes in consecutive selected rows. */
   readonly data: Uint8Array;
