@@ -1,0 +1,190 @@
+diff --git a/crates/tria-render/src/raster.rs b/crates/tria-render/src/raster.rs
+index 8b8f321..588c9d6 100644
+--- a/crates/tria-render/src/raster.rs
++++ b/crates/tria-render/src/raster.rs
+@@ -3683,7 +3683,7 @@ impl SoftwareFramebuffer {
+                     // number of corners than their original input vertices.
+                     report.prepared(draw, mesh.corners.len())?;
+                 }
+-                mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
++                mesh.prepare_band_indices(draw, [width, height], workers, &mut index_budget);
+             }
+             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
+             // Local counters and the classification budget are owned by the
+@@ -3788,7 +3788,7 @@ impl SoftwareFramebuffer {
+             snapshot.capture(&hdr, &self.depth);
+             let draw = &frame.draws[snapshot.draw_index];
+             let mut mesh = ScreenMesh::new(frame, draw, cpu_vp, [width, height])?;
+-            mesh.prepare_band_triangles(
++            mesh.prepare_band_indices(
+                 draw,
+                 [width, height],
+                 workers,
+@@ -3922,7 +3922,7 @@ fn selection_mask<const OPT_LOCAL: bool>(
+     }
+     let mut index_budget = BandIndexBudget::new();
+     for (draw, _, _, mesh) in &mut meshes {
+-        mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
++        mesh.prepare_band_indices(draw, [width, height], workers, &mut index_budget);
+     }
+     let mut nearest = vec![1.0; depth.len()];
+     let mut hdr = vec![[0.0; 4]; depth.len()];
+@@ -3998,6 +3998,8 @@ struct ScreenMesh {
+     flat: bool,
+     // Optional screen-row index. Picking does not build this index.
+     band_triangles: Option<BandTriangleIndex>,
++    // Optional stable occurrence stream for ordinary unstyled points.
++    band_points: Option<BandPointIndex>,
+ }
+ 
+ impl ScreenMesh {
+@@ -4053,6 +4055,7 @@ impl ScreenMesh {
+                 rows: rows_between(low, high, height),
+                 flat: true,
+                 band_triangles: None,
++                band_points: None,
+             });
+         }
+         let vertices = draw.mesh.vertices();
+@@ -4159,6 +4162,7 @@ impl ScreenMesh {
+             rows,
+             flat: false,
+             band_triangles: None,
++            band_points: None,
+         })
+     }
+ 
+@@ -4180,7 +4184,7 @@ impl ScreenMesh {
+         }
+     }
+ 
+-    fn prepare_band_triangles(
++    fn prepare_band_indices(
+         &mut self,
+         draw: &Draw,
+         size: [usize; 2],
+@@ -4190,6 +4194,14 @@ impl ScreenMesh {
+         if workers <= 1 {
+             return;
+         }
++        if !self.flat && draw.mesh.topology() == Topology::PointList {
++            if let Some(index) = BandPointIndex::new(self, draw, size, workers, budget) {
++                budget.references -= index.reference_count;
++                budget.cells -= index.cells.len();
++                self.band_points = Some(index);
++            }
++            return;
++        }
+         if let Some(index) = BandTriangleIndex::new(self, draw, size, workers, budget) {
+             #[cfg(test)]
+             r102_medium_band_index_tests::attached(draw, &index);
+@@ -4362,6 +4374,95 @@ impl BandTriangleIndex {
+     }
+ }
+ 
++// Raw unstyled points touch at most one pixel, so one bounded classification
++// pass can route index occurrences to their owning bands. Store the original
++// vertex index for every occurrence, including repeats, in encounter order.
++// No material, mask, depth or blending decision is cached.
++const BAND_POINT_MIN_OCCURRENCES: usize = 1024;
++struct BandPointIndex {
++    band_height: usize,
++    first_band: usize,
++    cells: Vec<Vec<u32>>,
++    reference_count: usize,
++}
++
++impl BandPointIndex {
++    fn new(
++        mesh: &ScreenMesh,
++        draw: &Draw,
++        [width, height]: [usize; 2],
++        workers: usize,
++        budget: &BandIndexBudget,
++    ) -> Option<Self> {
++        let ids = draw.mesh.indices();
++        if mesh.flat
++            || draw.mesh.topology() != Topology::PointList
++            || workers <= 1
++            || ids.len() < BAND_POINT_MIN_OCCURRENCES
++            || ids.len() > budget.references
++        {
++            return None;
++        }
++        let band_height = band_rows(height, workers);
++        let start = mesh.rows.start.min(height);
++        let end = mesh.rows.end.min(height);
++        if start >= end {
++            return None;
++        }
++        let first_band = start / band_height;
++        let last_band = (end - 1) / band_height;
++        let band_count = last_band - first_band + 1;
++        if band_count < BAND_INDEX_MIN_BANDS || band_count > budget.cells {
++            return None;
++        }
++        let mut cells = Vec::new();
++        cells.try_reserve_exact(band_count).ok()?;
++        cells.resize_with(band_count, Vec::new);
++        let mut reference_count = 0;
++        for &idx in ids {
++            let c = mesh.corners[idx as usize];
++            // Exactly the raw point path's homogeneous clip and NDC guards,
++            // then its shared f32 floor transform. Do not substitute rounded
++            // geometry, a bounding box or approximate screen coordinates.
++            if c.clip[3] <= 0.0 || !c.distances().iter().all(|&d| d >= 0.0) {
++                continue;
++            }
++            let [x, y, z] = std::array::from_fn(|i| c.clip[i] / c.clip[3]);
++            if !x.is_finite() || !y.is_finite() || !(0.0..=1.0).contains(&z) {
++                continue;
++            }
++            let [sx, sy] = raw_point_raster_pixel(x, y, [width, height]);
++            if sx < 0 || sx as usize >= width || sy < 0 || sy as usize >= height {
++                continue;
++            }
++            let band = sy as usize / band_height;
++            // Preserve the original draw-level band admission even if row
++            // bounds are more conservative than the exact pixel.
++            if !(first_band..=last_band).contains(&band) {
++                continue;
++            }
++            let cell = &mut cells[band - first_band];
++            cell.try_reserve(1).ok()?;
++            cell.push(idx);
++            reference_count += 1;
++        }
++        // At most one reference per input occurrence; the preflight above
++        // bounds construction and shared memory even for repeated indices.
++        Some(Self {
++            band_height,
++            first_band,
++            cells,
++            reference_count,
++        })
++    }
++
++    fn indices(&self, top: usize) -> Option<&[u32]> {
++        self.cells
++            .get((top / self.band_height).checked_sub(self.first_band)?)
++            .map(Vec::as_slice)
++    }
++}
++
+ /// Rows of the image between two heights from -1 to 1. The spare rows absorb rounding.
+ fn rows_between(low: f32, high: f32, height: usize) -> std::ops::Range<usize> {
+     if !low.is_finite() || !high.is_finite() {
+@@ -5569,7 +5670,12 @@ impl Band<'_> {
+                 }
+             }
+             Topology::PointList => {
+-                for &idx in draw.mesh.indices() {
++                let ids = mesh
++                    .band_points
++                    .as_ref()
++                    .and_then(|index| index.indices(top))
++                    .unwrap_or_else(|| draw.mesh.indices());
++                for &idx in ids {
+                     let c = corners[idx as usize];
+                     if c.clip[3] > 0.0 && c.distances().iter().all(|&d| d >= 0.0) {
+                         let mut color = paint(c.color);

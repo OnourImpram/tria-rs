@@ -1,0 +1,413 @@
+diff --git a/crates/tria-wasm/src/textures.rs b/crates/tria-wasm/src/textures.rs
+index 3b20fff..b9b592a 100644
+--- a/crates/tria-wasm/src/textures.rs
++++ b/crates/tria-wasm/src/textures.rs
+@@ -374,6 +374,92 @@ impl TriaEngine {
+         Ok(packet)
+     }
+ 
++    /// Copies a nonempty rectangle of stored decoded level-zero RGBA8 bytes.
++    /// The payload budget bounds only the requested rectangle (at most 64 MiB).
++    /// The eleven little-endian u32 header words describe the full dimensions,
++    /// rectangle, color space, U/V wrapping, filter and linear-level-zero flag.
++    /// No mip filtering, GPU readback, color conversion or full-image copy.
++    pub fn texture_pixel_region(
++        &self,
++        id: u32,
++        x: u32,
++        y: u32,
++        width: u32,
++        height: u32,
++        max_bytes: u32,
++    ) -> Result<Vec<u8>> {
++        const MAX_BYTES: u32 = 64 * 1024 * 1024;
++        const MAX_PIXELS: u64 = 64 * 1024 * 1024;
++        const HEADER: usize = 44;
++        if max_bytes > MAX_BYTES {
++            return Err("`maxBytes` must be at most 64 MiB".into());
++        }
++        let texture = self.textures.get(id)?;
++        if texture.compressed_data().is_some() {
++            return Err("cannot read decoded pixels of a compressed texture".into());
++        }
++        let (full_width, full_height) = (texture.width(), texture.height());
++        let full_pixels = u64::from(full_width) * u64::from(full_height);
++        let rgba = texture.rgba();
++        if full_pixels == 0 || full_pixels > MAX_PIXELS || full_pixels * 4 != rgba.len() as u64 {
++            return Err("invalid decoded texture RGBA layout".into());
++        }
++        if width == 0
++            || height == 0
++            || x.checked_add(width).is_none_or(|end| end > full_width)
++            || y.checked_add(height).is_none_or(|end| end > full_height)
++        {
++            return Err("texture region is outside the stored image".into());
++        }
++        // The nonempty rectangle is inside the validated full layout. Even on
++        // wasm32 every byte offset fits usize; no scan or copy of other rows.
++        let stride = full_width as usize * 4;
++        let row_bytes = width as usize * 4;
++        let payload = row_bytes * height as usize;
++        if payload > max_bytes as usize {
++            return Err(Failure(format!(
++                "texture region exceeds maxBytes ({max_bytes})"
++            )));
++        }
++        let start = y as usize * stride + x as usize * 4;
++        let color = match texture.color_space() {
++            ColorSpace::Srgb => 0u32,
++            ColorSpace::Linear => 1,
++        };
++        let mode = |mode| match mode {
++            AddressMode::Repeat => 0u32,
++            AddressMode::MirrorRepeat => 1,
++            AddressMode::ClampToEdge => 2,
++        };
++        let [u, v] = texture.address_modes();
++        let sampling = match texture.filter() {
++            TextureFilter::Linear => 0u32,
++            TextureFilter::Nearest => 1,
++        };
++        let mut packet = Vec::new();
++        packet.try_reserve_exact(HEADER + payload)?;
++        for value in [
++            full_width,
++            full_height,
++            x,
++            y,
++            width,
++            height,
++            color,
++            mode(u),
++            mode(v),
++            sampling,
++            u32::from(texture.linear_level_zero()),
++        ] {
++            packet.extend_from_slice(&value.to_le_bytes());
++        }
++        for row in 0..height as usize {
++            let at = start + row * stride;
++            packet.extend_from_slice(&rgba[at..at + row_bytes]);
++        }
++        Ok(packet)
++    }
++
+     /// Reads the authoritative stored texture metadata without copying texels.
+     /// The owned packet contains twelve u32 values: dimensions, color space,
+     /// U/V wrapping, filter, explicit linear-level-zero flag, stored and
+@@ -685,3 +771,6 @@ mod r94_texture_material_uses_controls;
+ 
+ #[cfg(test)]
+ mod r94_texture_material_uses_tests;
++
++#[cfg(test)]
++mod r103_texture_read_region_tests;
+diff --git a/crates/tria-wasm/src/textures/r103_texture_read_region_tests.rs b/crates/tria-wasm/src/textures/r103_texture_read_region_tests.rs
+new file mode 100644
+index 0000000..d7c7273
+--- /dev/null
++++ b/crates/tria-wasm/src/textures/r103_texture_read_region_tests.rs
+@@ -0,0 +1,140 @@
++//! Positive native controls for bounded stored texture reads.
++use super::*;
++use tria::render::{CompressedFormat, CompressedMip};
++
++const CAP: u32 = 64 * 1024 * 1024;
++const HEADER: usize = 44;
++
++fn packet(words: [u32; 11], rgba: &[u8]) -> Vec<u8> {
++    words
++        .into_iter()
++        .flat_map(u32::to_le_bytes)
++        .chain(rgba.iter().copied())
++        .collect()
++}
++
++#[test]
++fn r103_selected_last_texel_of_large_legal_atlas() {
++    let mut e = TriaEngine::new(16, 16).unwrap();
++    let (width, height) = (4097u32, 4096u32);
++    let payload = width as usize * height as usize * 4;
++    assert_eq!(payload, 67_125_248);
++    let mut rgba = vec![0; payload];
++    rgba[payload - 4..].copy_from_slice(&[17, 29, 41, 53]);
++    let texture = Texture::new(width, height, rgba)
++        .unwrap()
++        .with_color_space(ColorSpace::Linear)
++        .with_address_modes(AddressMode::Repeat, AddressMode::ClampToEdge)
++        .with_linear_level_zero(true);
++    let id = e.textures.insert(Arc::new(texture));
++    let held = Arc::clone(e.textures.get(id).unwrap());
++    let meta = e.texture_metadata_snapshot(id).unwrap();
++    assert_eq!(&meta[..7], &[width, height, 1, 0, 2, 0, 1]);
++    assert!(held.linear_level_zero());
++    assert!(e.texture_pixel_snapshot(id, CAP).is_err());
++    assert!(e.texture_pixel_snapshot(id, 4).is_err());
++    assert!(e.texture_pixel_region(id, 0, 0, width, height, CAP).is_err());
++    let expected = packet(
++        [width, height, width - 1, height - 1, 1, 1, 1, 0, 2, 0, 1],
++        &[17, 29, 41, 53],
++    );
++    let mut first = e.texture_pixel_region(id, width - 1, height - 1, 1, 1, 4).unwrap();
++    assert_eq!(first, expected);
++    assert_eq!(first.len(), HEADER + 4);
++    first[HEADER..].fill(0);
++    assert_eq!(
++        e.texture_pixel_region(id, width - 1, height - 1, 1, 1, 4).unwrap(),
++        expected
++    );
++    assert!(e.texture_pixel_region(id, width - 1, height - 1, 1, 1, 3).is_err());
++    assert_eq!(e.texture_metadata_snapshot(id).unwrap(), meta);
++    assert!(Arc::ptr_eq(&held, e.textures.get(id).unwrap()));
++    assert_eq!(&held.rgba()[payload - 4..], &[17, 29, 41, 53]);
++    e.remove_texture(id).unwrap();
++    assert!(e.texture_pixel_region(id, 0, 0, 1, 1, 4).is_err());
++    assert_eq!(&expected[HEADER..], &[17, 29, 41, 53]);
++    println!("R103_TEXTURE_READ_REGION_NATIVE_LARGE selected=4 packet=48 atlas=67125248 full_denied=true linear_level_zero=true owned=true");
++}
++
++#[test]
++fn r103_selected_rows_preserve_original_alpha_and_sampler() {
++    let mut e = TriaEngine::new(16, 16).unwrap();
++    let rgba = [
++        1, 2, 3, 4, 11, 12, 13, 0, 21, 22, 23, 31, 31, 32, 33, 63,
++        41, 42, 43, 127, 51, 52, 53, 0, 61, 62, 63, 85, 71, 72, 73, 171,
++        81, 82, 83, 255, 91, 92, 93, 17, 101, 102, 103, 33, 111, 112, 113, 49,
++    ];
++    let id = e
++        .create_texture_with_filter(4, 3, rgba.to_vec(), "srgb", "mirror", "clamp", "nearest")
++        .unwrap();
++    let peer = e.clone_texture(id).unwrap();
++    let old = Arc::clone(e.textures.get(id).unwrap());
++    let expected = packet(
++        [4, 3, 1, 1, 2, 2, 0, 1, 2, 1, 0],
++        &[51, 52, 53, 0, 61, 62, 63, 85, 91, 92, 93, 17, 101, 102, 103, 33],
++    );
++    let actual = e.texture_pixel_region(id, 1, 1, 2, 2, 16).unwrap();
++    assert_eq!(actual, expected);
++    assert_eq!(actual.len(), HEADER + 16);
++    assert_eq!(
++        e.texture_pixel_region(id, 0, 0, 4, 3, 48).unwrap(),
++        packet([4, 3, 0, 0, 4, 3, 0, 1, 2, 1, 0], &rgba)
++    );
++    for (x, y, w, h, cap) in [
++        (1, 1, 2, 2, 15),
++        (1, 1, 2, 2, 0),
++        (1, 1, 2, 2, CAP + 1),
++        (1, 1, 0, 2, 16),
++        (1, 1, 2, 0, 16),
++        (3, 2, 2, 1, 8),
++        (3, 2, 1, 2, 8),
++        (u32::MAX, 0, 2, 1, 8),
++        (0, u32::MAX, 1, 2, 8),
++        (0, 0, u32::MAX, u32::MAX, CAP),
++    ] {
++        assert!(e.texture_pixel_region(id, x, y, w, h, cap).is_err());
++    }
++    assert!(Arc::ptr_eq(&old, e.textures.get(id).unwrap()));
++    assert_eq!(e.texture_pixel_region(peer, 1, 1, 2, 2, 16).unwrap(), expected);
++    e.update_texture(id, 1, 1, vec![9, 8, 7, 0]).unwrap();
++    assert_eq!(&actual[HEADER..], &expected[HEADER..]);
++    assert_eq!(&e.texture_pixel_region(id, 0, 0, 1, 1, 4).unwrap()[HEADER..], &[9, 8, 7, 0]);
++    assert_eq!(e.texture_pixel_region(peer, 1, 1, 2, 2, 16).unwrap(), expected);
++    println!("R103_TEXTURE_READ_REGION_NATIVE_ROWS top_first=true alpha0_rgb=true exact_caps=true overflow_denied=true clone_unchanged=true owned=true");
++}
++
++#[test]
++fn r103_decoded_mips_admitted_and_compressed_placeholder_denied() {
++    let mut e = TriaEngine::new(16, 16).unwrap();
++    let pyramid = Texture::new(3, 5, [7, 11, 19, 37].repeat(15))
++        .unwrap()
++        .with_filter(TextureFilter::Nearest)
++        .with_mipmaps();
++    assert_eq!(pyramid.mip_levels(), 3);
++    let id = e.textures.insert(Arc::new(pyramid));
++    let held = Arc::clone(e.textures.get(id).unwrap());
++    assert_eq!(
++        e.texture_pixel_region(id, 1, 3, 2, 2, 16).unwrap(),
++        packet([3, 5, 1, 3, 2, 2, 0, 0, 0, 1, 0], &[7, 11, 19, 37].repeat(4))
++    );
++    assert!(Arc::ptr_eq(&held, e.textures.get(id).unwrap()));
++    let compressed = Texture::from_compressed(
++        4,
++        4,
++        CompressedFormat::Bc7RgbaUnorm,
++        vec![CompressedMip {
++            width: 4,
++            height: 4,
++            data: vec![0; 16],
++        }],
++    )
++    .unwrap();
++    assert_eq!(compressed.rgba(), [255; 4]);
++    let cid = e.textures.insert(Arc::new(compressed));
++    let held_compressed = Arc::clone(e.textures.get(cid).unwrap());
++    let err = e.texture_pixel_region(cid, 0, 0, 1, 1, 4).unwrap_err();
++    assert!(err.0.contains("compressed"));
++    assert!(Arc::ptr_eq(&held_compressed, e.textures.get(cid).unwrap()));
++    assert_eq!(held_compressed.compressed_data().unwrap().1[0].data, [0; 16]);
++    println!("R103_TEXTURE_READ_REGION_NATIVE_STORAGE decoded_mips=3 level_zero=true compressed_placeholder_denied=true unchanged=true");
++}
+diff --git a/packages/tria-web/README.md b/packages/tria-web/README.md
+index b641449..9c5afad 100644
+--- a/packages/tria-web/README.md
++++ b/packages/tria-web/README.md
+@@ -1681,6 +1681,30 @@ pixels. The optional second argument is a payload budget of 0–64 MiB
+ (default 64 MiB), checked before the native copy. Other internal metadata
+ (e.g. imported UV selection) is not part of a texture recreation contract.
+ 
++For a bounded inspection of an atlas, use
++`textures.readRegion(id, x, y, width, height, maxBytes)`:
++
++```ts
++const readAtlas = engine.textures.create(
++  { width: 2, height: 2, data: new Uint8Array(16).fill(255) }
++);
++const cell = engine.textures.readRegion(readAtlas, 1, 0, 1, 2, 8);
++console.log(cell.textureWidth, cell.textureHeight, cell.x, cell.y, cell.data);
++```
++
++The nonempty rectangle is zero-based from the top-left, entirely inside the
++stored image. `maxBytes` is a required integer selected-payload budget of
++0–64 MiB, unlike `readPixels` and `updateRegion`, whose caps admit the whole
++resident decoded payload. The region read can inspect a few texels of a legal
++atlas whose entire decoded image exceeds that budget. It returns owned,
++tightly packed original unpremultiplied RGBA8 bytes, its coordinates and
++dimensions, the full texture dimensions and the current sampler/color
++settings. It preserves even the RGB of zero-alpha texels and never edits
++the source or its material bindings. Decoded stored mip pyramids are read
++at level zero; compressed textures are denied. There is no filtering, color
++conversion, GPU readback or full-image copy. The header, returned copy and
++temporary transport memory are additional to the selected payload cap.
++
+ For inspection without copying any texels, use `textures.getMetadata(id)`:
+ 
+ ```ts
+diff --git a/packages/tria-web/src/engine.ts b/packages/tria-web/src/engine.ts
+index 8ef946e..b62c397 100644
+--- a/packages/tria-web/src/engine.ts
++++ b/packages/tria-web/src/engine.ts
+@@ -99,6 +99,7 @@ import type {
+   TextureMetadata,
+   TextureOptions,
+   TexturePixelSnapshot,
++  TexturePixelRegion,
+   TextureSamplingOptions,
+   TextureTransportOptions,
+   UvTransform,
+@@ -1355,6 +1356,9 @@ function textureFilter(options: TextureOptions): "linear" | "nearest" {
+   return filter;
+ }
+ 
++// The selected-region boundary copies indexed bytes with the captured constructor.
++const TextureRegionArray = Uint8Array;
++
+ /** Images for materials, `engine.textures`. */
+ export class Textures {
+   private readonly raw: RawEngine;
+@@ -1576,6 +1580,74 @@ export class Textures {
+     };
+   }
+ 
++  /**
++   * Copies a nonempty rectangle of original stored decoded level-zero RGBA8
++   * pixels, using zero-based top-left coordinates. The explicit 0–64 MiB
++   * maxBytes budget bounds only width * height * 4 selected bytes; header
++   * and transport memory are additional. Decoded stored mip pyramids are
++   * read at level zero; compressed textures are rejected. The result owns
++   * tightly packed unpremultiplied RGBA8 bytes and metadata from one native
++   * packet. No full-image copy, filtering, color conversion or GPU readback.
++   */
++  readRegion(
++    id: TextureId,
++    x: number,
++    y: number,
++    width: number,
++    height: number,
++    maxBytes: number,
++  ): TexturePixelRegion {
++    assertEngineLive(this.raw);
++    if (!Number.isSafeInteger(id) || id < 0 || id > 0xffffffff ||
++        !Number.isSafeInteger(x) || x < 0 || x > 0xffffffff ||
++        !Number.isSafeInteger(y) || y < 0 || y > 0xffffffff ||
++        !Number.isSafeInteger(width) || width <= 0 || width > 0xffffffff ||
++        !Number.isSafeInteger(height) || height <= 0 || height > 0xffffffff) {
++      throw new RangeError("textureId, x and y must be unsigned 32-bit integers; width and height must be positive unsigned 32-bit integers");
++    }
++    if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
++      throw new RangeError("maxBytes must be a whole number of bytes from 0 to 64 MiB");
++    }
++    const endX = x + width, endY = y + height;
++    const payload = width * height * 4;
++    if (endX > 0xffffffff || endY > 0xffffffff ||
++        !Number.isSafeInteger(payload) || payload > maxBytes) {
++      throw new RangeError("texture region exceeds coordinate or byte budget");
++    }
++
++    const rawRegion = this.raw.texture_pixel_region(id, x, y, width, height, maxBytes);
++    assertEngineLive(this.raw);
++    const header = 44;
++    const packet = exactOrdinaryTypedView(rawRegion, "Uint8Array", header + payload);
++    if (!packet) throw new Error("invalid texture region result");
++    // Decode the little-endian header through primitive indexed access. Neither
++    // mutable backing-buffer metadata nor iterator/species methods are used.
++    const word = (at: number): number =>
++      (packet[at] | (packet[at + 1] << 8) | (packet[at + 2] << 16) | (packet[at + 3] << 24)) >>> 0;
++    const textureWidth = word(0), textureHeight = word(4);
++    const left = word(8), top = word(12), w = word(16), h = word(20);
++    const color = word(24), u = word(28), v = word(32), sampling = word(36), flag = word(40);
++    const fullPixels = textureWidth * textureHeight;
++    if (textureWidth === 0 || textureHeight === 0 || !Number.isSafeInteger(fullPixels) ||
++        fullPixels > 64 * 1024 * 1024 ||
++        left !== x || top !== y || w !== width || h !== height ||
++        endX > textureWidth || endY > textureHeight ||
++        color > 1 || u > 2 || v > 2 || sampling > 1 || flag > 1 ||
++        (flag === 1 && sampling !== 0)) {
++      throw new Error("invalid texture region packet");
++    }
++
++    const data = new TextureRegionArray(payload);
++    for (let i = 0; i < payload; i++) data[i] = packet[header + i];
++    assertEngineLive(this.raw);
++    const wraps = ["repeat", "mirror", "clamp"] as const;
++    return {
++      textureWidth, textureHeight, x: left, y: top, width: w, height: h, data,
++      colorSpace: color === 0 ? "srgb" : "linear", wrapU: wraps[u], wrapV: wraps[v],
++      filter: sampling === 0 ? "linear" : "nearest", linearLevelZero: flag === 1,
++    };
++  }
++
+   /**
+    * Returns an owned, constant-size observation of the live stored texture.
+    * This includes dimensions, sampler/color interpretation, stored and
+diff --git a/packages/tria-web/src/types.ts b/packages/tria-web/src/types.ts
+index a75857b..9988f92 100644
+--- a/packages/tria-web/src/types.ts
++++ b/packages/tria-web/src/types.ts
+@@ -295,6 +295,26 @@ export interface TexturePixelSnapshot extends Readonly<Required<TextureOptions>>
+   readonly linearLevelZero: boolean;
+ }
+ 
++/**
++ * Independent top-first decoded level-zero rectangle and its stored texture
++ * metadata. Data is tightly packed, unpremultiplied RGBA8, not GPU readback.
++ */
++export interface TexturePixelRegion extends Readonly<Required<TextureOptions>> {
++  /** Stored texture width and height, not the rectangle dimensions. */
++  readonly textureWidth: number;
++  readonly textureHeight: number;
++  /** Zero-based top-left rectangle coordinates in the stored image. */
++  readonly x: number;
++  readonly y: number;
++  /** Positive rectangle width and height. */
++  readonly width: number;
++  readonly height: number;
++  /** Mutable caller-owned RGBA8 bytes in consecutive selected rows. */
++  readonly data: Uint8Array;
++  /** An explicitly authored level-zero linear GPU sampler, distinct from the ordinary linear policy. */
++  readonly linearLevelZero: boolean;
++}
++
+ /**
+  * Independent constant-size snapshot of the current stored texture metadata.
+  * It does not contain texels or describe a GPU allocation or device support.

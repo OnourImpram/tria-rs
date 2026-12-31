@@ -1,0 +1,134 @@
+diff --git a/crates/tria-geometry/src/advanced.rs b/crates/tria-geometry/src/advanced.rs
+--- a/crates/tria-geometry/src/advanced.rs
++++ b/crates/tria-geometry/src/advanced.rs
+@@ -102,6 +102,78 @@
+     let cs = (qu).cos();
+     let r = radius * (2.0 + cs) * 0.5;
+     Vec3::new(r * cu, radius * qu.sin() * 0.5, r * su)
++}
++
++// A torus knot winds around the horizontal radial direction. Use it as a
++// single geometric reference instead of independently switching global up
++// axes near a vertical tangent. Reject an ill-conditioned represented chart.
++fn torus_knot_radial_basis(u: f32, p: f32, tangent: Vec3) -> Option<(Vec3, Vec3)> {
++    let radial = Vec3::new((p * u).cos(), 0.0, (p * u).sin());
++    let cross = tangent.cross(radial);
++    let length = cross.length();
++    if !length.is_finite() || length <= 8.0 * f32::EPSILON {
++        return None;
++    }
++    let normal = cross.try_normalize()?;
++    let binormal = normal.cross(tangent).try_normalize()?;
++    Some((normal, binormal))
++}
++
++fn torus_knot_phased_basis(
++    u: f32,
++    p: f32,
++    tangent: Vec3,
++    phase: [f32; 2],
++) -> Option<(Vec3, Vec3)> {
++    let (normal, binormal) = torus_knot_radial_basis(u, p, tangent)?;
++    let normal = (normal * phase[0] + binormal * phase[1]).try_normalize()?;
++    let binormal = normal.cross(tangent).try_normalize()?;
++    Some((normal, binormal))
++}
++
++// Anchor the new chart to the first old normal. Admit it only if every
++// represented ring supports the same phase, so no knot mixes the two charts.
++fn torus_knot_radial_phase(
++    radius: f32,
++    tube_radius: f32,
++    tubular_segments: u32,
++    p: f32,
++    q: f32,
++) -> Option<[f32; 2]> {
++    // For a valid ordinary radius the center is bounded by 1.5 * radius.
++    // When this conservative f32 bound is not representable, keep the old
++    // path instead of changing its finite/invalid input policy.
++    if !(radius * 1.5 + tube_radius).is_finite() {
++        return None;
++    }
++    let first = torus_knot_point(0.0, p, q, radius);
++    let ahead = torus_knot_point(0.001, p, q, radius);
++    let tangent = (ahead - first).try_normalize().unwrap_or(Vec3::X);
++    let up = if tangent.y.abs() < 0.99 {
++        Vec3::Y
++    } else {
++        Vec3::Z
++    };
++    let old = tangent.cross(up).try_normalize().unwrap_or(Vec3::Z);
++    let (normal, binormal) = torus_knot_radial_basis(0.0, p, tangent)?;
++    let c = old.dot(normal);
++    let s = old.dot(binormal);
++    let length = c.hypot(s);
++    if !(length > 0.0 && length.is_finite()) {
++        return None;
++    }
++    let phase = [c / length, s / length];
++    for i in 0..=tubular_segments {
++        let u = (i as f32 / tubular_segments as f32) * TAU;
++        let a = torus_knot_point(u, p, q, radius);
++        let b = torus_knot_point(u + 0.001, p, q, radius);
++        let tangent = (b - a).try_normalize().unwrap_or(Vec3::X);
++        if !a.is_finite() {
++            return None;
++        }
++        torus_knot_phased_basis(u, p, tangent, phase)?;
++    }
++    Some(phase)
+ }
+ 
+ /// Builds a `(p, q)` torus knot centered at the origin.
+@@ -133,6 +205,8 @@
+         Vec::with_capacity(((tubular_segments + 1) * (radial_segments + 1)) as usize);
+     let mut indices = Vec::with_capacity((tubular_segments * radial_segments * 6) as usize);
+ 
++    let mut previous_up = None;
++    let mut switched_chart = false;
+     for i in 0..=tubular_segments {
+         let u_frac = i as f32 / tubular_segments as f32;
+         let u = u_frac * TAU;
+@@ -144,6 +218,8 @@
+         } else {
+             Vec3::Z
+         };
++        switched_chart |= previous_up.is_some_and(|previous| previous != approx_up);
++        previous_up = Some(approx_up);
+         let normal_frame = tangent.cross(approx_up).try_normalize().unwrap_or(Vec3::Z);
+         let binormal = normal_frame
+             .cross(tangent)
+@@ -161,6 +237,33 @@
+                 normal,
+                 uv: [u_frac * 4.0, v_frac],
+             });
++        }
++    }
++
++    // Keep every no-switch knot on the literal old arithmetic and work path.
++    // When the old chart did switch, rewrite the existing vertex allocation
++    // only after admitting a continuous basis for every ring. The UV and
++    // connectivity streams do not change, and no per-ring fallback can mix
++    // the charts after that admission.
++    if switched_chart
++        && let Some(phase) =
++            torus_knot_radial_phase(radius, tube_radius, tubular_segments, pf, qf)
++    {
++        let stride = radial_segments as usize + 1;
++        for i in 0..=tubular_segments {
++            let u = (i as f32 / tubular_segments as f32) * TAU;
++            let center = torus_knot_point(u, pf, qf, radius);
++            let ahead = torus_knot_point(u + 0.001, pf, qf, radius);
++            let tangent = (ahead - center).try_normalize().unwrap_or(Vec3::X);
++            let (normal, binormal) = torus_knot_phased_basis(u, pf, tangent, phase)
++                .ok_or(MeshError::InvalidPrimitive)?;
++            for j in 0..=radial_segments {
++                let v = (j as f32 / radial_segments as f32) * TAU;
++                let offset = normal * v.cos() + binormal * v.sin();
++                let vertex = &mut vertices[i as usize * stride + j as usize];
++                vertex.position = center + offset * tube_radius;
++                vertex.normal = offset.try_normalize().ok_or(MeshError::InvalidPrimitive)?;
++            }
+         }
+     }
+ 
