@@ -200,7 +200,7 @@ def main():
         if label=='gpu':
             run('gpu-webgl-wasm',['cargo','clippy',*manifest,'--locked','--features','webgl','--lib','--target',WASM,'--','-D','warnings'])
         if label=='gpu' and opts.adapter:
-            harness=['--ignored','--test-threads=1','--nocapture','--skip','r101_actual_skin_upload_matrix_rows']
+            harness=['--ignored','--test-threads=1','--nocapture','--skip','r101_actual_skin_upload_matrix_rows','--skip','r102_actual_particle_instance_rows']
             if opts.require_vulkan_parity:
                 # Capture the strict parity comparison separately, not twice.
                 run('tier0-vulkan-parity',[sys.executable,'scripts/parity_evidence.py','--out',str(opts.report.parent/'parity-vulkan')])

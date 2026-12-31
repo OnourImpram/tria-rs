@@ -1815,6 +1815,27 @@ export class TriaEngine {
         }
     }
     /**
+     * Replaces a nonempty interval of stored scalar index items, with the
+     * same cardinality and topology. The explicit max_bytes bounds the
+     * complete represented static mesh (including hidden UV0), at most
+     * 64 MiB. Transport and full native rebuild temporaries are additional.
+     * Skin and morph streams are rejected. Exact no-ops retain the shared
+     * allocation and primitive cache; changed connectivity uses the existing
+     * whole-stream rebuild and normal policy without changing the handle.
+     * @param {number} id
+     * @param {number} first_index
+     * @param {Uint32Array} indices
+     * @param {number} max_bytes
+     */
+    update_geometry_indices_range(id, first_index, indices, max_bytes) {
+        const ptr0 = passArray32ToWasm0(indices, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_update_geometry_indices_range(this.__wbg_ptr, id, first_index, ptr0, len0, max_bytes);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * One bounded closest-point query on the stored static indexed triangle surface.
      *
      * Empty `matrix` selects local units; 16 column-major finite affine numbers

@@ -69,6 +69,7 @@ on:
       - 'scripts/r99-studio-textured-gltf-trio/**'
       - 'scripts/r100-studio-redo-selection/**'
       - 'scripts/r101-studio-export-gesture/**'
+      - 'scripts/r102-studio-legacy-import-transaction/**'
       - 'scripts/r101-gpu-acquire/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
@@ -3750,6 +3751,13 @@ jobs:
           test "$(wc -l < "$E/SHA256SUMS")" = 4
           echo 'R101_PAGES_GPU_ACQUIRE_HARD_PASS actual=11 retained=6 fixed=5 manifest=4 archive=5'
           bash scripts/r101-studio-export-gesture/run-current.sh "$ROOT" "$ROOT/pages" "$RUNNER_TEMP/studio-pages.build.json" "$RUNNER_TEMP/pages-browser-evidence/studio-export-gesture"
+      - name: R102 legacy local import transaction ownership
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-legacy-import-transaction"
+          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          bash scripts/r102-studio-legacy-import-transaction/normalized-v2/run-current.sh "$ROOT" "$P" "$B" "$E"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

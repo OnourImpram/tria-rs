@@ -138,7 +138,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `replaceParts`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `setWorldMatrix`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk`, `fromVox` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk`, `fromVox` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updateIndexRange`, `updatePositionsRange`, `updateColorsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -204,9 +204,16 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   The actual ArrayBuffer or Uint8Array view is capped at 8 MiB before WASM
   copying. The existing native parser also enforces a 16 KiB header, 250,000
   points and 7,000,000 decoded compressed bytes. Scalar F32 xyz, complete
-  optional authored normal triples and optional packed opaque U32/F32 RGB
-  are retained in original order with identity indices, zero UVs and linear
-  vertex RGBA when RGB is present. Positive WIDTH × HEIGHT must equal POINTS
+  optional authored normal triples and one optional packed color field
+  (opaque U32/F32 `rgb` or scalar U32 `rgba`) are retained in original
+  order with identity indices and zero UVs. Explicit PCL `rgba` stores
+  `0xAARRGGBB`: sRGB RGB is converted to linear and A/255 is retained
+  without premultiplication, even at alpha zero. The color fields cannot
+  coexist; float rgba and a nonzero high byte in rgb remain rejected. This
+  extends vertex-color import, not a new material, alpha-rendering or PCD
+  export mode. The existing writer rejects nonopaque alpha and may export
+  a representable all-opaque RGBA cloud as canonical opaque RGB.
+  Positive WIDTH × HEIGHT must equal POINTS
   without overflow; organized grids flatten in original row-major order,
   with no retained grid metadata. The bounded exporter still emits HEIGHT 1.
   No welding, sensor-pose transform, arbitrary attributes, network fetch or
@@ -441,6 +448,23 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   unchanged by subsequent updates, cloning, removal or disposal. No whole mesh
   scan/copy, rendering, GPU-buffer readback or mutation. This is separate from
   the seven existing vertex attribute selectors and from `readMesh`.
+- `engine.geometries.updateIndexRange(id, firstIndex, indices, maxBytes)`
+  replaces a nonempty interval of stored scalar index items on the same
+  static geometry ID, preserving its vertex/index counts, topology and every
+  attached user. The interval may cross primitive boundaries. The input is
+  an ordinary readonly number array, `Uint16Array` or `Uint32Array`; all items
+  must be unsigned 32-bit vertex indices in range. Only selected index items
+  cross the JavaScript boundary as an owned u32 snapshot. Unlike the read
+  method, the explicit integer budget from 0 to 64 MiB covers the **complete
+  represented static mesh**, including hidden UV0, not just the selected
+  input. The native complete rebuild and temporary transport memory are
+  additional. Skin and morph streams are rejected; existing computed normals
+  are recomputed as in a whole update, while authored normals and the other
+  streams, including tangents, remain stored. Independent clones and earlier
+  owned snapshots are unaffected. An exact no-op keeps its allocation and
+  primitive cache; a real edit retires that cache entry. Invalid input leaves
+  the geometry unchanged. This is not a GPU sub-buffer update or a guarantee
+  of reduced rendering time.
 - `engine.geometries.recomputeTangents(id, maxBytes)` regenerates or replaces the
   stored xyzw tangent stream of a nonempty static indexed triangle geometry
   in either Web entry, using the existing native calculation on its base
@@ -888,6 +912,30 @@ must also fit this budget. Input copying and the native whole-mesh rebuild
 need additional temporary memory. Invalid input is rejected before the
 resource changes. No rendering, GPU sub-buffer upload or performance
 guarantee is implied.
+
+### Edit only a contiguous index range
+
+Both SDK entries can edit selected stored connectivity without supplying the
+entire index list from JavaScript. Use a zero-based scalar index offset,
+not a vertex or whole primitive number. For example, two index items may
+cross the boundary between adjacent triangles:
+
+```ts
+const panel = engine.geometries.create({
+  positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
+  indices: [3, 0, 1, 1, 2, 3, 3, 0, 2],
+});
+engine.geometries.updateIndexRange(panel, 2, new Uint16Array([2, 0]), 164);
+// The stored index list is now [3, 0, 2, 0, 2, 3, 3, 0, 2].
+```
+
+The explicit budget in this example is 164 bytes: four 32-byte represented
+vertices and nine u32 index items. Optional UV, color and tangent streams
+increase the budget; imported complementary UV0 is counted too. The patch
+itself uses an eight-byte u32 snapshot. Counts, topology and bindings remain
+unchanged. The supported static mesh is rebuilt on an actual change, following
+the existing normal policy. This operation neither resizes the mesh nor
+regenerates authored normal or tangent streams.
 
 ### Edit only a contiguous vertex-color range
 

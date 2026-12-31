@@ -1350,6 +1350,7 @@ function runSceneEdit(kind) {
       message = 'Redo applied.';
     } else return;
     invalidatePendingTexturedImport();
+    invalidatePendingLegacyImport();
     const afterName = studio.selected_name();
     if (afterName !== beforeName) $('picked').textContent = afterName || '—';
     dirty = true;
@@ -2640,6 +2641,8 @@ vp.onpointerdown = e => {
     const [ndcX, ndcY] = pointerNdc(e);
     try {
       if (studio.gizmo_pointer_down(ndcX, ndcY)) {
+        // Accepted capture is sticky even if Escape/cancel restores the same history.
+        invalidatePendingLegacyImport();
         gizmoDragOwner = e.pointerId;
         syncStaticGlbExport();
         syncLocalTranslationControls();
@@ -3192,6 +3195,22 @@ let pendingTexturedImport = null;
 function invalidatePendingTexturedImport() {
   if (pendingTexturedImport) pendingTexturedImport.stale = true;
 }
+// A legacy scene replacement must not overtake an accepted authored edit or
+// captured gizmo gesture. Keep this narrower than the textured trio watcher.
+let pendingLegacyImport = null;
+function invalidatePendingLegacyImport() {
+  if (pendingLegacyImport) pendingLegacyImport.stale = true;
+}
+// Mirror the in-place IBL dispatch in Studio::load (extension or magic). This
+// is a bounded prefix check, not an independent format parser.
+function legacyLocalIbl(name, data) {
+  const lower = name.toLowerCase();
+  if (lower.endsWith('.hdr') || lower.endsWith('.exr')) return true;
+  const prefix = String.fromCharCode(...data.subarray(0, 10));
+  return prefix.startsWith('#?RADIANCE') || prefix.startsWith('#?RGBE') ||
+    (data.length >= 4 && data[0] === 0x76 && data[1] === 0x2f &&
+      data[2] === 0x31 && data[3] === 0x01);
+}
 function syncTexturedGltfControl() {
   const available = typeof studio?.load_gltf_trio === 'function';
   const enabled = available && !busy;
@@ -3307,6 +3326,16 @@ async function loadAssetFiles(files) {
   if (files.length === 1 && files[0].size > LOCAL_ASSET_BYTES) { reportLocalImportFailure('File exceeds 64 MiB limit.'); return; }
   let file, companion = null;
   const restoreImportFocus = preserveLocalImportFocus();
+  const request = { studio, mode, stale: gizmoDragging(), history: studio.edit_history_preview_json() };
+  pendingLegacyImport = request;
+  function ensureCurrent(replacing) {
+    if (pendingLegacyImport !== request || studio !== request.studio ||
+        mode !== request.mode || !busy ||
+        (replacing && (request.stale || gizmoDragging() ||
+          studio.edit_history_preview_json() !== request.history))) {
+      throw new Error('The scene changed while reading these files. Choose the local asset again.');
+    }
+  }
   busy = true;
   syncLocalImportProblem();
   syncStaticGlbExport();
@@ -3332,12 +3361,22 @@ async function loadAssetFiles(files) {
     if (files.reduce((total, f) => total + f.size, 0) > LOCAL_ASSET_BYTES) {
       throw new Error(companion ? '64 MiB combined file limit exceeded.' : '64 MiB file limit exceeded.');
     }
+    // Pairs always replace; a single file can adopt an IBL map in place
+    // even when its extension is misleading, so classify its actual bytes.
+    if (companion) ensureCurrent(true);
     const raw = new Uint8Array(await file.arrayBuffer());
+    ensureCurrent(companion !== null || !legacyLocalIbl(file.name, raw));
     if (companion) validateLocalPair(raw, companion);
     const data = await predecodeAvifInGltf(file.name, raw);
-    const result = companion
-      ? studio.load_gltf_pair(file.name, data, companion.name, new Uint8Array(await companion.arrayBuffer()))
-      : studio.load(file.name, data);
+    ensureCurrent(companion !== null || !legacyLocalIbl(file.name, data));
+    let result;
+    if (companion) {
+      const bin = new Uint8Array(await companion.arrayBuffer());
+      ensureCurrent(true);
+      result = request.studio.load_gltf_pair(file.name, data, companion.name, bin);
+    } else {
+      result = request.studio.load(file.name, data);
+    }
     if (result.startsWith('HDR:')) {
       clearSceneJsonReport();
       signal(`Loaded HDR/EXR IBL environment map (${result.slice(4)}) onto active scene.`);
@@ -3356,6 +3395,7 @@ async function loadAssetFiles(files) {
     }
     reportLocalImportFailure('Could not load asset: ' + message);
   } finally {
+    if (pendingLegacyImport === request) pendingLegacyImport = null;
     busy = false;
     syncLocalImportProblem();
     restoreImportFocus();

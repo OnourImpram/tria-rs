@@ -33,6 +33,28 @@ export function localTypedView<K extends ViewKind>(value: unknown, kind: K): Loc
 }
 
 /**
+ * Require a genuine typed-array view with ordinary backing storage and return
+ * a local view plus its intrinsic item count. Neither the caller's metadata
+ * nor mutable typed-array prototype accessors are needed by the input copier.
+ * Zero-length views are left to the caller's admission policy.
+ */
+export function ordinaryTypedView<K extends ViewKind>(
+  value: unknown, kind: K,
+): {
+  /** The plain local view of the admitted backing bytes. */
+  view: LocalView<K>;
+  /** Intrinsic item count, without reading a mutable view accessor. */
+  length: number;
+} | null {
+  if (typedArrayName.call(value) !== kind) return null;
+  const buffer = typedArrayBuffer.call(value);
+  if (!isOrdinaryArrayBuffer(buffer)) return null;
+  const length = typedArrayLength.call(value);
+  const view = new constructors[kind](buffer, typedArrayByteOffset.call(value), length) as LocalView<K>;
+  return { view, length };
+}
+
+/**
  * Require a local view of exactly this intrinsic length and an ordinary
  * backing buffer. Do not invoke shadowable typed-array metadata.
  */

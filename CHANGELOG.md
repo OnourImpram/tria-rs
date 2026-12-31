@@ -3,6 +3,19 @@
 ## [Unreleased]
 
 
+### Round 102: bounded medium raster work, native particle uploads, lathe normals, PCD RGBA, index updates and Studio import transactions
+
+- Preserve medium static CPU mesh triangle order and every color/depth output while using the existing bounded band index for qualifying work.
+- Bound native Full particle instance uploads by a 2 MiB ordered byte mirror, retaining full-upload fallback, submission invalidation, Tier1 and WASM behavior.
+- Correct finite lathe profile normals at extreme slopes without changing authored position, UV or index words.
+- Import packed PCD U32 RGBA in ASCII, binary and compressed encodings; preserve the prior RGB policy, bounds and opaque exporter.
+- Expose owned, explicitly budgeted selected static index updates through both SDK entries, retaining geometry bindings, unchanged attribute streams and atomic denial behavior.
+- Deny a stale legacy local Studio import after a newer authored edit, while preserving harmless overlay-only changes and separate HDR/EXR behavior.
+- [Isolated current evidence](https://github.com/OnourImpram/tria-rs/actions/runs/52924532701) independently admits the CPU, native particle, lathe and native PCD observations. The original Web selector failure stopped before compile; its [Web-only correction](https://github.com/OnourImpram/tria-rs/actions/runs/52925451926) preserves frozen product and tests. [Actual format-only normalization](https://github.com/OnourImpram/tria-rs/actions/runs/52925685139) reviewed six changed files out of eleven Rust inputs, with unchanged semantics. See [R102 contracts and gates](docs/R102_VERIFIABLE_CHANGES.md) for scope and limits; ordinary integrated evidence and live deployment are separately required.
+
+- [Corrected Web-only original](https://github.com/OnourImpram/tria-rs/actions/runs/52925451926): four native tests in each profile, source and clean-installed SDK 4/4 plus two intrinsic-boundary tests per entry, PCD 52/52 in source and installed form with exact literal/inverse OLD markers, and all four strict TypeScript modes. Actual canonical isolated package: 70 members; SHA-256 `ce4d45cf8757d60a35d75099e679af7915376b2430c9db8f748443198c65ea05`. The original selector failure remains preserved separately.
+- [Fresh integrated binding-only original](https://github.com/OnourImpram/tria-rs/actions/runs/52927464356): both modules built once with pinned Rust 1.101.0 and wasm-bindgen 0.2.105. All 449 source input hashes, 460 source/output stamp rows, 11 bound outputs and 13 generated files independently checked; ten output files changed and three notice/license files remained literal. Neither a second SDK runtime nor an npm package was produced by the binding-only job. The ordinary release tests and actual Pages preview remain required.
+
 ### Round 101: bounded static CPU preparation, native skin uploads, GPU ownership, PLY face colors, index reads and Studio export transactions
 
 - Avoid a transient authored vertex stream for strictly admitted static ordinary CPU triangle draws, preserving fallback deformation and the final projected corner representation.

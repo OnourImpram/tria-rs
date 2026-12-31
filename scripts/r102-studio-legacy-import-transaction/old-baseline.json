@@ -1,0 +1,66 @@
+{
+  "compileOrigin": {
+    "attempt": 1,
+    "job": "build",
+    "runId": 52910887995
+  },
+  "fixture": {
+    "hdrSource": {
+      "bytes": 13618,
+      "sha256": "083ef9abe4267d6c55bd3a5b61811578ac7b630b50b56ee2503a976b57156e81"
+    },
+    "hdrWire": {
+      "bytes": 77,
+      "sha256": "2ba11f5ea38eb298ecd1aacc29071de88ec3061c3ab1c4e16c1b2d1c31ccd7af"
+    },
+    "source": {
+      "bytes": 3969,
+      "sha256": "519dc019cf78967dde6b6c77798138fae91778a81b4595e8306093e3edabcf48"
+    }
+  },
+  "mode": "reused_verified_main_pages",
+  "originalArtifacts": {
+    "browser": {
+      "bytes": 181245750,
+      "id": 18309225077,
+      "sha256": "0328a4209167aa155e9b352a51557625ce603b3bd4f51e1f1b96ffb6d76bd4fa"
+    },
+    "pages": {
+      "bytes": 2920075,
+      "id": 18308910549,
+      "sha256": "aa7b71700c4d1c12db688287d08add110e6ec3d8a709baf24926f4543c7b411f"
+    }
+  },
+  "schema": "tria-r102-studio-legacy-import-old-baseline-v1",
+  "source": {
+    "commit": "b81ccdda7a5fadb7279e458c78d9221f6ff46bf8",
+    "tree": "657013538b8b25164c4825a58be728d27a81737f"
+  },
+  "sourceFiles": {
+    "apps/studio/index.html": {
+      "bytes": 183501,
+      "sha256": "cf2e5fbee5b6b0c408508e9441e9f1b40c82eb1567e3b1ed308d6425cb921c0e"
+    },
+    "apps/studio/src/browser.rs": {
+      "bytes": 36836,
+      "sha256": "b74ac18f9eb417d9af28a4db003735f17316b921be818119f8ab4f063ca74115"
+    },
+    "apps/studio/src/lib.rs": {
+      "bytes": 133177,
+      "sha256": "4741ae741d57dd2edea1fd80de3f23368e6b78f8a442f31dd01d8683c5b4d385"
+    },
+    "crates/tria/src/export.rs": {
+      "bytes": 100615,
+      "sha256": "0621920ea38078eeffd0260f45b39d1298ce194f0613f54a0856bb18f9c88446"
+    }
+  },
+  "studio": {
+    "bindingBytes": 40200,
+    "bindingSha256": "a980dd1d66e1ad37d406ba07c1047085b9b41f69adb5c7bfe1b744aac1adf966",
+    "bytes": 3645275,
+    "embeddedWasmSha256": "9ad2dc9efc405b40b4d614436a95cb64b81aa620813548bc097a1646a36717ff",
+    "inputCount": 336,
+    "inputSha256": "7b72b3779590b3ab6648c7c5048687f2e70757069fac89ff32c78d58424e5d7f",
+    "sha256": "3d7e2923e0e6e4cf6e3ef5608c1f4e1519d15c696d1f4e3e05b85c2e8940d8b8"
+  }
+}

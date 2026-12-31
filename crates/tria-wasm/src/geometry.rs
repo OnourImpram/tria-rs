@@ -465,6 +465,69 @@ impl TriaEngine {
         Ok(())
     }
 
+    /// Replaces a nonempty interval of stored scalar index items, with the
+    /// same cardinality and topology. The explicit max_bytes bounds the
+    /// complete represented static mesh (including hidden UV0), at most
+    /// 64 MiB. Transport and full native rebuild temporaries are additional.
+    /// Skin and morph streams are rejected. Exact no-ops retain the shared
+    /// allocation and primitive cache; changed connectivity uses the existing
+    /// whole-stream rebuild and normal policy without changing the handle.
+    pub fn update_geometry_indices_range(
+        &mut self,
+        id: u32,
+        first_index: u32,
+        indices: &[u32],
+        max_bytes: u32,
+    ) -> Result<()> {
+        const MAX_BYTES: u32 = 64 * 1024 * 1024;
+        if max_bytes > MAX_BYTES {
+            return Err(Failure("geometry range maxBytes exceeds 64 MiB".into()));
+        }
+        if indices.is_empty() {
+            return Err(Failure(
+                "geometry index range requires nonempty indices".into(),
+            ));
+        }
+        let geometry = self.geometries.get(id)?;
+        let source = self
+            .stage
+            .meshes
+            .get(geometry.handle)
+            .ok_or("missing mesh")?;
+        if source.joints().is_some()
+            || source.weights().is_some()
+            || !source.morph_targets().is_empty()
+        {
+            return Err(Failure(
+                "cannot edit an index range of geometry with skin or morph streams".into(),
+            ));
+        }
+        static_mesh_payload(source)
+            .filter(|&bytes| bytes <= max_bytes as usize)
+            .ok_or("geometry range payload exceeds maxBytes")?;
+        let first = first_index as usize;
+        let end = first
+            .checked_add(indices.len())
+            .filter(|&end| end <= source.indices().len())
+            .ok_or("geometry index range is outside the stored indices")?;
+        if indices
+            .iter()
+            .any(|&index| index as usize >= source.vertices().len())
+        {
+            return Err(Failure(
+                "geometry index range references a missing vertex".into(),
+            ));
+        }
+        if source.indices().get(first..end) == Some(indices) {
+            return Ok(());
+        }
+        let mut full = Vec::new();
+        full.try_reserve_exact(source.indices().len())?;
+        full.extend_from_slice(source.indices());
+        full[first..end].copy_from_slice(indices);
+        self.update_geometry(id, None, Some(full), None, None, None, None, None, None)
+    }
+
     /// Edits a contiguous range of stored local positions, retaining the ID,
     /// handle, topology, other streams and existing normal update policy.
     /// Static mesh payload (including hidden UV0) is bounded by max_bytes,
@@ -1671,6 +1734,9 @@ mod r95_vertex_attribute_range_tests;
 
 #[cfg(test)]
 mod r101_index_range_tests;
+
+#[cfg(test)]
+mod r102_index_range_update_tests;
 
 #[cfg(test)]
 mod r95_xyz_import_controls;
