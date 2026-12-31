@@ -1,0 +1,221 @@
+{
+  "classification": "R103 V2 strict lint: 15 actual strict gates passed, one core Clippy exit101 due to missing crate-level documentation in the native HDR integration test. Fresh integrated Web binding build did not execute.",
+  "run": 52959185815,
+  "job": 163967551363,
+  "host": "5860c3fd2eb4016196d435aa039ee26ee67c1952",
+  "host_tree": "13a4f2a03aa5bab5aa5e117f4e7ad29623865c8a",
+  "source": "c3315d55e08ef72754263b25e907813270118c38",
+  "source_tree": "9ce794927cb62b4504ac52f6ceac04d6a980f6d7",
+  "source_parent": "242ecd0ac4ac82b7bcf6e94d4425272bd0938d0e",
+  "source_input": "cc7590fb7d390d1b5cc68af295a7bdbab316a30e6ca0c26a688821d6a2047c24",
+  "source_input_count": 453,
+  "prior_outputs_count": 13,
+  "artifact": {
+    "id": 18327623098,
+    "bytes": 43698,
+    "sha256": "d242a6dbd11549b4bbd37765b8dcf5f0a6c217e1b515deb1a448ff36d4832494",
+    "names": 72,
+    "manifest_sha256": "b5cd600bde0059b70071b55066fae534cd7754022728c5cede07523079bb727d",
+    "crc_clean": true
+  },
+  "log": {
+    "bytes": 155437,
+    "sha256": "d097b561fa9bbd3df1f3f007e0282d21909a9d288384b9240fa622ece7af26b0"
+  },
+  "lint": {
+    "core-clippy": {
+      "stderr": {
+        "sha256": "ffd5469245026e2e00397ac196299f3af4b4e7b65421dc982d88e2826bef042b",
+        "bytes": 5897
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings",
+      "exit": 101
+    },
+    "core-fmt": {
+      "stderr": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo fmt --manifest-path Cargo.toml --all -- --check",
+      "exit": 0
+    },
+    "core-wasm": {
+      "stderr": {
+        "sha256": "d260bb324ff575b7d3e05243db16ea6496cd4f28a77500487edb3fabcb4d47f8",
+        "bytes": 3596
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings",
+      "exit": 0
+    },
+    "game-clippy": {
+      "stderr": {
+        "sha256": "68c2a4998c6ed078f48163359d622ba5e68bb5fbfe1abffeea2e7ea8e2b40a27",
+        "bytes": 149
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo clippy --manifest-path apps/showcase-game/Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings",
+      "exit": 0
+    },
+    "game-fmt": {
+      "stderr": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo fmt --manifest-path apps/showcase-game/Cargo.toml --all -- --check",
+      "exit": 0
+    },
+    "game-wasm": {
+      "stderr": {
+        "sha256": "125d8be3977bc0f8bf5de29d9b90349231d0763fe8e32f11aeadc534ce70a3c7",
+        "bytes": 694
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo clippy --manifest-path apps/showcase-game/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings",
+      "exit": 0
+    },
+    "gpu-clippy": {
+      "stderr": {
+        "sha256": "fdab74cd3f416f8cbf28ac069664b7cb62fd8562191de53ed6340ff6a329dac1",
+        "bytes": 9999
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings",
+      "exit": 0
+    },
+    "gpu-fmt": {
+      "stderr": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo fmt --manifest-path crates/tria-wgpu/Cargo.toml --all -- --check",
+      "exit": 0
+    },
+    "gpu-wasm": {
+      "stderr": {
+        "sha256": "768962ae642270409ecb8735730f6d85d3e62e5e6bf19787c4a04c1e4536efde",
+        "bytes": 2777
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings",
+      "exit": 0
+    },
+    "gpu-webgl-wasm": {
+      "stderr": {
+        "sha256": "1a277c82bf9d30b4e4b647f4d02494b9c64203581e7d8cf86b766d1a04c79151",
+        "bytes": 138
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --features webgl --lib --target wasm32-unknown-unknown -- -D warnings",
+      "exit": 0
+    },
+    "studio-clippy": {
+      "stderr": {
+        "sha256": "f8c4c8b7a299392ebf08f1a519dd6d4990bec0ee9f0da2afe03265289a1dea13",
+        "bytes": 1925
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo clippy --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings",
+      "exit": 0
+    },
+    "studio-fmt": {
+      "stderr": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo fmt --manifest-path apps/studio/Cargo.toml --all -- --check",
+      "exit": 0
+    },
+    "studio-wasm": {
+      "stderr": {
+        "sha256": "830035c4daafa578635c76d0581026a2e286b14628d2ed9d847637ffb200887c",
+        "bytes": 921
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo clippy --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings",
+      "exit": 0
+    },
+    "wasm-clippy": {
+      "stderr": {
+        "sha256": "3dd4f1ea80503f7541d887a0b57031952186aea1befda9f8e1e3c5f5e7511a7e",
+        "bytes": 790
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings",
+      "exit": 0
+    },
+    "wasm-fmt": {
+      "stderr": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo fmt --manifest-path crates/tria-wasm/Cargo.toml --all -- --check",
+      "exit": 0
+    },
+    "wasm-wasm": {
+      "stderr": {
+        "sha256": "1d32f8bb2dc1592cf75120ab72bb9edb2534ac67803935480707a01e44a14698",
+        "bytes": 2541
+      },
+      "stdout": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "command": "cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings",
+      "exit": 0
+    }
+  },
+  "exact_error": "    |\n  3 | / use serde_json::json;\n  4 | | use tria_assets::{AssetError, HdrImage, Limits, decode_hdr};\n  5 | |\n  6 | | type Rgbe = [u8; 4];\n...   |\n417 | |     )]);\n418 | | }\n    | |_^\n    |\n    = note: `-D missing-docs` implied by `-D warnings`\n    = help: to override `-D warnings` add `#[allow(missing_docs)]`\n\nerror: could not compile `tria-assets` (test \"r103_hdr_legacy_rle\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...",
+  "no_generated_outputs": true
+}
