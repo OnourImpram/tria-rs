@@ -100,6 +100,7 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "apps/studio/src/r86_local_ibl_tests.rs",
                          "scripts/r87-studio-local-visibility/visibility-browser.cjs",
                          "scripts/r87-studio-local-visibility/verify-visibility.py",
+                         "scripts/r87-studio-local-visibility/verify-visibility-r101.py",
                          "apps/studio/src/r87_local_visibility_tests.rs",
                          "scripts/r88-studio-clip-preview/clip-preview-browser.cjs",
                          "scripts/r88-studio-clip-preview/verify-clip-preview.py",
@@ -1832,7 +1833,7 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                   '-- --exact --nocapture --test-threads=1')
         runner = ('node scripts/r87-studio-local-visibility/visibility-browser.cjs '
                   '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
-        guard = ('python3 -B scripts/r87-studio-local-visibility/verify-visibility.py --expect desired '
+        guard = ('python3 -B scripts/r87-studio-local-visibility/verify-visibility-r101.py --expect desired '
                  '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
                  '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
                  '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
@@ -1865,6 +1866,8 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
             "r['classification']=='observed_non_destructive_reversible_local_visibility' and r['allExact']",
             "r['actualTargetLanes']==2",
+            "r['headerExportContract']=='r101-captured-header-guard-v1'",
+            "r['currentGuard']=={'bytes':32414,'sha256':'02e48a183b721df9969be467c80b0ca91b6060e928f8e7fb4423f96b340396f0'}",
             "r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
             "a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and r['noJs']==2",
             "n=={'files':92,'completeCpuRgba':18,'completeGlb':17,'nativeReferenceOnly':True,'exactBindingsAndResourceCounts':True,'oneCommandPerToggle':True,'laterRenameRetained':True,'allHiddenRestored':True,'inheritedOwnVisibilityIndependent':True,'legacyDeleteControls':True}",
@@ -1893,6 +1896,7 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         pins = {
             "visibility-browser.cjs": "56ca6c7018c9c85af3164a21fcceaceb431569658b90ab50edf3c3980c9cd4c2",
             "verify-visibility.py": "4d7b5e313720e43a709da888b6539f81ae03e5e8cced7df2064970281b0aff74",
+            "verify-visibility-r101.py": "02e48a183b721df9969be467c80b0ca91b6060e928f8e7fb4423f96b340396f0",
         }
         for name, expected in pins.items():
             self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
@@ -1902,6 +1906,8 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "visibility-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-visibility.py"), "--self-test"], text=True)
         self.assertIn("malformed buffers, GLBs, duplicate IDs and inheritance denied; exact inventory", proof)
+        current = subprocess.check_output([sys.executable, "-B", str(folder / "verify-visibility-r101.py"), "--self-test"], text=True)
+        self.assertEqual(current, proof)
 
 
     def test_permanent_studio_clip_preview_gate(self):
