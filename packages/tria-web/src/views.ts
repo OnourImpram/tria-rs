@@ -32,6 +32,19 @@ export function localTypedView<K extends ViewKind>(value: unknown, kind: K): Loc
   ) as LocalView<K>;
 }
 
+/**
+ * Require a local view of exactly this intrinsic length and an ordinary
+ * backing buffer. Do not invoke shadowable typed-array metadata.
+ */
+export function exactOrdinaryTypedView<K extends ViewKind>(
+  value: unknown, kind: K, length: number,
+): LocalView<K> | null {
+  if (typedArrayName.call(value) !== kind || typedArrayLength.call(value) !== length) return null;
+  const buffer = typedArrayBuffer.call(value);
+  if (!isOrdinaryArrayBuffer(buffer)) return null;
+  return new constructors[kind](buffer, typedArrayByteOffset.call(value), length) as LocalView<K>;
+}
+
 /** Requires a genuine view of exactly the documented typed-array kind. */
 export function requiredTypedView<K extends ViewKind>(name: string, value: unknown, kind: K): LocalView<K> {
   const view = localTypedView(value, kind);

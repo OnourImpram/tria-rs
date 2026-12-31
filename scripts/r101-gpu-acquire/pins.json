@@ -1,0 +1,279 @@
+{
+  "schema": 1,
+  "oldCommit": "04604566bb3818e2dc8721cf27d21734ddabc000",
+  "oldTree": "067aa0537c9001a71e2251ed8ae2c8a498906c2a",
+  "oldSource": {
+    "htmlSha256": "f4e4fd76ae7b731ddc5e08a1aa8d67ef586953b3b94c17905980c8b047847bce",
+    "blockSha256": "efcbb4ef8a675a52151e39ee95e4a09d73c6d48ee001e2a7a33e42568a80ac96"
+  },
+  "fixtureSha256": "89fb0b4e21ffdc5204d4fa6f2c43a653fd9012a802dec3a93eac33820b72e063",
+  "testCount": 11,
+  "requiredRedCount": 5,
+  "positiveCount": 6,
+  "red": [
+    {
+      "id": "late-webgpu-after-gl2",
+      "routes": [
+        "gpu",
+        "gl"
+      ],
+      "fallbackAt": 8000,
+      "abandonedFree": 0,
+      "activeFree": 0,
+      "activeConnected": true,
+      "stateStable": true,
+      "pendingTimers": 1
+    },
+    {
+      "id": "late-webgl2-after-cpu",
+      "routes": [
+        "gl"
+      ],
+      "abandonedFree": 0,
+      "stateStable": true,
+      "engine": "cpu",
+      "autoDisabled": true,
+      "notices": [
+        "GPU unavailable; running real Rust/WASM CPU renderer. WebGL2 init timeout"
+      ],
+      "pendingTimers": 0
+    },
+    {
+      "id": "stale-generation-reject",
+      "routes": [
+        "gpu",
+        "gpu",
+        "gl"
+      ],
+      "obsoleteFallbackCalls": 1,
+      "activeCanvasStillCurrent": false,
+      "activeCanvasConnected": false,
+      "obsoleteFree": 1,
+      "activeFree": 0,
+      "stateStable": false,
+      "pendingTimers": 3
+    },
+    {
+      "id": "stale-generation-timeout",
+      "routes": [
+        "gpu",
+        "gpu",
+        "gl"
+      ],
+      "obsoleteFallbackCalls": 1,
+      "activeCanvasStillCurrent": false,
+      "activeCanvasConnected": false,
+      "obsoleteFree": 1,
+      "activeFree": 0,
+      "stateStable": false,
+      "pendingTimers": 1
+    },
+    {
+      "id": "settled-create-timers-cleared",
+      "successPending": 1,
+      "rejectionFallbackPending": 2,
+      "terminalRejectionPending": 1,
+      "successCleared": 0,
+      "fallbackCleared": 0,
+      "terminalCleared": 0
+    },
+    {
+      "id": "timely-webgpu-success",
+      "routes": [
+        "gpu"
+      ],
+      "activeFree": 0,
+      "activeConnected": true,
+      "engine": "auto",
+      "backend": "WebGPU \u00b7 4\u00d7 MSAA"
+    },
+    {
+      "id": "timely-forced-webgl2-success",
+      "routes": [
+        "gl"
+      ],
+      "activeFree": 0,
+      "activeConnected": true,
+      "engine": "auto",
+      "backend": "WebGL2 \u00b7 GLES HDR"
+    },
+    {
+      "id": "timely-rejection-falls-back",
+      "routes": [
+        "gpu",
+        "gl"
+      ],
+      "activeFree": 0,
+      "activeConnected": true,
+      "backend": "WebGL2 \u00b7 GLES HDR",
+      "notices": []
+    },
+    {
+      "id": "dual-rejection-cpu",
+      "routes": [
+        "gpu",
+        "gl"
+      ],
+      "engine": "cpu",
+      "autoDisabled": true,
+      "notices": [
+        "GPU unavailable; running real Rust/WASM CPU renderer. first rejection; WebGL2: second rejection"
+      ]
+    },
+    {
+      "id": "timely-stale-completion-freed",
+      "routes": [
+        "gpu",
+        "gpu"
+      ],
+      "abandonedFree": 1,
+      "activeFree": 0,
+      "activeConnected": true,
+      "stateStable": true
+    },
+    {
+      "id": "late-rejection-no-state-and-exact-deadline",
+      "routes": [
+        "gpu",
+        "gl"
+      ],
+      "fallbackAt": 8000,
+      "stateStable": true,
+      "activeFree": 0,
+      "activeConnected": true,
+      "unhandled": []
+    }
+  ],
+  "green": [
+    {
+      "id": "late-webgpu-after-gl2",
+      "routes": [
+        "gpu",
+        "gl"
+      ],
+      "fallbackAt": 8000,
+      "abandonedFree": 1,
+      "activeFree": 0,
+      "activeConnected": true,
+      "stateStable": true,
+      "pendingTimers": 0
+    },
+    {
+      "id": "late-webgl2-after-cpu",
+      "routes": [
+        "gl"
+      ],
+      "abandonedFree": 1,
+      "stateStable": true,
+      "engine": "cpu",
+      "autoDisabled": true,
+      "notices": [
+        "GPU unavailable; running real Rust/WASM CPU renderer. WebGL2 init timeout"
+      ],
+      "pendingTimers": 0
+    },
+    {
+      "id": "stale-generation-reject",
+      "routes": [
+        "gpu",
+        "gpu"
+      ],
+      "obsoleteFallbackCalls": 0,
+      "activeCanvasStillCurrent": true,
+      "activeCanvasConnected": true,
+      "obsoleteFree": 0,
+      "activeFree": 0,
+      "stateStable": true,
+      "pendingTimers": 0
+    },
+    {
+      "id": "stale-generation-timeout",
+      "routes": [
+        "gpu",
+        "gpu"
+      ],
+      "obsoleteFallbackCalls": 0,
+      "activeCanvasStillCurrent": true,
+      "activeCanvasConnected": true,
+      "obsoleteFree": 0,
+      "activeFree": 0,
+      "stateStable": true,
+      "pendingTimers": 0
+    },
+    {
+      "id": "settled-create-timers-cleared",
+      "successPending": 0,
+      "rejectionFallbackPending": 0,
+      "terminalRejectionPending": 0,
+      "successCleared": 1,
+      "fallbackCleared": 2,
+      "terminalCleared": 1
+    },
+    {
+      "id": "timely-webgpu-success",
+      "routes": [
+        "gpu"
+      ],
+      "activeFree": 0,
+      "activeConnected": true,
+      "engine": "auto",
+      "backend": "WebGPU \u00b7 4\u00d7 MSAA"
+    },
+    {
+      "id": "timely-forced-webgl2-success",
+      "routes": [
+        "gl"
+      ],
+      "activeFree": 0,
+      "activeConnected": true,
+      "engine": "auto",
+      "backend": "WebGL2 \u00b7 GLES HDR"
+    },
+    {
+      "id": "timely-rejection-falls-back",
+      "routes": [
+        "gpu",
+        "gl"
+      ],
+      "activeFree": 0,
+      "activeConnected": true,
+      "backend": "WebGL2 \u00b7 GLES HDR",
+      "notices": []
+    },
+    {
+      "id": "dual-rejection-cpu",
+      "routes": [
+        "gpu",
+        "gl"
+      ],
+      "engine": "cpu",
+      "autoDisabled": true,
+      "notices": [
+        "GPU unavailable; running real Rust/WASM CPU renderer. first rejection; WebGL2: second rejection"
+      ]
+    },
+    {
+      "id": "timely-stale-completion-freed",
+      "routes": [
+        "gpu",
+        "gpu"
+      ],
+      "abandonedFree": 1,
+      "activeFree": 0,
+      "activeConnected": true,
+      "stateStable": true
+    },
+    {
+      "id": "late-rejection-no-state-and-exact-deadline",
+      "routes": [
+        "gpu",
+        "gl"
+      ],
+      "fallbackAt": 8000,
+      "stateStable": true,
+      "activeFree": 0,
+      "activeConnected": true,
+      "unhandled": []
+    }
+  ]
+}

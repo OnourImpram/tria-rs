@@ -3,6 +3,17 @@
 ## [Unreleased]
 
 
+### Round 101: bounded static CPU preparation, native skin uploads, GPU ownership, PLY face colors, index reads and Studio export transactions
+
+- Avoid a transient authored vertex stream for strictly admitted static ordinary CPU triangle draws, preserving fallback deformation and the final projected corner representation.
+- Bound the native Full skin-palette mirror and preserve exact matrix bytes and invalidation after failed submissions. Software Vulkan evidence is not physical GPU performance or VRAM evidence.
+- Make asynchronous browser GPU acquisition generation-owned: release late superseded devices, preserve newer active state, and clear retired timers. This is not a diagnosis of a historical WebKit device-loss event.
+- Admit homogeneous unsigned-short face RGB(A) PLY input across ASCII and both binary byte orders, preserving declared domain checks and existing byte-color behavior. No change to the existing writer encoding.
+- Provide bounded, owned authored index-range reads through both SDK entries with explicit input/work limits and typed denials.
+- Keep whole-scene Studio JSON/GLB header exports at a committed pointer-gesture boundary, while retaining PNG diagnostics, branch guards, cancellation and Undo behavior.
+- [Original accepted-main OLD proof](https://github.com/OnourImpram/tria-rs/actions/runs/52897759391): all five hosted proof jobs completed successfully and the six distinct scoped witnesses were independently admitted from original exact artifacts. These are prior-version observations, not corrected-runtime or release results.
+- [Corrected native and formatter proof](https://github.com/OnourImpram/tria-rs/actions/runs/52899567028): five provider jobs passed. The independently reviewed formatter output changes only formatting, optional trailing commas, expression closure braces and singleton import grouping across eight of eleven Rust inputs. CPU debug/release six actual positives; all 148 retained raw attachments match the original old proof. Dense and shared temporary tuples drop from 66,049 and 199,692 to zero, with fallback work preserved. Native software Vulkan Full1/Full4 each recorded 33→18 actual palette writes and 19,726,528→10,293,760 bytes, 220 of 262 raw files unchanged, with all 128 actual RGBA and 66 reference tables identical. PLY native seven frozen and three supplemental tests pass in each profile; all 64 observed rows invert to the old scope's original evidence. These are selected work and correctness observations, not wall-clock acceleration, physical GPU, or current ordinary release validation.
+
 ### Round 100: bounded raster spans, sparse native draw updates, subtree selection, Unlit GLB export, authored light bindings and Studio history
 
 - Add opt-in [native CPU conservative scanline spans](docs/CPU_SCANLINE_SPANS.md) for admitted sparse, clipped static Unlit triangles, retaining literal ordinary raster order, depth, coverage and unsupported-route fallbacks. The report counts actual work, not elapsed time or automatic acceleration.

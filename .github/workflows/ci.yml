@@ -100,6 +100,18 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.62.1 typescript@6.0.2
           npx playwright install --with-deps chromium firefox
       - run: xvfb-run -a python3 scripts/check.py --group gpu --adapter --require-vulkan-parity --window --report dist/gpu-linux.json
+      - name: R101 native Full skin palette queue and readback
+        run: |
+          set -euo pipefail
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" WGPU_BACKEND=vulkan
+          export TRIA_R101_SKIN_EVIDENCE="$GITHUB_WORKSPACE/dist/r101-native-skin/raw"
+          mkdir -p "$TRIA_R101_SKIN_EVIDENCE"
+          unset TRIA_R101_EXPECT_OLD_RED
+          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib gpu::r101_skin_upload_tests::r101_actual_skin_upload_matrix_rows -- --ignored --exact --nocapture --test-threads=1 2>&1 | tee dist/r101-native-skin/actual.log
+          test "$(find "$TRIA_R101_SKIN_EVIDENCE" -type f | wc -l)" = 262
+          grep -Fx 'R101_SKIN_DONE phase=desired modes=2 targets=42 unresolved=0 raw=262' dist/r101-native-skin/actual.log
       - run: python3 scripts/check.py --group studio --report dist/studio.json
       - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
       - run: python3 scripts/studio.py

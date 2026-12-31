@@ -927,13 +927,16 @@ No cross-engine byte parity, physical GPU or external model claim.
 The native ordinary mesh PLY reader also recognizes a commonly exchanged
 face-color convention, not a mandatory PLY attribute. A face element
 declares one integer `vertex_indices` (or `vertex_index`) list and exactly
-one scalar `uchar` (or `uint8`) each for `red`, `green` and `blue`, with
-optional same-type `alpha` (default 255). RGB is decoded from sRGB to the
-existing linear vertex-color stream; alpha is linear. ASCII, binary
-little-endian and binary big-endian use the same rules, regardless of
-property order. Partial, differently typed or differently named RGB
-groups, and differently typed alpha, remain unselected; no strip-color
-interpretation is introduced.
+one scalar `uchar` (or `uint8`) each for `red`, `green` and `blue`, or
+one scalar `ushort` (or `uint16`) each. The optional `alpha` must use the
+same depth and defaults to its maximum (255 or 65535). RGB is decoded from
+sRGB to the existing linear vertex-color stream; alpha is linear and each
+channel uses its full declared range. ASCII, binary little-endian and
+binary big-endian use the same rules, regardless of property order.
+Partial, mixed-depth or differently named RGB groups, and differently
+typed alpha, remain unselected; no strip-color interpretation is introduced.
+Separate face elements may use different supported depths; equal normalized
+colors share the same seam identity.
 
 Each selected face overrides its own triangulated corners. Other corners
 retain their vertex RGBA, or white if the source has no vertex colors.
@@ -949,15 +952,19 @@ storage are bounded by the existing 2^25 item limit, alongside the
 existing per-list and triangulation-work limits. These are logical
 item bounds, not a total process-memory guarantee.
 
-Ordinary native `to_ply` writes the resulting vertex colors, and
-ordinary GLB export retains that split vertex representation rather than
-the original face-property layout. No automatic blending/material
+Ordinary native `to_ply` writes the resulting sRGB float RGB/linear
+alpha vertex colors, and ordinary GLB export retains the split linear
+vertex representation rather than the original face-property layout.
+Unsigned-short face input does not change either writer's encoding. No automatic blending/material
 conversion, Gaussian PLY changes or general PLY
 property parity are implied. The original R66 fixtures compare ordered
 geometry and colors against analytic/native baked references; the
 pinned [Three.js r188 PLYLoader](https://github.com/mrdoob/three.js/blob/ef8cc6431ec0caea30aa9326dcf5d55d83f77391/examples/jsm/loaders/PLYLoader.js#L660-L735)
 comparison is restricted to RGB endpoints and ordered expanded geometry,
-not alpha or renderer parity.
+not alpha or renderer parity. The additional R101 reference compares
+homogeneous unsigned-short RGB at varied channel values across ASCII and
+both binary byte orders with normalized Uint16 RGB in r188; no Three.js
+alpha or renderer parity is implied.
 
 ### Native mesh PLY explicit edge-only connectivity
 

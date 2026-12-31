@@ -919,6 +919,8 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_material_upload();
             #[cfg(not(target_arch = "wasm32"))]
+            self.cache.invalidate_skin_upload();
+            #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_cluster_index_upload();
             #[cfg(not(target_arch = "wasm32"))]
             self.ibl.invalidate_yaw_trust();
@@ -3162,6 +3164,8 @@ impl Renderer {
             self.invalidate_frame_bind_groups();
         }
         uploaded?;
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        r101_skin_upload_tests::after_cache_update(self)?;
         #[cfg(not(target_arch = "wasm32"))]
         if strict_additive && self.additive_blend_pipeline.is_none() {
             self.additive_blend_pipeline =
@@ -5594,6 +5598,7 @@ impl Renderer {
             {
                 self.cache.commit_draw_record_upload();
                 self.cache.commit_material_upload();
+                self.cache.commit_skin_upload();
                 self.cache.commit_cluster_index_upload();
                 self.ibl.commit_yaw_upload();
             }
@@ -8065,3 +8070,7 @@ mod r87_cluster_index_upload_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r88_ordinary_full4_depth_graph_tests.rs"]
 mod r88_ordinary_full4_depth_graph_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r101_skin_upload_tests.rs"]
+mod r101_skin_upload_tests;
