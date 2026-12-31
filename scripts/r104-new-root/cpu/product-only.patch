@@ -1,0 +1,362 @@
+diff --git a/crates/tria-render/src/raster.rs b/crates/tria-render/src/raster.rs
+--- a/crates/tria-render/src/raster.rs
++++ b/crates/tria-render/src/raster.rs
+@@ -21,8 +21,8 @@
+     CpuSpecularMapError, CpuToonGradientError, CpuViewDepthFogError, CpuWorldClipError,
+     CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus,
+     EnvironmentLighting, FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material,
+-    NativeRenderProfile, NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig,
+-    RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
++    NativeRenderProfile, NativeRenderProfileStatus, ParticleBatch, ParticleInstance, PickPrimitive,
++    PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+     additive_blend,
+     anisotropy_map::{self, PreparedAnisotropyMap},
+     background::{BackgroundAdmission, background_admission},
+@@ -3818,10 +3818,15 @@
+             // Gaussian splats (reference EWA alpha compositing), instanced billboard
+             // particles (additive or alpha) and debug lines, all depth-tested in order.
+             let splats = project_splats(frame, width, height);
++            let particles = ParticleBandIndex::prepare(frame, width, height, workers);
+             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
+             for_each(bands, workers, |mut band| {
+                 band.draw_splats(&splats);
+-                band.draw_particles(frame);
++                if let Some(particles) = &particles {
++                    band.draw_indexed_particles(particles);
++                } else {
++                    band.draw_particles(frame);
++                }
+                 band.draw_debug_lines(frame, cpu_vp);
+             });
+         }
+@@ -6347,6 +6352,90 @@
+     }
+ 
+     fn draw_particles(&mut self, frame: &Frame) {
++        let basis = ParticleProjectionBasis::new(frame, self.width, self.height);
++        for batch in &frame.particle_batches {
++            for p in &batch.instances {
++                if let Some(projected) = basis.project(batch, p) {
++                    self.draw_particle(batch, p, &projected);
++                }
++            }
++        }
++    }
++
++    fn draw_indexed_particles(&mut self, particles: &ParticleBandIndex<'_>) {
++        for &index in &particles.bands[self.top / particles.band_height] {
++            let item = &particles.entries[index];
++            self.draw_particle(item.batch, item.particle, &item.projected);
++        }
++    }
++
++    fn draw_particle(
++        &mut self,
++        batch: &ParticleBatch,
++        p: &ParticleInstance,
++        projected: &ParticleProjection,
++    ) {
++        let [cx, cy, rx, ry] = projected.center_radius;
++        let columns = &projected.columns;
++        let rows = &projected.rows;
++        let w_u = self.width;
++        for y in rows.start.max(self.top)..rows.end.min(self.bottom()) {
++            for x in columns.start..columns.end.min(w_u) {
++                let idx = self.index(x, y);
++                if projected.depth >= self.depth[idx] {
++                    continue;
++                }
++                let u = ((x as f32 + 0.5 - (cx - rx)) / (2.0 * rx)).clamp(0.0, 1.0);
++                let v = ((y as f32 + 0.5 - (cy - ry)) / (2.0 * ry)).clamp(0.0, 1.0);
++                let (rgb, alpha) = if let Some(tex) = &batch.texture {
++                    let s = tex.sample([u, v]);
++                    (
++                        [p.color[0] * s[0], p.color[1] * s[1], p.color[2] * s[2]],
++                        p.color[3] * s[3],
++                    )
++                } else {
++                    let dx = u - 0.5;
++                    let dy = v - 0.5;
++                    let falloff = (1.0 - (dx * dx + dy * dy) * 4.0).clamp(0.0, 1.0);
++                    (
++                        [p.color[0], p.color[1], p.color[2]],
++                        falloff * falloff * p.color[3],
++                    )
++                };
++                if alpha <= 1e-4 {
++                    continue;
++                }
++                let dst = self.hdr[idx];
++                if batch.additive {
++                    self.hdr[idx] = [
++                        dst[0] + rgb[0] * alpha,
++                        dst[1] + rgb[1] * alpha,
++                        dst[2] + rgb[2] * alpha,
++                        dst[3],
++                    ];
++                } else {
++                    self.hdr[idx] = [
++                        rgb[0] * alpha + dst[0] * (1.0 - alpha),
++                        rgb[1] * alpha + dst[1] * (1.0 - alpha),
++                        rgb[2] * alpha + dst[2] * (1.0 - alpha),
++                        alpha + dst[3] * (1.0 - alpha),
++                    ];
++                }
++            }
++        }
++    }
++}
++
++struct ParticleProjectionBasis {
++    right: Vec3,
++    up: Vec3,
++    cpu_vp: Mat4,
++    width: usize,
++    height: usize,
++}
++
++impl ParticleProjectionBasis {
++    fn new(frame: &Frame, width: usize, height: usize) -> Self {
+         let ve = frame.view.elements;
+         let has_view = frame.view != Mat4::IDENTITY;
+         let right = if has_view {
+@@ -6363,98 +6452,156 @@
+         } else {
+             Vec3::Y
+         };
++        let cpu_vp = frame.unjittered_view_projection();
++        Self {
++            right,
++            up,
++            cpu_vp,
++            width,
++            height,
++        }
++    }
++
++    fn project(&self, batch: &ParticleBatch, p: &ParticleInstance) -> Option<ParticleProjection> {
++        let (right, up, cpu_vp) = (self.right, self.up, self.cpu_vp);
+         let (w_u, h_u) = (self.width, self.height);
+         let (w_f, h_f) = (w_u as f32, h_u as f32);
+-        let cpu_vp = frame.unjittered_view_projection();
+-
++        let center = Vec3::new(p.position_size[0], p.position_size[1], p.position_size[2]);
++        let size = p.position_size[3];
++        if size <= 0.0 {
++            return None;
++        }
++        let ndc_c = cpu_vp.transform_point(center)?;
++        if !(0.0..=1.0).contains(&ndc_c.z) {
++            return None;
++        }
++        let ndc_r = cpu_vp.transform_point(center + right * size)?;
++        let ndc_u = cpu_vp.transform_point(center + up * size)?;
++        let cx = (ndc_c.x * 0.5 + 0.5) * w_f;
++        let cy = (0.5 - ndc_c.y * 0.5) * h_f;
++        let rx = (((ndc_r.x - ndc_c.x) * 0.5 * w_f).abs()).max(1.0);
++        let ry = (((ndc_u.y - ndc_c.y) * 0.5 * h_f).abs()).max(1.0);
++        let [left, right, top, bottom] = [cx - rx, cx + rx, cy - ry, cy + ry];
++        let [columns, rows] = if batch.texture.is_some()
++            && [left, right, top, bottom].iter().all(|v| v.is_finite())
++        {
++            // The old floor/ceil candidate bounds can include centers
++            // outside the billboard. Clamping their UVs would extend
++            // a textured quad into those exterior pixels.
++            [
++                textured_particle_center_range(left, right, w_u),
++                textured_particle_center_range(top, bottom, h_u),
++            ]
++        } else {
++            // Preserve the prior radial procedural path and legacy
++            // nonfinite footprint behavior.
++            [
++                (left.floor().max(0.0) as usize)..(right.ceil().min(w_f) as usize),
++                (top.floor().max(0.0) as usize)..(bottom.ceil().min(h_f) as usize),
++            ]
++        };
++        Some(ParticleProjection {
++            center_radius: [cx, cy, rx, ry],
++            depth: ndc_c.z,
++            columns,
++            rows,
++        })
++    }
++}
++
++struct ParticleProjection {
++    center_radius: [f32; 4],
++    depth: f32,
++    columns: std::ops::Range<usize>,
++    rows: std::ops::Range<usize>,
++}
++
++struct PreparedParticle<'a> {
++    batch: &'a ParticleBatch,
++    particle: &'a ParticleInstance,
++    projected: ParticleProjection,
++}
++
++struct ParticleBandIndex<'a> {
++    entries: Vec<PreparedParticle<'a>>,
++    bands: Vec<Vec<usize>>,
++    band_height: usize,
++}
++
++impl<'a> ParticleBandIndex<'a> {
++    // Bound both the projection store and the possibly larger row membership
++    // list. Sparse/single-worker, excessively dense or wide-footprint scenes
++    // retain the full ordinary path; allocation failure cannot lose pixels.
++    const MIN_PARTICLES: usize = 1024;
++    const MAX_PARTICLES: usize = 65_536;
++    const MAX_BANDS: usize = 4096;
++    const MAX_REFERENCES: usize = 262_144;
++
++    fn prepare(frame: &'a Frame, width: usize, height: usize, workers: usize) -> Option<Self> {
++        if workers <= 1 {
++            return None;
++        }
++        let n = frame.particle_batches.iter().try_fold(0usize, |n, batch| {
++            n.checked_add(batch.instances.len())
++        })?;
++        if !(Self::MIN_PARTICLES..=Self::MAX_PARTICLES).contains(&n) {
++            return None;
++        }
++        let band_height = band_rows(height, workers);
++        let count = height.div_ceil(band_height);
++        if count <= 1 || count > Self::MAX_BANDS {
++            return None;
++        }
++        let mut entries = Vec::new();
++        entries.try_reserve_exact(n).ok()?;
++        let mut bands: Vec<Vec<usize>> = Vec::new();
++        bands.try_reserve_exact(count).ok()?;
++        bands.resize_with(count, Vec::new);
++        let basis = ParticleProjectionBasis::new(frame, width, height);
++        let mut references = 0usize;
+         for batch in &frame.particle_batches {
+-            for p in &batch.instances {
+-                let center = Vec3::new(p.position_size[0], p.position_size[1], p.position_size[2]);
+-                let size = p.position_size[3];
+-                if size <= 0.0 {
++            for particle in &batch.instances {
++                let Some(projected) = basis.project(batch, particle) else {
++                    continue;
++                };
++                // Keep unusual nonfinite represented footprints on the
++                // unmodified direct path instead of interpreting them here.
++                let [cx, cy, rx, ry] = projected.center_radius;
++                if ![cx, cy, rx, ry, cx - rx, cx + rx, cy - ry, cy + ry]
++                    .iter()
++                    .all(|v| v.is_finite())
++                {
++                    return None;
++                }
++                let last = projected.rows.end.min(height);
++                if projected.columns.start >= projected.columns.end.min(width)
++                    || projected.rows.start >= last
++                {
+                     continue;
+                 }
+-                let Some(ndc_c) = cpu_vp.transform_point(center) else {
+-                    continue;
+-                };
+-                if !(0.0..=1.0).contains(&ndc_c.z) {
+-                    continue;
++                let first_band = projected.rows.start / band_height;
++                let last_band = (last - 1) / band_height;
++                references = references.checked_add(last_band - first_band + 1)?;
++                if references > Self::MAX_REFERENCES {
++                    return None;
+                 }
+-                let Some(ndc_r) = cpu_vp.transform_point(center + right * size) else {
+-                    continue;
+-                };
+-                let Some(ndc_u) = cpu_vp.transform_point(center + up * size) else {
+-                    continue;
+-                };
+-                let cx = (ndc_c.x * 0.5 + 0.5) * w_f;
+-                let cy = (0.5 - ndc_c.y * 0.5) * h_f;
+-                let rx = (((ndc_r.x - ndc_c.x) * 0.5 * w_f).abs()).max(1.0);
+-                let ry = (((ndc_u.y - ndc_c.y) * 0.5 * h_f).abs()).max(1.0);
+-                let [left, right, top, bottom] = [cx - rx, cx + rx, cy - ry, cy + ry];
+-                let [columns, rows] = if batch.texture.is_some()
+-                    && [left, right, top, bottom].iter().all(|v| v.is_finite())
+-                {
+-                    // The old floor/ceil candidate bounds can include centers
+-                    // outside the billboard. Clamping their UVs would extend
+-                    // a textured quad into those exterior pixels.
+-                    [
+-                        textured_particle_center_range(left, right, w_u),
+-                        textured_particle_center_range(top, bottom, h_u),
+-                    ]
+-                } else {
+-                    // Preserve the prior radial procedural path and legacy
+-                    // nonfinite footprint behavior.
+-                    [
+-                        (left.floor().max(0.0) as usize)..(right.ceil().min(w_f) as usize),
+-                        (top.floor().max(0.0) as usize)..(bottom.ceil().min(h_f) as usize),
+-                    ]
+-                };
+-                for y in rows.start.max(self.top)..rows.end.min(self.bottom()) {
+-                    for x in columns.start..columns.end.min(w_u) {
+-                        let idx = self.index(x, y);
+-                        if ndc_c.z >= self.depth[idx] {
+-                            continue;
+-                        }
+-                        let u = ((x as f32 + 0.5 - (cx - rx)) / (2.0 * rx)).clamp(0.0, 1.0);
+-                        let v = ((y as f32 + 0.5 - (cy - ry)) / (2.0 * ry)).clamp(0.0, 1.0);
+-                        let (rgb, alpha) = if let Some(tex) = &batch.texture {
+-                            let s = tex.sample([u, v]);
+-                            (
+-                                [p.color[0] * s[0], p.color[1] * s[1], p.color[2] * s[2]],
+-                                p.color[3] * s[3],
+-                            )
+-                        } else {
+-                            let dx = u - 0.5;
+-                            let dy = v - 0.5;
+-                            let falloff = (1.0 - (dx * dx + dy * dy) * 4.0).clamp(0.0, 1.0);
+-                            (
+-                                [p.color[0], p.color[1], p.color[2]],
+-                                falloff * falloff * p.color[3],
+-                            )
+-                        };
+-                        if alpha <= 1e-4 {
+-                            continue;
+-                        }
+-                        let dst = self.hdr[idx];
+-                        if batch.additive {
+-                            self.hdr[idx] = [
+-                                dst[0] + rgb[0] * alpha,
+-                                dst[1] + rgb[1] * alpha,
+-                                dst[2] + rgb[2] * alpha,
+-                                dst[3],
+-                            ];
+-                        } else {
+-                            self.hdr[idx] = [
+-                                rgb[0] * alpha + dst[0] * (1.0 - alpha),
+-                                rgb[1] * alpha + dst[1] * (1.0 - alpha),
+-                                rgb[2] * alpha + dst[2] * (1.0 - alpha),
+-                                alpha + dst[3] * (1.0 - alpha),
+-                            ];
+-                        }
+-                    }
++                let index = entries.len();
++                entries.push(PreparedParticle {
++                    batch,
++                    particle,
++                    projected,
++                });
++                for cell in &mut bands[first_band..=last_band] {
++                    cell.try_reserve(1).ok()?;
++                    cell.push(index);
+                 }
+             }
+         }
++        Some(Self {
++            entries,
++            bands,
++            band_height,
++        })
+     }
+ }
+ 

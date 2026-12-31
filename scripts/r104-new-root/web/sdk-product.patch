@@ -1,0 +1,179 @@
+--- a/crates/tria-geometry/src/mesh.rs
++++ b/crates/tria-geometry/src/mesh.rs
+@@ -472,6 +472,33 @@
+         Ok(())
+     }
+ 
++    /// Sets a nonempty contiguous range of stored primary sampling coordinates.
++    ///
++    /// Validates the full range and all values before editing. Other represented
++    /// attributes and bounds are unchanged, including authored UV1 and the
++    /// complementary source UV0. Finite UV pairs are not clamped. Tangents
++    /// are not recomputed.
++    pub fn set_primary_uvs_range(
++        &mut self,
++        first_vertex: usize,
++        uvs: &[[f32; 2]],
++    ) -> Result<(), MeshError> {
++        let end = first_vertex
++            .checked_add(uvs.len())
++            .filter(|&end| end <= self.vertices.len())
++            .ok_or(MeshError::AttributeLengthMismatch)?;
++        if uvs.is_empty() {
++            return Err(MeshError::AttributeLengthMismatch);
++        }
++        if uvs.iter().flatten().any(|v| !v.is_finite()) {
++            return Err(MeshError::NonFiniteVertex);
++        }
++        for (vertex, &uv) in self.vertices[first_vertex..end].iter_mut().zip(uvs) {
++            vertex.uv = uv;
++        }
++        Ok(())
++    }
++
+     /// Attaches secondary texture coordinates (`TEXCOORD_1`) after validating length and finiteness.
+     pub fn with_uv1(mut self, uv1: Vec<[f32; 2]>) -> Result<Self, MeshError> {
+         self.set_uv1(Some(uv1))?;
+--- a/crates/tria-wasm/src/geometry.rs
++++ b/crates/tria-wasm/src/geometry.rs
+@@ -666,6 +666,73 @@
+         full[first..end].copy_from_slice(patch);
+         let mut mesh = source.as_ref().clone();
+         mesh.set_colors(Some(full))?;
++        self.stage
++            .meshes
++            .replace(handle, mesh)
++            .ok_or("missing mesh")?;
++        self.shapes.retain(|_, shape| *shape != id);
++        Ok(())
++    }
++
++    /// Edits nonempty contiguous pairs of stored primary sampling UVs.
++    ///
++    /// The complete represented static mesh, including hidden UV0, must fit
++    /// max_bytes (at most 64 MiB). The selected transport and native mesh
++    /// copy are additional temporary memory. All other stored attributes
++    /// (including normals, UV1, complementary UV0 and tangents), topology,
++    /// normal update policy, mesh handle and node bindings are retained.
++    /// Skin and morph streams are rejected. Exact bitwise no-ops retain the
++    /// shared allocation and primitive cache; an actual edit retires only
++    /// that geometry's cached primitive. No rendering or upload is implied.
++    pub fn update_geometry_uvs_range(
++        &mut self,
++        id: u32,
++        first_vertex: u32,
++        uvs: &[f32],
++        max_bytes: u32,
++    ) -> Result<()> {
++        const MAX_BYTES: u32 = 64 * 1024 * 1024;
++        if max_bytes > MAX_BYTES {
++            return Err(Failure("geometry UV maxBytes exceeds 64 MiB".into()));
++        }
++        let (pairs, remainder) = uvs.as_chunks::<2>();
++        if pairs.is_empty() || !remainder.is_empty() {
++            return Err(Failure(
++                "geometry UV range requires nonempty pairs".into(),
++            ));
++        }
++        let handle = self.geometries.get(id)?.handle;
++        let source = self.stage.meshes.get(handle).ok_or("missing mesh")?;
++        if source.joints().is_some()
++            || source.weights().is_some()
++            || !source.morph_targets().is_empty()
++        {
++            return Err(Failure(
++                "cannot edit a UV range of geometry with skin or morph streams".into(),
++            ));
++        }
++        static_mesh_payload(source)
++            .filter(|&bytes| bytes <= max_bytes as usize)
++            .ok_or("geometry UV payload exceeds maxBytes")?;
++        let first = first_vertex as usize;
++        let end = first
++            .checked_add(pairs.len())
++            .filter(|&end| end <= source.vertices().len())
++            .ok_or("geometry UV range is outside the stored vertices")?;
++        finite("uvs", uvs)?;
++        if source.vertices()[first..end]
++            .iter()
++            .zip(pairs)
++            .all(|(vertex, uv)| vertex.uv.map(f32::to_bits) == uv.map(f32::to_bits))
++        {
++            return Ok(());
++        }
++
++        // An ordinary whole-stream rebuild may recompute stored smooth
++        // normals (for example after a baked transform). Retain the exact
++        // existing representation and change only the selected UV pairs.
++        let mut mesh = source.as_ref().clone();
++        mesh.set_primary_uvs_range(first, pairs)?;
+         self.stage
+             .meshes
+             .replace(handle, mesh)
+--- a/packages/tria-web/src/engine.ts
++++ b/packages/tria-web/src/engine.ts
+@@ -477,6 +477,7 @@
+ // Capture the constructor before a caller can replace it or its prototype
+ // methods. The selected range copies primitive values without iteration.
+ const IndexRangeArray = Uint32Array;
++const UvRangeArray = Float32Array;
+ 
+ /** Meshes from your own data, `engine.geometries`. */
+ export class Geometries {
+@@ -770,6 +771,56 @@
+     }
+     assertEngineLive(this.raw);
+     this.raw.update_geometry_colors_range(id, firstVertex, snapshot, maxBytes);
++    assertEngineLive(this.raw);
++    return this;
++  }
++
++  /**
++   * Edits nonempty contiguous pairs of stored primary sampling UVs starting
++   * at a zero-based vertex. All other stored attributes (including normals,
++   * UV1, complementary imported UV0 and tangents), topology, normal update
++   * policy, geometry ID and existing node bindings stay. Independent clones
++   * and owned snapshots are unaffected. Finite Float32 values are not
++   * clamped; signed zero is retained. Skin and morph streams are rejected.
++   * The explicit maxBytes budget bounds the complete static mesh (including
++   * hidden UV0), at most 64 MiB. Only selected pairs cross the JS boundary;
++   * snapshot and native mesh-copy temporaries are additional. An exact
++   * bitwise no-op retains the allocation and cached primitive. No tangent
++   * regeneration, rendering or GPU sub-buffer upload is implied.
++   */
++  updateUvsRange(id: GeometryId, firstVertex: number, uvs: Float32Array | readonly number[], maxBytes: number): this {
++    assertEngineLive(this.raw);
++    if (!Number.isSafeInteger(id) || id < 0 || id > 0xffffffff ||
++        !Number.isSafeInteger(firstVertex) || firstVertex < 0 || firstVertex > 0xffffffff) {
++      throw new RangeError("geometryId and firstVertex must be unsigned 32-bit integers");
++    }
++    if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
++      throw new RangeError("maxBytes must be a whole number of bytes from 0 to 64 MiB");
++    }
++    const typed = ordinaryTypedView(uvs, "Float32Array");
++    const source = typed?.view ?? (Array.isArray(uvs) ? uvs : null);
++    if (source === null) throw new TypeError("UV input must be an array or ordinary Float32Array");
++    const count = typed ? typed.length : source.length;
++    assertEngineLive(this.raw);
++    if (!Number.isSafeInteger(count) || count <= 0 || count % 2 !== 0 ||
++        firstVertex + count / 2 > 0xffffffff || count * 4 > maxBytes) {
++      throw new RangeError("UV input must be nonempty pairs within the vertex and byte budget");
++    }
++    const snapshot = new UvRangeArray(count);
++    for (let i = 0; i < count; i++) {
++      const value = source[i];
++      assertEngineLive(this.raw);
++      if (typeof value !== "number" || !Number.isFinite(value)) {
++        throw new TypeError("UV input must contain finite numbers");
++      }
++      const rounded = Math.fround(value);
++      if (!Number.isFinite(rounded) || (value !== 0 && rounded === 0)) {
++        throw new RangeError("UV element is outside Float32 range");
++      }
++      snapshot[i] = rounded;
++    }
++    assertEngineLive(this.raw);
++    this.raw.update_geometry_uvs_range(id, firstVertex, snapshot, maxBytes);
+     assertEngineLive(this.raw);
+     return this;
+   }

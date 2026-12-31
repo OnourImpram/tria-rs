@@ -1,0 +1,394 @@
+diff --git a/crates/tria-wgpu/src/cache.rs b/crates/tria-wgpu/src/cache.rs
+index 7d41cc3..e63563b 100644
+--- a/crates/tria-wgpu/src/cache.rs
++++ b/crates/tria-wgpu/src/cache.rs
+@@ -2252,6 +2252,10 @@ fn upload_buffer(
+     let reallocated = ensure_buffer_capacity(device, buffer, label, usage, required)?;
+     queue.write_buffer(buffer, 0, bytes);
+     #[cfg(all(test, not(target_arch = "wasm32")))]
++    if label == "Tria custom_params" {
++        crate::gpu::r104_custom_uniform_tests::record_upload(buffer.size(), bytes);
++    }
++    #[cfg(all(test, not(target_arch = "wasm32")))]
+     if label == "Tria particle_instances" {
+         r102_record_particle_upload(0, buffer.size(), bytes);
+     }
+diff --git a/crates/tria-wgpu/src/gpu.rs b/crates/tria-wgpu/src/gpu.rs
+index 0d7382d..e82c688 100644
+--- a/crates/tria-wgpu/src/gpu.rs
++++ b/crates/tria-wgpu/src/gpu.rs
+@@ -4698,7 +4698,8 @@ impl Renderer {
+                         let mesh = self.cache.mesh(item.mesh_key);
+                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
+                         pass.set_pipeline(cpipe);
+-                        pass.set_bind_group(1, pbg, &[item.params_index * 256]);
++                        let params_offset = item.params_index * 256;
++                        pass.set_bind_group(1, pbg, &[params_offset]);
+                         pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
+                         if self.supports_first_instance {
+@@ -4713,6 +4714,13 @@ impl Renderer {
+                             pass.set_vertex_buffer(1, self.cache.custom_instances.slice(off..));
+                             pass.draw_indexed(0..mesh.count, 0, 0..1);
+                         }
++                        #[cfg(all(test, not(target_arch = "wasm32")))]
++                        r104_custom_uniform_tests::record_draw(
++                            item.transparent,
++                            item.instance_index,
++                            params_offset,
++                            mesh.count,
++                        );
+                     }
+                 }
+ 
+@@ -4808,7 +4816,8 @@ impl Renderer {
+                         let mesh = self.cache.mesh(item.mesh_key);
+                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
+                         pass.set_pipeline(cpipe);
+-                        pass.set_bind_group(1, pbg, &[item.params_index * 256]);
++                        let params_offset = item.params_index * 256;
++                        pass.set_bind_group(1, pbg, &[params_offset]);
+                         pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
+                         if self.supports_first_instance {
+@@ -4823,6 +4832,13 @@ impl Renderer {
+                             pass.set_vertex_buffer(1, self.cache.custom_instances.slice(off..));
+                             pass.draw_indexed(0..mesh.count, 0, 0..1);
+                         }
++                        #[cfg(all(test, not(target_arch = "wasm32")))]
++                        r104_custom_uniform_tests::record_draw(
++                            item.transparent,
++                            item.instance_index,
++                            params_offset,
++                            mesh.count,
++                        );
+                     }
+                 }
+ 
+@@ -8115,3 +8131,7 @@ mod r102_particle_upload_tests;
+ #[cfg(all(test, not(target_arch = "wasm32")))]
+ #[path = "r103_splat_upload_tests.rs"]
+ mod r103_splat_upload_tests;
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++#[path = "r104_custom_uniform_tests.rs"]
++pub(crate) mod r104_custom_uniform_tests;
+diff --git a/crates/tria-wgpu/src/r104_custom_uniform_tests.rs b/crates/tria-wgpu/src/r104_custom_uniform_tests.rs
+new file mode 100644
+index 0000000..edbef8f
+--- /dev/null
++++ b/crates/tria-wgpu/src/r104_custom_uniform_tests.rs
+@@ -0,0 +1,170 @@
++//! R104 proposed test-only actual native custom uniform slot witness.
++use super::{Options, RenderTier, Renderer};
++use std::{cell::RefCell, collections::HashMap, path::PathBuf, sync::Arc};
++use tria_geometry::MeshData;
++use tria_math::{Mat4, Vec3};
++use tria_render::{CustomShaderSource, Draw, Fog, Frame, Material, ShaderHandle, ShadingModel, Store, ToneMapMode};
++use tria_scene::{Node, Scene};
++use wgpu::{Backend, DeviceType, TextureFormat};
++
++const SIZE: u32 = 256;
++const STRIDE: usize = 256;
++const WGSL: &str = r#"
++struct CustomParams { params: array<vec4<f32>, 4>, };
++@group(1) @binding(0) var<uniform> u_params: CustomParams;
++@fragment fn fs_main() -> @location(0) vec4<f32> { return u_params.params[0]; }
++"#;
++#[derive(Default)]
++struct Capture { uploads: Vec<(u64, Vec<u8>)>, draws: Vec<(bool,u32,u32,u32)> }
++thread_local! { static CAPTURE: RefCell<Option<Capture>> = const { RefCell::new(None) }; }
++pub(crate) fn record_upload(capacity: u64, bytes: &[u8]) {
++    CAPTURE.with_borrow_mut(|c| if let Some(c) = c { c.uploads.push((capacity, bytes.to_vec())); });
++}
++pub(crate) fn record_draw(transparent: bool, instance: u32, offset: u32, indices: u32) {
++    CAPTURE.with_borrow_mut(|c| if let Some(c) = c { c.draws.push((transparent, instance, offset, indices)); });
++}
++fn start() { CAPTURE.with_borrow_mut(|c| { assert!(c.is_none()); *c = Some(Capture::default()); }); }
++fn take() -> Capture { CAPTURE.with_borrow_mut(|c| c.take().unwrap()) }
++fn raw(name: &str, bytes: &[u8]) {
++    if let Some(dir) = std::env::var_os("TRIA_R104_CUSTOM_RAW") {
++        let p = PathBuf::from(dir);
++        std::fs::create_dir_all(&p).unwrap();
++        std::fs::write(p.join(name), bytes).unwrap();
++    }
++}
++fn params(label: usize, variant: bool) -> [f32;16] {
++    let mut p = [0.;16];
++    // Pure authored probe colors, plus exact non-rendering uniform lanes.
++    p[label % 3] = 1.;
++    p[3] = 1.;
++    for (i,v) in p.iter_mut().enumerate().skip(4) { *v = (i as f32 + label as f32) / 64.; }
++    if variant && label == 0 { p[0] = 0.; p[2] = 1.; p[15] = -0.; }
++    p
++}
++fn packet(p: [f32;16]) -> Vec<u8> {
++    let mut row = vec![0; STRIDE];
++    for (dst,v) in row[..64].as_chunks_mut::<4>().0.iter_mut().zip(p) { *dst = v.to_ne_bytes(); }
++    row
++}
++#[derive(Clone, Copy, Debug)]
++struct Tile { label: usize, cell: usize, blend: bool, masked: bool }
++fn tiles(n: usize, unique: bool) -> Vec<Tile> {
++    (0..n).map(|i| Tile { label: if unique { i } else { i%2 }, cell:i, blend:i%4>=2, masked:false }).collect()
++}
++fn frame(tiles: &[Tile], variant: bool, unique_handles: bool) -> Frame {
++    let eye = Vec3::Z * 4.;
++    let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
++    let proj = Mat4::orthographic_rh_zo(-1.,1.,-1.,1.,0.1,20.).unwrap();
++    let mut f = Frame::new_with_camera(view,proj,eye);
++    f.clear=[0.,0.,0.,1.]; f.ambient=[0.;3];
++    f.lights.sun=None; f.lights.hemisphere=None; f.lights.environment=None; f.lights.fog=Fog::None;
++    f.environment=None; f.csm=None; f.post_process.tone_map=ToneMapMode::Linear; f.layer_mask=1;
++    let mesh = Arc::new(MeshData::plane(0.045,0.045).unwrap());
++    let mut scene=Scene::new();
++    let mut store=Store::default();
++    let mut handles=HashMap::<usize,ShaderHandle>::new();
++    for t in tiles {
++        let handle = if !unique_handles && handles.contains_key(&t.label) {
++            handles[&t.label]
++        } else {
++            let source=CustomShaderSource::new("authored slot",WGSL).with_uniform_params(params(t.label,variant));
++            let handle=store.insert(source.clone());
++            f.custom_shaders.insert(handle,Arc::new(source));
++            handles.insert(t.label,handle);
++            handle
++        };
++        let material=Arc::new(Material { shading_model:ShadingModel::CustomShader(handle), double_sided:true, blend:t.blend, ..Default::default() });
++        let x=-1.+(t.cell%32) as f32/16.+1./32.;
++        let y=1.-(t.cell/32) as f32/16.-1./32.;
++        let mut draw=Draw::new(scene.add_root(Node::new("authored slot")).unwrap(),mesh.clone(),material,Mat4::from_translation(Vec3::new(x,y,0.))).unwrap();
++        draw.layer_mask=if t.masked {2} else {1};
++        f.draws.push(draw);
++    }
++    f.validate().unwrap(); f
++}
++fn renderer(tier1:bool,samples:u32)->Renderer {
++    let r=pollster::block_on(Renderer::headless(Options {force_fallback_adapter:true,force_tier1:tier1,sample_count:samples,..Default::default()})).unwrap();
++    assert_eq!(r.adapter_info().backend,Backend::Vulkan);
++    assert_eq!(r.adapter_info().device_type,DeviceType::Cpu);
++    assert_eq!(r.hdr_format(),TextureFormat::Rgba16Float);
++    assert_eq!(r.sample_count(),samples);
++    assert_eq!(r.tier(),if tier1 { RenderTier::WebGl2Downlevel } else { RenderTier::WebGpuFull });
++    r
++}
++fn expected(tiles:&[Tile],variant:bool,dedup:bool)->(Vec<u8>,Vec<(bool,u32,u32,u32)>) {
++    let mut map=HashMap::new(); let mut bytes=Vec::new(); let mut draws=Vec::new();
++    for (i,t) in tiles.iter().filter(|t|!t.masked).enumerate() {
++        let index=if dedup && map.contains_key(&t.label) {map[&t.label]} else {
++            let index=bytes.len()/STRIDE; bytes.extend(packet(params(t.label,variant))); map.insert(t.label,index); index
++        };
++        draws.push((t.blend,i as u32,(index*STRIDE) as u32,6));
++    }
++    draws.sort_by_key(|t|t.0); // stable opaque then transparent native encoding.
++    (bytes,draws)
++}
++fn check_capture(c:&Capture, want:&(Vec<u8>,Vec<(bool,u32,u32,u32)>)) {
++    if want.0.is_empty() {assert!(c.uploads.is_empty());} else {
++        assert_eq!(c.uploads.len(),1); assert_eq!(c.uploads[0].1,want.0);
++        assert!(c.uploads[0].0>=want.0.len() as u64);
++    }
++    assert_eq!(c.draws,want.1);
++}
++fn dump_capture(name:&str,c:&Capture) {
++    if let Some((cap,bytes))=c.uploads.first() { raw(&format!("{name}.uniform"),bytes); println!("R104_UPLOAD case={name} count={} capacity={cap} bytes={}",c.uploads.len(),bytes.len()); }
++    else {println!("R104_UPLOAD case={name} count=0 capacity=0 bytes=0");}
++    let mut rows=Vec::new();
++    for (blend,i,off,n) in &c.draws {for v in [u32::from(*blend),*i,*off,*n] {rows.extend(v.to_le_bytes());}}
++    raw(&format!("{name}.draw"),&rows);
++}
++fn checked_case(r:&mut Renderer,cold:&mut Renderer,mode:&str,name:&str,tiles:&[Tile],variant:bool,old:bool)->usize {
++    let f=frame(tiles,variant,false);
++    let rf=frame(tiles,variant,true); // independent one handle per occurrence control, same authored values.
++    start(); let a=r.render_to_rgba(&f,SIZE,SIZE).unwrap(); let ca=take(); r.check_errors().unwrap();
++    cold.clear_cache(); start(); let b=cold.render_to_rgba(&rf,SIZE,SIZE).unwrap(); let cb=take(); cold.check_errors().unwrap();
++    let legacy=expected(tiles,variant,false); let desired=expected(tiles,variant,true);
++    check_capture(&cb,&legacy);
++    check_capture(&ca,if old {&legacy} else {&desired});
++    assert_eq!(a.rgba,b.rgba);
++    let n=tiles.iter().filter(|t|!t.masked).count();
++    for s in [&a.stats,&b.stats] {assert_eq!(s.instances,n as u32); assert_eq!(s.triangles,2*n as u64); assert_eq!(s.color_draws,n as u32);}
++    assert_eq!(a.rgba.len(),SIZE as usize*SIZE as usize*4);
++    for t in tiles {
++        let x=(t.cell%32)*8+4; let y=(t.cell/32)*8+4; let off=(y*SIZE as usize+x)*4;
++        let p=params(t.label,variant);
++        let want=if t.masked {[0,0,0,255]} else {[if p[0]==1. {255}else{0},if p[1]==1. {255}else{0},if p[2]==1. {255}else{0},255]};
++        assert_eq!(a.rgba[off..off+4],want);
++    }
++    let red=usize::from(legacy!=desired);
++    let case=format!("{mode}-{name}");
++    dump_capture(&format!("{case}-candidate"),&ca); dump_capture(&format!("{case}-reference"),&cb);
++    raw(&format!("{case}-candidate.rgba"),&a.rgba);raw(&format!("{case}-reference.rgba"),&b.rgba);
++    println!("R104_CASE case={case} visible={n} legacy_bytes={} desired_bytes={} old={old} target={red} exact=true",legacy.0.len(),desired.0.len());
++    red
++}
++#[test]
++fn r104_actual_custom_uniform_slots() {
++    let old=std::env::var_os("TRIA_R104_EXPECT_OLD_RED").is_some();
++    for (mode,tier1,samples) in [("full1",false,1),("full4",false,4),("tier1",true,1)] {
++        let mut r=renderer(tier1,samples); let mut cold=renderer(tier1,samples);
++        println!("R104_ADAPTER mode={mode} {:?}",r.adapter_info());
++        let mut reds=0;
++        let pair=tiles(1024,false);
++        reds+=checked_case(&mut r,&mut cold,mode,"single",&pair[..1],false,old);
++        reds+=checked_case(&mut r,&mut cold,mode,"alternating",&pair,false,old);
++        reds+=checked_case(&mut r,&mut cold,mode,"warm",&pair,false,old);
++        reds+=checked_case(&mut r,&mut cold,mode,"edited",&pair,true,old);
++        let mut rev=pair.clone();rev.reverse();
++        reds+=checked_case(&mut r,&mut cold,mode,"reversed",&rev,true,old);
++        let mut masked=pair.clone();for t in &mut masked {t.masked=t.label==0;}
++        reds+=checked_case(&mut r,&mut cold,mode,"masked",&masked,false,old);
++        reds+=checked_case(&mut r,&mut cold,mode,"distinct",&tiles(16,true),false,old);
++        reds+=checked_case(&mut r,&mut cold,mode,"empty",&[],false,old);
++        let mut rejected=frame(&pair[..1],false,false); rejected.custom_shaders.clear();
++        start(); assert!(r.render_to_rgba(&rejected,SIZE,SIZE).is_err()); let c=take();
++        assert!(c.uploads.is_empty() && c.draws.is_empty()); println!("R104_PREFLIGHT mode={mode} rejected=true upload=0 draw=0");
++        r.clear_cache();
++        reds+=checked_case(&mut r,&mut cold,mode,"clear-recovery",&pair,false,old);
++        assert_eq!(reds,6);
++        println!("R104_MODE mode={mode} target_cases={reds} old={old} healthy=4");
++    }
++}
+diff --git a/crates/tria-wgpu/src/scene.rs b/crates/tria-wgpu/src/scene.rs
+index 98271f5..1137e0a 100644
+--- a/crates/tria-wgpu/src/scene.rs
++++ b/crates/tria-wgpu/src/scene.rs
+@@ -1181,6 +1181,11 @@ impl Prepared {
+ 
+         let mut custom_instances = Vec::<CustomInstance>::new();
+         let mut custom_params = Vec::<CustomParamsUniformV5>::new();
++        // A frame has one immutable source per shader handle. Assign its
++        // uniform slot on the first admitted occurrence, independent of
++        // texture, transparency, material or mesh identity. Do not persist
++        // this map across frames, or merge distinct handles by their bytes.
++        let mut custom_param_slots = HashMap::<tria_render::ShaderHandle, u32>::new();
+         let mut custom_draws = Vec::<CustomDrawItem>::new();
+ 
+         let mut stats = Stats::default();
+@@ -1222,15 +1227,18 @@ impl Prepared {
+                     model: draw.model.elements,
+                     normal: normal12,
+                 });
+-                let p = shader.uniform_params;
+-                let params_index = custom_params.len() as u32;
+-                custom_params.push(CustomParamsUniformV5 {
+-                    params: [
+-                        [p[0], p[1], p[2], p[3]],
+-                        [p[4], p[5], p[6], p[7]],
+-                        [p[8], p[9], p[10], p[11]],
+-                        [p[12], p[13], p[14], p[15]],
+-                    ],
++                let params_index = *custom_param_slots.entry(handle).or_insert_with(|| {
++                    let p = shader.uniform_params;
++                    let index = custom_params.len() as u32;
++                    custom_params.push(CustomParamsUniformV5 {
++                        params: [
++                            [p[0], p[1], p[2], p[3]],
++                            [p[4], p[5], p[6], p[7]],
++                            [p[8], p[9], p[10], p[11]],
++                            [p[12], p[13], p[14], p[15]],
++                        ],
++                    });
++                    index
+                 });
+                 let base_tex_key = draw
+                     .material
+@@ -2621,6 +2629,98 @@ pub(crate) fn texture_wgpu_format(cs: ColorSpace) -> wgpu::TextureFormat {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn r104_custom_uniform_first_seen_handles_and_visibility_controls() {
++        use tria_geometry::MeshData;
++        use tria_render::{Store, Texture};
++        use tria_scene::{Node, Scene};
++
++        let mesh = Arc::new(MeshData::plane(0.25, 0.25).unwrap());
++        let texture = Arc::new(Texture::new(1, 1, vec![255; 4]).unwrap());
++        let mut params = [0.0; 16];
++        params[0] = -0.0;
++        params[15] = 0.25;
++        let source = CustomShaderSource::new("identical shader source", "nonempty")
++            .with_uniform_params(params);
++        let mut shaders = Store::default();
++        let a = shaders.insert(source.clone());
++        let b = shaders.insert(source.clone());
++        let skip = shaders.insert(source.clone());
++        assert_ne!(a, b);
++        let projection =
++            Mat4::orthographic_rh_zo(-4.0, 4.0, -4.0, 4.0, 0.0, 4.0).unwrap();
++        let mut frame = Frame::new_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO);
++        frame.layer_mask = 1;
++        for handle in [a, b, skip] {
++            frame.custom_shaders.insert(handle, Arc::new(source.clone()));
++        }
++        let mut scene = Scene::new();
++        let mut draw = |handle, blend, alpha_cutoff, texture| {
++            Draw::new(
++                scene.add_root(Node::new("custom uniform rows")).unwrap(),
++                mesh.clone(),
++                Arc::new(Material {
++                    shading_model: ShadingModel::CustomShader(handle),
++                    blend,
++                    alpha_cutoff,
++                    texture,
++                    ..Default::default()
++                }),
++                Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0)),
++            )
++            .unwrap()
++        };
++        let mut hidden = draw(skip, false, None, None);
++        hidden.layer_mask = 2;
++        frame.draws.push(hidden);
++        frame.draws.push(draw(a, false, None, None));
++        frame.draws.push(draw(b, true, None, None));
++        frame.draws.push(draw(a, true, None, Some(texture)));
++        let fully_masked = draw(skip, false, Some(1.25), None);
++        assert!(fully_masked.material.fully_masked());
++        frame.draws.push(fully_masked);
++        frame.draws.push(draw(b, false, None, None));
++        frame.shadow_casters.push(draw(skip, false, None, None));
++
++        let words = |row: &CustomParamsUniformV5| {
++            row.params.map(|v| v.map(f32::to_bits))
++        };
++        let expected_words = |p: [f32; 16]| -> [[u32; 4]; 4] {
++            core::array::from_fn(|i| core::array::from_fn(|j| p[i * 4 + j].to_bits()))
++        };
++        for full in [true, false] {
++            let p = Prepared::new(&frame, 0, 64, 64, true, full, false).unwrap();
++            assert_eq!(p.custom_instances.len(), 4);
++            assert_eq!(p.custom_params.len(), 2);
++            assert_eq!(p.custom_draws.len(), 4);
++            assert_eq!(p.custom_draws.iter().map(|d| d.params_index).collect::<Vec<_>>(), [0, 1, 0, 1]);
++            assert_eq!(p.custom_draws.iter().map(|d| d.instance_index).collect::<Vec<_>>(), [0, 1, 2, 3]);
++            assert_eq!(p.custom_draws.iter().map(|d| d.transparent).collect::<Vec<_>>(), [false, true, true, false]);
++            assert_eq!(p.custom_draws[0].base_tex_key, 0);
++            assert_ne!(p.custom_draws[2].base_tex_key, 0);
++            assert_eq!(words(&p.custom_params[0]), expected_words(params));
++            assert_eq!(words(&p.custom_params[1]), expected_words(params));
++        }
++
++        // Source replacement with the same handle must not retain old-frame
++        // uniforms. Reverse authored order to change first-seen slot identity.
++        let mut replacement = params;
++        replacement[0] = 1.0;
++        replacement[15] = -0.0;
++        frame.custom_shaders.insert(a, Arc::new(source.with_uniform_params(replacement)));
++        frame.draws.reverse();
++        for full in [true, false] {
++            let p = Prepared::new(&frame, 0, 64, 64, true, full, false).unwrap();
++            assert_eq!(p.custom_instances.len(), 4);
++            assert_eq!(p.custom_params.len(), 2);
++            assert_eq!(p.custom_draws.iter().map(|d| d.params_index).collect::<Vec<_>>(), [0, 1, 0, 1]);
++            assert_eq!(p.custom_draws.iter().map(|d| d.instance_index).collect::<Vec<_>>(), [0, 1, 2, 3]);
++            assert_eq!(p.custom_draws.iter().map(|d| d.transparent).collect::<Vec<_>>(), [false, true, true, false]);
++            assert_eq!(words(&p.custom_params[0]), expected_words(params));
++            assert_eq!(words(&p.custom_params[1]), expected_words(replacement));
++        }
++    }
++
+     #[test]
+     fn orthographic_preparation_keeps_custom_mixed_transparent_order() {
+         use tria_geometry::MeshData;

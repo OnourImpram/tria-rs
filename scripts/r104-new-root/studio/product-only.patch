@@ -1,0 +1,21 @@
+diff --git a/apps/studio/index.html b/apps/studio/index.html
+index 4f927c400c8f501b25e0222197ce97a62c53f6d1..f01f66a96b51180c3cfb2438ff4acf3dc8495bd8 100644
+--- a/apps/studio/index.html
++++ b/apps/studio/index.html
+@@ -2344,6 +2344,8 @@ function resetGpuCanvas() {
+ 
+ function attachGpuContextListeners(canvas) {
+   canvas.addEventListener('webglcontextlost', e => {
++    // Only the current attached canvas owns context loss and recovery callbacks.
++    if (canvas !== $('gpu') || !canvas.isConnected) return;
+     e.preventDefault();
+     gpuGen++;
+     if (gpu) { try { gpu.free(); } catch {} gpu = null; }
+@@ -2353,6 +2355,7 @@ function attachGpuContextListeners(canvas) {
+     signal('WebGL2 context lost; temporarily rendering on CPU/WASM while waiting for restore.');
+   });
+   canvas.addEventListener('webglcontextrestored', () => {
++    if (canvas !== $('gpu') || !canvas.isConnected) return;
+     if (forcedCpu) return;
+     gpuState = 'Rebuilding';
+     acquireGpu(true);

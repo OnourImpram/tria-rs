@@ -1,0 +1,43 @@
+diff --git a/crates/tria-wgpu/src/scene.rs b/crates/tria-wgpu/src/scene.rs
+--- a/crates/tria-wgpu/src/scene.rs
++++ b/crates/tria-wgpu/src/scene.rs
+@@ -1181,6 +1181,11 @@
+ 
+         let mut custom_instances = Vec::<CustomInstance>::new();
+         let mut custom_params = Vec::<CustomParamsUniformV5>::new();
++        // A frame has one immutable source per shader handle. Assign its
++        // uniform slot on the first admitted occurrence, independent of
++        // texture, transparency, material or mesh identity. Do not persist
++        // this map across frames, or merge distinct handles by their bytes.
++        let mut custom_param_slots = HashMap::<tria_render::ShaderHandle, u32>::new();
+         let mut custom_draws = Vec::<CustomDrawItem>::new();
+ 
+         let mut stats = Stats::default();
+@@ -1222,15 +1227,18 @@
+                     model: draw.model.elements,
+                     normal: normal12,
+                 });
+-                let p = shader.uniform_params;
+-                let params_index = custom_params.len() as u32;
+-                custom_params.push(CustomParamsUniformV5 {
+-                    params: [
+-                        [p[0], p[1], p[2], p[3]],
+-                        [p[4], p[5], p[6], p[7]],
+-                        [p[8], p[9], p[10], p[11]],
+-                        [p[12], p[13], p[14], p[15]],
+-                    ],
++                let params_index = *custom_param_slots.entry(handle).or_insert_with(|| {
++                    let p = shader.uniform_params;
++                    let index = custom_params.len() as u32;
++                    custom_params.push(CustomParamsUniformV5 {
++                        params: [
++                            [p[0], p[1], p[2], p[3]],
++                            [p[4], p[5], p[6], p[7]],
++                            [p[8], p[9], p[10], p[11]],
++                            [p[12], p[13], p[14], p[15]],
++                        ],
++                    });
++                    index
+                 });
+                 let base_tex_key = draw
+                     .material
