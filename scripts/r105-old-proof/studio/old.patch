@@ -1,0 +1,1693 @@
+diff --git a/scripts/r105-studio-modifier-keys/README.md b/scripts/r105-studio-modifier-keys/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..222ba18972b6c6b0b8b0182763607e312f637460
+--- /dev/null
++++ b/scripts/r105-studio-modifier-keys/README.md
+@@ -0,0 +1,37 @@
++# R105: Studio modifier-key ownership (frozen OLD controls)
++
++Current accepted R104 Studio keyboard control first handles Ctrl/Cmd+Z/Y, then
++applies viewport commands to any remaining key regardless of Ctrl, Meta or Alt.
++The user's modified scene shortcut can replace the current Exhibit, e.g. the
++native selectScene frees the old wrapper and constructs a new document. The
++fixture tests the listener and actual page-delivered trusted events, **not**
++OS-level/browser-global shortcut behavior or a claim about tab navigation.
++
++Run in a separate test-only proof host with **exact B** accepted main
++e962137a1b61ae4a4b923966d8e082dcef0f54ac, tree
++5ba9b6ba984a6fcd75e8121b92aad6f5f6520af0, no product edits. Reuse its actual main
++Pages output (artifact 18358679375, actual verified deployment map) and actual
++Studio build binding (browser evidence artifact 18360395372), source and bytes
++independently verified by prepare-old.py. Node 24 and Playwright 1.62.1 pinned
++Chromium 151.0.7922.34 are required. Preserve the source and all raw on failure.
++
++    bash scripts/r105-studio-modifier-keys/run-old.sh BASE PAGES BINDING EVIDENCE
++
++- Controlled Node listener: 35 cases, 14 exact old modifier-action reds and 21
++  healthy cases. An independently authored matrix retains old observed routes
++  as well as intended ignored modifier and preserved valid action routes.
++- Actual desktop paused #cpu browser: five targeted old red cases (Control+2
++  after trusted local import and unsaved native rename, Control+ArrowRight,
++  Alt+ArrowUp, Meta+ArrowLeft, and Control+Alt+ArrowDown). All require exactly
++  one trusted page-delivered principal DOM event and literal app prevention;
++  a chord intercepted before the page is not silently counted as a red.
++  Four healthy lanes preserve plain scene switch, plain orbit, Ctrl/Cmd
++  undo/redo native rename history, and ordinary focused text selection.
++- Independent raw browser guard joins the existing local fixture, real
++  filechooser and UI events, actual native document identity/scene/tree/history,
++  real camera, event routing, no navigation/reload, and 21 complete opaque
++  visible CPU canvas RGBA captures (nine traces; 30 raw files). Browser is
++  forced CPU/WASM; no physical GPU, OS or screen-reader claim.
++- OLD expects named exact red exits (1) and independent guard success, no
++  uncaught failure/alternate fallback or runtime rerun. Canonical source-only
++  proof is separate from the actual browser witness; no production edits here.
+diff --git a/scripts/r105-studio-modifier-keys/accepted-origin.json b/scripts/r105-studio-modifier-keys/accepted-origin.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..8e502e14562953c7c1b9b08fabbde4e3db271a17
+--- /dev/null
++++ b/scripts/r105-studio-modifier-keys/accepted-origin.json
+@@ -0,0 +1,226 @@
++{
++  "browserArtifact": {
++    "artifactId": 18360395372,
++    "bytes": 184964969,
++    "name": "tria-pages-browser-evidence",
++    "runId": 53035158966,
++    "sha256": "6c3ebaf9e39ed06666cb2dd3079fbfc4d188b065f2354baa266f204695e5bf36"
++  },
++  "compileOrigin": {
++    "attempt": 1,
++    "job": "build",
++    "runId": 53035158966
++  },
++  "deploymentArtifact": {
++    "artifactId": 18358679375,
++    "bytes": 2926721,
++    "name": "github-pages",
++    "runId": 53035158966,
++    "sha256": "5857412fd75816a7a15b452f84aa36666b2088224caa2cfabd6958447821bc75"
++  },
++  "deploymentTar": {
++    "bytes": 4454400,
++    "directories": [
++      ".",
++      "assets",
++      "examples",
++      "migration",
++      "recipes",
++      "studio"
++    ],
++    "regularFiles": 37,
++    "sha256": "4c4b01afb65120c90ec032df740d6c177f075cb90c9275a62259b009ea35177d",
++    "totalTarMembers": 43,
++    "zipMembers": 1
++  },
++  "pagesFiles": {
++    ".nojekyll": {
++      "bytes": 0,
++      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
++    },
++    "assets/clustered-64-lights.webp": {
++      "bytes": 32134,
++      "sha256": "f4ea6462164ee2895f8ca3c3a2fe83cc50aef9b7b6eea73be53c0115d822a96d"
++    },
++    "assets/csm-shadows.webp": {
++      "bytes": 38142,
++      "sha256": "1b4af78a489b515ffd1bd556209841ce4bbc602e709c7d95a734f1243ac13f4f"
++    },
++    "assets/deterministic-particles.webp": {
++      "bytes": 15936,
++      "sha256": "063057f815f99028725f886e4904c4d8f7e1e6a8ba1604684b729d66d23b8563"
++    },
++    "assets/gaussian-splatting.webp": {
++      "bytes": 18152,
++      "sha256": "28f2da481de6e1bfa7a2bac036e974eebde282974ff5357bd5ed6600a7ff4b61"
++    },
++    "assets/gltf-pbr-gallery.webp": {
++      "bytes": 41568,
++      "sha256": "94bcebed8d8280097e2c8eba1456c485553b74d89ccb97e84e4ec6ef7864c0bb"
++    },
++    "assets/gpu-skin-morph-ik.webp": {
++      "bytes": 12910,
++      "sha256": "5d4d70d4e5db350f9098fa5bcadc0bd7f00f7f3d79be3487729ca7e132a09306"
++    },
++    "assets/hero.webp": {
++      "bytes": 84266,
++      "sha256": "d5b3a0858a7e3aaa87e87c655fd77355a1ad8a21944e1dd6a75fa074451b9c06"
++    },
++    "assets/live-shader-graph.webp": {
++      "bytes": 15596,
++      "sha256": "201a78e7efebca2971c025b19f28890923b9b84ece220847f4963edbf5874a1b"
++    },
++    "assets/physical-pbr-matrix.webp": {
++      "bytes": 32558,
++      "sha256": "395a452ccf70d6c68f6ae5facf45f307a25067b69e7b213bed704fdb8e7e8b31"
++    },
++    "assets/physics-sandbox.webp": {
++      "bytes": 17746,
++      "sha256": "5fe7d2dc70d5bb9f06386b32f44a2164d0740d49cc597fb04f3520d426c34b18"
++    },
++    "assets/studio.webp": {
++      "bytes": 79298,
++      "sha256": "22f2a31f981b5cd295baa6c5f4c1e3b8723d7da59aed7e04afb92be3159cb91e"
++    },
++    "assets/terrain-lod-octree.webp": {
++      "bytes": 85116,
++      "sha256": "63271541137ea47873a232fa9766bc4dc0a0e51e18bdec8fce3aaeeed58c2cc6"
++    },
++    "assets/tria-mark.svg": {
++      "bytes": 287,
++      "sha256": "2b5efae314b16dd6d0679476853d313e4267ff4768a21762d2af57d2eb1edb4a"
++    },
++    "examples/material-study.glb": {
++      "bytes": 2888,
++      "sha256": "4110ce226208c90738ab17a949c8bc3d497defed20c42959efbd2a055cabd3f9"
++    },
++    "index.html": {
++      "bytes": 115744,
++      "sha256": "6b87d9aa205d2e77804c1f45c3146fec055ba2dee5df83a4784fa28821b49e3e"
++    },
++    "landing.css": {
++      "bytes": 62485,
++      "sha256": "65e298c5e9da5db8e37e232bd57892ba3d35bae209a0f00539838b28a3efdeda"
++    },
++    "landing.js": {
++      "bytes": 19286,
++      "sha256": "d64d4fd467851cb0fc5935e1a55c28db11e328d358d828de09d6227bb54fb629"
++    },
++    "migration/LICENSE-MIT.txt": {
++      "bytes": 1077,
++      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
++    },
++    "migration/bridge-import.mjs": {
++      "bytes": 4989,
++      "sha256": "a9ca96415db4c9ab39c70efd697d716a4d39229374f506e07909a4d59e67d622"
++    },
++    "migration/bridge.glb": {
++      "bytes": 1228,
++      "sha256": "61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579"
++    },
++    "recipes/batch-node-transforms.mjs": {
++      "bytes": 887,
++      "sha256": "ad3d1f45f1c46f5e5472356b7e95d97c4b60c51d7baad59274eb8ca1851caee6"
++    },
++    "recipes/derive-mesh-edges.mjs": {
++      "bytes": 716,
++      "sha256": "650f5c8667f3ac1144cd6b7ceac4e75d2fcf5a52c613fd9ff4d223c74c7d4bf6"
++    },
++    "recipes/export-model-clip.mjs": {
++      "bytes": 6463,
++      "sha256": "e297c0aadf0f432dfda6f992e1959ef3c44bc3e3f5b2610acf5a1699acc0ad6b"
++    },
++    "recipes/group-selection-atomically.mjs": {
++      "bytes": 9316,
++      "sha256": "9bda419c2db9b7a0414a3a340d1678f2c4184c2cc5c92a2f27ff3a4db5de5123"
++    },
++    "recipes/inspect-and-edit-mesh.mjs": {
++      "bytes": 7098,
++      "sha256": "a9538c152e43d39fd9388bd4d4b1924325911848bc5b909e7b06d7e4eb5408b1"
++    },
++    "recipes/inspect-and-edit-texture.mjs": {
++      "bytes": 8571,
++      "sha256": "472c9789593c899cf48da66e20dc6495b36e0fd3e2df9509dd7f7fd65125ac7e"
++    },
++    "recipes/make-geometry-unique.mjs": {
++      "bytes": 9521,
++      "sha256": "4e7c9569e83452ace1f8aa23ce14266dcc6ec252612fa32687442f413f6632a6"
++    },
++    "recipes/parent-and-place.mjs": {
++      "bytes": 918,
++      "sha256": "f4a6741db5b81cbb79b1f6f5a932c84bf6c359eeec48a57593f8135c60fdf155"
++    },
++    "recipes/render-and-pick.mjs": {
++      "bytes": 1016,
++      "sha256": "9d02c48f9effd13052a8890cbb63816bf751f85a36de887d4d1ceb5a8d2671b5"
++    },
++    "recipes/repair-mesh-normals.mjs": {
++      "bytes": 8961,
++      "sha256": "772d664b5134acb2b2826a4842a8b91d29c4cbbd17a0082ec254892df125dfcc"
++    },
++    "recipes/ribbon.glb": {
++      "bytes": 2664,
++      "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0"
++    },
++    "recipes/sample-a-model-clip.mjs": {
++      "bytes": 1133,
++      "sha256": "b34383b663474cfa68a1d0ebc805d26d9f4b1c33e9b3d8c69f05f55374ebb920"
++    },
++    "recipes/save-reopen-static-scene.mjs": {
++      "bytes": 9757,
++      "sha256": "e6e0780b730c03ac9e5e3e395691d373e802e05b365fcbbda8c53f4160fafa99"
++    },
++    "recipes/select-material-variant.mjs": {
++      "bytes": 7235,
++      "sha256": "e442b813dfb7baccce8ba626e85142298f72410decdf74510781c6ff3187f369"
++    },
++    "recipes/share-and-release.mjs": {
++      "bytes": 1047,
++      "sha256": "d1ecaa5439e38b3ae9a27acd538021ab9a9bbdcdd415b77c376edc1967384141"
++    },
++    "studio/index.html": {
++      "bytes": 3654663,
++      "sha256": "c8aba652aea8f61a3e56f807c3cf4bdf5427005f7d6794429b6e567b108952fc"
++    }
++  },
++  "schema": "tria-r105-studio-modifier-accepted-main-v1",
++  "source": {
++    "commit": "e962137a1b61ae4a4b923966d8e082dcef0f54ac",
++    "tree": "5ba9b6ba984a6fcd75e8121b92aad6f5f6520af0"
++  },
++  "sourceFiles": {
++    "apps/studio/index.html": {
++      "bytes": 189197,
++      "sha256": "6ccfa2942f7ca6fb7d642448c4f1f5cac4552dbe28e85d4fd863729bcd516954"
++    },
++    "scripts/browser-evidence.cjs": {
++      "bytes": 8792,
++      "sha256": "3017b7c37d7ee89dbfca2a76bd3c6a6afb9e8fa563a16ea9f6089acf285e742f"
++    },
++    "scripts/browser-launch.cjs": {
++      "bytes": 5034,
++      "sha256": "120ff7b2688b40ab3b24ea1af6427461ce0b47246a4aa969fbc98a8e1cbb9eeb"
++    },
++    "scripts/r100-studio-redo-selection/fixture.glb": {
++      "bytes": 1328,
++      "sha256": "396154f1a756e4696fa01c5cfd62785a9bc0502dca780458c9d9e4cd14561b17"
++    },
++    "scripts/r66-studio-shortcuts/shortcut-browser.cjs": {
++      "bytes": 14248,
++      "sha256": "2a1ca552d5858bbdd0f5119dff0418f2c8ed05de6d39bb7ceb85dbd07d4aa286"
++    }
++  },
++  "strictReceiptSha256": "a4405b2e5916f00ff40c90d2ca9f84a3b0566aca8cf33badc18d1514f8fc420d",
++  "studio": {
++    "binding": {
++      "bytes": 41370,
++      "sha256": "7bf1fa8cf6045a83fa53b00188a9efb2dfa24ae4ce0e172efa72651d35823efa"
++    },
++    "bytes": 3654663,
++    "embeddedWasmBytes": 6659377,
++    "embeddedWasmSha256": "51adcb697f907a47c2a4f7eed4ad8b915d6257db024c37a7a32ba2734b4dff29",
++    "inputCount": 345,
++    "inputSha256": "fcbdddc33ab113886a0f292e758d97778f02bf5f029552d3d2de34c1826b6179",
++    "sha256": "c8aba652aea8f61a3e56f807c3cf4bdf5427005f7d6794429b6e567b108952fc"
++  }
++}
+diff --git a/scripts/r105-studio-modifier-keys/browser.cjs b/scripts/r105-studio-modifier-keys/browser.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..36d5be8d965944fd477c1cde4e50f06dba029fd8
+--- /dev/null
++++ b/scripts/r105-studio-modifier-keys/browser.cjs
+@@ -0,0 +1,166 @@
++'use strict';
++// Actual trusted DOM keyboard actions on current real CPU/WASM Studio.
++// No OS shortcut/navigation claim and no programmatic shortcut dispatch.
++const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
++const {createHash}=require('node:crypto'),{execFileSync}=require('node:child_process');
++const H=b=>createHash('sha256').update(b).digest('hex'),M=b=>({bytes:b.length,sha256:H(b)});
++const B='e962137a1b61ae4a4b923966d8e082dcef0f54ac',BT='5ba9b6ba984a6fcd75e8121b92aad6f5f6520af0',PFX='/tria-rs/',CPU='CPU · Rust/WASM';
++const ASSET='r105-modifier-proof.glb',OLD_NAME='R100Peer',NEW_NAME='R105 Unsaved Peer',FIXTURE='scripts/r100-studio-redo-selection/fixture.glb';
++const cases=[
++ ['ctrl-digit-local','local',[['Control+2','2',true,false,false,false]],true],
++ ['ctrl-orbit','viewport',[['Control+ArrowRight','ArrowRight',true,false,false,false]],true],
++ ['alt-orbit','viewport',[['Alt+ArrowUp','ArrowUp',false,false,true,false]],true],
++ ['meta-orbit','viewport',[['Meta+ArrowLeft','ArrowLeft',false,true,false,false]],true],
++ ['ctrl-alt-orbit','viewport',[['Control+Alt+ArrowDown','ArrowDown',true,false,true,false]],true],
++ ['plain-digit','viewport',[['2','2',false,false,false,false]],false],
++ ['plain-orbit','viewport',[['ArrowRight','ArrowRight',false,false,false,false]],false],
++ ['edit-chords','local',[['Control+z','z',true,false,false,false],['Control+y','y',true,false,false,false],['Meta+z','z',false,true,false,false],['Meta+Shift+z','z',false,true,false,true]],false],
++ ['input-focus','input',[['Control+a','a',true,false,false,false]],false],
++];
++const read=p=>{A(fs.statSync(p).isFile()&&fs.realpathSync(p)===p,p);return fs.readFileSync(p)};
++const git=(r,...a)=>execFileSync('git',['-C',r,...a],{maxBuffer:32*1024*1024,env:{...process.env,GIT_NO_LAZY_FETCH:'1',GIT_TERMINAL_PROMPT:'0'}});
++function ct(r){const [commit,tree]=git(r,'rev-parse','HEAD','HEAD^{tree}').toString().trim().split('\n');A.equal(git(r,'status','--porcelain','--untracked-files=no').length,0);return{commit,tree}}
++function provenance(host,base,pages,prep){
++ const t=ct(host),b=ct(base),r=Number(process.env.GITHUB_RUN_ID),a=Number(process.env.GITHUB_RUN_ATTEMPT),j=process.env.GITHUB_JOB;
++ A.equal(t.commit,process.env.GITHUB_SHA);A(Number.isSafeInteger(r)&&r>0&&Number.isSafeInteger(a)&&a>0&&/^[A-Za-z0-9_-]+$/.test(j));
++ A.deepEqual(b,{commit:B,tree:BT});A.deepEqual(git(host,'rev-list','--parents','-n','1','HEAD').toString().trim().split(' ').slice(1),[B]);
++ A(read(path.join(base,'apps/studio/index.html')).equals(git(host,'show','HEAD:apps/studio/index.html')));
++ const pb=read(prep),p=JSON.parse(pb);A.equal(p.schema,'tria-r105-modifier-old-prepared-v1');A.deepEqual(p.host,t);A.deepEqual(p.source,b);A.deepEqual(p.runner,{runId:r,attempt:a,job:j});A.equal(p.reusedAcceptedMain,true);
++ A.deepEqual(M(read(path.join(pages,'studio/index.html'))),{bytes:p.studio.bytes,sha256:p.studio.sha256});
++ return {host:t,source:b,runner:p.runner,prepared:M(pb),compileOrigin:p.compileOrigin,studio:p.studio,acceptedOrigin:p.acceptedOrigin,reusedAcceptedMain:true};
++}
++async function settle(p){await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))))}
++async function waitFrame(p,scene=null,prev=0){
++ await p.waitForFunction(({scene,prev})=>{
++  const c=$('cpu');return studio&&!busy&&!dirty&&!playing&&!document.hidden&&!c.hidden&&$('gpu').hidden&&$('backend').textContent==='CPU · Rust/WASM'&&c.dataset.renderedScene===String(mode)&&(scene===null||mode===scene)&&Number(c.dataset.renderSerial)>prev;
++ },{scene,prev},{timeout:90000});await settle(p);
++}
++async function install(p){
++ await p.evaluate(()=>{
++  const ids=new WeakMap();let next=0;const identify=x=>{if(!ids.has(x))ids.set(x,++next);return ids.get(x)};
++  const q={key:[],actions:[],files:[]};
++  q.snapshot=()=>{
++   const c=$('cpu'),a=document.activeElement,r=c.getBoundingClientRect(),input=a.tagName==='INPUT'||a.tagName==='TEXTAREA';
++   return {studio:identify(studio),scene:mode,name:$('name').textContent,sceneButton:[...$('choices').children].map(x=>x.getAttribute('aria-pressed')),
++    camera:{yaw,pitch,zoom,time:t,playing},tree:JSON.parse(studio.scene_tree_json()),selected:studio.selected_name(),selectedId:studio.selected_id(),picked:$('picked').textContent,
++    history:JSON.parse(studio.edit_history_preview_json()),undo:studio.can_undo(),redo:studio.can_redo(),
++    engine:$('engine').value,backend:$('backend').textContent,forcedCpu,dirty,busy,serial:Number(c.dataset.renderSerial),
++    frame:{scene:c.dataset.renderedScene,hidden:c.hidden,gpuHidden:$('gpu').hidden,physical:[c.width,c.height],rect:[r.width,r.height],documentHidden:document.hidden},
++    address:{path:location.pathname,query:location.search,hash:location.hash,length:history.length,timeOrigin:performance.timeOrigin,navigationEntries:performance.getEntriesByType('navigation').length},
++    focus:{id:a.id,tag:a.tagName,documentHasFocus:document.hasFocus(),input:input?{value:a.value,start:a.selectionStart,end:a.selectionEnd}:null}};
++  };
++  window.addEventListener('keydown',e=>q.key.push({key:e.key,id:e.target.id,tag:e.target.tagName,trusted:e.isTrusted,repeat:e.repeat,prevented:e.defaultPrevented,ctrl:e.ctrlKey,meta:e.metaKey,alt:e.altKey,shift:e.shiftKey,altGraph:e.getModifierState('AltGraph')}));
++  for(const type of ['click','input','change'])document.addEventListener(type,e=>{
++   const t=e.target.closest?.('button,input,select,textarea,[role=treeitem]')??e.target;q.actions.push({type,id:t.id,nodeId:t.dataset?.nodeId??null,trusted:e.isTrusted});
++   if(type==='change'&&t.id==='file')q.files.push([...t.files].map(f=>({name:f.name,bytes:f.size})));
++  },true);
++  Object.defineProperty(window,'__r105',{value:q});
++ });
++}
++async function snap(p){return p.evaluate(()=>window.__r105.snapshot())}
++async function viewport(p){
++ await p.locator('#studio-skip-viewport').press('Enter');
++ await settle(p);A.equal((await snap(p)).focus.id,'viewport');
++}
++async function local(p,wire){
++ const start=(await snap(p)).serial,pending=p.waitForEvent('filechooser');
++ await p.locator('#open').click();const chooser=await pending;A(chooser.isMultiple());
++ await chooser.setFiles([{name:ASSET,mimeType:'model/gltf-binary',buffer:wire}]);
++ await p.waitForFunction(()=>window.__r105.files.length===1);
++ A.deepEqual(await p.evaluate(()=>window.__r105.files[0]),[{name:ASSET,bytes:wire.length}]);
++ await waitFrame(p,10,start);
++ await p.locator('#tab-tree').click();
++ const imported=await snap(p);A.deepEqual(imported.tree.map(x=>x.name),['R100Branch','R100Child',OLD_NAME]);
++ const node=imported.tree.find(x=>x.name===OLD_NAME);A(node);
++ await p.locator('#tree > [role=treeitem][data-node-id="'+node.id+'"]').click();
++ await waitFrame(p,10);const selected=await snap(p);A.equal(selected.selected,OLD_NAME);A.equal(selected.selectedId,node.id);
++ await p.locator('#node-name').fill(NEW_NAME);const pre=(await snap(p)).serial;
++ await p.locator('#apply-node-name').click();await p.waitForFunction(name=>studio.selected_name()===name&&!dirty&&!busy,NEW_NAME);await waitFrame(p,10);
++ const renamed=await snap(p);A.equal(renamed.serial,pre,'name-only apply does not request a frame');A.equal(renamed.selected,NEW_NAME);A(renamed.tree.some(n=>n.name===NEW_NAME));A.deepEqual(renamed.history,{undoCount:1,redoCount:0,nextUndo:'rename',nextRedo:null});
++ await viewport(p);
++ const records=await p.evaluate(()=>({actions:window.__r105.actions.slice(),files:window.__r105.files.slice()}));
++ for(const id of ['open','tab-tree','apply-node-name','studio-skip-viewport'])A(records.actions.some(x=>x.type==='click'&&x.id===id&&x.trusted),id);
++ A(records.actions.some(x=>x.type==='click'&&x.nodeId===String(node.id)&&x.trusted));
++ A(records.actions.some(x=>x.type==='change'&&x.id==='file'&&x.trusted));
++ return {imported,selected,renamed,records,fixture:M(wire)};
++}
++async function inputSetup(p){
++ await p.locator('#tab-tree').click();const q=p.locator('#hierarchy-find');await q.fill('R105 keyboard control');await q.press('End');await settle(p);
++ const state=await snap(p);A.equal(state.focus.id,'hierarchy-find');A.deepEqual(state.focus.input,{value:'R105 keyboard control',start:21,end:21});
++ return {state,actions:await p.evaluate(()=>window.__r105.actions.slice())};
++}
++async function capture(p,dir,name){
++ await waitFrame(p);
++ const x=await p.evaluate(()=>{
++  const s=window.__r105.snapshot(),c=$('cpu'),a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
++  let raw='';for(let i=0;i<a.length;i+=16384)raw+=String.fromCharCode(...a.subarray(i,i+16384));
++  return {state:s,pixels:btoa(raw)};
++ });
++ const b=Buffer.from(x.pixels,'base64');const [w,h]=x.state.frame.physical;A(w>0&&h>0&&w<=720&&h<=720&&b.length===w*h*4);
++ const colors=new Set();for(let i=0;i<b.length;i+=4)colors.add(b.readUInt32LE(i));A(colors.size>32);
++ const n=name+'.rgba';fs.writeFileSync(path.join(dir,n),b,{flag:'wx'});
++ return {state:x.state,pixels:{file:n,...M(b),width:w,height:h,colors:colors.size}};
++}
++function keyIs(e,s){return s[1].length===1?e.key.toLowerCase()===s[1].toLowerCase():e.key===s[1]}
++async function perform(p,dir,name,s,before,required){
++ await p.evaluate(()=>window.__r105.key.length=0);
++ await p.keyboard.press(s[0]);await settle(p);
++ const after=await capture(p,dir,name),events=await p.evaluate(()=>window.__r105.key.slice());
++ const matches=events.filter(e=>keyIs(e,s));A.equal(matches.length,1,'trusted target key must reach the actual page exactly once');
++ const e=matches[0],target=before.state.focus.id;
++ A(e.trusted&&!e.repeat&&e.id===target&&e.tag===before.state.focus.tag);
++ A.deepEqual([e.ctrl,e.meta,e.alt,e.shift],s.slice(2));
++ A(events.every(x=>x.trusted&&!x.repeat));
++ A.deepEqual(after.state.address,before.state.address,'no page navigation/reload');
++ const status=required?(e.prevented?'old_modifier_consumed':'fixed_modifier_ignored'):'healthy';
++ return {chord:s[0],principal:e,events,after,status};
++}
++async function one(browser,origin,dir,spec,wire,signals){
++ const [id,setup,steps,required]=spec,c=await browser.newContext({viewport:{width:1280,height:800},reducedMotion:'reduce'});
++ await c.route('**/*',r=>/^https?:/.test(r.request().url())&&new URL(r.request().url()).origin!==origin?r.abort():r.continue());
++ const p=await c.newPage();p.setDefaultTimeout(90000);
++ p.on('pageerror',e=>signals.pageErrors.push({id,message:e.message}));
++ p.on('console',e=>{if(e.type()==='error'||e.type()==='warning')signals.console.push({id,type:e.type(),message:e.text()})});
++ p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==origin)signals.external.push({id,url:r.url()})});
++ p.on('requestfailed',r=>signals.requestFailed.push({id,url:r.url(),error:r.failure()?.errorText??null}));
++ p.on('response',r=>{if(r.status()>=400)signals.http.push({id,url:r.url(),status:r.status()})});
++ try{
++  const url=origin+PFX+'studio/?scene=gltf-pbr-gallery&keep=r105-modifier-proof#cpu';
++  await p.goto(url,{waitUntil:'load'});await waitFrame(p,0);await install(p);
++  let initial=await snap(p);A.equal(initial.focus.tag,'BODY');A.equal(initial.camera.playing,false);
++  await p.keyboard.press('Tab');A.equal((await snap(p)).focus.id,'studio-skip-viewport');
++  await p.keyboard.press('Enter');A.equal((await snap(p)).focus.id,'viewport');
++  let setupTrace=null;
++  if(setup==='local')setupTrace=await local(p,wire);
++  if(setup==='input')setupTrace=await inputSetup(p);
++  const before=await capture(p,dir,id+'-before');
++  A.equal(before.state.focus.id,setup==='input'?'hierarchy-find':'viewport');
++  const rawSteps=[];let prev=before;
++  for(let i=0;i<steps.length;i++){const x=await perform(p,dir,id+'-step'+(i+1),steps[i],prev,required);rawSteps.push(x);prev=x.after}
++  const result={id,setup,required,initial,setupTrace,before,steps:rawSteps,status:rawSteps[0].status};
++  const trace=Buffer.from(JSON.stringify(result,null,2)+'\n');const f=id+'.json';fs.writeFileSync(path.join(dir,f),trace,{flag:'wx'});
++  return {id,status:result.status,trace:{file:f,...M(trace)},frames:[before.pixels,...rawSteps.map(x=>x.after.pixels)]};
++ }finally{await c.close()}
++}
++async function main(){
++ A.equal(process.argv.length,7);const [host,base,pages,prep]=process.argv.slice(2,6).map(x=>fs.realpathSync(x)),dir=path.resolve(process.argv[6]);fs.mkdirSync(dir,{recursive:false});
++ const source=provenance(host,base,pages,prep),wire=read(path.join(base,FIXTURE));
++ A.equal(H(wire),'396154f1a756e4696fa01c5cfd62785a9bc0502dca780458c9d9e4cd14561b17');A(wire.equals(git(base,'show','HEAD:'+FIXTURE)));
++ const signal={pageErrors:[],console:[],external:[],requestFailed:[],http:[]},html=read(path.join(pages,'studio/index.html'));
++ const server=http.createServer((req,res)=>{try{
++  const u=new URL(req.url,'http://127.0.0.1');
++  if(['/favicon.ico',PFX+'favicon.ico',PFX+'studio/favicon.ico'].includes(u.pathname)){res.writeHead(204).end();return}
++  A.equal(u.pathname,PFX+'studio/');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(html);
++ }catch{res.writeHead(404).end('Not found')}});
++ await new Promise((ok,err)=>{server.once('error',err);server.listen(0,'127.0.0.1',ok)});const origin='http://127.0.0.1:'+server.address().port;
++ let browser;try{
++  const {chromium}=require('playwright');browser=await chromium.launch({headless:true});
++  A.equal(require('playwright/package.json').version,'1.62.1');A.equal(browser.version(),'151.0.7922.34');
++  const outcomes=[];for(const c of cases)outcomes.push(await one(browser,origin,dir,c,wire,signal));
++  const n=kind=>outcomes.filter(x=>x.status===kind).length,oldRed=n('old_modifier_consumed'),fixed=n('fixed_modifier_ignored'),healthy=n('healthy');
++  A(healthy===4&&(oldRed===5&&fixed===0||oldRed===0&&fixed===5),'mixed/unexpected actual modifier results');
++  A.deepEqual(signal.pageErrors,[]);A.deepEqual(signal.external,[]);A.deepEqual(signal.requestFailed,[]);A.deepEqual(signal.http,[]);A(signal.console.every(x=>x.type==='warning'),'unexpected console error');
++  console.log(JSON.stringify({schema:'tria-r105-modifier-browser-v1',source,fixture:M(wire),browser:browser.version(),playwright:'1.62.1',viewport:[1280,800],oldRed,fixed,healthy,cases:outcomes,signals:signal,scope:'trusted page-delivered keyboard events, actual paused CPU/WASM visible canvas RGBA and native document/UI; no OS/browser-global shortcut claim or physical GPU'},null,2));if(oldRed)process.exitCode=1;
++ }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
++}
++main().catch(e=>{console.error('R105_MODIFIER_BROWSER_SETUP_FAILURE',e);process.exitCode=2});
+diff --git a/scripts/r105-studio-modifier-keys/matrix.json b/scripts/r105-studio-modifier-keys/matrix.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..d78278864ed0e174dfdb317b65db7c4402d334a6
+--- /dev/null
++++ b/scripts/r105-studio-modifier-keys/matrix.json
+@@ -0,0 +1,890 @@
++[
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": true,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "ctrl-digit",
++    "key": "2",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "scene",
++          1
++        ]
++      ],
++      "prevented": true
++    },
++    "required": true,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "meta-digit",
++    "key": "2",
++    "meta": true,
++    "old": {
++      "actions": [
++        [
++          "scene",
++          1
++        ]
++      ],
++      "prevented": true
++    },
++    "required": true,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": true,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "alt-digit",
++    "key": "2",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "scene",
++          1
++        ]
++      ],
++      "prevented": true
++    },
++    "required": true,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": true,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "ctrl-orbit",
++    "key": "ArrowRight",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "orbit",
++          14,
++          0
++        ]
++      ],
++      "prevented": true
++    },
++    "required": true,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": true,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "alt-orbit",
++    "key": "ArrowUp",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "orbit",
++          0,
++          12
++        ]
++      ],
++      "prevented": true
++    },
++    "required": true,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "meta-orbit",
++    "key": "ArrowLeft",
++    "meta": true,
++    "old": {
++      "actions": [
++        [
++          "orbit",
++          -14,
++          0
++        ]
++      ],
++      "prevented": true
++    },
++    "required": true,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": true,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "ctrl-reset",
++    "key": "r",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "reset"
++        ]
++      ],
++      "prevented": true
++    },
++    "required": true,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "meta-gizmo",
++    "key": "s",
++    "meta": true,
++    "old": {
++      "actions": [
++        [
++          "gizmo",
++          2,
++          true
++        ]
++      ],
++      "prevented": true
++    },
++    "required": true,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": true,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "ctrl-zoom",
++    "key": "+",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "zoom",
++          0.85
++        ]
++      ],
++      "prevented": true
++    },
++    "required": true,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": true,
++    "altGraph": true,
++    "ctrl": true,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "ctrl-alt-digit",
++    "key": "2",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "scene",
++          1
++        ]
++      ],
++      "prevented": true
++    },
++    "required": true,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": true,
++    "ctrl": false,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "altgraph-digit",
++    "key": "2",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "scene",
++          1
++        ]
++      ],
++      "prevented": true
++    },
++    "required": true,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": true,
++    "altGraph": true,
++    "ctrl": true,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "ctrl-alt-edit",
++    "key": "z",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "edit",
++          "undo"
++        ]
++      ],
++      "prevented": true
++    },
++    "required": true,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": true,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "ctrl-meta-edit",
++    "key": "z",
++    "meta": true,
++    "old": {
++      "actions": [
++        [
++          "edit",
++          "undo"
++        ]
++      ],
++      "prevented": true
++    },
++    "required": true,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": true,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "meta-alt-redo",
++    "key": "Z",
++    "meta": true,
++    "old": {
++      "actions": [
++        [
++          "edit",
++          "redo"
++        ]
++      ],
++      "prevented": true
++    },
++    "required": true,
++    "shift": true,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [
++        [
++          "scene",
++          1
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "plain-digit",
++    "key": "2",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "scene",
++          1
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [
++        [
++          "scene",
++          9
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "plain-zero",
++    "key": "0",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "scene",
++          9
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [
++        [
++          "orbit",
++          14,
++          0
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "plain-orbit",
++    "key": "ArrowRight",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "orbit",
++          14,
++          0
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [
++        [
++          "zoom",
++          0.85
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "shift-plus",
++    "key": "+",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "zoom",
++          0.85
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": true,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [
++        [
++          "gizmo",
++          2,
++          true
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "shift-mode",
++    "key": "S",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "gizmo",
++          2,
++          true
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": true,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [
++        [
++          "play"
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "plain-space",
++    "key": " ",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "play"
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [
++        [
++          "edit",
++          "hide"
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "plain-delete",
++    "key": "Delete",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "edit",
++          "hide"
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": true,
++    "desired": {
++      "actions": [
++        [
++          "edit",
++          "undo"
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "ctrl-undo",
++    "key": "z",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "edit",
++          "undo"
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [
++        [
++          "edit",
++          "undo"
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "meta-undo",
++    "key": "z",
++    "meta": true,
++    "old": {
++      "actions": [
++        [
++          "edit",
++          "undo"
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": true,
++    "desired": {
++      "actions": [
++        [
++          "edit",
++          "redo"
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "ctrl-shift-redo",
++    "key": "Z",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "edit",
++          "redo"
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": true,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [
++        [
++          "edit",
++          "redo"
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "meta-shift-redo",
++    "key": "Z",
++    "meta": true,
++    "old": {
++      "actions": [
++        [
++          "edit",
++          "redo"
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": true,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": true,
++    "desired": {
++      "actions": [
++        [
++          "edit",
++          "redo"
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "ctrl-y-redo",
++    "key": "y",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "edit",
++          "redo"
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [
++        [
++          "edit",
++          "redo"
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "meta-y-redo",
++    "key": "y",
++    "meta": true,
++    "old": {
++      "actions": [
++        [
++          "edit",
++          "redo"
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": false,
++    "target": "viewport"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": true,
++    "desired": {
++      "actions": [
++        [
++          "edit",
++          "undo"
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "ctrl-body-undo",
++    "key": "z",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "edit",
++          "undo"
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": false,
++    "target": "body"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": true,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "input-edit",
++    "key": "z",
++    "meta": false,
++    "old": {
++      "actions": [],
++      "prevented": false
++    },
++    "required": false,
++    "shift": false,
++    "target": "input"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "textarea-edit",
++    "key": "z",
++    "meta": true,
++    "old": {
++      "actions": [],
++      "prevented": false
++    },
++    "required": false,
++    "shift": false,
++    "target": "textarea"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": true,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "button-digit",
++    "key": "2",
++    "meta": false,
++    "old": {
++      "actions": [],
++      "prevented": false
++    },
++    "required": false,
++    "shift": false,
++    "target": "button"
++  },
++  {
++    "alt": true,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "select-orbit",
++    "key": "ArrowRight",
++    "meta": false,
++    "old": {
++      "actions": [],
++      "prevented": false
++    },
++    "required": false,
++    "shift": false,
++    "target": "select"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "link-digit",
++    "key": "2",
++    "meta": false,
++    "old": {
++      "actions": [],
++      "prevented": false
++    },
++    "required": false,
++    "shift": false,
++    "target": "link"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [],
++      "prevented": false
++    },
++    "id": "body-digit",
++    "key": "2",
++    "meta": false,
++    "old": {
++      "actions": [],
++      "prevented": false
++    },
++    "required": false,
++    "shift": false,
++    "target": "body"
++  },
++  {
++    "alt": false,
++    "altGraph": false,
++    "ctrl": false,
++    "desired": {
++      "actions": [
++        [
++          "cancel"
++        ]
++      ],
++      "prevented": true
++    },
++    "id": "plain-escape",
++    "key": "Escape",
++    "meta": false,
++    "old": {
++      "actions": [
++        [
++          "cancel"
++        ]
++      ],
++      "prevented": true
++    },
++    "required": false,
++    "shift": false,
++    "target": "viewport"
++  }
++]
+diff --git a/scripts/r105-studio-modifier-keys/modifier-routing.test.cjs b/scripts/r105-studio-modifier-keys/modifier-routing.test.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ae0b2341fcd20488f3d71842df7e306b9a708e4e
+--- /dev/null
++++ b/scripts/r105-studio-modifier-keys/modifier-routing.test.cjs
+@@ -0,0 +1,38 @@
++'use strict';
++// Controlled direct invocation of the literal production listener, not DOM,
++// browser hardware, OS/global shortcuts, or a simulated external navigation.
++const test=require('node:test'),A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),{createHash}=require('node:crypto');
++const H=b=>createHash('sha256').update(b).digest('hex');
++const source=fs.readFileSync(process.env.TRIA_R105_STUDIO_SOURCE||path.resolve(__dirname,'../../apps/studio/index.html'));
++const begin=Buffer.from('// Keyboard shortcuts (1-9, 0 switch scenes;'),end=Buffer.from('new ResizeObserver(');
++A.equal(source.indexOf(begin),source.lastIndexOf(begin));A.equal(source.indexOf(end),source.lastIndexOf(end));
++A(source.indexOf(begin)>=0&&source.indexOf(end)>source.indexOf(begin));
++const block=source.subarray(source.indexOf(begin),source.indexOf(end)),matrixRaw=fs.readFileSync(path.join(__dirname,'matrix.json'));
++const matrix=JSON.parse(matrixRaw);
++A.equal(matrix.length,35);A.equal(new Set(matrix.map(x=>x.id)).size,35);
++console.log('R105_MODIFIER_SOURCE '+JSON.stringify({htmlSha256:H(source),blockSha256:H(block),matrixSha256:H(matrixRaw)}));
++function observe(c){
++ const actions=[],vp={closest:()=>null},rec=(k,...args)=>actions.push([k,...args]),handlers=[];
++ const ctx={vp,studio:{},addEventListener:(type,fn)=>{A.equal(type,'keydown');handlers.push(fn)},
++  selectScene:i=>rec('scene',i),resetCamera:()=>rec('reset'),
++  changeGizmoMode:(i,b)=>rec('gizmo',i,b),toggleGizmoSpace:()=>rec('space'),
++  runSceneEdit:v=>rec('edit',v),scaleZoom:v=>rec('zoom',v),orbitBy:(x,y)=>rec('orbit',x,y),
++  $:id=>{A.equal(id,'play');return{click:()=>rec('play')}},
++  cancelGizmoOnEscape:()=>{rec('cancel');return true}};
++ vm.runInNewContext(block.toString('utf8'),ctx,{filename:'literal-studio-keyboard-listener'});
++ A.equal(handlers.length,1);
++ const target=c.target==='viewport'?vp:{closest:selector=>{
++  A.equal(selector,'button,select,input,textarea');
++  return ['button','select','input','textarea'].includes(c.target)?target:null;
++ }};
++ const ev={key:c.key,ctrlKey:c.ctrl,metaKey:c.meta,altKey:c.alt,shiftKey:c.shift,target,defaultPrevented:false,
++  preventDefault(){this.defaultPrevented=true},
++  getModifierState(n){A.equal(n,'AltGraph');return c.altGraph}};
++ handlers[0](ev);
++ return {prevented:ev.defaultPrevented,actions};
++}
++for(const c of matrix)test((c.required?'R105_REQUIRED ':'R105_POSITIVE ')+c.id,()=>{
++ const got=observe(c);
++ console.log('R105_MODIFIER '+JSON.stringify({id:c.id,...got}));
++ A.deepEqual(got,c.desired);
++});
+diff --git a/scripts/r105-studio-modifier-keys/prepare-old.py b/scripts/r105-studio-modifier-keys/prepare-old.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4a8a94830264b07d88f62019d6190d894f40ccc8
+--- /dev/null
++++ b/scripts/r105-studio-modifier-keys/prepare-old.py
+@@ -0,0 +1,54 @@
++#!/usr/bin/env python3
++"""Bind actual accepted R104 main deploy bytes, never a new compiler run."""
++import argparse,base64,gzip,hashlib,io,json,os,re,subprocess,sys
++from pathlib import Path
++H=lambda b:hashlib.sha256(b).hexdigest()
++M=lambda b:dict(bytes=len(b),sha256=H(b))
++B='e962137a1b61ae4a4b923966d8e082dcef0f54ac';BT='5ba9b6ba984a6fcd75e8121b92aad6f5f6520af0'
++def need(v,m):
++ if not v:raise ValueError(m)
++def read(p):
++ need(p.is_file()and not p.is_symlink()and p.resolve()==p,'literal regular '+str(p));return p.read_bytes()
++def pairs(items):
++ d={}
++ for k,v in items:need(k not in d,'duplicate JSON key '+k);d[k]=v
++ return d
++J=lambda b:json.loads(b,object_pairs_hook=pairs,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))
++def git(r,*args):return subprocess.check_output(['git','-C',str(r),*args],env={**os.environ,'GIT_NO_LAZY_FETCH':'1','GIT_TERMINAL_PROMPT':'0'})
++def ct(r):
++ c,t=git(r,'rev-parse','HEAD','HEAD^{tree}').decode().splitlines();need(not git(r,'status','--porcelain','--untracked-files=no'),'clean exact source');return dict(commit=c,tree=t)
++def main():
++ p=argparse.ArgumentParser()
++ for n in ('host','source','pages','binding'):p.add_argument(n,type=Path)
++ a=p.parse_args();t,r,pages,bp=map(lambda x:x.resolve(),(a.host,a.source,a.pages,a.binding));s=Path(__file__).resolve().parent
++ host,source=ct(t),ct(r);runner=dict(runId=int(os.environ['GITHUB_RUN_ID']),attempt=int(os.environ['GITHUB_RUN_ATTEMPT']),job=os.environ['GITHUB_JOB'])
++ need(host['commit']==os.environ['GITHUB_SHA']and runner['runId']>0 and runner['attempt']>0 and re.fullmatch('[A-Za-z0-9_-]+',runner['job'])and git(t,'rev-list','--parents','-n','1','HEAD').decode().split()[1:]==[B],'actual old test host direct B')
++ need(source==dict(commit=B,tree=BT)and host!=source,'exact accepted R104 source')
++ origin=read(s/'accepted-origin.json');o=J(origin);need(H(origin)=='eaddf95a583c752f354d3aad14263b1733a5b3632aff65287616e0e7c37c9862'and origin==git(t,'show','HEAD:'+(s/'accepted-origin.json').relative_to(t).as_posix()),'literal accepted origin')
++ need(o['source']==source and o['compileOrigin']==dict(runId=53035158966,attempt=1,job='build')and runner['runId']!=o['compileOrigin']['runId'],'actual distinct accepted main build, not new build')
++ for n,q in o['sourceFiles'].items():
++  b=read(r/n);need(M(b)==q and b==git(r,'show','HEAD:'+n)and b==git(t,'show','HEAD:'+n),'literal accepted source, test host does not edit '+n)
++ template=read(r/'apps/studio/index.html')
++ start=b'// Keyboard shortcuts (1-9, 0 switch scenes;';end=b'new ResizeObserver('
++ need(template.count(start)==template.count(end)==1 and H(template[template.index(start):template.index(end)])=='40bf0914361ed0cf0bdd7cd1f5da52f7443792fbf1d55c09aeeded4dac0dc319','exact old keyboard handler')
++ bb=read(bp);binding=J(bb);need((binding['schema'],binding['kind'],binding['mode'])==('tria-build-input-binding-v1','studio','fresh_build')and M(bb)==o['studio']['binding'],'exact prior actual main compiler binding')
++ sys.path.insert(0,str(r/'scripts'))
++ from artifact_inputs import input_snapshot,verify_binding
++ from package import project,validate_studio,STUDIO
++ from build_pages import collect_pages_static,validate_landing,verify_output
++ names={n for n,_ in project(r)}
++ need(names==set(git(r,'ls-files','-z').decode().rstrip('\0').split('\0'))-{'BUNDLE.json','SHA256SUMS'},'exact tracked source project')
++ static=collect_pages_static(r,names);expected=validate_landing(static);verify_output(static,pages,expected)
++ verify_binding(r,names,'studio',binding,{STUDIO:pages/'studio/index.html'})
++ need(binding['inputs']==input_snapshot(r,names,'studio')and len(binding['inputs']['files'])==345 and binding['inputs']['sha256']=='fcbdddc33ab113886a0f292e758d97778f02bf5f029552d3d2de34c1826b6179','exact accepted main input closure')
++ for n,h in binding['inputs']['files'].items():
++  b=read(r/n);need(H(b)==h and b==git(r,'show','HEAD:'+n),'literal input '+n)
++ html=read(pages/'studio/index.html');m=re.search(rb"const wasmGz = Uint8Array\.from\(atob\('([A-Za-z0-9+/=]+)'\)",html)
++ need(m and len(html)<=8*1024*1024 and html.count(start)==html.count(end)==1 and html[html.index(start):html.index(end)]==template[template.index(start):template.index(end)],'literal old handler in exact actual built HTML')
++ with gzip.GzipFile(fileobj=io.BytesIO(base64.b64decode(m[1],validate=True)))as z:wasm=z.read(64*1024*1024+1)
++ need(len(wasm)<=64*1024*1024 and wasm[:8]==b'\0asm\1\0\0\0'and H(wasm)==binding['embedded_wasm_sha256']==validate_studio(pages/'studio/index.html'),'literal actual accepted embedded WASM')
++ studio={**M(html),'binding':M(bb),'embeddedWasmSha256':H(wasm),'embeddedWasmBytes':len(wasm),'inputCount':len(binding['inputs']['files']),'inputSha256':binding['inputs']['sha256']}
++ need(studio==o['studio'],'exact accepted main emitted Studio only')
++ files={n:M(read(pages/n))for n in sorted(expected)};need(files==o['pagesFiles']and len(files)==37 and read(pages/'.nojekyll')==b'','all 37 accepted deploy files literal')
++ print(json.dumps({'schema':'tria-r105-modifier-old-prepared-v1','host':host,'source':source,'runner':runner,'compileOrigin':o['compileOrigin'],'studio':studio,'acceptedOrigin':M(origin),'files':files,'reusedAcceptedMain':True,'scope':'literal already-accepted R104 main deploy and compiler binding, no browser or extra compilation'},sort_keys=True,indent=2))
++if __name__=='__main__':main()
+diff --git a/scripts/r105-studio-modifier-keys/run-old.sh b/scripts/r105-studio-modifier-keys/run-old.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..ceb1729307dd8cc92986f84b0eda97497de86edf
+--- /dev/null
++++ b/scripts/r105-studio-modifier-keys/run-old.sh
+@@ -0,0 +1,37 @@
++#!/usr/bin/env bash
++# Isolated old control only. Actual accepted previous main Pages bytes, no build.
++set -euo pipefail
++[[ $# = 4 ]] || { echo "usage: $0 BASE PAGES BINDING EVIDENCE" >&2; exit 2; }
++R="$(realpath "$1")"; P="$(realpath "$2")"; B="$(realpath "$3")"; E="$(realpath -m "$4")"
++S="$(cd "$(dirname "$0")" && pwd -P)"; T="$(git -C "$S" rev-parse --show-toplevel)"
++[[ ! -e "$E" ]];mkdir -p "$E"
++manifest(){ (cd "$E"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS; sha256sum --strict -c SHA256SUMS >/dev/null); }
++finish(){ local rc=$?;trap - EXIT;manifest || rc=1;exit "$rc"; }
++trap finish EXIT
++capture(){
++ local want="$1" k="$2" out="$3" rc=0;shift 3
++ "$@" > "$E/$out" 2> "$E/$k.stderr" || rc=$?
++ printf '%s\n' "$rc" > "$E/$k.exit"
++ [[ "$rc" == "$want" ]]
++}
++[[ "$(git -C "$T" rev-parse HEAD)" == "$GITHUB_SHA" ]]
++[[ "$(git -C "$R" rev-parse HEAD)" == e962137a1b61ae4a4b923966d8e082dcef0f54ac ]]
++[[ "$(git -C "$R" rev-parse 'HEAD^{tree}')" == 5ba9b6ba984a6fcd75e8121b92aad6f5f6520af0 ]]
++node --version > "$E/node.txt"
++{ git -C "$T" rev-parse HEAD 'HEAD^{tree}';git -C "$R" rev-parse HEAD 'HEAD^{tree}'; } > "$E/source-origin.txt"
++node --check "$S/modifier-routing.test.cjs"
++node --check "$S/browser.cjs"
++capture 1 pure pure.tap env TRIA_R105_STUDIO_SOURCE="$R/apps/studio/index.html" node --test --test-reporter=tap "$S/modifier-routing.test.cjs"
++[[ ! -s "$E/pure.stderr" ]]
++capture 0 pure-verify pure.receipt.json python3 -B "$S/verify-pure.py" --host "$T" --source "$R" --mode old --tap "$E/pure.tap" --stderr "$E/pure.stderr" --exit "$E/pure.exit"
++[[ ! -s "$E/pure-verify.stderr" ]]
++capture 0 prepare prepare.json python3 -B "$S/prepare-old.py" "$T" "$R" "$P" "$B"
++[[ ! -s "$E/prepare.stderr" ]]
++capture 1 browser browser.json node "$S/browser.cjs" "$T" "$R" "$P" "$E/prepare.json" "$E/raw"
++[[ ! -s "$E/browser.stderr" ]]
++capture 0 verify verify.json python3 -B "$S/verify-browser.py" "$T" "$R" "$P" "$B" "$E"
++[[ ! -s "$E/verify.stderr" ]]
++manifest
++test "$(wc -l < "$E/SHA256SUMS")" = 47
++trap - EXIT
++echo 'R105_STUDIO_MODIFIER_OLD_HARD_PASS pure_red=14 pure_healthy=21 browser_old_red=5 browser_healthy=4 rgba=21 traces=9 raw=30 manifest=47 archive=48 reused_accepted_main=1'
+diff --git a/scripts/r105-studio-modifier-keys/verify-browser.py b/scripts/r105-studio-modifier-keys/verify-browser.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..daf54ee688a1cdd2c4e4f8bdaf6428da3e41e2e4
+--- /dev/null
++++ b/scripts/r105-studio-modifier-keys/verify-browser.py
+@@ -0,0 +1,145 @@
++#!/usr/bin/env python3
++"""Strict actual OLD modifier-key browser oracle. No browser or compiler run."""
++import argparse,hashlib,json,math,os,re,subprocess,sys
++from pathlib import Path
++H=lambda b:hashlib.sha256(b).hexdigest()
++M=lambda b:dict(bytes=len(b),sha256=H(b))
++B='e962137a1b61ae4a4b923966d8e082dcef0f54ac';BT='5ba9b6ba984a6fcd75e8121b92aad6f5f6520af0'
++CPU='CPU · Rust/WASM';OLD_NAME='R100Peer';NEW_NAME='R105 Unsaved Peer'
++SPECS=[
++ ('ctrl-digit-local','local',[('Control+2','2',True,False,False,False)],True),
++ ('ctrl-orbit','viewport',[('Control+ArrowRight','ArrowRight',True,False,False,False)],True),
++ ('alt-orbit','viewport',[('Alt+ArrowUp','ArrowUp',False,False,True,False)],True),
++ ('meta-orbit','viewport',[('Meta+ArrowLeft','ArrowLeft',False,True,False,False)],True),
++ ('ctrl-alt-orbit','viewport',[('Control+Alt+ArrowDown','ArrowDown',True,False,True,False)],True),
++ ('plain-digit','viewport',[('2','2',False,False,False,False)],False),
++ ('plain-orbit','viewport',[('ArrowRight','ArrowRight',False,False,False,False)],False),
++ ('edit-chords','local',[('Control+z','z',True,False,False,False),('Control+y','y',True,False,False,False),('Meta+z','z',False,True,False,False),('Meta+Shift+z','z',False,True,False,True)],False),
++ ('input-focus','input',[('Control+a','a',True,False,False,False)],False),
++]
++def need(v,m):
++ if not v:raise ValueError(m)
++def read(p):
++ need(p.is_file()and not p.is_symlink()and p.resolve()==p,'literal regular '+str(p));return p.read_bytes()
++def unique(items):
++ d={}
++ for k,v in items:need(k not in d,'duplicate JSON key '+k);d[k]=v
++ return d
++J=lambda b:json.loads(b,object_pairs_hook=unique,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))
++def git(r,*xs):return subprocess.check_output(['git','-C',str(r),*xs],env={**os.environ,'GIT_NO_LAZY_FETCH':'1','GIT_TERMINAL_PROMPT':'0'})
++def ct(r):
++ c,t=git(r,'rev-parse','HEAD','HEAD^{tree}').decode().splitlines();need(not git(r,'status','--porcelain','--untracked-files=no'),'clean exact source');return dict(commit=c,tree=t)
++def integer(x):return type(x)is int and x>=0
++def finite(x):return type(x)in(int,float)and math.isfinite(x)
++def preview(u,r,nu,nr):return dict(undoCount=u,redoCount=r,nextUndo=nu,nextRedo=nr)
++def state(s):
++ need(set(s)=={'studio','scene','name','sceneButton','camera','tree','selected','selectedId','picked','history','undo','redo','engine','backend','forcedCpu','dirty','busy','serial','frame','address','focus'},'exact state fields')
++ need(all(integer(s[k])for k in ('studio','scene','selectedId','serial'))and s['studio']>0 and s['serial']>0 and s['scene']<=10,'actual stable document/scene/serial identities')
++ need(type(s['name'])is str and type(s['selected'])is str and type(s['picked'])is str,'actual DOM/native names')
++ need(s['sceneButton']==['true'if i==s['scene']else'false'for i in range(10)],'actual authored scene button selection')
++ need(s['engine']=='cpu'and s['backend']==CPU and s['forcedCpu']is True and s['dirty']is s['busy']is False,'actual settled CPU/WASM route')
++ c=s['camera'];need(set(c)=={'yaw','pitch','zoom','time','playing'}and all(finite(c[k])for k in ('yaw','pitch','zoom','time'))and c['playing']is False and .22<=c['zoom']<=3.6,'actual paused finite camera')
++ tree=s['tree'];need(isinstance(tree,list)and tree and all(set(n)=={'id','name','depth','visible','selected'}and integer(n['id'])and integer(n['depth'])and isinstance(n['name'],str)and type(n['visible'])is type(n['selected'])is bool for n in tree)and len({n['id']for n in tree})==len(tree),'actual literal native tree')
++ hist=s['history'];need(set(hist)=={'undoCount','redoCount','nextUndo','nextRedo'}and integer(hist['undoCount'])and integer(hist['redoCount'])and type(s['undo'])is type(s['redo'])is bool and s['undo']==(hist['undoCount']>0)and s['redo']==(hist['redoCount']>0),'literal native history')
++ f=s['frame'];need(set(f)=={'scene','hidden','gpuHidden','physical','rect','documentHidden'}and f['scene']==str(s['scene'])and f['hidden']is f['documentHidden']is False and f['gpuHidden']is True and all(integer(q)and 0<q<=720 for q in f['physical'])and len(f['physical'])==2 and len(f['rect'])==2 and all(finite(q)and q>0 for q in f['rect']),'actual visible successfully rendered CPU canvas')
++ a=s['address'];need(set(a)=={'path','query','hash','length','timeOrigin','navigationEntries'}and a['path']=='/tria-rs/studio/'and a['query']=='?scene=gltf-pbr-gallery&keep=r105-modifier-proof'and a['hash']=='#cpu'and integer(a['length'])and a['length']>0 and a['navigationEntries']==1 and finite(a['timeOrigin'])and a['timeOrigin']>0,'actual route retained, no external/native navigation claim')
++ q=s['focus'];need(set(q)=={'id','tag','documentHasFocus','input'}and isinstance(q['id'],str)and isinstance(q['tag'],str)and q['documentHasFocus']is True,'actual focus')
++ if q['input']is not None:
++  x=q['input'];need(set(x)=={'value','start','end'}and isinstance(x['value'],str)and integer(x['start'])and integer(x['end'])and 0<=x['start']<=x['end']<=len(x['value']),'actual input selection')
++ return s
++def same(a,b,except_keys=()):
++ need({k:v for k,v in a.items()if k not in except_keys}=={k:v for k,v in b.items()if k not in except_keys},'stable actual state except '+str(except_keys))
++def frame(raw,c,name,seen):
++ s=state(c['state']);p=c['pixels'];need(set(c)=={'state','pixels'}and set(p)=={'file','bytes','sha256','width','height','colors'}and p['file']==name+'.rgba' and p['file']not in seen,'unique actual raw CPU capture')
++ b=read(raw/p['file']);seen.add(p['file']);w,h=s['frame']['physical'];need(M(b)=={k:p[k]for k in ('bytes','sha256')}and [p['width'],p['height']]==[w,h]and len(b)==w*h*4,'literal full raw CPU bytes')
++ colors=len(set(memoryview(b)[i:i+4].tobytes()for i in range(0,len(b),4)))
++ need(colors==p['colors']and colors>32 and all(b[i]==255 for i in range(3,len(b),4)),'independent actual opaque nonblank pixel count')
++ return s,b
++def event(step,spec,focus,prevented):
++ chord,key,ctrl,meta,alt,shift=spec;need(step['chord']==chord,'actual exact input chord')
++ es=step['events'];need(es and all(set(e)=={'key','id','tag','trusted','repeat','prevented','ctrl','meta','alt','shift','altGraph'}and e['trusted']is True and e['repeat']is False and all(type(e[k])is bool for k in ('prevented','ctrl','meta','alt','shift','altGraph'))for e in es),'actual trusted browser DOM keydown observations')
++ matches=[e for e in es if e['key'].lower()==key.lower()];need(len(matches)==1 and matches[0]==step['principal'],'exact one page-delivered principal keydown')
++ e=matches[0];need((e['id'],e['tag'])==(focus['id'],focus['tag']) and [e['ctrl'],e['meta'],e['alt'],e['shift']]==[ctrl,meta,alt,shift]and e['prevented']is prevented,'actual modifier flags and app prevention')
++ for x in es:
++  if x is not e:need(x['key']in ('Control','Meta','Alt','Shift','AltGraph')and x['prevented']is False,'only genuine accompanying modifier keys unconsumed')
++ return e
++def local_setup(q,b):
++ need(set(q)=={'imported','selected','renamed','records','fixture'}and q['fixture']=={'bytes':1328,'sha256':'396154f1a756e4696fa01c5cfd62785a9bc0502dca780458c9d9e4cd14561b17'},'exact prior actual local fixture')
++ i,s,r=map(state,(q['imported'],q['selected'],q['renamed']))
++ need(i['studio']==s['studio']==r['studio']==b['studio']and i['scene']==s['scene']==r['scene']==b['scene']==10,'same actual imported document throughout setup')
++ need([n['name']for n in i['tree']]==['R100Branch','R100Child',OLD_NAME]and [n['name']for n in s['tree']]==['R100Branch','R100Child',OLD_NAME] and s['selected']==OLD_NAME,'actual imported native hierarchy selection')
++ need([n['name']for n in r['tree']]==[n['name']for n in b['tree']]==['R100Branch','R100Child',NEW_NAME]and r['selected']==b['selected']==NEW_NAME and s['selectedId']==r['selectedId']==b['selectedId'] and r['history']==b['history']==preview(1,0,'rename',None),'actual unsaved local rename history')
++ need(i['history']==s['history']==preview(0,0,None,None) and r['serial']==s['serial'],'metadata rename retains existing frame')
++ rec=q['records'];need(rec['files']==[[{'name':'r105-modifier-proof.glb','bytes':1328}]],'actual browser filechooser selected exact fixture')
++ actions=rec['actions']
++ for id in ('open','tab-tree','apply-node-name','studio-skip-viewport'):
++  need(any(x['type']=='click'and x['id']==id and x['trusted']is True for x in actions),'actual trusted UI setup '+id)
++ need(any(x['type']=='click'and x['nodeId']==str(s['selectedId'])and x['trusted']is True for x in actions)and any(x['type']=='change'and x['id']=='file'and x['trusted']is True for x in actions),'actual trusted selection and file input')
++def changed_scene(a,ab,z,zb):
++ need(a['studio']!=z['studio']and z['scene']==1 and z['name']=='Physical PBR Matrix'and z['serial']>a['serial']and ab!=zb and a['address']==z['address'] and z['focus']['id']=='viewport','actual new Exhibit, frame and pixels following scene action')
++ need(z['history']==preview(0,0,None,None) and z['selected']=='' and all(n['name']!=NEW_NAME for n in z['tree']),'actual replaced document loses old local unsaved state')
++def orbit(a,ab,z,zb,dyaw,dpitch):
++ same(a,z,('camera','serial'))
++ c,d=a['camera'],z['camera'];need(all(c[k]==d[k]for k in ('zoom','time','playing'))and abs(d['yaw']-(c['yaw']+dyaw))<1e-12 and abs(d['pitch']-(c['pitch']+dpitch))<1e-12 and z['serial']>a['serial']and ab!=zb,'actual changed camera and real new pixel frame')
++def judge(raw,t,spec,seen,old):
++ id,setup,steps,required=spec
++ need(set(t)=={'id','setup','required','initial','setupTrace','before','steps','status'}and (t['id'],t['setup'],t['required'])==(id,setup,required)and len(t['steps'])==len(steps),'exact ordered trace shape')
++ initial=state(t['initial']);need(initial['scene']==0 and initial['focus']['tag']=='BODY','actual initial authored scene and retained startup focus')
++ a,ab=frame(raw,t['before'],id+'-before',seen);need(a['focus']['id']==('hierarchy-find'if setup=='input'else'viewport'),'actual keyboard target before action')
++ if setup=='local':local_setup(t['setupTrace'],a)
++ elif setup=='viewport':need(t['setupTrace']is None and a['scene']==0 and a['studio']==initial['studio']and a['tree']==initial['tree']and a['camera']==initial['camera'],'actual viewport-only focus setup, untouched document')
++ else:
++  q=t['setupTrace'];need(q['state']==a and a['focus']['input']==dict(value='R105 keyboard control',start=21,end=21),'actual focused normal search input before key')
++  need(any(x['type']=='click'and x['id']=='tab-tree'and x['trusted']is True for x in q['actions']),'actual tab control activation')
++ out=[];status=('old_modifier_consumed'if old else'fixed_modifier_ignored')if required else'healthy'
++ need(t['status']==status,'exact expected old/fixed/healthy trace')
++ for i,(step,ks)in enumerate(zip(t['steps'],steps),1):
++  need(set(step)=={'chord','principal','events','after','status'}and step['status']==status,'exact step status')
++  z,zb=frame(raw,step['after'],id+'-step'+str(i),seen)
++  event(step,ks,a['focus'],(old if required else id!='input-focus'))
++  need(a['address']==z['address'],'no actual page navigation or reload')
++  if required and not old:same(a,z);need(ab==zb,'ignored modifier leaves literal current frame unchanged')
++  elif id in ('ctrl-digit-local','plain-digit'):changed_scene(a,ab,z,zb)
++  elif id in ('ctrl-orbit','plain-orbit','alt-orbit','meta-orbit','ctrl-alt-orbit'):
++   dy,dp={'ctrl-orbit':(-.119,0),'plain-orbit':(-.119,0),'alt-orbit':(0,.102),'meta-orbit':(.119,0),'ctrl-alt-orbit':(0,-.102)}[id]
++   orbit(a,ab,z,zb,dy,dp)
++  elif id=='edit-chords':
++   wanted=OLD_NAME if i%2 else NEW_NAME
++   hist=preview(0,1,None,'rename')if i%2 else preview(1,0,'rename',None)
++   same(a,z,('tree','selected','picked','history','undo','redo','serial'))
++   need(z['selected']==z['picked']==wanted and z['history']==hist and z['serial']>a['serial']and ab==zb,'actual documented edit chord, native history and unchanged geometry pixels')
++   expect=[{**n,'name':wanted}if n['id']==a['selectedId']else n for n in a['tree']]
++   need(z['tree']==expect and z['selectedId']==a['selectedId'],'exact retained selected identity and one metadata-only name change')
++  else:
++   same(a,z,('focus',));need(z['focus']=={**a['focus'],'input':{'value':'R105 keyboard control','start':0,'end':21}}and ab==zb,'normal actual input selection, no scene/camera/frame change')
++  out.append(dict(chord=ks[0],event=step['principal'],beforeStudio=a['studio'],afterStudio=z['studio'],beforeScene=a['scene'],afterScene=z['scene'],beforeSerial=a['serial'],afterSerial=z['serial'],pixelsChanged=ab!=zb))
++  a,ab=z,zb
++ return dict(id=id,status=status,steps=out,frames=[t['before']['pixels'],*[x['after']['pixels']for x in t['steps']]])
++def main():
++ p=argparse.ArgumentParser()
++ for n in ('host','source','pages','binding','evidence'):p.add_argument(n,type=Path)
++ a=p.parse_args();t,r,pages,bp,e=map(lambda x:x.resolve(),(a.host,a.source,a.pages,a.binding,a.evidence));s=Path(__file__).resolve().parent
++ host,source=ct(t),ct(r);runner=dict(runId=int(os.environ['GITHUB_RUN_ID']),attempt=int(os.environ['GITHUB_RUN_ATTEMPT']),job=os.environ['GITHUB_JOB'])
++ need(host['commit']==os.environ['GITHUB_SHA']and source==dict(commit=B,tree=BT)and git(t,'rev-list','--parents','-n','1','HEAD').decode().split()[1:]==[B],'literal actual accepted main OLD and direct control host')
++ for n in ('browser.cjs','prepare-old.py','verify-browser.py'):
++  q=s/n;need(read(q)==git(t,'show','HEAD:'+q.relative_to(t).as_posix()),'literal frozen host helper '+n)
++ need(H(read(s/'browser.cjs'))=='723854b01850930828191e45bb8cd471160d9142bd8038e0da334f0c970be0ce','exact frozen actual browser scenario')
++ prep=read(e/'prepare.json');prepared=J(prep)
++ q=subprocess.run([sys.executable,'-B',str(s/'prepare-old.py'),str(t),str(r),str(pages),str(bp)],capture_output=True)
++ need(q.returncode==0 and not q.stderr and q.stdout==prep,'independent exact accepted-main preparation replay')
++ need(read(e/'prepare.exit')==b'0\n'and read(e/'prepare.stderr')==read(e/'browser.stderr')==b''and read(e/'browser.exit')==b'1\n','actual old named red browser exit, not setup error')
++ expect=dict(host=host,source=source,runner=runner,prepared=M(prep),compileOrigin=prepared['compileOrigin'],studio=prepared['studio'],acceptedOrigin=prepared['acceptedOrigin'],reusedAcceptedMain=True)
++ b=read(e/'browser.json');report=J(b)
++ need(report['schema']=='tria-r105-modifier-browser-v1'and report['source']==expect and report['browser']=='151.0.7922.34'and report['playwright']=='1.62.1'and report['viewport']==[1280,800]and report['fixture']=={'bytes':1328,'sha256':'396154f1a756e4696fa01c5cfd62785a9bc0502dca780458c9d9e4cd14561b17'},'actual source-bound native browser/tooling')
++ need((report['oldRed'],report['fixed'],report['healthy'])==(5,0,4),'exact actual five old target and four healthy lanes')
++ signals=report['signals'];need(all(signals[k]==[]for k in ('pageErrors','external','requestFailed','http'))and all(x['type']=='warning'for x in signals['console']),'no script/network/console errors')
++ need([x['id']for x in report['cases']]==[x[0]for x in SPECS],'exact actual browser cases')
++ raw=e/'raw';seen=set();out=[]
++ for q,spec in zip(report['cases'],SPECS):
++  n=q['id']+'.json';trace=read(raw/n);need(q['trace']=={'file':n,**M(trace)}and n not in seen,'literal actual trace bytes');seen.add(n)
++  result=judge(raw,J(trace),spec,seen,True)
++  need(q['status']==result['status']and q['frames']==result['frames'],'literal report and independent trace/control join')
++  out.append(result)
++ need(len(seen)==30 and {x.name for x in raw.iterdir()}==seen and sum(len(x['frames'])for x in out)==21,'exact 9 trace and 21 complete actual CPU RGBA captures')
++ print(json.dumps({'schema':'tria-r105-modifier-browser-independent-old-v1','source':expect,'oldRed':5,'fixed':0,'healthy':4,'rawFiles':30,'rgbaFrames':21,'observations':out,'report':M(b),'signals':signals,'scope':'actual browser delivered trusted DOM keyboard events and genuine CPU/WASM full canvas pixels; no OS/browser global shortcut behavior or physical GPU claim'},sort_keys=True,indent=2))
++if __name__=='__main__':main()
+diff --git a/scripts/r105-studio-modifier-keys/verify-pure.py b/scripts/r105-studio-modifier-keys/verify-pure.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..6aeb4a5bf00838ab5bba38243fe54f802a7c7fcc
+--- /dev/null
++++ b/scripts/r105-studio-modifier-keys/verify-pure.py
+@@ -0,0 +1,46 @@
++#!/usr/bin/env python3
++"""Exact controlled listener dispatch oracle; no browser or OS claim."""
++import argparse,hashlib,json,os,re,subprocess
++from pathlib import Path
++H=lambda b:hashlib.sha256(b).hexdigest()
++def need(v,m):
++ if not v:raise ValueError(m)
++def read(p):
++ p=Path(p);need(p.is_file()and not p.is_symlink()and p.resolve()==p,'regular literal '+str(p));return p.read_bytes()
++def pairs(items):
++ d={}
++ for k,v in items:need(k not in d,'duplicate JSON '+k);d[k]=v
++ return d
++J=lambda b:json.loads(b,object_pairs_hook=pairs,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))
++def git(r,*a):return subprocess.check_output(['git','-C',str(r),*a],env={**os.environ,'GIT_NO_LAZY_FETCH':'1','GIT_TERMINAL_PROMPT':'0'})
++def main():
++ p=argparse.ArgumentParser()
++ for n in ('host','source','tap','stderr','exit'):p.add_argument('--'+n,type=Path,required=True)
++ p.add_argument('--mode',choices=('old','green'),required=True);a=p.parse_args()
++ t,r,tap,stderr,exit=map(lambda x:x.resolve(),(a.host,a.source,a.tap,a.stderr,a.exit));s=Path(__file__).resolve().parent
++ c,tree=git(r,'rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
++ host,ht=git(t,'rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
++ need(not git(r,'status','--porcelain','--untracked-files=no')and not git(t,'status','--porcelain','--untracked-files=no'),'literal clean source/host')
++ h=read(r/'apps/studio/index.html');need(h==git(r,'show','HEAD:apps/studio/index.html'),'literal actual source HTML')
++ begin=b'// Keyboard shortcuts (1-9, 0 switch scenes;';end=b'new ResizeObserver('
++ need(h.count(begin)==h.count(end)==1 and h.index(begin)<h.index(end),'literal listener block')
++ block=h[h.index(begin):h.index(end)];matrix=read(s/'matrix.json');fixture=read(s/'modifier-routing.test.cjs')
++ for path,b in ((s/'matrix.json',matrix),(s/'modifier-routing.test.cjs',fixture)):
++  need(git(t,'show','HEAD:'+path.relative_to(t).as_posix())==b,'literal current fixture '+path.name)
++ need(H(matrix)=='53069626551f028961d16c0373b0b8512c0178b376a983c3e4ea166406e673f4'and H(fixture)=='bc4d86aa1e5303f835d071765a5374423497168dc507dbc8a1054fec73858f47','frozen matrix and fixture')
++ old=a.mode=='old'
++ if old:
++  need((c,tree)==('e962137a1b61ae4a4b923966d8e082dcef0f54ac','5ba9b6ba984a6fcd75e8121b92aad6f5f6520af0')and H(h)=='6ccfa2942f7ca6fb7d642448c4f1f5cac4552dbe28e85d4fd863729bcd516954'and H(block)=='40bf0914361ed0cf0bdd7cd1f5da52f7443792fbf1d55c09aeeded4dac0dc319','exact accepted old source')
++ else:need(H(block)!='40bf0914361ed0cf0bdd7cd1f5da52f7443792fbf1d55c09aeeded4dac0dc319','changed current handler')
++ raw=read(tap);need(read(stderr)==b''and read(exit)==(b'1\n'if old else b'0\n'),'actual controlled test exit')
++ lines=raw.decode('utf8').splitlines();m=J(matrix)
++ source_rows=[J(x.removeprefix('# R105_MODIFIER_SOURCE '))for x in lines if x.startswith('# R105_MODIFIER_SOURCE ')]
++ need(source_rows==[dict(htmlSha256=H(h),blockSha256=H(block),matrixSha256=H(matrix))],'literal actual source extraction')
++ rows=[J(x.removeprefix('# R105_MODIFIER '))for x in lines if x.startswith('# R105_MODIFIER ')]
++ need(rows==[{'id':q['id'],**q['old'if old else'desired']}for q in m],'exact complete raw action and preventDefault oracle')
++ titles=[f'{"not ok"if old and q["required"]else"ok"} {i+1} - R105_{"REQUIRED"if q["required"]else"POSITIVE"} {q["id"]}'for i,q in enumerate(m)]
++ need([x for x in lines if re.fullmatch(r'(?:not )?ok \d+ - .*',x)]==titles,'all exact named expected outcomes')
++ need(all(x in lines for x in ('1..35','# tests 35','# suites 0','# pass '+('21'if old else'35'),'# fail '+('14'if old else'0'),'# cancelled 0','# skipped 0','# todo 0')),'exact TAP totals')
++ need(lines.count("  code: 'ERR_ASSERTION'")== (14 if old else 0),'only named assertion failures')
++ print(json.dumps({'schema':'tria-r105-modifier-pure-independent-v1','mode':a.mode,'host':{'commit':host,'tree':ht},'source':{'commit':c,'tree':tree,**source_rows[0]},'fixtureSha256':H(fixture),'matrixSha256':H(matrix),'tapSha256':H(raw),'requiredRed':14 if old else 0,'requiredPassed':0 if old else 14,'healthy':21,'rows':rows,'scope':'actual literal listener extracted into controlled Node dispatch; not DOM/native browser or OS shortcut evidence'},sort_keys=True,indent=2))
++if __name__=='__main__':main()
