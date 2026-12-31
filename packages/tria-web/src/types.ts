@@ -296,6 +296,26 @@ export interface TexturePixelSnapshot extends Readonly<Required<TextureOptions>>
 }
 
 /**
+ * Independent top-first decoded level-zero rectangle and its stored texture
+ * metadata. Data is tightly packed, unpremultiplied RGBA8, not GPU readback.
+ */
+export interface TexturePixelRegion extends Readonly<Required<TextureOptions>> {
+  /** Stored texture width and height, not the rectangle dimensions. */
+  readonly textureWidth: number;
+  readonly textureHeight: number;
+  /** Zero-based top-left rectangle coordinates in the stored image. */
+  readonly x: number;
+  readonly y: number;
+  /** Positive rectangle width and height. */
+  readonly width: number;
+  readonly height: number;
+  /** Mutable caller-owned RGBA8 bytes in consecutive selected rows. */
+  readonly data: Uint8Array;
+  /** An explicitly authored level-zero linear GPU sampler, distinct from the ordinary linear policy. */
+  readonly linearLevelZero: boolean;
+}
+
+/**
  * Independent constant-size snapshot of the current stored texture metadata.
  * It does not contain texels or describe a GPU allocation or device support.
  */

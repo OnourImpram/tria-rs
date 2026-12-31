@@ -3998,6 +3998,8 @@ struct ScreenMesh {
     flat: bool,
     // Optional screen-row index. Picking does not build this index.
     band_triangles: Option<BandTriangleIndex>,
+    // Optional stable occurrence stream for ordinary unstyled points.
+    band_points: Option<BandPointIndex>,
 }
 
 impl ScreenMesh {
@@ -4053,6 +4055,7 @@ impl ScreenMesh {
                 rows: rows_between(low, high, height),
                 flat: true,
                 band_triangles: None,
+                band_points: None,
             });
         }
         let vertices = draw.mesh.vertices();
@@ -4159,6 +4162,7 @@ impl ScreenMesh {
             rows,
             flat: false,
             band_triangles: None,
+            band_points: None,
         })
     }
 
@@ -4188,6 +4192,20 @@ impl ScreenMesh {
         budget: &mut BandIndexBudget,
     ) {
         if workers <= 1 {
+            return;
+        }
+        if !self.flat && draw.mesh.topology() == Topology::PointList {
+            if let Some(index) = BandPointIndex::new(self, draw, size, workers, budget) {
+                #[cfg(test)]
+                r103_raw_point_band_index_tests::attached(
+                    draw,
+                    index.cells.len(),
+                    index.reference_count,
+                );
+                budget.references -= index.reference_count;
+                budget.cells -= index.cells.len();
+                self.band_points = Some(index);
+            }
             return;
         }
         if let Some(index) = BandTriangleIndex::new(self, draw, size, workers, budget) {
@@ -4359,6 +4377,97 @@ impl BandTriangleIndex {
         for &id in &self.fallback[b..] {
             emit(id as usize);
         }
+    }
+}
+
+// Raw unstyled points touch at most one pixel, so one bounded classification
+// pass can route index occurrences to their owning bands. Store the original
+// vertex index for every occurrence, including repeats, in encounter order.
+// No material, mask, depth or blending decision is cached.
+const BAND_POINT_MIN_OCCURRENCES: usize = 1024;
+struct BandPointIndex {
+    band_height: usize,
+    first_band: usize,
+    cells: Vec<Vec<u32>>,
+    reference_count: usize,
+}
+
+impl BandPointIndex {
+    fn new(
+        mesh: &ScreenMesh,
+        draw: &Draw,
+        [width, height]: [usize; 2],
+        workers: usize,
+        budget: &BandIndexBudget,
+    ) -> Option<Self> {
+        let ids = draw.mesh.indices();
+        if mesh.flat
+            || draw.mesh.topology() != Topology::PointList
+            || workers <= 1
+            || ids.len() < BAND_POINT_MIN_OCCURRENCES
+            || ids.len() > budget.references
+        {
+            return None;
+        }
+        let band_height = band_rows(height, workers);
+        let start = mesh.rows.start.min(height);
+        let end = mesh.rows.end.min(height);
+        if start >= end {
+            return None;
+        }
+        let first_band = start / band_height;
+        let last_band = (end - 1) / band_height;
+        let band_count = last_band - first_band + 1;
+        if band_count < BAND_INDEX_MIN_BANDS || band_count > budget.cells {
+            return None;
+        }
+        let mut cells = Vec::new();
+        cells.try_reserve_exact(band_count).ok()?;
+        cells.resize_with(band_count, Vec::new);
+        let mut reference_count = 0;
+        for &idx in ids {
+            #[cfg(test)]
+            r103_raw_point_band_index_tests::build_visit(draw);
+            let c = mesh.corners[idx as usize];
+            // Exactly the raw point path's homogeneous clip and NDC guards,
+            // then its shared f32 floor transform. Do not substitute rounded
+            // geometry, a bounding box or approximate screen coordinates.
+            if c.clip[3] <= 0.0 || !c.distances().iter().all(|&d| d >= 0.0) {
+                continue;
+            }
+            let [x, y, z] = std::array::from_fn(|i| c.clip[i] / c.clip[3]);
+            if !x.is_finite() || !y.is_finite() || !(0.0..=1.0).contains(&z) {
+                continue;
+            }
+            let [sx, sy] = raw_point_raster_pixel(x, y, [width, height]);
+            if sx < 0 || sx as usize >= width || sy < 0 || sy as usize >= height {
+                continue;
+            }
+            let band = sy as usize / band_height;
+            // Preserve the original draw-level band admission even if row
+            // bounds are more conservative than the exact pixel.
+            if !(first_band..=last_band).contains(&band) {
+                continue;
+            }
+            let cell = &mut cells[band - first_band];
+            cell.try_reserve(1).ok()?;
+            cell.push(idx);
+            reference_count += 1;
+        }
+        // At most one reference per input occurrence; the preflight above
+        // bounds construction and shared memory even for repeated indices.
+        Some(Self {
+            band_height,
+            first_band,
+            cells,
+            reference_count,
+        })
+    }
+
+    fn indices(&self, top: usize) -> Option<&[u32]> {
+        self.cells
+            .get((top / self.band_height).checked_sub(self.first_band)?)
+            .map(Vec::as_slice)
     }
 }
 
@@ -5569,7 +5678,14 @@ impl Band<'_> {
                 }
             }
             Topology::PointList => {
-                for &idx in draw.mesh.indices() {
+                let ids = mesh
+                    .band_points
+                    .as_ref()
+                    .and_then(|index| index.indices(top))
+                    .unwrap_or_else(|| draw.mesh.indices());
+                for &idx in ids {
+                    #[cfg(test)]
+                    r103_raw_point_band_index_tests::raster_visit(draw);
                     let c = corners[idx as usize];
                     if c.clip[3] > 0.0 && c.distances().iter().all(|&d| d >= 0.0) {
                         let mut color = paint(c.color);
@@ -7616,3 +7732,11 @@ mod r101_static_rest_stream_tests;
 #[cfg(test)]
 #[path = "r102_medium_band_index_tests.rs"]
 mod r102_medium_band_index_tests;
+
+#[cfg(test)]
+#[path = "r103_raw_point_band_index_tests.rs"]
+mod r103_raw_point_band_index_tests;
+
+#[cfg(test)]
+#[path = "r103_point_band_index_safety_tests.rs"]
+mod r103_point_band_index_safety_tests;

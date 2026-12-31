@@ -17,8 +17,9 @@ pub struct HdrImage {
 
 /// Decodes a Radiance RGBE (`.hdr`) image into linear RGB `f32` pixels under `limits`.
 ///
-/// Supports both flat RGBE scanlines and adaptive run-length-encoded scanlines
-/// (`2, 2, w_hi, w_lo`) and respects sign orientation (`-Y/+Y`, `+X/-X`).
+/// Supports flat RGBE, legacy whole-pixel repeats and adaptive run-length-encoded
+/// scanlines (`2, 2, w_hi, w_lo`) and respects sign orientation (`-Y/+Y`, `+X/-X`).
+/// Legacy repeat counts belong to one scanline and cannot extend past its width.
 pub fn decode_hdr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
     if bytes.len() > limits.max_buffer_bytes {
         return Err(AssetError::Limit("encoded HDR bytes"));
@@ -107,7 +108,14 @@ pub fn decode_hdr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
 
     let w = width as usize;
     let h = height as usize;
-    let mut scanline = vec![0u8; w * 4];
+    let scanline_len = w
+        .checked_mul(4)
+        .ok_or(AssetError::Limit("HDR scanline allocation"))?;
+    let mut scanline = Vec::new();
+    scanline
+        .try_reserve_exact(scanline_len)
+        .map_err(|_| AssetError::Limit("HDR scanline allocation"))?;
+    scanline.resize(scanline_len, 0);
     let mut data = Vec::new();
     data.try_reserve_exact(out_len)
         .map_err(|_| AssetError::Limit("HDR output allocation"))?;
@@ -162,12 +170,7 @@ pub fn decode_hdr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
                 }
             }
         } else {
-            let needed = w * 4;
-            let raw = bytes
-                .get(pos..pos + needed)
-                .ok_or_else(|| AssetError::Decode("truncated flat HDR scanline".into()))?;
-            scanline.copy_from_slice(raw);
-            pos += needed;
+            decode_flat_or_legacy_rgbe(bytes, &mut pos, &mut scanline)?;
         }
 
         let dst_y = if flip_y { h - 1 - row } else { row };
@@ -190,6 +193,70 @@ pub fn decode_hdr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
         height,
         data,
     })
+}
+
+// Radiance's older scanline encoding uses a reserved (1,1,1,n) pixel to
+// repeat the previous pixel. Consecutive repeat tokens encode the count
+// least-significant byte first; an ordinary pixel starts a new count.
+// See Radiance File Formats, "Scanline Records".
+fn decode_flat_or_legacy_rgbe(bytes: &[u8], pos: &mut usize, scanline: &mut [u8]) -> Result<()> {
+    let truncated = || AssetError::Decode("truncated flat HDR scanline".into());
+    let w = scanline.len() / 4;
+    let input = bytes.get(*pos..).ok_or_else(truncated)?;
+
+    // Preserve the contiguous copy for an ordinary flat row. For a legacy
+    // row, copy only the literal prefix preceding its first reserved token.
+    let mut x = input
+        .chunks_exact(4)
+        .take(w)
+        .take_while(|px| px[..3] != [1, 1, 1])
+        .count();
+    let prefix = x * 4;
+    scanline[..prefix].copy_from_slice(&input[..prefix]);
+    *pos += prefix;
+
+    let mut shift = 0;
+    while x < w {
+        let pixel = bytes
+            .get(*pos..)
+            .and_then(|tail| tail.get(..4))
+            .ok_or_else(truncated)?;
+        *pos += 4;
+        if pixel[..3] != [1, 1, 1] {
+            scanline[x * 4..(x + 1) * 4].copy_from_slice(pixel);
+            x += 1;
+            shift = 0;
+            continue;
+        }
+        if x == 0 {
+            return Err(AssetError::Decode(
+                "invalid HDR legacy repeat without preceding pixel".into(),
+            ));
+        }
+
+        // Width is a u32, so no repeat can need more than four count bytes.
+        // Use that fixed width on both native and WASM; even a zero digit
+        // beyond it is malformed. A zero low digit *within* it is legal
+        // (followed by a nonzero high digit, e.g. a repeat of 256).
+        let count = u32::from(pixel[3])
+            .checked_shl(shift)
+            .and_then(|n| usize::try_from(n).ok())
+            .ok_or_else(|| AssetError::Decode("HDR legacy repeat count overflow".into()))?;
+        if count > w - x {
+            return Err(AssetError::Decode(
+                "HDR legacy repeat exceeds scanline".into(),
+            ));
+        }
+        let mut previous = [0; 4];
+        previous.copy_from_slice(&scanline[(x - 1) * 4..x * 4]);
+        let end = x + count;
+        for dst in scanline[x * 4..end * 4].chunks_exact_mut(4) {
+            dst.copy_from_slice(&previous);
+        }
+        x = end;
+        shift += 8;
+    }
+    Ok(())
 }
 
 /// Decodes the first flat OpenEXR (`.exr`) part containing RGB channels

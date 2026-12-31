@@ -833,6 +833,14 @@ export class TriaEngine {
    */
   set_texture_sampling(id: number, wrap_u?: string | null, wrap_v?: string | null, sampling?: string | null): void;
   /**
+   * Copies a nonempty rectangle of stored decoded level-zero RGBA8 bytes.
+   * The payload budget bounds only the requested rectangle (at most 64 MiB).
+   * The eleven little-endian u32 header words describe the full dimensions,
+   * rectangle, color space, U/V wrapping, filter and linear-level-zero flag.
+   * No mip filtering, GPU readback, color conversion or full-image copy.
+   */
+  texture_pixel_region(id: number, x: number, y: number, width: number, height: number, max_bytes: number): Uint8Array;
+  /**
    * Returns owned ordered pairs of registered material IDs and authored
    * texture-slot masks for the live texture view. Bits zero through five
    * identify base color, normal, metallic-roughness, occlusion, emissive
@@ -1350,6 +1358,7 @@ export interface InitOutput {
   readonly triaengine_telemetry_json: (a: number) => [number, number];
   readonly triaengine_texture_material_uses: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_texture_metadata_snapshot: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_texture_pixel_region: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
   readonly triaengine_texture_pixel_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_texture_size: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_transformed_geometry: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];

@@ -39,7 +39,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts","r100-light-binding.types.ts","r101-index-range.types.ts","r102-index-range-update.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts","r100-light-binding.types.ts","r101-index-range.types.ts","r102-index-range-update.types.ts","r103-texture-read-region.types.ts")
     for name in fixtures:
         if name=="r100-light-binding.types.ts":
             source=(stage/"test"/name).read_bytes()
@@ -68,6 +68,13 @@ def check_packed_types(stage, consumer):
             guard_source=path.read_bytes()
             assert hashlib.sha256(guard_source).hexdigest()=="7e1f9cc9c2ceda5ef65dde431c302a862bafd53ad373d4d74559462f0faf31f6"
             guard={"__name__":"r102_index_range_update_type_guard"}
+            exec(compile(guard_source,str(path),"exec"),guard)
+            (consumer/name).write_bytes(guard["installed"]((stage/"test"/name).read_bytes(),True))
+        elif name=="r103-texture-read-region.types.ts":
+            path=ROOT/"scripts/verify-r103-texture-read-region.py"
+            guard_source=path.read_bytes()
+            assert hashlib.sha256(guard_source).hexdigest()=="a6a8413e27c51b1a8f2c4fbd2e945b4ed0b0a055f650341fe9271673171c4205"
+            guard={"__name__":"r103_texture_region_type_guard"}
             exec(compile(guard_source,str(path),"exec"),guard)
             (consumer/name).write_bytes(guard["installed"]((stage/"test"/name).read_bytes(),True))
         elif name=="r98-scene-selection.types.ts":
@@ -309,6 +316,46 @@ def check_packed_index_range_update_intrinsics(stage, consumer):
     return {"sourceFixtureSha256":hashlib.sha256(original).hexdigest(),
             "installedFixtureSha256":hashlib.sha256(installed).hexdigest(),
             "literalReplacements":2,"inverseExact":True,"tests":2}
+
+
+def check_packed_texture_read_region(stage, consumer):
+    # Preserve the exact admitted R103 fixture, reverse conversion and scoped
+    # result. Full source tests run separately in the ordinary SDK source gate.
+    path=ROOT/"scripts/verify-r103-texture-read-region.py"
+    source=path.read_bytes()
+    assert hashlib.sha256(source).hexdigest()=="a6a8413e27c51b1a8f2c4fbd2e945b4ed0b0a055f650341fe9271673171c4205"
+    guard={"__name__":"r103_texture_region_packed_guard"}
+    exec(compile(source,str(path),"exec"),guard)
+    name="r103-texture-read-region.test.mjs"
+    original=(stage/"test"/name).read_bytes()
+    installed=guard["installed"](original)
+    (consumer/name).write_bytes(installed)
+    result=subprocess.run(["node","--test","--test-reporter=tap",name],cwd=consumer,capture_output=True,text=True)
+    print(result.stdout,end="",flush=True)
+    if result.stderr:
+        print(result.stderr,end="",flush=True)
+    result.check_returncode()
+    observed=guard["validate"](result.stdout,"green",result.returncode,result.stderr)
+    typ=stage/"test/r103-texture-read-region.types.ts"
+    assert guard["installed"](typ.read_bytes(),True)==(consumer/typ.name).read_bytes()
+    compiler=stage/"node_modules/typescript/bin/tsc"
+    config_path=consumer/"r103-texture-read-region-source-tsconfig.json"
+    for module,resolution in (("ESNext","Bundler"),("NodeNext","NodeNext")):
+        config={"compilerOptions":{"target":"ES2022","module":module,"moduleResolution":resolution,
+                "allowImportingTsExtensions":True,"lib":["ES2022","DOM"],"strict":True,
+                "skipLibCheck":False,"noEmit":True,"types":[]},"files":[str(typ.resolve())]}
+        config_path.write_text(json.dumps(config))
+        check=subprocess.run(["node",str(compiler),"--project",str(config_path)],cwd=consumer,capture_output=True,text=True)
+        if check.stdout:
+            print(check.stdout,end="",flush=True)
+        if check.stderr:
+            print(check.stderr,end="",flush=True)
+        guard["validate_types"](check.stdout,check.stderr,check.returncode,"green")
+        print("R103 direct-source strict declarations passed:",resolution)
+    config_path.unlink()
+    return {"sourceFixtureSha256":guard["SOURCE_SHA"],"installedFixtureSha256":guard["INSTALLED_SHA"],
+            "literalReplacements":6,"inverseExact":True,**observed,
+            "sourceTypeResolutions":["Bundler","NodeNext"],"typeLiteralReplacements":2,"typeInverseExact":True}
 
 
 def check_packed_index_range_intrinsics(stage, consumer):
@@ -3788,6 +3835,34 @@ def check_packed_pcd_rgba(stage, consumer):
             **receipt, "actualStderrEmpty": True}
 
 
+def check_packed_hdr_legacy_rle(stage, consumer):
+    # The real installed test retains exact HDR frame markers and all intended
+    # old malformed domains. No synthetic TAP or second package build.
+    import runpy
+
+    path = ROOT / "scripts/verify-r103-hdr-legacy-rle.py"
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == "e0ac2e601b1e9fe6e6c99223b7017dee78384362d57136902a3815827b0672a2"
+    guard = runpy.run_path(str(path))
+    name = "r103-hdr-legacy-rle.test.mjs"
+    original = (stage / "test" / name).read_bytes()
+    installed = guard["installed_fixture"](original)
+    (consumer / name).write_bytes(installed)
+    result = subprocess.run(["node", "--test", "--test-reporter=tap", name],
+                            cwd=consumer, capture_output=True, text=True)
+    print(result.stdout, end="", flush=True)
+    if result.stderr:
+        print(result.stderr, end="", flush=True)
+    result.check_returncode()
+    receipt = guard["web_guard"]("green", result.stdout, result.stderr,
+                                 result.returncode)
+    assert receipt["markerSha256"] == "7bff1efb141973c4a82befb739e5d9fdca798fc942e7bdd9255588c3f84381ee"
+    assert receipt["inverseOldMarkerSha256"] == guard["OLD_WEB_SHA"]
+    return {"sourceFixtureSha256": guard["SOURCE_SHA"],
+            "installedFixtureSha256": guard["INSTALLED_SHA"],
+            "literalReplacements": 4, "inverseExact": True,
+            **receipt, "actualStderrEmpty": True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -3985,6 +4060,7 @@ def main():
         package_report["unlitGlbWitness"]=check_packed_unlit_glb(stage,consumer)
         package_report["plyFaceUshortWitness"]=check_packed_ply_face_ushort(stage,consumer)
         package_report["pcdRgbaWitness"]=check_packed_pcd_rgba(stage,consumer)
+        package_report["hdrLegacyRleWitness"]=check_packed_hdr_legacy_rle(stage,consumer)
         package_report["lightBindingWitness"]["types"]=packed_types["r100-light-binding.types.ts"]
         package_report["indexRangeWitness"]=check_packed_index_range(stage,consumer)
         package_report["indexRangeWitness"]["types"]=packed_types["r101-index-range.types.ts"]
@@ -3992,6 +4068,8 @@ def main():
         package_report["indexRangeUpdateWitness"]=check_packed_index_range_update(stage,consumer)
         package_report["indexRangeUpdateWitness"]["types"]=packed_types["r102-index-range-update.types.ts"]
         package_report["indexRangeUpdateIntrinsicsWitness"]=check_packed_index_range_update_intrinsics(stage,consumer)
+        package_report["textureReadRegionWitness"]=check_packed_texture_read_region(stage,consumer)
+        package_report["textureReadRegionWitness"]["types"]=packed_types["r103-texture-read-region.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

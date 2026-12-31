@@ -374,6 +374,92 @@ impl TriaEngine {
         Ok(packet)
     }
 
+    /// Copies a nonempty rectangle of stored decoded level-zero RGBA8 bytes.
+    /// The payload budget bounds only the requested rectangle (at most 64 MiB).
+    /// The eleven little-endian u32 header words describe the full dimensions,
+    /// rectangle, color space, U/V wrapping, filter and linear-level-zero flag.
+    /// No mip filtering, GPU readback, color conversion or full-image copy.
+    pub fn texture_pixel_region(
+        &self,
+        id: u32,
+        x: u32,
+        y: u32,
+        width: u32,
+        height: u32,
+        max_bytes: u32,
+    ) -> Result<Vec<u8>> {
+        const MAX_BYTES: u32 = 64 * 1024 * 1024;
+        const MAX_PIXELS: u64 = 64 * 1024 * 1024;
+        const HEADER: usize = 44;
+        if max_bytes > MAX_BYTES {
+            return Err("`maxBytes` must be at most 64 MiB".into());
+        }
+        let texture = self.textures.get(id)?;
+        if texture.compressed_data().is_some() {
+            return Err("cannot read decoded pixels of a compressed texture".into());
+        }
+        let (full_width, full_height) = (texture.width(), texture.height());
+        let full_pixels = u64::from(full_width) * u64::from(full_height);
+        let rgba = texture.rgba();
+        if full_pixels == 0 || full_pixels > MAX_PIXELS || full_pixels * 4 != rgba.len() as u64 {
+            return Err("invalid decoded texture RGBA layout".into());
+        }
+        if width == 0
+            || height == 0
+            || x.checked_add(width).is_none_or(|end| end > full_width)
+            || y.checked_add(height).is_none_or(|end| end > full_height)
+        {
+            return Err("texture region is outside the stored image".into());
+        }
+        // The nonempty rectangle is inside the validated full layout. Even on
+        // wasm32 every byte offset fits usize; no scan or copy of other rows.
+        let stride = full_width as usize * 4;
+        let row_bytes = width as usize * 4;
+        let payload = row_bytes * height as usize;
+        if payload > max_bytes as usize {
+            return Err(Failure(format!(
+                "texture region exceeds maxBytes ({max_bytes})"
+            )));
+        }
+        let start = y as usize * stride + x as usize * 4;
+        let color = match texture.color_space() {
+            ColorSpace::Srgb => 0u32,
+            ColorSpace::Linear => 1,
+        };
+        let mode = |mode| match mode {
+            AddressMode::Repeat => 0u32,
+            AddressMode::MirrorRepeat => 1,
+            AddressMode::ClampToEdge => 2,
+        };
+        let [u, v] = texture.address_modes();
+        let sampling = match texture.filter() {
+            TextureFilter::Linear => 0u32,
+            TextureFilter::Nearest => 1,
+        };
+        let mut packet = Vec::new();
+        packet.try_reserve_exact(HEADER + payload)?;
+        for value in [
+            full_width,
+            full_height,
+            x,
+            y,
+            width,
+            height,
+            color,
+            mode(u),
+            mode(v),
+            sampling,
+            u32::from(texture.linear_level_zero()),
+        ] {
+            packet.extend_from_slice(&value.to_le_bytes());
+        }
+        for row in 0..height as usize {
+            let at = start + row * stride;
+            packet.extend_from_slice(&rgba[at..at + row_bytes]);
+        }
+        Ok(packet)
+    }
+
     /// Reads the authoritative stored texture metadata without copying texels.
     /// The owned packet contains twelve u32 values: dimensions, color space,
     /// U/V wrapping, filter, explicit linear-level-zero flag, stored and
@@ -685,3 +771,6 @@ mod r94_texture_material_uses_controls;
 
 #[cfg(test)]
 mod r94_texture_material_uses_tests;
+
+#[cfg(test)]
+mod r103_texture_read_region_tests;

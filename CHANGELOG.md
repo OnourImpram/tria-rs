@@ -3,6 +3,19 @@
 ## [Unreleased]
 
 
+### Round 103: bounded raw points, native splat uploads, continuous torus-knot frames, legacy HDR, selected texture inspection and Studio audio activation
+
+- Build an optional bounded per-band occurrence index for qualifying raw CPU points, preserving repeated source order, clip coverage and exact color/depth work. The [CPU-only V2 original](https://github.com/OnourImpram/tria-rs/actions/runs/52955592006) passed four tests per native debug/release profile; all 64 corresponding original OLD and NEW RGBA/depth files are identical. The original V1 compile failure is kept separately; preserve the existing private helper name used by R102 tests. These are work counts, not elapsed performance.
+- Bound native Full splat updates with an ordered 2 MiB upload mirror and retain reallocation, fault, incomplete submission, Tier1 and WASM fallbacks. The scoped software Vulkan observation reduced 22 writes / 45,088,176 bytes to 13 writes / 17,825,856 bytes in both Full modes. Candidate and cold reference pixels match in each run; small shared cross-run quantization differences are retained, not claimed identical across runs or physical hardware.
+- Stabilize switched torus-knot radial charts while preserving unaffected source operations and UV/connectivity. See [continuous frame evidence](docs/R103_GEOMETRY_EVIDENCE.md).
+- Admit bounded legacy RGBE scanline repeats in HDR decoding, preserve adaptive/raw and color policy, reject malformed repeats transactionally.
+- Provide owned, bounded selected mip-zero RGBA8 texture-region inspection via both SDK entries, without full-texture snapshot allocation or GPU readback.
+- Publish Studio audio activation only after a current worklet session starts successfully; pending activation is owned, retry remains available, ordinary suspension retained, stale failures isolated.
+- [Original OLD regression proof](https://github.com/OnourImpram/tria-rs/actions/runs/52951459175), [isolated NEW native and Web proof](https://github.com/OnourImpram/tria-rs/actions/runs/52954278326), and [targeted Studio browser proof](https://github.com/OnourImpram/tria-rs/actions/runs/52955135429) retain the original scoped observations and all distinct failures. Native HDR debug/release each 10/10; SDK native 8/8 across profiles; source and clean-installed SDK 6/6 each, HDR 10/10 each, four strict TypeScript modes. Studio browser desktop/mobile observed six corrected and two healthy outcomes, plus 33 authentic PCM wires; only one fresh scoped Studio build. These are isolated builds, not integrated release evidence.
+- [Actual Rust formatting-only](https://github.com/OnourImpram/tria-rs/actions/runs/52956113299) independently verified 13 exact inputs and 11 formatter-modified files, all five format/check groups. Historical frozen raw witnesses remain separate from formatted ordinary source. Ordinary canonical release and actual Pages gates remain required.
+- [Fresh integrated Web binding](https://github.com/OnourImpram/tria-rs/actions/runs/52957205904) independently verified 453 full compiler inputs, 464 stamp rows, 11 bound outputs and 13 generated files; all eight module outputs plus binding/stamp changed. Both CPU and GPU WASM were built once from exact integrated source, with no repeated scoped npm or runtime execution. Ordinary integrated platform and Pages gates remain required.
+
+
 ### Round 102: bounded medium raster work, native particle uploads, lathe normals, PCD RGBA, index updates and Studio import transactions
 
 - Preserve medium static CPU mesh triangle order and every color/depth output while using the existing bounded band index for qualifying work.

@@ -828,6 +828,11 @@ async function lightFromHdr(file: File) {
 }
 ```
 
+Radiance file decoding supports ordinary flat RGBE, the legacy whole-pixel
+repeat encoding, and adaptive RLE scanlines using the existing Y-major
+orientation signs. Legacy repeats are bounded to their own scanline; a
+repeat cannot reference a prior row or exceed the declared width.
+
 Alternatively pass `{width, height, data: Float32Array}` with three linear RGB
 samples per pixel in row-major equirectangular order (top toward +Y, longitude
 from +X toward +Z). Dimensions must be positive and at most 4096, with at most
@@ -1680,6 +1685,30 @@ GPU textures, perform color conversion or read filtered, mip or render-target
 pixels. The optional second argument is a payload budget of 0–64 MiB
 (default 64 MiB), checked before the native copy. Other internal metadata
 (e.g. imported UV selection) is not part of a texture recreation contract.
+
+For a bounded inspection of an atlas, use
+`textures.readRegion(id, x, y, width, height, maxBytes)`:
+
+```ts
+const readAtlas = engine.textures.create(
+  { width: 2, height: 2, data: new Uint8Array(16).fill(255) }
+);
+const cell = engine.textures.readRegion(readAtlas, 1, 0, 1, 2, 8);
+console.log(cell.textureWidth, cell.textureHeight, cell.x, cell.y, cell.data);
+```
+
+The nonempty rectangle is zero-based from the top-left, entirely inside the
+stored image. `maxBytes` is a required integer selected-payload budget of
+0–64 MiB, unlike `readPixels` and `updateRegion`, whose caps admit the whole
+resident decoded payload. The region read can inspect a few texels of a legal
+atlas whose entire decoded image exceeds that budget. It returns owned,
+tightly packed original unpremultiplied RGBA8 bytes, its coordinates and
+dimensions, the full texture dimensions and the current sampler/color
+settings. It preserves even the RGB of zero-alpha texels and never edits
+the source or its material bindings. Decoded stored mip pyramids are read
+at level zero; compressed textures are denied. There is no filtering, color
+conversion, GPU readback or full-image copy. The header, returned copy and
+temporary transport memory are additional to the selected payload cap.
 
 For inspection without copying any texels, use `textures.getMetadata(id)`:
 
