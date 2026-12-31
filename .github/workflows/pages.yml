@@ -68,6 +68,8 @@ on:
       - 'scripts/r98-studio-glb-readiness/**'
       - 'scripts/r99-studio-textured-gltf-trio/**'
       - 'scripts/r100-studio-redo-selection/**'
+      - 'scripts/r101-studio-export-gesture/**'
+      - 'scripts/r101-gpu-acquire/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
       - 'scripts/artifact_inputs.py'
@@ -3732,6 +3734,18 @@ jobs:
           E="$RUNNER_TEMP/pages-browser-evidence/studio-redo-selection"
           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
           bash scripts/r100-studio-redo-selection/run-current.sh "$ROOT" "$P" "$B" "$E"
+      - name: R101 captured scene export and GPU acquire ownership
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/gpu-acquire-ownership"
+          mkdir "$E"
+          S="$ROOT/scripts/r101-gpu-acquire"
+          rc=0
+          node --test --test-reporter=tap "$S/ownership.test.cjs" > "$E/actual.tap" 2> "$E/actual.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$E/actual.exit"
+          python -B "$S/verify.py" --mode green --tap "$E/actual.tap" --stderr "$E/actual.stderr" --exit "$E/actual.exit" --source "$ROOT/apps/studio/index.html" > "$E/receipt.json"
+          bash scripts/r101-studio-export-gesture/run-current.sh "$ROOT" "$ROOT/pages" "$RUNNER_TEMP/studio-pages.build.json" "$RUNNER_TEMP/pages-browser-evidence/studio-export-gesture"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

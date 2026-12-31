@@ -3,6 +3,16 @@
 ## [Unreleased]
 
 
+### Round 101: bounded static CPU preparation, native skin uploads, GPU ownership, PLY face colors, index reads and Studio export transactions
+
+- Avoid a transient authored vertex stream for strictly admitted static ordinary CPU triangle draws, preserving fallback deformation and the final projected corner representation.
+- Bound the native Full skin-palette mirror and preserve exact matrix bytes and invalidation after failed submissions. Software Vulkan evidence is not physical GPU performance or VRAM evidence.
+- Make asynchronous browser GPU acquisition generation-owned: release late superseded devices, preserve newer active state, and clear retired timers. This is not a diagnosis of a historical WebKit device-loss event.
+- Admit homogeneous unsigned-short face RGB(A) PLY input across ASCII and both binary byte orders, preserving declared domain checks and existing byte-color behavior. No change to the existing writer encoding.
+- Provide bounded, owned authored index-range reads through both SDK entries with explicit input/work limits and typed denials.
+- Keep whole-scene Studio JSON/GLB header exports at a committed pointer-gesture boundary, while retaining PNG diagnostics, branch guards, cancellation and Undo behavior.
+- [Original accepted-main OLD proof](https://github.com/OnourImpram/tria-rs/actions/runs/52897759391): all five hosted proof jobs completed successfully and the six distinct scoped witnesses were independently admitted from original exact artifacts. These are prior-version observations, not corrected-runtime or release results.
+
 ### Round 100: bounded raster spans, sparse native draw updates, subtree selection, Unlit GLB export, authored light bindings and Studio history
 
 - Add opt-in [native CPU conservative scanline spans](docs/CPU_SCANLINE_SPANS.md) for admitted sparse, clipped static Unlit triangles, retaining literal ordinary raster order, depth, coverage and unsupported-route fallbacks. The report counts actual work, not elapsed time or automatic acceleration.

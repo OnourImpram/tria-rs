@@ -654,7 +654,29 @@ struct Element {
     count: usize,
     properties: Vec<Property>,
     corner_uv: bool,
-    face_color: bool,
+    face_color: Option<FaceColorDepth>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FaceColorDepth {
+    Byte,
+    Short,
+}
+
+impl FaceColorDepth {
+    const fn full(self) -> u16 {
+        match self {
+            Self::Byte => 255,
+            Self::Short => 65_535,
+        }
+    }
+
+    const fn scalar_error(self) -> &'static str {
+        match self {
+            Self::Byte => "PLY face color must be an integer of its declared unsigned-byte type",
+            Self::Short => "PLY face color must be an integer of its declared unsigned-short type",
+        }
+    }
 }
 
 // These optional vertex naming conventions are recognized only as complete,
@@ -848,8 +870,8 @@ fn face_corner_schema(element: &Element) -> Result<bool> {
     Ok(true)
 }
 
-// Select only a conventional complete scalar unsigned-byte face RGB(A)
-// group. Partial or differently typed groups remain unknown properties.
+// Select only a conventional complete scalar unsigned-byte or unsigned-short
+// face RGB(A) group of one depth. Partial or mixed-type groups remain unknown.
 fn face_color_channel(name: &str) -> Option<usize> {
     match name {
         "red" => Some(0),
@@ -860,35 +882,55 @@ fn face_color_channel(name: &str) -> Option<usize> {
     }
 }
 
-fn face_color_schema(element: &Element) -> Result<bool> {
+fn face_color_schema(element: &Element) -> Result<Option<FaceColorDepth>> {
     if element.name != "face" {
-        return Ok(false);
+        return Ok(None);
     }
-    let mut selected = [false; 3];
+    let mut byte_rgb = [false; 3];
+    let mut short_rgb = [false; 3];
     let mut counts = [0usize; 4];
-    let mut supported_alpha = true;
+    let mut byte_alpha = true;
+    let mut short_alpha = true;
     for property in &element.properties {
         if let Some(channel) = face_color_channel(&property.name) {
             counts[channel] += 1;
-            let supported = matches!(property.kind, Scalar::U8) && property.count.is_none();
+            let byte = matches!(property.kind, Scalar::U8) && property.count.is_none();
+            let short = matches!(property.kind, Scalar::U16) && property.count.is_none();
             if channel < 3 {
-                selected[channel] |= supported;
+                byte_rgb[channel] |= byte;
+                short_rgb[channel] |= short;
             } else {
-                supported_alpha &= supported;
+                byte_alpha &= byte;
+                short_alpha &= short;
             }
         }
     }
-    if !selected.into_iter().all(|v| v) {
-        return Ok(false);
-    }
+    // Preserve the exact legacy byte selection and duplicate/alpha precedence.
+    let (depth, supported_alpha, rgb_error, alpha_error) = if byte_rgb.into_iter().all(|v| v) {
+        (
+            FaceColorDepth::Byte,
+            byte_alpha,
+            "PLY face color needs one scalar uchar red, green and blue",
+            "PLY face color needs at most one scalar uchar alpha",
+        )
+    } else if short_rgb.into_iter().all(|v| v) {
+        (
+            FaceColorDepth::Short,
+            short_alpha,
+            "PLY face color needs one scalar ushort red, green and blue",
+            "PLY face color needs at most one scalar ushort alpha",
+        )
+    } else {
+        return Ok(None);
+    };
     if counts[..3].iter().any(|&n| n != 1) {
-        return bad("PLY face color needs one scalar uchar red, green and blue");
+        return bad(rgb_error);
     }
     if counts[3] > 1 {
-        return bad("PLY face color needs at most one scalar uchar alpha");
+        return bad(alpha_error);
     }
     if !supported_alpha {
-        return Ok(false);
+        return Ok(None);
     }
     let mut indices = element
         .properties
@@ -906,7 +948,7 @@ fn face_color_schema(element: &Element) -> Result<bool> {
     {
         return bad("PLY face color needs one integer vertex index list");
     }
-    Ok(true)
+    Ok(Some(depth))
 }
 
 fn checked_face_color_total(current: usize, additional: usize) -> Result<usize> {
@@ -928,11 +970,93 @@ fn reserve_face_color_items<T>(out: &mut Vec<T>, additional: usize) -> Result<()
     Ok(())
 }
 
+// Retain compact byte storage for documents using only the historical color
+// schema. A document with any selected short group retains full precision.
+// Promoting byte n to short n * 257 represents exactly the same fraction,
+// so equivalent colors from separate face elements do not split a seam.
+enum FaceColorCorners {
+    Byte(Vec<Option<[u8; 4]>>),
+    Wide(Vec<Option<[u16; 4]>>),
+}
+
+impl FaceColorCorners {
+    fn new(depth: FaceColorDepth) -> Self {
+        match depth {
+            FaceColorDepth::Byte => Self::Byte(Vec::new()),
+            FaceColorDepth::Short => Self::Wide(Vec::new()),
+        }
+    }
+
+    fn len(&self) -> usize {
+        match self {
+            Self::Byte(colors) => colors.len(),
+            Self::Wide(colors) => colors.len(),
+        }
+    }
+
+    fn reserve_items(&mut self, additional: usize) -> Result<()> {
+        match self {
+            Self::Byte(colors) => reserve_face_color_items(colors, additional),
+            Self::Wide(colors) => reserve_face_color_items(colors, additional),
+        }
+    }
+
+    fn reserve_bounded(&mut self, additional: usize, limit: usize) -> Result<()> {
+        match self {
+            Self::Byte(colors) => reserve_ply_bounded(colors, additional, limit, "index item"),
+            Self::Wide(colors) => reserve_ply_bounded(colors, additional, limit, "index item"),
+        }
+    }
+
+    fn resize(&mut self, len: usize, row: Option<(FaceColorDepth, [u16; 4])>) {
+        match self {
+            Self::Byte(colors) => colors.resize(
+                len,
+                row.map(|(depth, rgba)| {
+                    debug_assert!(depth == FaceColorDepth::Byte);
+                    rgba.map(|v| v as u8)
+                }),
+            ),
+            Self::Wide(colors) => colors.resize(
+                len,
+                row.map(|(depth, rgba)| match depth {
+                    FaceColorDepth::Byte => rgba.map(|v| v * 257),
+                    FaceColorDepth::Short => rgba,
+                }),
+            ),
+        }
+    }
+
+    fn any_colored(&self) -> bool {
+        match self {
+            Self::Byte(colors) => colors.iter().any(Option::is_some),
+            Self::Wide(colors) => colors.iter().any(Option::is_some),
+        }
+    }
+
+    fn split(
+        self,
+        vertices: &mut Vec<Vertex>,
+        colors: &mut Vec<[f32; 4]>,
+        indices: &mut [u32],
+        output_limit: Option<usize>,
+    ) -> Result<()> {
+        match self {
+            Self::Byte(corners) => {
+                split_face_colors(vertices, colors, indices, corners, 255., output_limit)
+            }
+            Self::Wide(corners) => {
+                split_face_colors(vertices, colors, indices, corners, 65_535., output_limit)
+            }
+        }
+    }
+}
+
 // Reserve a conservative upper bound before emitting any polygon/strip
 // corners. A selected document also bounds its fallback (uncolored) corners.
 fn reserve_face_color_corners(
     indices: &mut Vec<u32>,
-    colors: &mut Vec<Option<[u8; 4]>>,
+    colors: &mut FaceColorCorners,
     count: usize,
 ) -> Result<()> {
     let upper = count
@@ -944,17 +1068,18 @@ fn reserve_face_color_corners(
     reserve_face_color_items(indices, upper)?;
     let pending = indices.len() - colors.len();
     let additional = checked_face_color_total(pending, upper)?;
-    reserve_face_color_items(colors, additional)
+    colors.reserve_items(additional)
 }
 
 // Color seams are resolved after UV seams. Thus the source index already
 // denotes the complete position/normal/UV tuple and unrelated source IDs
 // never merge. Keep its first effective color and reuse equal later colors.
-fn split_face_colors(
+fn split_face_colors<C: Into<f32>>(
     vertices: &mut Vec<Vertex>,
     colors: &mut Vec<[f32; 4]>,
     indices: &mut [u32],
-    corner_colors: Vec<Option<[u8; 4]>>,
+    corner_colors: Vec<Option<[C; 4]>>,
+    full: f32,
     output_limit: Option<usize>,
 ) -> Result<()> {
     debug_assert_eq!(vertices.len(), colors.len());
@@ -981,7 +1106,7 @@ fn split_face_colors(
     for (id, override_color) in indices.iter_mut().zip(corner_colors) {
         let source = *id as usize;
         let color = if let Some(rgba) = override_color {
-            let [r, g, b, a] = rgba.map(|v| f32::from(v) / 255.);
+            let [r, g, b, a] = rgba.map(|v| v.into() / full);
             let c = Color::from_srgb(r, g, b, a);
             [c.r, c.g, c.b, c.a]
         } else {
@@ -1333,9 +1458,10 @@ fn preflight_ply_edges(elements: &[Element], limits: PlyImportLimits) -> Result<
 /// can supply a floating texcoord list of two values per corner, overriding
 /// per-vertex UVs; distinct mappings split vertices after normal generation.
 /// Like vertex UVs, V is converted from bottom-up to top-down texture space.
-/// A complete scalar unsigned-byte face RGB(A) group overrides its own
-/// corners in ordinary faces. Other faces keep their vertex colors (or
-/// white); distinct colors split vertices after UV seams and normal generation.
+/// A complete scalar unsigned-byte or unsigned-short face RGB(A) group of
+/// one depth overrides its own corners in ordinary faces. Other faces keep
+/// their vertex colors (or white); distinct colors split vertices after UV
+/// seams and normal generation.
 /// Texture images and face texture indices are not loaded.
 ///
 /// ```
@@ -1401,13 +1527,18 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
         preflight_ply_records(&elements, limits)?;
     }
     let mut has_corner_uv = false;
-    let mut has_face_colors = false;
+    let mut face_color_depth = None;
     for element in &mut elements {
         element.corner_uv = face_corner_schema(element)?;
         element.face_color = face_color_schema(element)?;
         has_corner_uv |= element.corner_uv;
-        has_face_colors |= element.face_color;
+        if let Some(depth) = element.face_color
+            && (face_color_depth.is_none() || depth == FaceColorDepth::Short)
+        {
+            face_color_depth = Some(depth);
+        }
     }
+    let has_face_colors = face_color_depth.is_some();
     if has_corner_uv {
         let mut count = 0;
         for element in elements.iter().filter(|e| e.name == "vertex") {
@@ -1443,7 +1574,7 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
     let mut face_indices = Vec::new();
     let mut face_texcoords = Vec::new();
     let mut corner_uvs = has_corner_uv.then(Vec::new);
-    let mut face_colors = has_face_colors.then(Vec::new);
+    let mut face_colors = face_color_depth.map(FaceColorCorners::new);
     let mut work = CUT_STEPS;
     let mut scalar_items = 0;
     let (mut has_normals, mut has_colors) = (false, false);
@@ -1472,7 +1603,7 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
                 uv: [0.0; 2],
             };
             let mut color = [1.0; 4];
-            let mut face_color = [255; 4];
+            let mut face_color = [element.face_color.map_or(255, FaceColorDepth::full); 4];
             let mut endpoints = [0; 2];
             for property in &element.properties {
                 if let Some(limits) = limits {
@@ -1488,8 +1619,10 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
                     // The existing corner-UV and face-color profiles already
                     // validate their selected connectivity with specific errors.
                     // Only the ordinary bounded route adds this admission check.
-                    let strict_connectivity =
-                        limits.is_some() && face_index && !element.corner_uv && !element.face_color;
+                    let strict_connectivity = limits.is_some()
+                        && face_index
+                        && !element.corner_uv
+                        && element.face_color.is_none();
                     if strict_connectivity && !count_kind.contains_integer(count) {
                         return bad(
                             "PLY connectivity list count must be an integer of its declared type",
@@ -1547,12 +1680,7 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
                                     limits.max_indices,
                                     "index item",
                                 )?;
-                                reserve_ply_bounded(
-                                    colors,
-                                    additional,
-                                    limits.max_indices,
-                                    "index item",
-                                )?;
+                                colors.reserve_bounded(additional, limits.max_indices)?;
                             }
                         }
                     }
@@ -1590,7 +1718,10 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
                         }
                         continue;
                     }
-                    if element.face_color && face_index && !count_kind.contains_integer(count) {
+                    if element.face_color.is_some()
+                        && face_index
+                        && !count_kind.contains_integer(count)
+                    {
                         return bad(
                             "PLY face-color list count must be an integer of its declared type",
                         );
@@ -1606,7 +1737,7 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
                     }
                     for _ in 0..items {
                         let value = body.next(property.kind)?;
-                        if element.face_color
+                        if element.face_color.is_some()
                             && face_index
                             && !property.kind.contains_integer(value)
                         {
@@ -1654,15 +1785,13 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
                     }
                     endpoints[slot] = value as u32;
                 }
-                if element.face_color
+                if let Some(depth) = element.face_color
                     && let Some(channel) = face_color_channel(&property.name)
                 {
                     if !property.kind.contains_integer(value) {
-                        return bad(
-                            "PLY face color must be an integer of its declared unsigned-byte type",
-                        );
+                        return bad(depth.scalar_error());
                     }
-                    face_color[channel] = value as u8;
+                    face_color[channel] = value as u16;
                 }
                 let share = (value / property.kind.full()) as f32;
                 let plain = value as f32;
@@ -1727,7 +1856,10 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
                 )?;
             }
             if let Some(colors) = &mut face_colors {
-                colors.resize(indices.len(), element.face_color.then_some(face_color));
+                colors.resize(
+                    indices.len(),
+                    element.face_color.map(|depth| (depth, face_color)),
+                );
             }
             if is_vertex {
                 if let Some(limits) = limits {
@@ -1788,7 +1920,7 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
     } else {
         // A selected schema with no emitted colored corners must not add
         // a color stream to an otherwise uncolored mesh.
-        let face_colors = face_colors.filter(|colors| colors.iter().any(Option::is_some));
+        let face_colors = face_colors.filter(FaceColorCorners::any_colored);
         if face_colors.is_some() && !has_colors {
             // Match the effective color of the legacy uncolored source.
             colors.fill([1.; 4]);
@@ -1803,11 +1935,10 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
             )?;
         }
         if let Some(face_colors) = face_colors {
-            split_face_colors(
+            face_colors.split(
                 &mut vertices,
                 &mut colors,
                 &mut indices,
-                face_colors,
                 limits.map(|l| l.max_output_vertices),
             )?;
             has_colors = true;
@@ -1846,7 +1977,7 @@ fn ply_header(header: &str, limits: Option<PlyImportLimits>) -> Result<(Encoding
                     count: count.ok_or_else(wrong)?,
                     properties: Vec::new(),
                     corner_uv: false,
-                    face_color: false,
+                    face_color: None,
                 });
             }
             ["property", "list", count, kind, name] => {

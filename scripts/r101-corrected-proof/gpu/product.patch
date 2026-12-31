@@ -1,0 +1,240 @@
+diff --git a/crates/tria-wgpu/src/cache.rs b/crates/tria-wgpu/src/cache.rs
+--- a/crates/tria-wgpu/src/cache.rs
++++ b/crates/tria-wgpu/src/cache.rs
+@@ -666,8 +666,14 @@
+     #[cfg(not(target_arch = "wasm32"))]
+     material_row_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
+     #[cfg(not(target_arch = "wasm32"))]
+     material_upload_pending: bool,
++    // Native Full skin matrices retain one exact, bounded row mirror.
++    // A queued write is reusable only after a trustworthy frame submission.
++    #[cfg(not(target_arch = "wasm32"))]
++    skin_matrix_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
++    #[cfg(not(target_arch = "wasm32"))]
++    skin_upload_pending: bool,
+     // Native full-tier cluster indices have independent packet identity and
+     // trust. The light and cell streams still upload on every admitted frame.
+     #[cfg(not(target_arch = "wasm32"))]
+     cluster_index_packet: ClusterIndexPacketMirror,
+@@ -848,8 +854,12 @@
+             material_row_mirror: DrawRecordMirror::default(),
+             #[cfg(not(target_arch = "wasm32"))]
+             material_upload_pending: false,
+             #[cfg(not(target_arch = "wasm32"))]
++            skin_matrix_mirror: DrawRecordMirror::default(),
++            #[cfg(not(target_arch = "wasm32"))]
++            skin_upload_pending: false,
++            #[cfg(not(target_arch = "wasm32"))]
+             cluster_index_packet: ClusterIndexPacketMirror::default(),
+             #[cfg(not(target_arch = "wasm32"))]
+             cluster_index_upload_pending: false,
+             draw_ids: make_buffer(
+@@ -915,8 +925,10 @@
+         self.draw_record_mirror.invalidate();
+         #[cfg(not(target_arch = "wasm32"))]
+         self.invalidate_material_upload();
+         #[cfg(not(target_arch = "wasm32"))]
++        self.invalidate_skin_upload();
++        #[cfg(not(target_arch = "wasm32"))]
+         self.invalidate_cluster_index_upload();
+     }
+ 
+     #[cfg(not(target_arch = "wasm32"))]
+@@ -938,8 +950,19 @@
+ 
+     #[cfg(not(target_arch = "wasm32"))]
+     pub(crate) fn commit_material_upload(&mut self) {
+         self.material_upload_pending = false;
++    }
++
++    #[cfg(not(target_arch = "wasm32"))]
++    pub(crate) fn invalidate_skin_upload(&mut self) {
++        self.skin_matrix_mirror.invalidate();
++        self.skin_upload_pending = false;
++    }
++
++    #[cfg(not(target_arch = "wasm32"))]
++    pub(crate) fn commit_skin_upload(&mut self) {
++        self.skin_upload_pending = false;
+     }
+ 
+     #[cfg(not(target_arch = "wasm32"))]
+     pub(crate) fn invalidate_cluster_index_upload(&mut self) {
+@@ -1000,8 +1023,12 @@
+         }
+         #[cfg(not(target_arch = "wasm32"))]
+         if self.material_upload_pending {
+             self.invalidate_material_upload();
++        }
++        #[cfg(not(target_arch = "wasm32"))]
++        if self.skin_upload_pending {
++            self.invalidate_skin_upload();
+         }
+         #[cfg(not(target_arch = "wasm32"))]
+         if self.cluster_index_upload_pending {
+             self.invalidate_cluster_index_upload();
+@@ -1225,16 +1252,53 @@
+                         wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                         bytemuck::cast_slice(&prepared.materials),
+                     )?;
+                 }
+-                reallocated |= upload_buffer(
+-                    device,
+-                    queue,
+-                    &mut s.skin_matrices,
+-                    "Tria skin_matrices",
+-                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+-                    bytemuck::cast_slice(&prepared.skin_matrices),
+-                )?;
++                #[cfg(not(target_arch = "wasm32"))]
++                {
++                    let skin_bytes: &[u8] = bytemuck::cast_slice(&prepared.skin_matrices);
++                    if !skin_bytes.is_empty() {
++                        let replaced = ensure_buffer_capacity(
++                            device,
++                            &mut s.skin_matrices,
++                            "Tria skin_matrices",
++                            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
++                            skin_bytes.len() as u64,
++                        )?;
++                        if replaced {
++                            self.skin_matrix_mirror.invalidate();
++                        }
++                        reallocated |= replaced;
++                        let pending = &mut self.skin_upload_pending;
++                        if !self.skin_matrix_mirror.upload(
++                            skin_bytes,
++                            size_of::<[[f32; 4]; 4]>(),
++                            s.skin_matrices.size(),
++                            |offset, bytes| {
++                                // Mark before the actual write, not just after
++                                // the whole frame. Later fallible operations
++                                // must not commit unsubmitted palette bytes.
++                                *pending = true;
++                                queue.write_buffer(&s.skin_matrices, offset as u64, bytes);
++                            },
++                        ) {
++                            return Err(GpuError::InvalidFrame(
++                                "skin matrix upload exceeds allocation",
++                            ));
++                        }
++                    }
++                }
++                #[cfg(target_arch = "wasm32")]
++                {
++                    reallocated |= upload_buffer(
++                        device,
++                        queue,
++                        &mut s.skin_matrices,
++                        "Tria skin_matrices",
++                        wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
++                        bytemuck::cast_slice(&prepared.skin_matrices),
++                    )?;
++                }
+                 reallocated |= upload_buffer(
+                     device,
+                     queue,
+                     &mut s.morph_weights,
+diff --git a/crates/tria-wgpu/src/gpu.rs b/crates/tria-wgpu/src/gpu.rs
+--- a/crates/tria-wgpu/src/gpu.rs
++++ b/crates/tria-wgpu/src/gpu.rs
+@@ -917,8 +917,10 @@
+             #[cfg(not(target_arch = "wasm32"))]
+             self.cache.invalidate_draw_record_upload();
+             #[cfg(not(target_arch = "wasm32"))]
+             self.cache.invalidate_material_upload();
++            #[cfg(not(target_arch = "wasm32"))]
++            self.cache.invalidate_skin_upload();
+             #[cfg(not(target_arch = "wasm32"))]
+             self.cache.invalidate_cluster_index_upload();
+             #[cfg(not(target_arch = "wasm32"))]
+             self.ibl.invalidate_yaw_trust();
+@@ -5593,8 +5595,9 @@
+             #[cfg(not(target_arch = "wasm32"))]
+             {
+                 self.cache.commit_draw_record_upload();
+                 self.cache.commit_material_upload();
++                self.cache.commit_skin_upload();
+                 self.cache.commit_cluster_index_upload();
+                 self.ibl.commit_yaw_upload();
+             }
+             self.static_opaque_bundle = next_bundle;
+diff --git a/crates/tria-wgpu/src/draw_upload.rs b/crates/tria-wgpu/src/draw_upload.rs
+--- a/crates/tria-wgpu/src/draw_upload.rs
++++ b/crates/tria-wgpu/src/draw_upload.rs
+@@ -358,8 +358,75 @@
+         }
+     }
+ 
+     #[cfg(not(target_arch = "wasm32"))]
++    #[test]
++    fn native_skin_matrix_mirror_preserves_exact_64_byte_rows_and_cap() {
++        const ROW: usize = 64;
++        const CAP: usize = 2 * 1024 * 1024;
++        let mut mirror = DrawRecordMirror::<CAP>::default();
++        let mut device = vec![0xcd; CAP + ROW];
++        let mut table = vec![0; 4096 * ROW];
++        let upload = |mirror: &mut DrawRecordMirror<CAP>, device: &mut [u8], next: &[u8]| {
++            let mut writes = Vec::new();
++            assert!(mirror.upload(next, ROW, device.len() as u64, |offset, bytes| {
++                assert!(offset.is_multiple_of(ROW) && bytes.len().is_multiple_of(ROW));
++                writes.push((offset, bytes.len()));
++                device[offset..offset + bytes.len()].copy_from_slice(bytes);
++            }));
++            assert!(writes.len() <= 1);
++            assert_eq!(&device[..next.len()], next);
++            assert!(mirror.previous.capacity() <= CAP);
++            writes
++        };
++
++        assert_eq!(upload(&mut mirror, &mut device, &table), [(0, 4096 * ROW)]);
++        assert!(upload(&mut mirror, &mut device, &table).is_empty());
++        let at = 2047 * ROW + 48;
++        table[at..at + 4].copy_from_slice(&(-0.0_f32).to_le_bytes());
++        assert_eq!(upload(&mut mirror, &mut device, &table), [(2047 * ROW, ROW)]);
++        // Even arithmetically equivalent signed zeros are distinct bytes.
++        assert!(upload(&mut mirror, &mut device, &table).is_empty());
++        table[at..at + 4].copy_from_slice(&0.0_f32.to_le_bytes());
++        table[2111 * ROW + 48] = 1;
++        assert_eq!(
++            upload(&mut mirror, &mut device, &table),
++            [(2047 * ROW, 65 * ROW)],
++            "skin upload retains one coarse span, not sparse draw splitting"
++        );
++
++        let saved = table.clone();
++        table.truncate(2048 * ROW);
++        assert!(upload(&mut mirror, &mut device, &table).is_empty());
++        table = saved;
++        assert_eq!(
++            upload(&mut mirror, &mut device, &table),
++            [(2048 * ROW, 2048 * ROW)],
++            "newly active suffix is unknown despite retained GPU capacity"
++        );
++
++        mirror.invalidate();
++        table.resize(CAP, 3);
++        assert_eq!(upload(&mut mirror, &mut device, &table), [(0, CAP)]);
++        assert!(upload(&mut mirror, &mut device, &table).is_empty());
++        table.resize(CAP + ROW, 7);
++        assert_eq!(upload(&mut mirror, &mut device, &table), [(0, CAP + ROW)]);
++        assert!(mirror.previous.is_empty());
++        assert_eq!(upload(&mut mirror, &mut device, &table), [(0, CAP + ROW)]);
++        table.truncate(4096 * ROW);
++        assert_eq!(upload(&mut mirror, &mut device, &table), [(0, table.len())]);
++        assert!(upload(&mut mirror, &mut device, &table).is_empty());
++
++        assert!(!mirror.upload(&table, ROW, (table.len() - ROW) as u64, |_, _| {
++            panic!("undersized allocation must never be written")
++        }));
++        assert!(mirror.previous.is_empty());
++        assert_eq!(upload(&mut mirror, &mut device, &table), [(0, table.len())]);
++        mirror.invalidate();
++        assert_eq!(upload(&mut mirror, &mut device, &table), [(0, table.len())]);
++    }
++
++    #[cfg(not(target_arch = "wasm32"))]
+     fn sparse_upload<const LIMIT: usize>(
+         mirror: &mut DrawRecordMirror<LIMIT>,
+         device: &mut [u8],
+         next: &[u8],

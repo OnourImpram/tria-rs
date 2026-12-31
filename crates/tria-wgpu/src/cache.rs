@@ -25,6 +25,43 @@ use crate::{
     shader_compose::{DATA_TEX_WIDTH, RenderTier},
 };
 
+// R101 TEST-ONLY observer. Records the actual Full skin queue-write arguments
+// after the queue call, no production counters or behavior changes.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) struct R101SkinUpload {
+    pub offset: u64,
+    pub capacity: u64,
+    pub bytes: Vec<u8>,
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+thread_local! {
+    static R101_SKIN_UPLOADS: std::cell::RefCell<Option<Vec<R101SkinUpload>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) fn r101_start_skin_uploads() {
+    R101_SKIN_UPLOADS.with(|trace| assert!(trace.replace(Some(Vec::new())).is_none()));
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) fn r101_take_skin_uploads() -> Vec<R101SkinUpload> {
+    R101_SKIN_UPLOADS.with(|trace| trace.take().expect("R101 observation active"))
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+fn r101_record_skin_upload(offset: u64, capacity: u64, bytes: &[u8]) {
+    R101_SKIN_UPLOADS.with(|trace| {
+        if let Some(calls) = trace.borrow_mut().as_mut() {
+            calls.push(R101SkinUpload {
+                offset,
+                capacity,
+                bytes: bytes.to_vec(),
+            });
+        }
+    });
+}
 // R79 TEST-ONLY observer of the actual native material queue-write calls.
 // No production counter, no changes to admission, upload, cache or shaders.
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -667,6 +704,12 @@ pub(crate) struct Cache {
     material_row_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
     #[cfg(not(target_arch = "wasm32"))]
     material_upload_pending: bool,
+    // Native Full skin matrices retain one exact, bounded row mirror.
+    // A queued write is reusable only after a trustworthy frame submission.
+    #[cfg(not(target_arch = "wasm32"))]
+    skin_matrix_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
+    #[cfg(not(target_arch = "wasm32"))]
+    skin_upload_pending: bool,
     // Native full-tier cluster indices have independent packet identity and
     // trust. The light and cell streams still upload on every admitted frame.
     #[cfg(not(target_arch = "wasm32"))]
@@ -849,6 +892,10 @@ impl Cache {
             #[cfg(not(target_arch = "wasm32"))]
             material_upload_pending: false,
             #[cfg(not(target_arch = "wasm32"))]
+            skin_matrix_mirror: DrawRecordMirror::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            skin_upload_pending: false,
+            #[cfg(not(target_arch = "wasm32"))]
             cluster_index_packet: ClusterIndexPacketMirror::default(),
             #[cfg(not(target_arch = "wasm32"))]
             cluster_index_upload_pending: false,
@@ -916,6 +963,8 @@ impl Cache {
         #[cfg(not(target_arch = "wasm32"))]
         self.invalidate_material_upload();
         #[cfg(not(target_arch = "wasm32"))]
+        self.invalidate_skin_upload();
+        #[cfg(not(target_arch = "wasm32"))]
         self.invalidate_cluster_index_upload();
     }
 
@@ -939,6 +988,17 @@ impl Cache {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn commit_material_upload(&mut self) {
         self.material_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn invalidate_skin_upload(&mut self) {
+        self.skin_matrix_mirror.invalidate();
+        self.skin_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn commit_skin_upload(&mut self) {
+        self.skin_upload_pending = false;
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1001,6 +1061,10 @@ impl Cache {
         #[cfg(not(target_arch = "wasm32"))]
         if self.material_upload_pending {
             self.invalidate_material_upload();
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.skin_upload_pending {
+            self.invalidate_skin_upload();
         }
         #[cfg(not(target_arch = "wasm32"))]
         if self.cluster_index_upload_pending {
@@ -1226,14 +1290,53 @@ impl Cache {
                         bytemuck::cast_slice(&prepared.materials),
                     )?;
                 }
-                reallocated |= upload_buffer(
-                    device,
-                    queue,
-                    &mut s.skin_matrices,
-                    "Tria skin_matrices",
-                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-                    bytemuck::cast_slice(&prepared.skin_matrices),
-                )?;
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let skin_bytes: &[u8] = bytemuck::cast_slice(&prepared.skin_matrices);
+                    if !skin_bytes.is_empty() {
+                        let replaced = ensure_buffer_capacity(
+                            device,
+                            &mut s.skin_matrices,
+                            "Tria skin_matrices",
+                            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                            skin_bytes.len() as u64,
+                        )?;
+                        if replaced {
+                            self.skin_matrix_mirror.invalidate();
+                        }
+                        reallocated |= replaced;
+                        let pending = &mut self.skin_upload_pending;
+                        if !self.skin_matrix_mirror.upload(
+                            skin_bytes,
+                            size_of::<[[f32; 4]; 4]>(),
+                            s.skin_matrices.size(),
+                            |offset, bytes| {
+                                // Mark before the actual write, not just after
+                                // the whole frame. Later fallible operations
+                                // must not commit unsubmitted palette bytes.
+                                *pending = true;
+                                queue.write_buffer(&s.skin_matrices, offset as u64, bytes);
+                                #[cfg(test)]
+                                r101_record_skin_upload(offset as u64, s.skin_matrices.size(), bytes);
+                            },
+                        ) {
+                            return Err(GpuError::InvalidFrame(
+                                "skin matrix upload exceeds allocation",
+                            ));
+                        }
+                    }
+                }
+                #[cfg(target_arch = "wasm32")]
+                {
+                    reallocated |= upload_buffer(
+                        device,
+                        queue,
+                        &mut s.skin_matrices,
+                        "Tria skin_matrices",
+                        wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                        bytemuck::cast_slice(&prepared.skin_matrices),
+                    )?;
+                }
                 reallocated |= upload_buffer(
                     device,
                     queue,

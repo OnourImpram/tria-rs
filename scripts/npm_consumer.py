@@ -39,7 +39,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts","r100-light-binding.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts","r100-light-binding.types.ts","r101-index-range.types.ts")
     for name in fixtures:
         if name=="r100-light-binding.types.ts":
             source=(stage/"test"/name).read_bytes()
@@ -56,6 +56,13 @@ def check_packed_types(stage, consumer):
             assert hashlib.sha256(source).hexdigest()=="9978452022975757880f5cff35f03edbada5e602f117be488dea8fb58a157521"
             assert hashlib.sha256(installed).hexdigest()=="336f2a0ebde768ff640a704637aa87b98476d09c13d873f2bd14701db75d4459"
             (consumer/name).write_bytes(installed)
+        elif name=="r101-index-range.types.ts":
+            path=ROOT/"scripts/verify-r101-index-range.py"
+            guard_source=path.read_bytes()
+            assert hashlib.sha256(guard_source).hexdigest()=="45cc1682a750ebc993b44229ca0f16393e91d66939b8e5981be070f71bdde0db"
+            guard={"__name__":"r101_index_range_type_guard"}
+            exec(compile(guard_source,str(path),"exec"),guard)
+            (consumer/name).write_bytes(guard["installed"]((stage/"test"/name).read_bytes(),True))
         elif name=="r98-scene-selection.types.ts":
             source=(stage/"test"/name).read_bytes()
             before=b'"../src/gpu.ts"'
@@ -188,6 +195,69 @@ def check_packed_light_binding(stage, consumer):
     config_path.unlink()
     return {**witness,**observed,"sourceTypeResolutions":["Bundler","NodeNext"],
             "typeLiteralReplacements":2,"typeInverseExact":True}
+
+
+def check_packed_index_range(stage, consumer):
+    # R101's frozen raw CPU import spells the explicit JS subpath, not the
+    # short /wasm alias used by older fixtures; preserve the exact inverse.
+    raw_imports=(
+        (b'"../wasm/tria_wasm.js"',b'"@tria-rs/web/wasm/tria_wasm.js"'),
+        (b'"../wasm/tria_wasm_gpu.js"',b'"@tria-rs/web/wasm/tria_wasm_gpu.js"'),
+    )
+    witness,lines=check_packed_node_fixture(
+        stage,consumer,"r101-index-range.test.mjs",10,raw_imports,compact_wasm_urls=True)
+    path=ROOT/"scripts/verify-r101-index-range.py"
+    source=path.read_bytes()
+    assert hashlib.sha256(source).hexdigest()=="45cc1682a750ebc993b44229ca0f16393e91d66939b8e5981be070f71bdde0db"
+    guard={"__name__":"r101_index_range_packed_guard"}
+    exec(compile(source,str(path),"exec"),guard)
+    assert witness["sourceFixtureSha256"]==guard["SOURCE_SHA"]
+    assert witness["installedFixtureSha256"]==guard["INSTALLED_SHA"]
+    assert witness["literalReplacements"]==6 and witness["inverseExact"] is True
+    observed=guard["validate"]("\n".join(lines)+"\n","green")
+    typ=stage/"test/r101-index-range.types.ts"
+    assert guard["installed"](typ.read_bytes(),True)==(consumer/typ.name).read_bytes()
+    compiler=stage/"node_modules/typescript/bin/tsc"
+    config_path=consumer/"r101-index-range-source-tsconfig.json"
+    for module,resolution in (("ESNext","Bundler"),("NodeNext","NodeNext")):
+        config={"compilerOptions":{"target":"ES2022","module":module,"moduleResolution":resolution,
+                "allowImportingTsExtensions":True,"lib":["ES2022","DOM"],"strict":True,
+                "skipLibCheck":False,"noEmit":True,"types":[]},"files":[str(typ.resolve())]}
+        config_path.write_text(json.dumps(config))
+        subprocess.run(["node",str(compiler),"--project",str(config_path)],cwd=consumer,check=True)
+        print("R101 direct-source strict declarations passed:",resolution)
+    config_path.unlink()
+    return {**witness,**observed,"sourceTypeResolutions":["Bundler","NodeNext"],
+            "typeLiteralReplacements":2,"typeInverseExact":True}
+
+
+
+def check_packed_index_range_intrinsics(stage, consumer):
+    name="r101-index-range-intrinsics.test.mjs"
+    original=(stage/"test"/name).read_bytes()
+    assert hashlib.sha256(original).hexdigest()=="0ca33ffb5d99f0388f2658e25836f47d0ea83848f39d6da6e4a46ea2aa6dca4a"
+    pairs=((b'"../src/index.ts"',b'"@tria-rs/web"'),(b'"../src/gpu.ts"',b'"@tria-rs/web/gpu"'))
+    installed=original
+    for before,after in pairs:
+        assert installed.count(before)==1 and after not in installed
+        installed=installed.replace(before,after)
+    assert hashlib.sha256(installed).hexdigest()=="41736f78279a12283aa9056c180d674c1c06c5dc9d4189ca19cbda18ed7b9aee"
+    restored=installed
+    for before,after in reversed(pairs):
+        assert restored.count(after)==1
+        restored=restored.replace(after,before)
+    assert restored==original
+    (consumer/name).write_bytes(installed)
+    result=subprocess.run(["node","--test","--test-reporter=tap",name],cwd=consumer,capture_output=True,text=True,check=True)
+    assert not result.stderr
+    print(result.stdout,end="",flush=True)
+    lines=result.stdout.splitlines()
+    assert lines.count("TAP version 13")==lines.count("1..2")==1
+    for key,expected in (("tests",2),("suites",0),("pass",2),("fail",0),("cancelled",0),("skipped",0),("todo",0)):
+        assert [line for line in lines if line.startswith("# "+key+" ")]==[f"# {key} {expected}"]
+    return {"sourceFixtureSha256":hashlib.sha256(original).hexdigest(),
+            "installedFixtureSha256":hashlib.sha256(installed).hexdigest(),
+            "literalReplacements":2,"inverseExact":True,"tests":2}
 
 
 def check_packed_node_inspection(stage, consumer):
@@ -3597,6 +3667,21 @@ def check_packed_unlit_glb(stage, consumer):
     return {**witness, **receipt}
 
 
+def check_packed_ply_face_ushort(stage, consumer):
+    import runpy
+
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r101-ply-face-ushort.test.mjs", 28)
+    path = ROOT / "scripts/verify-r101-ply-face-ushort.py"
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == "8ac7beba0dab52f1a3e399c0f3f6fd986671694b2b79f15092db22175d7fb4b5"
+    guard = runpy.run_path(str(path))
+    assert witness["sourceFixtureSha256"] == guard["SOURCE_SHA"]
+    assert witness["installedFixtureSha256"] == guard["INSTALLED_SHA"]
+    assert witness["literalReplacements"] == 4 and witness["inverseExact"]
+    receipt = guard["web_guard"]("green", "\n".join(lines) + "\n", "", 0)
+    return {**witness, **receipt}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -3792,7 +3877,11 @@ def main():
         package_report["staticBranchGlbWitness"]["types"]=packed_types["r99-static-branch-glb.types.ts"]
         package_report["lightBindingWitness"]=check_packed_light_binding(stage,consumer)
         package_report["unlitGlbWitness"]=check_packed_unlit_glb(stage,consumer)
+        package_report["plyFaceUshortWitness"]=check_packed_ply_face_ushort(stage,consumer)
         package_report["lightBindingWitness"]["types"]=packed_types["r100-light-binding.types.ts"]
+        package_report["indexRangeWitness"]=check_packed_index_range(stage,consumer)
+        package_report["indexRangeWitness"]["types"]=packed_types["r101-index-range.types.ts"]
+        package_report["indexRangeIntrinsicsWitness"]=check_packed_index_range_intrinsics(stage,consumer)
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

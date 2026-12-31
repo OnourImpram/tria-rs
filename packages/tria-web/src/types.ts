@@ -187,6 +187,20 @@ export interface GeometryAttributeSnapshot extends GeometryMeshSnapshot {
   readonly tangents: Float32Array | null;
 }
 
+/** Bounded, independent snapshot of an interval of stored index items. */
+export interface GeometryIndexRange {
+  /** How the complete authored index list groups its items into shapes. */
+  readonly topology: Topology;
+  /** Total number of stored vertices, whether referenced by this range or not. */
+  readonly vertexCount: number;
+  /** Number of stored index items in the complete geometry. */
+  readonly totalIndexCount: number;
+  /** Zero-based offset of the first selected index item. */
+  readonly firstIndex: number;
+  /** Selected explicit indices in stored order; a mutable, caller-owned copy. */
+  readonly indices: Uint32Array;
+}
+
 /** One represented stored static local vertex stream for a bounded owned range read. */
 export type GeometryVertexAttribute =
   "positions" | "normals" | "uvs" | "uvs1" | "sourceUv0" | "colors" | "tangents";
