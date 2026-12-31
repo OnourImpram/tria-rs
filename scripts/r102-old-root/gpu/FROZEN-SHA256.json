@@ -1,0 +1,38 @@
+{
+  "make-patches.py": {
+    "bytes": 8128,
+    "sha256": "66030f16af4188867a51984214969805b7abd0ea14b351e33ad07f3f53aa4145"
+  },
+  "old-test.patch": {
+    "bytes": 29470,
+    "sha256": "e976f9d9f2b403c47bb6373a25eea78802b24fcb83e3e860239cccdc2abd8808"
+  },
+  "ordinary-routing.patch": {
+    "bytes": 4398,
+    "sha256": "eccc5ed7c32db3817b7132bd658a369dc4e030e9f636eda9ee1df25bba3141bd"
+  },
+  "phases.json": {
+    "bytes": 27231,
+    "sha256": "3a3712382fe7e91d214795f9c02ca59dcb8861476fc33dfbddc46b053485a3cf"
+  },
+  "r102_particle_phases.in": {
+    "bytes": 3257,
+    "sha256": "fbda5ea4f322314fedb0d31cc61a8afc956b55d0da4e5bc96f6f2ccd634419cf"
+  },
+  "r102_particle_upload_tests.rs": {
+    "bytes": 20608,
+    "sha256": "e40873793bc250f5ef38e9eef5d312fcc3ccc497a57a16c096ffc63ff8de7998"
+  },
+  "run-old.sh": {
+    "bytes": 3409,
+    "sha256": "a4705af6f76f5222e8987383c79d37bf0711c9e1c8459f546311ef5c785c3def"
+  },
+  "scenario-oracle.py": {
+    "bytes": 3699,
+    "sha256": "20b551a71b4e2743c1f4041fd5ed00a5a88e884d6560580374701a468a9438b0"
+  },
+  "verify-actual.py": {
+    "bytes": 10054,
+    "sha256": "50ba60a59b891297424f7af3945434635bb0cd8e30859dc1a77bf5d1389ac242"
+  }
+}
