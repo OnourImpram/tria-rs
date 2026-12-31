@@ -207,7 +207,9 @@ fn decode_flat_or_legacy_rgbe(bytes: &[u8], pos: &mut usize, scanline: &mut [u8]
     // Preserve the contiguous copy for an ordinary flat row. For a legacy
     // row, copy only the literal prefix preceding its first reserved token.
     let mut x = input
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .take(w)
         .take_while(|px| px[..3] != [1, 1, 1])
         .count();
@@ -250,7 +252,7 @@ fn decode_flat_or_legacy_rgbe(bytes: &[u8], pos: &mut usize, scanline: &mut [u8]
         let mut previous = [0; 4];
         previous.copy_from_slice(&scanline[(x - 1) * 4..x * 4]);
         let end = x + count;
-        for dst in scanline[x * 4..end * 4].chunks_exact_mut(4) {
+        for dst in scanline[x * 4..end * 4].as_chunks_mut::<4>().0 {
             dst.copy_from_slice(&previous);
         }
         x = end;

@@ -387,11 +387,12 @@ fn pixels(b: &[u8], x: usize, y: usize) -> [u8; 4] {
 fn picture(p: Phase, b: &[u8], prev: Option<&[u8]>) {
     assert_eq!(b.len(), (W * H * 4) as usize);
     assert_eq!(pixels(b, 2, 2), BLACK);
+    let rgba = b.as_chunks::<4>().0;
     if p.rows == 0 {
-        assert!(b.chunks_exact(4).all(|x| x == BLACK));
+        assert!(rgba.iter().all(|x| *x == BLACK));
     } else {
         assert!(
-            b.chunks_exact(4).filter(|x| *x != BLACK).count() > 60,
+            rgba.iter().filter(|x| **x != BLACK).count() > 60,
             "actual nontrivial splats"
         );
         let left = pixels(b, 16, 32);
@@ -523,7 +524,8 @@ fn raw_controls(
         assert!(queue_bytes(&rc, 2 * CAP, table, 0, 2 * ROW));
         assert_eq!(im.rgba, ri.rgba);
         assert_eq!(pixels(&im.rgba, 2, 2), BLACK);
-        assert!(im.rgba.chunks_exact(4).filter(|x| *x != BLACK).count() > 8);
+        let rgba = im.rgba.as_chunks::<4>().0;
+        assert!(rgba.iter().filter(|x| **x != BLACK).count() > 8);
         if phase == "raw-camera" {
             assert_ne!(Some(&im.rgba), prev_image.as_ref());
             assert_ne!(Some(table), prev_bytes.as_ref());
@@ -665,7 +667,8 @@ fn r103_actual_splat_instance_rows() {
         if let Some(b) = previous.as_ref() {
             assert_eq!(&im.rgba, b);
         } else {
-            assert!(im.rgba.chunks_exact(4).filter(|x| *x != BLACK).count() > 60);
+            let rgba = im.rgba.as_chunks::<4>().0;
+            assert!(rgba.iter().filter(|x| **x != BLACK).count() > 60);
         }
         dump("downlevel1", phase, "candidate", &w, 256, &d, Some(&im));
         previous = Some(im.rgba);

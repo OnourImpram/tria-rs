@@ -207,13 +207,15 @@ fn capture(c: Case, m: &MeshData, legacy: bool) -> (f64, usize) {
             let offset = i as usize * c.radial as usize * 6;
             let mut indices = String::new();
             for (j, pair) in m.indices()[offset..offset + c.radial as usize * 6]
-                .chunks_exact(6)
+                .as_chunks::<6>()
+                .0
+                .iter()
                 .enumerate()
             {
                 let a = (i as usize * stride + j) as u32;
                 let b = a + stride as u32;
                 assert_eq!(pair, &[a, b, a + 1, b, b + 1, a + 1]);
-                for tri in pair.chunks_exact(3) {
+                for tri in pair.as_chunks::<3>().0 {
                     let vs = [
                         m.vertices()[tri[0] as usize],
                         m.vertices()[tri[1] as usize],
