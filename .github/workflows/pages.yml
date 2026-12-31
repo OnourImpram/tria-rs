@@ -71,6 +71,7 @@ on:
       - 'scripts/r101-studio-export-gesture/**'
       - 'scripts/r102-studio-legacy-import-transaction/**'
       - 'scripts/r103-studio-audio-activation/**'
+      - 'scripts/r104-studio-context-events/**'
       - 'scripts/r101-gpu-acquire/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
@@ -3766,6 +3767,13 @@ jobs:
           E="$RUNNER_TEMP/pages-browser-evidence/studio-audio-activation"
           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
           bash scripts/r103-studio-audio-activation/current/run-current.sh "$ROOT" "$P" "$B" "$E"
+      - name: R104 current Studio canvas context event ownership
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-context-ownership"
+          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          bash scripts/r104-studio-context-events/current/run-current.sh "$ROOT" "$P" "$B" "$E"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

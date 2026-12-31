@@ -4698,7 +4698,8 @@ impl Renderer {
                         let mesh = self.cache.mesh(item.mesh_key);
                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
                         pass.set_pipeline(cpipe);
-                        pass.set_bind_group(1, pbg, &[item.params_index * 256]);
+                        let params_offset = item.params_index * 256;
+                        pass.set_bind_group(1, pbg, &[params_offset]);
                         pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
@@ -4713,6 +4714,13 @@ impl Renderer {
                             pass.set_vertex_buffer(1, self.cache.custom_instances.slice(off..));
                             pass.draw_indexed(0..mesh.count, 0, 0..1);
                         }
+                        #[cfg(all(test, not(target_arch = "wasm32")))]
+                        r104_custom_uniform_tests::record_draw(
+                            item.transparent,
+                            item.instance_index,
+                            params_offset,
+                            mesh.count,
+                        );
                     }
                 }
 
@@ -4808,7 +4816,8 @@ impl Renderer {
                         let mesh = self.cache.mesh(item.mesh_key);
                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
                         pass.set_pipeline(cpipe);
-                        pass.set_bind_group(1, pbg, &[item.params_index * 256]);
+                        let params_offset = item.params_index * 256;
+                        pass.set_bind_group(1, pbg, &[params_offset]);
                         pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
@@ -4823,6 +4832,13 @@ impl Renderer {
                             pass.set_vertex_buffer(1, self.cache.custom_instances.slice(off..));
                             pass.draw_indexed(0..mesh.count, 0, 0..1);
                         }
+                        #[cfg(all(test, not(target_arch = "wasm32")))]
+                        r104_custom_uniform_tests::record_draw(
+                            item.transparent,
+                            item.instance_index,
+                            params_offset,
+                            mesh.count,
+                        );
                     }
                 }
 
@@ -8115,3 +8131,7 @@ mod r102_particle_upload_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r103_splat_upload_tests.rs"]
 mod r103_splat_upload_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r104_custom_uniform_tests.rs"]
+pub(crate) mod r104_custom_uniform_tests;

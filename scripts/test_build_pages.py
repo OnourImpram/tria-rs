@@ -171,6 +171,20 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r103-studio-audio-activation/old-baseline.json",
                          "scripts/r103-studio-audio-activation/run-old.sh",
                          "scripts/r103-studio-audio-activation/verify.py",
+                         "scripts/r104-studio-context-events/README.md",
+                         "scripts/r104-studio-context-events/browser/accepted-origin.json",
+                         "scripts/r104-studio-context-events/browser/browser.cjs",
+                         "scripts/r104-studio-context-events/context-events-supplemental.test.cjs",
+                         "scripts/r104-studio-context-events/context-events.test.cjs",
+                         "scripts/r104-studio-context-events/current/browser.cjs",
+                         "scripts/r104-studio-context-events/current/prepare-current.py",
+                         "scripts/r104-studio-context-events/current/run-current.sh",
+                         "scripts/r104-studio-context-events/current/verify-current.py",
+                         "scripts/r104-studio-context-events/old-observations.json",
+                         "scripts/r104-studio-context-events/run-pure.sh",
+                         "scripts/r104-studio-context-events/supplement-old-observations.json",
+                         "scripts/r104-studio-context-events/verify-supplemental.py",
+                         "scripts/r104-studio-context-events/verify.py",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -4852,6 +4866,70 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
                       'c==os.environ[\'GITHUB_SHA\']', "reusedCurrentPagesBuild=True"):
             self.assertIn(exact, prepare)
         for forbidden in ("cargo build", "npm install", "scripts/studio.py --output", "scripts/build_pages.py --output"):
+            self.assertNotIn(forbidden, wrapper)
+            self.assertNotIn(forbidden, prepare)
+
+    def test_permanent_r104_studio_context_ownership_gate(self):
+        import ast
+        import hashlib
+        from package import ROOT
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: R103 spatial audio activation and pending worklet ownership\n'
+        step = '      - name: R104 current Studio canvas context event ownership\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1)
+        self.assertEqual(workflow.count(step), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(step))
+        self.assertLess(workflow.index(step), workflow.index(upload))
+        self.assertIn("- 'scripts/r104-studio-context-events/**'", workflow)
+        body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
+        command = 'bash scripts/r104-studio-context-events/current/run-current.sh "$ROOT" "$P" "$B" "$E"'
+        self.assertEqual(workflow.count(command), 1)
+        for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-context-ownership"',
+                      'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', command):
+            self.assertIn(exact, body)
+        pins = {
+            "scripts/r104-studio-context-events/README.md": "922585d86f3e077b97d9f435da0ea83c4df9da8627387a5eaac43e3e3162ff0b",
+            "scripts/r104-studio-context-events/browser/accepted-origin.json": "0ca8aaed979a0a320f6ae63e8862247cff84fb16315da9da1ffcf61f301b1e30",
+            "scripts/r104-studio-context-events/browser/browser.cjs": "fa464297425a9639f0a518b50c67f1567fb5d58cb68548226c7ed366ef09e679",
+            "scripts/r104-studio-context-events/context-events-supplemental.test.cjs": "85e6de53664fc734bb52f5c59d52d7bbd7cc8e33ddd4e7a004648f44745f5aae",
+            "scripts/r104-studio-context-events/context-events.test.cjs": "e2bcdb1ac2e8a4a9fc418bc88b380b68487bf1c05503daa04e2326066a60828a",
+            "scripts/r104-studio-context-events/current/browser.cjs": "67186d375a0191a2b9ac2ab2b848818a618b2badf964f75ec4cf19c94f338627",
+            "scripts/r104-studio-context-events/current/prepare-current.py": "ced53b516c599c1533b2c163790bcf7ce4cd628b3a526110fbdd7d2c97168928",
+            "scripts/r104-studio-context-events/current/run-current.sh": "32e2d679f7635d1fc4b45692f724c95a5f41e0523d991421a4ff63b0f5d29fdb",
+            "scripts/r104-studio-context-events/current/verify-current.py": "aed43cd55c0783928af19053a5b7762abd04eefc1ae4ce4f359811250aad9f89",
+            "scripts/r104-studio-context-events/old-observations.json": "1d6e11b5b032bfcf5a9cf5bc8f7073449091b0d491b0553ccff45b23341f9719",
+            "scripts/r104-studio-context-events/run-pure.sh": "918f19c1c3aee320f19a264df3a6a180886cc570c55cdec849aebe40255ff796",
+            "scripts/r104-studio-context-events/supplement-old-observations.json": "02701d53fb8414f3107588fbaaee7805ece659b7a15ec1dac1556a4876bca93a",
+            "scripts/r104-studio-context-events/verify-supplemental.py": "2da3d3f4250e2f6f160db0c773d4fa309d644fa8f9a97cc52937e059510bf9f4",
+            "scripts/r104-studio-context-events/verify.py": "2e085b50dfeaf4e9b411fb95024b7f65a1f831152acd8e185e1ba759fc38cd25",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
+        folder = ROOT / "scripts/r104-studio-context-events"
+        wrapper = (folder / "current/run-current.sh").read_text(encoding="utf8")
+        prepare = (folder / "current/prepare-current.py").read_text(encoding="utf8")
+        guard = (folder / "current/verify-current.py").read_text(encoding="utf8")
+        for exact in ('trap finish EXIT', 'run-pure.sh" green', 'capture browser node "$C/browser.cjs"',
+                      'capture verify python3 -B "$C/verify-current.py"', 'verified-SHA256SUMS',
+                      'R104_PAGES_STUDIO_CONTEXT_OWNERSHIP_HARD_PASS fixed=2 healthy=1 old_red=0 pure_corrected=6 pure_healthy=4'):
+            self.assertIn(exact, wrapper)
+        self.assertEqual(wrapper.count('capture browser node "$C/browser.cjs"'), 1)
+        self.assertEqual(wrapper.count('run-pure.sh" green'), 1)
+        for exact in ('verify_binding(', 'verify_output(', 'input_snapshot(', "t==r and host==source",
+                      'literal current corrected handler in the actual built standalone'):
+            self.assertIn(exact, prepare)
+        self.assertTrue(any(isinstance(n, ast.Import) and any(a.name == "sys" for a in n.names)
+                            for n in ast.parse(guard).body), "Independent verifier imports sys")
+        self.assertIn('subprocess.run([sys.executable', guard)
+        old = (folder / "browser/browser.cjs").read_bytes()
+        current = (folder / "current/browser.cjs").read_bytes()
+        self.assertEqual(old[:old.index(b'function provenance(')], current[:current.index(b'function provenance(')])
+        self.assertEqual(old[old.index(b'async function waitFrame'):], current[current.index(b'async function waitFrame'):])
+        for forbidden in ("continue-on-error:", "cargo build", "npm install", "scripts/studio.py --output", "scripts/build_pages.py --output"):
+            self.assertNotIn(forbidden, body)
             self.assertNotIn(forbidden, wrapper)
             self.assertNotIn(forbidden, prepare)
 

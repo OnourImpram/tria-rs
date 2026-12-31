@@ -289,21 +289,45 @@ fn catmull_rom_barry_goldman(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, u: f32, alp
         ti + d.powf(alpha)
     };
     let t0 = 0.0_f32;
+    let evaluate = |t1: f32, t2: f32, t3: f32| {
+        let t = t1 + (t2 - t1) * u;
+        let lerp_t = |a: Vec3, b: Vec3, ta: f32, tb: f32| -> Vec3 {
+            let denom = (tb - ta).max(1e-6);
+            a * ((tb - t) / denom) + b * ((t - ta) / denom)
+        };
+        let a1 = lerp_t(p0, p1, t0, t1);
+        let a2 = lerp_t(p1, p2, t1, t2);
+        let a3 = lerp_t(p2, p3, t2, t3);
+        let b1 = lerp_t(a1, a2, t0, t2);
+        let b2 = lerp_t(a2, a3, t1, t3);
+        lerp_t(b1, b2, t1, t2)
+    };
+
+    // An exactly repeated outer neighbor has no authored chord length.
+    // Give its knot interval the nondegenerate active interval instead
+    // of a tiny artificial one, which otherwise flattens the end derivative.
+    // Keep the legacy path for nonzero outer chords, repeated active
+    // segments, endpoints, and insufficiently representable knot spans.
+    if u > 0.0 && u < 1.0 && p1 != p2 && (p0 == p1 || p2 == p3) {
+        let active_distance = (p2 - p1).length();
+        let active = active_distance.powf(alpha);
+        if active_distance >= 1e-5 && active.is_finite() && active >= 1e-4 {
+            let t1 = if p0 == p1 { active } else { knot(t0, p0, p1) };
+            let t2 = t1 + active;
+            let t3 = if p2 == p3 { t2 + active } else { knot(t2, p2, p3) };
+            if t3.is_finite() && t1 > t0 && t2 > t1 && t3 > t2 {
+                let corrected = evaluate(t1, t2, t3);
+                if corrected.is_finite() {
+                    return corrected;
+                }
+            }
+        }
+    }
+
     let t1 = knot(t0, p0, p1);
     let t2 = knot(t1, p1, p2);
     let t3 = knot(t2, p2, p3);
-    let t = t1 + (t2 - t1) * u;
-
-    let lerp_t = |a: Vec3, b: Vec3, ta: f32, tb: f32| -> Vec3 {
-        let denom = (tb - ta).max(1e-6);
-        a * ((tb - t) / denom) + b * ((t - ta) / denom)
-    };
-    let a1 = lerp_t(p0, p1, t0, t1);
-    let a2 = lerp_t(p1, p2, t1, t2);
-    let a3 = lerp_t(p2, p3, t2, t3);
-    let b1 = lerp_t(a1, a2, t0, t2);
-    let b2 = lerp_t(a2, a3, t1, t3);
-    lerp_t(b1, b2, t1, t2)
+    evaluate(t1, t2, t3)
 }
 
 /// 3D cubic Bezier curve.

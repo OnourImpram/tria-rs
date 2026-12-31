@@ -39,7 +39,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts","r100-light-binding.types.ts","r101-index-range.types.ts","r102-index-range-update.types.ts","r103-texture-read-region.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts","r100-light-binding.types.ts","r101-index-range.types.ts","r102-index-range-update.types.ts","r103-texture-read-region.types.ts","r104-uv-range-update.types.ts")
     for name in fixtures:
         if name=="r100-light-binding.types.ts":
             source=(stage/"test"/name).read_bytes()
@@ -75,6 +75,13 @@ def check_packed_types(stage, consumer):
             guard_source=path.read_bytes()
             assert hashlib.sha256(guard_source).hexdigest()=="a6a8413e27c51b1a8f2c4fbd2e945b4ed0b0a055f650341fe9271673171c4205"
             guard={"__name__":"r103_texture_region_type_guard"}
+            exec(compile(guard_source,str(path),"exec"),guard)
+            (consumer/name).write_bytes(guard["installed"]((stage/"test"/name).read_bytes(),True))
+        elif name=="r104-uv-range-update.types.ts":
+            path=ROOT/"scripts/verify-r104-uv-range-update.py"
+            guard_source=path.read_bytes()
+            assert hashlib.sha256(guard_source).hexdigest()=="8b6197325e7b72670cb29586d0f34378296fe5f35330ce5cfac45650a3c24778"
+            guard={"__name__":"r104_uv_range_type_guard"}
             exec(compile(guard_source,str(path),"exec"),guard)
             (consumer/name).write_bytes(guard["installed"]((stage/"test"/name).read_bytes(),True))
         elif name=="r98-scene-selection.types.ts":
@@ -352,6 +359,46 @@ def check_packed_texture_read_region(stage, consumer):
             print(check.stderr,end="",flush=True)
         guard["validate_types"](check.stdout,check.stderr,check.returncode,"green")
         print("R103 direct-source strict declarations passed:",resolution)
+    config_path.unlink()
+    return {"sourceFixtureSha256":guard["SOURCE_SHA"],"installedFixtureSha256":guard["INSTALLED_SHA"],
+            "literalReplacements":6,"inverseExact":True,**observed,
+            "sourceTypeResolutions":["Bundler","NodeNext"],"typeLiteralReplacements":2,"typeInverseExact":True}
+
+
+def check_packed_uv_range_update(stage, consumer):
+    # Preserve the exact admitted R104 fixture, reverse conversion and scoped
+    # result. Full source tests run separately in the ordinary SDK source gate.
+    path=ROOT/"scripts/verify-r104-uv-range-update.py"
+    source=path.read_bytes()
+    assert hashlib.sha256(source).hexdigest()=="8b6197325e7b72670cb29586d0f34378296fe5f35330ce5cfac45650a3c24778"
+    guard={"__name__":"r104_uv_range_packed_guard"}
+    exec(compile(source,str(path),"exec"),guard)
+    name="r104-uv-range-update.test.mjs"
+    original=(stage/"test"/name).read_bytes()
+    installed=guard["installed"](original)
+    (consumer/name).write_bytes(installed)
+    result=subprocess.run(["node","--test","--test-reporter=tap",name],cwd=consumer,capture_output=True,text=True)
+    print(result.stdout,end="",flush=True)
+    if result.stderr:
+        print(result.stderr,end="",flush=True)
+    result.check_returncode()
+    observed=guard["validate"](result.stdout,result.stderr,result.returncode,"green")
+    typ=stage/"test/r104-uv-range-update.types.ts"
+    assert guard["installed"](typ.read_bytes(),True)==(consumer/typ.name).read_bytes()
+    compiler=stage/"node_modules/typescript/bin/tsc"
+    config_path=consumer/"r104-uv-range-update-source-tsconfig.json"
+    for module,resolution in (("ESNext","Bundler"),("NodeNext","NodeNext")):
+        config={"compilerOptions":{"target":"ES2022","module":module,"moduleResolution":resolution,
+                "allowImportingTsExtensions":True,"lib":["ES2022","DOM"],"strict":True,
+                "skipLibCheck":False,"noEmit":True,"types":[]},"files":[str(typ.resolve())]}
+        config_path.write_text(json.dumps(config))
+        check=subprocess.run(["node",str(compiler),"--project",str(config_path)],cwd=consumer,capture_output=True,text=True)
+        if check.stdout:
+            print(check.stdout,end="",flush=True)
+        if check.stderr:
+            print(check.stderr,end="",flush=True)
+        guard["validate_types"](check.stdout,check.stderr,check.returncode,"green")
+        print("R104 direct-source strict declarations passed:",resolution)
     config_path.unlink()
     return {"sourceFixtureSha256":guard["SOURCE_SHA"],"installedFixtureSha256":guard["INSTALLED_SHA"],
             "literalReplacements":6,"inverseExact":True,**observed,
@@ -3863,6 +3910,64 @@ def check_packed_hdr_legacy_rle(stage, consumer):
             **receipt, "actualStderrEmpty": True}
 
 
+
+def check_packed_dds_bc2(stage, consumer):
+    # Execute the exact frozen source fixture through the canonical package,
+    # with only the four literal reversible import/wasm URL substitutions.
+    import runpy
+
+    path = ROOT / "scripts/verify-r104-dds-bc2-web.py"
+    native_guard = ROOT / "scripts/verify-r104-dds-bc2.py"
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == "8dd8a8fd0958485972c070e3afdf0b68381215ffbc643ba383e3bf9ce06b3436"
+    assert hashlib.sha256(native_guard.read_bytes()).hexdigest() == "799ecb23c40f90f9b0028b08234370f9f4b59291fcc2c4f090439a29c1960af4"
+    guard = runpy.run_path(str(path))
+    name = "r104-dds-bc2.test.mjs"
+    original = (stage / "test" / name).read_bytes()
+    source_sha = "fe09a7c31b15f8c45af026c793737007b4ec20217a432701d3a3411bdbdcfd25"
+    installed_sha = "9d63f7d6651c2272c8bfd8b0232b32e23a13d48b027e64c3709b9fa18c298e99"
+    assert hashlib.sha256(original).hexdigest() == source_sha
+    replacements = (
+        (b'"../src/index.ts"', b'"@tria-rs/web"'),
+        (b'"../src/gpu.ts"', b'"@tria-rs/web/gpu"'),
+        (b'new URL("../wasm/tria_wasm_bg.wasm",import.meta.url)',
+         b'new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_bg.wasm"))'),
+        (b'new URL("../wasm/tria_wasm_gpu_bg.wasm",import.meta.url)',
+         b'new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"))'),
+    )
+    installed = original
+    for before, after in replacements:
+        assert installed.count(before) == 1 and installed.count(after) == 0
+        installed = installed.replace(before, after)
+    assert hashlib.sha256(installed).hexdigest() == installed_sha
+    restored = installed
+    for before, after in reversed(replacements):
+        assert restored.count(after) == 1 and restored.count(before) == 0
+        restored = restored.replace(after, before)
+    assert restored == original
+    (consumer / name).write_bytes(installed)
+    result = subprocess.run(["node", "--test", "--test-reporter=tap", name],
+                            cwd=consumer, capture_output=True, text=True)
+    print(result.stdout, end="", flush=True)
+    if result.stderr:
+        print(result.stderr, end="", flush=True)
+    result.check_returncode()
+    receipt = guard["guard"](ROOT, "new", result.stdout, result.stderr,
+                             result.returncode)
+    assert receipt["tests"] == receipt["passed"] == 4 and receipt["failed"] == 0
+    assert receipt["markers"] == 21 and receipt["desiredTypedNegativeChanges"] == 4
+    assert receipt["literalMarkerSha256"] == "0e43884b7a2260d3a7a2613baa728239db91c9866bfbdf049aa1eb86799e7e78"
+    marker_prefix = "# R104_BC2_WEB "
+    literal_rows = [line.removeprefix(marker_prefix) for line in result.stdout.splitlines()
+                    if line.startswith(marker_prefix)]
+    assert len(literal_rows) == 21
+    assert hashlib.sha256("\n".join(literal_rows).encode()).hexdigest() == receipt["literalMarkerSha256"]
+    return {"sourceFixtureSha256": source_sha, "installedFixtureSha256": installed_sha,
+            "literalReplacements": 4, "inverseExact": True,
+            "literalMarkerRows": literal_rows,
+            "priorActualOldArtifact": 18351098198,
+            "priorActualOldMarkerSha256": "e6fa46e64b1489899053926f42b52967785a18b48c086d6d9f014e51b1f18a98",
+            **receipt, "actualStderrEmpty": True}
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -4061,6 +4166,7 @@ def main():
         package_report["plyFaceUshortWitness"]=check_packed_ply_face_ushort(stage,consumer)
         package_report["pcdRgbaWitness"]=check_packed_pcd_rgba(stage,consumer)
         package_report["hdrLegacyRleWitness"]=check_packed_hdr_legacy_rle(stage,consumer)
+        package_report["ddsBc2Witness"]=check_packed_dds_bc2(stage,consumer)
         package_report["lightBindingWitness"]["types"]=packed_types["r100-light-binding.types.ts"]
         package_report["indexRangeWitness"]=check_packed_index_range(stage,consumer)
         package_report["indexRangeWitness"]["types"]=packed_types["r101-index-range.types.ts"]
@@ -4070,6 +4176,8 @@ def main():
         package_report["indexRangeUpdateIntrinsicsWitness"]=check_packed_index_range_update_intrinsics(stage,consumer)
         package_report["textureReadRegionWitness"]=check_packed_texture_read_region(stage,consumer)
         package_report["textureReadRegionWitness"]["types"]=packed_types["r103-texture-read-region.types.ts"]
+        package_report["uvRangeUpdateWitness"]=check_packed_uv_range_update(stage,consumer)
+        package_report["uvRangeUpdateWitness"]["types"]=packed_types["r104-uv-range-update.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
