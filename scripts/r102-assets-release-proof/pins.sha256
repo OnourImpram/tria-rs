@@ -1,0 +1,5 @@
+ead18bdb1362b930579312a33992080762f33f6e517962da1a271e6e22332e3b  scripts/r102-assets-release-proof/prepare.sh
+e8fc0b7e869aa50d86a2227138f86e1d421e36758ef0a5fad3c978fae7cb1074  scripts/r102-assets-release-proof/r102-pcd-rgba-old-only.patch
+f1b4fa84c91623682ad8cc19b07f019236760cfae88e8a05083437e5df8838ed  scripts/r102-assets-release-proof/run-assets-release-only.sh
+0e40ba2299ee0b01eb73f2493307a02160877ae823e16647236ad031efcf68e0  scripts/r102-assets-release-proof/test-verifier-v2.py
+d1ff6bb11a6ae60f8c4acc2a19e218f7a962fdbab6b49f65389f10b530d40b23  scripts/r102-assets-release-proof/verify-r102-pcd-rgba-v2.py
