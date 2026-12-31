@@ -1,3 +1,4 @@
+//! Radiance RGBE legacy run-length decoding interoperability regressions.
 // R103: official Radiance old RGBE run tokens, independent literal flat oracles.
 // Run unchanged against the accepted R102 and the candidate decoder.
 use serde_json::json;
