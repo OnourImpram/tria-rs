@@ -1,0 +1,61 @@
+{
+  "schema": "tria-r104-studio-context-old-base-v1",
+  "scope": "exact current R103 main B, frozen controlled source extraction only; no browser, compiler, trust/device/physical or WebKit causal claim",
+  "source": {
+    "blockEnd": 137104,
+    "blockSha256": "f65cabd4ab3795a71a328d41fed3a08d2ed7422951e23477c65a81b0b76e8b97",
+    "blockStart": 133675,
+    "bytes": 188995,
+    "commit": "af32491d0322505f51a4ea17528c97a077cb59b8",
+    "gitBlob": "4f927c400c8f501b25e0222197ce97a62c53f6d1",
+    "parents": [
+      "ac966eebf065259d76d2672d8a2316fd93d3de56",
+      "fa188742ec8e91e6c0d11f14a037034e2a855053"
+    ],
+    "path": "apps/studio/index.html",
+    "sha256": "ac7b127a0f0e13a1d25bb6b79332eaf9d8438fca43eb42350418a654cb49ea1c",
+    "tree": "c2e4fdb7c212944e47befcc3dabb931e480b8f4a"
+  },
+  "support": {
+    "BROWSER-PLAN.md": {
+      "bytes": 5900,
+      "gitBlob": "e506b8674c2549c13d4ae6db1c4fcb2830afc582",
+      "sha256": "b76b4df638bfcd307abd8b4e7e1cfff3de42717ec8ab699161a018299680f26c"
+    },
+    "context-events-supplemental.test.cjs": {
+      "bytes": 8885,
+      "gitBlob": "dfce863025073d1442945c0d8ebf0558ed35b7bc",
+      "sha256": "85e6de53664fc734bb52f5c59d52d7bbd7cc8e33ddd4e7a004648f44745f5aae"
+    },
+    "context-events.test.cjs": {
+      "bytes": 10283,
+      "gitBlob": "7d02b06d2838ec46b6ab1633dbf2e2234b631a4a",
+      "sha256": "e2bcdb1ac2e8a4a9fc418bc88b380b68487bf1c05503daa04e2326066a60828a"
+    },
+    "old-observations.json": {
+      "bytes": 10129,
+      "gitBlob": "822edd4965f2d3de52dec9643d994efff9ed016f",
+      "sha256": "1d6e11b5b032bfcf5a9cf5bc8f7073449091b0d491b0553ccff45b23341f9719"
+    },
+    "run-pure.sh": {
+      "bytes": 2125,
+      "gitBlob": "9a4d03d742549a8d7a4d81af44d5a4be3d839bea",
+      "sha256": "918f19c1c3aee320f19a264df3a6a180886cc570c55cdec849aebe40255ff796"
+    },
+    "supplement-old-observations.json": {
+      "bytes": 8471,
+      "gitBlob": "602477b3eef8441643d6641416cc237e86041f14",
+      "sha256": "02701d53fb8414f3107588fbaaee7805ece659b7a15ec1dac1556a4876bca93a"
+    },
+    "verify-supplemental.py": {
+      "bytes": 4625,
+      "gitBlob": "74790e8bc24dc2bf35bc2b286bc4725717e27e52",
+      "sha256": "2da3d3f4250e2f6f160db0c773d4fa309d644fa8f9a97cc52937e059510bf9f4"
+    },
+    "verify.py": {
+      "bytes": 6520,
+      "gitBlob": "52da2d0fe943fe3a8c782072aefe3fb1852a8671",
+      "sha256": "2e085b50dfeaf4e9b411fb95024b7f65a1f831152acd8e185e1ba759fc38cd25"
+    }
+  }
+}
