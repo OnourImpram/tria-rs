@@ -1,12 +1,12 @@
 //! R101 frozen actual ordinary-color preparation regression.
 //! Counts are logical temporary Vec requests / actual tuples and successful
 //! ScreenMesh corners, not allocator RSS, elapsed time or inferred admission.
-use super::{Corner, ScreenMesh, VERTEX_BATCH};
-use crate as render_api;
+use super::{Corner, ScreenMesh, VERTEX_BATCH, r98_static_frustum_tests::historical};
 use crate::{
     ColorSpace, DirectionalLight, Draw, Frame, Material, ShadingModel, SkinPalette,
     SoftwareFramebuffer, Texture,
 };
+use historical::dense;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},
@@ -14,13 +14,6 @@ use std::sync::{
 use tria_geometry::{MeshData, MorphTarget, Vertex};
 use tria_math::{Mat4, Vec3};
 use tria_scene::{NodeId, Scene};
-
-#[allow(dead_code)]
-#[path = "../tests/r98_static_frustum_support/dense.rs"]
-mod dense;
-#[allow(dead_code)]
-#[path = "../tests/r98_static_frustum_support/mod.rs"]
-mod historical;
 
 const WORKERS: [usize; 4] = [0, 1, 4, 17];
 const BLACK: [u8; 4] = [0, 0, 0, 255];
@@ -226,8 +219,9 @@ fn shared_frame() -> Frame {
         ));
     }
     assert!(f.draws.iter().all(|d| Arc::ptr_eq(&d.mesh, &mesh)));
-    assert_eq!(8 * SHARED_VERTS, 133128);
-    assert!(7 * SHARED_VERTS < VERTEX_BATCH && 8 * SHARED_VERTS > VERTEX_BATCH);
+    let vertex_count = mesh.vertices().len();
+    assert_eq!(8 * vertex_count, 133128);
+    assert!(7 * vertex_count < VERTEX_BATCH && 8 * vertex_count > VERTEX_BATCH);
     f.validate().unwrap();
     f
 }

@@ -2,8 +2,11 @@
 //! the exact current represented prior-plane rounding counterexample.
 use super::{Corner, ScreenMesh, VERTEX_BATCH};
 use crate as render_api;
-#[path = "../tests/r98_static_frustum_support/dense.rs"]
-mod dense;
+use historical::dense;
+
+#[allow(dead_code)]
+#[path = "../tests/r98_static_frustum_support/mod.rs"]
+pub(super) mod historical;
 
 #[test]
 fn r98_static_frustum_old_screenmesh_observation() {

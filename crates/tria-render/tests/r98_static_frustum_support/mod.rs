@@ -1,7 +1,8 @@
 //! R98 independent authored fixtures and analytic attachment witnesses.
 //! Public legacy and desired targets share every expectation in this module.
 use super::render_api;
-mod dense;
+#[path = "dense.rs"]
+pub(crate) mod dense;
 use super::render_api::{
     CsmSettings, DirectionalLight, Frame, FrameError, LineStyle, Material, PointStyle,
     ShadingModel, SizeUnit, SkinPalette, SoftwareFramebuffer,
