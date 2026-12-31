@@ -1,0 +1,89 @@
+{
+  "schema": "r101-sdk-frozen-old-regression-v1",
+  "base": "04604566bb3818e2dc8721cf27d21734ddabc000",
+  "tree": "067aa0537c9001a71e2251ed8ae2c8a498906c2a",
+  "canonical": {
+    "bytes": 3438572,
+    "sha256": "5bbb8a3ceb93480582bdaf2401aab368acc1d2e58681f7c4222939e4afb0b2fe",
+    "members": 70,
+    "mainDiagnosticSha256": "31361a447ea91a926c96bc17bfc48acc53c951942eaa97e920dc0f666cb680e9"
+  },
+  "scope": "OLD only source/actual clean installed package runtime; no product edits, no remote tests or new Web build. Native supplemental fixture unlinked, not compiled; TypeScript strict fixture authored but no local compiler.",
+  "files": {
+    "packages/tria-web/test/r101-index-range.test.mjs": {
+      "bytes": 15120,
+      "sha256": "20cddf62b85a757a7531ffca0294115df5cefca53300ab2074ce35553df38eec"
+    },
+    "packages/tria-web/test/r101-index-range.types.ts": {
+      "bytes": 2171,
+      "sha256": "eb97d9606bf68bcd68368ca99cb9028951dc95f91c61379282ecc7124dfff2a9"
+    },
+    "scripts/verify-r101-index-range.py": {
+      "bytes": 7598,
+      "sha256": "45cc1682a750ebc993b44229ca0f16393e91d66939b8e5981be070f71bdde0db"
+    },
+    "crates/tria-wasm/src/geometry/r101_index_range_tests.rs": {
+      "bytes": 5927,
+      "sha256": "1aab37ae0ccb4283a47a36240f8253374505cdf14680e141bae4ee819a6d3f73"
+    }
+  },
+  "installedRuntime": {
+    "bytes": 15170,
+    "sha256": "103dba4d4d33cfcdc39cbaf86efdcae10a787ccc5b927e22498e690b58466b91"
+  },
+  "installedTypes": {
+    "bytes": 2171,
+    "sha256": "e3ff8a78e891193b32d8cb10b8599786883215b0cf77971147b48b8760ec986b"
+  },
+  "proposal": {
+    "bytes": 4714,
+    "sha256": "d197818f28ede8bc3fb373a9e92e44b5963c05b3178921f6a80f25ee491911e5"
+  },
+  "oldActual": {
+    "source": {
+      "bytes": 11467,
+      "sha256": "94b463693eecd6bb7b2fb65b4786590b381af345b5664d7f93b1dc0716a9fc3e"
+    },
+    "installed": {
+      "bytes": 11422,
+      "sha256": "0faff6adcb927ab431191793a906a5a5566257044938ad07fca8e1d7d74c71f5"
+    },
+    "rawMarkers": {
+      "bytes": 2924,
+      "sha256": "afeacdae3f3b2aa115fd9c46b69c9c28f981a03504f82ac999e116f99b2579c6"
+    },
+    "verifiedReceipt": "b2891d5af73a3fa41ad033aad3b65ed8809fcf87f185b8e2a21015638108af4b",
+    "testsEach": 10,
+    "passedEach": 3,
+    "requiredRedEach": 7,
+    "exitEach": 1,
+    "runner": "Node v24.24.0, exec merged output; empty separate stderr files are placeholders, separate original streams require hosted capture",
+    "prerequisitesActual": {
+      "lineRepeated": true,
+      "pointRepeat": true,
+      "identity": true,
+      "empty": true,
+      "wide65536": true,
+      "cloneRemoveStateUnchanged": true,
+      "cloneUpdateIsolation": true
+    }
+  },
+  "typeOldExpectedDiagnostics": [
+    {
+      "line": 1,
+      "code": 2305
+    },
+    {
+      "line": 2,
+      "code": 2305
+    },
+    {
+      "line": 4,
+      "code": 2339
+    },
+    {
+      "line": 5,
+      "code": 2339
+    }
+  ]
+}

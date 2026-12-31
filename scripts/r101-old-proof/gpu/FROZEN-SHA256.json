@@ -1,0 +1,34 @@
+{
+  "README.md": {
+    "bytes": 5305,
+    "sha256": "b48b4f8ebb97cba4c0f0b6ea2b6ceb6fa946aa46a9ac98eb8371e6b7414d5a68"
+  },
+  "old-test.patch": {
+    "bytes": 25864,
+    "sha256": "b026a9f9b62f0d636bcf3c5b424f69aa3576df95719e8af4a542f9ae357207e8"
+  },
+  "phases.json": {
+    "bytes": 69265,
+    "sha256": "a192d78cbea1afaf0d2e44ed7e0f62562943bc04a44752b25504ed74444db4ae"
+  },
+  "r101_skin_phases.in": {
+    "bytes": 4467,
+    "sha256": "a6465469c6bf0b329220c9483038b4267c9b60e8202426020e0b56cd3e726027"
+  },
+  "r101_skin_upload_tests.rs": {
+    "bytes": 17337,
+    "sha256": "5c6cf2396b5dd86cf09c48aaf17d1968bbff343e90dd96ba3ce5288629b8a52e"
+  },
+  "run-old.sh": {
+    "bytes": 2840,
+    "sha256": "f00fc35a0c2f8dabde073d0b1747438098274a89626ef2b1bfe37c01b9b3518e"
+  },
+  "scenario-oracle.py": {
+    "bytes": 5268,
+    "sha256": "534a52e85423f52e384e182738c7c708a054cdbde73727d6291c38edf6287176"
+  },
+  "verify-actual.py": {
+    "bytes": 7849,
+    "sha256": "766e41da34f6aa16ee051da4b0ef16e83b9633252539c6b8a8b5734d188a3779"
+  }
+}

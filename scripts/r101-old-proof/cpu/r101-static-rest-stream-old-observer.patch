@@ -1,0 +1,57 @@
+--- a/crates/tria-render/src/raster.rs
++++ b/crates/tria-render/src/raster.rs
+@@ -3605,6 +3605,14 @@
+                                 .is_some_and(PreparedIridescenceMaps::needs_complementary)
+                             || diffuse.is_some_and(PreparedDiffuseRoughness::needs_complementary),
+                     );
++                    #[cfg(test)]
++                    if let Ok(prepared) = mesh {
++                        r101_static_rest_stream_tests::prepared(
++                            draw,
++                            prepared.corners.len(),
++                            prepared.flat,
++                        );
++                    }
+                 }
+             });
+             let mut batch = batch
+@@ -3997,6 +4005,20 @@
+         Self::new_with_complementary(frame, draw, vp, size, false)
+     }
+ 
++    // OLD-proof private seam: exactly the existing legacy constructor.
++    // The future main-color constructor will replace this forwarding only
++    // after the actual old proof. Non-test builds do not contain this seam.
++    #[cfg(test)]
++    fn new_main_with_complementary(
++        frame: &Frame,
++        draw: &Draw,
++        vp: Mat4,
++        size: [usize; 2],
++        explicit_complementary: bool,
++    ) -> Result<Self, FrameError> {
++        Self::new_with_complementary(frame, draw, vp, size, explicit_complementary)
++    }
++
+     fn new_with_complementary(
+         frame: &Frame,
+         draw: &Draw,
+@@ -4043,7 +4065,17 @@
+         let mut in_front = true;
+         for (vi, (v, (pos, norm, tang))) in vertices
+             .iter()
+-            .zip(deform_vertices(frame, draw))
++            .zip({
++                let deformed = deform_vertices(frame, draw);
++                #[cfg(test)]
++                r101_static_rest_stream_tests::temporary(
++                    draw,
++                    deformed.len(),
++                    deformed.capacity(),
++                    vertices.len(),
++                );
++                deformed
++            })
+             .enumerate()
+         {
+             let p = draw

@@ -1,0 +1,41 @@
+{
+  "actualOldProvider": "pending",
+  "base": "04604566bb3818e2dc8721cf27d21734ddabc000",
+  "baseTree": "067aa0537c9001a71e2251ed8ae2c8a498906c2a",
+  "files": {
+    "README.md": {
+      "bytes": 6494,
+      "sha256": "7c1a68df7362a6662be9da6a37d61afb1149c63e22b3e41739fb00ee52fdd950"
+    },
+    "fixture-geometry-modeled.json": {
+      "bytes": 439,
+      "sha256": "9f13011161720bd4f69e2758874a7534a17fe146ca277fe84adc462b29138f42"
+    },
+    "fixture_geometry_model.py": {
+      "bytes": 2267,
+      "sha256": "a30cb0740f1c15b97610cdda8e2455505b0fc1a3508de271e65a302dc8cde2cb"
+    },
+    "frozen/r101_static_rest_stream_tests.rs": {
+      "bytes": 23624,
+      "sha256": "d383e8ae19a50ce83fddec7cf8320607a761f36ca4262e2e2bab98db1d797752"
+    },
+    "r101-static-rest-stream-frozen-tests.patch": {
+      "bytes": 24776,
+      "sha256": "96897c427588240f2e617ff3191f5d9d646581a5e13db76454c5f29a4e21a241"
+    },
+    "r101-static-rest-stream-old-observer.patch": {
+      "bytes": 2062,
+      "sha256": "5d1290ec1d9150ebb11d7b8e86bc0ee64fa99008783ae2cecd8be51f24e7153e"
+    },
+    "raster-old-observed.expected.sha256": {
+      "bytes": 65,
+      "sha256": "b3c15e84d55e3e94e6631ff5effbea0aee5ffdf55f07bcfb030e68e00027ca13"
+    },
+    "run-old.py": {
+      "bytes": 10791,
+      "sha256": "c3e5eeab6b31df84d66b3036c9796b79a6d7c65401fd9a82e15a37ca8f294e65"
+    }
+  },
+  "localExecuted": "exact static apply/reverse, isolated rational geometry model, Python syntax only",
+  "productChanges": false
+}
