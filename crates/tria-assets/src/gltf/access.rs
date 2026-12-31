@@ -53,6 +53,7 @@ fn scalar(bytes: &[u8], component: u32, normalized: bool) -> Result<f32> {
 #[derive(Clone, Copy)]
 pub(super) enum Usage {
     Position,
+    MorphPosition,
     Normal,
     Tangent,
     Uv,
@@ -441,6 +442,11 @@ impl<'a> Reader<'a> {
         let quantized = self.quantized && matches!(a.component_type, BYTE | SHORT | U8 | U16);
         let valid = match usage {
             Usage::Position => float || quantized,
+            // KHR_mesh_quantization allows unsigned base positions, but morph
+            // position offsets must be signed BYTE/SHORT (raw or normalized).
+            Usage::MorphPosition => {
+                float || (quantized && matches!(a.component_type, BYTE | SHORT))
+            }
             Usage::Normal | Usage::Tangent => {
                 float || (quantized && a.normalized && matches!(a.component_type, BYTE | SHORT))
             }

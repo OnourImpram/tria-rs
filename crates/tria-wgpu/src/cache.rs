@@ -784,6 +784,13 @@ pub(crate) struct Cache {
     skin_matrix_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
     #[cfg(not(target_arch = "wasm32"))]
     skin_upload_pending: bool,
+    // Native Full morph weights preserve exact authored f32 rows, including
+    // signed zero and the no-morph sentinel. Bound the extra host mirror to
+    // 64 KiB (16,384 weights); larger frames retain the complete write path.
+    #[cfg(not(target_arch = "wasm32"))]
+    morph_weight_mirror: DrawRecordMirror<{ 64 * 1024 }>,
+    #[cfg(not(target_arch = "wasm32"))]
+    morph_upload_pending: bool,
     // Native Full particles retain exact complete ordered instance rows.
     // A queued write becomes reusable only after a trustworthy submission.
     #[cfg(not(target_arch = "wasm32"))]
@@ -983,6 +990,10 @@ impl Cache {
             #[cfg(not(target_arch = "wasm32"))]
             skin_upload_pending: false,
             #[cfg(not(target_arch = "wasm32"))]
+            morph_weight_mirror: DrawRecordMirror::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            morph_upload_pending: false,
+            #[cfg(not(target_arch = "wasm32"))]
             particle_instance_mirror: DrawRecordMirror::default(),
             #[cfg(not(target_arch = "wasm32"))]
             particle_upload_pending: false,
@@ -1060,6 +1071,8 @@ impl Cache {
         #[cfg(not(target_arch = "wasm32"))]
         self.invalidate_skin_upload();
         #[cfg(not(target_arch = "wasm32"))]
+        self.invalidate_morph_upload();
+        #[cfg(not(target_arch = "wasm32"))]
         self.invalidate_particle_upload();
         #[cfg(not(target_arch = "wasm32"))]
         self.invalidate_splat_upload();
@@ -1098,6 +1111,17 @@ impl Cache {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn commit_skin_upload(&mut self) {
         self.skin_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn invalidate_morph_upload(&mut self) {
+        self.morph_weight_mirror.invalidate();
+        self.morph_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn commit_morph_upload(&mut self) {
+        self.morph_upload_pending = false;
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1186,6 +1210,10 @@ impl Cache {
         #[cfg(not(target_arch = "wasm32"))]
         if self.skin_upload_pending {
             self.invalidate_skin_upload();
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.morph_upload_pending {
+            self.invalidate_morph_upload();
         }
         #[cfg(not(target_arch = "wasm32"))]
         if self.particle_upload_pending {
@@ -1470,14 +1498,61 @@ impl Cache {
                         bytemuck::cast_slice(&prepared.skin_matrices),
                     )?;
                 }
-                reallocated |= upload_buffer(
-                    device,
-                    queue,
-                    &mut s.morph_weights,
-                    "Tria morph_weights",
-                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-                    bytemuck::cast_slice(&prepared.morph_weights),
-                )?;
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let morph_bytes: &[u8] = bytemuck::cast_slice(&prepared.morph_weights);
+                    if morph_bytes.is_empty() {
+                        // The prepared stream normally supplies a zero sentinel.
+                        // Match the original empty-upload behavior defensively.
+                        self.morph_weight_mirror.invalidate();
+                        self.morph_upload_pending = false;
+                    } else {
+                        let replaced = ensure_buffer_capacity(
+                            device,
+                            &mut s.morph_weights,
+                            "Tria morph_weights",
+                            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                            morph_bytes.len() as u64,
+                        )?;
+                        if replaced {
+                            self.morph_weight_mirror.invalidate();
+                        }
+                        reallocated |= replaced;
+                        let pending = &mut self.morph_upload_pending;
+                        if !self.morph_weight_mirror.upload(
+                            morph_bytes,
+                            size_of::<f32>(),
+                            s.morph_weights.size(),
+                            |offset, bytes| {
+                                // Do not trust queued bytes until the admitted
+                                // frame has passed the submission error check.
+                                *pending = true;
+                                queue.write_buffer(&s.morph_weights, offset as u64, bytes);
+                                #[cfg(test)]
+                                crate::gpu::r105_morph_upload_tests::record_upload(
+                                    offset as u64,
+                                    s.morph_weights.size(),
+                                    bytes,
+                                );
+                            },
+                        ) {
+                            return Err(GpuError::InvalidFrame(
+                                "morph weight upload exceeds allocation",
+                            ));
+                        }
+                    }
+                }
+                #[cfg(target_arch = "wasm32")]
+                {
+                    reallocated |= upload_buffer(
+                        device,
+                        queue,
+                        &mut s.morph_weights,
+                        "Tria morph_weights",
+                        wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                        bytemuck::cast_slice(&prepared.morph_weights),
+                    )?;
+                }
                 reallocated |= upload_buffer(
                     device,
                     queue,
@@ -2251,6 +2326,10 @@ fn upload_buffer(
     }
     let reallocated = ensure_buffer_capacity(device, buffer, label, usage, required)?;
     queue.write_buffer(buffer, 0, bytes);
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    if label == "Tria morph_weights" {
+        crate::gpu::r105_morph_upload_tests::record_upload(0, buffer.size(), bytes);
+    }
     #[cfg(all(test, not(target_arch = "wasm32")))]
     if label == "Tria custom_params" {
         crate::gpu::r104_custom_uniform_tests::record_upload(buffer.size(), bytes);
