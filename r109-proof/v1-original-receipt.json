@@ -1,0 +1,12 @@
+{
+  "artifact": 18394549461,
+  "artifactBytes": 256892,
+  "artifactSha256": "47dd919ab9b19aa66b51a74898639c6ae30a172de7970c8cd211d3ec9d3cf606",
+  "correctedTree": "3a73d85c56456da3448b5bfe21cf64f84768060c",
+  "formatTree": "c03218f62d6b77d2b8ae68bbcce6fae029977e21",
+  "historicalStatus": "FAILED: raw test compilation E0282, before test execution; native text 8 actual pass and format checks retained, no clippy attempted",
+  "job": 164507572079,
+  "outerLogBytes": 108018,
+  "outerLogSha256": "b50e25247e4c825591265688bd592bf8ac4341c18be54375c8ea051bcd3babd9",
+  "run": 53124683651
+}

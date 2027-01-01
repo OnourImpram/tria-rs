@@ -1,0 +1,13 @@
+
+running 8 tests
+test tests::a_glyph_with_too_many_points_is_named ... ok
+test tests::extrude_text_handles_holes_bevels_and_multiline_via_skrifa ... ok
+test tests::extrude_text_rejects_invalid_font_and_options ... ok
+test web::tests::r109_web_classification_pair_and_containment_accounting ... ok
+test web::tests::r109_web_flatten_bridge_ear_limits ... ok
+test web::tests::r109_web_native_i_o_and_exact_output_caps ... ok
+test web::tests::r109_web_source_glyf_complexity_rejected_before_draw ... ok
+test web::tests::r109_web_work_budget_exact_and_one_under ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

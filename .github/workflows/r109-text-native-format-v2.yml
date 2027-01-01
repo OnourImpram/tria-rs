@@ -1,0 +1,27 @@
+name: R109 isolated native text V2 compile recovery
+on:
+  push:
+    branches: [hezarfen/r109-text-native-format-v2]
+permissions:
+  contents: read
+jobs:
+  text-native-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Replay exact formatted V1 and one-line test-only correction
+        run: |
+          set -euo pipefail
+          bash "$GITHUB_WORKSPACE/r109-proof/run-text-native-v2.sh" "$GITHUB_WORKSPACE/r109-proof" "$RUNNER_TEMP/text-lane" "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r109-text-native-v2
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
