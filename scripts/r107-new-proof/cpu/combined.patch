@@ -1,0 +1,705 @@
+diff --git a/crates/tria-render/src/r107_raw_line_primitive_safety_tests.rs b/crates/tria-render/src/r107_raw_line_primitive_safety_tests.rs
+new file mode 100644
+index 0000000..5215188
+--- /dev/null
++++ b/crates/tria-render/src/r107_raw_line_primitive_safety_tests.rs
+@@ -0,0 +1,132 @@
++//! Additional R107 product safety, separate from frozen OLD fixture.
++use super::{BandIndexBudget, BandLineIndex, Corner, ScreenMesh, raw_line_pixel_bounds};
++use crate::{Draw, Frame, Material, SoftwareFramebuffer, ToneMapMode};
++use std::sync::Arc;
++use tria_geometry::{MeshData, Vertex};
++use tria_math::{Mat4, Vec3};
++use tria_scene::{Node, Scene};
++
++const SIZE: [usize; 2] = [128, 512];
++
++fn corner(x: f32, y: f32, w: f32) -> Corner {
++    Corner {
++        clip: [(x / 64. - 1.) * w, (1. - y / 256.) * w, 0.5 * w, w],
++        color: [1.; 4],
++        ..Corner::default()
++    }
++}
++
++#[test]
++fn represented_bounds_exact_for_asymmetric_and_fractional_steps() {
++    for (a, b) in [
++        (corner(1.25, 7.875, 1.), corner(17.75, 8.125, 2.)),
++        (corner(17.75, 8.125, 2.), corner(1.25, 7.875, 1.)),
++        (corner(127.75, 511.875, 1.), corner(128., 512., 3.)),
++        (corner(-0.25, -0.25, 2.), corner(0.25, 0.25, 1.)),
++        (corner(16.25, 7.25, 1.), corner(16.75, 9.25, 1.)),
++        (corner(16.25, 128., 1.), corner(16.75, 128., 3.)),
++        (corner(0., -0., 1.), corner(-0., 0., 1.)),
++        (corner(255., 4., 1.), corner(256., 6., 1.)),
++    ] {
++        let ax = (a.clip[0] / a.clip[3] * 0.5 + 0.5) * SIZE[0] as f32;
++        let ay = (0.5 - a.clip[1] / a.clip[3] * 0.5) * SIZE[1] as f32;
++        let bx = (b.clip[0] / b.clip[3] * 0.5 + 0.5) * SIZE[0] as f32;
++        let by = (0.5 - b.clip[1] / b.clip[3] * 0.5) * SIZE[1] as f32;
++        let steps = (bx - ax).abs().max((by - ay).abs()).ceil().max(1.) as usize;
++        let ranges = std::array::from_fn(|axis| {
++            let (a, b, extent) = if axis == 0 { (ax, bx, SIZE[0]) } else { (ay, by, SIZE[1]) };
++            let mut values = (0..=steps).map(|s| {
++                let t = s as f32 / steps as f32;
++                (a + (b - a) * t).floor() as isize
++            });
++            let one = values.next().unwrap();
++            let (lo, hi) = values.fold((one, one), |(lo, hi), v| (lo.min(v), hi.max(v)));
++            let clamp = |v: isize| v.clamp(0, extent as isize) as usize;
++            clamp(lo)..clamp(hi.saturating_add(1))
++        });
++        assert_eq!(raw_line_pixel_bounds(a,b,SIZE), Some(ranges));
++    }
++    let a = corner(0., 0., 1.);
++    assert!(raw_line_pixel_bounds(a, corner(f32::NAN, 1., 1.), SIZE).is_none());
++    assert!(raw_line_pixel_bounds(a, corner(1., 1., 0.), SIZE).is_none());
++    assert!(raw_line_pixel_bounds(a, corner(1e20, 1., 1.), SIZE).is_none());
++    println!("R107_RAW_LINE_BOUNDS_SAFETY_OK");
++}
++
++fn frame(spanning: bool) -> Frame {
++    let mut vertices = Vec::new();
++    let mut colors = Vec::new();
++    let mut ids = Vec::new();
++    let mut line = |x: f32, y: f32, a: f32, b: f32, c: [f32; 4]| {
++        let id = vertices.len() as u32;
++        for (x, y) in [(x, y), (a, b)] {
++            vertices.push(Vertex {
++                position: Vec3::new(x / 64. - 1., 1. - y / 256., 0.5),
++                normal: Vec3::Z,
++                uv: [0.; 2],
++            });
++            colors.push(c);
++        }
++        ids.extend([id, id + 1]);
++    };
++    for i in 0..1024 {
++        let y = (1 + 4 * (i % 128)) as f32;
++        if spanning {
++            line(0., 0., 1., 511., [1., 0., 0., 0.5]);
++        } else {
++            line(0., y, 1., y, [1., 0., 0., 0.5]);
++        }
++    }
++    if !spanning {
++        line(0., 7., 0., 9., [0., 1., 0., 0.5]);
++        ids.extend([0, 1]);
++    }
++    let mesh = MeshData::from_lines(vertices, ids).unwrap().with_colors(colors).unwrap();
++    let mut f = Frame::new(Mat4::IDENTITY, Vec3::Z);
++    f.clear = [0., 0., 0., 1.];
++    f.post_process.tone_map = ToneMapMode::Linear;
++    let node = Scene::new().add_root(Node::new("R107 line safety")).unwrap();
++    f.draws.push(Draw::new(node, Arc::new(mesh), Arc::new(Material {
++        unlit: true, blend: true, ..Default::default()
++    }), Mat4::IDENTITY).unwrap());
++    f.validate().unwrap();
++    f
++}
++
++#[test]
++fn crossing_duplicate_budget_and_unprofitable_fallback() {
++    let f = frame(false);
++    let draw = &f.draws[0];
++    let mut mesh = ScreenMesh::new(&f, draw, Mat4::IDENTITY, SIZE).unwrap();
++    let index = BandLineIndex::new(&mesh, draw, SIZE, 17, &BandIndexBudget::new()).unwrap();
++    assert_eq!((index.first_band,index.band_height,index.cells.len(),index.reference_count),(0,8,64,1027));
++    let mut expected = vec![Vec::<u32>::new();64];
++    for i in 0..1024 { expected[(1+4*(i%128))/8].push(i as u32); }
++    expected[0].push(1024);
++    expected[1].push(1024);
++    expected[0].push(1025);
++    assert_eq!(&index.cells,&expected);
++    // Whole boundary bands are old admissions even when a represented
++    // sample falls outside the numeric source row interval.
++    mesh.rows = 2..510;
++    let edge = BandLineIndex::new(&mesh,draw,SIZE,17,&BandIndexBudget::new()).unwrap();
++    assert_eq!(edge.cells,expected);
++    let limited = BandIndexBudget { references:1026, cells:64 };
++    assert!(BandLineIndex::new(&mesh,draw,SIZE,17,&limited).is_none());
++    let limited = BandIndexBudget { references:1<<20,cells:63 };
++    assert!(BandLineIndex::new(&mesh,draw,SIZE,17,&limited).is_none());
++    assert!(BandLineIndex::new(&mesh,draw,SIZE,1,&BandIndexBudget::new()).is_none());
++    let all = frame(true);
++    let draw = &all.draws[0];
++    let mesh = ScreenMesh::new(&all,draw,Mat4::IDENTITY,SIZE).unwrap();
++    assert!(BandLineIndex::new(&mesh,draw,SIZE,17,&BandIndexBudget::new()).is_none());
++    let mut one = SoftwareFramebuffer::new(128,512).unwrap();
++    let mut many = SoftwareFramebuffer::new(128,512).unwrap();
++    one.render_with_workers(&f,1).unwrap();
++    many.render_with_workers(&f,17).unwrap();
++    assert_eq!(one.rgba8(),many.rgba8());
++    assert!(one.depth().iter().zip(many.depth()).all(|(a,b)| a.to_bits()==b.to_bits() && *a==1.));
++    for y in [7,8] { assert_eq!(many.pixels()[y*128],[0,188,0,255]); }
++    assert!(many.pixels()[9*128][0]>0 && many.pixels()[9*128][1]==188);
++    println!("R107_RAW_LINE_INDEX_SAFETY_OK");
++}
+diff --git a/crates/tria-render/src/r107_raw_line_primitive_tests.rs b/crates/tria-render/src/r107_raw_line_primitive_tests.rs
+new file mode 100644
+index 0000000..5061138
+--- /dev/null
++++ b/crates/tria-render/src/r107_raw_line_primitive_tests.rs
+@@ -0,0 +1,313 @@
++//! R107 frozen actual raw, unstyled LineList primitive work witness.
++//! Separate from R106's DDA sample count. Observes actual primitive clipping
++//! and the frame HDR immediately before postprocessing, test-only.
++use crate::{Draw, Frame, Material, SoftwareFramebuffer, ToneMapMode};
++use std::sync::{
++    Arc, Mutex,
++    atomic::{AtomicBool, Ordering},
++};
++use tria_geometry::{MeshData, Vertex};
++use tria_math::{Mat4, Vec3};
++use tria_scene::{Node, NodeId, Scene};
++
++const WIDTH: usize = 128;
++const HEIGHT: usize = 512;
++const WORKERS: [(usize, usize); 4] = [(1, 1), (2, 8), (8, 32), (17, 64)];
++const BLACK: [f32; 4] = [0., 0., 0., 1.];
++const WHITE: [f32; 4] = [1.; 4];
++const RED_HALF: [f32; 4] = [1., 0., 0., 0.5];
++const GREEN_HALF: [f32; 4] = [0., 1., 0., 0.5];
++const BLUE_HALF: [f32; 4] = [0., 0., 1., 0.5];
++
++#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
++struct Work {
++    builds: usize,
++    visits: usize,
++    attached: usize,
++    cells: usize,
++    refs: usize,
++}
++
++fn direct(n: usize, bands: usize) -> Work {
++    Work { visits: n * bands, ..Work::default() }
++}
++
++fn indexed(n: usize, valid: usize, bands: usize) -> Work {
++    Work { builds: n, visits: valid, attached: 1, cells: bands, refs: valid }
++}
++
++struct Entry {
++    frame: usize,
++    mesh: usize,
++    node: NodeId,
++    work: Work,
++    hdr: Option<Vec<[f32; 4]>>,
++}
++static SERIAL: Mutex<()> = Mutex::new(());
++static TRACE: Mutex<Option<Entry>> = Mutex::new(None);
++static ACTIVE: AtomicBool = AtomicBool::new(false);
++
++fn update(draw: &Draw, f: impl FnOnce(&mut Work)) {
++    if !ACTIVE.load(Ordering::Acquire) { return; }
++    let mut trace = TRACE.lock().unwrap();
++    if let Some(e) = trace.as_mut()
++        && e.mesh == Arc::as_ptr(&draw.mesh) as usize && e.node == draw.node
++    {
++        f(&mut e.work);
++    }
++}
++
++pub(super) fn raster_visit(draw: &Draw) {
++    update(draw, |w| w.visits += 1);
++}
++
++// Frozen future observation interface. OLD does not call these.
++#[allow(dead_code)]
++pub(super) fn build_visit(draw: &Draw) {
++    update(draw, |w| w.builds += 1);
++}
++
++#[allow(dead_code)]
++pub(super) fn attached(draw: &Draw, cells: usize, refs: usize) {
++    update(draw, |w| {
++        w.attached += 1;
++        w.cells += cells;
++        w.refs += refs;
++    });
++}
++
++pub(super) fn hdr(frame: &Frame, pixels: &[[f32; 4]]) {
++    if !ACTIVE.load(Ordering::Acquire) { return; }
++    let mut trace = TRACE.lock().unwrap();
++    if let Some(e) = trace.as_mut() && e.frame == frame as *const Frame as usize {
++        assert!(e.hdr.is_none());
++        e.hdr = Some(pixels.to_vec());
++    }
++}
++
++struct Capture;
++impl Capture {
++    fn start(frame: &Frame) -> Self {
++        let draw = &frame.draws[0];
++        let mut trace = TRACE.lock().unwrap();
++        assert!(trace.is_none());
++        *trace = Some(Entry {
++            frame: frame as *const Frame as usize,
++            mesh: Arc::as_ptr(&draw.mesh) as usize,
++            node: draw.node,
++            work: Work::default(),
++            hdr: None,
++        });
++        drop(trace);
++        ACTIVE.store(true, Ordering::Release);
++        Self
++    }
++
++    fn finish(self) -> (Work, Vec<[f32; 4]>) {
++        ACTIVE.store(false, Ordering::Release);
++        let mut trace = TRACE.lock().unwrap();
++        let e = trace.take().unwrap();
++        drop(trace);
++        (e.work, e.hdr.expect("actual pre-post HDR"))
++    }
++}
++impl Drop for Capture {
++    fn drop(&mut self) {
++        ACTIVE.store(false, Ordering::Release);
++        if let Ok(mut trace) = TRACE.lock() { *trace = None; }
++    }
++}
++
++#[derive(Default)]
++struct Lines {
++    vertices: Vec<Vertex>,
++    colors: Vec<[f32; 4]>,
++    ids: Vec<u32>,
++}
++impl Lines {
++    fn push(&mut self, a: [f32; 3], b: [f32; 3], color: [f32; 4]) -> [u32; 2] {
++        let i = self.vertices.len() as u32;
++        for [x, y, z] in [a, b] {
++            self.vertices.push(Vertex {
++                position: Vec3::new(x / 64. - 1., 1. - y / 256., z),
++                normal: Vec3::Z,
++                uv: [0.; 2],
++            });
++            self.colors.push(color);
++        }
++        self.ids.extend([i, i + 1]);
++        [i, i + 1]
++    }
++
++    fn frame(self, material: Material) -> Frame {
++        let mut f = Frame::new(Mat4::IDENTITY, Vec3::Z);
++        f.clear = BLACK;
++        f.post_process.tone_map = ToneMapMode::Linear;
++        let mesh = MeshData::from_lines(self.vertices, self.ids).unwrap()
++            .with_colors(self.colors).unwrap();
++        let node = Scene::new().add_root(Node::new("R107 raw line primitive")).unwrap();
++        f.draws.push(Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY).unwrap());
++        f.validate().unwrap();
++        f
++    }
++}
++
++fn plain() -> Material {
++    Material { unlit: true, base_color: WHITE, ..Default::default() }
++}
++
++fn sparse() -> Frame {
++    let mut l = Lines::default();
++    for i in 0..32 {
++        let y = if i == 31 { 509. } else { (1 + 16 * i) as f32 };
++        l.push([1., y, 0.5], [2., y, 0.5], WHITE);
++    }
++    l.frame(plain())
++}
++
++fn mask() -> Frame {
++    let mut l = Lines::default();
++    let a = [4., 4., 0.5];
++    let b = [5., 4., 0.5];
++    l.push(a, b, [1., 0., 0., 0.25]);
++    let g = l.push(a, b, GREEN_HALF);
++    l.push(a, b, [1., 0., 0., 1.]);
++    l.ids.extend(g);
++    l.push([16., 440., -0.5], [80., 440., 0.5], WHITE);
++    l.push([32., 128., 0.25], [96., 192., 0.25], WHITE);
++    l.push([1., 509., 1.], [2., 509., 1.], WHITE);
++    l.push([1., 512., 0.5], [2., 512., 0.5], WHITE);
++    l.push([130., 0., 0.5], [131., 0., 0.5], WHITE);
++    l.frame(Material { alpha_cutoff: Some(0.5), ..plain() })
++}
++
++fn dense(blend: bool) -> Frame {
++    let mut l = Lines::default();
++    for y in 0..128 {
++        for x in 0..64 {
++            let x = (2 * x) as f32;
++            let y = (1 + 4 * y) as f32;
++            l.push([x, y, 0.5], [x + 1., y, 0.5], if blend { RED_HALF } else { WHITE });
++        }
++    }
++    if !blend { return l.frame(plain()); }
++    let a = [0., 1., 0.5];
++    let b = [1., 1., 0.5];
++    let g = l.push(a, b, GREEN_HALF);
++    l.push(a, b, BLUE_HALF);
++    l.ids.extend(g); // exact duplicate occurrence, not just duplicate vertices
++    l.push([130., 0., 0.5], [131., 0., 0.5], WHITE);
++    l.push([1., 512., 0.5], [2., 512., 0.5], WHITE);
++    l.push([1., 4., -0.5], [2., 4., -0.5], WHITE);
++    l.frame(Material { blend: true, ..plain() })
++}
++
++fn gold(case: &str) -> (Vec<[f32; 4]>, Vec<f32>) {
++    let mut hdr = vec![BLACK; WIDTH * HEIGHT];
++    let mut depth = vec![1.; WIDTH * HEIGHT];
++    let mut pixel = |x, y, c, z| {
++        let i = y * WIDTH + x;
++        hdr[i] = c;
++        depth[i] = z;
++    };
++    match case {
++        "sparse" => {
++            for i in 0..32 {
++                let y = if i == 31 { 509 } else { 1 + 16 * i };
++                for x in 1..=2 { pixel(x, y, WHITE, 0.5); }
++            }
++        }
++        "mask" => {
++            for x in 4..=5 { pixel(x, 4, [0., 1., 0., 1.], 0.5); }
++            for s in 0..=32 { pixel(48 + s, 440, WHITE, s as f32 / 64.); }
++            for s in 0..=64 { pixel(32 + s, 128 + s, WHITE, 0.25); }
++        }
++        "dense-opaque" | "dense-blend" => {
++            let blend = case == "dense-blend";
++            for y in (1..512).step_by(4) {
++                for x in 0..128 {
++                    let c = if !blend { WHITE } else if y == 1 && x < 2 {
++                        [0.0625, 0.625, 0.25, 1.]
++                    } else { [0.5, 0., 0., 1.] };
++                    pixel(x, y, c, if blend { 1. } else { 0.5 });
++                }
++            }
++        }
++        _ => panic!("unknown case"),
++    }
++    (hdr, depth)
++}
++
++fn check(case: &str, frame: &Frame, workers: usize, bands: usize) -> Work {
++    let mut image = SoftwareFramebuffer::new(WIDTH as u32, HEIGHT as u32).unwrap();
++    let capture = Capture::start(frame);
++    image.render_with_workers(frame, workers).unwrap();
++    let (work, hdr) = capture.finish();
++    let (gh, gd) = gold(case);
++    let bits = |h: &[[f32; 4]]| h.iter().flatten().map(|v| v.to_bits()).collect::<Vec<_>>();
++    assert_eq!(bits(&hdr), bits(&gh), "pure literal HDR {case} w{workers}");
++    assert!(image.depth().iter().zip(&gd).all(|(a,b)| a.to_bits() == b.to_bits()), "pure literal depth {case} w{workers}");
++    // Independent constant expected sRGB bytes from the standard transfer,
++    // not an invocation of the renderer's encoding table.
++    for (p, h) in image.pixels().iter().zip(&gh) {
++        let color = h.map(|v| match v {
++            0. => 0,
++            0.0625 => 71,
++            0.25 => 137,
++            0.5 => 188,
++            0.625 => 207,
++            1. => 255,
++            _ => panic!("unexpected oracle channel"),
++        });
++        assert_eq!(*p, color, "literal RGBA {case} w{workers}");
++    }
++    if let Some(dir) = std::env::var_os("R107_RAW_LINE_RAW") {
++        let dir = std::path::PathBuf::from(dir);
++        std::fs::create_dir_all(&dir).unwrap();
++        for (ext, bytes) in [
++            ("hdr", bits(&hdr).iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>()),
++            ("depth", image.depth().iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>()),
++            ("rgba", image.rgba8().to_vec()),
++        ] {
++            std::fs::write(dir.join(format!("{case}-w{workers}.{ext}")), bytes).unwrap();
++        }
++    }
++    println!("R107_RAW_LINE_WORK case={case} workers={workers} bands={bands} builds={} visits={} attached={} cells={} refs={} total={}", work.builds, work.visits, work.attached, work.cells, work.refs, work.builds + work.visits);
++    work
++}
++
++#[test]
++fn sparse_healthy_direct() {
++    let _s = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++    let frame = sparse();
++    for (w, b) in WORKERS { assert_eq!(check("sparse", &frame, w, b), direct(32, b)); }
++    println!("R107_RAW_LINE_SPARSE_OK");
++}
++
++#[test]
++fn mask_clip_depth_healthy_direct() {
++    let _s = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++    let frame = mask();
++    for (w, b) in WORKERS { assert_eq!(check("mask", &frame, w, b), direct(9, b)); }
++    println!("R107_RAW_LINE_MASK_OK");
++}
++
++#[test]
++fn dense_requires_bounded_occurrence_routing() {
++    let _s = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++    let mut mismatches = Vec::new();
++    for (case, frame, n, valid) in [
++        ("dense-opaque", dense(false), 8192, 8192),
++        ("dense-blend", dense(true), 8198, 8195),
++    ] {
++        assert_eq!(check(case, &frame, 1, 1), direct(n, 1));
++        for (w,b) in WORKERS.into_iter().skip(1) {
++            let actual = check(case, &frame, w, b);
++            let expected = indexed(n, valid, b);
++            if actual != expected { mismatches.push((case,w,actual,expected)); }
++        }
++    }
++    println!("R107_RAW_LINE_ALL_LITERAL_OK");
++    assert!(mismatches.is_empty(), "R107_RAW_LINE_INTENDED_WORK_ONLY {mismatches:?}");
++    println!("R107_RAW_LINE_DESIRED_WORK_OK");
++}
+diff --git a/crates/tria-render/src/raster.rs b/crates/tria-render/src/raster.rs
+index e171263..bf317a7 100644
+--- a/crates/tria-render/src/raster.rs
++++ b/crates/tria-render/src/raster.rs
+@@ -3860,6 +3860,9 @@ impl SoftwareFramebuffer {
+         });
+         let outline = outline.transpose()?;
+ 
++        #[cfg(test)]
++        r107_raw_line_primitive_tests::hdr(frame, &hdr);
++
+         // Finalize HDR -> sRGB RGBA8
+         if inline_reinhard && outline.is_none() {
+             for_rows(&mut self.color, width, workers, |y, row| {
+@@ -4014,6 +4017,8 @@ struct ScreenMesh {
+     band_triangles: Option<BandTriangleIndex>,
+     // Optional stable occurrence stream for ordinary unstyled points.
+     band_points: Option<BandPointIndex>,
++    // Optional stable source-segment occurrence stream for unstyled lines.
++    band_lines: Option<BandLineIndex>,
+ }
+ 
+ impl ScreenMesh {
+@@ -4070,6 +4075,7 @@ impl ScreenMesh {
+                 flat: true,
+                 band_triangles: None,
+                 band_points: None,
++                band_lines: None,
+             });
+         }
+         let vertices = draw.mesh.vertices();
+@@ -4177,6 +4183,7 @@ impl ScreenMesh {
+             flat: false,
+             band_triangles: None,
+             band_points: None,
++            band_lines: None,
+         })
+     }
+ 
+@@ -4222,6 +4229,16 @@ impl ScreenMesh {
+             }
+             return;
+         }
++        if !self.flat && draw.mesh.topology() == Topology::LineList {
++            if let Some(index) = BandLineIndex::new(self, draw, size, workers, budget) {
++                #[cfg(test)]
++                r107_raw_line_primitive_tests::attached(draw, index.cells.len(), index.reference_count);
++                budget.references -= index.reference_count;
++                budget.cells -= index.cells.len();
++                self.band_lines = Some(index);
++            }
++            return;
++        }
+         if let Some(index) = BandTriangleIndex::new(self, draw, size, workers, budget) {
+             #[cfg(test)]
+             r102_medium_band_index_tests::attached(draw, &index);
+@@ -4485,6 +4502,151 @@ impl BandPointIndex {
+     }
+ }
+ 
++// Raw LineList primitive occurrences are classified once before band work.
++// Re-run the original clip/paint/raster path only in admitted cells, retaining
++// source order, including duplicates. No sample, mask or depth is cached.
++const BAND_LINE_MIN_OCCURRENCES: usize = 1024;
++
++struct BandLineIndex {
++    band_height: usize,
++    first_band: usize,
++    cells: Vec<Vec<u32>>,
++    reference_count: usize,
++}
++
++impl BandLineIndex {
++    fn new(
++        mesh: &ScreenMesh,
++        draw: &Draw,
++        [width, height]: [usize; 2],
++        workers: usize,
++        budget: &BandIndexBudget,
++    ) -> Option<Self> {
++        let ids = draw.mesh.indices().as_chunks::<2>().0;
++        let count = ids.len();
++        if mesh.flat
++            || draw.mesh.topology() != Topology::LineList
++            || workers <= 1
++            || count < BAND_LINE_MIN_OCCURRENCES
++            || count > budget.references
++            || u32::try_from(count).is_err()
++        {
++            return None;
++        }
++        let band_height = band_rows(height, workers);
++        let start = mesh.rows.start.min(height);
++        let end = mesh.rows.end.min(height);
++        if start >= end {
++            return None;
++        }
++        let first_band = start / band_height;
++        let last_band = (end - 1) / band_height;
++        let band_count = last_band - first_band + 1;
++        if band_count < BAND_INDEX_MIN_BANDS || band_count > budget.cells {
++            return None;
++        }
++        let mut cells = Vec::new();
++        cells.try_reserve_exact(band_count).ok()?;
++        cells.resize_with(band_count, Vec::new);
++        let mut reference_count = 0;
++        for (id, pair) in ids.iter().enumerate() {
++            #[cfg(test)]
++            r107_raw_line_primitive_tests::build_visit(draw);
++            let a = mesh.corners[pair[0] as usize];
++            let b = mesh.corners[pair[1] as usize];
++            let Some((a, b)) = clip_segment(a, b) else {
++                continue;
++            };
++            let [columns, rows] = raw_line_pixel_bounds(a, b, [width, height])?;
++            if columns.is_empty() || rows.is_empty() {
++                continue;
++            }
++            // The old draw-level gate admits complete boundary bands, not
++            // just the rows within mesh.rows. Intersect band ordinals only.
++            let first = (rows.start / band_height).max(first_band);
++            let last = ((rows.end - 1) / band_height).min(last_band);
++            if first > last {
++                continue;
++            }
++            let first = first - first_band;
++            let last = last - first_band;
++            let refs = last - first + 1;
++            if refs > budget.references - reference_count {
++                return None;
++            }
++            for cell in &mut cells[first..=last] {
++                cell.try_reserve(1).ok()?;
++                cell.push(id as u32);
++            }
++            reference_count += refs;
++        }
++        // Account for all preparation clips plus remaining raster clips.
++        // A wide or dense-overlap workload can retain the old traversal.
++        let original = (count as u64).checked_mul(band_count as u64)?;
++        let indexed = (count as u64).checked_add(reference_count as u64)?;
++        if indexed.checked_mul(4)? > original.checked_mul(3)? {
++            return None;
++        }
++        Some(Self {
++            band_height,
++            first_band,
++            cells,
++            reference_count,
++        })
++    }
++
++    fn indices(&self, top: usize) -> Option<&[u32]> {
++        self.cells
++            .get((top / self.band_height).checked_sub(self.first_band)?)
++            .map(Vec::as_slice)
++    }
++}
++
++// The exact represented DDA axis is monotone between its t=0 and t=1
++// expressions, not necessarily between the two projected endpoints: f32
++// subtraction/addition can perturb the last sample. Retain the same
++// projection, delta, floor and saturating cast. Any uncertain arithmetic
++// abandons the entire optional index before rasterization.
++fn raw_line_pixel_bounds(
++    a: Corner,
++    b: Corner,
++    [width, height]: [usize; 2],
++) -> Option<[std::ops::Range<usize>; 2]> {
++    if a.clip.iter().chain(&b.clip).any(|v| !v.is_finite())
++        || a.clip[3] <= 0.0
++        || b.clip[3] <= 0.0
++    {
++        return None;
++    }
++    let ax = (a.clip[0] / a.clip[3] * 0.5 + 0.5) * width as f32;
++    let ay = (0.5 - a.clip[1] / a.clip[3] * 0.5) * height as f32;
++    let bx = (b.clip[0] / b.clip[3] * 0.5 + 0.5) * width as f32;
++    let by = (0.5 - b.clip[1] / b.clip[3] * 0.5) * height as f32;
++    let dx = bx - ax;
++    let dy = by - ay;
++    if [ax, ay, bx, by, dx, dy].iter().any(|v| !v.is_finite()) {
++        return None;
++    }
++    let steps = dx.abs().max(dy.abs()).ceil().max(1.0) as usize;
++    if steps > (1 << 24) {
++        return None;
++    }
++    let axis = |a: f32, delta: f32, extent: usize| {
++        let first = a + delta * 0.0;
++        let last = a + delta * 1.0;
++        if !first.is_finite() || !last.is_finite() {
++            return None;
++        }
++        let extent = isize::try_from(extent).ok()?;
++        let low = first.min(last).floor() as isize;
++        let high = first.max(last).floor() as isize;
++        let start = low.clamp(0, extent) as usize;
++        let end = high.saturating_add(1).clamp(0, extent) as usize;
++        Some(start..end)
++    };
++    Some([axis(ax, dx, width)?, axis(ay, dy, height)?])
++}
++
+ /// Rows of the image between two heights from -1 to 1. The spare rows absorb rounding.
+ fn rows_between(low: f32, high: f32, height: usize) -> std::ops::Range<usize> {
+     if !low.is_finite() || !high.is_finite() {
+@@ -5763,7 +5925,10 @@ impl Band<'_> {
+                 }
+             }
+             Topology::LineList => {
+-                for ids in draw.mesh.indices().as_chunks::<2>().0 {
++                let pairs = draw.mesh.indices().as_chunks::<2>().0;
++                let mut line = |ids: &[u32; 2]| {
++                    #[cfg(test)]
++                    r107_raw_line_primitive_tests::raster_visit(draw);
+                     let a = corners[ids[0] as usize];
+                     let b = corners[ids[1] as usize];
+                     if let Some((mut ca, mut cb)) = clip_segment(a, b) {
+@@ -5771,6 +5936,15 @@ impl Band<'_> {
+                         cb.color = paint(cb.color);
+                         self.raster_line(ca, cb, primitive_depth, mask);
+                     }
++                };
++                if let Some(ids) = mesh.band_lines.as_ref().and_then(|index| index.indices(top)) {
++                    for &id in ids {
++                        line(&pairs[id as usize]);
++                    }
++                } else {
++                    for ids in pairs {
++                        line(ids);
++                    }
+                 }
+             }
+             Topology::PointList => {
+@@ -8168,3 +8342,11 @@ mod r106_line_band_tests;
+ #[cfg(test)]
+ #[path = "r106_line_band_safety_tests.rs"]
+ mod r106_line_band_safety_tests;
++
++#[cfg(test)]
++#[path = "r107_raw_line_primitive_tests.rs"]
++mod r107_raw_line_primitive_tests;
++
++#[cfg(test)]
++#[path = "r107_raw_line_primitive_safety_tests.rs"]
++mod r107_raw_line_primitive_safety_tests;

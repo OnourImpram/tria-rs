@@ -1,0 +1,502 @@
+diff --git a/crates/tria-wgpu/src/cache.rs b/crates/tria-wgpu/src/cache.rs
+--- a/crates/tria-wgpu/src/cache.rs
++++ b/crates/tria-wgpu/src/cache.rs
+@@ -703,13 +703,12 @@
+ // (including a common-prefix shrink) must still issue the ordinary full write.
+ #[cfg(not(target_arch = "wasm32"))]
+ #[derive(Default)]
+-struct ClusterIndexPacketMirror {
++struct ClusterPacketMirror<const LIMIT: usize> {
+     previous: Vec<u8>,
+ }
+ 
+ #[cfg(not(target_arch = "wasm32"))]
+-impl ClusterIndexPacketMirror {
+-    const LIMIT: usize = 2 * 1024 * 1024;
++impl<const LIMIT: usize> ClusterPacketMirror<LIMIT> {
+ 
+     fn invalidate(&mut self) {
+         self.previous = Vec::new();
+@@ -724,12 +723,12 @@
+ 
+     fn remember(&mut self, bytes: &[u8]) {
+         if bytes.is_empty()
+-            || bytes.len() > Self::LIMIT
++            || bytes.len() > LIMIT
+             || self
+                 .previous
+                 .try_reserve_exact(bytes.len().saturating_sub(self.previous.len()))
+                 .is_err()
+-            || self.previous.capacity() > Self::LIMIT
++            || self.previous.capacity() > LIMIT
+         {
+             // Exceeding the host mirror bound or allocation failure is only
+             // a missed reuse opportunity, never a change in GPU admission.
+@@ -740,6 +739,12 @@
+         self.previous.extend_from_slice(bytes);
+     }
+ }
++
++#[cfg(not(target_arch = "wasm32"))]
++type ClusterIndexPacketMirror = ClusterPacketMirror<{ 2 * 1024 * 1024 }>;
++
++#[cfg(not(target_arch = "wasm32"))]
++type ClusterCellPacketMirror = ClusterPacketMirror<{ 32 * 1024 }>;
+ 
+ pub(crate) struct Cache {
+     tier: RenderTier,
+@@ -812,8 +817,13 @@
+     splat_instance_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
+     #[cfg(not(target_arch = "wasm32"))]
+     splat_upload_pending: bool,
+-    // Native full-tier cluster indices have independent packet identity and
+-    // trust. The light and cell streams still upload on every admitted frame.
++    // Native Full cell descriptors (including stable query rows) and indices
++    // have independent complete packet identity and submission trust. Lights
++    // remain on the original unconditional upload path.
++    #[cfg(not(target_arch = "wasm32"))]
++    cluster_cell_packet: ClusterCellPacketMirror,
++    #[cfg(not(target_arch = "wasm32"))]
++    cluster_cell_upload_pending: bool,
+     #[cfg(not(target_arch = "wasm32"))]
+     cluster_index_packet: ClusterIndexPacketMirror,
+     #[cfg(not(target_arch = "wasm32"))]
+@@ -1014,6 +1024,10 @@
+             #[cfg(not(target_arch = "wasm32"))]
+             splat_upload_pending: false,
+             #[cfg(not(target_arch = "wasm32"))]
++            cluster_cell_packet: ClusterCellPacketMirror::default(),
++            #[cfg(not(target_arch = "wasm32"))]
++            cluster_cell_upload_pending: false,
++            #[cfg(not(target_arch = "wasm32"))]
+             cluster_index_packet: ClusterIndexPacketMirror::default(),
+             #[cfg(not(target_arch = "wasm32"))]
+             cluster_index_upload_pending: false,
+@@ -1092,6 +1106,8 @@
+         self.invalidate_splat_upload();
+         #[cfg(not(target_arch = "wasm32"))]
+         self.invalidate_cluster_index_upload();
++        #[cfg(not(target_arch = "wasm32"))]
++        self.invalidate_cluster_cell_upload();
+     }
+ 
+     #[cfg(not(target_arch = "wasm32"))]
+@@ -1169,6 +1185,17 @@
+     #[cfg(not(target_arch = "wasm32"))]
+     pub(crate) fn commit_splat_upload(&mut self) {
+         self.splat_upload_pending = false;
++    }
++
++    #[cfg(not(target_arch = "wasm32"))]
++    pub(crate) fn invalidate_cluster_cell_upload(&mut self) {
++        self.cluster_cell_packet.invalidate();
++        self.cluster_cell_upload_pending = false;
++    }
++
++    #[cfg(not(target_arch = "wasm32"))]
++    pub(crate) fn commit_cluster_cell_upload(&mut self) {
++        self.cluster_cell_upload_pending = false;
+     }
+ 
+     #[cfg(not(target_arch = "wasm32"))]
+@@ -1255,6 +1282,10 @@
+         #[cfg(not(target_arch = "wasm32"))]
+         if self.cluster_index_upload_pending {
+             self.invalidate_cluster_index_upload();
++        }
++        #[cfg(not(target_arch = "wasm32"))]
++        if self.cluster_cell_upload_pending {
++            self.invalidate_cluster_cell_upload();
+         }
+ 
+         // The caller has validated the frame and extent. Drop only pipelines
+@@ -1594,14 +1625,42 @@
+                     &prepared.cluster_cells,
+                     prepared.cluster_query_rows.as_ref(),
+                 );
+-                reallocated |= upload_buffer(
+-                    device,
+-                    queue,
+-                    &mut s.cluster_cells,
+-                    "Tria cluster_cells",
+-                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+-                    bytemuck::cast_slice(cc.as_ref()),
+-                )?;
++                #[cfg(not(target_arch = "wasm32"))]
++                {
++                    let cell_bytes: &[u8] = bytemuck::cast_slice(cc.as_ref());
++                    if cell_bytes.is_empty() {
++                        self.cluster_cell_packet.invalidate();
++                    } else if !self.cluster_cell_packet.reusable(
++                        cell_bytes,
++                        s.cluster_cells.size(),
++                        storage_buffer_limit(device),
++                    ) {
++                        // The complete cell packet includes any appended stable
++                        // query rows. Any changed length, bit, or allocation
++                        // must take the original checked whole-write path.
++                        self.cluster_cell_upload_pending = true;
++                        reallocated |= upload_buffer(
++                            device,
++                            queue,
++                            &mut s.cluster_cells,
++                            "Tria cluster_cells",
++                            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
++                            cell_bytes,
++                        )?;
++                        self.cluster_cell_packet.remember(cell_bytes);
++                    }
++                }
++                #[cfg(target_arch = "wasm32")]
++                {
++                    reallocated |= upload_buffer(
++                        device,
++                        queue,
++                        &mut s.cluster_cells,
++                        "Tria cluster_cells",
++                        wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
++                        bytemuck::cast_slice(cc.as_ref()),
++                    )?;
++                }
+                 #[cfg(not(target_arch = "wasm32"))]
+                 {
+                     let index_bytes: &[u8] = bytemuck::cast_slice(&prepared.cluster_indices);
+diff --git a/crates/tria-wgpu/src/gpu.rs b/crates/tria-wgpu/src/gpu.rs
+--- a/crates/tria-wgpu/src/gpu.rs
++++ b/crates/tria-wgpu/src/gpu.rs
+@@ -930,6 +930,8 @@
+             self.cache.invalidate_splat_upload();
+             #[cfg(not(target_arch = "wasm32"))]
+             self.cache.invalidate_cluster_index_upload();
++            #[cfg(not(target_arch = "wasm32"))]
++            self.cache.invalidate_cluster_cell_upload();
+             #[cfg(not(target_arch = "wasm32"))]
+             self.ibl.invalidate_yaw_trust();
+             self.invalidate_temporal_history();
+@@ -3182,6 +3184,8 @@
+         r105_morph_upload_tests::after_cache_update(self)?;
+         #[cfg(all(test, not(target_arch = "wasm32")))]
+         r106_custom_instance_tests::after_cache_update(self)?;
++        #[cfg(all(test, not(target_arch = "wasm32")))]
++        r107_cluster_cell_upload_tests::after_cache_update(self)?;
+         #[cfg(not(target_arch = "wasm32"))]
+         if strict_additive && self.additive_blend_pipeline.is_none() {
+             self.additive_blend_pipeline =
+@@ -5691,6 +5695,7 @@
+                 self.cache.commit_particle_upload();
+                 self.cache.commit_splat_upload();
+                 self.cache.commit_cluster_index_upload();
++                self.cache.commit_cluster_cell_upload();
+                 self.ibl.commit_yaw_upload();
+             }
+             self.static_opaque_bundle = next_bundle;
+@@ -8185,3 +8190,7 @@
+ #[cfg(all(test, not(target_arch = "wasm32")))]
+ #[path = "r106_custom_instance_tests.rs"]
+ pub(crate) mod r106_custom_instance_tests;
++
++#[cfg(all(test, not(target_arch = "wasm32")))]
++#[path = "r107_cluster_cell_upload_tests.rs"]
++pub(crate) mod r107_cluster_cell_upload_tests;
+diff --git a/crates/tria-wgpu/src/r107_cluster_cell_upload_tests.rs b/crates/tria-wgpu/src/r107_cluster_cell_upload_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/tria-wgpu/src/r107_cluster_cell_upload_tests.rs
+@@ -0,0 +1,207 @@
++//! R107 frozen actual clustered-light cell queue packet witness (test only).
++use super::*;
++use crate::cache::{R87ClusterUpload, r87_start_cluster_uploads, r87_take_cluster_uploads};
++use crate::RenderedImage;
++use std::{cell::Cell, path::PathBuf};
++use tria_geometry::{MeshData, Vertex};
++use tria_math::{Mat4, Vec3};
++use tria_render::{Draw, Material, NodeShadows, PointLight, ToneMapMode};
++use tria_scene::{Node, Scene};
++
++const W:u32=64;
++const H:u32=64;
++const CELLS:u32=16*9*16;
++const ABORT:&str="R107 one-shot abort after actual cell upload";
++const BLACK:[u8;4]=[0,0,0,255];
++const RED:[u8;4]=[255,0,0,255];
++const GREEN:[u8;4]=[0,255,0,255];
++
++#[derive(Clone,Copy)]
++struct Phase { name:&'static str, count:u32, green:bool, jitter:u32, camera:u32, focal:u32, cell_write:bool, index_write:bool }
++const PHASES:[Phase;25]=[
++    Phase { name: "cold-empty", count: 0, green: false, jitter: 0, camera: 0, focal: 1, cell_write: true, index_write: true },
++    Phase { name: "repeat-empty", count: 0, green: false, jitter: 0, camera: 0, focal: 1, cell_write: false, index_write: false },
++    Phase { name: "warm", count: 2, green: false, jitter: 0, camera: 0, focal: 1, cell_write: true, index_write: true },
++    Phase { name: "repeat", count: 2, green: false, jitter: 0, camera: 0, focal: 1, cell_write: false, index_write: false },
++    Phase { name: "recolor", count: 2, green: true, jitter: 0, camera: 0, focal: 1, cell_write: false, index_write: false },
++    Phase { name: "jitter-on", count: 2, green: true, jitter: 1, camera: 0, focal: 1, cell_write: true, index_write: false },
++    Phase { name: "jitter-change", count: 2, green: true, jitter: 2, camera: 0, focal: 1, cell_write: false, index_write: false },
++    Phase { name: "camera-query", count: 2, green: true, jitter: 2, camera: 1, focal: 1, cell_write: true, index_write: false },
++    Phase { name: "camera-repeat", count: 2, green: true, jitter: 2, camera: 1, focal: 1, cell_write: false, index_write: false },
++    Phase { name: "projection-query", count: 2, green: true, jitter: 2, camera: 1, focal: 2, cell_write: true, index_write: false },
++    Phase { name: "jitter-reset", count: 2, green: true, jitter: 0, camera: 1, focal: 2, cell_write: true, index_write: false },
++    Phase { name: "camera-no-query", count: 2, green: true, jitter: 0, camera: 0, focal: 2, cell_write: false, index_write: false },
++    Phase { name: "cull-dim", count: 1, green: true, jitter: 0, camera: 0, focal: 2, cell_write: true, index_write: true },
++    Phase { name: "repeat-cull", count: 1, green: true, jitter: 0, camera: 0, focal: 2, cell_write: false, index_write: false },
++    Phase { name: "clear", count: 1, green: true, jitter: 0, camera: 0, focal: 2, cell_write: true, index_write: true },
++    Phase { name: "typed-abort", count: 2, green: true, jitter: 0, camera: 0, focal: 2, cell_write: true, index_write: true },
++    Phase { name: "typed-recovery", count: 2, green: true, jitter: 0, camera: 0, focal: 2, cell_write: true, index_write: true },
++    Phase { name: "typed-repeat", count: 2, green: true, jitter: 0, camera: 0, focal: 2, cell_write: false, index_write: false },
++    Phase { name: "backend-abort", count: 1, green: true, jitter: 0, camera: 0, focal: 2, cell_write: true, index_write: true },
++    Phase { name: "backend-recovery", count: 1, green: true, jitter: 0, camera: 0, focal: 2, cell_write: true, index_write: true },
++    Phase { name: "portable-recovery", count: 1, green: true, jitter: 0, camera: 0, focal: 2, cell_write: false, index_write: false },
++    Phase { name: "shrink-empty", count: 0, green: false, jitter: 0, camera: 0, focal: 2, cell_write: true, index_write: true },
++    Phase { name: "repeat-shrink", count: 0, green: false, jitter: 0, camera: 0, focal: 2, cell_write: false, index_write: false },
++    Phase { name: "regrow", count: 2, green: false, jitter: 0, camera: 0, focal: 1, cell_write: true, index_write: true },
++    Phase { name: "final-repeat", count: 2, green: false, jitter: 0, camera: 0, focal: 1, cell_write: false, index_write: false },
++];
++const TIER:[usize;12]=[0,1,2,3,4,5,6,7,9,12,21,23];
++
++#[derive(Clone,Copy,PartialEq,Eq)]
++enum Fault { None, Typed, Backend }
++thread_local! { static FAULT:Cell<Fault>=const{Cell::new(Fault::None)}; }
++pub(super) fn after_cache_update(r:&mut Renderer)->Result<(),GpuError>{
++    match FAULT.with(|v|v.replace(Fault::None)){
++        Fault::None=>Ok(()),
++        Fault::Typed=>Err(GpuError::InvalidFrame(ABORT)),
++        Fault::Backend=>{
++            let _invalid=r.device().create_shader_module(wgpu::ShaderModuleDescriptor{
++                label:Some("R107 actual consumed fault after cell write"),
++                source:wgpu::ShaderSource::Wgsl("invalid WGSL !!!".into()),
++            });
++            let _=r.device().poll(wgpu::Maintain::Wait);
++            r.check_frame_errors().map(|_|())
++        }
++    }
++}
++fn authored(p:Phase)->Frame{
++    // Exact dyadic canonical RH ZO perspective, near=1 far=9, f=1 or 2.
++    let f0=p.focal as f32;
++    let x=p.camera as f32*0.25;
++    let projection=Mat4::from_cols([f0,0.,0.,0.,0.,f0,0.,0.,0.,0.,-1.125,-1.,0.,0.,-1.125,0.]);
++    let view=Mat4::from_translation(Vec3::new(x,0.,0.));
++    let mut f=Frame::new_with_camera(view,projection,Vec3::new(-x,0.,0.));
++    f.clear=[0.,0.,0.,1.]; f.ambient=[0.;3];f.sun.color=[0.;3];f.lights.sun=None;
++    f.lights.hemisphere=None;f.lights.environment=None;f.environment=None;f.csm=None;
++    f.post_process.tone_map=ToneMapMode::Linear;f.post_process.outline_width=0.;
++    let mesh=Arc::new(MeshData::from_vertices(
++        [[-8.,-8.],[8.,-8.],[8.,8.],[-8.,8.]].into_iter().map(|[x,y]|Vertex{position:Vec3::new(x,y,-4.),normal:Vec3::Z,uv:[0.;2]}).collect(),
++        vec![0,1,2,0,2,3]).unwrap());
++    let mut scene=Scene::new();
++    let node=scene.add_root(Node::new("R107 fullscreen lit cell witness")).unwrap();
++    f.draws.push(Draw::new(node,mesh,Arc::new(Material{base_color:[1.;4],metallic:0.,specular:0.,ior:1.,..Default::default()}),Mat4::IDENTITY).unwrap().with_shadows(NodeShadows{cast:false,receive:false}));
++    if p.count!=0 {
++        f.lights.points=(0..2).map(|i| {
++            let bright=i==1;let omitted=i==0&&p.count==1;
++            PointLight{position:Vec3::new(0.,0.,if omitted{-1000.}else{-1.}),color:if bright{if p.green{[0.,1.,0.]}else{[1.,0.,0.]}}else{[0.;3]},intensity:if bright{1024.}else{0.},range:if omitted{1.}else{128.}}
++        }).collect();
++    }
++    if p.jitter!=0 {f.apply_subpixel_jitter(if p.jitter==1{[0.0625,0.]}else{[-0.03125,0.015625]}).unwrap();}
++    f.validate().unwrap();f
++}
++// Independently closed form: broad light spheres cover all 2304 cells; the
++// dark light is either fully present or beyond far=9 and only bright ID1 remains.
++// Stable query rows are explicit represented unjittered clip rows, not Prepared.
++fn words(dst:&mut Vec<u8>,values:impl IntoIterator<Item=u32>,tier:bool){
++    for n in values{dst.extend(if tier{(n as f32).to_le_bytes()}else{n.to_le_bytes()});}
++}
++fn floats(dst:&mut Vec<u8>,values:impl IntoIterator<Item=f32>){
++    for n in values{dst.extend(n.to_le_bytes());}
++}
++fn packets(p:Phase,tier:bool)->[Vec<u8>;3]{
++    let(mut lights,mut cells,mut indices)=(Vec::new(),Vec::new(),Vec::new());
++    if p.count==0 {lights.resize(64,0);cells.resize(if tier{16}else{8},0);indices.resize(if tier{16}else{4},0);return [lights,cells,indices];}
++    for i in 0..2 {
++        let bright=i==1;let omitted=i==0&&p.count==1;
++        let c=if bright{if p.green{[0.,1.,0.]}else{[1.,0.,0.]}}else{[0.;3]};
++        floats(&mut lights,[0.,0.,if omitted{-1000.}else{-1.},1.,c[0],c[1],c[2],if bright{1024.}else{0.},0.,-1.,0.,if omitted{1.}else{128.},1.,0.,0.,0.]);
++    }
++    for i in 0..CELLS {words(&mut cells,[i*p.count,p.count],tier);words(&mut indices,(2-p.count)..2,tier);}
++    if p.jitter!=0 {
++        let f=p.focal as f32;let x=p.camera as f32*0.25;
++        floats(&mut cells,[f,0.,0.,f*x,0.,f,0.,0.,0.,0.,-1.,0.]);
++    }
++    [lights,cells,indices]
++}
++fn renderer(mode:&str,role:&str,samples:u32,tier:bool)->Renderer{
++    let r=pollster::block_on(Renderer::headless(Options{force_fallback_adapter:true,force_tier1:tier,sample_count:samples,shadow_size:0})).unwrap();
++    let a=r.adapter_info();assert_eq!((a.backend,a.device_type),(wgpu::Backend::Vulkan,wgpu::DeviceType::Cpu));
++    assert!(a.name.to_lowercase().contains("llvmpipe"));
++    assert_eq!(r.tier(),if tier{RenderTier::WebGl2Downlevel}else{RenderTier::WebGpuFull});
++    assert_eq!(r.sample_count(),samples);assert_eq!(r.hdr_format(),TextureFormat::Rgba16Float);
++    assert_eq!(r.format(),TextureFormat::Rgba8UnormSrgb);
++    println!("R107_CELL_ADAPTER mode={mode} role={role} tier1={tier} samples={samples} {a:?}");r
++}
++fn observed(r:&mut Renderer,f:&Frame)->(Result<RenderedImage,GpuError>,Vec<R87ClusterUpload>){
++    r87_start_cluster_uploads();
++    let result=r.render_to_rgba(f,W,H);
++    (result,r87_take_cluster_uploads())
++}
++fn image_check(im:&RenderedImage,p:Phase){
++    assert_eq!((im.width,im.height),(W,H));assert_eq!((im.stats.instances,im.stats.triangles,im.stats.color_draws,im.stats.shadow_draws),(1,2,1,0));
++    let pixel=if p.count==0{BLACK}else if p.green{GREEN}else{RED};
++    assert_eq!(im.rgba,pixel.repeat((W*H)as usize),"analytic lit frame {}",p.name);
++}
++fn raw(mode:&str,phase:&str,role:&str,kind:&str,bytes:&[u8]){
++    let dir=PathBuf::from(std::env::var_os("TRIA_R107_CLUSTER_CELL_RAW").expect("raw directory"));
++    std::fs::create_dir_all(&dir).unwrap();
++    let path=dir.join(format!("{mode}-{phase}-{role}.{kind}"));
++    assert!(!path.exists());std::fs::write(path,bytes).unwrap();
++}
++#[derive(Default)]
++struct Replay{cell:Vec<u8>,index:Vec<u8>,grown:bool}
++fn record(mode:&str,p:Phase,role:&str,tier:bool,old:bool,calls:&[R87ClusterUpload],im:Option<&RenderedImage>,replay:&mut Replay)->(usize,usize){
++    let reference=role=="reference";let want_cell=old||tier||reference||p.cell_write;let want_index=tier||reference||p.index_write;
++    let expected=packets(p,tier);replay.grown|=p.count!=0;
++    let mut names=vec!["lights"];if want_cell{names.push("cells");}if want_index{names.push("indices");}
++    assert_eq!(calls.iter().map(|c|c.slot).collect::<Vec<_>>(),names,"queue order {mode}/{}",p.name);
++    let mut sizes=[0;3];let mut caps=[0;3];
++    for (i,slot) in ["lights","cells","indices"].into_iter().enumerate(){
++        let c=calls.iter().find(|x|x.slot==slot);
++        let empty=vec![];
++        let bytes=if let Some(c)=c{
++            assert_eq!(c.offset,0);assert_eq!(c.bytes,expected[i],"actual {mode}/{} {slot} bytes",p.name);
++            let cap=if i==0{if tier{256}else{1024}}else if replay.grown{32768}else if tier{256}else{1024};
++            assert_eq!(c.capacity,cap);assert_eq!(c.extent,if tier{[(c.bytes.len()/16)as u32,1]}else{[0,0]});
++            sizes[i]=c.bytes.len();caps[i]=c.capacity;
++            if i==1{replay.cell.clone_from(&c.bytes);}if i==2{replay.index.clone_from(&c.bytes);}
++            &c.bytes
++        }else{&empty};
++        raw(mode,p.name,role,slot,bytes);
++    }
++    assert_eq!(replay.cell,expected[1],"active cell packet from actual writes");
++    assert_eq!(replay.index,expected[2],"active index packet from actual writes");
++    if let Some(im)=im{image_check(im,p);raw(mode,p.name,role,"rgba",&im.rgba);}
++    println!("R107_CELL_ROW mode={mode} phase={} role={role} cell_calls={} cell_bytes={} cell_capacity={} index_calls={} index_bytes={} index_capacity={} lights_bytes={} lights_capacity={} image={} exact=true",p.name,usize::from(want_cell),sizes[1],caps[1],usize::from(want_index),sizes[2],caps[2],sizes[0],caps[0],im.is_some());
++    (usize::from(want_cell),sizes[1])
++}
++fn actual_mode(mode:&str,samples:u32,old:bool){
++    let mut r=renderer(mode,"candidate",samples,false);let mut cold=renderer(mode,"reference",samples,false);
++    let mut live=Replay::default();let mut reference=Replay::default();let(mut writes,mut bytes,mut red)=(0,0,0);
++    for p in PHASES{
++        let f=authored(p);
++        if p.name=="clear"{r.clear_cache();}
++        if p.name=="portable-recovery"{
++            let mut bad=f.clone();bad.clear[0]=f32::NAN;
++            let(result,c)=observed(&mut r,&bad);assert!(matches!(result,Err(GpuError::Frame(_))));assert!(c.is_empty());r.check_errors().unwrap();
++            for slot in ["lights","cells","indices"]{raw(mode,"portable-denial","candidate",slot,&[]);}
++            println!("R107_CELL_PORTABLE mode={mode} typed_frame=true writes=0");
++        }
++        let fault=match p.name{"typed-abort"=>Fault::Typed,"backend-abort"=>Fault::Backend,_=>Fault::None};
++        if fault!=Fault::None{FAULT.with(|v|assert!(v.replace(fault)==Fault::None));}
++        let(result,c)=observed(&mut r,&f);
++        let im=if fault==Fault::None{Some(result.unwrap())}else{
++            assert!(if fault==Fault::Typed{matches!(result,Err(GpuError::InvalidFrame(ABORT)))}else{matches!(result,Err(GpuError::Backend(_)))});
++            assert!(FAULT.with(Cell::get)==Fault::None);
++            println!("R107_CELL_ABORT mode={mode} phase={} typed={} backend={} consumed_once=true",p.name,fault==Fault::Typed,fault==Fault::Backend);
++            None
++        };
++        r.check_errors().unwrap();
++        cold.clear_cache();let(res,cref)=observed(&mut cold,&f);let cim=res.unwrap();cold.check_errors().unwrap();
++        if let Some(im)=&im{assert_eq!(im.rgba,cim.rgba,"candidate vs cold {}",p.name);}
++        let (n,len)=record(mode,p,"candidate",false,old,&c,im.as_ref(),&mut live);
++        record(mode,p,"reference",false,old,&cref,Some(&cim),&mut reference);
++        writes+=n;bytes+=len;red+=usize::from(n!=usize::from(p.cell_write));
++    }
++    assert_eq!((writes,bytes,red),if old{(25,387344,11)}else{(14,221344,0)});
++    println!("R107_CELL_MODE mode={mode} phases=25 calls={writes} bytes={bytes} reference_bytes=387344 red={red} raw=201");
++}
++#[test]
++#[ignore="requires actual native software Vulkan Full1 and negotiated Full4"]
++fn r107_actual_cluster_cell_uploads(){
++    let old=std::env::var_os("TRIA_R107_EXPECT_OLD_RED").is_some();
++    actual_mode("full1",1,old);actual_mode("full4",4,old);
++    let mut r=renderer("tier1","control",1,true);let mut replay=Replay::default();
++    for idx in TIER{let p=PHASES[idx];let f=authored(p);let(res,c)=observed(&mut r,&f);let im=res.unwrap();r.check_errors().unwrap();record("tier1",p,"control",true,old,&c,Some(&im),&mut replay);}
++    println!("R107_CELL_DONE phase={} targets=22 red={} raw=450",if old{"legacy"}else{"desired"},if old{22}else{0});
++}
+diff --git a/crates/tria-wgpu/src/r87_cluster_index_upload_tests.rs b/crates/tria-wgpu/src/r87_cluster_index_upload_tests.rs
+--- a/crates/tria-wgpu/src/r87_cluster_index_upload_tests.rs
++++ b/crates/tria-wgpu/src/r87_cluster_index_upload_tests.rs
+@@ -337,8 +337,11 @@
+     println!("R87_ADAPTER mode={mode} samples={samples} info={adapter:?}");
+     let template = fixture();
+     let mut last_packet = Vec::new();
++    let mut last_cells = Vec::new();
+     let mut count = 0usize;
+     let mut total = 0usize;
++    let mut cell_count = 0usize;
++    let mut cell_total = 0usize;
+     for phase in PHASES {
+         if phase.name == "clear-cache" {
+             r.clear_cache();
+@@ -363,9 +366,19 @@
+         let img = r.render_to_rgba(&f, phase.size[0], phase.size[1]).unwrap();
+         let calls = r87_take_cluster_uploads();
+         let expected_index = old || tier1 || phase.fresh_index;
++        // R107 only changes the auxiliary full-tier cell packet policy.
++        // The historical R87 index oracle and lit membership controls remain.
++        let expected_cell = tier1 || matches!(
++            phase.name,
++            "cold" | "jitter" | "cull-zero" | "restore-membership" | "empty"
++                | "restore-lights" | "clear-cache" | "consumed-backend"
++        );
++        let mut slots = vec!["lights"];
++        if expected_cell { slots.push("cells"); }
++        if expected_index { slots.push("indices"); }
+         assert_eq!(
+             calls.len(),
+-            2 + usize::from(expected_index),
++            1 + usize::from(expected_cell) + usize::from(expected_index),
+             "{mode}/{}",
+             phase.name
+         );
+@@ -405,7 +418,13 @@
+                 extent,
+                 bytes,
+             } = call;
+-            assert_eq!(*slot, ["lights", "cells", "indices"][i]);
++            assert_eq!(*slot, slots[i]);
++            let i = match *slot {
++                "lights" => 0,
++                "cells" => 1,
++                "indices" => 2,
++                _ => unreachable!(),
++            };
+             assert_eq!(*offset, 0);
+             assert_eq!(
+                 bytes, &expected[i],
+@@ -424,13 +443,26 @@
+             capacities[i] = *capacity;
+             extents[i] = *extent;
+             raw(mode, phase.name, &format!("{slot}.upload"), bytes);
++            if i == 1 {
++                last_cells.clone_from(bytes);
++            }
+             if i == 2 {
+                 last_packet.clone_from(bytes);
+             }
+         }
++        if !expected_cell {
++            raw(mode, phase.name, "cells.upload", &[]);
++        }
+         if !expected_index {
+             raw(mode, phase.name, "indices.upload", &[]);
+         }
++        assert_eq!(
++            last_cells, expected[1],
++            "{mode}/{} complete active cell packet from actual queue writes",
++            phase.name
++        );
++        cell_count += usize::from(expected_cell);
++        cell_total += emitted[1];
+         assert_eq!(
+             last_packet, expected[2],
+             "{mode}/{} simulated active prefix from actual queue writes",
+@@ -470,9 +502,11 @@
+         (7, 7_068_676)
+     };
+     assert_eq!((count, total), want);
++    assert_eq!((cell_count, cell_total), if tier1 { (13, 221248) } else { (8, 129080) });
+     println!(
+         "R87_MODE_TERMINAL mode={mode} phases=13 raw=52 writes={count} bytes={total} fault=1 portable=1"
+     );
++    println!("R107_R87_CELL_MODE mode={mode} cell_calls={cell_count} cell_bytes={cell_total} active_cell_packets_exact=true");
+ }
+ 
+ #[test]

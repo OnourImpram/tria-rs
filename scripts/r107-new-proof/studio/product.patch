@@ -1,0 +1,57 @@
+--- a/apps/studio/index.html
++++ b/apps/studio/index.html
+@@ -191,6 +191,7 @@
+ #authored-base-color-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+ #gizmo-controls select,#gizmo-controls button{min-height:44px;min-width:44px;scroll-margin-block:12px}
+ #gizmo-visible[aria-disabled=true]{opacity:.55;cursor:not-allowed}
++#out[aria-disabled=true],#in[aria-disabled=true],#reset[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+ #gizmo-effective{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+ #local-translation-controls input[type=number],#apply-local-translation{min-height:44px;min-width:44px;scroll-margin-block:12px}
+ #local-translation-controls input[type=number]{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
+@@ -1377,6 +1378,12 @@
+   // The admitted pointer owns the native frozen mode and axes until it ends.
+   // Do not present another configuration or hide the handle mid-gesture.
+   const dragging = gizmoDragging();
++  // The frozen drag ray also depends on the current camera. Keep the
++  // existing focusable transport controls truthful for keyboard users.
++  for (const id of ['out', 'in', 'reset']) {
++    const button = $(id), disabled = String(dragging);
++    if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
++  }
+   const modeControl = $('gizmo-mode'), spaceControl = $('gizmo-space');
+   modeControl.value = { Translate: '0', Rotate: '1', Scale: '2' }[state.mode];
+   spaceControl.value = state.requestedSpace === 'Local' ? '1' : '0';
+@@ -1393,7 +1400,7 @@
+     explanation += ` Scale always uses Local axes. Requested ${state.requestedSpace} applies to Translate and Rotate.`;
+   }
+   if (dragging) {
+-    explanation += ' Finish the pointer gizmo edit before changing its mode, axes or visibility.';
++    explanation += ' Finish the pointer gizmo edit before changing its mode, axes or visibility. Camera orbit, zoom and reset are paused until the edit ends.';
+   }
+   if (!state.hasTarget) {
+     const local = readLocalVisibility();
+@@ -2278,6 +2285,7 @@
+ }
+ 
+ function resetCamera() {
++  if (gizmoDragging()) return;
+   if (studio) studio.restore_previous_view();
+   previousFrameOrbit = null;
+   [, , yaw, pitch, zoom] = SCENES[mode];
+@@ -2596,8 +2604,14 @@
+   const [a, b] = [...pointers.values()];
+   return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+ };
+-const scaleZoom = factor => { zoom = clamp(zoom * factor, 0.22, 3.6); dirty = true; };
+-const orbitBy = (dx, dy) => { yaw -= dx * 0.0085; pitch = clamp(pitch + dy * 0.0085, -1.5, 1.5); dirty = true; };
++const scaleZoom = factor => {
++  if (gizmoDragging()) return;
++  zoom = clamp(zoom * factor, 0.22, 3.6); dirty = true;
++};
++const orbitBy = (dx, dy) => {
++  if (gizmoDragging()) return;
++  yaw -= dx * 0.0085; pitch = clamp(pitch + dy * 0.0085, -1.5, 1.5); dirty = true;
++};
+ 
+ function dropGizmoOwner(releaseCapture = false) {
+   const owner = gizmoDragOwner;

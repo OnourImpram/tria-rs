@@ -1,0 +1,493 @@
+diff --git a/crates/tria-wasm/tests/r107_batch_transport_legacy.rs b/crates/tria-wasm/tests/r107_batch_transport_legacy.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a1f46b8bf3d90a24ed579d488280fd1268700b76
+--- /dev/null
++++ b/crates/tria-wasm/tests/r107_batch_transport_legacy.rs
+@@ -0,0 +1,60 @@
++//! Existing native packed write contract: transport hardening must not change these bytes or atomic semantics.
++use tria_wasm::TriaEngine;
++
++fn trs(x: f32) -> [f32; 10] {
++    [x, -0., f32::from_bits(1), 0., -0., 0., 2., -1., 0., 3.]
++}
++fn matrix(x: f32) -> [f32; 16] {
++    [1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., x, 0., 0., 1.]
++}
++fn bits(v: &[f32]) -> Vec<u32> {
++    v.iter().map(|x| x.to_bits()).collect()
++}
++fn state(e: &TriaEngine, a: u32, b: u32) -> [Vec<u32>; 2] {
++    [bits(&e.node_values(a).unwrap()), bits(&e.node_values(b).unwrap())]
++}
++#[test]
++fn r107_existing_trs_packed_atomic_order_and_exact_bits() {
++    let mut e = TriaEngine::new(24, 24).unwrap();
++    let a = e.add_node("a", None, None, None, &trs(1.), true).unwrap();
++    let b = e.add_node("b", None, None, None, &trs(2.), true).unwrap();
++    assert_eq!([a, b], [0, 1]);
++    let old = state(&e, a, b);
++    let mut bad = trs(99.);
++    bad[6] = 0.;
++    assert!(e.update_transforms_batch(&[a, b], &[trs(9.), bad].concat()).is_err());
++    assert_eq!(state(&e, a, b), old);
++    assert!(e.update_transforms_batch(&[a, u32::MAX], &[trs(9.), trs(10.)].concat()).is_err());
++    assert_eq!(state(&e, a, b), old);
++    assert_eq!(e.update_transforms_batch(&[a, a], &[trs(3.), trs(4.)].concat()).unwrap(), 2);
++    assert_eq!(bits(&e.node_values(a).unwrap()), bits(&trs(4.)));
++    assert_eq!(bits(&e.node_values(b).unwrap()), old[1]);
++    assert_eq!(e.update_transforms_batch(&[], &[]).unwrap(), 0);
++    e.remove_node(b).unwrap();
++    let retained = bits(&e.node_values(a).unwrap());
++    assert!(e.update_transforms_batch(&[a, b], &[trs(9.), trs(10.)].concat()).is_err());
++    assert_eq!(bits(&e.node_values(a).unwrap()), retained);
++    println!("R107_BATCH_NATIVE_LEGACY trs exact_bits=true duplicate_last=true invalid_later=true unknown_later=true stale_later=true empty=true");
++}
++#[test]
++fn r107_existing_matrix_packed_atomic_order_and_exact_position() {
++    let mut e = TriaEngine::new(24, 24).unwrap();
++    let a = e.add_node("a", None, None, None, &trs(1.), true).unwrap();
++    let b = e.add_node("b", None, None, None, &trs(2.), true).unwrap();
++    let old = state(&e, a, b);
++    let mut singular = matrix(99.);
++    singular[0] = 0.;
++    assert!(e.update_instances_batch(&[a, b], &[matrix(9.), singular].concat()).is_err());
++    assert_eq!(state(&e, a, b), old);
++    assert!(e.update_instances_batch(&[a, u32::MAX], &[matrix(9.), matrix(10.)].concat()).is_err());
++    assert_eq!(state(&e, a, b), old);
++    assert_eq!(e.update_instances_batch(&[a, a], &[matrix(3.), matrix(4.)].concat()).unwrap(), 2);
++    assert_eq!(e.node_world(a).unwrap(), matrix(4.));
++    assert_eq!(bits(&e.node_values(b).unwrap()), old[1]);
++    assert_eq!(e.update_instances_batch(&[], &[]).unwrap(), 0);
++    e.remove_node(b).unwrap();
++    let retained = bits(&e.node_values(a).unwrap());
++    assert!(e.update_instances_batch(&[a, b], &[matrix(9.), matrix(10.)].concat()).is_err());
++    assert_eq!(bits(&e.node_values(a).unwrap()), retained);
++    println!("R107_BATCH_NATIVE_LEGACY matrix exact_position=true duplicate_last=true invalid_later=true unknown_later=true stale_later=true empty=true");
++}
+diff --git a/packages/tria-web/test/r107-batch-transport.test.mjs b/packages/tria-web/test/r107-batch-transport.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..85a4bf288f5aa69eaa4cb5589a61995f7f30d0b3
+--- /dev/null
++++ b/packages/tria-web/test/r107-batch-transport.test.mjs
+@@ -0,0 +1,225 @@
++// R107 OLD-first: preserve the selected record across the existing packed write boundary.
++import assert from "node:assert/strict";
++import {readFileSync} from "node:fs";
++import {test} from "node:test";
++import {runInNewContext} from "node:vm";
++import {TriaEngine as Base,initTriaSync as initBase} from "../src/index.ts";
++import {TriaEngine as Asset,initTriaSync as initAsset} from "../src/gpu.ts";
++import {TriaEngine as BaseRaw} from "../wasm/tria_wasm.js";
++import {TriaEngine as AssetRaw} from "../wasm/tria_wasm_gpu.js";
++initBase(readFileSync(new URL("../wasm/tria_wasm_bg.wasm",import.meta.url)));
++initAsset(readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm",import.meta.url)));
++
++const MODES=[
++ {key:"matrix",api:"updateInstancesBatch",raw:"update_instances_batch",stride:16,x:12},
++ {key:"trs",api:"updateTransformsBatch",raw:"update_transforms_batch",stride:10,x:0},
++];
++const mark=o=>console.log("R107_BATCH_TRANSPORT "+JSON.stringify(o));
++const trs=(x,scale=[1,1,1])=>[x,0,0,0,0,0,1,...scale];
++const matrix=x=>[1,0,0,0,0,1,0,0,0,0,1,0,x,0,0,1];
++const rec=(m,x)=>m.key==="matrix"?matrix(x):trs(x);
++const words=v=>[...new Uint32Array(Float32Array.from(v).buffer)];
++const local=(s,id)=>{const t=s.getTransform(id);return [...t.position,...t.rotation,...t.scale];};
++const owner=(t,E)=>{const e=new E(24,24);t.after(()=>e.dispose());return e;};
++function make(t,E){
++ const e=owner(t,E),s=e.scene,a=s.addGroup("first",{position:[1,0,0]}),
++ b=s.addGroup("second",{position:[2,0,0]});
++ assert.deepEqual([a,b],[0,1]);return {e,s,a,b};
++}
++const positions=f=>[f.s.getTransform(f.a).position[0],f.s.getTransform(f.b).position[0]];
++const exactState=f=>[words(local(f.s,f.a)),words(local(f.s,f.b))];
++function withRaw(Raw,mode,act){
++ const proto=Raw.prototype,old=proto[mode.raw];
++ assert.equal(typeof old,"function");let calls=0,dead=false;
++ proto[mode.raw]=function(...args){
++  calls++;
++  // A test-only tripwire: count actual calls but never enter freed native state.
++  if(dead)throw new Error("R107_RAW_AFTER_DISPOSE");
++  return Reflect.apply(old,this,args);
++ };
++ try{return act(()=>calls,()=>{dead=true;});}
++ finally{proto[mode.raw]=old;}
++}
++function invoke(f,m,ids,values){
++ try{return {rejected:false,count:f.s[m.api](ids,values),error:"none"};}
++ catch(e){return {rejected:true,count:null,error:
++  String(e?.message??e).includes("R107_RAW_AFTER_DISPOSE")?"raw-after-dispose":
++  String(e?.message??e).includes("TriaEngine has been disposed")?"disposed":"rejected"};}
++}
++function mixed(t,E,R,m,kind){
++ const f=make(t,E);let reads=0,ids,values,external;
++ return withRaw(R,m,calls=>{
++  if(kind.startsWith("typed-id")){
++   ids=new Uint32Array([f.a]);const plain=rec(m,9);
++   const mutate=()=>{reads++;ids[0]=f.b;};
++   if(kind==="typed-id-index"){
++    const v=plain[0];Object.defineProperty(plain,0,{get(){mutate();return v;}});values=plain;
++   }else{
++    values=new Proxy(plain,{get(target,key,receiver){if(key==="length")mutate();return Reflect.get(target,key,receiver);}});
++   }
++   external=()=>ids[0];
++  }else{
++   values=new Float32Array(rec(m,9));const plain=[f.a];
++   const mutate=()=>{reads++;values[m.x]=99;};
++   if(kind==="typed-value-index"){
++    Object.defineProperty(plain,0,{get(){mutate();return f.a;}});ids=plain;
++   }else{
++    ids=new Proxy(plain,{get(target,key,receiver){if(key==="length")mutate();return Reflect.get(target,key,receiver);}});
++   }
++   external=()=>values[m.x];
++  }
++  const o=invoke(f,m,ids,values);return {mode:m.key,kind,...o,reads,rawCalls:calls(),external:external(),positions:positions(f)};
++ });
++}
++function storage(t,E,R,m,kind){
++ const f=make(t,E);
++ return withRaw(R,m,calls=>{
++  let ids=new Uint32Array([f.a]),values=new Float32Array(rec(m,9));
++  if(kind==="sab-id"||kind==="sab-value"){
++   if(kind==="sab-id"){ids=new Uint32Array(new SharedArrayBuffer(4));ids[0]=f.a;}
++   else{values=new Float32Array(new SharedArrayBuffer(m.stride*4));values.set(rec(m,9));}
++  }else if(kind==="rab-id"||kind==="rab-value"){
++   if(kind==="rab-id"){ids=new Uint32Array(new ArrayBuffer(4,{maxByteLength:8}),0,1);ids[0]=f.a;}
++   else{values=new Float32Array(new ArrayBuffer(m.stride*4,{maxByteLength:m.stride*4+4}),0,m.stride);values.set(rec(m,9));}
++  }else if(kind==="rab-oob-pair"){
++   const ib=new ArrayBuffer(8,{maxByteLength:16}),vb=new ArrayBuffer((m.stride+1)*4,{maxByteLength:(m.stride+2)*4});
++   ids=new Uint32Array(ib,4,1);values=new Float32Array(vb,4,m.stride);ids[0]=f.a;values.set(rec(m,9));
++   ib.resize(0);vb.resize(0);assert.equal(ids.length,0);assert.equal(values.length,0);
++  }else if(kind==="sab-empty"){
++   ids=new Uint32Array(new SharedArrayBuffer(0));values=new Float32Array();
++  }else{
++   assert.equal(kind,"rab-empty");ids=new Uint32Array(new ArrayBuffer(0,{maxByteLength:4}));values=new Float32Array();
++  }
++  const lens=[ids.length,values.length];const o=invoke(f,m,ids,values);
++  return {mode:m.key,kind,lens,...o,rawCalls:calls(),positions:positions(f)};
++ });
++}
++function malformed(t,E,R,m,kind){
++ const f=make(t,E);
++ return withRaw(R,m,calls=>{
++  let ids=[f.a],values=rec(m,9),hook=0;
++  if(kind==="id-coercion"){
++   ids[0]={[Symbol.toPrimitive](){hook++;return "0";}};
++  }else if(kind==="value-coercion"){
++   values[0]={toJSON(){hook++;return 9;}};
++  }else if(kind==="inherited-id"){
++   delete ids[0];Object.setPrototypeOf(ids,Object.create(Array.prototype,{0:{get(){hook++;return f.a;}}}));
++  }else{
++   assert.equal(kind,"inherited-value");const v=values[0];delete values[0];
++   Object.setPrototypeOf(values,Object.create(Array.prototype,{0:{get(){hook++;return v;}}}));
++  }
++  const o=invoke(f,m,ids,values);
++  return {mode:m.key,kind,...o,hook,rawCalls:calls(),positions:positions(f)};
++ });
++}
++function lifetime(t,E,R,m,kind){
++ const f=make(t,E);
++ return withRaw(R,m,(calls,retire)=>{
++  let first=0,later=0,ids,values;
++  const dispose=()=>{first++;retire();f.e.dispose();};
++  if(kind==="already-disposed"){
++   ids=[f.a,f.b];Object.defineProperty(ids,0,{get(){later++;return f.a;}});
++   values=[...rec(m,9),...rec(m,10)];dispose();
++  }else if(kind==="id-accessor"){
++   ids=[f.a,f.b];Object.defineProperty(ids,0,{get(){dispose();return f.a;}});
++   Object.defineProperty(ids,1,{get(){later++;return f.b;}});
++   values=new Float32Array([...rec(m,9),...rec(m,10)]);
++  }else if(kind==="value-accessor"){
++   ids=new Uint32Array([f.a]);values=rec(m,9);const x=values[0],y=values[1];
++   Object.defineProperty(values,0,{get(){dispose();return x;}});
++   Object.defineProperty(values,1,{get(){later++;return y;}});
++  }else{
++   assert.equal(kind,"length-accessor");const plain=[f.a];Object.defineProperty(plain,0,{get(){later++;return f.a;}});
++   ids=new Proxy(plain,{get(target,key,receiver){if(key==="length")dispose();return Reflect.get(target,key,receiver);}});
++   values=new Float32Array(rec(m,9));
++  }
++  const o=invoke(f,m,ids,values);
++  return {mode:m.key,kind,...o,disposed:first,laterReads:later,rawCalls:calls()};
++ });
++}
++const desiredResult={rejected:false,count:1,error:"none"},denied={rejected:true,count:null,error:"rejected"};
++const target=(entry,kind,actual,want)=>{mark({entry,case:kind,rows:actual});assert.deepEqual(actual,want,"R107_BATCH_TRANSPORT_REQUIRED "+kind);};
++const mixedKinds=["typed-id-index","typed-id-length","typed-value-index","typed-value-length"];
++const storageKinds=["sab-id","sab-value","rab-id","rab-value","rab-oob-pair","sab-empty","rab-empty"];
++const malformedKinds=["id-coercion","value-coercion","inherited-id","inherited-value"];
++const lifetimeKinds=["already-disposed","id-accessor","value-accessor","length-accessor"];
++
++for(const [entry,E,R] of [["CPU",Base,BaseRaw],["GPU-capable CPU",Asset,AssetRaw]]){
++ test(entry+": R107 fixed typed offsets, own metadata and atomic packed controls",t=>{
++  for(const m of MODES){
++   const f=make(t,E);withRaw(R,m,calls=>{
++    const ids=runInNewContext(`(()=>{const v=new Uint32Array(new ArrayBuffer(16),4,2);v.set([0,1]);return v})()`);
++    const vals=runInNewContext(`(()=>{const v=new Float32Array(new ArrayBuffer(${(m.stride*2+2)*4}),4,${m.stride*2});v.set(${JSON.stringify([...rec(m,7),...rec(m,8)])});return v})()`);
++    let metadata=0;
++    for(const x of [ids,vals])for(const name of ["length","buffer","byteOffset",Symbol.iterator])
++     Object.defineProperty(x,name,{get(){metadata++;throw new Error("must use intrinsic typed metadata");}});
++    assert.equal(f.s[m.api](ids,vals),2);assert.equal(metadata,0);assert.equal(calls(),1);
++    assert.deepEqual(positions(f),[7,8]);assert.deepEqual([ids[0],ids[1]],[0,1]);assert.equal(vals[m.x],7);assert.equal(vals[m.stride+m.x],8);
++    // Dense ordinary arrays and duplicates retain the prior last-record policy.
++    assert.equal(f.s[m.api]([f.a,f.a],[...rec(m,3),...rec(m,4)]),2);assert.deepEqual(positions(f),[4,8]);
++    const baseline=exactState(f);const bad=rec(m,6);
++    if(m.key==="matrix")bad[0]=0;else bad[6]=0;
++    assert.throws(()=>f.s[m.api]([f.a,f.b],[...rec(m,5),...bad]));assert.deepEqual(exactState(f),baseline);
++    assert.throws(()=>f.s[m.api]([f.a,0xffffffff],[...rec(m,5),...rec(m,6)]));assert.deepEqual(exactState(f),baseline);
++    f.s.remove(f.b);const alive=words(local(f.s,f.a));
++    assert.throws(()=>f.s[m.api]([f.a,f.b],[...rec(m,5),...rec(m,6)]));assert.deepEqual(words(local(f.s,f.a)),alive);
++    assert.equal(f.s[m.api](new Uint32Array(),new Float32Array()),0);
++   });
++  }
++  // TRS retains exact represented authored values, including signed zero/subnormal and nonunit q.
++  const f=make(t,E),record=[-0,2**-149,3,0,-0,0,2,2,-0,-3];
++  assert.equal(f.s.updateTransformsBatch(new Uint32Array([f.a]),new Float32Array(record)),1);
++  assert.deepEqual(words(local(f.s,f.a)),words(record));
++  mark({entry,case:"fixed-control",modes:2,crossRealmOffset:true,metadataReads:0,duplicateLast:true,dense:true,atomicLater:true,unknownLater:true,staleLater:true,ordinaryEmpty:true,exactTrsBits:true});
++ });
++ test(entry+": R107 detached buffers reject before any partner read or native call",t=>{
++  for(const m of MODES)for(const kind of ["id","value","empty-id","empty-value"]){
++   const f=make(t,E);withRaw(R,m,calls=>{
++    let partnerReads=0,ids,values,buffer;
++    if(kind.endsWith("id")){
++     buffer=new ArrayBuffer(kind.startsWith("empty")?0:4);ids=new Uint32Array(buffer);
++     values=rec(m,9);Object.defineProperty(values,0,{get(){partnerReads++;return 9;}});
++    }else{
++     buffer=new ArrayBuffer(kind.startsWith("empty")?0:m.stride*4);values=new Float32Array(buffer);
++     ids=[f.a];Object.defineProperty(ids,0,{get(){partnerReads++;return f.a;}});
++    }
++    structuredClone(buffer,{transfer:[buffer]});
++    assert.equal(buffer.detached,true);assert.equal(buffer.byteLength,0);
++    assert.equal(kind.endsWith("id")?ids.length:values.length,0);
++    assert.equal(invoke(f,m,ids,values).rejected,true);assert.equal(calls(),0);assert.equal(partnerReads,0);
++    assert.deepEqual(positions(f),[1,2]);
++   });
++  }
++  mark({entry,case:"detached-control",modes:2,cases:8,detachedIncludingEmpty:true,partnerReads:0,rawCalls:0,unchanged:true});
++ });
++ test(entry+": R107 ten thousand fixed typed batch records retain both real update routes",t=>{
++  const e=owner(t,E),s=e.scene,N=10000,ids=new Uint32Array(N),values=new Float32Array(N*10),matrices=new Float32Array(N*16);
++  for(let i=0;i<N;i++){ids[i]=s.addGroup("node");values.set(trs(i,[i%2?-1:1,0,2]),i*10);matrices.set(matrix(N-i),i*16);}
++  assert.equal(s.updateTransformsBatch(ids,values),N);
++  const first=s.readTransformsBatch(ids,N*44);assert.deepEqual(first.ids,ids);assert.deepEqual(first.transforms,values);
++  assert.equal(s.updateInstancesBatch(ids,matrices),N);
++  const second=s.readTransformsBatch(ids,N*44);assert.deepEqual(second.ids,ids);
++  for(let i=0;i<N;i++)assert.deepEqual(Array.from(second.transforms.subarray(i*10,i*10+10)),trs(N-i));
++  mark({entry,case:"large-control",records:N,trs:N,matrix:N,authoredExact:true,matrixExact:true});
++ });
++ test(entry+": R107 mixed typed partner snapshot precedes every ordinary array read",t=>{
++  const rows=MODES.flatMap(m=>mixedKinds.map(k=>mixed(t,E,R,m,k)));
++  const wanted=MODES.flatMap(m=>mixedKinds.map(kind=>({mode:m.key,kind,...desiredResult,reads:1,rawCalls:1,external:kind.startsWith("typed-id")?1:99,positions:[9,2]})));
++  target(entry,"mixed",rows,wanted);
++ });
++ test(entry+": R107 shared and resizable backing storage is denied before native mutation",t=>{
++  const rows=MODES.flatMap(m=>storageKinds.map(k=>storage(t,E,R,m,k)));
++  const wanted=MODES.flatMap(m=>storageKinds.map(kind=>({mode:m.key,kind,lens:kind.endsWith("empty")||kind==="rab-oob-pair"?[0,0]:[1,m.stride],...denied,rawCalls:0,positions:[1,2]})));
++  target(entry,"storage",rows,wanted);
++ });
++ test(entry+": R107 hostile primitive conversion and inherited array holes are never read",t=>{
++  const rows=MODES.flatMap(m=>malformedKinds.map(k=>malformed(t,E,R,m,k)));
++  const wanted=MODES.flatMap(m=>malformedKinds.map(kind=>({mode:m.key,kind,...denied,hook:0,rawCalls:0,positions:[1,2]})));
++  target(entry,"malformed",rows,wanted);
++ });
++ test(entry+": R107 disposed owner stops all later caller reads before any raw call",t=>{
++  const rows=MODES.flatMap(m=>lifetimeKinds.map(k=>lifetime(t,E,R,m,k)));
++  const wanted=MODES.flatMap(m=>lifetimeKinds.map(kind=>({mode:m.key,kind,rejected:true,count:null,error:"disposed",disposed:1,laterReads:0,rawCalls:0})));
++  target(entry,"lifetime",rows,wanted);
++ });
++}
+diff --git a/packages/tria-web/test/r107-batch-transport.types.ts b/packages/tria-web/test/r107-batch-transport.types.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..8ea32647e283bd1b5ce0ca11983d987da70257bc
+--- /dev/null
++++ b/packages/tria-web/test/r107-batch-transport.types.ts
+@@ -0,0 +1,21 @@
++import type {Scene as BaseScene, NodeId} from "../src/index.ts";
++import type {Scene as AssetScene} from "../src/gpu.ts";
++declare const base: BaseScene;
++declare const asset: AssetScene;
++declare const ids: Uint32Array;
++declare const values: Float32Array;
++declare const plainIds: readonly NodeId[];
++declare const plainValues: readonly number[];
++const a:number=base.updateTransformsBatch(ids,values);
++const b:number=base.updateInstancesBatch(plainIds,plainValues);
++const c:number=asset.updateTransformsBatch(plainIds,values);
++const d:number=asset.updateInstancesBatch(ids,plainValues);
++// @ts-expect-error wrong typed ID stream
++base.updateTransformsBatch(new Float32Array(),values);
++// @ts-expect-error wrong typed value stream
++asset.updateInstancesBatch(ids,new Float64Array());
++// @ts-expect-error primitive strings are never IDs
++asset.updateTransformsBatch(["0"],values);
++// @ts-expect-error primitive strings are never packed values
++base.updateInstancesBatch(ids,["1"]);
++void [a,b,c,d];
+diff --git a/scripts/verify-r107-batch-transport.py b/scripts/verify-r107-batch-transport.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..6e7932b6f7fa3c5db09f35c73993ac08709fd450
+--- /dev/null
++++ b/scripts/verify-r107-batch-transport.py
+@@ -0,0 +1,163 @@
++#!/usr/bin/env python3
++"""R107 OLD-first existing batch write transport witness; strict raw observations, no fixture replay."""
++import argparse,hashlib,json,re
++from pathlib import Path
++SOURCE_SHA="02df87685d31efdc1f6316ecf3b865730fc625cadca9d58c3f53dc846c11cc8c"
++INSTALLED_SHA="48f6b923fc8d40200f6849d513caffdccdfe42389f38e9a4e51b402b46afc000"
++SOURCE_TYPE_SHA="e4f84d58909000c67c0ab8fc0e05d8d383afa2758a584e3b43e8ccf299171244"
++INSTALLED_TYPE_SHA="01be54c30625576218310cefcb866154ac52f5a06f69c6223ea83a557358d394"
++NATIVE_SOURCE_SHA="5005ba128d6a8734a1ce1c572d873e2f4a835f951eee2181d49d910efbb15de7"
++OLD_RAW_SHA="e7aa0bb1f167dd9b7c4ad7935427befe99dcce65827552de04f3b8d40ea2e903"
++PREFIX="# R107_BATCH_TRANSPORT "
++ENTRIES=("CPU","GPU-capable CPU")
++CASES=("fixed-control","detached-control","large-control","mixed","storage","malformed","lifetime")
++TITLE_SUFFIXES=(
++ "fixed typed offsets, own metadata and atomic packed controls",
++ "detached buffers reject before any partner read or native call",
++ "ten thousand fixed typed batch records retain both real update routes",
++ "mixed typed partner snapshot precedes every ordinary array read",
++ "shared and resizable backing storage is denied before native mutation",
++ "hostile primitive conversion and inherited array holes are never read",
++ "disposed owner stops all later caller reads before any raw call",
++)
++TITLES=[entry+": R107 "+title for entry in ENTRIES for title in TITLE_SUFFIXES]
++MODES=(("matrix",16),("trs",10))
++MIXED=("typed-id-index","typed-id-length","typed-value-index","typed-value-length")
++STORAGE=("sab-id","sab-value","rab-id","rab-value","rab-oob-pair","sab-empty","rab-empty")
++MALFORMED=("id-coercion","value-coercion","inherited-id","inherited-value")
++LIFETIME=("already-disposed","id-accessor","value-accessor","length-accessor")
++REPLACE=[
++ ("../src/index.ts","@tria-rs/web"),("../src/gpu.ts","@tria-rs/web/gpu"),
++ ("../wasm/tria_wasm.js","@tria-rs/web/wasm/tria_wasm.js"),("../wasm/tria_wasm_gpu.js","@tria-rs/web/wasm/tria_wasm_gpu.js"),
++ ('new URL("../wasm/tria_wasm_bg.wasm",import.meta.url)','new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_bg.wasm"))'),
++ ('new URL("../wasm/tria_wasm_gpu_bg.wasm",import.meta.url)','new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"))'),
++]
++NATIVE_NAMES=("r107_existing_matrix_packed_atomic_order_and_exact_position","r107_existing_trs_packed_atomic_order_and_exact_bits")
++NATIVE_MARKERS=(
++ "R107_BATCH_NATIVE_LEGACY matrix exact_position=true duplicate_last=true invalid_later=true unknown_later=true stale_later=true empty=true",
++ "R107_BATCH_NATIVE_LEGACY trs exact_bits=true duplicate_last=true invalid_later=true unknown_later=true stale_later=true empty=true",
++)
++
++def sha(b):return hashlib.sha256(b).hexdigest()
++def literal(value):return json.dumps(value,separators=(",",":"),ensure_ascii=False,allow_nan=False)
++def strict_json(s):
++ def pairs(items):
++  d={}
++  for k,v in items:
++   assert k not in d,"duplicate JSON key"
++   d[k]=v
++  return d
++ return json.loads(s,object_pairs_hook=pairs,parse_constant=lambda s:(_ for _ in ()).throw(ValueError(s)))
++def convert(source,rr):
++ for a,b in rr:
++  assert source.count(a)==1 and b not in source,("wrong replacement",a)
++  source=source.replace(a,b)
++ return source
++def installed(source,types=False):
++ assert sha(source)==(SOURCE_TYPE_SHA if types else SOURCE_SHA)
++ rr=REPLACE[:2] if types else REPLACE;b=convert(source.decode(),rr).encode()
++ assert sha(b)==(INSTALLED_TYPE_SHA if types else INSTALLED_SHA)
++ assert convert(b.decode(),[(y,x) for x,y in reversed(rr)]).encode()==source
++ return b
++
++def returned(n):return {"rejected":False,"count":n,"error":"none"}
++def rejected(error="rejected"):return {"rejected":True,"count":None,"error":error}
++
++def expected(phase):
++ assert phase in ("old","new");old=phase=="old"
++ results=[]
++ for entry in ENTRIES:
++  results.extend([
++   {"entry":entry,"case":"fixed-control","modes":2,"crossRealmOffset":True,"metadataReads":0,
++    "duplicateLast":True,"dense":True,"atomicLater":True,"unknownLater":True,"staleLater":True,"ordinaryEmpty":True,"exactTrsBits":True},
++   {"entry":entry,"case":"detached-control","modes":2,"cases":8,"detachedIncludingEmpty":True,"partnerReads":0,"rawCalls":0,"unchanged":True},
++   {"entry":entry,"case":"large-control","records":10000,"trs":10000,"matrix":10000,"authoredExact":True,"matrixExact":True},
++  ])
++  rows=[]
++  for mode,_ in MODES:
++   for kind in MIXED:
++    id_partner=kind.startswith("typed-id")
++    rows.append({"mode":mode,"kind":kind,**returned(1),"reads":1,"rawCalls":1,"external":1 if id_partner else 99,
++                 "positions":([1,9] if id_partner else [99,2]) if old else [9,2]})
++  results.append({"entry":entry,"case":"mixed","rows":rows})
++  rows=[]
++  for mode,stride in MODES:
++   for kind in STORAGE:
++    empty=kind.endswith("empty") or kind=="rab-oob-pair"
++    rows.append({"mode":mode,"kind":kind,"lens":[0,0] if empty else [1,stride],
++                 **(returned(0 if empty else 1) if old else rejected()),"rawCalls":int(old),
++                 "positions":[9,2] if old and not empty else [1,2]})
++  results.append({"entry":entry,"case":"storage","rows":rows})
++  rows=[]
++  for mode,_ in MODES:
++   for kind in MALFORMED:
++    inherited=kind.startswith("inherited")
++    rows.append({"mode":mode,"kind":kind,**(returned(1) if old and inherited else rejected()),
++                 "hook":int(old),"rawCalls":int(old and inherited),"positions":[9,2] if old and inherited else [1,2]})
++  results.append({"entry":entry,"case":"malformed","rows":rows})
++  rows=[]
++  for mode,_ in MODES:
++   for kind in LIFETIME:
++    rows.append({"mode":mode,"kind":kind,**rejected("raw-after-dispose" if old else "disposed"),
++                 "disposed":1,"laterReads":int(old),"rawCalls":int(old)})
++  results.append({"entry":entry,"case":"lifetime","rows":rows})
++ return results
++
++def validate(stdout,stderr,rc,phase):
++ old=phase=="old";assert phase in ("old","new") and rc==(1 if old else 0) and stderr==""
++ lines=stdout.splitlines()
++ assert lines.count("TAP version 13")==lines.count("1..14")==1
++ assert [l.removeprefix("# Subtest: ") for l in lines if l.startswith("# Subtest: ")]==TITLES
++ results=[(i,l) for i,l in enumerate(lines) if re.match(r"^(ok|not ok) [1-9][0-9]* - ",l)]
++ healthy=(1,2,3,8,9,10)
++ want=[f"{'not ok' if old and i not in healthy else 'ok'} {i} - {name}" for i,name in enumerate(TITLES,1)]
++ assert [l for i,l in results]==want
++ for j,(i,l) in enumerate(results):
++  tail=results[j+1][0] if j+1<len(results) else len(lines);block=lines[i:tail]
++  issues=[x for x in block if x.startswith(("  failureType:","  error:","  code:","  name:","  operator:"))]
++  if old and j+1 not in healthy:
++   assert issues==["  failureType: 'testCodeFailure'","  error: |-","  code: 'ERR_ASSERTION'","  name: 'AssertionError'","  operator: 'deepStrictEqual'"],issues
++   assert block.count("    R107_BATCH_TRANSPORT_REQUIRED "+CASES[j%7])==1
++   assert any("target (" in s and "r107-batch-transport.test.mjs:" in s for s in block)
++  else:assert not issues
++ assert [l for l in lines if l.startswith(("# tests ","# suites ","# pass ","# fail ","# cancelled ","# skipped ","# todo "))]==[
++  "# tests 14","# suites 0",f"# pass {6 if old else 14}",f"# fail {8 if old else 0}","# cancelled 0","# skipped 0","# todo 0"]
++ raw=[l.removeprefix(PREFIX) for l in lines if l.startswith(PREFIX)]
++ assert len(raw)==sum("R107_BATCH_TRANSPORT " in l for l in lines)==14
++ rows=expected(phase);assert [strict_json(s) for s in raw]==rows and raw==[literal(r) for r in rows]
++ digest=sha("\n".join(raw).encode());assert digest==sha("\n".join(literal(r) for r in rows).encode())
++ if old:assert digest==OLD_RAW_SHA
++ assert sum("R107_BATCH_TRANSPORT_REQUIRED " in l for l in lines)==(8 if old else 0)
++ return {"phase":phase,"tests":14,"passed":6 if old else 14,"requiredRed":8 if old else 0,
++         "markerRows":14,"markerSha256":digest,"literalRows":raw,"sourceFixtureSha256":SOURCE_SHA,"installedFixtureSha256":INSTALLED_SHA}
++
++def validate_types(stdout,stderr,rc,phase):
++ assert phase in ("old","new") and rc==0 and stdout==stderr==""
++ return {"phase":phase,"diagnostics":[]}
++
++def validate_native(stdout,stderr,rc,phase):
++ assert phase in ("old","new") and rc==0 and not re.search(r"(^|\n)error(?:\[|:)",stderr)
++ lines=stdout.splitlines();assert lines.count("running 2 tests")==1
++ names=[];markers=[]
++ for line in lines:
++  m=re.fullmatch(r"test (r107_existing_[a-z_]+) \.\.\. (R107_BATCH_NATIVE_LEGACY .+)",line)
++  if m:names.append(m[1]);markers.append(m[2])
++  elif line.startswith("test r107_existing_"):
++   m=re.fullmatch(r"test (r107_existing_[a-z_]+) \.\.\. (?:ok)?",line);assert m;names.append(m[1])
++  elif line.startswith("R107_BATCH_NATIVE_LEGACY "):markers.append(line)
++ assert tuple(names)==NATIVE_NAMES and tuple(markers)==NATIVE_MARKERS
++ assert sum("R107_BATCH_NATIVE_LEGACY " in l for l in lines)==2
++ summaries=[l for l in lines if l.startswith("test result:")]
++ assert len(summaries)==1 and re.fullmatch(r"test result: ok\. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [\d.]+s",summaries[0])
++ return {"phase":phase,"tests":2,"passed":2,"markers":markers,"markerSha256":sha("\n".join(markers).encode()),"nativeSourceSha256":NATIVE_SOURCE_SHA}
++
++if __name__=="__main__":
++ p=argparse.ArgumentParser(description=__doc__);sp=p.add_subparsers(dest="cmd",required=True)
++ q=sp.add_parser("installed");q.add_argument("source",type=Path);q.add_argument("target",type=Path);q.add_argument("--types",action="store_true")
++ for n in ("runtime","types","native"):
++  q=sp.add_parser(n);q.add_argument("phase",choices=("old","new"));q.add_argument("stdout",type=Path);q.add_argument("stderr",type=Path);q.add_argument("exit",type=Path)
++ a=p.parse_args()
++ if a.cmd=="installed":a.target.write_bytes(installed(a.source.read_bytes(),a.types))
++ else:
++  fn={"runtime":validate,"types":validate_types,"native":validate_native}[a.cmd]
++  print(json.dumps(fn(a.stdout.read_text(),a.stderr.read_text(),int(a.exit.read_text()),a.phase),sort_keys=True,separators=(",",":")))

@@ -1,0 +1,591 @@
+diff --git a/crates/tria-math/src/vec2.rs b/crates/tria-math/src/vec2.rs
+index 579d087..b9c9191 100644
+--- a/crates/tria-math/src/vec2.rs
++++ b/crates/tria-math/src/vec2.rs
+@@ -5,8 +5,6 @@ use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAss
+ 
+ use crate::{MathError, Vec3};
+ 
+-const EPSILON: f32 = 1e-6;
+-
+ /// A two-component single-precision vector.
+ #[derive(Debug, Clone, Copy, PartialEq, Default)]
+ #[repr(C)]
+@@ -66,7 +64,19 @@ impl Vec2 {
+     #[must_use]
+     #[inline]
+     pub fn length(self) -> f32 {
+-        self.length_squared().sqrt()
++        let squared = self.length_squared();
++        if squared.is_normal() || self == Self::ZERO || !self.is_finite() {
++            squared.sqrt()
++        } else {
++            self.wide_length() as f32
++        }
++    }
++
++    // Every finite f32 square is safely representable in f64, even when
++    // the f32 squared norm underflows or overflows.
++    fn wide_length(self) -> f64 {
++        let [x, y] = self.to_array().map(f64::from);
++        (x * x + y * y).sqrt()
+     }
+ 
+     /// Distance to `rhs`.
+@@ -91,14 +101,24 @@ impl Vec2 {
+                 context: "Vec2::try_normalize",
+             });
+         }
+-        let len_sq = self.length_squared();
+-        if len_sq <= EPSILON * EPSILON {
++        if self == Self::ZERO {
+             return Err(MathError::DegenerateInput {
+                 context: "Vec2::try_normalize",
+             });
+         }
+-        let inv = 1.0 / len_sq.sqrt();
+-        Ok(Self::new(self.x * inv, self.y * inv))
++        let len_sq = self.length_squared();
++        if len_sq.is_normal() {
++            // Preserve ordinary reciprocal-multiply rounding exactly.
++            let inv = 1.0 / len_sq.sqrt();
++            return Ok(Self::new(self.x * inv, self.y * inv));
++        }
++        // Normalize before narrowing the length, which may be subnormal
++        // or exceed f32::MAX even though the unit vector is representable.
++        let length = self.wide_length();
++        Ok(Self::new(
++            (f64::from(self.x) / length) as f32,
++            (f64::from(self.y) / length) as f32,
++        ))
+     }
+ 
+     /// Perpendicular vector rotated 90 degrees counter-clockwise: `(-y, x)`.
+diff --git a/crates/tria-math/src/vec4.rs b/crates/tria-math/src/vec4.rs
+index 4741dfb..b11ea0e 100644
+--- a/crates/tria-math/src/vec4.rs
++++ b/crates/tria-math/src/vec4.rs
+@@ -5,8 +5,6 @@ use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAss
+ 
+ use crate::{MathError, Vec3};
+ 
+-const EPSILON: f32 = 1e-6;
+-
+ /// A four-component homogeneous single-precision vector.
+ #[derive(Debug, Clone, Copy, PartialEq, Default)]
+ #[repr(C)]
+@@ -88,7 +86,19 @@ impl Vec4 {
+     #[must_use]
+     #[inline]
+     pub fn length(self) -> f32 {
+-        self.length_squared().sqrt()
++        let squared = self.length_squared();
++        if squared.is_normal() || self == Self::ZERO || !self.is_finite() {
++            squared.sqrt()
++        } else {
++            self.wide_length() as f32
++        }
++    }
++
++    // Every finite f32 square is safely representable in f64, even when
++    // the f32 squared norm underflows or overflows.
++    fn wide_length(self) -> f64 {
++        let [x, y, z, w] = self.to_array().map(f64::from);
++        (x * x + y * y + z * z + w * w).sqrt()
+     }
+ 
+     /// Returns a unit vector or `Vec4::ZERO` if degenerate.
+@@ -98,7 +108,7 @@ impl Vec4 {
+         self.try_normalize().unwrap_or(Self::ZERO)
+     }
+ 
+-    /// Checked normalization.
++    /// Checked normalization returning an error on non-finite or zero-length input.
+     #[inline]
+     pub fn try_normalize(self) -> Result<Self, MathError> {
+         if !self.is_finite() {
+@@ -106,18 +116,30 @@ impl Vec4 {
+                 context: "Vec4::try_normalize",
+             });
+         }
+-        let len_sq = self.length_squared();
+-        if len_sq <= EPSILON * EPSILON {
++        if self == Self::ZERO {
+             return Err(MathError::DegenerateInput {
+                 context: "Vec4::try_normalize",
+             });
+         }
+-        let inv = 1.0 / len_sq.sqrt();
++        let len_sq = self.length_squared();
++        if len_sq.is_normal() {
++            // Preserve ordinary reciprocal-multiply rounding exactly.
++            let inv = 1.0 / len_sq.sqrt();
++            return Ok(Self::new(
++                self.x * inv,
++                self.y * inv,
++                self.z * inv,
++                self.w * inv,
++            ));
++        }
++        // Normalize before narrowing the length, which may be subnormal
++        // or exceed f32::MAX even though the unit vector is representable.
++        let length = self.wide_length();
+         Ok(Self::new(
+-            self.x * inv,
+-            self.y * inv,
+-            self.z * inv,
+-            self.w * inv,
++            (f64::from(self.x) / length) as f32,
++            (f64::from(self.y) / length) as f32,
++            (f64::from(self.z) / length) as f32,
++            (f64::from(self.w) / length) as f32,
+         ))
+     }
+ 
+diff --git a/crates/tria-math/tests/r107_vector_scale.rs b/crates/tria-math/tests/r107_vector_scale.rs
+new file mode 100644
+index 0000000..329239a
+--- /dev/null
++++ b/crates/tria-math/tests/r107_vector_scale.rs
+@@ -0,0 +1,247 @@
++//! Scale-robust mathematical Vec2/Vec4 length and normalization regression.
++use tria_math::{MathError, Vec2, Vec4};
++
++fn pow2(exponent: i32) -> f32 {
++    f32::from_bits(u32::try_from(exponent + 127).unwrap() << 23)
++}
++
++fn words<const N: usize>(a: [f32; N]) -> [u32; N] {
++    a.map(f32::to_bits)
++}
++
++fn record<const N: usize>(
++    name: &str,
++    src: [f32; N],
++    squared: f32,
++    length: f32,
++    checked: Result<[f32; N], MathError>,
++    normalized: [f32; N],
++    context: &str,
++) {
++    let (status, direction) = match checked {
++        Ok(v) => ("OK", words(v)),
++        Err(MathError::DegenerateInput { context: c }) => {
++            assert_eq!(c, context);
++            ("DEGENERATE", [0; N])
++        }
++        Err(MathError::NonFiniteInput { context: c }) => {
++            assert_eq!(c, context);
++            ("NONFINITE", [0; N])
++        }
++        Err(e) => panic!("unexpected vector error: {e:?}"),
++    };
++    println!(
++        "R107_VECTOR {name} {:?} {} {} {status} {:?} {:?}",
++        words(src),
++        squared.to_bits(),
++        length.to_bits(),
++        direction,
++        words(normalized)
++    );
++}
++
++fn oracle<const N: usize>(src: [f32; N]) -> (f32, [f64; N]) {
++    // Every finite f32 square, including the smallest subnormal and MAX,
++    // is representable in f64. Widen before squaring, never normalize via Tria.
++    let wide = src.map(f64::from);
++    let len = wide.into_iter().map(|v| v * v).sum::<f64>().sqrt();
++    (len as f32, wide.map(|v| v / len))
++}
++
++fn valid<const N: usize>(
++    src: [f32; N],
++    length: f32,
++    actual: Result<[f32; N], MathError>,
++    normalized: [f32; N],
++) {
++    let (expected_length, direction) = oracle(src);
++    let correct_length = if expected_length.is_infinite() {
++        length == f32::INFINITY
++    } else {
++        length.is_finite()
++            && length > 0.0
++            && length.to_bits().abs_diff(expected_length.to_bits()) <= 2
++    };
++    assert!(correct_length, "R107 target Euclidean length");
++    let actual = actual.expect("R107 target finite nonzero direction");
++    for (a, e) in actual.into_iter().zip(direction) {
++        assert!(a.is_finite() && (f64::from(a) - e).abs() <= 3e-7,
++                "R107 target normalized component");
++        if e == 0.0 {
++            assert_eq!(a.to_bits(), (e as f32).to_bits());
++        }
++    }
++    assert_eq!(words(actual), words(normalized));
++    assert!((actual.into_iter().map(|v| f64::from(v).powi(2)).sum::<f64>() - 1.0).abs() <= 6e-7);
++}
++
++fn target2(name: &str, v: Vec2) {
++    let checked = v.try_normalize().map(Vec2::to_array);
++    let norm = v.normalize().to_array();
++    let length = v.length();
++    record(name, v.to_array(), v.length_squared(), length, checked, norm,
++           "Vec2::try_normalize");
++    assert_eq!(v.distance(Vec2::ZERO).to_bits(), length.to_bits());
++    valid(v.to_array(), length, checked, norm);
++}
++
++fn target4(name: &str, v: Vec4) {
++    let checked = v.try_normalize().map(Vec4::to_array);
++    let norm = v.normalize().to_array();
++    let length = v.length();
++    record(name, v.to_array(), v.length_squared(), length, checked, norm,
++           "Vec4::try_normalize");
++    valid(v.to_array(), length, checked, norm);
++}
++
++fn scaled2(s: f32) -> Vec2 {
++    Vec2::new(-3.0 * s, 4.0 * s)
++}
++
++fn scaled4(s: f32) -> Vec4 {
++    Vec4::new(-s, 2.0 * s, -2.0 * s, 4.0 * s)
++}
++
++#[test]
++fn vec2_tiny_normal() { target2("vec2_tiny_normal", scaled2(pow2(-30))); }
++#[test]
++fn vec2_subnormal_square() { target2("vec2_subnormal_square", scaled2(pow2(-75))); }
++#[test]
++fn vec2_underflow_square() { target2("vec2_underflow_square", scaled2(pow2(-90))); }
++#[test]
++fn vec2_subnormal_input() { target2("vec2_subnormal_input", scaled2(f32::from_bits(1))); }
++#[test]
++fn vec2_overflow_square() { target2("vec2_overflow_square", scaled2(pow2(100))); }
++#[test]
++fn vec2_max_axis() { target2("vec2_max_axis", Vec2::new(-f32::MAX, -0.0)); }
++#[test]
++fn vec2_true_overflow() { target2("vec2_true_overflow", Vec2::new(f32::MAX, -f32::MAX)); }
++
++#[test]
++fn vec4_tiny_normal() { target4("vec4_tiny_normal", scaled4(pow2(-30))); }
++#[test]
++fn vec4_subnormal_square() { target4("vec4_subnormal_square", scaled4(pow2(-75))); }
++#[test]
++fn vec4_underflow_square() { target4("vec4_underflow_square", scaled4(pow2(-90))); }
++#[test]
++fn vec4_subnormal_input() { target4("vec4_subnormal_input", scaled4(f32::from_bits(1))); }
++#[test]
++fn vec4_overflow_square() { target4("vec4_overflow_square", scaled4(pow2(100))); }
++#[test]
++fn vec4_max_axis() { target4("vec4_max_axis", Vec4::new(-0.0, 0.0, -f32::MAX, -0.0)); }
++#[test]
++fn vec4_true_overflow() { target4("vec4_true_overflow", Vec4::new(f32::MAX, -f32::MAX, f32::MAX, -f32::MAX)); }
++
++#[test]
++fn vec2_angle_tiny() {
++    angle("vec2_angle_tiny", Vec2::new(pow2(-90), -0.0));
++}
++
++#[test]
++fn vec2_angle_huge() {
++    angle("vec2_angle_huge", Vec2::new(f32::MAX, -0.0));
++}
++
++fn angle(name: &str, v: Vec2) {
++    let actual = v.angle_between(v);
++    let result = match actual {
++        Ok(a) => format!("OK {}", a.to_bits()),
++        Err(MathError::DegenerateInput { context }) => {
++            assert_eq!(context, "Vec2::try_normalize");
++            "DEGENERATE 0".to_owned()
++        }
++        Err(e) => panic!("unexpected angle error: {e:?}"),
++    };
++    println!("R107_ANGLE {name} {:?} {result}", words(v.to_array()));
++    assert_eq!(actual.unwrap_or(f32::NAN).to_bits(), 0.0_f32.to_bits(),
++               "R107 target scale-invariant parallel angle");
++}
++
++#[test]
++fn healthy_vec2() {
++    for (i, v) in [
++        Vec2::new(3.0, -4.0),
++        Vec2::new(-0.0, 1.0),
++        Vec2::new(0.3, -0.7),
++        scaled2(pow2(-17)),
++        scaled2(pow2(60)),
++    ].into_iter().enumerate() {
++        let sq = v.x * v.x + v.y * v.y;
++        let inv = 1.0 / sq.sqrt();
++        let expected = [v.x * inv, v.y * inv];
++        let checked = v.try_normalize().map(Vec2::to_array);
++        let norm = v.normalize().to_array();
++        record(&format!("healthy_vec2_{i}"), v.to_array(), v.length_squared(), v.length(),
++               checked, norm, "Vec2::try_normalize");
++        assert_eq!(v.length_squared().to_bits(), sq.to_bits());
++        assert_eq!(v.length().to_bits(), sq.sqrt().to_bits());
++        assert_eq!(v.distance(Vec2::ZERO).to_bits(), sq.sqrt().to_bits());
++        assert_eq!(words(checked.unwrap()), words(expected));
++        assert_eq!(words(norm), words(expected));
++    }
++    assert_eq!(Vec2::X.angle_between(Vec2::X).unwrap().to_bits(), 0);
++    assert_eq!(Vec2::X.angle_between(Vec2::Y).unwrap().to_bits(), core::f32::consts::FRAC_PI_2.to_bits());
++}
++
++#[test]
++fn healthy_vec4() {
++    for (i, v) in [
++        Vec4::new(1.0, -2.0, 2.0, -4.0),
++        Vec4::new(-0.0, 0.0, -0.0, 1.0),
++        Vec4::new(0.3, -0.7, 0.2, -0.1),
++        scaled4(pow2(-17)),
++        scaled4(pow2(60)),
++    ].into_iter().enumerate() {
++        let sq = v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w;
++        let inv = 1.0 / sq.sqrt();
++        let expected = [v.x * inv, v.y * inv, v.z * inv, v.w * inv];
++        let checked = v.try_normalize().map(Vec4::to_array);
++        let norm = v.normalize().to_array();
++        record(&format!("healthy_vec4_{i}"), v.to_array(), v.length_squared(), v.length(),
++               checked, norm, "Vec4::try_normalize");
++        assert_eq!(v.length_squared().to_bits(), sq.to_bits());
++        assert_eq!(v.length().to_bits(), sq.sqrt().to_bits());
++        assert_eq!(words(checked.unwrap()), words(expected));
++        assert_eq!(words(norm), words(expected));
++    }
++}
++
++#[test]
++fn invalid_vec2() {
++    for (i, v) in [
++        Vec2::new(-0.0, 0.0),
++        Vec2::new(f32::NAN, 1.0),
++        Vec2::new(0.0, f32::INFINITY),
++        Vec2::new(f32::NEG_INFINITY, 1.0),
++    ].into_iter().enumerate() {
++        let context = "Vec2::try_normalize";
++        let expect = if i == 0 { MathError::DegenerateInput { context } }
++                     else { MathError::NonFiniteInput { context } };
++        let checked = v.try_normalize();
++        record(&format!("invalid_vec2_{i}"), v.to_array(), v.length_squared(), v.length(),
++               checked.map(Vec2::to_array), v.normalize().to_array(), context);
++        assert_eq!(checked, Err(expect));
++        assert_eq!(words(v.normalize().to_array()), [0; 2]);
++        assert_eq!(v.angle_between(Vec2::X), Err(expect));
++    }
++}
++
++#[test]
++fn invalid_vec4() {
++    for (i, v) in [
++        Vec4::new(-0.0, 0.0, -0.0, 0.0),
++        Vec4::new(f32::NAN, 1.0, 0.0, 0.0),
++        Vec4::new(0.0, f32::INFINITY, 0.0, 0.0),
++        Vec4::new(0.0, 0.0, f32::NEG_INFINITY, 1.0),
++        Vec4::new(0.0, 0.0, 1.0, f32::NAN),
++    ].into_iter().enumerate() {
++        let context = "Vec4::try_normalize";
++        let expect = if i == 0 { MathError::DegenerateInput { context } }
++                     else { MathError::NonFiniteInput { context } };
++        let checked = v.try_normalize();
++        record(&format!("invalid_vec4_{i}"), v.to_array(), v.length_squared(), v.length(),
++               checked.map(Vec4::to_array), v.normalize().to_array(), context);
++        assert_eq!(checked, Err(expect));
++        assert_eq!(words(v.normalize().to_array()), [0; 4]);
++    }
++}
+diff --git a/scripts/r107-vector-proof/reference.mjs b/scripts/r107-vector-proof/reference.mjs
+new file mode 100644
+index 0000000..80ee675
+--- /dev/null
++++ b/scripts/r107-vector-proof/reference.mjs
+@@ -0,0 +1,32 @@
++// Actual official Three r188 Vector2/Vector4; exact finite native f32 source words.
++import fs from 'node:fs';
++import path from 'node:path';
++import { pathToFileURL } from 'node:url';
++import crypto from 'node:crypto';
++const [pkg,raw]=process.argv.slice(2);
++const pins={2:'de315b89dceb9a9988f356ac1f63e0fa385d11ed3abf615fc5f1b1943b4b556d',4:'3c2bf9e575112617bbd1c6235d85cb85a90c23d390337d490e75c2ef01b82cbd'};
++if(JSON.parse(fs.readFileSync(path.join(pkg,'package.json'))).version!=='0.188.0')throw Error('wrong Three version');
++const constructors={};
++for(const n of [2,4]){
++  const file=path.join(pkg,'src/math/Vector'+n+'.js');
++  if(crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')!==pins[n])throw Error('source hash mismatch');
++  constructors[n]=(await import(pathToFileURL(file)))['Vector'+n];
++}
++function read(word){const b=Buffer.alloc(4);b.writeUInt32LE(word);return b.readFloatLE();}
++const records={},angles={};
++for(const line of fs.readFileSync(raw,'utf8').split('\n')){
++  let m=line.match(/R107_VECTOR (\w+) (\[[0-9, ]+\]) /);
++  if(m&&!m[1].startsWith('invalid_')){
++    if(records[m[1]])throw Error('duplicate vector');
++    const words=JSON.parse(m[2]),v=new constructors[words.length](...words.map(read));
++    records[m[1]]={source:words,length:v.length(),unit:v.clone().normalize().toArray()};
++  }
++  m=line.match(/R107_ANGLE (\w+) (\[[0-9, ]+\]) /);
++  if(m){
++    if(angles[m[1]])throw Error('duplicate angle');
++    const words=JSON.parse(m[2]),v=new constructors[2](...words.map(read));
++    angles[m[1]]={source:words,value:v.angleTo(v)};
++  }
++}
++if(Object.keys(records).length!==24||Object.keys(angles).length!==2)throw Error('wrong inventory');
++console.log(JSON.stringify({version:'0.188.0',pins,records,angles}));
+diff --git a/scripts/r107-vector-proof/verify.py b/scripts/r107-vector-proof/verify.py
+new file mode 100644
+index 0000000..6cbce3d
+--- /dev/null
++++ b/scripts/r107-vector-proof/verify.py
+@@ -0,0 +1,150 @@
++"""Independent IEEE-f32 legacy and f64 real-norm oracle for actual R107 vectors."""
++import argparse
++import hashlib
++import json
++import math
++import re
++import struct
++from pathlib import Path
++
++PINS = {'2':'de315b89dceb9a9988f356ac1f63e0fa385d11ed3abf615fc5f1b1943b4b556d',
++        '4':'3c2bf9e575112617bbd1c6235d85cb85a90c23d390337d490e75c2ef01b82cbd'}
++INF=0x7f800000
++MAX=0x7f7fffff
++NAN=0x7fc00000
++NEG_ZERO=0x80000000
++VECTOR=re.compile(r'R107_VECTOR (\w+) (\[[0-9, ]+\]) (\d+) (\d+) (OK|DEGENERATE|NONFINITE) (\[[0-9, ]+\]) (\[[0-9, ]+\])$')
++ANGLE=re.compile(r'R107_ANGLE (\w+) (\[[0-9, ]+\]) (OK|DEGENERATE) (\d+)$')
++
++def bits(v):
++    try:return struct.unpack('<I',struct.pack('<f',v))[0]
++    except OverflowError:return INF if v>0 else INF|NEG_ZERO
++
++def value(w):return struct.unpack('<f',struct.pack('<I',w))[0]
++
++def narrow(v):return value(bits(v))
++
++def words(values):return list(map(bits,values))
++
++def legacy(src):
++    a=list(map(value,src))
++    products=[narrow(x*x) for x in a]
++    sq=products[0]
++    for product in products[1:]:sq=narrow(sq+product)
++    length=narrow(math.sqrt(sq))
++    if sq<=narrow(narrow(1e-6)*narrow(1e-6)):
++        return bits(sq),bits(length),'DEGENERATE',[0]*len(a)
++    inv=narrow(1.0/length)
++    return bits(sq),bits(length),'OK',words(x*inv for x in a)
++
++def cases():
++    target={}; healthy={}; invalid={}; angles={}
++    for n,base in [(2,[-3,4]),(4,[-1,2,-2,4])]:
++        pre=f'vec{n}'
++        for label,exp in [('tiny_normal',-30),('subnormal_square',-75),('underflow_square',-90),
++                          ('subnormal_input',-149),('overflow_square',100)]:
++            target[pre+'_'+label]=words(math.ldexp(x,exp) for x in base)
++        target[pre+'_max_axis']=[MAX|NEG_ZERO,NEG_ZERO] if n==2 else [NEG_ZERO,0,MAX|NEG_ZERO,NEG_ZERO]
++        target[pre+'_true_overflow']=[MAX,MAX|NEG_ZERO]*(n//2)
++        ordinary=([[3,-4],[-0.0,1],[.3,-.7]] if n==2 else [[1,-2,2,-4],[-0.0,0,-0.0,1],[.3,-.7,.2,-.1]])
++        for i,row in enumerate(ordinary+[ [math.ldexp(x,-17) for x in base], [math.ldexp(x,60) for x in base] ]):
++            healthy[f'healthy_{pre}_{i}']=words(row)
++        invalid[f'invalid_{pre}_0']=[NEG_ZERO,0]*(n//2)
++        invalid[f'invalid_{pre}_1']=[NAN,bits(1)]+[0]*(n-2)
++        invalid[f'invalid_{pre}_2']=[0,INF]+[0]*(n-2)
++        if n==2:invalid[f'invalid_{pre}_3']=[INF|NEG_ZERO,bits(1)]
++        else:
++            invalid[f'invalid_{pre}_3']=[0,0,INF|NEG_ZERO,bits(1)]
++            invalid[f'invalid_{pre}_4']=[0,0,bits(1),NAN]
++    angles['vec2_angle_tiny']=[bits(math.ldexp(1,-90)),NEG_ZERO]
++    angles['vec2_angle_huge']=[MAX,NEG_ZERO]
++    return target,healthy,invalid,angles
++
++T,H,I,A=cases()
++def raw(path):
++    vectors={};angles={}
++    for line in path.read_text().splitlines():
++        if 'R107_VECTOR ' in line:
++            m=VECTOR.search(line);assert m,line
++            name,src,sq,length,status,norm,lossy=m.groups()
++            assert name not in vectors
++            vectors[name]=[json.loads(src),int(sq),int(length),status,json.loads(norm),json.loads(lossy)]
++        elif 'R107_ANGLE ' in line:
++            m=ANGLE.search(line);assert m,line
++            name,src,status,word=m.groups();assert name not in angles
++            angles[name]=[json.loads(src),status,int(word)]
++    assert set(vectors)==T.keys()|H.keys()|I.keys() and set(angles)==A.keys()
++    return vectors,angles
++
++def checks(mode,path,err,exit_file,reference):
++    out=path.read_text();stderr=err.read_text()
++    expected=set(T)|set(A) if mode=='old' else set()
++    assert exit_file.read_text().strip()==('101' if expected else '0')
++    assert re.findall(r'^running (\d+) tests$',out,re.M)==['20']
++    summary=re.findall(r'^test result: (\w+)\. (\d+) passed; (\d+) failed; 0 ignored; 0 measured; 0 filtered out;',out,re.M)
++    assert summary==[('FAILED','4','16') if expected else ('ok','20','0')],summary
++    # Each valid/invalid test prints at least one row, so use exact failure list and all named starts.
++    names=re.findall(r'^test (\w+) \.\.\. ',out,re.M)
++    assert len(names)==20 and set(names)==set(T)|set(A)|{'healthy_vec2','healthy_vec4','invalid_vec2','invalid_vec4'}
++    failed=set(re.findall(r'^    (\w+)$',out,re.M))
++    assert failed==expected,failed
++    panics=re.findall(r"thread '(\w+)' \([^\n]*?\) panicked at ",stderr)
++    # Rust versions differ in whether the numeric thread ID appears.
++    if not panics:panics=re.findall(r"thread '(\w+)' panicked at ",stderr)
++    assert len(panics)==len(expected) and set(panics)==expected,panics
++    if expected:
++        # Every targeted panic must be from the intended vector/parallel assertion.
++        assert len(re.findall(r'R107 target (?:Euclidean length|finite nonzero direction|normalized component|scale-invariant parallel angle)',stderr))==16
++    vectors,angles=raw(path)
++    for name,row in vectors.items():
++        src,sq,length,status,norm,lossy=row
++        assert len(src)==len(norm)==len(lossy)
++        if name in I:
++            assert src==I[name] or (all((x==y or math.isnan(value(x)) and math.isnan(value(y))) for x,y in zip(src,I[name])))
++            assert status==('DEGENERATE' if name.endswith('_0') else 'NONFINITE')
++            assert norm==lossy==[0]*len(src)
++            vals=list(map(value,src))
++            if all(x==0 for x in vals):assert sq==length==0
++            elif any(math.isnan(x) for x in vals):assert math.isnan(value(sq)) and math.isnan(value(length))
++            else:assert sq==length==INF
++            continue
++        assert src==(T|H)[name]
++        esq,elen,estatus,enorm=legacy(src)
++        assert sq==esq # squared norm remains the old f32 contract
++        a=list(map(value,src)); real=math.sqrt(sum(x*x for x in a)); unit=[x/real for x in a]
++        rr=reference['records'][name]
++        assert rr['source']==src and abs(rr['length']/real-1)<=2e-15
++        assert max(abs(x-y) for x,y in zip(rr['unit'],unit))<=2e-15
++        if name in H or mode=='old':
++            assert [length,status,norm,lossy]==[elen,estatus,enorm,enorm],name
++            if name in T:
++                assert status!='OK' or max(abs(value(x)-y) for x,y in zip(norm,unit))>3e-7,name
++        else:
++            expected_length=bits(real)
++            assert length==INF if expected_length==INF else length<=INF-1 and length>0 and abs(length-expected_length)<=2,name
++            assert status=='OK' and norm==lossy
++            assert max(abs(value(x)-y) for x,y in zip(norm,unit))<=3e-7,name
++            assert abs(sum(value(x)**2 for x in norm)-1)<=6e-7,name
++            for w,e in zip(norm,unit):
++                if e==0:assert w==bits(e),name
++    for name,(source,status,word) in angles.items():
++        assert source==A[name] and reference['angles'][name]['source']==source
++        assert abs(reference['angles'][name]['value'])<=1e-7
++        assert (status,word)==(('DEGENERATE',0) if name.endswith('tiny') else ('OK',bits(math.pi/2))) if mode=='old' else (status,word)==('OK',0)
++    return vectors,angles
++
++def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
++def main():
++    p=argparse.ArgumentParser()
++    p.add_argument('mode',choices=['old','new'])
++    for name in ('debug','debug_stderr','debug_exit','release','release_stderr','release_exit','reference'):p.add_argument(name,type=Path)
++    a=p.parse_args();ref=json.loads(a.reference.read_text())
++    assert ref['version']=='0.188.0' and ref['pins']==PINS
++    assert set(ref['records'])==set(T)|set(H) and set(ref['angles'])==set(A)
++    d,da=checks(a.mode,a.debug,a.debug_stderr,a.debug_exit,ref)
++    r,ra=checks(a.mode,a.release,a.release_stderr,a.release_exit,ref)
++    assert da==ra
++    for k in T.keys()|H.keys():assert d[k]==r[k],k
++    print(json.dumps(dict(mode=a.mode,targetVectorRows=len(T),targetAngleRows=len(A),healthyRows=len(H),invalidRows=len(I),
++                          debugSha256=sha(a.debug),releaseSha256=sha(a.release),referenceSha256=sha(a.reference),records=d,angles=da),sort_keys=True))
++if __name__=='__main__':main()

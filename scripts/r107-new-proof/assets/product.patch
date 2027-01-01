@@ -1,0 +1,87 @@
+diff --git a/crates/tria-assets/src/gltf/mod.rs b/crates/tria-assets/src/gltf/mod.rs
+index 7b369e8..1a745f2 100644
+--- a/crates/tria-assets/src/gltf/mod.rs
++++ b/crates/tria-assets/src/gltf/mod.rs
+@@ -666,20 +666,79 @@ fn container(mut bytes: &[u8]) -> Result<(&[u8], Option<&[u8]>)> {
+     Ok((json.ok_or(AssetError::Invalid("missing GLB JSON"))?, bin))
+ }
+ 
++// Consume exactly one URI body byte or one percent escape. Bytes produced by
++// escapes are not scanned again, so %252B is not a spelling of '+'.
++fn data_uri_byte(input: &mut &[u8]) -> Result<u8> {
++    let (&byte, tail) = input
++        .split_first()
++        .ok_or(AssetError::Invalid("data URI escape"))?;
++    if byte != b'%' {
++        *input = tail;
++        return Ok(byte);
++    }
++    let (pair, tail) = tail
++        .split_first_chunk::<2>()
++        .ok_or(AssetError::Invalid("data URI escape"))?;
++    let digit = |byte| match byte {
++        b'0'..=b'9' => Ok(byte - b'0'),
++        b'A'..=b'F' => Ok(byte - b'A' + 10),
++        b'a'..=b'f' => Ok(byte - b'a' + 10),
++        _ => Err(AssetError::Invalid("data URI escape")),
++    };
++    let byte = (digit(pair[0])? << 4) | digit(pair[1])?;
++    *input = tail;
++    Ok(byte)
++}
++
+ fn data_uri(uri: &str, remaining: &mut usize) -> Result<Vec<u8>> {
+     let (header, payload) = uri.split_once(',').ok_or(AssetError::Invalid("data URI"))?;
+     if !header.ends_with(";base64") {
+         return Err(AssetError::Unsupported("non-base64 data URI".into()));
+     }
+-    if payload.len() % 4 != 0 {
++    let bytes = payload.as_bytes();
++    let escaped = bytes.contains(&b'%');
++    let (length, padding) = if escaped {
++        // Validate the whole body and measure its normalized length and final
++        // two bytes without allocating. Charge the cumulative decoded budget
++        // before materializing the normalized Base64 text.
++        let mut input = bytes;
++        let mut length = 0;
++        let mut end = [0; 2];
++        while !input.is_empty() {
++            end = [end[1], data_uri_byte(&mut input)?];
++            length += 1;
++        }
++        (
++            length,
++            usize::from(end.ends_with(b"=")) + usize::from(end.ends_with(b"==")),
++        )
++    } else {
++        (
++            bytes.len(),
++            usize::from(bytes.ends_with(b"=")) + usize::from(bytes.ends_with(b"==")),
++        )
++    };
++    if length % 4 != 0 {
+         return Err(AssetError::Invalid("base64 length"));
+     }
+-    let padding = usize::from(payload.ends_with('=')) + usize::from(payload.ends_with("=="));
+     charge(
+         remaining,
+-        payload.len() / 4 * 3 - padding,
++        length / 4 * 3 - padding,
+         "decoded resource bytes",
+     )?;
++    let payload = if escaped {
++        let mut normalized = Vec::new();
++        normalized
++            .try_reserve_exact(length)
++            .map_err(|_| AssetError::Limit("decoded resource bytes"))?;
++        let mut input = bytes;
++        while !input.is_empty() {
++            normalized.push(data_uri_byte(&mut input)?);
++        }
++        Cow::Owned(normalized)
++    } else {
++        Cow::Borrowed(bytes)
++    };
+     STANDARD
+         .decode(payload)
+         .map_err(|_| AssetError::Invalid("data URI base64"))

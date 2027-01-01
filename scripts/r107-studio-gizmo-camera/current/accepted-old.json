@@ -1,0 +1,1673 @@
+{
+  "actualOldComparisons": [
+    {
+      "actualDisplacementDifference": 0.23254469999999994,
+      "baseline": "desktop-control",
+      "dy": 0.23254469999999994,
+      "sameCamera": false,
+      "samePose": false,
+      "sceneDiverged": true,
+      "target": "desktop-wheel"
+    },
+    {
+      "actualDisplacementDifference": 0.20386444000000004,
+      "baseline": "desktop-control",
+      "dy": -0.20386444000000004,
+      "sameCamera": false,
+      "samePose": false,
+      "sceneDiverged": true,
+      "target": "desktop-keys"
+    },
+    {
+      "actualDisplacementDifference": 0.20386444000000004,
+      "baseline": "desktop-control",
+      "dy": -0.20386444000000004,
+      "sameCamera": false,
+      "samePose": false,
+      "sceneDiverged": true,
+      "target": "desktop-toolbar"
+    },
+    {
+      "actualDisplacementDifference": 0.24907254999999995,
+      "baseline": "mobile-control",
+      "dy": -0.24907254999999995,
+      "sameCamera": false,
+      "samePose": false,
+      "sceneDiverged": true,
+      "target": "mobile-keys"
+    }
+  ],
+  "actualPoseWitness": {
+    "desktop-keys": {
+      "actualBaselineY": 0.7051699,
+      "actualChangedCameraY": 0.50130546,
+      "changedRayOracleY": 0.5013053271443313,
+      "deltaY": -0.20386444000000004,
+      "frozenOracleY": 0.7051698771263408,
+      "oracleAbsError": 1.3285566868859178e-07
+    },
+    "desktop-toolbar": {
+      "actualBaselineY": 0.7051699,
+      "actualChangedCameraY": 0.50130546,
+      "changedRayOracleY": 0.5013053271443313,
+      "deltaY": -0.20386444000000004,
+      "frozenOracleY": 0.7051698771263408,
+      "oracleAbsError": 1.3285566868859178e-07
+    },
+    "desktop-wheel": {
+      "actualBaselineY": 0.7051699,
+      "actualChangedCameraY": 0.9377146,
+      "changedRayOracleY": 0.9377144558788948,
+      "deltaY": 0.23254469999999994,
+      "frozenOracleY": 0.7051698771263408,
+      "oracleAbsError": 1.4412110516115462e-07
+    },
+    "mobile-keys": {
+      "actualBaselineY": 0.8585062,
+      "actualChangedCameraY": 0.60943365,
+      "changedRayOracleY": 0.6094337693591191,
+      "deltaY": -0.24907254999999995,
+      "frozenOracleY": 0.8585061128583872,
+      "oracleAbsError": 1.1935911903293572e-07
+    }
+  },
+  "artifact": {
+    "bytes": 919153,
+    "digest": "sha256:0a142ca27c8ed13bd7f08ea5798438389a4018b20cc853ea34ad662340eb85d2",
+    "id": 18381500300,
+    "jobId": 164391714415,
+    "runId": 53087668724
+  },
+  "currentExpectedInputs": {
+    "count": 351,
+    "sha256": "56f1027c7f7acb2584c2392e27223c701a9eecf2638d18b94521399ab782b14d"
+  },
+  "fixture": {
+    "bytes": 1344,
+    "sha256": "c29453cdf018667aaddb74425403d78d2781b568a349fefad19313e14aa0036f"
+  },
+  "guardReplay": {
+    "bytes": 22985,
+    "sha256": "2ce03386b0d4a1c6f54df86793d7c988e5ac714bcb52a362b64e3edbf30cc0d4"
+  },
+  "host": {
+    "commit": "954d4b3fec2174e0a813c2ff24a87f531aa7adb2",
+    "tree": "67181e91da65f8797abcefdf2704cfa61ff01209"
+  },
+  "previousAcceptedBinding": {
+    "bytes": 42135,
+    "sha256": "26852bfe78461fb92d836b0707bc6298e1f647f5171f1dc8ea6ae3acf36a2682"
+  },
+  "previousAcceptedOrigin": {
+    "bytes": 8891,
+    "sha256": "a0cfdcf7f91a58e391cc63c2f503ed4739358af799f79c0c35cc376e69c89615"
+  },
+  "rawJoinCounts": {
+    "documentChanged": 29,
+    "documentSame": 41,
+    "pixelChanged": 29,
+    "pixelSame": 41
+  },
+  "rows": {
+    "desktop-control/clean": {
+      "documentChanged": false,
+      "documentSource": "desktop-control/clean",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "aa7917abf6c541c7cf82db84adfd327459fc8ba463b1107a01721a59f3accd18"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "aa7917abf6c541c7cf82db84adfd327459fc8ba463b1107a01721a59f3accd18"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-control/clean"
+    },
+    "desktop-control/held1": {
+      "documentChanged": false,
+      "documentSource": "desktop-control/held1",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-control/held1"
+    },
+    "desktop-control/held2": {
+      "documentChanged": false,
+      "documentSource": "desktop-control/held2",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "368ad31249e5e02ab2a2ccc8a0a014fdacbdb099defb1515c142c4d72ad47660"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "368ad31249e5e02ab2a2ccc8a0a014fdacbdb099defb1515c142c4d72ad47660"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-control/held2"
+    },
+    "desktop-control/idle-orbit": {
+      "documentChanged": false,
+      "documentSource": "desktop-control/idle-orbit",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "22c2b5c7a63d4cab3f867d5fd58451dc392219c097ed69ea9e7daa86b052bc11"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "a01a50845d2bd7509c44abc4decb751fc65ce90378587785dd2c2381adc8c281"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "22c2b5c7a63d4cab3f867d5fd58451dc392219c097ed69ea9e7daa86b052bc11"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "a01a50845d2bd7509c44abc4decb751fc65ce90378587785dd2c2381adc8c281"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-control/idle-orbit"
+    },
+    "desktop-control/idle-reset": {
+      "documentChanged": false,
+      "documentSource": "desktop-control/idle-reset",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "73c4048cf27bd2fcdd60a8e61627d37bd88bd14cb25903c7a33959ec391c2ce6"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "73c4048cf27bd2fcdd60a8e61627d37bd88bd14cb25903c7a33959ec391c2ce6"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-control/idle-reset"
+    },
+    "desktop-control/idle-zoom": {
+      "documentChanged": false,
+      "documentSource": "desktop-control/idle-zoom",
+      "expectedDocument": {
+        "bytes": 2568,
+        "sha256": "b2cd17bd09b73ea0dae38063289fa187163d5c75c6f3577f4353bda7308b5dce"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "a1a2bf364a6c2dad4a4c77d2b91caaed1409a6156f7bf0121b08bf2b43e5e0b6"
+      },
+      "oldDocument": {
+        "bytes": 2568,
+        "sha256": "b2cd17bd09b73ea0dae38063289fa187163d5c75c6f3577f4353bda7308b5dce"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "a1a2bf364a6c2dad4a4c77d2b91caaed1409a6156f7bf0121b08bf2b43e5e0b6"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-control/idle-zoom"
+    },
+    "desktop-control/ready": {
+      "documentChanged": false,
+      "documentSource": "desktop-control/ready",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "d0b098e8c326496f2423e440624c929d294fe0349b11eeb6748a286057784e59"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "d0b098e8c326496f2423e440624c929d294fe0349b11eeb6748a286057784e59"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-control/ready"
+    },
+    "desktop-control/released": {
+      "documentChanged": false,
+      "documentSource": "desktop-control/released",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "368ad31249e5e02ab2a2ccc8a0a014fdacbdb099defb1515c142c4d72ad47660"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "368ad31249e5e02ab2a2ccc8a0a014fdacbdb099defb1515c142c4d72ad47660"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-control/released"
+    },
+    "desktop-control/undone": {
+      "documentChanged": false,
+      "documentSource": "desktop-control/undone",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "cb4913df3d32a6c7d8ac22098b81a8538a7d119ccc0a31bade2c2e29a310fcd9"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "cb4913df3d32a6c7d8ac22098b81a8538a7d119ccc0a31bade2c2e29a310fcd9"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-control/undone"
+    },
+    "desktop-escape/clean": {
+      "documentChanged": false,
+      "documentSource": "desktop-escape/clean",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "cb4913df3d32a6c7d8ac22098b81a8538a7d119ccc0a31bade2c2e29a310fcd9"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "cb4913df3d32a6c7d8ac22098b81a8538a7d119ccc0a31bade2c2e29a310fcd9"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-escape/clean"
+    },
+    "desktop-escape/held1": {
+      "documentChanged": false,
+      "documentSource": "desktop-escape/held1",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-escape/held1"
+    },
+    "desktop-escape/idle-orbit": {
+      "documentChanged": false,
+      "documentSource": "desktop-escape/idle-orbit",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "22c2b5c7a63d4cab3f867d5fd58451dc392219c097ed69ea9e7daa86b052bc11"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "a01a50845d2bd7509c44abc4decb751fc65ce90378587785dd2c2381adc8c281"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "22c2b5c7a63d4cab3f867d5fd58451dc392219c097ed69ea9e7daa86b052bc11"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "a01a50845d2bd7509c44abc4decb751fc65ce90378587785dd2c2381adc8c281"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-escape/idle-orbit"
+    },
+    "desktop-escape/idle-reset": {
+      "documentChanged": false,
+      "documentSource": "desktop-escape/idle-reset",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "73c4048cf27bd2fcdd60a8e61627d37bd88bd14cb25903c7a33959ec391c2ce6"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "73c4048cf27bd2fcdd60a8e61627d37bd88bd14cb25903c7a33959ec391c2ce6"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-escape/idle-reset"
+    },
+    "desktop-escape/idle-zoom": {
+      "documentChanged": false,
+      "documentSource": "desktop-escape/idle-zoom",
+      "expectedDocument": {
+        "bytes": 2568,
+        "sha256": "b2cd17bd09b73ea0dae38063289fa187163d5c75c6f3577f4353bda7308b5dce"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "a1a2bf364a6c2dad4a4c77d2b91caaed1409a6156f7bf0121b08bf2b43e5e0b6"
+      },
+      "oldDocument": {
+        "bytes": 2568,
+        "sha256": "b2cd17bd09b73ea0dae38063289fa187163d5c75c6f3577f4353bda7308b5dce"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "a1a2bf364a6c2dad4a4c77d2b91caaed1409a6156f7bf0121b08bf2b43e5e0b6"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-escape/idle-zoom"
+    },
+    "desktop-escape/ready": {
+      "documentChanged": false,
+      "documentSource": "desktop-escape/ready",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "d0b098e8c326496f2423e440624c929d294fe0349b11eeb6748a286057784e59"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "d0b098e8c326496f2423e440624c929d294fe0349b11eeb6748a286057784e59"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-escape/ready"
+    },
+    "desktop-escape/released": {
+      "documentChanged": false,
+      "documentSource": "desktop-escape/released",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "54978ef83ba3575d40b90adb9817d8eb3cebfd38ff143146b9c60f7fa9e69169"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "54978ef83ba3575d40b90adb9817d8eb3cebfd38ff143146b9c60f7fa9e69169"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-escape/released"
+    },
+    "desktop-keys/act-ArrowRight": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/held1",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "118b4db697e85c45a670a638421b47c405ef263452f1fba36f57c5e02414a71a"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "aab13383bf19297e599d75bdcb49392274a4a9fabe6a6b8b3280b7055dc3629c"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/held1"
+    },
+    "desktop-keys/act-ArrowUp": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/held1",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "68dd9cf76e9bca92f102fb8049fbffa89c4e42d7f6daf70a4fd99f9ee018d366"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "fc3c7bc7cd4ddfb45436804e7e9a93ad97cc9a4c633494e54b9fd67786969168"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/held1"
+    },
+    "desktop-keys/act-equal": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/held1",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "oldDocument": {
+        "bytes": 2578,
+        "sha256": "1120da302eefe6558e9a2b834a3f9ca23fc3be123e45079ee41236268b9b58c5"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "a8e50408f7cf94f79c806138d95196a89e3e83430f647d632219d55f3fda6760"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/held1"
+    },
+    "desktop-keys/act-minus": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/held1",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "84875d97d73b6c7c4e9c918efd875cb30e3498536eb8b008f892a63e7a52c549"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "3777c4685451ee3ce6e61b38c1f7d5e2cd09d26c1515cc72a272d4dff3c27a56"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/held1"
+    },
+    "desktop-keys/act-r": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/held1",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "0d7bcbbb3ae4dcbf46a36f1bce4663f69c9af348b1ee4095bdccfc360421a866"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "faac751170371b50aae8e96ea4e6ec0112fc59b42a1de14c0fe1181e01b3d5a6"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/held1"
+    },
+    "desktop-keys/clean": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/clean",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "aa7917abf6c541c7cf82db84adfd327459fc8ba463b1107a01721a59f3accd18"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "d20ae6e0caaaea9660dfc896d04c31584310745134327bf5e054cc19b5a60542"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "5f0fe11bbaa0e57f978073cf1f4aec5bfa28cde3dc7d7d37794595da4c06fd0f"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/clean"
+    },
+    "desktop-keys/held1": {
+      "documentChanged": false,
+      "documentSource": "desktop-keys/held1",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-keys/held1"
+    },
+    "desktop-keys/held2": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/held2",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "368ad31249e5e02ab2a2ccc8a0a014fdacbdb099defb1515c142c4d72ad47660"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "d20ae6e0caaaea9660dfc896d04c31584310745134327bf5e054cc19b5a60542"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "68f3d8ce710fefdda29d64c04b7008d765ee3f37631e9c032135e5cf07eb4f78"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/held2"
+    },
+    "desktop-keys/ready": {
+      "documentChanged": false,
+      "documentSource": "desktop-keys/ready",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "d0b098e8c326496f2423e440624c929d294fe0349b11eeb6748a286057784e59"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "d0b098e8c326496f2423e440624c929d294fe0349b11eeb6748a286057784e59"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-keys/ready"
+    },
+    "desktop-keys/released": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/released",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "368ad31249e5e02ab2a2ccc8a0a014fdacbdb099defb1515c142c4d72ad47660"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "d20ae6e0caaaea9660dfc896d04c31584310745134327bf5e054cc19b5a60542"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "68f3d8ce710fefdda29d64c04b7008d765ee3f37631e9c032135e5cf07eb4f78"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/released"
+    },
+    "desktop-keys/undone": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/undone",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "cb4913df3d32a6c7d8ac22098b81a8538a7d119ccc0a31bade2c2e29a310fcd9"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "73c4048cf27bd2fcdd60a8e61627d37bd88bd14cb25903c7a33959ec391c2ce6"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/undone"
+    },
+    "desktop-toolbar/act-in": {
+      "documentChanged": false,
+      "documentSource": "desktop-control/held1",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-control/held1"
+    },
+    "desktop-toolbar/act-out": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/held1",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "1f4767e74dff81827d82c9858d808dfca24bf8d1a203ed65e8a41ddacc7c4e60"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "a558745451eb784a24b78e8fbec1aafa2107255c642f4c445fb0422223696cef"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/held1"
+    },
+    "desktop-toolbar/act-reset": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/held1",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "0d7bcbbb3ae4dcbf46a36f1bce4663f69c9af348b1ee4095bdccfc360421a866"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "faac751170371b50aae8e96ea4e6ec0112fc59b42a1de14c0fe1181e01b3d5a6"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/held1"
+    },
+    "desktop-toolbar/clean": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/clean",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "aa7917abf6c541c7cf82db84adfd327459fc8ba463b1107a01721a59f3accd18"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "d20ae6e0caaaea9660dfc896d04c31584310745134327bf5e054cc19b5a60542"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "5f0fe11bbaa0e57f978073cf1f4aec5bfa28cde3dc7d7d37794595da4c06fd0f"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/clean"
+    },
+    "desktop-toolbar/held1": {
+      "documentChanged": false,
+      "documentSource": "desktop-toolbar/held1",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-toolbar/held1"
+    },
+    "desktop-toolbar/held2": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/held2",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "368ad31249e5e02ab2a2ccc8a0a014fdacbdb099defb1515c142c4d72ad47660"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "d20ae6e0caaaea9660dfc896d04c31584310745134327bf5e054cc19b5a60542"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "68f3d8ce710fefdda29d64c04b7008d765ee3f37631e9c032135e5cf07eb4f78"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/held2"
+    },
+    "desktop-toolbar/ready": {
+      "documentChanged": false,
+      "documentSource": "desktop-toolbar/ready",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "d0b098e8c326496f2423e440624c929d294fe0349b11eeb6748a286057784e59"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "d0b098e8c326496f2423e440624c929d294fe0349b11eeb6748a286057784e59"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-toolbar/ready"
+    },
+    "desktop-toolbar/released": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/released",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "368ad31249e5e02ab2a2ccc8a0a014fdacbdb099defb1515c142c4d72ad47660"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "d20ae6e0caaaea9660dfc896d04c31584310745134327bf5e054cc19b5a60542"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "68f3d8ce710fefdda29d64c04b7008d765ee3f37631e9c032135e5cf07eb4f78"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/released"
+    },
+    "desktop-toolbar/undone": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/undone",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "cb4913df3d32a6c7d8ac22098b81a8538a7d119ccc0a31bade2c2e29a310fcd9"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "73c4048cf27bd2fcdd60a8e61627d37bd88bd14cb25903c7a33959ec391c2ce6"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/undone"
+    },
+    "desktop-wheel/act-wheel": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/held1",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "3b3bb5df39e2fddbdccf4612875f4c035dcee6c2280cf9536617a2aac66ba319"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "04b4e5878339eaf2eff08d1cd278c74f06b7b6a1cb9d50034b7ee21f7da05a38"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/held1"
+    },
+    "desktop-wheel/clean": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/clean",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "aa7917abf6c541c7cf82db84adfd327459fc8ba463b1107a01721a59f3accd18"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "21a467d55921420daeba6231ac0b88712d12c6804d7985dd8c8e51e9239625a4"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "25e30c901d567a51d72261851c7cc611e43fe54f97f0107745e6df3165ee29b2"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/clean"
+    },
+    "desktop-wheel/held1": {
+      "documentChanged": false,
+      "documentSource": "desktop-wheel/held1",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "4a0ca4bd4b8b6ac9920920de9207f816d9d82277ad5fdee2643efd81ba6d89de"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "9ba3801afe0247c124d4586c04f43aef224fea22e4deedd48f00defe888312bf"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-wheel/held1"
+    },
+    "desktop-wheel/held2": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/held2",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "368ad31249e5e02ab2a2ccc8a0a014fdacbdb099defb1515c142c4d72ad47660"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "21a467d55921420daeba6231ac0b88712d12c6804d7985dd8c8e51e9239625a4"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "39ffb06180a9630a3ca41471c07231b41ddd8beb865e5bd483c50f0fb6dd6c02"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/held2"
+    },
+    "desktop-wheel/ready": {
+      "documentChanged": false,
+      "documentSource": "desktop-wheel/ready",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "d0b098e8c326496f2423e440624c929d294fe0349b11eeb6748a286057784e59"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "d0b098e8c326496f2423e440624c929d294fe0349b11eeb6748a286057784e59"
+      },
+      "pixelChanged": false,
+      "pixelSource": "desktop-wheel/ready"
+    },
+    "desktop-wheel/released": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/released",
+      "expectedDocument": {
+        "bytes": 2575,
+        "sha256": "16087904f7cd6d8275c66f640760f440db12289cb51ed7a50e0f70743964160c"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "368ad31249e5e02ab2a2ccc8a0a014fdacbdb099defb1515c142c4d72ad47660"
+      },
+      "oldDocument": {
+        "bytes": 2575,
+        "sha256": "21a467d55921420daeba6231ac0b88712d12c6804d7985dd8c8e51e9239625a4"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "39ffb06180a9630a3ca41471c07231b41ddd8beb865e5bd483c50f0fb6dd6c02"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/released"
+    },
+    "desktop-wheel/undone": {
+      "documentChanged": true,
+      "documentSource": "desktop-control/undone",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "6a0fa1aff816127cc3f097d7ad298d3c960ec07715bc461d7729fc0e8f5abc77"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "cb4913df3d32a6c7d8ac22098b81a8538a7d119ccc0a31bade2c2e29a310fcd9"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "01af8a87eeeddaa53e89cd9b9aa32eebd1744c80f55de1438c1f78bfdb3e9ee4"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "06900cbd521774c7a2f8d79d09cb1c8597eb71de505e77fc56887d8061756d6e"
+      },
+      "pixelChanged": true,
+      "pixelSource": "desktop-control/undone"
+    },
+    "mobile-cancel/clean": {
+      "documentChanged": false,
+      "documentSource": "mobile-cancel/clean",
+      "expectedDocument": {
+        "bytes": 2569,
+        "sha256": "0a4d35cf3420354186959c6e207d98ac353e0b7f4326b87457cde42b0aad01b3"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "f18666ec295c00ff38438c2903bc23929a57962b12e73d744ec2b2cfc35e13ba"
+      },
+      "oldDocument": {
+        "bytes": 2569,
+        "sha256": "0a4d35cf3420354186959c6e207d98ac353e0b7f4326b87457cde42b0aad01b3"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "f18666ec295c00ff38438c2903bc23929a57962b12e73d744ec2b2cfc35e13ba"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-cancel/clean"
+    },
+    "mobile-cancel/held1": {
+      "documentChanged": false,
+      "documentSource": "mobile-cancel/held1",
+      "expectedDocument": {
+        "bytes": 2578,
+        "sha256": "e777761c8989c10b32a3dfd404cd0f9e93d855f90265f55494ce026bf11b759c"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "004ec5eb7ee25a0b332dcd4b65099c7e2b34c09a9fecdf3408ff92952326c6ef"
+      },
+      "oldDocument": {
+        "bytes": 2578,
+        "sha256": "e777761c8989c10b32a3dfd404cd0f9e93d855f90265f55494ce026bf11b759c"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "004ec5eb7ee25a0b332dcd4b65099c7e2b34c09a9fecdf3408ff92952326c6ef"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-cancel/held1"
+    },
+    "mobile-cancel/idle-orbit": {
+      "documentChanged": false,
+      "documentSource": "mobile-cancel/idle-orbit",
+      "expectedDocument": {
+        "bytes": 2569,
+        "sha256": "9b573294752888c40dbbb0527a585aba9c75ceba92297b3d88139dc76f86e91b"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "455b41fa6de2f9624172b176caed824faf2a69fc096983d4c4212ef97461e7e2"
+      },
+      "oldDocument": {
+        "bytes": 2569,
+        "sha256": "9b573294752888c40dbbb0527a585aba9c75ceba92297b3d88139dc76f86e91b"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "455b41fa6de2f9624172b176caed824faf2a69fc096983d4c4212ef97461e7e2"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-cancel/idle-orbit"
+    },
+    "mobile-cancel/idle-reset": {
+      "documentChanged": false,
+      "documentSource": "mobile-cancel/idle-reset",
+      "expectedDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "cc81b604c8d73a70b1b7278a5cb845db9d26af74d49d2444dd50e9372348e54c"
+      },
+      "oldDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "cc81b604c8d73a70b1b7278a5cb845db9d26af74d49d2444dd50e9372348e54c"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-cancel/idle-reset"
+    },
+    "mobile-cancel/idle-zoom": {
+      "documentChanged": false,
+      "documentSource": "mobile-cancel/idle-zoom",
+      "expectedDocument": {
+        "bytes": 2570,
+        "sha256": "1c0d18695d4ccfd65832b287750ad6c5a7ea145f7a861485963a64284ec7df4c"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "57ba75e059d51cf5ef5acf3b3c98da8dd659aa6c15fb43bc0a6808147b939df5"
+      },
+      "oldDocument": {
+        "bytes": 2570,
+        "sha256": "1c0d18695d4ccfd65832b287750ad6c5a7ea145f7a861485963a64284ec7df4c"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "57ba75e059d51cf5ef5acf3b3c98da8dd659aa6c15fb43bc0a6808147b939df5"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-cancel/idle-zoom"
+    },
+    "mobile-cancel/ready": {
+      "documentChanged": false,
+      "documentSource": "mobile-cancel/ready",
+      "expectedDocument": {
+        "bytes": 2569,
+        "sha256": "0a4d35cf3420354186959c6e207d98ac353e0b7f4326b87457cde42b0aad01b3"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "a41eda3a94eff840ba633ef9040a150cd8eb9d0df411ba994a8eeb4a75e17b1f"
+      },
+      "oldDocument": {
+        "bytes": 2569,
+        "sha256": "0a4d35cf3420354186959c6e207d98ac353e0b7f4326b87457cde42b0aad01b3"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "a41eda3a94eff840ba633ef9040a150cd8eb9d0df411ba994a8eeb4a75e17b1f"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-cancel/ready"
+    },
+    "mobile-cancel/released": {
+      "documentChanged": false,
+      "documentSource": "mobile-cancel/released",
+      "expectedDocument": {
+        "bytes": 2569,
+        "sha256": "0a4d35cf3420354186959c6e207d98ac353e0b7f4326b87457cde42b0aad01b3"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "0811ae90771868db82074db0f977b351824f58c7061d49a025c2934a131c7ecb"
+      },
+      "oldDocument": {
+        "bytes": 2569,
+        "sha256": "0a4d35cf3420354186959c6e207d98ac353e0b7f4326b87457cde42b0aad01b3"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "0811ae90771868db82074db0f977b351824f58c7061d49a025c2934a131c7ecb"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-cancel/released"
+    },
+    "mobile-control/clean": {
+      "documentChanged": false,
+      "documentSource": "mobile-control/clean",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "29cc0b3b5bc57c698b34c257d1a2da1c88199c592fb3e62dd603c97ab42a5c59"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "59f7d1d981553febb6fe5b3504afd6af16eb7cf6855e0342d0ec0ebec3562ecd"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "29cc0b3b5bc57c698b34c257d1a2da1c88199c592fb3e62dd603c97ab42a5c59"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "59f7d1d981553febb6fe5b3504afd6af16eb7cf6855e0342d0ec0ebec3562ecd"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-control/clean"
+    },
+    "mobile-control/held1": {
+      "documentChanged": false,
+      "documentSource": "mobile-control/held1",
+      "expectedDocument": {
+        "bytes": 2578,
+        "sha256": "e777761c8989c10b32a3dfd404cd0f9e93d855f90265f55494ce026bf11b759c"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "004ec5eb7ee25a0b332dcd4b65099c7e2b34c09a9fecdf3408ff92952326c6ef"
+      },
+      "oldDocument": {
+        "bytes": 2578,
+        "sha256": "e777761c8989c10b32a3dfd404cd0f9e93d855f90265f55494ce026bf11b759c"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "004ec5eb7ee25a0b332dcd4b65099c7e2b34c09a9fecdf3408ff92952326c6ef"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-control/held1"
+    },
+    "mobile-control/held2": {
+      "documentChanged": false,
+      "documentSource": "mobile-control/held2",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "29cc0b3b5bc57c698b34c257d1a2da1c88199c592fb3e62dd603c97ab42a5c59"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "1652a85bb03e8d748a2cabccd026c588271f0aa7f9b279e380b0dc167c08129b"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "29cc0b3b5bc57c698b34c257d1a2da1c88199c592fb3e62dd603c97ab42a5c59"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "1652a85bb03e8d748a2cabccd026c588271f0aa7f9b279e380b0dc167c08129b"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-control/held2"
+    },
+    "mobile-control/idle-orbit": {
+      "documentChanged": false,
+      "documentSource": "mobile-control/idle-orbit",
+      "expectedDocument": {
+        "bytes": 2569,
+        "sha256": "9b573294752888c40dbbb0527a585aba9c75ceba92297b3d88139dc76f86e91b"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "455b41fa6de2f9624172b176caed824faf2a69fc096983d4c4212ef97461e7e2"
+      },
+      "oldDocument": {
+        "bytes": 2569,
+        "sha256": "9b573294752888c40dbbb0527a585aba9c75ceba92297b3d88139dc76f86e91b"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "455b41fa6de2f9624172b176caed824faf2a69fc096983d4c4212ef97461e7e2"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-control/idle-orbit"
+    },
+    "mobile-control/idle-reset": {
+      "documentChanged": false,
+      "documentSource": "mobile-control/idle-reset",
+      "expectedDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "cc81b604c8d73a70b1b7278a5cb845db9d26af74d49d2444dd50e9372348e54c"
+      },
+      "oldDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "cc81b604c8d73a70b1b7278a5cb845db9d26af74d49d2444dd50e9372348e54c"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-control/idle-reset"
+    },
+    "mobile-control/idle-zoom": {
+      "documentChanged": false,
+      "documentSource": "mobile-control/idle-zoom",
+      "expectedDocument": {
+        "bytes": 2570,
+        "sha256": "1c0d18695d4ccfd65832b287750ad6c5a7ea145f7a861485963a64284ec7df4c"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "57ba75e059d51cf5ef5acf3b3c98da8dd659aa6c15fb43bc0a6808147b939df5"
+      },
+      "oldDocument": {
+        "bytes": 2570,
+        "sha256": "1c0d18695d4ccfd65832b287750ad6c5a7ea145f7a861485963a64284ec7df4c"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "57ba75e059d51cf5ef5acf3b3c98da8dd659aa6c15fb43bc0a6808147b939df5"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-control/idle-zoom"
+    },
+    "mobile-control/ready": {
+      "documentChanged": false,
+      "documentSource": "mobile-control/ready",
+      "expectedDocument": {
+        "bytes": 2569,
+        "sha256": "0a4d35cf3420354186959c6e207d98ac353e0b7f4326b87457cde42b0aad01b3"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "a41eda3a94eff840ba633ef9040a150cd8eb9d0df411ba994a8eeb4a75e17b1f"
+      },
+      "oldDocument": {
+        "bytes": 2569,
+        "sha256": "0a4d35cf3420354186959c6e207d98ac353e0b7f4326b87457cde42b0aad01b3"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "a41eda3a94eff840ba633ef9040a150cd8eb9d0df411ba994a8eeb4a75e17b1f"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-control/ready"
+    },
+    "mobile-control/released": {
+      "documentChanged": false,
+      "documentSource": "mobile-control/released",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "29cc0b3b5bc57c698b34c257d1a2da1c88199c592fb3e62dd603c97ab42a5c59"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "1652a85bb03e8d748a2cabccd026c588271f0aa7f9b279e380b0dc167c08129b"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "29cc0b3b5bc57c698b34c257d1a2da1c88199c592fb3e62dd603c97ab42a5c59"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "1652a85bb03e8d748a2cabccd026c588271f0aa7f9b279e380b0dc167c08129b"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-control/released"
+    },
+    "mobile-control/undone": {
+      "documentChanged": false,
+      "documentSource": "mobile-control/undone",
+      "expectedDocument": {
+        "bytes": 2569,
+        "sha256": "0a4d35cf3420354186959c6e207d98ac353e0b7f4326b87457cde42b0aad01b3"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "f18666ec295c00ff38438c2903bc23929a57962b12e73d744ec2b2cfc35e13ba"
+      },
+      "oldDocument": {
+        "bytes": 2569,
+        "sha256": "0a4d35cf3420354186959c6e207d98ac353e0b7f4326b87457cde42b0aad01b3"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "f18666ec295c00ff38438c2903bc23929a57962b12e73d744ec2b2cfc35e13ba"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-control/undone"
+    },
+    "mobile-keys/act-ArrowRight": {
+      "documentChanged": true,
+      "documentSource": "mobile-control/held1",
+      "expectedDocument": {
+        "bytes": 2578,
+        "sha256": "e777761c8989c10b32a3dfd404cd0f9e93d855f90265f55494ce026bf11b759c"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "004ec5eb7ee25a0b332dcd4b65099c7e2b34c09a9fecdf3408ff92952326c6ef"
+      },
+      "oldDocument": {
+        "bytes": 2578,
+        "sha256": "9550861ddb9e6814b05f3fd5f555ac21d7d578d7bba2129ef6ae3266907642e9"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "89d1e1c6c40f60fb6eae4b6cb1eae9da757c4d5f486f19506a820035c15fc0bf"
+      },
+      "pixelChanged": true,
+      "pixelSource": "mobile-control/held1"
+    },
+    "mobile-keys/act-ArrowUp": {
+      "documentChanged": true,
+      "documentSource": "mobile-control/held1",
+      "expectedDocument": {
+        "bytes": 2578,
+        "sha256": "e777761c8989c10b32a3dfd404cd0f9e93d855f90265f55494ce026bf11b759c"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "004ec5eb7ee25a0b332dcd4b65099c7e2b34c09a9fecdf3408ff92952326c6ef"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "b74f12dc2fadb64a7606d4d256f05581740b2e8b553d59806f76e1bc1038cc80"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "3aed14601bb44bb08a38e00ff8ce81daed0f861b4643b10fcb7382562ded1657"
+      },
+      "pixelChanged": true,
+      "pixelSource": "mobile-control/held1"
+    },
+    "mobile-keys/act-equal": {
+      "documentChanged": true,
+      "documentSource": "mobile-control/held1",
+      "expectedDocument": {
+        "bytes": 2578,
+        "sha256": "e777761c8989c10b32a3dfd404cd0f9e93d855f90265f55494ce026bf11b759c"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "004ec5eb7ee25a0b332dcd4b65099c7e2b34c09a9fecdf3408ff92952326c6ef"
+      },
+      "oldDocument": {
+        "bytes": 2578,
+        "sha256": "c926b636ec67b0d0b8b82156df4d5b9ce16d3f0035b9b351a3ec9a4fb0b8e37a"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "f57812ac751b51534ccc5d8f53ff192f13275ed9dfe10d6b2f8caf4c80f89141"
+      },
+      "pixelChanged": true,
+      "pixelSource": "mobile-control/held1"
+    },
+    "mobile-keys/act-minus": {
+      "documentChanged": true,
+      "documentSource": "mobile-control/held1",
+      "expectedDocument": {
+        "bytes": 2578,
+        "sha256": "e777761c8989c10b32a3dfd404cd0f9e93d855f90265f55494ce026bf11b759c"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "004ec5eb7ee25a0b332dcd4b65099c7e2b34c09a9fecdf3408ff92952326c6ef"
+      },
+      "oldDocument": {
+        "bytes": 2579,
+        "sha256": "351a1dc3739b715fcc570ef880491f08a4177ac50f1c36e9325acc4cdab9b7b3"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "1773e2c127014262bad426585e8d4fdc36351b563f123c2a655c72768369a100"
+      },
+      "pixelChanged": true,
+      "pixelSource": "mobile-control/held1"
+    },
+    "mobile-keys/act-r": {
+      "documentChanged": true,
+      "documentSource": "mobile-control/held1",
+      "expectedDocument": {
+        "bytes": 2578,
+        "sha256": "e777761c8989c10b32a3dfd404cd0f9e93d855f90265f55494ce026bf11b759c"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "004ec5eb7ee25a0b332dcd4b65099c7e2b34c09a9fecdf3408ff92952326c6ef"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "d881261b00fe6ce1f6c3cd58ecdaeb14631db7800e02c9dfac00ad14a44f4488"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "b436ebf12ec0a70e105a4b59c0ef873c28c994f762a5aac09c8e51946a08409e"
+      },
+      "pixelChanged": true,
+      "pixelSource": "mobile-control/held1"
+    },
+    "mobile-keys/clean": {
+      "documentChanged": true,
+      "documentSource": "mobile-control/clean",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "29cc0b3b5bc57c698b34c257d1a2da1c88199c592fb3e62dd603c97ab42a5c59"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "59f7d1d981553febb6fe5b3504afd6af16eb7cf6855e0342d0ec0ebec3562ecd"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "aef3e799e7816fdf07d27f9d76c25f9fa554a03a1265edd1c9948f85a42b046e"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "86e8f5d4a87b49271d9ad774373ee7eb42543a71c4844a6873d1d7f3a76de7b3"
+      },
+      "pixelChanged": true,
+      "pixelSource": "mobile-control/clean"
+    },
+    "mobile-keys/held1": {
+      "documentChanged": false,
+      "documentSource": "mobile-keys/held1",
+      "expectedDocument": {
+        "bytes": 2578,
+        "sha256": "e777761c8989c10b32a3dfd404cd0f9e93d855f90265f55494ce026bf11b759c"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "004ec5eb7ee25a0b332dcd4b65099c7e2b34c09a9fecdf3408ff92952326c6ef"
+      },
+      "oldDocument": {
+        "bytes": 2578,
+        "sha256": "e777761c8989c10b32a3dfd404cd0f9e93d855f90265f55494ce026bf11b759c"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "004ec5eb7ee25a0b332dcd4b65099c7e2b34c09a9fecdf3408ff92952326c6ef"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-keys/held1"
+    },
+    "mobile-keys/held2": {
+      "documentChanged": true,
+      "documentSource": "mobile-control/held2",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "29cc0b3b5bc57c698b34c257d1a2da1c88199c592fb3e62dd603c97ab42a5c59"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "1652a85bb03e8d748a2cabccd026c588271f0aa7f9b279e380b0dc167c08129b"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "aef3e799e7816fdf07d27f9d76c25f9fa554a03a1265edd1c9948f85a42b046e"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "a7737b018f3ea936bfa827a9d743702acda21295f99b94e99545cb17c8299dc3"
+      },
+      "pixelChanged": true,
+      "pixelSource": "mobile-control/held2"
+    },
+    "mobile-keys/ready": {
+      "documentChanged": false,
+      "documentSource": "mobile-keys/ready",
+      "expectedDocument": {
+        "bytes": 2569,
+        "sha256": "0a4d35cf3420354186959c6e207d98ac353e0b7f4326b87457cde42b0aad01b3"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "a41eda3a94eff840ba633ef9040a150cd8eb9d0df411ba994a8eeb4a75e17b1f"
+      },
+      "oldDocument": {
+        "bytes": 2569,
+        "sha256": "0a4d35cf3420354186959c6e207d98ac353e0b7f4326b87457cde42b0aad01b3"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "a41eda3a94eff840ba633ef9040a150cd8eb9d0df411ba994a8eeb4a75e17b1f"
+      },
+      "pixelChanged": false,
+      "pixelSource": "mobile-keys/ready"
+    },
+    "mobile-keys/released": {
+      "documentChanged": true,
+      "documentSource": "mobile-control/released",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "29cc0b3b5bc57c698b34c257d1a2da1c88199c592fb3e62dd603c97ab42a5c59"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "1652a85bb03e8d748a2cabccd026c588271f0aa7f9b279e380b0dc167c08129b"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "aef3e799e7816fdf07d27f9d76c25f9fa554a03a1265edd1c9948f85a42b046e"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "a7737b018f3ea936bfa827a9d743702acda21295f99b94e99545cb17c8299dc3"
+      },
+      "pixelChanged": true,
+      "pixelSource": "mobile-control/released"
+    },
+    "mobile-keys/undone": {
+      "documentChanged": true,
+      "documentSource": "mobile-control/undone",
+      "expectedDocument": {
+        "bytes": 2569,
+        "sha256": "0a4d35cf3420354186959c6e207d98ac353e0b7f4326b87457cde42b0aad01b3"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "f18666ec295c00ff38438c2903bc23929a57962b12e73d744ec2b2cfc35e13ba"
+      },
+      "oldDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "cc81b604c8d73a70b1b7278a5cb845db9d26af74d49d2444dd50e9372348e54c"
+      },
+      "pixelChanged": true,
+      "pixelSource": "mobile-control/undone"
+    }
+  },
+  "schema": "tria-r107-studio-gizmo-camera-accepted-old-actual-v1",
+  "source": {
+    "commit": "0e579d037f6efdcce8376e1d4838f16261943333",
+    "tree": "10c59554dfed2a94ade304525ba84038a31d1d37"
+  },
+  "sourceProductHtml": {
+    "bytes": 190750,
+    "sha256": "d5b3bff9ff60af619b0003af223c9f4f6b6a3c3cc0fa0ed646c98a31571b6da4"
+  },
+  "sourceProductTree": "b08c3a0da8be2025facaed47e19689a3d3102045",
+  "strictReceipt": {
+    "bytes": 3153,
+    "sha256": "96b5e2672fe45ee7391c68aa7280cde2082265308a0590640dac5997c5c1ef3e"
+  },
+  "v1Separate": {
+    "artifact": 18380730502,
+    "job": 164387670503,
+    "run": 53086399598,
+    "setupOnly": true
+  }
+}
