@@ -1,0 +1,652 @@
+diff --git a/crates/tria/tests/r109-bmp32-bgrx.tsv b/crates/tria/tests/r109-bmp32-bgrx.tsv
+new file mode 100644
+index 0000000..52de67e
+--- /dev/null
++++ b/crates/tria/tests/r109-bmp32-bgrx.tsv
+@@ -0,0 +1,59 @@
++case	group	web	model	w	h	byteCap	dimensionCap	pixelCap	wire	rgba	png	oldError	newError
++healthy-24-w1-bottom	legacy	1	0	1	2	62	2	2	424d3e0000000000000036000000280000000100000002000000010018000000000008000000c40e0000c40e00000000000000000000ccbbaaa1332211d4	112233ffaabbccff	89504e470d0a1a0a0000000d49484452000000010000000208060000009981b627000000124944415478da63105432fecfb06af799ff0010820496a08a3b520000000049454e44ae426082	-	-
++bgrx-w1-bottom	target-legal	1	1	1	2	62	2	2	424d3e0000000000000036000000280000000100000002000000010020000000000008000000c40e0000c40e00000000000000000000ccbbaa0133221100	112233ffaabbccff	89504e470d0a1a0a0000000d49484452000000010000000208060000009981b627000000124944415478da63105432fecfb06af799ff0010820496a08a3b520000000049454e44ae426082	U:BMP image layout (expected 24-bit BI_RGB)	-
++healthy-24-w1-top	legacy	1	0	1	2	62	2	2	424d3e00000000000000360000002800000001000000feffffff010018000000000000000000c40e0000c40e00000000000000000000332211a1ccbbaad4	112233ffaabbccff	89504e470d0a1a0a0000000d49484452000000010000000208060000009981b627000000124944415478da63105432fecfb06af799ff0010820496a08a3b520000000049454e44ae426082	-	-
++bgrx-w1-top	target-legal	1	0	1	2	62	2	2	424d3e00000000000000360000002800000001000000feffffff010020000000000008000000c40e0000c40e0000000000000000000033221100ccbbaa01	112233ffaabbccff	89504e470d0a1a0a0000000d49484452000000010000000208060000009981b627000000124944415478da63105432fecfb06af799ff0010820496a08a3b520000000049454e44ae426082	U:BMP image layout (expected 24-bit BI_RGB)	-
++healthy-24-w2-bottom	legacy	1	0	2	2	70	2	4	424d460000000000000036000000280000000200000002000000010018000000000010000000c40e0000c40e00000000000000000000ccbbaaffeedda1b2332211665544d4e5	112233ff445566ffaabbccffddeeffff	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001b4944415478da63105432feef129af69f61d5ee33ffefbefbff1f0047750a5da7846b270000000049454e44ae426082	-	-
++bgrx-w2-bottom	target-legal	1	0	2	2	70	2	4	424d460000000000000036000000280000000200000002000000010020000000000010000000c40e0000c40e00000000000000000000ccbbaa7fffeedd803322110066554401	112233ff445566ffaabbccffddeeffff	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001b4944415478da63105432feef129af69f61d5ee33ffefbefbff1f0047750a5da7846b270000000049454e44ae426082	U:BMP image layout (expected 24-bit BI_RGB)	-
++healthy-24-w2-top	legacy	1	0	2	2	70	2	4	424d4600000000000000360000002800000002000000feffffff010018000000000000000000c40e0000c40e00000000000000000000332211665544a1b2ccbbaaffeeddd4e5	112233ff445566ffaabbccffddeeffff	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001b4944415478da63105432feef129af69f61d5ee33ffefbefbff1f0047750a5da7846b270000000049454e44ae426082	-	-
++bgrx-w2-top	target-legal	1	0	2	2	70	2	4	424d4600000000000000360000002800000002000000feffffff010020000000000010000000c40e0000c40e000000000000000000003322110066554401ccbbaa7fffeedd80	112233ff445566ffaabbccffddeeffff	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001b4944415478da63105432feef129af69f61d5ee33ffefbefbff1f0047750a5da7846b270000000049454e44ae426082	U:BMP image layout (expected 24-bit BI_RGB)	-
++healthy-24-w3-bottom	legacy	1	1	3	2	78	3	6	424d4e0000000000000036000000280000000300000002000000010018000000000018000000c40e0000c40e00000000000000000000ccbbaaffeedd11c809a1b2c3332211665544998877d4e5f6	112233ff445566ff778899ffaabbccffddeeffff09c811ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a000000234944415478da63105432feef129af6bfbc63e67f8655bbcffcbffbeeff7fce1382ff01a9660ed5446dc6740000000049454e44ae426082	-	-
++bgrx-w3-bottom	target-legal	1	0	3	2	78	3	6	424d4e0000000000000036000000280000000300000002000000010020000000000018000000c40e0000c40e00000000000000000000ccbbaa80ffeeddff11c8091133221100665544019988777f	112233ff445566ff778899ffaabbccffddeeffff09c811ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a000000234944415478da63105432feef129af6bfbc63e67f8655bbcffcbffbeeff7fce1382ff01a9660ed5446dc6740000000049454e44ae426082	U:BMP image layout (expected 24-bit BI_RGB)	-
++healthy-24-w3-top	legacy	1	0	3	2	78	3	6	424d4e00000000000000360000002800000003000000feffffff010018000000000000000000c40e0000c40e00000000000000000000332211665544998877a1b2c3ccbbaaffeedd11c809d4e5f6	112233ff445566ff778899ffaabbccffddeeffff09c811ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a000000234944415478da63105432feef129af6bfbc63e67f8655bbcffcbffbeeff7fce1382ff01a9660ed5446dc6740000000049454e44ae426082	-	-
++bgrx-w3-top	target-legal	1	1	3	2	78	3	6	424d4e00000000000000360000002800000003000000feffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	112233ff445566ff778899ffaabbccffddeeffff09c811ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a000000234944415478da63105432feef129af6bfbc63e67f8655bbcffcbffbeeff7fce1382ff01a9660ed5446dc6740000000049454e44ae426082	U:BMP image layout (expected 24-bit BI_RGB)	-
++healthy-24-w4-bottom	legacy	1	0	4	2	78	4	8	424d4e0000000000000036000000280000000400000002000000010018000000000018000000c40e0000c40e00000000000000000000ccbbaaffeedd11c8090b46f03322116655449988777f9e21	112233ff445566ff778899ff219e7fffaabbccffddeeffff09c811fff0460bff	89504e470d0a1a0a0000000d49484452000000040000000208060000007fa87d630000002d4944415478da012200ddff00112233ff445566ff778899ff219e7fff00aabbccffddeeffff09c811fff0460bff2cc413523cf181920000000049454e44ae426082	-	-
++bgrx-w4-bottom	target-legal	1	0	4	2	86	4	8	424d560000000000000036000000280000000400000002000000010020000000000020000000c40e0000c40e00000000000000000000ccbbaaffffeedd1111c809fe0b46f04033221100665544019988777f7f9e2180	112233ff445566ff778899ff219e7fffaabbccffddeeffff09c811fff0460bff	89504e470d0a1a0a0000000d49484452000000040000000208060000007fa87d630000002d4944415478da012200ddff00112233ff445566ff778899ff219e7fff00aabbccffddeeffff09c811fff0460bff2cc413523cf181920000000049454e44ae426082	U:BMP image layout (expected 24-bit BI_RGB)	-
++healthy-24-w4-top	legacy	1	0	4	2	78	4	8	424d4e00000000000000360000002800000004000000feffffff010018000000000000000000c40e0000c40e000000000000000000003322116655449988777f9e21ccbbaaffeedd11c8090b46f0	112233ff445566ff778899ff219e7fffaabbccffddeeffff09c811fff0460bff	89504e470d0a1a0a0000000d49484452000000040000000208060000007fa87d630000002d4944415478da012200ddff00112233ff445566ff778899ff219e7fff00aabbccffddeeffff09c811fff0460bff2cc413523cf181920000000049454e44ae426082	-	-
++bgrx-w4-top	target-legal	1	0	4	2	86	4	8	424d5600000000000000360000002800000004000000feffffff010020000000000020000000c40e0000c40e0000000000000000000033221100665544019988777f7f9e2180ccbbaaffffeedd1111c809fe0b46f040	112233ff445566ff778899ff219e7fffaabbccffddeeffff09c811fff0460bff	89504e470d0a1a0a0000000d49484452000000040000000208060000007fa87d630000002d4944415478da012200ddff00112233ff445566ff778899ff219e7fff00aabbccffddeeffff09c811fff0460bff2cc413523cf181920000000049454e44ae426082	U:BMP image layout (expected 24-bit BI_RGB)	-
++bgrx-zero-size-bottom	target-legal	1	1	3	2	78	3	6	424d4e0000000000000036000000280000000300000002000000010020000000000000000000000000009cffffff0000000000000000ccbbaaffffeeddff11c809ff332211ff665544ff998877ff	112233ff445566ff778899ffaabbccffddeeffff09c811ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a000000234944415478da63105432feef129af6bfbc63e67f8655bbcffcbffbeeff7fce1382ff01a9660ed5446dc6740000000049454e44ae426082	U:BMP image layout (expected 24-bit BI_RGB)	-
++bgrx-zero-size-top	target-legal	1	0	3	2	78	3	6	424d4e00000000000000360000002800000003000000feffffff010020000000000000000000000000009cffffff0000000000000000332211006655440099887700ccbbaa00ffeedd0011c80900	112233ff445566ff778899ffaabbccffddeeffff09c811ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a000000234944415478da63105432feef129af6bfbc63e67f8655bbcffcbffbeeff7fce1382ff01a9660ed5446dc6740000000049454e44ae426082	U:BMP image layout (expected 24-bit BI_RGB)	-
++r87-original-rgba32	target-legal	1	1	3	2	78	3	6	424d4e0000000000000036000000280000000300000002000000010020000000000018000000c40e0000c40e00000000000000000000ccbbaaffeedd11c809a1b2c3332211665544998877d4e5f6	112233ff994455ffe5d477ffaabbccff11ddeeffb2a109ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a000000254944415478da011a00e5ff00112233ff994455ffe5d477ff00aabbccff11ddeeffb2a109ffb2ba0f2c0bedacea0000000049454e44ae426082	U:BMP image layout (expected 24-bit BI_RGB)	-
++bgrx-all-reserved-byte-values	target-legal	0	0	16	16	1078	16	256	424d3604000000000000360000002800000010000000f0ffffff010020000000000000040000c40e0000c40e0000000000000000000000ff000049fe110192fd2202dbfc330324fb44046dfa5505b6f96606fff8770748f7880891f69909daf5aa0a23f4bb0b6cf3cc0cb5f2dd0dfef1ee0e47f0ff0f90ef1010d9ee211122ed32126bec4313b4eb5414fdea651546e976168fe88717d8e7981821e6a9196ae5ba1ab3e4cb1bfce3dc1c45e2ed1d8ee1fe1ed7e00f1f20df202069de3121b2dd4222fbdc532344db64248dda7525d6d986261fd8972768d7a828b1d6b929fad5ca2a43d4db2b8cd3ec2cd5d2fd2d1ed10e2e67d01f2fb0cf3030f9ce413142cd52328bcc6333d4cb74341dca853566c99636afc8a737f8c7b83841c6c9398ac5da3ad3c4eb3b1cc3fc3c65c20d3daec11e3ef7c02f3f40bf404089be5141d2bd62421bbc734364bb8444adba9545f6b9a6463fb8b74788b7c848d1b6d9491ab5ea4a63b4fb4bacb30c4cf5b21d4d3eb12e4e87b03f4fd0af505019ae615162ad7252abac8353f4ab94543daaa55586a9b656cfa8c75718a7d85861a6e959aaa5fa5af3a40b5b3ca31c5c85a22d5dcea13e5e17a04f5f609f6060a99e7161f29d82623b9c9363849ba464cd9ab5651699c6665f98d767a897e868f196f9693a950a6a83941b6bcc932c6c15923d6d5e914e6ea7905f6ff08f7070398e8171828d9272cb8ca373148bb4745d8ac575a689d676ef88e7773887f87881860979ca851a7a13842b7b5c833c7ca5824d7dee815e7e37806f7f807f8080c97e9181127da2825b7cb383a47bc484ed7ad5853679e6867f78f787c8770888117619895a752a8aa3743b8bec734c8c35725d8d7e716e8ec7707f8f106f9090596ea191a26db292eb6cc393346bd4947d6ae595c669f6960f68079758671898a1662999ea653a9a33644b9b7c635c9cc5626d9d0e617e9e57608f9fa05fa0a0e95eb1a1325dc2a27b5cd3a3c45be4a40d5af5a5565906a69f5817a7e85728a8315639a97a554aaac3545bab0c536cac55527dad9e518eaee7509faf304fb0b0794ec1b1c24dd2b20b4ce3b3544bf4b49d4a05b5e64916b62f4827b7784738b8c14649b90a455aba53446bbb9c437cbce5428dbd2e419ebe7740afbfc03fc0c0093ed1c1523de2c29b3cf3c3e43b04c42d3a15c5763926c6bf3837c7083748c8513659c99a356acae3347bcb2c338ccc75329dcdbe31aece0730bfcf502fd0d0992ee1d1e22df2d22b2c03d3742b14d4bd2a25d5062936d64f2847d7982758d8e12669d92a257ada73248bdbbc239cdc0522addd4e21bede9720cfdfe01fe0e0291ef1e1721d02e2bb1c13e3041b24e44d1a35e5961946e6df1857e7281768e8711679e9ba158aea03149beb4c13acec9512bdedde11ceee2710dfef700ff0f0b90e01f1020d12f24b0c23f3940b34f4dd0a45f5260956f66f0867f7b80778f8010689f94a059afa9304abfbdc03bcfc2502cdfd6e01defeb700efff	00ff00ff11fe49ff22fd92ff33fcdbff44fb24ff55fa6dff66f9b6ff77f8ffff88f748ff99f691ffaaf5daffbbf423ffccf36cffddf2b5ffeef1fefffff047ff10ef90ff21eed9ff32ed22ff43ec6bff54ebb4ff65eafdff76e946ff87e88fff98e7d8ffa9e621ffbae56affcbe4b3ffdce3fcffede245fffee18eff0fe0d7ff20df20ff31de69ff42ddb2ff53dcfbff64db44ff75da8dff86d9d6ff97d81fffa8d768ffb9d6b1ffcad5faffdbd443ffecd38cfffdd2d5ff0ed11eff1fd067ff30cfb0ff41cef9ff52cd42ff63cc8bff74cbd4ff85ca1dff96c966ffa7c8afffb8c7f8ffc9c641ffdac58affebc4d3fffcc31cff0dc265ff1ec1aeff2fc0f7ff40bf40ff51be89ff62bdd2ff73bc1bff84bb64ff95baadffa6b9f6ffb7b83fffc8b788ffd9b6d1ffeab51afffbb463ff0cb3acff1db2f5ff2eb13eff3fb087ff50afd0ff61ae19ff72ad62ff83acabff94abf4ffa5aa3dffb6a986ffc7a8cfffd8a718ffe9a661fffaa5aaff0ba4f3ff1ca33cff2da285ff3ea1ceff4fa017ff609f60ff719ea9ff829df2ff939c3bffa49b84ffb59acdffc69916ffd7985fffe897a8fff996f1ff0a953aff1b9483ff2c93ccff3d9215ff4e915eff5f90a7ff708ff0ff818e39ff928d82ffa38ccbffb48b14ffc58a5dffd689a6ffe788effff88738ff098681ff1a85caff2b8413ff3c835cff4d82a5ff5e81eeff6f8037ff807f80ff917ec9ffa27d12ffb37c5bffc47ba4ffd57aedffe67936fff7787fff0877c8ff197611ff2a755aff3b74a3ff4c73ecff5d7235ff6e717eff7f70c7ff906f10ffa16e59ffb26da2ffc36cebffd46b34ffe56a7dfff669c6ff07680fff186758ff2966a1ff3a65eaff4b6433ff5c637cff6d62c5ff7e610eff8f6057ffa05fa0ffb15ee9ffc25d32ffd35c7bffe45bc4fff55a0dff065956ff17589fff2857e8ff395631ff4a557aff5b54c3ff6c530cff7d5255ff8e519eff9f50e7ffb04f30ffc14e79ffd24dc2ffe34c0bfff44b54ff054a9dff1649e6ff27482fff384778ff4946c1ff5a450aff6b4453ff7c439cff8d42e5ff9e412effaf4077ffc03fc0ffd13e09ffe23d52fff33c9bff043be4ff153a2dff263976ff3738bfff483708ff593651ff6a359aff7b34e3ff8c332cff9d3275ffae31beffbf3007ffd02f50ffe12e99fff22de2ff032c2bff142b74ff252abdff362906ff47284fff582798ff6926e1ff7a252aff8b2473ff9c23bcffad2205ffbe214effcf2097ffe01fe0fff11e29ff021d72ff131cbbff241b04ff351a4dff461996ff5718dfff681728ff791671ff8a15baff9b1403ffac134cffbd1295ffce11deffdf1027fff00f70ff010eb9ff120d02ff230c4bff340b94ff450addff560926ff67086fff7807b8ff890601ff9a054affab0493ffbc03dcffcd0225ffde016effef00b7ff	89504e470d0a1a0a0000000d49484452000000100000001008060000001ff3ff61000003b84944415478da05c1072050010040c14f65a452a2b4911d0d3455641392914a2565a5214dd226658f34282a1a0a511412a134646bd350da93122a5e778280c0a01e4b94bae3d0fdd788c95f659cfeacc5b3eb2a5b3be140870509bf63b9d0fe8cc25f63a9fcb986e76d57f8d6da033fcc11067e8f41f1db5374be2a61fc65358e9f73f1f8d4cd968f66ecff10cdd1f74f38ff4e916b6f7db8df9243d39b7f7c7d6d4a4f7314d2af1e2328bc5460d28b55183dbf8c43d35fdc1b4dd8fc2c9290a78f38f2640c698fbd297874898a877f687c60cc978608baeb1f32a06e34636abd1026d66433a7ba0bfb2a23565686b3e9fe03f6558ce2f03d4fceddcd22ff4e27f76ecfe15979189f6f35f0efe648fa977930baf422134a3a100c6f1832bf38941545f56cbc3e82e042770e5dcbe46cc16ff2f20db89b7780a757ebf87465387f7357d22f27835197db197f693606d9fb11ecb26a71bb388c0d992b08ca48273efd17672ecce2eaf910eea4d5f0e49c3c1fcfbaf1e7cc05a44eff6464ea4cb453f631fb5435f34e0e45587e62397ec9e7d99bd4c6c1e3fa9c3e16cc95c42a6e270ce1f151573e1c49a3eb702b7d0fcd60447c105a072b991527876dec325c63ce21ac8ffec19ea8e9c445ee2535e23eb9e1b294872de551e859de1ff84ee7fe694886ec61f8be0ac6050f6666d0126cf69e61d99e6ff8ee9e8ab07bd76e6277de2365870c39db5db815789a87dbbef22e600a1dfebb90d87a97615b06a1b97931fa9b52b1def885a51b26b3ce6f27bbd6df4188f11dc8a9758bb8bc36859b6b3ef360b51e6f7d76f07bd56dc4bda591f75a8886e72966787c62aebb2e4b566e67ed8a7276ba0d207ab933c249d7935c5af691b2a53a342c09a4c5e516ed8bfb23b6680143179e40ddf903d3174cc2ca691b2e8e3759e3d08f1df64e44cd4fe684dd7b84ec791329b50da0dea68c37d652fc9aeb481fab248658be43cd6202d3ccfdb1342b65b1695f569b38b0ddf83891466f499e339e2cc3ad08250625d4cd96e4f52c7b7ece3c466ffd16e46668a33a7d0b53a7ddc062aa048ba6ccc7677222817a6f88d0d5224967331727157363a23842ed043b9ac727d0a6fd9a5e5ae3901db70915cd22a6688861ae3e8f856a4759a5dacc36154dc29537727cec753295fa50ac684b8dc2118457635ed13a5a03d1511b183cb210e511bd993cdc06b3618771967f89f750750286f81126778d63b2bdc8186c4d91cc21aa07bde0e54035841fd2eb111950804c7f51c6f69b8b9e543ca67d9fb34052152f095ffcc5f309151321b18f15e9bd0f72bd571355a22abc1059c777218fffe9427d9f8bd9edb50000000049454e44ae426082	U:BMP image layout (expected 24-bit BI_RGB)	-
++healthy-tga	legacy	1	0	3	2	36	3	6	000002000000000000000000030002001820332211665544998877ccbbaaffeedd11c809	112233ff445566ff778899ffaabbccffddeeffff09c811ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a000000234944415478da63105432feef129af6bfbc63e67f8655bbcffcbffbeeff7fce1382ff01a9660ed5446dc6740000000049454e44ae426082	-	-
++healthy-png	legacy	1	0	3	2	86	3	6	89504e470d0a1a0a0000000d49484452000000030000000208020000001216f14d0000001d4944415478da6310543276094d2bef98c9b06af799bbeffe739e10040049dd08db8f5b41310000000049454e44ae426082	112233ff445566ff778899ffaabbccffddeeffff09c811ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a000000234944415478da63105432feef129af6bfbc63e67f8655bbcffcbffbeeff7fce1382ff01a9660ed5446dc6740000000049454e44ae426082	-	-
++bad-file-size	retained-denial	1	0	3	2	78	8192	16777216	424d4d00000000000000360000002800000003000000feffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	D:BMP file size mismatch	D:BMP file size mismatch
++reserved-a	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000001000000360000002800000003000000feffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	D:invalid BMP reserved fields	D:invalid BMP reserved fields
++reserved-b	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000000000100360000002800000003000000feffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	D:invalid BMP reserved fields	D:invalid BMP reserved fields
++offset-gap	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000370000002800000003000000feffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP pixel offset (expected 54)	U:BMP pixel offset (expected 54)
++offset-overflow	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000ffffffff2800000003000000feffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP pixel offset (expected 54)	U:BMP pixel offset (expected 54)
++dib-os2	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000000c00000003000000feffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP DIB header (expected 40-byte BITMAPINFOHEADER)	U:BMP DIB header (expected 40-byte BITMAPINFOHEADER)
++dib-v4	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000006c00000003000000feffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP DIB header (expected 40-byte BITMAPINFOHEADER)	U:BMP DIB header (expected 40-byte BITMAPINFOHEADER)
++dib-v5	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000007c00000003000000feffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP DIB header (expected 40-byte BITMAPINFOHEADER)	U:BMP DIB header (expected 40-byte BITMAPINFOHEADER)
++width-zero	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000000000000feffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	D:invalid BMP dimensions	D:invalid BMP dimensions
++width-negative	retained-denial	1	0	3	2	78	8192	16777216	424d4e000000000000003600000028000000fdfffffffeffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	D:invalid BMP dimensions	D:invalid BMP dimensions
++height-zero	retained-denial	1	0	3	2	78	8192	16777216	424d4e0000000000000036000000280000000300000000000000010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	D:invalid BMP dimensions	D:invalid BMP dimensions
++height-min	retained-denial	1	0	3	2	78	8192	16777216	424d4e0000000000000036000000280000000300000000000080010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	D:invalid BMP dimensions	D:invalid BMP dimensions
++plane-zero	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000003000000feffffff000020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	D:invalid BMP plane count	D:invalid BMP plane count
++plane-two	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000003000000feffffff020020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	D:invalid BMP plane count	D:invalid BMP plane count
++depth-16	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000003000000feffffff010010000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	U:BMP image layout (expected 24-bit BI_RGB)
++depth-8	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000003000000feffffff010008000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	U:BMP image layout (expected 24-bit BI_RGB)
++bitfields-32	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000003000000feffffff010020000300000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	U:BMP image layout (expected 24-bit BI_RGB)
++alpha-bitfields-32	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000003000000feffffff010020000600000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	U:BMP image layout (expected 24-bit BI_RGB)
++rle-32	retained-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000003000000feffffff010020000100000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	U:BMP image layout (expected 24-bit BI_RGB)
++bitfields-mask-table	retained-denial	1	0	3	2	90	8192	16777216	424d5a00000000000000420000002800000003000000feffffff010020000300000018000000c40e0000c40e000000000000000000000000ff0000ff0000ff00000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP pixel offset (expected 54)	U:BMP pixel offset (expected 54)
++magic-only	retained-denial	1	0	3	2	2	8192	16777216	424d	-	-	D:truncated BMP header	D:truncated BMP header
++short-dib	retained-denial	1	0	3	2	53	8192	16777216	424d4e00000000000000360000002800000003000000feffffff010020000000000018000000c40e0000c40e000000000000000000	-	-	D:truncated BMP header	D:truncated BMP header
++encoded-cap	retained-denial	0	0	3	2	77	3	6	424d4e00000000000000360000002800000003000000feffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	L:encoded image bytes	L:encoded image bytes
++palette-used	target-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000003000000feffffff010020000000000018000000c40e0000c40e0000010000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	U:BMP palette metadata
++palette-important	target-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000003000000feffffff010020000000000018000000c40e0000c40e0000000000000100000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	U:BMP palette metadata
++declared-pixels-short	target-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000003000000feffffff010020000000000017000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	D:BMP image size mismatch
++declared-pixels-long	target-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000003000000feffffff010020000000000019000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	D:BMP image size mismatch
++declared-pixels-overflow	target-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000003000000feffffff0100200000000000ffffffffc40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	D:BMP image size mismatch
++width-exceeds-default	target-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000001200000feffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	L:BMP image dimensions
++height-exceeds-default	target-denial	1	0	3	2	78	8192	16777216	424d4e00000000000000360000002800000003000000ffdfffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	L:BMP image dimensions
++pixels-exceed-default	target-denial	1	0	3	2	78	8192	16777216	424d4e0000000000000036000000280000000020000000200000010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	L:BMP image pixels
++payload-short	target-denial	1	0	3	2	77	8192	16777216	424d4d00000000000000360000002800000003000000feffffff010020000000000000000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c809	-	-	U:BMP image layout (expected 24-bit BI_RGB)	D:BMP pixel payload length mismatch
++payload-long	target-denial	1	0	3	2	79	8192	16777216	424d4f00000000000000360000002800000003000000feffffff010020000000000000000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911f1	-	-	U:BMP image layout (expected 24-bit BI_RGB)	D:BMP pixel payload length mismatch
++payload-empty	target-denial	1	0	3	2	54	8192	16777216	424d3600000000000000360000002800000003000000feffffff010020000000000000000000c40e0000c40e00000000000000000000	-	-	U:BMP image layout (expected 24-bit BI_RGB)	D:BMP pixel payload length mismatch
++custom-dimension-cap	target-denial	0	0	3	2	78	2	6	424d4e00000000000000360000002800000003000000feffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	L:BMP image dimensions
++custom-pixels-cap	target-denial	0	0	3	2	78	3	5	424d4e00000000000000360000002800000003000000feffffff010020000000000018000000c40e0000c40e0000000000000000000033221100665544019988777fccbbaa80ffeeddff11c80911	-	-	U:BMP image layout (expected 24-bit BI_RGB)	L:BMP image pixels
+diff --git a/crates/tria/tests/r109_bmp32_bgrx.rs b/crates/tria/tests/r109_bmp32_bgrx.rs
+new file mode 100644
+index 0000000..21133ed
+--- /dev/null
++++ b/crates/tria/tests/r109_bmp32_bgrx.rs
+@@ -0,0 +1,353 @@
++//! R109 ordinary Windows BITMAPINFOHEADER 32-bit BI_RGB BGRX import controls.
++//! Historical R87 exact relabeled wire is legal BGRX: high byte is unused,
++//! never inferred alpha. Microsoft BITMAPINFOHEADER contract; no writer.
++#![cfg(feature = "assets")]
++
++use std::fmt::Write as _;
++use tria::{
++    ImportError,
++    assets::{self, Asset, AssetError, Limits, RgbaImage},
++    export::GlbExport,
++    prelude::*,
++};
++
++const CORPUS: &str = include_str!("r109-bmp32-bgrx.tsv");
++const OBJ: &str = "mtllib bgrx.mtl\no R109\nv -.8 -.8 .25\nv .8 -.8 .25\nv .8 .8 .25\nv -.8 .8 .25\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nvn 0 0 1\nusemtl Ink\nf 1/1/1 2/2/1 3/3/1\nf 1/1/1 3/3/1 4/4/1\n";
++const MTL: &str = "newmtl Ink\nKd 1 1 1\nPm 0\nPr 1\nd .75\nmap_Kd ./color map.bmp\n";
++const OLD: &str = "U:BMP image layout (expected 24-bit BI_RGB)";
++
++#[derive(Clone, Copy)]
++struct Row<'a> {
++    name: &'a str,
++    group: &'a str,
++    model: bool,
++    width: u32,
++    height: u32,
++    byte_cap: usize,
++    dimension_cap: u32,
++    pixel_cap: usize,
++    wire: &'a str,
++    rgba: &'a str,
++    png: &'a str,
++    old_error: &'a str,
++    new_error: &'a str,
++}
++
++fn rows() -> impl Iterator<Item = Row<'static>> {
++    CORPUS.lines().skip(1).map(|line| {
++        let fields: Vec<_> = line.split('\t').collect();
++        let &[
++            name, group, _web, model, w, h, bytes, dim, pixels, wire, rgba, png,
++            old_error, new_error,
++        ] = fields.as_slice()
++        else {
++            panic!("R109 frozen corpus structure");
++        };
++        Row {
++            name,
++            group,
++            model: model == "1",
++            width: w.parse().unwrap(),
++            height: h.parse().unwrap(),
++            byte_cap: bytes.parse().unwrap(),
++            dimension_cap: dim.parse().unwrap(),
++            pixel_cap: pixels.parse().unwrap(),
++            wire,
++            rgba,
++            png,
++            old_error,
++            new_error,
++        }
++    })
++}
++
++fn decode_hex(s: &str) -> Vec<u8> {
++    let (chunks, rem) = s.as_bytes().as_chunks::<2>();
++    assert!(rem.is_empty());
++    chunks
++        .iter()
++        .map(|v| u8::from_str_radix(std::str::from_utf8(v).unwrap(), 16).unwrap())
++        .collect()
++}
++
++fn hex(bytes: &[u8]) -> String {
++    let mut s = String::with_capacity(bytes.len() * 2);
++    for b in bytes {
++        write!(&mut s, "{b:02x}").unwrap();
++    }
++    s
++}
++
++fn error_kind(error: &AssetError) -> String {
++    match error {
++        AssetError::Unsupported(s) => format!("U:{s}"),
++        AssetError::Decode(s) => format!("D:{s}"),
++        AssetError::Limit(s) => format!("L:{s}"),
++        _ => panic!("R109 unexpected typed error: {error:?}"),
++    }
++}
++
++fn limits(row: Row<'_>) -> Limits {
++    Limits {
++        max_buffer_bytes: row.byte_cap,
++        max_image_dimension: row.dimension_cap,
++        max_image_pixels: row.pixel_cap,
++        ..Limits::default()
++    }
++}
++
++fn exact(row: Row<'_>, image: &RgbaImage) {
++    assert_eq!([image.width, image.height], [row.width, row.height]);
++    assert_eq!(image.pixels, decode_hex(row.rgba));
++    assert_eq!(
++        image.pixels.len(),
++        row.width as usize * row.height as usize * 4
++    );
++}
++
++fn exercise(row: Row<'_>) -> bool {
++    let mut bytes = decode_hex(row.wire);
++    let result = assets::decode_image(&bytes, limits(row));
++    assert_eq!(hex(&bytes), row.wire);
++    bytes.fill(0xa5);
++    let (old, rgba, error) = match result {
++        Ok(image) => {
++            assert!(matches!(row.group, "legacy" | "target-legal"));
++            exact(row, &image);
++            (false, hex(&image.pixels), "-".into())
++        }
++        Err(error) => {
++            let e = error_kind(&error);
++            let old = e != row.new_error;
++            if old {
++                assert!(matches!(row.group, "target-legal" | "target-denial"));
++                assert_eq!(e, row.old_error);
++            } else {
++                assert!(matches!(row.group, "target-denial" | "retained-denial"));
++                assert_eq!(e, row.new_error);
++            }
++            (old, "-".into(), hex(e.as_bytes()))
++        }
++    };
++    println!(
++        "R109_BMP_NATIVE case={} group={} old={} width={} height={} bytes_cap={} dim_cap={} pixels_cap={} wire={} rgba={} error={} source_owned=true",
++        row.name,
++        row.group,
++        old,
++        row.width,
++        row.height,
++        row.byte_cap,
++        row.dimension_cap,
++        row.pixel_cap,
++        row.wire,
++        rgba,
++        error
++    );
++    old
++}
++
++#[test]
++fn r109_bgrx_legacy_and_unselected_controls() {
++    let controls: Vec<_> = rows()
++        .filter(|r| matches!(r.group, "legacy" | "retained-denial"))
++        .collect();
++    assert_eq!(controls.len(), 33);
++    for row in controls {
++        assert!(!exercise(row));
++    }
++}
++
++#[test]
++fn r109_bgrx_valid_owned_pixels() {
++    let mut missing = 0;
++    let cases: Vec<_> = rows().filter(|r| r.group == "target-legal").collect();
++    assert_eq!(cases.len(), 12);
++    for row in cases {
++        missing += usize::from(exercise(row));
++    }
++    println!("R109_BMP_TERMINAL group=valid missing={missing} total=12");
++    assert_eq!(missing, 0, "R109_BMP32_BGRX_REQUIRED valid");
++}
++
++#[test]
++fn r109_bgrx_typed_boundaries() {
++    let mut missing = 0;
++    let cases: Vec<_> = rows().filter(|r| r.group == "target-denial").collect();
++    assert_eq!(cases.len(), 13);
++    for row in cases {
++        missing += usize::from(exercise(row));
++    }
++    println!("R109_BMP_TERMINAL group=denial missing={missing} total=13");
++    assert_eq!(missing, 0, "R109_BMP32_BGRX_REQUIRED denial");
++}
++
++fn asset(bytes: &[u8]) -> (Asset, usize) {
++    let mut requests = Vec::new();
++    let a = assets::load_obj_with(OBJ, Limits::default(), |uri| {
++        requests.push(uri.to_owned());
++        match uri {
++            "bgrx.mtl" => Some(MTL.as_bytes()),
++            "./color map.bmp" => Some(bytes),
++            _ => panic!("R109 unexpected resolver path {uri:?}"),
++        }
++    })
++    .unwrap();
++    assert_eq!(requests, ["bgrx.mtl", "./color map.bmp"]);
++    assert_eq!(a.meshes.len(), 1);
++    assert_eq!(a.meshes[0].primitives.len(), 1);
++    let p = &a.meshes[0].primitives[0];
++    assert_eq!(p.material, Some(0));
++    assert_eq!(p.mesh.indices(), [0, 1, 2, 0, 2, 3]);
++    let m = &a.materials[0];
++    assert_eq!(m.name, "Ink");
++    assert_eq!(m.base_color, [1., 1., 1., 0.75]);
++    assert_eq!(m.alpha_mode, assets::AlphaMode::Blend);
++    assert_eq!(a.images.len(), 1);
++    assert_eq!(a.textures.len(), 1);
++    let slot = m.base_color_texture.unwrap();
++    let tx = &a.textures[slot];
++    assert_eq!(tx.wrap_s, assets::WrapMode::Repeat);
++    assert_eq!(tx.wrap_t, assets::WrapMode::Repeat);
++    assert!(matches!(&a.images[tx.image], assets::Image::Encoded(b) if b == bytes));
++    (a, slot)
++}
++
++fn material(model: &Imported) -> &Material {
++    let mut found = None;
++    for &node in model.nodes.iter().flatten() {
++        for b in model.stage.node_bindings(node) {
++            assert!(found.is_none());
++            found = Some(model.stage.materials.get(b.material).unwrap());
++        }
++    }
++    found.unwrap()
++}
++
++fn exact_stage(model: &Imported, row: Row<'_>) {
++    let m = material(model);
++    assert_eq!(m.base_color, [1., 1., 1., 0.75]);
++    let tx = m.texture.as_ref().unwrap();
++    assert_eq!([tx.width(), tx.height()], [row.width, row.height]);
++    assert_eq!(tx.rgba(), decode_hex(row.rgba));
++    assert_eq!(tx.color_space(), ColorSpace::Srgb);
++    assert_eq!(tx.address_modes(), [AddressMode::Repeat; 2]);
++    assert_eq!(tx.filter(), TextureFilter::Linear);
++}
++
++fn render(model: &Imported) -> (Vec<u8>, Vec<u8>) {
++    let mut f = model
++        .stage
++        .extract(Mat4::IDENTITY, Vec3::Z * 2., false)
++        .unwrap();
++    f.clear = [0.; 4];
++    f.ambient = [0.3; 3];
++    f.sun.direction = Vec3::Z;
++    f.sun.color = [0.8; 3];
++    f.lights.sun = Some(f.sun);
++    f.lights.hemisphere = None;
++    f.lights.environment = None;
++    f.lights.directionals.clear();
++    f.lights.points.clear();
++    f.lights.spots.clear();
++    f.lights.rects.clear();
++    f.lights.point_shadows.clear();
++    f.lights.spot_shadows.clear();
++    f.environment = None;
++    f.csm = None;
++    f.post_process.tone_map = ToneMapMode::Linear;
++    let mut fb = SoftwareFramebuffer::new(32, 24).unwrap();
++    fb.render_with_workers(&f, 1).unwrap();
++    assert!(fb.pixels().iter().any(|p| p[..3].iter().any(|&v| v != 0)));
++    let mut parallel = SoftwareFramebuffer::new(32, 24).unwrap();
++    parallel.render_with_workers(&f, 4).unwrap();
++    assert_eq!(fb.pixels(), parallel.pixels());
++    assert_eq!(fb.depth(), parallel.depth());
++    (
++        fb.pixels().iter().flatten().copied().collect(),
++        fb.depth().iter().flat_map(|d| d.to_le_bytes()).collect(),
++    )
++}
++
++fn stage_snapshot(a: &Asset, model: &Imported, row: Row<'_>) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
++    exact_stage(model, row);
++    let budget = row.width as usize * row.height as usize * 4;
++    assert!(matches!(
++        Imported::from_asset_with_texture_budget(a, budget - 1),
++        Err(ImportError::Asset(AssetError::Limit(
++            "decoded stage textures"
++        )))
++    ));
++    exact_stage(
++        &Imported::from_asset_with_texture_budget(a, budget).unwrap(),
++        row,
++    );
++    let (frame, depth) = render(model);
++    let glb = GlbExport::new(&model.stage).to_bytes().unwrap();
++    let parsed = assets::load_glb(&glb).unwrap();
++    let m = &parsed.materials[0];
++    exact(
++        row,
++        &parsed
++            .decode_texture(m.base_color_texture.unwrap())
++            .unwrap(),
++    );
++    let reopened = Imported::glb(&glb).unwrap();
++    exact_stage(&reopened, row);
++    assert_eq!(render(&reopened), (frame.clone(), depth.clone()));
++    (frame, depth, glb)
++}
++
++#[test]
++fn r109_bgrx_owned_mtl_stage_glb() {
++    let mut missing = 0;
++    let cases: Vec<_> = rows().filter(|r| r.model).collect();
++    assert_eq!(cases.len(), 5);
++    for row in cases {
++        let mut wire = decode_hex(row.wire);
++        let (a, slot) = asset(&wire);
++        assert_eq!(hex(&wire), row.wire);
++        wire.fill(0xa5); // Asset must retain owned encoded input.
++        let observed = a.decode_texture(slot);
++        let model = Imported::from_asset(&a);
++        let control = decode_hex(row.png);
++        let (reference, ref_slot) = asset(&control);
++        exact(row, &reference.decode_texture(ref_slot).unwrap());
++        let reference_snapshot =
++            stage_snapshot(&reference, &Imported::from_asset(&reference).unwrap(), row);
++        match (observed, model) {
++            (Ok(image), Ok(model)) => {
++                exact(row, &image);
++                let (frame, depth, glb) = stage_snapshot(&a, &model, row);
++                assert_eq!(
++                    (frame.clone(), depth.clone(), glb.clone()),
++                    reference_snapshot
++                );
++                println!(
++                    "R109_BMP_MODEL case={} old=false wire={} rgba={} frame={} depth={} glb={} owned=true reference_exact=true roundtrip_exact=true",
++                    row.name,
++                    row.wire,
++                    row.rgba,
++                    hex(&frame),
++                    hex(&depth),
++                    hex(&glb)
++                );
++            }
++            (Err(error), Err(ImportError::Asset(stage_error))) => {
++                assert_eq!(row.group, "target-legal");
++                assert_eq!(error_kind(&error), OLD);
++                assert_eq!(error, stage_error);
++                missing += 1;
++                println!(
++                    "R109_BMP_MODEL case={} old=true wire={} error={} reference_rgba={} owned=true",
++                    row.name,
++                    row.wire,
++                    hex(error_kind(&error).as_bytes()),
++                    row.rgba
++                );
++            }
++            _ => panic!("R109 model and native decoder diverged"),
++        }
++    }
++    println!("R109_BMP_TERMINAL group=model missing={missing} total=5");
++    assert_eq!(missing, 0, "R109_BMP32_BGRX_REQUIRED model");
++}
+diff --git a/scripts/verify-r109-bmp32-bgrx.py b/scripts/verify-r109-bmp32-bgrx.py
+new file mode 100644
+index 0000000..3a656ae
+--- /dev/null
++++ b/scripts/verify-r109-bmp32-bgrx.py
+@@ -0,0 +1,222 @@
++#!/usr/bin/env python3
++"""Pure R109 literal BMP32 BGRX wire and archived witness verifier; never renders."""
++import argparse,csv,hashlib,json,re,struct,math,zlib
++from collections import Counter
++from pathlib import Path
++H="e033bceda63f7a7411d476398c90603b1f4214c529a9fd17629e3c9b624652ef"
++OLD_WEB_MARKER="0dd757aeab4dc0f00e5c9b2c579615ddde9c435ed77f05706333fe86daa53174"
++OLD="U:BMP image layout (expected 24-bit BI_RGB)"
++R87="091ffefd6f688f318d56224f26119048ded09ad0c19ec54466ee9c31caad389d"
++HISTORIC="c4495c4eedc54840229f7365212f950175fd362d8aed1354aebd9574003afbc6"
++NATIVE=("r109_bgrx_legacy_and_unselected_controls","r109_bgrx_valid_owned_pixels","r109_bgrx_typed_boundaries","r109_bgrx_owned_mtl_stage_glb")
++WEB=("R109 opaque BMP32 BGRX base entry remains model-free","R109 opaque BMP32 BGRX retained legacy and unselected sidecar controls","R109 opaque BMP32 BGRX actual legal sidecar colors, origins and ownership","R109 opaque BMP32 BGRX malformed sidecars are typed and atomic")
++sha=lambda b:hashlib.sha256(b).hexdigest()
++def unique_json(line):
++    def pairs(a):
++        out={}
++        for k,v in a:
++            assert k not in out;k0=k;out[k0]=v
++        return out
++    return json.loads(line,object_pairs_hook=pairs)
++def binary(s):
++    b=bytes.fromhex(s);assert b.hex()==s;return b
++def texthex(s):return s.encode().hex()
++def native_rows(raw,tag):
++    out=[]
++    for line in raw.splitlines():
++        if tag+" " not in line:continue
++        a,b=line.split(tag+" ",1)
++        assert not a or re.fullmatch(r"test [A-Za-z0-9_:]+ \.\.\. ",a)
++        p={}
++        for item in b.split(" "):
++            k,v=item.split("=",1);assert k not in p;p[k]=v
++        out.append(p)
++    return out
++def keyed(rows):
++    mapped={r["case"]:r for r in rows};assert len(mapped)==len(rows);return mapped
++def png_rgba(b):
++    assert b[:8]==b"\x89PNG\r\n\x1a\n";p=8;idat=[];header=None
++    while p<len(b):
++        n=struct.unpack_from(">I",b,p)[0];tag=b[p+4:p+8];v=b[p+8:p+8+n];crc=struct.unpack_from(">I",b,p+8+n)[0]
++        assert zlib.crc32(tag+v)==crc;p+=12+n
++        if tag==b"IHDR":header=struct.unpack(">IIBBBBB",v)
++        if tag==b"IDAT":idat.append(v)
++        if tag==b"IEND":break
++    assert p==len(b) and header
++    w,h,depth,color,cm,fm,im=header;assert depth==8 and color in (2,6) and cm==fm==im==0
++    q=3 if color==2 else 4;size=w*q;r=zlib.decompress(b"".join(idat));assert len(r)==h*(size+1)
++    previous=[0]*size;rgba=[]
++    def paeth(a,b,c):
++        p=a+b-c;pa,pb,pc=abs(p-a),abs(p-b),abs(p-c)
++        return a if pa<=pb and pa<=pc else b if pb<=pc else c
++    for y in range(h):
++        f=r[y*(size+1)];row=list(r[y*(size+1)+1:(y+1)*(size+1)]);assert 0<=f<=4
++        for i in range(size):
++            a=row[i-q] if i>=q else 0;b=previous[i];c=previous[i-q] if i>=q else 0
++            row[i]=(row[i]+(0,a,b,(a+b)//2,paeth(a,b,c))[f])&255
++        for i in range(0,size,q):rgba.extend(row[i:i+q]+([255] if q==3 else []))
++        previous=row
++    return w,h,bytes(rgba)
++def model_glb(b,c):
++    assert b[:4]==b"glTF" and struct.unpack_from("<II",b,4)==(2,len(b))
++    n,kind=struct.unpack_from("<I4s",b,12);assert kind==b"JSON"
++    j=json.loads(b[20:20+n]);start=28+n;length,kind=struct.unpack_from("<I4s",b,20+n)
++    assert kind==b"BIN\0" and start+length==len(b)
++    assert len(j["materials"])==1
++    m=j["materials"][0];t=j["textures"][m["pbrMetallicRoughness"]["baseColorTexture"]["index"]];image=j["images"][t["source"]]
++    assert image["mimeType"]=="image/png"
++    view=j["bufferViews"][image["bufferView"]];assert view["buffer"]==0
++    off=view.get("byteOffset",0);p=b[start+off:start+off+view["byteLength"]]
++    w,h,pixels=png_rgba(p)
++    assert (w,h,pixels.hex())==(int(c["w"]),int(c["h"]),c["rgba"])
++    return sha(b)
++def bitmap(c,admit32):
++    """Independent selected wire classifier and top-left pixel oracle."""
++    b=binary(c["wire"]);cap,dim,pixels=map(int,(c["byteCap"],c["dimensionCap"],c["pixelCap"]))
++    def no(error):return error,None
++    if len(b)>cap:return no("L:encoded image bytes")
++    assert b[:2]==b"BM"
++    if len(b)<54:return no("D:truncated BMP header")
++    size,res1,res2,off=struct.unpack_from("<IHHI",b,2)
++    dib,w,h,planes,depth,comp,image_size,_,_,used,important=struct.unpack_from("<IiiHHIIiiII",b,14)
++    if dib!=40:return no("U:BMP DIB header (expected 40-byte BITMAPINFOHEADER)")
++    if size!=len(b):return no("D:BMP file size mismatch")
++    if res1 or res2:return no("D:invalid BMP reserved fields")
++    if off!=54:return no("U:BMP pixel offset (expected 54)")
++    if w<=0 or h in (0,-2**31):return no("D:invalid BMP dimensions")
++    if planes!=1:return no("D:invalid BMP plane count")
++    if comp!=0 or depth not in ((24,32) if admit32 else (24,)):return no(OLD)
++    if used or important:return no("U:BMP palette metadata")
++    h_abs=abs(h)
++    if w>dim or h_abs>dim:return no("L:BMP image dimensions")
++    if w*h_abs>pixels:return no("L:BMP image pixels")
++    n=depth//8;stride=((w*n+3)//4)*4;payload=stride*h_abs
++    if image_size not in (0,payload):return no("D:BMP image size mismatch")
++    if len(b)-54!=payload:return no("D:BMP pixel payload length mismatch")
++    assert (w,h_abs)==(int(c["w"]),int(c["h"]))
++    ordered=[]
++    for i in range(h_abs):
++        row=i if h<0 else h_abs-1-i
++        for x in range(w):
++            blue,green,red=b[54+row*stride+x*n:54+row*stride+x*n+3]
++            ordered.extend([red,green,blue,255])
++    return "-",bytes(ordered)
++def fixtures(repo):
++    raw=(repo/"crates/tria/tests/r109-bmp32-bgrx.tsv").read_bytes();assert sha(raw)==H
++    old=(repo/"crates/tria/tests/r87_bmp24.rs").read_bytes();assert sha(old)==R87
++    rows=list(csv.DictReader(raw.decode().splitlines(),delimiter="\t"))
++    assert len(rows)==len({x["case"] for x in rows})==58
++    assert Counter(x["group"] for x in rows)=={"legacy":10,"target-legal":12,"target-denial":13,"retained-denial":23}
++    assert Counter(x["group"] for x in rows if x["web"]=="1")=={"legacy":10,"target-legal":11,"target-denial":11,"retained-denial":22}
++    assert {x["case"] for x in rows if x["model"]=="1"}=={"healthy-24-w3-bottom","bgrx-w1-bottom","bgrx-w3-top","bgrx-zero-size-bottom","r87-original-rgba32"}
++    for c in rows:
++        b=binary(c["wire"]);positive=c["group"] in ("legacy","target-legal")
++        if b.startswith(b"BM"):
++            for phase,key in ((False,"oldError"),(True,"newError")):
++                e,pixels=bitmap(c,phase);assert e==c[key],(c["case"],e,c[key])
++                if pixels is not None:assert pixels==binary(c["rgba"])
++        else:
++            assert c["case"] in ("healthy-tga","healthy-png") and positive and c["oldError"]==c["newError"]=="-"
++        if positive:
++            rw,rh,rgba=png_rgba(binary(c["png"]))
++            assert (rw,rh,rgba.hex())==(int(c["w"]),int(c["h"]),c["rgba"])
++            assert all(x==255 for x in rgba[3::4])
++        else:assert c["png"]==c["rgba"]=="-"
++        if c["case"]=="r87-original-rgba32":
++            m=re.search(rb'"w3-bottom",\s*3,\s*2,\s*"([0-9a-f]+)"',old)
++            prior=bytearray.fromhex(m[1].decode());prior[28:30]=struct.pack("<H",32)
++            assert b==prior and sha(b)==HISTORIC and c["rgba"]=="112233ff994455ffe5d477ffaabbccff11ddeeffb2a109ff"
++        if c["case"]=="bgrx-all-reserved-byte-values":assert b[57::4]==bytes(range(256))
++    return rows
++def native(cs,stdout,stderr,rc,old):
++    assert rc==(101 if old else 0)
++    assert set(re.findall(r"(?m)^test (?:[A-Za-z0-9_]+::)*([A-Za-z0-9_]+) \.\.\. ",stdout))==set(NATIVE)
++    failed=set(NATIVE[1:]) if old else set()
++    assert stdout.count("test result: "+("FAILED" if old else "ok")+". "+str(4-len(failed))+" passed; "+str(len(failed))+" failed; 0 ignored;")==1
++    for name in NATIVE:assert len(re.findall(r"(?m)^[ \t]+"+name+r"$",stdout))==(name in failed)
++    combined=stdout+"\n"+stderr
++    for group in ("valid","denial","model"):assert combined.count("R109_BMP32_BGRX_REQUIRED "+group)==int(old)
++    assert len(re.findall(r"(?m)^thread .* panicked at ",combined))==len(failed)
++    assert not re.search(r"(?m)^error(?:\[[^\]]+\])?: (?!test failed)",stderr)
++    a=keyed(native_rows(stdout,"R109_BMP_NATIVE"));assert set(a)=={x["case"] for x in cs}
++    for c in cs:
++        historical=old and c["group"].startswith("target")
++        positive=c["group"]=="legacy" or c["group"]=="target-legal" and not old
++        expected={"case":c["case"],"group":c["group"],"old":str(historical).lower(),"width":c["w"],"height":c["h"],"bytes_cap":c["byteCap"],"dim_cap":c["dimensionCap"],"pixels_cap":c["pixelCap"],"wire":c["wire"],"rgba":c["rgba"] if positive else "-","error":"-" if positive else texthex(c["oldError"] if historical else c["newError"]),"source_owned":"true"}
++        assert a[c["case"]]==expected,c["case"]
++    models=keyed(native_rows(stdout,"R109_BMP_MODEL"));assert set(models)=={c["case"] for c in cs if c["model"]=="1"}
++    for c in cs:
++        if c["model"]!="1":continue
++        r=models[c["case"]];historical=old and c["group"]=="target-legal"
++        if historical:
++            assert r=={"case":c["case"],"old":"true","wire":c["wire"],"error":texthex(OLD),"reference_rgba":c["rgba"],"owned":"true"}
++        else:
++            assert set(r)=={"case","old","wire","rgba","frame","depth","glb","owned","reference_exact","roundtrip_exact"}
++            assert all(r[k]==v for k,v in {"case":c["case"],"old":"false","wire":c["wire"],"rgba":c["rgba"],"owned":"true","reference_exact":"true","roundtrip_exact":"true"}.items())
++            frame,depth,glb=[binary(r[k]) for k in ("frame","depth","glb")]
++            assert len(frame)==len(depth)==32*24*4 and any(frame[i] for i in range(len(frame)) if i%4!=3)
++            assert all(math.isfinite(v[0]) for v in struct.iter_unpack("<f",depth))
++            model_glb(glb,c)
++    terminals=native_rows(stdout,"R109_BMP_TERMINAL")
++    assert {r["group"]:r for r in terminals}=={g:{"group":g,"total":str(total),"missing":str(missing if old else 0)} for g,total,missing in [("valid",12,12),("denial",13,13),("model",5,4)]} and len(terminals)==3
++    raw=[l for l in stdout.splitlines() if l.startswith("R109_BMP_") or re.search(r"test [A-Za-z0-9_:]+ \.\.\. R109_BMP_",l)]
++    assert len(raw)==66
++    return {"status":"PASS","phase":"old" if old else "green","nativeRows":58,"modelRows":5,"oldValues":29 if old else 0,"markerSha256":sha("\n".join(raw).encode()),"rows":a,"modelRowsRaw":models,"terminalRows":terminals}
++def err(s):
++    return "asset: "+{"U":"unsupported asset feature","D":"decoding failed","L":"asset limit exceeded"}[s[0]]+": "+s[2:]
++def web(cs,stdout,stderr,rc,old):
++    assert rc==(1 if old else 0) and stderr==""
++    names=re.findall(r"(?m)^(ok|not ok) (\d+) - (.+)$",stdout)
++    assert names==[("not ok" if old and i>=3 else "ok",str(i),n) for i,n in enumerate(WEB,1)]
++    for k,n in (("tests",4),("pass",2 if old else 4),("fail",2 if old else 0),("cancelled",0),("skipped",0),("todo",0)):
++        assert re.findall(r"(?m)^# "+k+r" (\d+)$",stdout)==[str(n)]
++    for s in ("valid","denial"):
++        assert stdout.count("R109_BMP32_BGRX_WEB_REQUIRED "+s)==int(old)
++    raw=[l.removeprefix("# R109_BMP_WEB ") for l in stdout.splitlines() if l.startswith("# R109_BMP_WEB ")]
++    assert len(raw)==55
++    a=keyed([unique_json(x) for x in raw]);want={c["case"]:c for c in cs if c["web"]=="1"};assert set(a)==set(want)|{"base"}
++    assert a["base"]=={"case":"base","group":"base","old":False,"modelFree":True,"owned":True,"rgba":want["healthy-24-w3-bottom"]["rgba"]}
++    for name,c in want.items():
++        r=a[name];historical=old and c["group"].startswith("target")
++        positive=c["group"]=="legacy" or c["group"]=="target-legal" and not old
++        assert all(r[k]==v for k,v in {"case":name,"group":c["group"],"old":historical,"wire":c["wire"],"owned":True}.items())
++        if positive:
++            assert set(r)=={"case","group","old","wire","ids","frameSha256","glbSha256","glbBytes","rgba","referenceExact","roundtripExact","owned"}
++            assert r["rgba"]==c["rgba"] and r["referenceExact"] is r["roundtripExact"] is True
++            assert type(r["glbBytes"])==int and r["glbBytes"]>100
++            for k in ("frameSha256","glbSha256"):assert re.fullmatch(r"[0-9a-f]{64}",r[k])
++            assert set(r["ids"])=={"root","node","geometry","material","texture"} and all(type(v)==int and v>=0 for v in r["ids"].values())
++        else:
++            assert set(r)=={"case","group","old","wire","error","before","after","next","atomic","recovered","owned"}
++            assert r["error"]==err(c["oldError"] if historical else c["newError"])
++            assert r["atomic"] is r["recovered"] is True and r["before"]==r["after"] and re.fullmatch(r"[0-9a-f]{64}",r["before"])
++            assert set(r["next"])=={"root","node","geometry","material","texture"} and all(type(v)==int and v>=0 for v in r["next"].values())
++    digest=sha("\n".join(raw).encode())
++    if old:assert digest==OLD_WEB_MARKER
++    return {"status":"PASS","phase":"old" if old else "green","webRows":55,"oldValues":22 if old else 0,"markerSha256":digest,"rows":a,"rawMarkerRows":raw}
++def official(cs,stdout,stderr,rc):
++    assert rc==0 and stderr==""
++    raw=[l.removeprefix("R109_BMP_OFFICIAL ") for l in stdout.splitlines() if l.startswith("R109_BMP_OFFICIAL ")]
++    expected={c["case"]:c for c in cs if c["wire"].startswith("424d") and c["group"] in ("legacy","target-legal")}
++    assert len(raw)==len(expected)==20 and len(stdout.splitlines())==21
++    meta=[unique_json(l.removeprefix("R109_BMP_OFFICIAL_META ")) for l in stdout.splitlines() if l.startswith("R109_BMP_OFFICIAL_META ")]
++    assert len(meta)==1
++    pins={"src/loaders/ImageLoader.js":"1ff900a403c9dd1cfa32eddb795fe11007e58b23a5c01ae8374c24cfc28c3a88",
++          "src/loaders/TextureLoader.js":"dcb288b122419e2d9fc148d493e520c9f86b4e41c4400ff5982cf19dfe7b78a0",
++          "examples/jsm/loaders/MTLLoader.js":"19ea5563d215d4b2bb4ac2f8d84a6f2cb208d0ef560c7c4946e09ac6c29a919e",
++          "build/three.core.js":"d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7",
++          "build/three.module.js":"39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d"}
++    served={"/three.core.js":pins["build/three.core.js"],"/three.module.js":pins["build/three.module.js"]}
++    assert meta[0]=={"revision":188,"playwright":"1.62.1","browserVersion":"151.0.7922.34","headless":True,"servedModules":served,"sourcePins":pins,"browserImageDelegation":True}
++    actual=keyed([unique_json(x) for x in raw]);assert set(actual)==set(expected)
++    for name,c in expected.items():
++        assert actual[name]=={"case":name,"revision":188,"wire":c["wire"],"width":int(c["w"]),"height":int(c["h"]),"rawRgba":c["rgba"],"opaque":True,"browserImage":True,"rawParity":True}
++    return {"status":"PASS","officialRows":20,"scope":"Browser image delegation only; no renderer parity claim","metadata":meta[0],"rows":actual,"markerSha256":sha("\n".join(raw).encode())}
++if __name__=="__main__":
++    p=argparse.ArgumentParser()
++    p.add_argument("--repo",required=True,type=Path);p.add_argument("--scope",choices=["native","web","official"],required=True);p.add_argument("--phase",choices=["old","green"],required=True)
++    p.add_argument("--stdout",type=Path,required=True);p.add_argument("--stderr",type=Path,required=True);p.add_argument("--exit",type=Path,required=True)
++    a=p.parse_args();cs=fixtures(a.repo);stdout=a.stdout.read_bytes();stderr=a.stderr.read_bytes();rc=int(a.exit.read_text());old=a.phase=="old"
++    args=(cs,stdout.decode(),stderr.decode(),rc)
++    r=official(*args) if a.scope=="official" else (native if a.scope=="native" else web)(*args,old)
++    print(json.dumps({**r,"stdoutSHA256":sha(stdout),"stderrSHA256":sha(stderr),"stdoutBytes":len(stdout),"stderrBytes":len(stderr),"exit":rc},sort_keys=True,separators=(",",":")))

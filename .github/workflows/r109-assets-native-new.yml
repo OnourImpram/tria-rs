@@ -1,0 +1,53 @@
+name: R109 bounded BMP32 native NEW evidence
+on:
+  push:
+    branches: [hezarfen/r109-assets-native-new]
+permissions:
+  contents: read
+jobs:
+  assets-native-new:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact isolated BMP32 candidate and frozen native debug/release controls
+        run: |
+          set -euo pipefail
+          B=d2ce05970fe1e72fd85031e0190c756adf1bfb98
+          P="$GITHUB_WORKSPACE/r109-proof"; L="$RUNNER_TEMP/lane"; O="$RUNNER_TEMP/evidence"; H="$RUNNER_TEMP/host-provenance"
+          mkdir "$H"
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/hezarfen/r109-assets-native-new
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$B"
+          test -z "$(git status --porcelain)"
+          (git rev-parse HEAD HEAD^{tree} HEAD^; printf '%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_JOB") > "$H/host.txt"
+          (cd "$P"; sha256sum --strict -c SHA256SUMS) | tee "$H/helper-pins.txt"
+          T=1fbfb80178e8e01485b33bd359270d2630e85070
+          bash "$P/prepare-lane.sh" "$P" "$L" "$T" assets-native-old.patch r109-bmp32-product-only.patch | tee "$H/lane.log"
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          bash "$P/run-native-new.sh" "$L" "$O" "$P/actual-old-controls.json" "$P/verify-new-joins.py"
+      - name: Seal native raw evidence and host provenance
+        if: always()
+        run: |
+          set -euo pipefail
+          O="$RUNNER_TEMP/evidence"; H="$RUNNER_TEMP/host-provenance"
+          mkdir -p "$O"
+          if [[ -d "$H" ]]; then cp -a "$H/." "$O/"; fi
+          cd "$O"
+          test ! -e SHA256SUMS
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          test -s SHA256SUMS
+          sha256sum --strict -c SHA256SUMS >/dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r109-new-assets-native
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
