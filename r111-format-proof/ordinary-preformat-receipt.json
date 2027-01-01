@@ -1,0 +1,69 @@
+{
+  "base": "6d7f1c722cfc0820a4e9d3ae88d59a197d1b08ec",
+  "baseTree": "f2a2d82a23136298f314217fc44ac2c57216ee90",
+  "compilerInputs": {
+    "studio": {
+      "count": 362,
+      "sha256": "5053f69ef0351a6459c3dfa68a4a8cf68ccccff8ec317729f1dbaa7efc53ad3d"
+    },
+    "web": {
+      "count": 475,
+      "sha256": "5e0ac16de08a8c9cccd49a441bb615208f60060008f624b7b9edd1a05caa865d"
+    }
+  },
+  "purePagesTests": 90,
+  "pureReleaseTests": 43,
+  "runtimeClaim": false,
+  "rustSourceSHA256": {
+    "crates/tria-assets/src/image_decoders.rs": "b0ed408c7673225da265a893a7735890265cb967ac34964c3612efd8a655e752",
+    "crates/tria-geometry/src/shapes.rs": "4986ff489c42d268cf8070278261f3bad78c2aac2f0afc38be348ad9cca1eca8",
+    "crates/tria-geometry/tests/r111_ring_radial.rs": "2c85ded72ceffbb9d7f642b00cef2e159158c8cfd3a8a94d30b5bd4409bb0e4b",
+    "crates/tria-render/src/r111_csm_rest_stream_tests.rs": "c2d954fda3fea14cc6cd40059895a237e5c7829d533bc5cfb7673d071c0598a4",
+    "crates/tria-render/src/raster.rs": "3edda0a47a0019c50fa87592c6400202149d47f575a22ae243e13821bf8d6c04",
+    "crates/tria-wgpu/src/cache.rs": "02212d0aa4822791686fd4a830a54b1eaf72c0504f1e4fe0009462cea7f76bf9",
+    "crates/tria-wgpu/tests/r111_empty_particle_texture.rs": "a4d7a9e0bb8a33df932f0261f166d5f78406c19490cff66651c6027dbcdc22f6",
+    "crates/tria/tests/r111_tga32_alpha.rs": "dc8c8c4a2f7e074f2b3243d2ff5adb5bd8292748bc1bedcda405c6236f08755c"
+  },
+  "sourceSHA256": {
+    ".github/workflows/ci.yml": "306c915ca4e5ca9354f8b298ff780279bcec8f2379f90b9fffb0bc8377a374f2",
+    ".github/workflows/pages.yml": "a77465b89b8d15cd5e84c422693ef894904e21c41f78eee6b91750c7ef44556e",
+    "apps/studio/index.html": "079229b3542a9a4ee5e6cd0d53ef9da58b1d11350220673ed355684f5a544c47",
+    "crates/tria-assets/src/image_decoders.rs": "b0ed408c7673225da265a893a7735890265cb967ac34964c3612efd8a655e752",
+    "crates/tria-geometry/src/shapes.rs": "4986ff489c42d268cf8070278261f3bad78c2aac2f0afc38be348ad9cca1eca8",
+    "crates/tria-geometry/tests/r111_ring_radial.rs": "2c85ded72ceffbb9d7f642b00cef2e159158c8cfd3a8a94d30b5bd4409bb0e4b",
+    "crates/tria-render/src/r111_csm_rest_stream_tests.rs": "c2d954fda3fea14cc6cd40059895a237e5c7829d533bc5cfb7673d071c0598a4",
+    "crates/tria-render/src/raster.rs": "3edda0a47a0019c50fa87592c6400202149d47f575a22ae243e13821bf8d6c04",
+    "crates/tria-wgpu/src/cache.rs": "02212d0aa4822791686fd4a830a54b1eaf72c0504f1e4fe0009462cea7f76bf9",
+    "crates/tria-wgpu/tests/r111_empty_particle_texture.rs": "a4d7a9e0bb8a33df932f0261f166d5f78406c19490cff66651c6027dbcdc22f6",
+    "crates/tria/tests/r111-tga32-alpha.tsv": "adeb861a3159598615a58c6193c5ddef0146a470f52dae74749de87bd9e4ce26",
+    "crates/tria/tests/r111_tga32_alpha.rs": "dc8c8c4a2f7e074f2b3243d2ff5adb5bd8292748bc1bedcda405c6236f08755c",
+    "docs/ASSETS.md": "333e20d32985126e035cc8b2f31f015f9be7d9762f1ef6d43210ea5c15dd35f3",
+    "docs/R111_TARGETED_REGRESSIONS.md": "abd7cf29dcc2f16af1d3255e6dfa349487aba6b931ac62fe4ce30d9e2672a881",
+    "packages/tria-web/src/engine.ts": "9930e645609074575e8bca18e59ff612a83bcc8ba81bb09c96a12bb9623d08c7",
+    "packages/tria-web/test/r111-animation-self-stop.test.mjs": "fde0840cd503e6d2542bbf340de9a5d1a5bb084f41e5e2b4fb80302e524ea0c9",
+    "packages/tria-web/test/r111-tga32-alpha.test.mjs": "4bf3f3fd178a868fe30db20c3fdce9720001d468a4e2904abeab856ea9788db4",
+    "scripts/check.py": "537da769d2301d6fe067497674a4bae1015e2bbc0d96a0ea58244723ab21788a",
+    "scripts/npm_consumer.py": "7544974637ce04daafd6359e65d6edb894abee1af4822866863f8c379e6dc593",
+    "scripts/r111-empty-particle-texture/actual-old-receipt.json": "584a6c5d1ffc7df384b25e058a065dee69a95aed18403e36c86a73dd01e2043d",
+    "scripts/r111-empty-particle-texture/run.sh": "c44146825ac747b14ee7b3e25068f04680be030cda2e99ee31c4ac5672745b72",
+    "scripts/r111-empty-particle-texture/verify-pair.py": "228b5f6a22db089304ea95c2ccb6478014f9ecd291e7609afdd15c457838b6fb",
+    "scripts/r111-empty-particle-texture/verify.py": "a6f3a263f4370389fcc8591c2d4028d87694f10272091be7f629bad39909b177",
+    "scripts/r111-studio-scene-pointer-ownership.test.cjs": "b7e9ace01fec0c9e690fa2c734dc6053e67169115cbcc2fddfb29bcc849df8bb",
+    "scripts/r111-studio-scene-pointer-ownership/README.md": "0111443e7818fd28b1714565cf048ea3a06aefb5b619c454b33eb16c0eac64af",
+    "scripts/r111-studio-scene-pointer-ownership/browser-v2.cjs": "3a77038fe122d0b23d1533c09074d2b00fe3cabfcbb9c128f9004225fed7d175",
+    "scripts/r111-studio-scene-pointer-ownership/browser.cjs": "ed307f17adff7a8bce96e4a2c2fafa790dbb538e1f42ad3f2e74d415560dbab7",
+    "scripts/r111-studio-scene-pointer-ownership/prepare-ordinary.py": "4f50ea2a0ee0c3250c432459136a97dee45067376beacf905eb934bc06be69d4",
+    "scripts/r111-studio-scene-pointer-ownership/run-ordinary.sh": "9576dcb6af00e936e2cebba1f7fc19ca82599c66cf8d533a4b15812aee519a12",
+    "scripts/r111-studio-scene-pointer-ownership/verify-browser-v2.py": "b621e5d2d0715a09ef687a3dda0a8e0f5c3f558e0a5062ecd256a8970cd05e19",
+    "scripts/r111-studio-scene-pointer-ownership/verify-browser.py": "146df63da55a6bd6b345f3d19836d966187311e0cd13b8668a5945bac854c04a",
+    "scripts/r111-studio-scene-pointer-ownership/verify-source.py": "0ab0f181005133115dbbbbaa72b0fa1eaeb4afbe9b153c45539067cd08de60aa",
+    "scripts/r111_animation_ordinary.py": "5983415e7103c98a6a663c22d64fa412c3e18647645d3e19bea18d59c28e3c28",
+    "scripts/test_build_pages.py": "f91983348ee6c10fe3cafbbe76c9120c980ac823a55867bd819f865034f10c69",
+    "scripts/test_release_quality.py": "5cc9f1ae8ab4c0a06ce2e814651da6010b6bf538a64ed0c184681e0d26f2c6d6",
+    "scripts/verify-r111-native-ordinary.py": "3b661187b96505d874519604dbbbceebca7da85be4f0fb7a8dad5846b81b9e77",
+    "scripts/verify-r111-tga32-alpha-ordinary.py": "8ba4d98532f59c3bb8c38fe082f9156bdc14594ab1a1296b8e2e59240d3861d5",
+    "scripts/verify-r111-tga32-alpha.py": "ba1db9cb2213aa9004b6f90ab042b46d7065834bdc6e3caa6f7e5d8a0de3e3b1"
+  },
+  "trackedCount": 6322,
+  "tree": "ba77749101e0f5bcca131d56cb613fc08f4d0089"
+}
