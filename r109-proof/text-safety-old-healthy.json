@@ -1,0 +1,78 @@
+[
+  {
+    "case": "healthy-sdk-id-payload",
+    "entry": "base",
+    "knownId": 2,
+    "payload": 152,
+    "telemetry": {
+      "active_particles": 0,
+      "draws": 0,
+      "frame_count": 0,
+      "height": 80,
+      "nodes": 0,
+      "physics_bodies": 0,
+      "shaders": 0,
+      "splats": 0,
+      "triangles": 0,
+      "version": "1.0.0",
+      "width": 80
+    }
+  },
+  {
+    "case": "healthy-raw-id-payload",
+    "entry": "base",
+    "knownId": 2,
+    "payload": 152,
+    "telemetry": {
+      "active_particles": 0,
+      "draws": 0,
+      "frame_count": 0,
+      "height": 80,
+      "nodes": 0,
+      "physics_bodies": 0,
+      "shaders": 0,
+      "splats": 0,
+      "triangles": 0,
+      "version": "1.0.0",
+      "width": 80
+    }
+  },
+  {
+    "case": "healthy-sdk-id-payload",
+    "entry": "gpu-entry-cpu",
+    "knownId": 2,
+    "payload": 152,
+    "telemetry": {
+      "active_particles": 0,
+      "draws": 0,
+      "frame_count": 0,
+      "height": 80,
+      "nodes": 0,
+      "physics_bodies": 0,
+      "shaders": 0,
+      "splats": 0,
+      "triangles": 0,
+      "version": "1.0.0",
+      "width": 80
+    }
+  },
+  {
+    "case": "healthy-raw-id-payload",
+    "entry": "gpu-entry-cpu",
+    "knownId": 2,
+    "payload": 152,
+    "telemetry": {
+      "active_particles": 0,
+      "draws": 0,
+      "frame_count": 0,
+      "height": 80,
+      "nodes": 0,
+      "physics_bodies": 0,
+      "shaders": 0,
+      "splats": 0,
+      "triangles": 0,
+      "version": "1.0.0",
+      "width": 80
+    }
+  }
+]
