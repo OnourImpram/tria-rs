@@ -211,7 +211,10 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   supported triangle, explicit edge-only line and point topology, normals,
   UVs, linear vertex RGBA and face UV/color seam splits. The exact source view
   is capped at 8 MiB before WASM copying. The fixed bounded parser also caps
-  the header (64 KiB), element/property declarations (64/512 aggregate),
+  the header (64 KiB), including its genuine standalone `end_header` line
+  and LF/CRLF terminator. Metadata `comment` or `obj_info` containing this
+  literal token does not end the header; a missing real terminator is denied.
+  It also caps element/property declarations (64/512 aggregate),
   retained records (1 million), source vertices (250,000), scalar reads
   (4 million, including ignored fields and list counts), conservative index
   items (750,000), output vertices (500,000 across both seam phases), and

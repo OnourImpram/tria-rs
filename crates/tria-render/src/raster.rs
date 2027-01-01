@@ -3613,6 +3613,14 @@ impl SoftwareFramebuffer {
                             prepared.flat,
                         );
                     }
+                    #[cfg(test)]
+                    if let Ok(prepared) = mesh {
+                        r110_raw_point_rest_stream_tests::prepared(
+                            draw,
+                            prepared.corners.len(),
+                            prepared.flat,
+                        );
+                    }
                 }
             });
             let mut batch = batch
@@ -4083,12 +4091,13 @@ impl ScreenMesh {
         corners
             .try_reserve_exact(vertices.len())
             .map_err(|_| FrameError::Size)?;
-        // Admit only plain triangle rest geometry: dormant or unbound
-        // deformation data deliberately retains the original complete path.
+        // Admit plain triangle and unstyled point rest geometry: dormant
+        // or unbound deformation data retains the original complete path.
         // The borrowed iterator reproduces the undeformed tuple exactly,
         // including the authored tangent hand and signed zeros.
         if MAIN_REST_STREAM
-            && draw.mesh.topology() == Topology::TriangleList
+            && (draw.mesh.topology() == Topology::TriangleList
+                || (draw.mesh.topology() == Topology::PointList && draw.material.point.is_none()))
             && draw.skin_index.is_none()
             && draw.mesh.joints().is_none()
             && draw.mesh.weights().is_none()
@@ -4107,6 +4116,8 @@ impl ScreenMesh {
         }
 
         let deformed = deform_vertices(frame, draw);
+        #[cfg(test)]
+        r110_raw_point_rest_stream_tests::temporary(draw, deformed.len(), deformed.capacity());
         #[cfg(test)]
         r101_static_rest_stream_tests::temporary(
             draw,
@@ -8448,3 +8459,7 @@ mod r107_raw_line_primitive_tests;
 #[cfg(test)]
 #[path = "r107_raw_line_primitive_safety_tests.rs"]
 mod r107_raw_line_primitive_safety_tests;
+
+#[cfg(test)]
+#[path = "r110_raw_point_rest_stream_tests.rs"]
+mod r110_raw_point_rest_stream_tests;

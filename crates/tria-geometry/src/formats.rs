@@ -1493,9 +1493,18 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
     } else {
         bytes
     };
+    // A marker in comment/obj_info text is not the terminator. Keep the
+    // existing leading-whitespace tolerance and scan each bounded line once.
+    let mut line_start = 0;
     let Some(at) = search
-        .windows(marker.len())
-        .position(|w| w == marker)
+        .split_inclusive(|&byte| byte == b'\n')
+        .find_map(|line| {
+            let start = line_start;
+            line_start += line.len();
+            let at = line.windows(marker.len()).position(|w| w == marker)?;
+            let prefix = std::str::from_utf8(&line[..at]).ok()?;
+            prefix.trim().is_empty().then_some(start + at)
+        })
         .filter(|_| bytes.starts_with(b"ply"))
     else {
         if let Some(limits) = limits

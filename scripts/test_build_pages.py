@@ -5325,5 +5325,67 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
 
 
 
+    def test_permanent_r110_studio_tab_keyboard_ownership_gate(self):
+        import ast
+        import hashlib
+        from package import ROOT
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: R109 current Studio authored metallic ownership\n'
+        step = '      - name: R110 current Studio tab keyboard ownership\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1)
+        self.assertEqual(workflow.count(step), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(step))
+        self.assertLess(workflow.index(step), workflow.index(upload))
+        for exact in ("- 'scripts/r110-studio-tab-modifier-ownership.test.cjs'",
+                      "- 'scripts/r110-studio-tab-ownership/**'"):
+            self.assertIn(exact, workflow)
+        body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
+        command = 'bash scripts/r110-studio-tab-ownership/run-ordinary.sh "$ROOT" "$P" "$B" "$E"'
+        self.assertEqual(workflow.count(command), 1)
+        for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-tab-ownership"',
+                      'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', command):
+            self.assertIn(exact, body)
+        pins = {
+            "scripts/r110-studio-tab-modifier-ownership.test.cjs": "2dab90d78cbab807732654af266f42da470fe120a739749bec2195d26795d0da",
+            "scripts/r110-studio-tab-ownership/ORDINARY.md": "3b72325dfcf42982856d27f1fe0ba3822fd0464a0fead5a2d074e32acbbc81d5",
+            "scripts/r110-studio-tab-ownership/browser.cjs": "0711068936689c6621df7dfec94cb7c34b1eceacd1cf9b9bc30b7c51ebe7ee69",
+            "scripts/r110-studio-tab-ownership/run-ordinary.sh": "85b5ecf021e10f1664968a2a0297ea2f5aa939489852fead27376b6cd37f6550",
+            "scripts/r110-studio-tab-ownership/verify.py": "56ee6978b9b78937cc68ceeacfc7b4ae74f83e10fa024252b80e81f8a7577443",
+        }
+        folder = ROOT / "scripts/r110-studio-tab-ownership"
+        self.assertEqual({n for n in pins if n.startswith("scripts/r110-studio-tab-ownership/")},
+                         {p.relative_to(ROOT).as_posix() for p in folder.rglob("*") if p.is_file()})
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
+        wrapper = (folder / "run-ordinary.sh").read_text(encoding="utf8")
+        verifier = (folder / "verify.py").read_text(encoding="utf8")
+        browser = (folder / "browser.cjs").read_text(encoding="utf8")
+        ast.parse(verifier)
+        for exact in ('trap finish EXIT', 'capture prepare python3 -B scripts/r109-studio-authored-metallic/prepare-ordinary.py',
+                      'capture current python3 -B "$S/verify.py" current',
+                      'capture pure env TRIA_R110_STUDIO_SOURCE="$R/apps/studio/index.html" node --test --test-reporter=tap',
+                      'capture browser node "$S/browser.cjs"', 'capture verify python3 -B "$S/verify.py" verify',
+                      'pure_corrected=6 pure_healthy=8 browser_corrected=5 browser_healthy=12 browser_raw=17 altgraph_controlled_only=1 reused_pages_build=1'):
+            self.assertIn(exact, wrapper)
+        self.assertEqual(wrapper.count('capture browser node "$S/browser.cjs"'), 1)
+        for exact in ("Page.resetNavigationHistory", "Page.getNavigationHistory", "p.keyboard.press(chord)", "trusted:e.isTrusted"):
+            self.assertIn(exact, browser)
+        self.assertNotIn("dispatchEvent(", browser)
+        self.assertNotIn("new KeyboardEvent", browser)
+        for forbidden in ('continue-on-error:', 'cargo build', 'npm install', 'scripts/studio.py --output',
+                          'scripts/build_pages.py --output', 'cp -a "$P"'):
+            self.assertNotIn(forbidden, body)
+            self.assertNotIn(forbidden, wrapper)
+            self.assertNotIn(forbidden, verifier)
+        html = (ROOT / "apps/studio/index.html").read_bytes()
+        block = html[html.index(b"function setActiveTab(paneId) {"):html.index(b"function updateContextPanels() {")]
+        self.assertEqual(hashlib.sha256(block).hexdigest(),
+                         "3a76e26ac43549e46316bcad988b7003580cd34812bf651bdf1a711ef247e4fe")
+
+
+
 if __name__ == "__main__":
     unittest.main()
