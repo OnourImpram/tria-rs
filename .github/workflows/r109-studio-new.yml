@@ -1,0 +1,79 @@
+name: R109 isolated Studio NEW browser evidence
+on:
+  push:
+    branches: [hezarfen/r109-studio-new]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  studio-new:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Pin exact admitted OLD artifact metadata and prepare isolated current lane
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/r109-proof"; L="$RUNNER_TEMP/lane"; E="$RUNNER_TEMP/evidence"
+          mkdir "$E"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18395796055" > "$E/old-artifact.json"
+          python3 - "$E/old-artifact.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          a=json.loads(Path(sys.argv[1]).read_bytes())
+          assert a['id']==18395796055 and a['name']=='r109-old-studio-browser-v3' and not a['expired']
+          assert a['size_in_bytes']==362292 and a['digest']=='sha256:5df4818bad42e44b5504f566713e484658b1194120a4b44e48dc7c8a3e95db6d'
+          assert a['workflow_run']['id']==53124447133 and a['workflow_run']['head_sha']=='cfbde498183e64da9f981f4824df59218d51e658'
+          PY
+          bash "$P/prepare-lane.sh" "$P" "$L" | tee "$E/lane.log"
+      - uses: actions/download-artifact@v4
+        with:
+          name: r109-old-studio-browser-v3
+          run-id: 53124447133
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/old-v3
+      - name: Compile exactly one current Studio Pages on the isolated lane
+        run: |
+          set -euo pipefail
+          L="$RUNNER_TEMP/lane"; E="$RUNNER_TEMP/evidence"; Q="$RUNNER_TEMP/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          cd "$L"
+          rustup target add wasm32-unknown-unknown > "$E/wasm-target.log" 2>&1
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked > "$E/wasm-bindgen-install.log" 2>&1
+          rustc -Vv > "$E/toolchain.txt"; cargo -V >> "$E/toolchain.txt"; wasm-bindgen -V >> "$E/toolchain.txt"
+          rc=0
+          python3 -B scripts/build_pages.py --output "$Q" --report "$B" > "$E/pages-build.stdout" 2> "$E/pages-build.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$E/pages-build.exit"; test "$rc" = 0
+      - name: Install pinned browser and execute exact current-only frozen desired guard
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/r109-proof"; L="$RUNNER_TEMP/lane"; E="$RUNNER_TEMP/evidence"; Q="$RUNNER_TEMP/pages"; B="$RUNNER_TEMP/studio-pages.build.json"; D="$RUNNER_TEMP/deps"; OLD="$RUNNER_TEMP/old-v3"
+          mkdir "$D"
+          npm install --prefix "$D" --no-save --no-package-lock --ignore-scripts playwright@1.62.1 > "$E/playwright-install.log" 2>&1
+          "$D/node_modules/.bin/playwright" install --with-deps chromium > "$E/chromium-install.log" 2>&1
+          export NODE_PATH="$D/node_modules"
+          unset TRIA_R109_CHROMIUM CHROME_BIN CHROMIUM_BIN PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+          bash "$P/run-current.sh" "$L" "$Q" "$B" "$OLD" "$E/proof" "$P/prepare-current.py"
+      - name: Seal original current build and browser evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/evidence"; test ! -e SHA256SUMS
+          find . -type f ! -path './SHA256SUMS' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          test -s SHA256SUMS; sha256sum --strict -c SHA256SUMS >/dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r109-new-studio-browser
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
+          include-hidden-files: true

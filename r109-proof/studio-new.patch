@@ -1,0 +1,688 @@
+diff --git a/apps/studio/index.html b/apps/studio/index.html
+index a1be4c9b5a83d9f3257b1102ce91ed219fc00d19..c19bd2c0359f44b4a12d3ffbd143eef42d017edc 100644
+--- a/apps/studio/index.html
++++ b/apps/studio/index.html
+@@ -185,6 +185,10 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
+ #authored-roughness{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
+ #authored-roughness:disabled,#apply-authored-roughness[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+ #authored-roughness-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
++#authored-metallic,#apply-authored-metallic{min-height:44px;min-width:44px;scroll-margin-block:12px}
++#authored-metallic{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
++#authored-metallic:disabled,#apply-authored-metallic[aria-disabled=true]{opacity:.55;cursor:not-allowed}
++#authored-metallic-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+ #authored-base-color-controls input[type=number],#apply-authored-base-color{min-height:44px;min-width:44px;scroll-margin-block:12px}
+ #authored-base-color-controls input[type=number]{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
+ #authored-base-color-controls input:disabled,#apply-authored-base-color[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+@@ -655,6 +659,12 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
+         <div class="row"><label for="authored-base-color-b">Linear blue</label><input id="authored-base-color-b" type="number" min="0" max="1" step="any" inputmode="decimal" aria-describedby="authored-base-color-status" disabled></div>
+         <button id="apply-authored-base-color" type="button" tabindex="-1" aria-disabled="true" aria-describedby="authored-base-color-status">Apply base color</button>
+       </section>
++      <section class="card" id="authored-metallic-controls" role="group" aria-label="Authored metallic" hidden>
++        <div class="card-title"><span>Authored metallic</span></div>
++        <p id="authored-metallic-status" role="status" aria-live="polite" aria-atomic="true">Select one supported, uniquely owned material in a local static GLB. Turn off the temporary Material Inspector override to edit.</p>
++        <div class="row"><label for="authored-metallic">Authored metallic</label><input id="authored-metallic" type="number" min="0" max="1" step="any" inputmode="decimal" aria-describedby="authored-metallic-status" disabled></div>
++        <button id="apply-authored-metallic" type="button" tabindex="-1" aria-disabled="true" aria-describedby="authored-metallic-status">Apply metallic</button>
++      </section>
+       <section class="card" id="gizmo-controls" role="group" aria-label="Transform gizmo" hidden>
+         <div class="card-title"><span>Transform gizmo</span></div>
+         <div class="row">
+@@ -2078,6 +2088,74 @@ $('apply-authored-base-color').onclick = () => {
+   }
+ };
+ 
++// The exact authored factor is independent of the temporary Inspector preview.
++let authoredMetallicDraftSource = null;
++
++function readAuthoredMetallic() {
++  return JSON.parse(studio.selected_authored_metallic_json());
++}
++
++function sameAuthoredMetallic(a, b) {
++  return a === null || b === null ? a === b : a.nodeId === b.nodeId && a.metallic === b.metallic;
++}
++
++function setAuthoredMetallicStatus(text) {
++  const status = $('authored-metallic-status');
++  if (status.textContent !== text) status.textContent = text;
++}
++
++function syncAuthoredMetallicControls(resetDraft = false) {
++  if (!studio) return;
++  const next = readAuthoredMetallic(), field = $('authored-metallic'), button = $('apply-authored-metallic');
++  if (resetDraft || !sameAuthoredMetallic(next, authoredMetallicDraftSource)) field.value = next ? String(next.metallic) : '';
++  authoredMetallicDraftSource = next;
++  const available = !!next && !busy && !gizmoDragging();
++  field.disabled = !available;
++  button.tabIndex = available ? 0 : -1;
++  const disabled = String(!available);
++  if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
++  setAuthoredMetallicStatus(busy ? 'Wait for the local asset to finish loading.' :
++    gizmoDragging() ? 'Finish the pointer gizmo edit before applying metallic.' :
++    $('mat-enable').checked ? 'Turn off the temporary Material Inspector override to edit authored metallic.' :
++    next ? 'Enter a metallic factor from 0 to 1, then Apply once. Undo restores it; scene exports include the authored edit.' :
++    'Select one visible static local GLB mesh with a unique, opaque, untextured Standard material.');
++  $('authored-metallic-controls').hidden = !studio.can_export_static_glb();
++}
++
++$('apply-authored-metallic').onclick = () => {
++  const button = $('apply-authored-metallic'), field = $('authored-metallic');
++  if (!studio || busy || gizmoDragging() || button.getAttribute('aria-disabled') === 'true') return;
++  const current = readAuthoredMetallic();
++  if (!current || !sameAuthoredMetallic(current, authoredMetallicDraftSource)) {
++    syncAuthoredMetallicControls(true);
++    setAuthoredMetallicStatus('Selection or metallic changed. Review the current value before applying.');
++    return;
++  }
++  const value = field.valueAsNumber;
++  if (field.value === '' || !field.validity.valid || !Number.isFinite(value) || value < 0 || value > 1) {
++    setAuthoredMetallicStatus('Enter a finite metallic factor from 0 to 1.');
++    return;
++  }
++  const nodeId = Number(current.nodeId);
++  if (!Number.isSafeInteger(nodeId) || nodeId < 0 || String(nodeId) !== current.nodeId) {
++    setAuthoredMetallicStatus('Invalid material edit target. Reselect a supported node.');
++    return;
++  }
++  try {
++    if (!studio.apply_selected_authored_metallic(nodeId, current.metallic, value)) {
++      syncAuthoredMetallicControls(true);
++      setAuthoredMetallicStatus('Metallic unchanged or unavailable; no edit was recorded.');
++      return;
++    }
++    syncSceneEditActions();
++    syncAuthoredMetallicControls(true);
++    dirty = true;
++    setAuthoredMetallicStatus('Applied authored metallic. One Undo restores the previous material value.');
++  } catch (e) {
++    setAuthoredMetallicStatus('Metallic was not applied: ' + fmtErr(e));
++  }
++};
++
+ function refreshTree() {
+   if (!studio) return;
+   syncStaticGlbExport();
+@@ -2091,6 +2169,7 @@ function refreshTree() {
+   syncLocalVisibilityControls();
+   syncAuthoredRoughnessControls();
+   syncAuthoredBaseColorControls();
++  syncAuthoredMetallicControls();
+   syncClipPreviewControls();
+   const container = $('tree');
+   let nodes = [], projection = null;
+@@ -2280,6 +2359,7 @@ function syncMaterial() {
+     studio.set_material_override(on, rough, metal, coat, sheen, irid);
+     syncAuthoredRoughnessControls();
+     syncAuthoredBaseColorControls();
++    syncAuthoredMetallicControls();
+   }
+   dirty = true;
+ }
+@@ -2639,6 +2719,7 @@ function syncGizmoGestureControls() {
+   syncLocalVisibilityControls();
+   syncAuthoredRoughnessControls();
+   syncAuthoredBaseColorControls();
++  syncAuthoredMetallicControls();
+   syncClipPreviewControls();
+ }
+ 
+@@ -2684,6 +2765,7 @@ vp.onpointerdown = e => {
+         syncLocalVisibilityControls();
+         syncAuthoredRoughnessControls();
+         syncAuthoredBaseColorControls();
++        syncAuthoredMetallicControls();
+         syncClipPreviewControls();
+         moved = true;
+         dirty = true;
+@@ -3475,6 +3557,7 @@ async function loadAssetFiles(files) {
+   syncLocalVisibilityControls();
+   syncAuthoredRoughnessControls();
+   syncAuthoredBaseColorControls();
++  syncAuthoredMetallicControls();
+   syncLocalIblControls();
+   syncClipPreviewControls();
+   try {
+@@ -3536,6 +3619,7 @@ async function loadAssetFiles(files) {
+     syncLocalVisibilityControls();
+     syncAuthoredRoughnessControls();
+     syncAuthoredBaseColorControls();
++    syncAuthoredMetallicControls();
+     syncLocalIblControls();
+     syncClipPreviewControls();
+   }
+@@ -3614,6 +3698,7 @@ async function loadTexturedGltfFiles(files) {
+   syncLocalVisibilityControls();
+   syncAuthoredRoughnessControls();
+   syncAuthoredBaseColorControls();
++  syncAuthoredMetallicControls();
+   syncLocalIblControls();
+   syncClipPreviewControls();
+   try {
+@@ -3648,6 +3733,7 @@ async function loadTexturedGltfFiles(files) {
+     syncLocalVisibilityControls();
+     syncAuthoredRoughnessControls();
+     syncAuthoredBaseColorControls();
++    syncAuthoredMetallicControls();
+     syncLocalIblControls();
+     syncClipPreviewControls();
+   }
+diff --git a/apps/studio/src/browser.rs b/apps/studio/src/browser.rs
+index 9fd977ad005f761231df90129c759b683903ebcd..2144d5ce0b24f403bf728aabb34bfaf15fab43d6 100644
+--- a/apps/studio/src/browser.rs
++++ b/apps/studio/src/browser.rs
+@@ -734,6 +734,34 @@ impl Studio {
+             .map_err(js)
+     }
+ 
++    /// Studio-only exact selected authored metallic draft source, or null.
++    pub fn selected_authored_metallic_json(&self) -> String {
++        self.exhibit.selected_authored_metallic_json()
++    }
++
++    /// Compare the original expected metallic factor and apply one material edit.
++    /// Reject malformed original numbers before any f32 narrowing.
++    pub fn apply_selected_authored_metallic(
++        &mut self,
++        raw_id: f64,
++        expected: f64,
++        metallic: f64,
++    ) -> std::result::Result<bool, JsValue> {
++        if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
++            return Err(js(
++                "Metallic edit node ID must be a non-negative safe integer",
++            ));
++        }
++        if !(0.0..=1.0).contains(&expected) || !(0.0..=1.0).contains(&metallic) {
++            return Err(js(
++                "Authored metallic must be finite and between zero and one",
++            ));
++        }
++        self.exhibit
++            .apply_selected_authored_metallic(raw_id as u64, expected, metallic)
++            .map_err(js)
++    }
++
+     /// Authoritative selected direct static mesh and camera-frame state.
+     pub fn frame_selection_state_json(&self) -> String {
+         self.exhibit.frame_selection_state_json()
+diff --git a/apps/studio/src/lib.rs b/apps/studio/src/lib.rs
+index e6e72147dde4b1be751009beec7d10ac4100e990..30f4abcfd71580e95db124f68108fa4cdee0bd4d 100644
+--- a/apps/studio/src/lib.rs
++++ b/apps/studio/src/lib.rs
+@@ -2329,6 +2329,59 @@ impl Exhibit {
+         Ok(true)
+     }
+ 
++    /// Exact selected authored metallic factor, with the same static, uniquely
++    /// owned ordinary untextured Standard material admission as roughness.
++    #[cfg(target_arch = "wasm32")]
++    fn selected_authored_metallic_json(&self) -> String {
++        let Some((id, _, material)) = self.selected_authored_roughness() else {
++            return "null".to_string();
++        };
++        // Promote the represented f32 exactly, so stale comparisons precede narrowing.
++        let metallic = if material.metallic == 0.0 {
++            0.0
++        } else {
++            f64::from(material.metallic)
++        };
++        format!(r#"{{"nodeId":"{}","metallic":{metallic}}}"#, id.get())
++    }
++
++    /// Apply exactly one ordinary material history command. Reject stale or
++    /// invalid original numbers and represented no-ops before any mutation.
++    #[cfg(target_arch = "wasm32")]
++    fn apply_selected_authored_metallic(
++        &mut self,
++        raw_id: u64,
++        expected: f64,
++        metallic: f64,
++    ) -> Result<bool> {
++        if !(0.0..=1.0).contains(&expected) || !(0.0..=1.0).contains(&metallic) {
++            return Ok(false);
++        }
++        let Some((id, handle, material)) = self.selected_authored_roughness() else {
++            return Ok(false);
++        };
++        let metallic = if metallic == 0.0 { 0.0 } else { metallic as f32 };
++        if id.get() != raw_id
++            || f64::from(material.metallic) != expected
++            || material.metallic == metallic
++        {
++            return Ok(false);
++        }
++        let before = material.clone();
++        let mut after = before.clone();
++        after.metallic = metallic;
++        after.validate()?;
++        self.history.execute(
++            &mut self.stage,
++            EditCommand::SetMaterial {
++                handle,
++                before: Box::new(before),
++                after: Box::new(after),
++            },
++        )?;
++        Ok(true)
++    }
++
+     // Walk exactly the authored ancestor chain, using the same inherited
+     // visibility rule as Scene::visit_world without an extra world snapshot.
+     fn local_visibility_flags(&self, id: NodeId) -> Option<(bool, bool)> {
+@@ -3479,3 +3532,6 @@ mod r99_textured_gltf_trio_desired_tests;
+ 
+ #[cfg(test)]
+ mod r100_redo_selection_tests;
++
++#[cfg(test)]
++mod r109_authored_metallic_tests;
+diff --git a/apps/studio/src/r109_authored_metallic_tests.rs b/apps/studio/src/r109_authored_metallic_tests.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b076d248ea2aaa4e3ba551c02adebb74c88a5fb4
+--- /dev/null
++++ b/apps/studio/src/r109_authored_metallic_tests.rs
+@@ -0,0 +1,122 @@
++//! Test-only independent native reference; intentionally no future API call.
++use super::*;
++
++type Snapshot = (Vec<u8>, String, Vec<u8>);
++fn snapshot(e: &mut Exhibit, selected: NodeId, expected: f32, rendered: f32) -> Snapshot {
++    let b = e.stage.node_bindings(selected);
++    assert_eq!(b.len(), 1);
++    assert_eq!(
++        e.stage.materials.get(b[0].material).unwrap().metallic,
++        expected
++    );
++    let (frame, _) = e.frame_sized(128, 96, 0.0, 0.0, 0.0, 1.0, -0.28).unwrap();
++    assert_eq!(frame.draws.len(), 3);
++    assert_eq!(
++        frame
++            .draws
++            .iter()
++            .find(|d| d.node == selected)
++            .unwrap()
++            .material
++            .metallic,
++        rendered
++    );
++    let mut fb = SoftwareFramebuffer::new(128, 96).unwrap();
++    fb.render(&frame).unwrap();
++    let doc = e.export_scene_json().unwrap();
++    let dd = SceneDocument::from_json(&doc).unwrap();
++    let i = dd.nodes[1].material.unwrap();
++    let j = dd.nodes[2].material.unwrap();
++    assert_ne!(i, j);
++    assert_eq!(dd.nodes[3].material, Some(j));
++    assert_eq!(dd.materials[i].metallic, expected);
++    assert_eq!(dd.materials[j].metallic, 0.5);
++    let glb = e.export_static_glb().unwrap();
++    let a = tria_assets::load_glb(&glb).unwrap();
++    for (name, value) in [("Unique", expected), ("Shared A", 0.5), ("Shared B", 0.5)] {
++        let n = a.nodes.iter().find(|n| n.name == name).unwrap();
++        let prim = &a.meshes[n.mesh.unwrap()].primitives[0];
++        assert_eq!(a.materials[prim.material.unwrap()].metallic, value);
++    }
++    (fb.rgba8().to_vec(), doc, glb)
++}
++#[test]
++fn r109_native_metallic_existing_history_reference() {
++    let bytes = include_bytes!("../../../scripts/r109-studio-authored-metallic/static.glb");
++    let animated = include_bytes!("../../../scripts/r109-studio-authored-metallic/animated.glb");
++    assert!(!Exhibit::load(animated).unwrap().can_export_static_glb());
++    let mut e = Exhibit::load(bytes).unwrap();
++    let nodes = e.stage.scene.world_nodes().unwrap();
++    let id = nodes[1].id;
++    assert!(e.can_export_static_glb());
++    assert_eq!(e.select_hierarchy_node_raw(id.get()), "Unique");
++    let h = e.stage.node_bindings(id)[0].material;
++    let shared = e.stage.node_bindings(nodes[2].id)[0].material;
++    assert_ne!(h, shared);
++    assert_eq!(shared, e.stage.node_bindings(nodes[3].id)[0].material);
++    let baseline = snapshot(&mut e, id, 0.125, 0.125);
++    let settings = e.settings.material;
++    e.set_material_override(MaterialOverride {
++        active: true,
++        metallic: 0.875,
++        roughness: 0.35,
++        ..settings
++    });
++    let temporary = snapshot(&mut e, id, 0.125, 0.875);
++    assert_ne!(baseline.0, temporary.0);
++    assert_eq!(baseline.1, temporary.1);
++    assert_eq!(baseline.2, temporary.2);
++    assert!(!e.can_undo() && !e.can_redo());
++    e.set_material_override(settings);
++    assert_eq!(snapshot(&mut e, id, 0.125, 0.125), baseline);
++    let before = (**e.stage.materials.get(h).unwrap()).clone();
++    let mut after = before.clone();
++    after.metallic = 0.875;
++    after.validate().unwrap();
++    e.history
++        .execute(
++            &mut e.stage,
++            EditCommand::SetMaterial {
++                handle: h,
++                before: Box::new(before),
++                after: Box::new(after),
++            },
++        )
++        .unwrap();
++    assert_eq!((e.history.undo_len(), e.history.redo_len()), (1, 0));
++    let edited = snapshot(&mut e, id, 0.875, 0.875);
++    assert_ne!(baseline.0, edited.0);
++    let mut doc = SceneDocument::from_json(&edited.1).unwrap();
++    let i = doc.nodes[1].material.unwrap();
++    doc.materials[i].metallic = 0.125;
++    assert_eq!(doc, SceneDocument::from_json(&baseline.1).unwrap());
++    assert!(e.undo().unwrap());
++    let undone = snapshot(&mut e, id, 0.125, 0.125);
++    assert_eq!(undone, baseline);
++    assert!(e.redo().unwrap());
++    let redone = snapshot(&mut e, id, 0.875, 0.875);
++    assert_eq!(redone, edited);
++    assert_eq!((e.history.undo_len(), e.history.redo_len()), (1, 0));
++    if let Some(out) = std::env::var_os("TRIA_R109_METALLIC_NATIVE_OUT").map(std::path::PathBuf::from) {
++        std::fs::create_dir(&out).unwrap();
++        for (label, (rgba, doc, glb)) in [
++            ("before", baseline),
++            ("temporary", temporary),
++            ("edited", edited),
++            ("undone", undone),
++            ("redone", redone),
++        ] {
++            for (ext, data) in [("rgba", rgba), ("json", doc.into_bytes()), ("glb", glb)] {
++                use std::io::Write;
++                std::fs::OpenOptions::new()
++                    .write(true)
++                    .create_new(true)
++                    .open(out.join(format!("{label}.{ext}")))
++                    .unwrap()
++                    .write_all(&data)
++                    .unwrap();
++            }
++        }
++    }
++    println!("R109_NATIVE_METALLIC_REFERENCE_PASS");
++}
+diff --git a/scripts/r109-studio-authored-metallic/README.md b/scripts/r109-studio-authored-metallic/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..afc6e64066c2193e4c3c810be0f1ac4bf10aeabf
+--- /dev/null
++++ b/scripts/r109-studio-authored-metallic/README.md
+@@ -0,0 +1,24 @@
++# R109 Studio authored metallic test-only gate
++
++Exact baseline d2ce05970fe1e72fd85031e0190c756adf1bfb98. No product API/UI changes. Fixture generator emits deterministic static GLB with one unique and two shared material bindings, and animated variant. Native test uses direct existing SetMaterial as independent oracle.
++
++Run from clean source checkout with pinned Rust/wasm and Playwright tooling:
++
++    ROOT="$PWD"
++    OUT="$(mktemp -d)"
++    python3 scripts/r109-studio-authored-metallic/fixture.py "$OUT/fixture"
++    cmp "$OUT/fixture/static.glb" scripts/r109-studio-authored-metallic/static.glb
++    cmp "$OUT/fixture/animated.glb" scripts/r109-studio-authored-metallic/animated.glb
++    TRIA_R109_METALLIC_NATIVE_OUT="$OUT/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r109_authored_metallic_tests::r109_native_metallic_existing_history_reference -- --exact --nocapture --test-threads=1
++    PAGES=/absolute/path/to/pages
++    HTML_SHA="$(sha256sum "$PAGES/studio/index.html" | cut -d ' ' -f 1)"
++    set +e
++    node scripts/r109-studio-authored-metallic/browser.cjs "$ROOT" "$PAGES" "$OUT/old" "$HTML_SHA" old >"$OUT/old.stdout" 2>"$OUT/old.stderr"
++    RC=$?
++    set -e
++    test "$RC" = 1
++    python3 scripts/r109-studio-authored-metallic/verify.py --raw "$OUT/old" --pages "$PAGES" --fixture-dir "$ROOT/scripts/r109-studio-authored-metallic" --native "$OUT/native" --expect old --runner-exit "$RC"
++
++OLD exit 1 only expected missing-feature red after actual trusted temporary metallic preview, unchanged committed export/history, reset, shared/animated refusal controls. Exit 2 is observer/environment failure, not semantic red. Desired uses fresh exact candidate Pages, desired mode, runner exit 0 and guard --expect desired --runner-exit 0. Preserve actual provider source/build binding and exact host origins separately in CI, not derived from a caller-provided HTML hash; archive native raw + browser raw + exact runner exits/stderr + SHA256SUMS. Desired additionally tests explicit trusted apply, committed material-only delta, Undo/Redo, actual GLB download, exact-f64 stale and rounding denial/redo preservation. Desktop CPU only, no physical claims. Native reference rendered at 128×96 independently; no numerical pixel join between its viewport and browser desktop because dimensions differ.
++
++Local limitation: executor has no cargo/rustfmt and Playwright installed package has no provisioned browser binary. System Chromium wrapper failed to start due missing /usr/lib/chromium/chromium. No native or semantic OLD-red run occurred. Syntax, deterministic fixture reproduction and patch checks are independently executable here. Actual CI including Rust formatting is required.
+diff --git a/scripts/r109-studio-authored-metallic/animated.glb b/scripts/r109-studio-authored-metallic/animated.glb
+new file mode 100644
+index 0000000000000000000000000000000000000000..ff25c175f65f4ad242bac6d9e7bfbf4675156154
+GIT binary patch
+literal 1856
+zcmb_d+iu!G5H-29zk&AILAHThcxg%6NK^zWpm{-gSj++|nO%3iP7@)dd`kbMztT_X
+z%-F_|q)}28#Cp9uGiT<^g?Ti(+;be~<9o;X^v-d<4Ewzm<4GbcYpvL=Fp1QPwOCN|
+zn9Jru3B#>6a56HIR|md#R^_Q(Xd|Z8rLa7TWLTZaJDVE8)-Fpz&|xhv-zBUyUNNPo
+z0(YJpxb>U$jk`I4JH7;YHqhDvVz`je)Ch24?BA^2&Gk1Wzo!BOmLge@d26^zB5ujw
+z@sVE(ny%-1+e*U)M>pFWHGj)uetBMAx@^~GX%ZYpT#8}EVk4K*%G>;vTWjPbwfMSX
+zU;D$(sMGI}kG=ljs@-KRz-3ZRWr#8X7~@s|oe>DF$>INL(g&01aE_5@AY=JL$FVRF
+zay&6tdG-c6oiCI~$o&aV#D$Kux#S_`eeBgvPk>pXx8?)MKCzKyzL4_hhMB@td0ua>
+zw@5#aD2Z=D$F$b)hi*KN-E^Nr24L`XlFnvO)l`O)dn>v^%`H?=5H!l`Ybk!@A|y`9
+zL+So(My&zmysdl!Ikeo&v1{s$v*Q3m%#fa_qU^uw`i;h}a^rLtxc&mLfA$FZ^abI-
+zdlX_u4-cVa6J78}<RDoTWvG|2Rzlg)eGDz!^n+t)V4W&p1$LHB+4bj(I`){vo<71<
+zZWgN2JDdxYU`jN#Lq=r=<fF}31C=3W+Cafm?fS;e0Qk-Q9A31$?E#FiB9oZ`lKne8
+z7D5(hu3tpzZGy|@*mg(&`qZhCyV53chh@r@gnoumx6{p6`W8oG!k2MW)VNe}idE?{
+zom$!gnp7}vVqHv2*6s8@W2|5~TyUjCl-bQKQFe>^&ZalaFc=yfJ7;G~LXW|>`WyaJ
+z&O1F=oe#L=pI^l$f4<@FVN3Smk)7Ay9RTp2a{#{ztQBV;)_piTgcDpV@H~W*3ak#@
+Nz{5fNKesST{6A5!5~KhC
+
+literal 0
+HcmV?d00001
+
+diff --git a/scripts/r109-studio-authored-metallic/browser.cjs b/scripts/r109-studio-authored-metallic/browser.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..066c4f6106ebb1b02608202d3a2dce568331e33b
+--- /dev/null
++++ b/scripts/r109-studio-authored-metallic/browser.cjs
+@@ -0,0 +1,77 @@
++// Strict test-only OLD/desired observer. Does not alter product code or build.
++'use strict';
++const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{createHash}=require('node:crypto'),{chromium}=require('playwright');
++const SHA=b=>createHash('sha256').update(b).digest('hex'),metadata=b=>({bytes:b.length,sha256:SHA(b)});
++const [root,pages,out,expectedHtml,mode='old']=process.argv.slice(2);
++assert(['old','desired'].includes(mode));assert(/^[a-f0-9]{64}$/.test(expectedHtml));
++const html=fs.readFileSync(path.join(pages,'studio/index.html'));assert.equal(SHA(html),expectedHtml);
++const fixture=fs.readFileSync(path.join(root,'scripts/r109-studio-authored-metallic/static.glb'));
++const animated=fs.readFileSync(path.join(root,'scripts/r109-studio-authored-metallic/animated.glb'));
++fs.mkdirSync(out);
++const receipt={schema:'tria-r109-authored-metallic-browser-v1',mode,studio:metadata(html),fixtures:{static:metadata(fixture),animated:metadata(animated)},captures:{},events:[],actions:{},healthy:[],errors:[],external:[],http:[]};
++const server=http.createServer((req,res)=>{ if(new URL(req.url,'http://localhost').pathname==='/studio/index.html'){res.writeHead(200,{'Content-Type':'text/html'});res.end(html)}else if(new URL(req.url,'http://localhost').pathname==='/favicon.ico'){res.writeHead(204);res.end()}else{res.writeHead(404);res.end()} });
++const save=(name,b)=>{const p=path.join(out,name);fs.writeFileSync(p,b,{flag:'wx'});return {file:name,...metadata(b)}};
++const read=x=>fs.readFileSync(path.join(out,x.file));
++const same=(a,b,visual=true)=>{for(const k of ['doc','glb',...(visual?['pixels']:[])])assert.deepEqual(read(a[k]),read(b[k]),k)};
++function documentFactor(b){const d=JSON.parse(b);return d.materials[d.nodes.find(n=>n.name==='Unique').material].metallic}
++function glbDoc(b){assert.equal(b.subarray(0,4).toString(),'glTF');assert.equal(b.readUInt32LE(4),2);assert.equal(b.readUInt32LE(8),b.length);assert.equal(b.readUInt32LE(16),0x4e4f534a);return JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString())}
++function glbFactor(b,name='Unique'){const d=glbDoc(b),n=d.nodes.find(n=>n.name===name);return d.materials[d.meshes[n.mesh].primitives[0].material].pbrMetallicRoughness.metallicFactor}
++function factor(x,v){assert.equal(documentFactor(read(x.doc)),v);assert.equal(glbFactor(read(x.glb)),v);for(const n of ['Shared A','Shared B'])assert.equal(glbFactor(read(x.glb),n),.5)}
++function changedOnly(a,b){const d=JSON.parse(read(a.doc)),e=JSON.parse(read(b.doc)),i=e.nodes.find(n=>n.name==='Unique').material;assert.equal(e.materials[i].metallic,.875);e.materials[i].metallic=.125;assert.deepEqual(e,d);const x=glbDoc(read(a.glb)),y=glbDoc(read(b.glb)),n=y.nodes.find(n=>n.name==='Unique'),i2=y.meshes[n.mesh].primitives[0].material;y.materials[i2].pbrMetallicRoughness.metallicFactor=.125;assert.deepEqual(x,y);assert.notDeepEqual(read(a.pixels),read(b.pixels));}
++async function main(){
++ await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
++ let browser;
++ try{
++  browser=await chromium.launch({headless:true,...(process.env.TRIA_R109_CHROMIUM?{executablePath:process.env.TRIA_R109_CHROMIUM}:{}) ,args:['--no-sandbox']});receipt.browser=browser.version();receipt.playwright=require('playwright/package.json').version;
++  const context=await browser.newContext({viewport:{width:1440,height:900},acceptDownloads:true});const page=await context.newPage();
++  page.on('pageerror',e=>receipt.errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')receipt.errors.push(m.text())});page.on('request',r=>{if(r.url().startsWith('http')&&!r.url().startsWith(base+'/'))receipt.external.push(r.url())});page.on('response',r=>{if(r.status()>=400)receipt.http.push(r.url())});await context.route('**/*',r=>/^https?:/.test(r.request().url())&&!r.request().url().startsWith(base+'/')?r.abort():r.continue());
++  await page.addInitScript(()=>{window.__r109=[];for(const type of ['click','change','keydown'])document.addEventListener(type,e=>{if(e.target instanceof Element){const t=e.target.closest('button,input,[role=treeitem]');if(t)window.__r109.push({type,id:t.id,node:t.dataset.nodeId??null,trusted:e.isTrusted,key:e.key??null,value:t.value??null,files:t.id==='file'?[...t.files].map(f=>({name:f.name,bytes:f.size})):null})}},true)});
++  const idle=()=>page.waitForFunction(()=>typeof studio!=='undefined'&&studio&&!dirty&&!busy&&document.getElementById('backend').textContent==='CPU · Rust/WASM',{},{timeout:90000});
++  const serial=()=>page.evaluate(()=>Number(document.getElementById('cpu').dataset.renderSerial));
++  const frame=async prev=>{await page.waitForFunction(prev=>Number(document.getElementById('cpu').dataset.renderSerial)>prev,prev,{timeout:90000});await idle()};
++  // Do not mutate the clock or camera from the observer. A real click pauses
++  // the UI, and three consecutive animation-frame samples must now agree.
++  const stable=async()=>{await idle();const handle=await page.waitForFunction(async()=>{
++    const read=()=>{if(playing||dirty||busy||document.getElementById('play').getAttribute('aria-label')!=='Play')return null;const doc=JSON.parse(studio.export_scene_json());return {serial:Number(document.getElementById('cpu').dataset.renderSerial),time:doc.time,camera:doc.camera}};
++    const samples=[read()];if(!samples[0])return false;
++    for(let i=0;i<2;i++){await new Promise(r=>requestAnimationFrame(r));samples.push(read())}
++    return samples.every(x=>x&&JSON.stringify(x)===JSON.stringify(samples[0]))?samples:false;
++  },{},{timeout:90000});try{return await handle.jsonValue()}finally{await handle.dispose()}};
++  const mark=()=>page.evaluate(()=>window.__r109.length);
++  const tracked=async(n,id,type)=>{const a=await page.evaluate(n=>window.__r109.slice(n),n);assert(a.some(e=>e.id===id&&e.type===type&&e.trusted),[id,type,a]);return a};
++  const click=async id=>{const n=await mark();await page.locator('#'+id).click();return tracked(n,id,'click')};
++  const load=async(b,name)=>{const s=await serial(),n=await mark(),pending=page.waitForEvent('filechooser');await click('open');const chooser=await pending;const fixturePath=path.resolve(root,'scripts/r109-studio-authored-metallic',name);assert.deepEqual(fs.readFileSync(fixturePath),b);await chooser.setFiles(fixturePath);await frame(s);const a=await tracked(n,'file','change');assert(a.some(e=>e.id==='file'&&JSON.stringify(e.files)===JSON.stringify([{name,bytes:b.length}])));return a};
++  const pick=async name=>{await click('tab-tree');const nodes=await page.evaluate(()=>JSON.parse(studio.scene_tree_json()));const node=nodes.find(x=>x.name===name);assert(node);const n=await mark(),s=await serial();await page.locator('#tree > [role=treeitem]').filter({hasText:name}).click();await frame(s);const a=await page.evaluate(n=>window.__r109.slice(n),n);assert(a.some(e=>e.type==='click'&&e.trusted&&Number(e.node)===node.id));assert.equal(await page.evaluate(()=>studio.selected_name()),name);return node.id};
++  const cap=async name=>{const stableSamples=await stable();const q=await page.evaluate(()=>{const c=document.getElementById('cpu'),encode=v=>{let s='';for(let i=0;i<v.length;i+=16384)s+=String.fromCharCode(...v.subarray(i,i+16384));return btoa(s)};return {pixels:encode(c.getContext('2d').getImageData(0,0,c.width,c.height).data),doc:studio.export_scene_json(),glb:studio.can_export_static_glb()?encode(studio.export_static_glb()):null,serial:Number(c.dataset.renderSerial),dimensions:[c.width,c.height],history:JSON.parse(studio.edit_history_preview_json()),selected:studio.selected_name(),eligible:studio.can_export_static_glb(),native:typeof studio.selected_authored_metallic_json==='function'?JSON.parse(studio.selected_authored_metallic_json()):null,methods:[typeof studio.selected_authored_metallic_json,typeof studio.apply_selected_authored_metallic],control:!!document.getElementById('authored-metallic-controls'),override:document.getElementById('mat-enable').checked,metal:Number(document.getElementById('mat-metal').value)}});
++   const doc=JSON.parse(q.doc);assert.deepEqual(stableSamples[2],{serial:q.serial,time:doc.time,camera:doc.camera});
++   const r={...q,stableSamples,pixels:save(name+'.rgba',Buffer.from(q.pixels,'base64')),doc:save(name+'.json',Buffer.from(q.doc)),glb:q.glb===null?null:save(name+'.glb',Buffer.from(q.glb,'base64'))};assert(r.serial>0);assert.equal(r.pixels.bytes,r.dimensions[0]*r.dimensions[1]*4);receipt.captures[name]=r;return r};
++  await page.goto(base+'/studio/index.html?scene=gltf-pbr-gallery#cpu');await idle();
++  assert.equal(await page.locator('#play').getAttribute('aria-label'),'Pause');
++  receipt.actions.pause=await click('play');await stable();
++  assert.equal(await page.locator('#play').getAttribute('aria-label'),'Play');
++  receipt.actions.animated=await load(animated,'animated.glb');await pick('Unique');let a=await cap('animated');assert(!a.eligible&&a.native===null);receipt.healthy.push('animated-denied');
++  receipt.actions.static=await load(fixture,'static.glb');const shared=await pick('Shared A');let s=await cap('shared');assert(s.eligible&&s.native===null);receipt.healthy.push('shared-denied');
++  const id=await pick('Unique');await click('tab-inspector');const before=await cap('before');factor(before,.125);assert.equal(before.history.undoCount,0);assert.equal(before.history.redoCount,0);receipt.healthy.push('exact-committed-original');
++  const prev=await serial();receipt.actions.override=await click('mat-enable');await frame(prev);
++  await page.locator('#mat-metal').focus();const n=await mark(),v=await serial();await page.keyboard.press('End');for(let i=0;i<6;i++)await page.keyboard.press('ArrowLeft');await frame(v);receipt.actions.slider=await tracked(n,'mat-metal','keydown');const temporary=await cap('temporary');assert.equal(temporary.metal,.88);assert(temporary.override);factor(temporary,.125);same(before,temporary,false);assert.notDeepEqual(read(before.pixels),read(temporary.pixels));assert.deepEqual(before.history,temporary.history);receipt.healthy.push('temporary-not-authored');
++  const v2=await serial();receipt.actions.reset=await click('mat-reset');await frame(v2);const reset=await cap('reset');same(before,reset);assert.deepEqual(before.history,reset.history);receipt.healthy.push('temporary-reset');
++  if(mode==='old'){assert.deepEqual(before.methods,['undefined','undefined']);assert(!before.control);assert.equal(reset.native,null);receipt.targetPassed=false;receipt.expectedRed='authored metallic control and native methods absent; actual trusted temporary change leaves exports and history unchanged';}
++  else{
++   assert.deepEqual(before.methods,['function','function']);assert(before.control);assert.deepEqual(before.native,{nodeId:String(id),metallic:.125});
++   const field=page.locator('#authored-metallic');await field.click();await page.keyboard.press('Control+A');await page.keyboard.type('0.875');const draft=await cap('draft');same(before,draft);assert.deepEqual(before.history,draft.history);
++   const v3=await serial();receipt.actions.apply=await click('apply-authored-metallic');await frame(v3);const edited=await cap('edited');factor(edited,.875);changedOnly(before,edited);assert.deepEqual(edited.native,{nodeId:String(id),metallic:.875});assert.equal(edited.history.undoCount,1);assert.equal(edited.history.redoCount,0);
++   await click('tab-tree');const v4=await serial();receipt.actions.undo=await click('undo-edit');await frame(v4);const undone=await cap('undone');same(before,undone);assert.equal(undone.history.undoCount,0);assert.equal(undone.history.redoCount,1);
++   // Direct invalid API calls are defense-in-depth controls, not UI action proof.
++   for(const [label,tid,expected,next] of [['wrong-id',shared,.125,.875],['rounded-stale',id,.125+2**-30,.875],['rounded-noop',id,.125,.125+2**-30],['outside',id,.125,1+2**-25],['negative-tiny',id,.125,-(2**-150)]]) {
++    const result=await page.evaluate(a=>{try{return {value:studio.apply_selected_authored_metallic(...a),threw:false}}catch(e){return {value:null,threw:true}}},[tid,expected,next]);assert(result.value===false||result.threw);const denied=await cap('denied-'+label);same(undone,denied);assert.deepEqual(undone.history,denied.history);receipt.healthy.push(label);
++   }
++   const v5=await serial();receipt.actions.redo=await click('redo-edit');await frame(v5);const redone=await cap('redone');same(edited,redone);assert.equal(redone.history.undoCount,1);assert.equal(redone.history.redoCount,0);
++   // Real browser download of committed GLB, not merely native readback.
++   const pending=page.waitForEvent('download');receipt.actions.download=await click('export-glb');const download=await pending;const dest=path.join(out,'download.glb');await download.saveAs(dest);assert.equal(await download.failure(),null);assert.deepEqual(fs.readFileSync(dest),read(redone.glb));receipt.download={file:'download.glb',...metadata(fs.readFileSync(dest))};
++   receipt.targetPassed=true;
++  }
++  receipt.events=await page.evaluate(()=>window.__r109);assert.deepEqual(receipt.errors,[]);assert.deepEqual(receipt.external,[]);assert.deepEqual(receipt.http,[]);await context.close();
++  fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify({healthy:receipt.healthy,targetPassed:receipt.targetPassed,mode,studio:receipt.studio}));if(mode==='old')process.exitCode=1;
++ }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
++}
++main().catch(e=>{console.error(e);process.exitCode=2});
+diff --git a/scripts/r109-studio-authored-metallic/fixture.py b/scripts/r109-studio-authored-metallic/fixture.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..30a2e4338165d47f7c396fbb6182b49fdcdb5018
+--- /dev/null
++++ b/scripts/r109-studio-authored-metallic/fixture.py
+@@ -0,0 +1,20 @@
++#!/usr/bin/env python3
++"""Deterministic independent GLB fixtures for authored metallic history."""
++import argparse, json, pathlib, struct
++POS=[(.5,0,0),(-.5,0,0),(0,.5,0),(0,-.5,0),(0,0,.5),(0,0,-.5)]
++IND=[4,0,2,4,2,1,4,1,3,4,3,0,5,2,0,5,1,2,5,3,1,5,0,3]
++def fixture(animated=False):
++    b=struct.pack('<36f24H',*[v for p in POS for v in p],*[2*v for p in POS for v in p],*IND)
++    views=[{'buffer':0,'byteOffset':0,'byteLength':72,'target':34962},{'buffer':0,'byteOffset':72,'byteLength':72,'target':34962},{'buffer':0,'byteOffset':144,'byteLength':48,'target':34963}]
++    acc=[{'bufferView':0,'componentType':5126,'count':6,'type':'VEC3','min':[-.5]*3,'max':[.5]*3},{'bufferView':1,'componentType':5126,'count':6,'type':'VEC3'},{'bufferView':2,'componentType':5123,'count':24,'type':'SCALAR'}]
++    doc={'asset':{'version':'2.0','generator':'Tria R109 authored metallic fixture'},'scene':0,'scenes':[{'nodes':[0,2,3]}],'nodes':[{'name':'Root','children':[1]},{'name':'Unique','mesh':0,'translation':[-1.25,0,0]},{'name':'Shared A','mesh':1},{'name':'Shared B','mesh':1,'translation':[1.25,0,0]}],'meshes':[{'primitives':[{'attributes':{'POSITION':0,'NORMAL':1},'indices':2,'material':i}]} for i in (0,1)],'materials':[{'name':'Copper','pbrMetallicRoughness':{'baseColorFactor':[.875,.25,.125,1],'metallicFactor':.125,'roughnessFactor':.35}},{'name':'Blue','pbrMetallicRoughness':{'baseColorFactor':[.25,.5,.875,1],'metallicFactor':.5,'roughnessFactor':.5}}],'buffers':[{'byteLength':len(b)}],'bufferViews':views,'accessors':acc}
++    if animated:
++        b+=struct.pack('<8f',0,1,-1.25,0,0,-1,0,0);doc['buffers'][0]['byteLength']=len(b)
++        views.extend([{'buffer':0,'byteOffset':192,'byteLength':8},{'buffer':0,'byteOffset':200,'byteLength':24}]);acc.extend([{'bufferView':3,'componentType':5126,'count':2,'type':'SCALAR','min':[0],'max':[1]},{'bufferView':4,'componentType':5126,'count':2,'type':'VEC3'}])
++        doc['animations']=[{'name':'Move','samplers':[{'input':3,'output':4,'interpolation':'LINEAR'}],'channels':[{'sampler':0,'target':{'node':1,'path':'translation'}}]}]
++    j=json.dumps(doc,separators=(',',':')).encode();j+=b' '*(-len(j)%4)
++    return struct.pack('<4s4I',b'glTF',2,28+len(j)+len(b),len(j),0x4e4f534a)+j+struct.pack('<2I',len(b),0x004e4942)+b
++if __name__=='__main__':
++    a=argparse.ArgumentParser();a.add_argument('directory',type=pathlib.Path);p=a.parse_args().directory;p.mkdir(parents=True,exist_ok=True)
++    for name,data in [('static.glb',fixture()),('animated.glb',fixture(True))]:
++        with (p/name).open('xb') as f:f.write(data)
+diff --git a/scripts/r109-studio-authored-metallic/static.glb b/scripts/r109-studio-authored-metallic/static.glb
+new file mode 100644
+index 0000000000000000000000000000000000000000..162a47919f297afb6ac804c15cc1d6872188676c
+GIT binary patch
+literal 1428
+zcmb_cTW{Jh6gF-7ACaF^lnb<lmkH1+F;SR+^#$=@f&ojx&K##}g(CGw^vCRN`)NDJ
+z3AeQm?X*ZacFy%Xx2)pH?HM8DrAo-p3qrn(hl4F;Y03?4ZRrEosZf%(Xi)R0OIKWS
+z&5Y8(nP|bBk?%DfmYKEEeBo@kVR0-XXDJ>{ra8@BnnqwlTV8ofX=}QrQY|>%JU4K|
+zSw3_39FVaM=+lu>1|mjl5ic|c2vdKSyL<6BDZXbM6gE6vTlYpYna0dmywgj+7BpPX
+z^^T3kYlbk}do%yYV=3$$gf2bxd2k7UF|N&FOA{?N!ib0RlNqDMJTv&YrC*2R-lR7i
+zSd4?==&s$TEr?5nT!;vD0&vC*hjPZClv}|6)1?nC5pWr!>_AcFu1XTFA?0MQ@5=6t
+zRJK}6o?7^Gmh!HOmA++>?fcZL-CRRuZFy@x6xp}cC_2B>@~njFovQ;sY~)8p@5Hu=
+zABm1_t>KF>-j3aH----@0qHzjE@7(e7|x#z?{m2_FhPDZIEe2B|52(~b=y4D9xj)5
+zHDH{Njjy4HhUpb<O;~SU1(;$H>6Iz!{;REDub&#%Z%zY;m;;Mou2Qv2(q@1eStya(
+zBua8=CQk|MS;G&mV9Qh{0Xp1_<<k4l-4GW+;No3kz4ye9(jzXf?Sk!wo!KJaB9M<h
+z-yP^st-=~A^x8Vy!wjGZCC+iT-EWU5Ot|CxhW}WnHvmdLAt|3<yGwa~K=yp3`}~)m
+h_sih7O3ugyycM7oat`zycvavat-x6YP6a4|^ADHXj|u<)
+
+literal 0
+HcmV?d00001
+
+diff --git a/scripts/r109-studio-authored-metallic/verify.py b/scripts/r109-studio-authored-metallic/verify.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..5fd5f07d0a56fcaedde9b031e9f29aed3747ecd0
+--- /dev/null
++++ b/scripts/r109-studio-authored-metallic/verify.py
+@@ -0,0 +1,93 @@
++#!/usr/bin/env python3
++"""Independent verification of R109 actual browser raw captures and native oracle."""
++import argparse, hashlib, json, pathlib, struct
++H=lambda b:hashlib.sha256(b).hexdigest()
++def pair(b):return {'bytes':len(b),'sha256':H(b)}
++def glb_json(b):
++    magic,version,total,n,kind=struct.unpack_from('<4s4I',b)
++    assert (magic,version,total,kind)==(b'glTF',2,len(b),0x4e4f534a)
++    assert n%4==0 and 20+n<=len(b)
++    return json.loads(b[20:20+n])
++def factor(d,name):
++    node=next(n for n in d['nodes'] if n['name']==name)
++    return d['materials'][d['meshes'][node['mesh']]['primitives'][0]['material']]['pbrMetallicRoughness']['metallicFactor']
++def material(d,name):
++    node=next(n for n in d['nodes'] if n['name']==name)
++    return d['materials'][node['material']]
++def main():
++    p=argparse.ArgumentParser()
++    p.add_argument('--raw',type=pathlib.Path,required=True);p.add_argument('--pages',type=pathlib.Path,required=True)
++    p.add_argument('--fixture-dir',type=pathlib.Path,required=True);p.add_argument('--native',type=pathlib.Path,required=True)
++    p.add_argument('--expect',choices=['old','desired'],required=True);p.add_argument('--runner-exit',type=int,required=True)
++    a=p.parse_args();r=json.loads((a.raw/'receipt.json').read_bytes())
++    assert r['mode']==a.expect and r['schema']=='tria-r109-authored-metallic-browser-v1'
++    assert r['browser']=='151.0.7922.34' and r['playwright']=='1.62.1'
++    assert r['studio']==pair((a.pages/'studio/index.html').read_bytes())
++    assert r['fixtures']=={name:pair((a.fixture_dir/(name+'.glb')).read_bytes()) for name in ['static','animated']}
++    assert r['errors']==r['http']==r['external']==[]
++    assert (a.runner_exit,r['targetPassed'])==((1,False) if a.expect=='old' else (0,True))
++    seen={'receipt.json'};c={}
++    for label,q in r['captures'].items():
++        row={}
++        for key,ext in [('pixels','rgba'),('doc','json'),('glb','glb')]:
++            m=q[key]
++            if m is None:assert label=='animated' and key=='glb';continue
++            assert m['file']==label+'.'+ext and m['file'] not in seen
++            f=a.raw/m['file'];assert f.is_file() and not f.is_symlink()
++            b=f.read_bytes();assert {k:m[k] for k in ['bytes','sha256']}==pair(b)
++            seen.add(m['file']);row[key]=b
++        assert len(row['pixels'])==4*q['dimensions'][0]*q['dimensions'][1] and q['serial']>0
++        doc=json.loads(row['doc'])
++        expected_sample={'serial':q['serial'],'time':doc['time'],'camera':doc['camera']}
++        assert q['stableSamples']==[expected_sample]*3
++        c[label]=row
++    common={'animated','shared','before','temporary','reset'}
++    desired={'draft','edited','undone','redone','denied-wrong-id','denied-rounded-stale','denied-rounded-noop','denied-outside','denied-negative-tiny'}
++    assert set(c)==common|(desired if a.expect=='desired' else set())
++    assert r['captures']['animated']['native'] is None and not r['captures']['animated']['eligible']
++    assert r['captures']['shared']['native'] is None and r['captures']['shared']['eligible']
++    def exact(label,v):
++        d=json.loads(c[label]['doc']);g=glb_json(c[label]['glb'])
++        for name,n in [('Unique',v),('Shared A',.5),('Shared B',.5)]:
++            assert material(d,name)['metallic']==factor(g,name)==n
++    for n in set(c)-{'animated','edited','redone'}:exact(n,.125)
++    base=c['before'];temp=c['temporary'];reset=c['reset']
++    assert base==reset and base['doc']==temp['doc'] and base['glb']==temp['glb'] and base['pixels']!=temp['pixels']
++    history=lambda n:r['captures'][n]['history']
++    assert history('before')==history('temporary')==history('reset')
++    assert history('before')['undoCount']==history('before')['redoCount']==0
++    assert json.loads(c['before']['doc'])['time']==0
++    for key,id,typ in [('pause','play','click'),('override','mat-enable','click'),('slider','mat-metal','keydown'),('reset','mat-reset','click')]:
++        assert any(e['id']==id and e['type']==typ and e['trusted'] for e in r['actions'][key])
++    for name in ['static','animated']:
++        assert any(e['id']=='file' and e['type']=='change' and e['trusted'] and e['files']==[{'name':name+'.glb','bytes':r['fixtures'][name]['bytes']}] for e in r['actions'][name])
++    # Separate native direct SetMaterial oracle: validate raw absence of render
++    # equality during edits and exact committed scene export, not new UI methods.
++    native={}
++    for n in ['before','temporary','edited','undone','redone']:
++        native[n]={k:(a.native/(n+'.'+ext)).read_bytes() for k,ext in [('pixels','rgba'),('doc','json'),('glb','glb')]}
++        assert len(native[n]['pixels'])==128*96*4
++        v=.875 if n in ['edited','redone'] else .125
++        assert factor(glb_json(native[n]['glb']),'Unique')==v
++        assert material(json.loads(native[n]['doc']),'Unique')['metallic']==v
++    assert native['before']==native['undone'] and native['edited']==native['redone']
++    assert native['before']['pixels']!=native['edited']['pixels'] and native['before']['pixels']!=native['temporary']['pixels']
++    assert native['before']['doc']==native['temporary']['doc'] and native['before']['glb']==native['temporary']['glb']
++    if a.expect=='old':
++        assert r['captures']['before']['methods']==['undefined','undefined'] and not r['captures']['before']['control']
++    else:
++        for n in ['edited','redone']:exact(n,.875)
++        assert c['draft']==base and c['undone']==base and c['redone']==c['edited']
++        assert c['edited']['pixels']!=base['pixels']
++        before_doc=json.loads(base['doc']);after_doc=json.loads(c['edited']['doc']);material(after_doc,'Unique')['metallic']=.125;assert before_doc==after_doc
++        be=glb_json(base['glb']);af=glb_json(c['edited']['glb']);node=next(n for n in af['nodes'] if n['name']=='Unique');af['materials'][af['meshes'][node['mesh']]['primitives'][0]['material']]['pbrMetallicRoughness']['metallicFactor']=.125;assert be==af
++        assert (history('edited')['undoCount'],history('edited')['redoCount'])==(1,0)
++        assert (history('undone')['undoCount'],history('undone')['redoCount'])==(0,1)
++        assert (history('redone')['undoCount'],history('redone')['redoCount'])==(1,0)
++        for n in desired:
++            if n.startswith('denied-'):assert c[n]==base and history(n)==history('undone')
++        assert all(any(e['id']==id and e['type']=='click' and e['trusted'] for e in r['actions'][key]) for key,id in [('apply','apply-authored-metallic'),('undo','undo-edit'),('redo','redo-edit'),('download','export-glb')])
++        b=(a.raw/'download.glb').read_bytes();assert b==c['redone']['glb'] and r['download']=={'file':'download.glb',**pair(b)};seen.add('download.glb')
++    assert {p.name for p in a.raw.iterdir()}==seen
++    print(json.dumps({'schema':'tria-r109-metallic-independent-v1','mode':a.expect,'targetPassed':r['targetPassed'],'healthy':r['healthy'],'rawFiles':len(seen),'nativeRows':len(native),'receipt':pair((a.raw/'receipt.json').read_bytes())},sort_keys=True))
++if __name__=='__main__':main()
