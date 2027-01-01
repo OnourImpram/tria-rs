@@ -931,6 +931,8 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_cluster_index_upload();
             #[cfg(not(target_arch = "wasm32"))]
+            self.cache.invalidate_cluster_cell_upload();
+            #[cfg(not(target_arch = "wasm32"))]
             self.ibl.invalidate_yaw_trust();
             self.invalidate_temporal_history();
             self.static_opaque_bundle = static_opaque_bundle::State::default();
@@ -3182,6 +3184,8 @@ impl Renderer {
         r105_morph_upload_tests::after_cache_update(self)?;
         #[cfg(all(test, not(target_arch = "wasm32")))]
         r106_custom_instance_tests::after_cache_update(self)?;
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        r107_cluster_cell_upload_tests::after_cache_update(self)?;
         #[cfg(not(target_arch = "wasm32"))]
         if strict_additive && self.additive_blend_pipeline.is_none() {
             self.additive_blend_pipeline =
@@ -5691,6 +5695,7 @@ impl Renderer {
                 self.cache.commit_particle_upload();
                 self.cache.commit_splat_upload();
                 self.cache.commit_cluster_index_upload();
+                self.cache.commit_cluster_cell_upload();
                 self.ibl.commit_yaw_upload();
             }
             self.static_opaque_bundle = next_bundle;
@@ -8185,3 +8190,7 @@ pub(crate) mod r105_morph_upload_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r106_custom_instance_tests.rs"]
 pub(crate) mod r106_custom_instance_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r107_cluster_cell_upload_tests.rs"]
+pub(crate) mod r107_cluster_cell_upload_tests;

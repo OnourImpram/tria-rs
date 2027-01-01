@@ -545,6 +545,12 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   external resources. The default model name still comes from the original request. Normal
   browser fetch/CORS rules apply. In contrast, `loadGltf` passes
   exact source URI strings to your supplied resolver.
+  Embedded glTF buffer and image URI bodies in the asset-capable entry accept
+  one strict percent-escape pass before standard Base64 decoding, including
+  escaped padding and alphabet characters. Invalid escapes, recursive escaping,
+  URL-safe alphabets and whitespace remain rejected; decoded limits and atomic
+  model adoption are preserved. External URI spelling and header/media policy
+  are unchanged. The model-free base entry gains no importer.
   Quantized morph targets follow Khronos semantic component restrictions:
   signed BYTE/SHORT position deltas (raw or normalized), signed normalized
   BYTE/SHORT normal/tangent deltas, or unnormalized FLOAT. Incompatible
@@ -1386,12 +1392,19 @@ before applying any records, return the number of records, and use the last
 record for a duplicated live ID. A stale ID or invalid record leaves
 everything unchanged.
 
-Use `Uint32Array` IDs and `Float32Array` values for large batches; validated
-plain number arrays are also accepted. No fractions, strings, NaN or
-out-of-range IDs are silently coerced. A pre-constructed `Uint32Array` has
-already converted its values: fill it with IDs actually returned by this
-engine. Individual transform setters also require numeric coordinates of the
-documented shapes.
+Use fixed-length, ordinary `Uint32Array` IDs and `Float32Array` values for
+large batches; two such arrays avoid extra JavaScript copies. Shared, resizable
+and detached backing storage is not accepted, including empty views. Dense
+plain number arrays are also accepted. With mixed inputs, the typed partner
+is copied before reading even the plain array length, so a plain getter cannot
+change the typed records being submitted. IDs and values are checked as
+primitive numbers, without coercion or inherited array holes. A pre-constructed
+`Uint32Array` has already converted its values: fill it with IDs actually
+returned by this engine. Invalid batches do not apply records, but any side
+effects of caller-defined getters are the caller’s responsibility. A disposed
+engine rejects before a native update or any later caller-property reads.
+Individual transform setters also require numeric coordinates of the documented
+shapes.
 
 ### Rigid bodies and joints
 

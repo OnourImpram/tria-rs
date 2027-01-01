@@ -5066,11 +5066,11 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
             "scripts/r106-studio-gizmo-config/fixture.glb": "c29453cdf018667aaddb74425403d78d2781b568a349fefad19313e14aa0036f",
             "scripts/r106-studio-gizmo-config/ordinary-browser.cjs": "7d539fa636b7303b6b9b1b52e35b4e0d99694cc956d7b427bae8a2fcef6fc7e9",
             "scripts/r106-studio-gizmo-config/prepare-old.py": "c82adb36994aab4389442557071b3026237f669bf44ef7665d2d4d68c2da0d35",
-            "scripts/r106-studio-gizmo-config/prepare-ordinary.py": "75af977d5dd7870a891c4126a3c1c4e5047a972d37525f04f3ccbf23f6e28068",
+            "scripts/r106-studio-gizmo-config/prepare-ordinary.py": "1e6b2382dd3e7004f9d8361f0ec743a3bd38c628f0e75265bd8669f0ff7f7c54",
             "scripts/r106-studio-gizmo-config/run-old.sh": "0d0f1c1d3d55adafd598e36a1441e276d79b03b10d8fe359c6fc7024234c2835",
             "scripts/r106-studio-gizmo-config/run-ordinary.sh": "73bb741d054343d31176c430641d1d73816c8899370ab9dda95802439646fe5b",
             "scripts/r106-studio-gizmo-config/verify-browser.py": "8fea08614ad7c65b0e11d095bf96df53d1128b760440c425eb80b08a50aba798",
-            "scripts/r106-studio-gizmo-config/verify-ordinary.py": "be0d659fcd5907963be8e3cb103334a0ce9505d0b4ec75acd5dcb52b7adb88d6",
+            "scripts/r106-studio-gizmo-config/verify-ordinary.py": "c87380d212025123f818d7f9eca14e9fe79c9faffcd1f7bc3d3604e707a91d02",
         }
         for name, expected in pins.items():
             self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
@@ -5091,6 +5091,85 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
         for exact in ('subprocess.run([sys.executable', 'actual first Tab route reaches visibility',
                       'literal accepted OLD actual cross-run byte parity', "pixelSameName=39",
                       "pixelCorrectedBaseline=18", "documentSameName=54", "documentCorrectedBaseline=3"):
+            self.assertIn(exact, guard)
+        old = (folder / "browser.cjs").read_bytes()
+        new = (folder / "current/browser.cjs").read_bytes()
+        ordinary = (folder / "ordinary-browser.cjs").read_bytes()
+        begin, end = b'function provenance(', b'const settle='
+        self.assertEqual(old[:old.index(begin)], ordinary[:ordinary.index(begin)])
+        self.assertEqual(old[old.index(end):], new[new.index(end):])
+        self.assertEqual(old[old.index(end):], ordinary[ordinary.index(end):])
+        for forbidden in ("continue-on-error:", "cargo build", "npm install", "scripts/studio.py --output",
+                          "scripts/build_pages.py --output", 'cp -a "$P"'):
+            self.assertNotIn(forbidden, body)
+            self.assertNotIn(forbidden, wrapper)
+            self.assertNotIn(forbidden, prepare)
+
+
+    def test_permanent_r107_studio_gizmo_camera_ownership_gate(self):
+        import ast
+        import hashlib
+        from package import ROOT
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: R106 current Studio captured gizmo configuration ownership\n'
+        step = '      - name: R107 current Studio captured gizmo camera ownership\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1)
+        self.assertEqual(workflow.count(step), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(step))
+        self.assertLess(workflow.index(step), workflow.index(upload))
+        self.assertIn("- 'scripts/r107-studio-gizmo-camera/**'", workflow)
+        body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
+        command = 'bash scripts/r107-studio-gizmo-camera/run-ordinary.sh "$ROOT" "$P" "$B" "$E"'
+        self.assertEqual(workflow.count(command), 1)
+        for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-gizmo-camera-ownership"',
+                      'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', command):
+            self.assertIn(exact, body)
+        pins = {
+            "scripts/r107-studio-gizmo-camera/ORDINARY.md": "4cc9899c1a32adb51b5630ba8a0e6571bb68a15fe89af2a6256e36dae81f9638",
+            "scripts/r107-studio-gizmo-camera/README.md": "3df99a3738415040cff7dbdea1417d192a1b17680c80221a89bb54d8457219ab",
+            "scripts/r107-studio-gizmo-camera/accepted-binding.json": "26852bfe78461fb92d836b0707bc6298e1f647f5171f1dc8ea6ae3acf36a2682",
+            "scripts/r107-studio-gizmo-camera/accepted-origin.json": "a0cfdcf7f91a58e391cc63c2f503ed4739358af799f79c0c35cc376e69c89615",
+            "scripts/r107-studio-gizmo-camera/browser.cjs": "1f5325512db16a7179412ab0aaab5f2824fb9a09f548aa656296f2be4c068d13",
+            "scripts/r107-studio-gizmo-camera/current/README.md": "326e4b267a135f391feee2d8e389f220ff521e0a834b5a0e1ae48982404c90d4",
+            "scripts/r107-studio-gizmo-camera/current/accepted-old.json": "5ddb34a9338ff39d18bf17c5a42e0a384e944de8de0eb8d29f2bb7992754faf9",
+            "scripts/r107-studio-gizmo-camera/current/browser.cjs": "1d4968e644dedb6dbdc92b9bc922fbe5be13e2328a9c30c54faeb56a4147d821",
+            "scripts/r107-studio-gizmo-camera/current/prepare-new.py": "29074e149f794d6084691c95a5c7b7d1847273a9ba631858952f01460c35a7dc",
+            "scripts/r107-studio-gizmo-camera/current/run-new.sh": "48fc0c928b696bc34aadba0307d849ef5ccbe09f7d30760771d3127388680e58",
+            "scripts/r107-studio-gizmo-camera/current/verify-new.py": "a7c953fd17db2eaa196e5b2505c51d04203b8e60f713106deee7b3ad0a633a96",
+            "scripts/r107-studio-gizmo-camera/fixture.glb": "c29453cdf018667aaddb74425403d78d2781b568a349fefad19313e14aa0036f",
+            "scripts/r107-studio-gizmo-camera/ordinary-browser.cjs": "a98e06743a88a14b0c01dd61f80264590b04361a5c4213a2bdcd5943fb1ed2e6",
+            "scripts/r107-studio-gizmo-camera/prepare-old.py": "e6e645fa14e3849d0ed9a5383efb134af70d4fa4c2d7e9e7967b26e2e0a5a978",
+            "scripts/r107-studio-gizmo-camera/prepare-ordinary.py": "d4bf285bf3e3732743cdb11253f802ae9a776766bf4e6eb8123d36a4e6de98c2",
+            "scripts/r107-studio-gizmo-camera/run-old.sh": "00a06ca58831dfc77e63eff125b6f1b51dc23835f0aa35ea95d75dbf35c08435",
+            "scripts/r107-studio-gizmo-camera/run-ordinary.sh": "92210661820de49519e6f823721abff988da92ee78a4c6d23cc2c965aea74385",
+            "scripts/r107-studio-gizmo-camera/verify-browser.py": "274298267fdcd1ea111d4725d3b3ce875372046111523b7b37bd96360c68aeaa",
+            "scripts/r107-studio-gizmo-camera/verify-ordinary.py": "33bc967e690f3e382b887689b5b8a55d32ba5231eda1365a947cba1b4befea73",
+        }
+        folder = ROOT / "scripts/r107-studio-gizmo-camera"
+        self.assertEqual(set(pins), {p.relative_to(ROOT).as_posix() for p in folder.rglob("*") if p.is_file()})
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
+        wrapper = (folder / "run-ordinary.sh").read_text(encoding="utf8")
+        prepare = (folder / "prepare-ordinary.py").read_text(encoding="utf8")
+        guard = (folder / "verify-ordinary.py").read_text(encoding="utf8")
+        for exact in ('trap finish EXIT', 'capture browser browser.json node "$S/ordinary-browser.cjs"',
+                      'capture verify verify.json python3 -B "$S/verify-ordinary.py"',
+                      'R107_PAGES_STUDIO_GIZMO_CAMERA_HARD_PASS fixed=4 old_red=0 healthy=4 rgba=70 documents=70 traces=8 raw=148 pixel_same=41 pixel_corrected_old_baseline=29 document_same=41 document_corrected_old_baseline=29 manifest=159 archive=160 actual_pages=37 reused_pages_build=1 direct_camera_inert=1'):
+            self.assertIn(exact, wrapper)
+        self.assertEqual(wrapper.count('capture browser browser.json node "$S/ordinary-browser.cjs"'), 1)
+        for exact in ('verify_binding(', 'verify_output(', 'input_snapshot(', 't==b and host==src',
+                      'literal admitted correction emitted byte exact'):
+            self.assertIn(exact, prepare)
+        self.assertTrue(any(isinstance(n, ast.Import) and any(a.name == "sys" for a in n.names)
+                            for n in ast.parse(guard).body), "Independent browser verifier imports sys")
+        for exact in ('subprocess.run([sys.executable', 'actual same endpoint and viewport',
+                      'literal accepted old actual baseline or same-name control join',
+                      'current ray stays frozen under direct camera controls',
+                      'actualCurrentDirectCameraInert=True', "pixelSame':41",
+                      "pixelCorrectedBaseline':29", "documentSame':41", "documentCorrectedBaseline':29"):
             self.assertIn(exact, guard)
         old = (folder / "browser.cjs").read_bytes()
         new = (folder / "current/browser.cjs").read_bytes()
