@@ -358,7 +358,7 @@ impl Asset {
     }
 }
 
-/// Decode one PNG, JPEG, WebP, supported TGA, ordinary Windows BMP24 or
+/// Decode one PNG, JPEG, WebP, supported TGA, ordinary Windows BMP24/BMP32 or
 /// single-level legacy DDS DXT1/BC1, DXT3/BC2, DXT5/BC3, tightly packed BGR24
 /// or BGRA32 image into owned RGBA8 within these limits.
 /// A KTX2 image needs the `ktx2` feature.
@@ -374,7 +374,7 @@ pub fn decode_image(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
         return crate::image_decoders::decode_dds(bytes, limits);
     }
     if bytes.starts_with(b"BM") {
-        return crate::image_decoders::decode_bmp24(bytes, limits);
+        return crate::image_decoders::decode_bmp(bytes, limits);
     }
     let mut reader = image::ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()

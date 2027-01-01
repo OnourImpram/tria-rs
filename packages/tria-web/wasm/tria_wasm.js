@@ -1682,6 +1682,30 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Builds independent static typography from bounded, caller-owned simple
+     * TrueType glyf outlines. No node or material is created. Numeric options
+     * are size, depth, reserved zero bevel size, reserved zero bevel segments.
+     * The maxBytes cap covers the complete represented static mesh payload.
+     * @param {Uint8Array} font
+     * @param {string} text
+     * @param {Float64Array} options
+     * @param {number} max_bytes
+     * @returns {number}
+     */
+    create_text_geometry(font, text, options, max_bytes) {
+        const ptr0 = passArray8ToWasm0(font, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passArrayF64ToWasm0(options, wasm.__wbindgen_malloc);
+        const len2 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_create_text_geometry(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, max_bytes);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
      * Copies an arbitrary interval of authored stored index items as owned u32 words.
      * Packet: topology, vertex count, total index count, first index, selected count,
      * followed by the selected stored indices. The explicit cap covers the selected

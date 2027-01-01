@@ -2,9 +2,19 @@
 
 A settled Stage can reuse ordinary world transforms, but skin palettes are public and may change without a counted Stage edit. Each skinned binding must therefore obtain bounds for the current pose. Repeating the same local whole-mesh bound under the same palette at every instance unnecessarily repeats every joint-box transform, even when the instances differ only in world transform.
 
-`Stage::collect` now keeps **one stack-local entry** for consecutive eligible bindings: the exact `MeshData` allocation identity and valid skin-palette index, with both skin streams present, no authored morph weights, and a palette of at least eight matrices. The stored value is the original `posed_bounds` result (`Option<Aabb>`), including an unknown extent. The per-instance `WorldBounds` transform, all original joint matrices (including inactive ones), camera and shadow decisions, painter ordering, and the active-joint-only transparent-center calculation are unchanged. No cache persists across snapshots. Different eligible keys replace the entry; ineligible, layer/geometry filtered or unnecessary-bound visits clear it. Entirely static or small-palette stages use their original bounds path. Nonempty morph weights, unique palettes/meshes, and independent cleared skin streams do not reuse a different pose. A cache hit is possible only on a consecutive shared exact pose; no general shortcut for unshared animated geometry is implied.
+`Stage::collect` now keeps **two stack-local MRU entries** for eligible bindings: the exact `MeshData` allocation identity and valid skin-palette index, with both skin streams present, no authored morph weights, and a palette of at least eight matrices. The stored value is the original `posed_bounds` result (`Option<Aabb>`), including an unknown extent. The per-instance `WorldBounds` transform, all original joint matrices (including inactive ones), camera and shadow decisions, painter ordering, and the active-joint-only transparent-center calculation are unchanged. No cache persists across snapshots. A primary hit reuses the entry; a secondary hit promotes it, and a miss shifts the previous primary before inserting the new exact key. Ineligible, layer/geometry-filtered or unnecessary-bound visits clear both. Entirely static or small-palette stages use their original bounds path. Nonempty morph weights, unique palettes/meshes, and independent cleared skin streams do not reuse a different pose. A cache hit is possible when the exact pose is one of the two most recent eligible keys in the current collection; no general shortcut for unshared animated geometry is implied.
 
-## Actual native release measurements
+## R109 native work-count proof
+
+The isolated R109 debug and release tests preserved 108 raw color/depth and
+control files byte-for-byte across old and new code. In the fixture alternating
+two eligible poses across 1,024 bindings, actual posed-bounds calls fell from
+1,024 to 2, and actual joint-box visits from 262,144 to 512. A live palette edit
+recomputed the current two poses; seven healthy controls retained their
+original results. These are deterministic scoped operation counts only, not
+a timing or hardware claim.
+
+## Historical R21 native release measurements
 
 The exact production baseline `57779cf` and the repaired version used the same deterministic fixture. These are **CPU Stage extraction** elapsed measurements, not raster time, whole-frame performance, Three.js comparisons, GPU or hardware claims. A shared plane mesh, many world instances, and either one affine skin matrix or 256 identical matrices produce the same visible draw ordering and color/depth image. Joint zero is actually active; the other matrices remain part of the existing broad bound. Each process warms five extractions, then records nine samples in alternating mode order. Three baseline/repaired process pairs alternate order. The final comparison pins both existing release binaries to the same allowed logical CPU 8, rustc 1.100.1, shared Linux cloud host; frequency and other work (including a software-GPU browser job) are still uncontrolled. Per-mode medians across process medians, with their raw run-median ranges, are below.
 

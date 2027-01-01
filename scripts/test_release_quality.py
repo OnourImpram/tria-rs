@@ -1108,5 +1108,53 @@ class R99BranchFileTransportTests(unittest.TestCase):
                 t.records(directory,h,"b"*64)
 
 
+
+class R109OrdinaryRegistrationTests(unittest.TestCase):
+    """Static fail-closed wiring checks; actual ordinary evidence stays separate."""
+    def test_scoped_package_witnesses_share_one_ordinary_consumer(self):
+        workflow=(ROOT/".github/workflows/ci.yml").read_text()
+        block=workflow.split("Web package is current, typechecks and passes its tests",1)[1].split("Clean-room first local GLB preview",1)[0]
+        aggregate="node --test --test-reporter=spec packages/tria-web/test/*.test.mjs"
+        consumer="python3 scripts/npm_consumer.py --r109-genuine-browser"
+        self.assertEqual(block.count(aggregate),1)
+        self.assertEqual(block.count(consumer),1)
+        self.assertIn("set -euo pipefail",block)
+        self.assertIn("python3 -m pip install Pillow==12.1.0",workflow)
+        for name in ("verify-r109-bmp32-bgrx-ordinary.py","verify-r109-text-ordinary.py","r109_gl2_ordinary.py"):
+            command="python3 -B scripts/"+name+' --source-log "$source_tap"'
+            self.assertEqual(block.count(command),1)
+            self.assertLess(block.index(consumer),block.index(command))
+        self.assertEqual(block.count("mkdir -p dist/r109-sdk"),1)
+        script=(ROOT/"scripts/npm_consumer.py").read_text()
+        self.assertEqual(script.count('package_report["textGeometryWitness"]=guard["packed"](stage,consumer)'),1)
+        self.assertEqual(script.count('package_report["gl2GenerationWitness"]=check_packed_gl2_generation('),1)
+        self.assertEqual(script.count('package_report["gl2GenuineBrowserWitness"]=check_genuine_gl2_generation('),1)
+        self.assertLess(script.index('if options.r109_genuine_browser:'),script.index("report_text=json.dumps"))
+        self.assertIn('"r109-text-geometry.types.ts"',script)
+        for path,digest in (
+            ("scripts/verify-r109-text-ordinary.py","56ffb8678163d0d31a20171efa0a7e9e616d1a518368cefee0f419cdd4ebe756"),
+            ("scripts/r109_gl2_ordinary.py","98a1b9f36ce03d02fb3276907888a60ece3508e5e85b73dee1e76a6fcf4b53a3"),
+            ("scripts/r109-gl2-generation-expected.json","515b821c48a98eb42e6fc4af5974f77f4a37e867d2b192d4ee010dde11d93e2d"),
+        ):
+            self.assertEqual(hashlib.sha256((ROOT/path).read_bytes()).hexdigest(),digest)
+
+    def test_native_r109_fixtures_remain_in_existing_aggregate(self):
+        for path in (
+            "crates/tria-render/tests/r109_particle_pixel_api.rs",
+            "crates/tria-render/tests/r109_particle_pixel_legacy.rs",
+            "crates/tria-render/src/r109_pose_memo_tests.rs",
+            "crates/tria/tests/r109_bmp32_bgrx.rs",
+            "crates/tria-text/src/web_tests.rs",
+            "crates/tria-wasm/src/geometry/r109_text_tests.rs",
+        ):
+            self.assertTrue((ROOT/path).is_file(),path)
+        self.assertIn("mod r109_pose_memo_tests;",(ROOT/"crates/tria-render/src/frame.rs").read_text())
+        self.assertIn("mod r109_text_tests;",(ROOT/"crates/tria-wasm/src/geometry.rs").read_text())
+        workflow=(ROOT/".github/workflows/ci.yml").read_text()
+        self.assertIn("python scripts/check.py --group core",workflow)
+        self.assertIn("python scripts/check.py --group wasm",workflow)
+        self.assertNotIn("--test r109_particle_pixel_api",workflow)
+
+
 if __name__ == "__main__":
     unittest.main()

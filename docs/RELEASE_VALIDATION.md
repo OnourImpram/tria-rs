@@ -52,3 +52,26 @@ Every extracted crate is scanned for missing or cross-package literal Rust inclu
 ### Portable archive names
 
 A checksum-correct ZIP is not necessarily extractable. `verify_bundle.py` and the package writer reject file/parent conflicts, Windows device basenames and invalid characters, trailing dots or spaces, and collisions between path components under normalized Unicode casefold. The policy is deliberately conservative for cross-platform distribution: distinct names on a case-sensitive volume can collide on another filesystem. No filename is silently renamed; ordinary safe Unicode names remain valid. The same inventory check applies to tracked paths, SHA manifests, packaged ZIP entries and local crate member paths. [R11 controls](evidence/r11_portable_artifacts.json) show an actual extraction failure for a previously accepted file/parent conflict, actual Python Windows sanitizer alias controls, a genuine R9 archive and all 19 nested crate inventories passing, and a genuine frozen R10 binding checked in a Git checkout with `core.autocrlf=true`. These are integrity and portability checks, not authenticity or Windows/macOS hardware-run claims.
+
+## R109 ordinary Web console and package evidence
+
+The ordinary Linux package job runs the aggregate source Node suite once,
+then its existing canonical npm consumer. The source/installed joins under
+`dist/r109-sdk` cover BMP, bounded text and WebGL2 restoration generation.
+The package consumer's explicit `--r109-genuine-browser` flag requires a
+real software Chromium WebGL2 loss/restore sequence inside the same live
+offline consumer, with pinned Playwright/Chromium and strict desired guard.
+Without that flag the standalone local consumer runs the packed Node
+fixtures, but makes no genuine-browser claim; with it, pinned browser and
+Pillow dependencies and a clean checkout with fresh tracked Web binding
+are mandatory. Use a fresh diagnostics target or remove only previous
+generated evidence before rerunning. Never silently overwrite it.
+
+The separate synthetic Node restoration mocks check generation transport;
+the genuine browser evidence checks nine fenced frames, ten trusted events,
+40 raw artifacts, 27 historical literal frame comparisons, clean live GL
+error probes and no drain during held genuine loss. A WebGL2 lifecycle
+observation on software Chromium is not a physical-device claim. The
+ordinary push, PR and main stages independently produce their own proof,
+not reused targeted V3 runtime evidence. Earlier targeted V1/V2 failures
+remain historical.

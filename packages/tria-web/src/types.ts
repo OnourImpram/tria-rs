@@ -161,6 +161,20 @@ export interface GeometryOptions {
   topology?: Topology;
 }
 
+/** Deliberately bounded Web text profile for caller-owned standalone simple TrueType glyf. */
+export interface TextGeometryOptions {
+  /** Em size in world units, from 0.01 through 100 (default 1). */
+  size?: number;
+  /** Planar zero, or 0.00001 through size (default 0.2). */
+  depth?: number;
+  /** Reserved; only zero is supported (no bevel). */
+  bevelSize?: number;
+  /** Reserved; only zero is supported (no bevel). */
+  bevelSegments?: number;
+  /** Complete represented mesh payload limit in bytes, 1 through 16 MiB. */
+  maxBytes?: number;
+}
+
 /** Independent snapshot of a geometry's stored local position and index streams. */
 export interface GeometryMeshSnapshot {
   /** Flat xyz values in vertex order; a mutable, caller-owned copy. */

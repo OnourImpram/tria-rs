@@ -104,6 +104,14 @@ the next frame uploads the scene again. `onLost` and `onRestored` tell you about
 device cannot be opened again, or is lost four times in quick succession, `render()` throws,
 and `restore()` tries once more. With `autoRestore: false` every loss waits for `restore()`.
 
+For WebGL2, a returned browser context is not itself a newly published
+presenter. If it is genuinely lost and returns again during restoration,
+the generation must reconcile before a frame can be published. Lost native
+presenters retire their owned GPU objects while the context is lost;
+subsequent cleanup does not drain the restored context's errors. Synthetic
+Node lifecycle controls and the software Chromium browser evidence cover
+these scoped paths, not all devices or physical GPU implementations.
+
 ### Errors
 
 Errors of the renderer are `TriaGpuError` with a stable `code`:
@@ -138,7 +146,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `replaceParts`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `setWorldMatrix`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `localDirectionToWorld`, `worldDirectionToLocal`, `readTransformsBatch`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk`, `fromVox` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updateIndexRange`, `updatePositionsRange`, `updateColorsRange`, `updateUvsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk`, `fromVox` from file bytes, `fromText` from font bytes and text, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updateIndexRange`, `updatePositionsRange`, `updateColorsRange`, `updateUvsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -167,6 +175,26 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   when passing options, put scale inside the options instead of using a fifth
   argument. Options are resolved before looking up or interning the built-in
   geometry; native node admission still uses the usual cached resource semantics.
+- `engine.geometries.fromText(fontBytes, text, {size: 1, depth: 0.2})`
+  creates independent indexed static text geometry on both CPU-capable entries.
+  Use a caller-owned, attached, fixed ordinary ArrayBuffer or Uint8Array;
+  the exact byte view is capped at 8 MiB before the WASM copy. Text is capped
+  at 1,024 Unicode scalar values. The Web profile admits only standalone
+  conventional TrueType simple glyf outlines; selected composite glyphs,
+  variable fonts, CFF/collections, missing glyphs, shaping and bevel are
+  unsupported. A font can also be rejected by conservative global maxp
+  declared-complexity limits even if the selected glyph is simple. Size is
+  0.01 through 100; depth is zero or 0.00001 through
+  size. Curve subdivision is fixed; reserved bevel fields must be zero.
+  `maxBytes` (default and maximum 16 MiB) caps the complete represented
+  static mesh, not the input bytes. Native admission also enforces selected
+  glyph, flattened/merged-point and deterministic engine-controlled work
+  limits before mesh allocation. This is not a timing guarantee or a claim
+  about the outline dependency's internal allocations. No implicit fetch,
+  node, material, font-byte retention or broad font compatibility is inferred.
+  The returned geometry is retained normally until explicitly removed.
+  Explicitly add a mesh node with the returned ID. Existing native text
+  extrusion retains its broader separate API and behavior.
 - `engine.geometries.fromStl(bytes)` parses a caller-owned binary or ASCII STL
   into an independent static geometry ID on both CPU-capable entries. Pass an
   `ArrayBuffer` or the exact `Uint8Array` subview (maximum 8 MiB, checked before
@@ -535,6 +563,11 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   five-bit channel to full-range RGBA8, with unused bit 15 ignored and opaque
   alpha. The strict complete-payload and cap checks, four origins and optional
   zero-offset TGA 2.0 footer apply. This is not one-bit-alpha TGA support.
+  Ordinary Windows 24-bit BGR and 32-bit BGRX `BI_RGB` bitmap sidecars with
+  an exact 14+40 byte header decode to owned opaque RGBA8, preserving signed
+  row order and ignoring padding or the unused BGRX high byte. Exact complete
+  payload, dimension and pixel limits precede allocation. BMP bitfields,
+  alpha, palettes, extended headers and a glTF BMP image extension are not added.
   Missing MTL libraries warn; unresolved
   referenced images fail during import. Returned models use the existing
   scene/edit/removal ownership and ordinary GLB export. Reuse your input bytes

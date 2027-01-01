@@ -258,7 +258,7 @@ pub(super) fn mathematical_controls(e: &TriaEngine, rolled: bool, ortho: bool) {
     matrices(e, crop, rolled, ortho, true);
     assert_eq!(reference(e, &[0, 0, e.width(), e.height()]), f);
     // Near/far world z are 7/-9, unchanged by the crop or roll.
-    let world = |x, y, z| if rolled { [y, -x, z] } else { [x, y, z] };
+    let world = |x: f32, y: f32, z: f32| if rolled { [y, -x, z] } else { [x, y, z] };
     for z in [7., -9.] {
         let depth = if z == 7. { 0. } else { 1. };
         if ortho {

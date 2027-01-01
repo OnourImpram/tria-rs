@@ -360,7 +360,11 @@ fn r87_bmp24_malformed_and_caps() {
             layout(),
         ),
         ("rgb16", replace(&raw, 28, &16_u16.to_le_bytes()), layout()),
-        ("rgba32", replace(&raw, 28, &32_u16.to_le_bytes()), layout()),
+        (
+            "bgrx32-truncated-payload",
+            sized(replace(&raw[..raw.len() - 1], 28, &32_u16.to_le_bytes())),
+            decode("BMP pixel payload length mismatch"),
+        ),
         ("rle8", replace(&raw, 30, &1_u32.to_le_bytes()), layout()),
         (
             "bitfields",
@@ -457,8 +461,27 @@ fn r87_bmp24_malformed_and_caps() {
         },
         AssetError::Limit("BMP image pixels"),
     ));
-    println!("R87_BMP_DENIAL_TERMINAL missing={missing} total=38");
+    // R109 replaces exactly one formerly unsupported-but-legal BGRX wire
+    // with a genuinely malformed 32-bit payload. Historical R87 witnesses
+    // and the original source remain independently retained.
+    println!("R109_R87_BMP_DENIAL_TERMINAL missing={missing} total=38");
     assert_eq!(missing, 0, "R87_BMP24_REQUIRED content");
+}
+
+// The original R87 rgba32 case relabeled a complete width-3 BMP24
+// scanline array as BI_RGB 32bpp. Both strides are 12 bytes, so it is
+// semantically valid BGRX. Preserve its exact prior wire as a positive test,
+// not a silently changed malformed fixture. Bitfields and incomplete arrays
+// remain negative controls in R109.
+#[test]
+fn r109_r87_original_rgba32_reclassified_bgrx() {
+    let raw = replace(&from_hex(VALID[4].3), 28, &32_u16.to_le_bytes());
+    let original = "424d4e0000000000000036000000280000000300000002000000010020000000000018000000c40e0000c40e00000000000000000000ccbbaaffeedd11c809a1b2c3332211665544998877d4e5f6";
+    let rgba = "112233ff994455ffe5d477ffaabbccff11ddeeffb2a109ff";
+    assert_eq!(hex(&raw), original);
+    let image = assets::decode_image(&raw, bounds(3, 2, raw.len())).unwrap();
+    exact(&image, 3, 2, &from_hex(rgba));
+    println!("R109_R87_RECLASSIFIED formerly=rgba32 wire={original} rgba={rgba} opaque=true");
 }
 
 const OBJ: &str = "mtllib bmp-test.mtl\no r87-sheet\nv -.8 -.8 .25\nv .8 -.8 .25\nv .8 .8 .25\nv -.8 .8 .25\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nvn 0 0 1\nusemtl Ink\nf 1/1/1 2/2/1 3/3/1\nf 1/1/1 3/3/1 4/4/1\n";

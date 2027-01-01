@@ -5185,5 +5185,61 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
             self.assertNotIn(forbidden, prepare)
 
 
+    def test_permanent_r109_studio_authored_metallic_ownership_gate(self):
+        import ast
+        import hashlib
+        from package import ROOT
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: R107 current Studio captured gizmo camera ownership\n'
+        step = '      - name: R109 current Studio authored metallic ownership\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1)
+        self.assertEqual(workflow.count(step), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(step))
+        self.assertLess(workflow.index(step), workflow.index(upload))
+        self.assertIn("- 'scripts/r109-studio-authored-metallic/**'", workflow)
+        body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
+        command = 'bash scripts/r109-studio-authored-metallic/run-ordinary.sh "$ROOT" "$P" "$B" "$E"'
+        self.assertEqual(workflow.count(command), 1)
+        for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-authored-metallic"',
+                      'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', command):
+            self.assertIn(exact, body)
+        folder = ROOT / "scripts/r109-studio-authored-metallic"
+        pins = {
+            "ORDINARY.md": "43a0e7f303ea576c6ad58fe5d439e558f81b950dbeca75bbe4efe3a4c3d8fba5",
+            "README.md": "045edcd4c7d1d61c696f8b8b6ef40b1091254c86bbe929bca715b74015ddef01",
+            "animated.glb": "be31e56f3c604f24e6a22ca73be61b5393c1cb8676c4b7aaf2b9f56560c559d6",
+            "browser.cjs": "da598f59e1a722963b185dafc72291d4cd30dc934b4aed802e728410ed77e84e",
+            "fixture.py": "8fd1c715a97b59a2035c7a13c839503f5d25282fce5cfb12f1b148811b53c3b2",
+            "prepare-ordinary.py": "3ddbde96eac03c235cbd2ee0651fd09584eb8c8174a3b249cb61fec8f8e9fc54",
+            "run-ordinary.sh": "40704130d83273331b97913bd4c6d96344c2c0c5f4f35b30978ebf3615c93d8d",
+            "static.glb": "a7c1eb9f7b8c057a547c16237f1096f7252a42b7f63844d56e186a0920d53fda",
+            "verify.py": "b4b984e910114ade8097bc2dd2cc52f086a5b6ff64084a66b1b713d50be4761d",
+        }
+        self.assertEqual(set(pins), {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()})
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        wrapper = (folder / "run-ordinary.sh").read_text(encoding="utf8")
+        prepare = (folder / "prepare-ordinary.py").read_text(encoding="utf8")
+        ast.parse(prepare)
+        for exact in ('trap finish EXIT', 'capture native env TRIA_R109_METALLIC_NATIVE_OUT="$E/native" cargo test --locked',
+                      'capture browser node "$S/browser.cjs"', 'capture verify python3 -B "$S/verify.py"',
+                      'test ! -s "$E/browser.stderr"', 'test ! -s "$E/verify.stderr"',
+                      'native=1 native_raw=15 captures=14 browser_raw=43 healthy=10 reused_pages_build=1'):
+            self.assertIn(exact, wrapper)
+        self.assertEqual(wrapper.count('capture browser node "$S/browser.cjs"'), 1)
+        for exact in ('verify_binding(', 'verify_output(', 'input_snapshot(', 'commit == os.environ["GITHUB_SHA"]',
+                      'record["mode"] == "fresh_build"', 'read(root / n)', 'git("show", "HEAD:" + n)'):
+            self.assertIn(exact, prepare)
+        for forbidden in ("continue-on-error:", "cargo build", "npm install", "scripts/studio.py --output",
+                          "scripts/build_pages.py --output", 'cp -a "$P"'):
+            self.assertNotIn(forbidden, body)
+            self.assertNotIn(forbidden, wrapper)
+            self.assertNotIn(forbidden, prepare)
+
+
+
 if __name__ == "__main__":
     unittest.main()

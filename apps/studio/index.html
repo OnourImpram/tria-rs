@@ -185,6 +185,10 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #authored-roughness{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
 #authored-roughness:disabled,#apply-authored-roughness[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #authored-roughness-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#authored-metallic,#apply-authored-metallic{min-height:44px;min-width:44px;scroll-margin-block:12px}
+#authored-metallic{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
+#authored-metallic:disabled,#apply-authored-metallic[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+#authored-metallic-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #authored-base-color-controls input[type=number],#apply-authored-base-color{min-height:44px;min-width:44px;scroll-margin-block:12px}
 #authored-base-color-controls input[type=number]{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
 #authored-base-color-controls input:disabled,#apply-authored-base-color[aria-disabled=true]{opacity:.55;cursor:not-allowed}
@@ -654,6 +658,12 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <div class="row"><label for="authored-base-color-g">Linear green</label><input id="authored-base-color-g" type="number" min="0" max="1" step="any" inputmode="decimal" aria-describedby="authored-base-color-status" disabled></div>
         <div class="row"><label for="authored-base-color-b">Linear blue</label><input id="authored-base-color-b" type="number" min="0" max="1" step="any" inputmode="decimal" aria-describedby="authored-base-color-status" disabled></div>
         <button id="apply-authored-base-color" type="button" tabindex="-1" aria-disabled="true" aria-describedby="authored-base-color-status">Apply base color</button>
+      </section>
+      <section class="card" id="authored-metallic-controls" role="group" aria-label="Authored metallic" hidden>
+        <div class="card-title"><span>Authored metallic</span></div>
+        <p id="authored-metallic-status" role="status" aria-live="polite" aria-atomic="true">Select one supported, uniquely owned material in a local static GLB. Turn off the temporary Material Inspector override to edit.</p>
+        <div class="row"><label for="authored-metallic">Authored metallic</label><input id="authored-metallic" type="number" min="0" max="1" step="any" inputmode="decimal" aria-describedby="authored-metallic-status" disabled></div>
+        <button id="apply-authored-metallic" type="button" tabindex="-1" aria-disabled="true" aria-describedby="authored-metallic-status">Apply metallic</button>
       </section>
       <section class="card" id="gizmo-controls" role="group" aria-label="Transform gizmo" hidden>
         <div class="card-title"><span>Transform gizmo</span></div>
@@ -2078,6 +2088,74 @@ $('apply-authored-base-color').onclick = () => {
   }
 };
 
+// The exact authored factor is independent of the temporary Inspector preview.
+let authoredMetallicDraftSource = null;
+
+function readAuthoredMetallic() {
+  return JSON.parse(studio.selected_authored_metallic_json());
+}
+
+function sameAuthoredMetallic(a, b) {
+  return a === null || b === null ? a === b : a.nodeId === b.nodeId && a.metallic === b.metallic;
+}
+
+function setAuthoredMetallicStatus(text) {
+  const status = $('authored-metallic-status');
+  if (status.textContent !== text) status.textContent = text;
+}
+
+function syncAuthoredMetallicControls(resetDraft = false) {
+  if (!studio) return;
+  const next = readAuthoredMetallic(), field = $('authored-metallic'), button = $('apply-authored-metallic');
+  if (resetDraft || !sameAuthoredMetallic(next, authoredMetallicDraftSource)) field.value = next ? String(next.metallic) : '';
+  authoredMetallicDraftSource = next;
+  const available = !!next && !busy && !gizmoDragging();
+  field.disabled = !available;
+  button.tabIndex = available ? 0 : -1;
+  const disabled = String(!available);
+  if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
+  setAuthoredMetallicStatus(busy ? 'Wait for the local asset to finish loading.' :
+    gizmoDragging() ? 'Finish the pointer gizmo edit before applying metallic.' :
+    $('mat-enable').checked ? 'Turn off the temporary Material Inspector override to edit authored metallic.' :
+    next ? 'Enter a metallic factor from 0 to 1, then Apply once. Undo restores it; scene exports include the authored edit.' :
+    'Select one visible static local GLB mesh with a unique, opaque, untextured Standard material.');
+  $('authored-metallic-controls').hidden = !studio.can_export_static_glb();
+}
+
+$('apply-authored-metallic').onclick = () => {
+  const button = $('apply-authored-metallic'), field = $('authored-metallic');
+  if (!studio || busy || gizmoDragging() || button.getAttribute('aria-disabled') === 'true') return;
+  const current = readAuthoredMetallic();
+  if (!current || !sameAuthoredMetallic(current, authoredMetallicDraftSource)) {
+    syncAuthoredMetallicControls(true);
+    setAuthoredMetallicStatus('Selection or metallic changed. Review the current value before applying.');
+    return;
+  }
+  const value = field.valueAsNumber;
+  if (field.value === '' || !field.validity.valid || !Number.isFinite(value) || value < 0 || value > 1) {
+    setAuthoredMetallicStatus('Enter a finite metallic factor from 0 to 1.');
+    return;
+  }
+  const nodeId = Number(current.nodeId);
+  if (!Number.isSafeInteger(nodeId) || nodeId < 0 || String(nodeId) !== current.nodeId) {
+    setAuthoredMetallicStatus('Invalid material edit target. Reselect a supported node.');
+    return;
+  }
+  try {
+    if (!studio.apply_selected_authored_metallic(nodeId, current.metallic, value)) {
+      syncAuthoredMetallicControls(true);
+      setAuthoredMetallicStatus('Metallic unchanged or unavailable; no edit was recorded.');
+      return;
+    }
+    syncSceneEditActions();
+    syncAuthoredMetallicControls(true);
+    dirty = true;
+    setAuthoredMetallicStatus('Applied authored metallic. One Undo restores the previous material value.');
+  } catch (e) {
+    setAuthoredMetallicStatus('Metallic was not applied: ' + fmtErr(e));
+  }
+};
+
 function refreshTree() {
   if (!studio) return;
   syncStaticGlbExport();
@@ -2091,6 +2169,7 @@ function refreshTree() {
   syncLocalVisibilityControls();
   syncAuthoredRoughnessControls();
   syncAuthoredBaseColorControls();
+  syncAuthoredMetallicControls();
   syncClipPreviewControls();
   const container = $('tree');
   let nodes = [], projection = null;
@@ -2280,6 +2359,7 @@ function syncMaterial() {
     studio.set_material_override(on, rough, metal, coat, sheen, irid);
     syncAuthoredRoughnessControls();
     syncAuthoredBaseColorControls();
+    syncAuthoredMetallicControls();
   }
   dirty = true;
 }
@@ -2639,6 +2719,7 @@ function syncGizmoGestureControls() {
   syncLocalVisibilityControls();
   syncAuthoredRoughnessControls();
   syncAuthoredBaseColorControls();
+  syncAuthoredMetallicControls();
   syncClipPreviewControls();
 }
 
@@ -2684,6 +2765,7 @@ vp.onpointerdown = e => {
         syncLocalVisibilityControls();
         syncAuthoredRoughnessControls();
         syncAuthoredBaseColorControls();
+        syncAuthoredMetallicControls();
         syncClipPreviewControls();
         moved = true;
         dirty = true;
@@ -3475,6 +3557,7 @@ async function loadAssetFiles(files) {
   syncLocalVisibilityControls();
   syncAuthoredRoughnessControls();
   syncAuthoredBaseColorControls();
+  syncAuthoredMetallicControls();
   syncLocalIblControls();
   syncClipPreviewControls();
   try {
@@ -3536,6 +3619,7 @@ async function loadAssetFiles(files) {
     syncLocalVisibilityControls();
     syncAuthoredRoughnessControls();
     syncAuthoredBaseColorControls();
+    syncAuthoredMetallicControls();
     syncLocalIblControls();
     syncClipPreviewControls();
   }
@@ -3614,6 +3698,7 @@ async function loadTexturedGltfFiles(files) {
   syncLocalVisibilityControls();
   syncAuthoredRoughnessControls();
   syncAuthoredBaseColorControls();
+  syncAuthoredMetallicControls();
   syncLocalIblControls();
   syncClipPreviewControls();
   try {
@@ -3648,6 +3733,7 @@ async function loadTexturedGltfFiles(files) {
     syncLocalVisibilityControls();
     syncAuthoredRoughnessControls();
     syncAuthoredBaseColorControls();
+    syncAuthoredMetallicControls();
     syncLocalIblControls();
     syncClipPreviewControls();
   }

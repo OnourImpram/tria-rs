@@ -33,7 +33,7 @@ wasm-bindgen = "=0.2.105"
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 tria-wgpu = { path = "../tria-wgpu", features = ["webgl"], optional = true }
 wasm-bindgen-futures = { version = "=0.4.55", optional = true }
-web-sys = { version = "=0.3.82", features = ["HtmlCanvasElement", "OffscreenCanvas", "WebGl2RenderingContext"], optional = true }
+web-sys = { version = "=0.3.82", features = ["Event", "EventTarget", "HtmlCanvasElement", "OffscreenCanvas", "WebGl2RenderingContext"], optional = true }
 
 [dev-dependencies]
 naga = { version = "24", features = ["wgsl-in"] }

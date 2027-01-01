@@ -14,6 +14,7 @@ import tempfile
 from package import project
 from web_sources import verify_current
 from npm_package_inventory import expected_members, verify_tarball
+from r109_gl2_ordinary import check_packed_gl2_generation, check_genuine_gl2_generation
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packages/tria-web"
@@ -39,7 +40,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts","r100-light-binding.types.ts","r101-index-range.types.ts","r102-index-range-update.types.ts","r103-texture-read-region.types.ts","r104-uv-range-update.types.ts","r105-node-direction.types.ts","r106-transform-batch.types.ts","r107-batch-transport.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts","r100-light-binding.types.ts","r101-index-range.types.ts","r102-index-range-update.types.ts","r103-texture-read-region.types.ts","r104-uv-range-update.types.ts","r105-node-direction.types.ts","r106-transform-batch.types.ts","r107-batch-transport.types.ts","r109-text-geometry.types.ts")
     for name in fixtures:
         if name=="r100-light-binding.types.ts":
             source=(stage/"test"/name).read_bytes()
@@ -105,6 +106,13 @@ def check_packed_types(stage, consumer):
             guard={"__name__":"r107_batch_transport_type_guard"}
             exec(compile(guard_source,str(path),"exec"),guard)
             (consumer/name).write_bytes(guard["installed"]((stage/"test"/name).read_bytes(),True))
+        elif name=="r109-text-geometry.types.ts":
+            path=ROOT/"scripts/verify-r109-text-ordinary.py"
+            guard_source=path.read_bytes()
+            assert hashlib.sha256(guard_source).hexdigest()=="56ffb8678163d0d31a20171efa0a7e9e616d1a518368cefee0f419cdd4ebe756"
+            guard={"__name__":"r109_text_type_guard"}
+            exec(compile(guard_source,str(path),"exec"),guard)
+            (consumer/name).write_bytes(guard["installed_type"]((stage/"test"/name).read_bytes()))
         elif name=="r98-scene-selection.types.ts":
             source=(stage/"test"/name).read_bytes()
             before=b'"../src/gpu.ts"'
@@ -4202,10 +4210,36 @@ def check_packed_escaped_data_uri(stage, consumer):
                                            result.returncode)
 
 
+def check_packed_bmp32_bgrx(stage, consumer):
+    # One actual installed test against the existing canonical package. The
+    # literal authored corpus remains a separate test input, not a package member.
+    import runpy
+
+    guard = runpy.run_path(str(ROOT / "scripts/verify-r109-bmp32-bgrx-ordinary.py"))
+    name = "r109-bmp32-bgrx.test.mjs"
+    original = (stage / "test" / name).read_bytes()
+    installed = guard["installed_fixture"](original)
+    assert not (consumer / name).exists()
+    corpus = consumer / "r109-bmp32-bgrx.tsv"
+    assert not corpus.exists()
+    corpus.write_bytes(guard["corpus"](ROOT))
+    (consumer / name).write_bytes(installed)
+    result = subprocess.run(["node", "--test", "--test-reporter=tap", name],
+                            cwd=consumer, capture_output=True, text=True)
+    print(result.stdout, end="", flush=True)
+    if result.stderr:
+        print(result.stderr, end="", flush=True)
+    result.check_returncode()
+    return guard["installed_observation"](ROOT, result.stdout, result.stderr,
+                                           result.returncode)
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
-    target = args.parse_args().out.resolve()
+    args.add_argument("--r109-genuine-browser", action="store_true", help="require actual software Chromium WebGL2 recovery in this canonical consumer")
+    options = args.parse_args()
+    target = options.out.resolve()
     sources=dict(project())
     verify_current(ROOT, set(sources), require_tracked=True)
     target.mkdir(parents=True, exist_ok=True)
@@ -4404,6 +4438,7 @@ def main():
         package_report["morphQuantizationWitness"]=check_packed_morph_quantization(stage,consumer)
         package_report["tgaRgb555Witness"]=check_packed_tga_rgb555(stage,consumer)
         package_report["escapedDataUriWitness"]=check_packed_escaped_data_uri(stage,consumer)
+        package_report["bmp32BgrxWitness"]=check_packed_bmp32_bgrx(stage,consumer)
         package_report["lightBindingWitness"]["types"]=packed_types["r100-light-binding.types.ts"]
         package_report["indexRangeWitness"]=check_packed_index_range(stage,consumer)
         package_report["indexRangeWitness"]["types"]=packed_types["r101-index-range.types.ts"]
@@ -4421,6 +4456,15 @@ def main():
         package_report["transformBatchWitness"]["types"]=packed_types["r106-transform-batch.types.ts"]
         package_report["batchTransportWitness"]=check_packed_batch_transport(stage,consumer)
         package_report["batchTransportWitness"]["types"]=packed_types["r107-batch-transport.types.ts"]
+        package_report["gl2GenerationWitness"]=check_packed_gl2_generation(
+            stage, consumer, target.parent / "r109-sdk" / "node")
+        path=ROOT/"scripts/verify-r109-text-ordinary.py"
+        guard_source=path.read_bytes()
+        assert hashlib.sha256(guard_source).hexdigest()=="56ffb8678163d0d31a20171efa0a7e9e616d1a518368cefee0f419cdd4ebe756"
+        guard={"__name__":"r109_text_ordinary_guard"}
+        exec(compile(guard_source,str(path),"exec"),guard)
+        package_report["textGeometryWitness"]=guard["packed"](stage,consumer)
+        package_report["textGeometryWitness"]["types"]=packed_types["r109-text-geometry.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
@@ -4492,6 +4536,9 @@ for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tri
         print("Packed ribbon example: CPU PNGs, all three pose bounds and geometric picks passed")
         # The task finder runs its six public learning recipes on this same
         # immutable offline consumer, without packing or installing again.
+        if options.r109_genuine_browser:
+            package_report["gl2GenuineBrowserWitness"]=check_genuine_gl2_generation(
+                consumer, archive, package_report, target.parent / "r109-sdk" / "genuine")
         report_text=json.dumps(package_report,indent=2)+"\n"
         task_report=Path(folder) / "task-package-report.json"
         task_report.write_text(report_text)
