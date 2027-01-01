@@ -113,7 +113,12 @@ export function isOrdinaryArrayBuffer(value: unknown): boolean {
 }
 
 /** Exact attached, fixed ordinary ArrayBuffer bytes, without invoking caller metadata. */
-export function fixedOrdinaryArrayBufferBytes(value: unknown): {view: Uint8Array; length: number} | null {
+export function fixedOrdinaryArrayBufferBytes(value: unknown): {
+  /** Plain local Uint8Array spanning the entire admitted fixed ordinary ArrayBuffer, without copying. */
+  view: Uint8Array;
+  /** Intrinsic byte length of that backing ArrayBuffer. */
+  length: number
+} | null {
   try {
     const length = arrayBufferByteLength.call(value);
     if (arrayBufferResizable?.call(value) === true) return null;
