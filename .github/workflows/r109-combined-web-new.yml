@@ -1,0 +1,84 @@
+name: R109 one fresh dual-WASM targeted Web evidence
+on:
+  push:
+    branches: [hezarfen/r109-combined-web-new]
+permissions:
+  contents: read
+jobs:
+  combined-web-new:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact direct-B lane and authenticated source/compiler inputs
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/r109-proof"; L="$RUNNER_TEMP/lane"; O="$RUNNER_TEMP/evidence"; mkdir "$O"
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/hezarfen/r109-combined-web-new
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = d2ce05970fe1e72fd85031e0190c756adf1bfb98
+          test -z "$(git status --porcelain)"
+          (git rev-parse HEAD HEAD^{tree} HEAD^; printf '%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_JOB") > "$O/host.txt"
+          (cd "$P"; sha256sum --strict -c SHA256SUMS) | tee "$O/helper-pins.txt"
+          bash "$P/prepare-lane.sh" "$P" "$L" 9174be153ef0b1d3baa2130b9d884190db30742e combined-web.patch | tee "$O/lane.log"
+      - name: Pin native toolchain and genuine browser prerequisites
+        run: |
+          set -euo pipefail
+          O="$RUNNER_TEMP/evidence"; D="$RUNNER_TEMP/deps"; mkdir "$D"
+          rustup toolchain install 1.101.0 --profile minimal --target wasm32-unknown-unknown > "$O/rustup.log" 2>&1
+          cargo +1.101.0 install wasm-bindgen-cli --version 0.2.105 --locked > "$O/wasm-bindgen-install.log" 2>&1
+          npm install --prefix "$D" --no-save --no-package-lock --ignore-scripts playwright@1.62.1 > "$O/playwright-install.log" 2>&1
+          "$D/node_modules/.bin/playwright" install --with-deps chromium > "$O/chromium-install.log" 2>&1
+          python3 -m pip install Pillow==12.1.0 > "$O/pillow-install.log" 2>&1
+      - name: One canonical fresh build, emit, pack and offline installation
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/r109-proof"; L="$RUNNER_TEMP/lane"; O="$RUNNER_TEMP/evidence"; Q="$RUNNER_TEMP/consumer"
+          bash "$P/run-producer.sh" "$P" "$L" "$O/producer" "$Q" 9174be153ef0b1d3baa2130b9d884190db30742e b766c2526e6b8807699e825b6f90f45c10b8707584d6d4970b61fb7dde7d9858 472
+      - name: Actual targeted source, installed and genuine browser proof consumers
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/r109-proof"; L="$RUNNER_TEMP/lane"; O="$RUNNER_TEMP/evidence"; Q="$RUNNER_TEMP/consumer"; D="$RUNNER_TEMP/deps"
+          C="$O/producer/canonical/tria-rs-web-1.0.0.tgz"; sha=$(sha256sum "$C" | cut -d' ' -f1)
+          test "$(cat "$O/producer/producer.exit")" = 0
+          rc=0
+          scope() {
+            local tag=$1 result=0; shift
+            printf '%q ' "$@" > "$O/$tag.command"; printf '\n' >> "$O/$tag.command"
+            "$@" > "$O/$tag.stdout" 2> "$O/$tag.stderr" || result=$?
+            printf '%s\n' "$result" > "$O/$tag.exit"
+            cat "$O/$tag.stdout"; cat "$O/$tag.stderr" >&2
+            if [[ "$result" != 0 ]]; then rc=1; fi
+          }
+          scope bmp python3 -B "$P/asset-run-web-new.py" --lane "$L" --tree 9174be153ef0b1d3baa2130b9d884190db30742e --consumer "$Q" --canonical "$C" --out "$O/bmp-new" --old-controls "$P/asset-old-controls.json" --join "$P/asset-verify-new-joins.py"
+          scope gl2-node python3 -B "$P/run-webgl2-node-new.py" --lane "$L" --consumer "$Q" --out "$O/gl2-node-new" --expected "$P/webgl2-node-expected.json"
+          scope text python3 -B "$P/run-text-web-new.py" --lane "$L" --consumer "$Q" --out "$O/text-new"
+          scope text-old-join python3 -B "$P/verify-text-legacy-join.py" "$P" "$O/text-new"
+          unset CHROME_BIN TRIA_CHROMIUM_PROFILE
+          scope gl2-browser python3 -B "$P/webgl2-run-genuine.py" --source "$L" --expected-tree 9174be153ef0b1d3baa2130b9d884190db30742e --canonical "$C" --canonical-sha "$sha" --installed "$Q/node_modules/@tria-rs/web" --old-receipt "$P/webgl2-old-receipt.json" --node-path "$D/node_modules" --out "$O/genuine-new"
+          scope final-package python3 -B "$P/verify-canonical.py" final --lane "$L" --out "$O/producer" --consumer "$Q" --tree 9174be153ef0b1d3baa2130b9d884190db30742e --input-sha b766c2526e6b8807699e825b6f90f45c10b8707584d6d4970b61fb7dde7d9858 --input-count 472
+          test "$rc" = 0
+      - name: Seal raw proof and originals even on failure
+        if: always()
+        run: |
+          set -euo pipefail
+          O="$RUNNER_TEMP/evidence"; mkdir -p "$O"; cd "$O"
+          test ! -e SHA256SUMS
+          find . -type f ! -path './SHA256SUMS' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          test -s SHA256SUMS
+          sha256sum --strict -c SHA256SUMS >/dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r109-combined-web-new
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
