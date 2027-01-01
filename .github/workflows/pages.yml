@@ -3763,7 +3763,7 @@ jobs:
           ROOT="$GITHUB_WORKSPACE"
           E="$RUNNER_TEMP/pages-browser-evidence/studio-legacy-import-transaction"
           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
-          bash scripts/r102-studio-legacy-import-transaction/normalized-v2/run-current.sh "$ROOT" "$P" "$B" "$E"
+          bash scripts/r102-studio-legacy-import-transaction/normalized-v2/run-r109-current.sh "$ROOT" "$P" "$B" "$E"
       - name: R103 spatial audio activation and pending worklet ownership
         run: |
           set -euo pipefail
@@ -3791,14 +3791,14 @@ jobs:
           ROOT="$GITHUB_WORKSPACE"
           E="$RUNNER_TEMP/pages-browser-evidence/studio-gizmo-config-ownership"
           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
-          bash scripts/r106-studio-gizmo-config/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
+          bash scripts/r106-studio-gizmo-config/run-r109-current.sh "$ROOT" "$P" "$B" "$E"
       - name: R107 current Studio captured gizmo camera ownership
         run: |
           set -euo pipefail
           ROOT="$GITHUB_WORKSPACE"
           E="$RUNNER_TEMP/pages-browser-evidence/studio-gizmo-camera-ownership"
           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
-          bash scripts/r107-studio-gizmo-camera/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
+          bash scripts/r107-studio-gizmo-camera/run-r109-current.sh "$ROOT" "$P" "$B" "$E"
       - name: R109 current Studio authored metallic ownership
         run: |
           set -euo pipefail
