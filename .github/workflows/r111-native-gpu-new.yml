@@ -1,0 +1,100 @@
+name: R111 isolated actual NEW evidence
+on:
+  push:
+    branches: [hezarfen/r111-native-gpu-new]
+permissions:
+  contents: read
+jobs:
+  native-new:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact locked toolchain
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r111-new-native-evidence"
+          mkdir "$E"
+          rc=0; rustup toolchain install 1.101.0 --profile minimal > "$E/toolchain.stdout" 2> "$E/toolchain.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$E/toolchain.exit"
+          test "$rc" = 0
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: r111-proof-locked-registry-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'crates/tria-wgpu/Cargo.lock') }}
+      - name: Isolated native CPU geometry and assets NEW
+        timeout-minutes: 22
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/r111-new-native-target
+        run: bash "$GITHUB_WORKSPACE/r111-proof/run-job.sh" "$GITHUB_WORKSPACE/r111-proof" native "$RUNNER_TEMP/r111-new-native-evidence/proof"
+      - name: Seal actual original evidence including failures
+        if: always()
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r111-new-native-evidence"
+          mkdir -p "$E"
+          cd "$E"
+          find . -type f ! -path ./SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r111-new-native
+          path: ${{ runner.temp }}/r111-new-native-evidence
+          if-no-files-found: error
+  software-vulkan-new:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact locked toolchain and Mesa software Vulkan
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r111-new-gpu-evidence"
+          mkdir "$E"
+          rc=0; rustup toolchain install 1.101.0 --profile minimal > "$E/toolchain.stdout" 2> "$E/toolchain.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$E/toolchain.exit"; test "$rc" = 0
+          rc=0; sudo apt-get update > "$E/apt-update.stdout" 2> "$E/apt-update.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$E/apt-update.exit"; test "$rc" = 0
+          rc=0; sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev > "$E/apt.stdout" 2> "$E/apt.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$E/apt.exit"; test "$rc" = 0
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: r111-proof-locked-registry-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'crates/tria-wgpu/Cargo.lock') }}
+      - name: Isolated dual-tier software Vulkan NEW
+        timeout-minutes: 22
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/r111-new-gpu-target
+        run: bash "$GITHUB_WORKSPACE/r111-proof/run-job.sh" "$GITHUB_WORKSPACE/r111-proof" gpu "$RUNNER_TEMP/r111-new-gpu-evidence/proof"
+      - name: Seal actual original evidence including failures
+        if: always()
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r111-new-gpu-evidence"
+          mkdir -p "$E"
+          cd "$E"
+          find . -type f ! -path ./SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r111-new-gpu
+          path: ${{ runner.temp }}/r111-new-gpu-evidence
+          if-no-files-found: error

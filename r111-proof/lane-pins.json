@@ -1,0 +1,62 @@
+{
+  "assets": {
+    "changed": {
+      "crates/tria-assets/src/image_decoders.rs": {
+        "blob": "d0eeb53b6265a7df61ba9d59c0daebf0ffeca9e6",
+        "sha256": "b0ed408c7673225da265a893a7735890265cb967ac34964c3612efd8a655e752"
+      },
+      "crates/tria/tests/r111-tga32-alpha.tsv": {
+        "blob": "2c950f81ad87648ac8afe9adde2b44c1645633da",
+        "sha256": "adeb861a3159598615a58c6193c5ddef0146a470f52dae74749de87bd9e4ce26"
+      },
+      "crates/tria/tests/r111_tga32_alpha.rs": {
+        "blob": "d9f64eafc36208d79f33777bd55ccd0791eb6648",
+        "sha256": "dc8c8c4a2f7e074f2b3243d2ff5adb5bd8292748bc1bedcda405c6236f08755c"
+      },
+      "scripts/verify-r111-tga32-alpha.py": {
+        "blob": "d3c699c44e4139f6a1a61c35500324a13c7215b1",
+        "sha256": "ba1db9cb2213aa9004b6f90ab042b46d7065834bdc6e3caa6f7e5d8a0de3e3b1"
+      }
+    },
+    "tree": "866d1e9d031760a3931d6971df4d1b4148770c54"
+  },
+  "cpu": {
+    "changed": {
+      "crates/tria-render/src/r111_csm_rest_stream_tests.rs": {
+        "blob": "8af3366145baf708534ff049d98142657b9b8ea2",
+        "sha256": "c2d954fda3fea14cc6cd40059895a237e5c7829d533bc5cfb7673d071c0598a4"
+      },
+      "crates/tria-render/src/raster.rs": {
+        "blob": "ddf15c2a39775aa66ea9ffcf9050187fedd9cf94",
+        "sha256": "3edda0a47a0019c50fa87592c6400202149d47f575a22ae243e13821bf8d6c04"
+      }
+    },
+    "tree": "b124dea22928fd56a5beea385c20cda8e2ff252a"
+  },
+  "geometry": {
+    "changed": {
+      "crates/tria-geometry/src/shapes.rs": {
+        "blob": "e17f60289f4cb742b2345fd3a4533eaee432bafc",
+        "sha256": "4986ff489c42d268cf8070278261f3bad78c2aac2f0afc38be348ad9cca1eca8"
+      },
+      "crates/tria-geometry/tests/r111_ring_radial.rs": {
+        "blob": "eb5bf8ada2752f8115bcbe41e8347c85f7cced96",
+        "sha256": "2c85ded72ceffbb9d7f642b00cef2e159158c8cfd3a8a94d30b5bd4409bb0e4b"
+      }
+    },
+    "tree": "c272020845cfcf269f40342417ebe528b68d5309"
+  },
+  "gpu": {
+    "changed": {
+      "crates/tria-wgpu/src/cache.rs": {
+        "blob": "058fc83b3c588ceac07f004cca0f042887d4c21c",
+        "sha256": "02212d0aa4822791686fd4a830a54b1eaf72c0504f1e4fe0009462cea7f76bf9"
+      },
+      "crates/tria-wgpu/tests/r111_empty_particle_texture.rs": {
+        "blob": "ef4a7de3848e43a5cad2960d84dc41c92568c846",
+        "sha256": "a4d7a9e0bb8a33df932f0261f166d5f78406c19490cff66651c6027dbcdc22f6"
+      }
+    },
+    "tree": "f8b71a1254bf60f17604ef59b4a875d467c90cf6"
+  }
+}

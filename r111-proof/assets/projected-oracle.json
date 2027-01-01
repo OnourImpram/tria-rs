@@ -1,0 +1,21 @@
+{
+  "native": {
+    "changed": 16,
+    "desiredProjectedMarkerSha256": "d2110ac45f44c118ea62dec0a6aee3e6c552e2657baca0c69a7e0de80a03278c",
+    "oldMarkerSha256": "e339f8fb3962e786e682ff5dd33227e26143ef510f6c42dd2bfbc12e71261651",
+    "opaqueActualHealthyGlbSha256": "1ade4a40fd38e23bb380e2ef9ee78d7a41e2885cd98535e8cebbd4c0b31e460a",
+    "retained": 32,
+    "rows": 48
+  },
+  "status": "PREDICTED_ORACLE_ONLY_NO_NEW_RUNTIME",
+  "web": {
+    "changed": 8,
+    "desiredProjectedMarkerSha256": "a5dcd2517ee9a2710368cc30b46e101b7694db9ea6285f6fe1c3de51d4cf14ce",
+    "oldMarkerSha256": "b3611ce531169649c1e3b93cfbdf48d7f5a181e06d8ce354c3d46e1a3e4cbcf3",
+    "opaqueActualHealthyFrameSha256": "1566540069bbb2c281d413a2c579fefcc67c0b8ea4e2c7e82d2cfe29e375cb73",
+    "opaqueActualHealthyGlbBytes": 3024,
+    "opaqueActualHealthyGlbSha256": "145bc693a5c8aee288e8e8b79487c9f9f9c994edec6e3fb0fe8a4180abdc2704",
+    "retained": 18,
+    "rows": 26
+  }
+}
