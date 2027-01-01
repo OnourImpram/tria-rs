@@ -1032,6 +1032,16 @@ The importer reads these extensions within the limits above:
 Unknown required extensions are rejected before sidecars are requested. Unknown optional extensions
 add a warning. A recognized extension can still be limited by the decoder or renderer.
 
+
+For [`KHR_mesh_quantization` morph targets](https://github.com/KhronosGroup/glTF/blob/70b5e4101725950fb8f3f94dd72c37e758ce5daf/extensions/2.0/Khronos/KHR_mesh_quantization/README.md#extending-morph-target-attributes),
+`POSITION` deltas accept signed BYTE or SHORT, either raw or normalized;
+`NORMAL` and `TANGENT` deltas accept only normalized signed BYTE or SHORT.
+All three also accept ordinary unnormalized FLOAT deltas. Unsigned quantized
+morph deltas and unnormalized integer normal/tangent deltas are rejected during
+import, including sparse targets and targets on Draco-compressed base geometry.
+This does not restrict legal unsigned quantized **base** positions or change
+valid decoded deltas, sparse/interleaved layout checks, or resource budgets.
+
 The pinned [KHR meshopt Release Candidate](https://github.com/KhronosGroup/glTF/blob/748284ce8a88a147e7369ac404963d561a80b44f/extensions/2.0/Khronos/KHR_meshopt_compression/README.md)
 uses the existing pure Rust meshopt decoder (ATTRIBUTES v0/v1, TRIANGLES and INDICES, and
 the supported NONE, OCTAHEDRAL, QUATERNION, EXPONENTIAL and COLOR filters). Required

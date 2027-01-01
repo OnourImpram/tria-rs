@@ -461,6 +461,18 @@ export class TriaEngine {
    */
   set_node_draw_layer_mask_at(id: number, part_index: number, mask: number): void;
   /**
+   * Converts an authored local direction through its world linear basis.
+   * Returns an owned unit vector; ignores translation, preserves reflection
+   * and shear, and allows singular forward bases only for nonzero results.
+   */
+  node_local_direction_to_world(id: number, direction: Float32Array): Float32Array;
+  /**
+   * Converts a world direction through the inverse authored linear basis.
+   * Rejects singular or unrepresentable linear inverses and zero/nonfinite
+   * directions. Returns an owned unit vector without changing or rendering.
+   */
+  node_world_direction_to_local(id: number, direction: Float32Array): Float32Array;
+  /**
    * Atomically moves disjoint selected subtrees beneath one existing parent
    * (or to roots), preserving their current world transforms within the
    * native represented-matrix tolerance. Empty selections are no-ops.
@@ -1492,6 +1504,7 @@ export interface InitOutput {
   readonly triaengine_node_draw_layer_masks: (a: number, b: number, c: number) => void;
   readonly triaengine_node_geometries: (a: number, b: number, c: number) => void;
   readonly triaengine_node_hierarchy_snapshot: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly triaengine_node_local_direction_to_world: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_node_local_normal_to_world: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_node_local_to_world: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_node_materials: (a: number, b: number, c: number) => void;
@@ -1503,6 +1516,7 @@ export interface InitOutput {
   readonly triaengine_node_visibility_snapshot: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_node_visible: (a: number, b: number, c: number) => void;
   readonly triaengine_node_world: (a: number, b: number, c: number) => void;
+  readonly triaengine_node_world_direction_to_local: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_node_world_normal_to_local: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_node_world_to_local: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_orthographic_camera_bounds_values: (a: number, b: number) => void;
@@ -1607,13 +1621,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2539: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2451: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3450: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3441: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2139: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2017: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8999: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2142: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2020: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2542: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2454: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3453: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3444: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9002: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

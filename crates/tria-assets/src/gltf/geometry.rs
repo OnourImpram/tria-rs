@@ -205,18 +205,18 @@ pub(super) fn morph_targets(
     let mut geo_morphs = Vec::with_capacity(p.targets.len());
     for (ti, target) in p.targets.iter().enumerate() {
         charge(&mut limits.max_samples, n.max(count), "morph samples")?;
-        let offset = |key: &str| -> Result<Option<Vec<Vec3>>> {
+        let offset = |key: &str, usage: Usage| -> Result<Option<Vec<Vec3>>> {
             target
                 .get(key)
                 .map(|&id| {
-                    let entries = reader.values::<3>(id, Usage::Position, count)?;
+                    let entries = reader.values::<3>(id, usage, count)?;
                     Ok(remap(entries.into_iter().map(vec3).collect(), order))
                 })
                 .transpose()
         };
-        let positions = offset("POSITION")?;
-        let normals = offset("NORMAL")?;
-        let tangent_deltas = offset("TANGENT")?;
+        let positions = offset("POSITION", Usage::MorphPosition)?;
+        let normals = offset("NORMAL", Usage::Normal)?;
+        let tangent_deltas = offset("TANGENT", Usage::Tangent)?;
         if !p.attributes.contains_key("TANGENT") && tangent_deltas.is_some() {
             return Err(AssetError::Invalid("morph tangent without base tangent"));
         }

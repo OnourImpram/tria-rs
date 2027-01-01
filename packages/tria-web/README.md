@@ -137,7 +137,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `replaceParts`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `setWorldMatrix`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
+| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `replaceParts`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `setWorldMatrix`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `localDirectionToWorld`, `worldDirectionToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
 | `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk`, `fromVox` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updateIndexRange`, `updatePositionsRange`, `updateColorsRange`, `updateUvsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
@@ -540,6 +540,11 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   external resources. The default model name still comes from the original request. Normal
   browser fetch/CORS rules apply. In contrast, `loadGltf` passes
   exact source URI strings to your supplied resolver.
+  Quantized morph targets follow Khronos semantic component restrictions:
+  signed BYTE/SHORT position deltas (raw or normalized), signed normalized
+  BYTE/SHORT normal/tangent deltas, or unnormalized FLOAT. Incompatible
+  integer encodings fail before model attachment; legal unsigned base
+  positions remain supported. This includes sparse targets and Draco base geometry.
   Both model methods accept separate trailing transport options, without changing placement:
 
   ```ts
@@ -831,6 +836,33 @@ const localNormal = engine.scene.worldNormalToLocal(normalFrame, worldNormal);
 Use the point conversion APIs separately for positions. This normal query is
 not a direction vector transform, a screen-space query, or a readback of
 skinned or morphed vertex normals.
+
+### Convert a linear direction across node spaces
+
+Both CPU-capable entries expose `scene.localDirectionToWorld(id, direction)`
+and `scene.worldDirectionToLocal(id, direction)`. They normalize the product
+of the current authored world linear basis (or its inverse) and a finite,
+nonzero three-component Float32 direction. This is the direction-vector
+operation corresponding to Three.js `Vector3.transformDirection`, not a
+position conversion or an inverse-transpose surface normal.
+
+Translation, including a large finite origin, does not affect either result.
+Nonuniform scale, shear and reflection are retained. A singular forward
+basis may still carry a direction that does not collapse to zero; a
+collapsed direction or numerically singular or unrepresentable inverse is
+rejected. Finite maximum and subnormal Float32 inputs are supported: the
+intermediate products and norm are widened before narrowing to the unit
+tuple. The caller's input is not edited and the result is owned. Invalid
+nodes, invalid components and disposed owners throw. The queries neither
+render nor change authored state or evaluate a skin or morph pose.
+
+```ts
+const directionFrame = engine.scene.addGroup("Direction frame", { position: [2, 0, 0], scale: [2, 1, 1] });
+const worldDirection = engine.scene.localDirectionToWorld(directionFrame, [1, 1, 0]);
+// approximately [0.894427, 0.447214, 0], regardless of translation
+const localDirection = engine.scene.worldDirectionToLocal(directionFrame, worldDirection);
+// approximately [0.707107, 0.707107, 0]
+```
 
 ### HDR environment lighting
 

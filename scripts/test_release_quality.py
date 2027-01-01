@@ -284,6 +284,9 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                 custom_test = "r104_actual_custom_uniform_slots"
                 self.assertIn(custom_test, skipped)
                 self.assertEqual(broad.split().count(custom_test), 1)
+                morph_test = "r105_actual_morph_weight_uploads"
+                self.assertIn(morph_test, skipped)
+                self.assertEqual(broad.split().count(morph_test), 1)
                 if strict:
                     self.assertTrue({"cpu_and_gpu_draw_the_same_picture", *capture_tests} <= skipped)
                     self.assertEqual(names.count("r74-display-capture-proof"), 1)
@@ -332,6 +335,15 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
         self.assertIn('R104_MODE mode=$mode target_cases=6 old=false healthy=4', workflow)
         self.assertEqual(hashlib.sha256((ROOT / "scripts/verify-r104-gpu-custom-uniform.py").read_bytes()).hexdigest(),
                          "f4920626d4281da8b6e5a7d7f1b2bd21d668913c2e636a2aef67c5ef54509de4")
+        morph_selector = "gpu::r105_morph_upload_tests::r105_actual_morph_weight_uploads"
+        self.assertEqual(workflow.count(morph_selector), 1)
+        self.assertIn("--lib " + morph_selector + " -- --ignored --exact --nocapture --test-threads=1", workflow)
+        self.assertIn('test "$(find "$TRIA_R105_MORPH_EVIDENCE" -type f | wc -l)" = 201', workflow)
+        self.assertIn('python3 -B scripts/verify-r105-gpu-morph.py --raw "$TRIA_R105_MORPH_EVIDENCE" --log "$d/test.log" --exit "$d/exit.txt"', workflow)
+        self.assertIn("R105_MORPH_MODE mode=$mode phases=25 red=0 calls=16 bytes=320020 reference_bytes=565768 raw=99", workflow)
+        self.assertIn("R105_MORPH_DONE phase=desired modes=2 targets=28 red=0 raw=201", workflow)
+        self.assertEqual(hashlib.sha256((ROOT / "scripts/verify-r105-gpu-morph.py").read_bytes()).hexdigest(),
+                         "f69010a39e09ec62fb90b89c028f75b11838d3c394b570c26ee12688adc7b2ad")
 
 
 class TierEvidenceTests(unittest.TestCase):
