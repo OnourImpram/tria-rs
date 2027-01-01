@@ -703,13 +703,12 @@ impl CustomPipelineEntry {
 // (including a common-prefix shrink) must still issue the ordinary full write.
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Default)]
-struct ClusterIndexPacketMirror {
+struct ClusterPacketMirror<const LIMIT: usize> {
     previous: Vec<u8>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-impl ClusterIndexPacketMirror {
-    const LIMIT: usize = 2 * 1024 * 1024;
+impl<const LIMIT: usize> ClusterPacketMirror<LIMIT> {
 
     fn invalidate(&mut self) {
         self.previous = Vec::new();
@@ -724,12 +723,12 @@ impl ClusterIndexPacketMirror {
 
     fn remember(&mut self, bytes: &[u8]) {
         if bytes.is_empty()
-            || bytes.len() > Self::LIMIT
+            || bytes.len() > LIMIT
             || self
                 .previous
                 .try_reserve_exact(bytes.len().saturating_sub(self.previous.len()))
                 .is_err()
-            || self.previous.capacity() > Self::LIMIT
+            || self.previous.capacity() > LIMIT
         {
             // Exceeding the host mirror bound or allocation failure is only
             // a missed reuse opportunity, never a change in GPU admission.
@@ -740,6 +739,12 @@ impl ClusterIndexPacketMirror {
         self.previous.extend_from_slice(bytes);
     }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+type ClusterIndexPacketMirror = ClusterPacketMirror<{ 2 * 1024 * 1024 }>;
+
+#[cfg(not(target_arch = "wasm32"))]
+type ClusterCellPacketMirror = ClusterPacketMirror<{ 32 * 1024 }>;
 
 pub(crate) struct Cache {
     tier: RenderTier,
@@ -812,8 +817,13 @@ pub(crate) struct Cache {
     splat_instance_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
     #[cfg(not(target_arch = "wasm32"))]
     splat_upload_pending: bool,
-    // Native full-tier cluster indices have independent packet identity and
-    // trust. The light and cell streams still upload on every admitted frame.
+    // Native Full cell descriptors (including stable query rows) and indices
+    // have independent complete packet identity and submission trust. Lights
+    // remain on the original unconditional upload path.
+    #[cfg(not(target_arch = "wasm32"))]
+    cluster_cell_packet: ClusterCellPacketMirror,
+    #[cfg(not(target_arch = "wasm32"))]
+    cluster_cell_upload_pending: bool,
     #[cfg(not(target_arch = "wasm32"))]
     cluster_index_packet: ClusterIndexPacketMirror,
     #[cfg(not(target_arch = "wasm32"))]
@@ -1014,6 +1024,10 @@ impl Cache {
             #[cfg(not(target_arch = "wasm32"))]
             splat_upload_pending: false,
             #[cfg(not(target_arch = "wasm32"))]
+            cluster_cell_packet: ClusterCellPacketMirror::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            cluster_cell_upload_pending: false,
+            #[cfg(not(target_arch = "wasm32"))]
             cluster_index_packet: ClusterIndexPacketMirror::default(),
             #[cfg(not(target_arch = "wasm32"))]
             cluster_index_upload_pending: false,
@@ -1092,6 +1106,8 @@ impl Cache {
         self.invalidate_splat_upload();
         #[cfg(not(target_arch = "wasm32"))]
         self.invalidate_cluster_index_upload();
+        #[cfg(not(target_arch = "wasm32"))]
+        self.invalidate_cluster_cell_upload();
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1169,6 +1185,17 @@ impl Cache {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn commit_splat_upload(&mut self) {
         self.splat_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn invalidate_cluster_cell_upload(&mut self) {
+        self.cluster_cell_packet.invalidate();
+        self.cluster_cell_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn commit_cluster_cell_upload(&mut self) {
+        self.cluster_cell_upload_pending = false;
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1255,6 +1282,10 @@ impl Cache {
         #[cfg(not(target_arch = "wasm32"))]
         if self.cluster_index_upload_pending {
             self.invalidate_cluster_index_upload();
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.cluster_cell_upload_pending {
+            self.invalidate_cluster_cell_upload();
         }
 
         // The caller has validated the frame and extent. Drop only pipelines
@@ -1594,14 +1625,42 @@ impl Cache {
                     &prepared.cluster_cells,
                     prepared.cluster_query_rows.as_ref(),
                 );
-                reallocated |= upload_buffer(
-                    device,
-                    queue,
-                    &mut s.cluster_cells,
-                    "Tria cluster_cells",
-                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-                    bytemuck::cast_slice(cc.as_ref()),
-                )?;
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let cell_bytes: &[u8] = bytemuck::cast_slice(cc.as_ref());
+                    if cell_bytes.is_empty() {
+                        self.cluster_cell_packet.invalidate();
+                    } else if !self.cluster_cell_packet.reusable(
+                        cell_bytes,
+                        s.cluster_cells.size(),
+                        storage_buffer_limit(device),
+                    ) {
+                        // The complete cell packet includes any appended stable
+                        // query rows. Any changed length, bit, or allocation
+                        // must take the original checked whole-write path.
+                        self.cluster_cell_upload_pending = true;
+                        reallocated |= upload_buffer(
+                            device,
+                            queue,
+                            &mut s.cluster_cells,
+                            "Tria cluster_cells",
+                            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                            cell_bytes,
+                        )?;
+                        self.cluster_cell_packet.remember(cell_bytes);
+                    }
+                }
+                #[cfg(target_arch = "wasm32")]
+                {
+                    reallocated |= upload_buffer(
+                        device,
+                        queue,
+                        &mut s.cluster_cells,
+                        "Tria cluster_cells",
+                        wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                        bytemuck::cast_slice(cc.as_ref()),
+                    )?;
+                }
                 #[cfg(not(target_arch = "wasm32"))]
                 {
                     let index_bytes: &[u8] = bytemuck::cast_slice(&prepared.cluster_indices);

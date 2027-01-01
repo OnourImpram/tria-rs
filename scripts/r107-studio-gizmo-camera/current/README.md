@@ -1,0 +1,21 @@
+# R107 scoped NEW Studio direct captured-camera-input ownership
+
+Actual independently admitted OLD V2: run 53087668724, job 164391714415, artifact 18381500300, exact 919,153-byte ZIP SHA 0a142ca27c8ed13bd7f08ea5798438389a4018b20cc853ea34ad662340eb85d2. Actual old source B 0e579d037f6efdcce8376e1d4838f16261943333/tree 10c59554dfed2a94ade304525ba84038a31d1d37, old proof host H2 954d4b3fec2174e0a813c2ff24a87f531aa7adb2. Old V1 was a setup-only failure, independently preserved; not an OLD red.
+
+Actual OLD four target cases produce authored world-Y displacement deviations with identical actual pointer endpoints: desktop no-camera 0.7051699, wheel 0.9377146, desktop keys and toolbar 0.50130546, mobile no-camera 0.8585062 and held-touch keys 0.60943365. Independent geometric oracle errors <1.45e-7. All four direct camera actions first change only camera/visual while held, then the same subsequent pointer path changes authored position. Healthy idle, no-camera mouse/touch one-command motion and undo, Escape after blur and touchCancel all actual.
+
+Product-only exact lane tree b08c3a0da8be2025facaed47e19689a3d3102045, sole parent B, only apps/studio/index.html 190,750 bytes SHA d5b3bff9ff60af619b0003af223c9f4f6b6a3c3cc0fa0ed646c98a31571b6da4. Direct orbit/zoom/reset helpers return before camera mutation while owner active; admitted capture lifecycle synchronizes focusable transport button aria-disabled and visual availability immediately, and idle path remains unchanged. Existing R106 mode/space/visibility lock preserved. R105 actual keyboard routing literal and R106 gesture/visibility handler literals unchanged. Native ray math untouched.
+
+Scope limitation: this proves **direct** camera orbit, wheel/zoom, key and transport reset inertness while an admitted pointer owns the edit; the actual frozen fixture is paused. Mode10 playback/scrub uses effective orbit yaw + t*0.22, so automatic timeline camera movement, resize and other indirect view changes are not covered or claimed frozen. A separate test-first future regression must address live playback/scrub while captured, without silently pausing timeline by broadening R107.
+
+One freshly built same-job Pages product-only lane. Source/binding exact current 351 inputs (only HTML differs prior, digest 56f1027c7f7acb2584c2392e27223c701a9eecf2638d18b94521399ab782b14d), 36 unchanged literal static assets + actual new HTML and embedded WASM. Host control commit direct B, independent product-only lane also direct B. Root workflow installs Rust toolchain and wasm32 target, wasm-bindgen exact lock-compatible 0.2.105, Node24 and Playwright 1.62.1 / matching Chromium. Run the existing Pages build once from product lane:
+
+    (cd PRODUCT_LANE; python3 -B scripts/build_pages.py --output "$RUNNER_TEMP/pages-current" --report "$RUNNER_TEMP/studio-pages.build.json")
+
+Then run:
+
+    bash HOST/scripts/r107-studio-gizmo-camera/current/run-new.sh HOST PRODUCT_LANE CURRENT_PAGES CURRENT_BINDING EVIDENCE
+
+The frozen actual browser source suffix starting at const settle= is byte-identical to admitted OLD V2; only provenance carrier differs. Browser must pass actual trusted inputs and 4 corrected +4 healthy states, 70 RGBA/70 SceneDocument/8 traces, correct current independent closest-ray oracle and identical no-action actual baseline. Against immutable actual OLD compact raw map all 70 documents and pixels join exact expected baseline or same-name healthy/unchanged raw. 41 unchanged and 29 corrected pixel AND document byte pairs each. One inverse toolbar action in OLD already returned to baseline and is correctly counted unchanged, not falsely credited. No camera-only failure counted as authored divergence; all four target actual authored positions must now match literal no-camera controls.
+
+Retain newly built literal 37 pages incl hidden .nojekyll, actual fresh binding, all148 raw, 9 command captures; 195 manifest rows/196 scoped archive. Host-specific outer source/manifest may add two. Upload with include-hidden-files true. No duplicate build or provider/physical-device claim. OLD and NEW originals remain distinct. Later ordinary integration updates the current R106 first segment source pin only, not frozen prior R106 raw or historical proofs.

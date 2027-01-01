@@ -337,8 +337,11 @@ fn actual_mode(mode: &str, samples: u32, tier1: bool, old: bool) {
     println!("R87_ADAPTER mode={mode} samples={samples} info={adapter:?}");
     let template = fixture();
     let mut last_packet = Vec::new();
+    let mut last_cells = Vec::new();
     let mut count = 0usize;
     let mut total = 0usize;
+    let mut cell_count = 0usize;
+    let mut cell_total = 0usize;
     for phase in PHASES {
         if phase.name == "clear-cache" {
             r.clear_cache();
@@ -363,9 +366,19 @@ fn actual_mode(mode: &str, samples: u32, tier1: bool, old: bool) {
         let img = r.render_to_rgba(&f, phase.size[0], phase.size[1]).unwrap();
         let calls = r87_take_cluster_uploads();
         let expected_index = old || tier1 || phase.fresh_index;
+        // R107 only changes the auxiliary full-tier cell packet policy.
+        // The historical R87 index oracle and lit membership controls remain.
+        let expected_cell = tier1 || matches!(
+            phase.name,
+            "cold" | "jitter" | "cull-zero" | "restore-membership" | "empty"
+                | "restore-lights" | "clear-cache" | "consumed-backend"
+        );
+        let mut slots = vec!["lights"];
+        if expected_cell { slots.push("cells"); }
+        if expected_index { slots.push("indices"); }
         assert_eq!(
             calls.len(),
-            2 + usize::from(expected_index),
+            1 + usize::from(expected_cell) + usize::from(expected_index),
             "{mode}/{}",
             phase.name
         );
@@ -405,7 +418,13 @@ fn actual_mode(mode: &str, samples: u32, tier1: bool, old: bool) {
                 extent,
                 bytes,
             } = call;
-            assert_eq!(*slot, ["lights", "cells", "indices"][i]);
+            assert_eq!(*slot, slots[i]);
+            let i = match *slot {
+                "lights" => 0,
+                "cells" => 1,
+                "indices" => 2,
+                _ => unreachable!(),
+            };
             assert_eq!(*offset, 0);
             assert_eq!(
                 bytes, &expected[i],
@@ -424,13 +443,26 @@ fn actual_mode(mode: &str, samples: u32, tier1: bool, old: bool) {
             capacities[i] = *capacity;
             extents[i] = *extent;
             raw(mode, phase.name, &format!("{slot}.upload"), bytes);
+            if i == 1 {
+                last_cells.clone_from(bytes);
+            }
             if i == 2 {
                 last_packet.clone_from(bytes);
             }
         }
+        if !expected_cell {
+            raw(mode, phase.name, "cells.upload", &[]);
+        }
         if !expected_index {
             raw(mode, phase.name, "indices.upload", &[]);
         }
+        assert_eq!(
+            last_cells, expected[1],
+            "{mode}/{} complete active cell packet from actual queue writes",
+            phase.name
+        );
+        cell_count += usize::from(expected_cell);
+        cell_total += emitted[1];
         assert_eq!(
             last_packet, expected[2],
             "{mode}/{} simulated active prefix from actual queue writes",
@@ -470,9 +502,11 @@ fn actual_mode(mode: &str, samples: u32, tier1: bool, old: bool) {
         (7, 7_068_676)
     };
     assert_eq!((count, total), want);
+    assert_eq!((cell_count, cell_total), if tier1 { (13, 221248) } else { (8, 129080) });
     println!(
         "R87_MODE_TERMINAL mode={mode} phases=13 raw=52 writes={count} bytes={total} fault=1 portable=1"
     );
+    println!("R107_R87_CELL_MODE mode={mode} cell_calls={cell_count} cell_bytes={cell_total} active_cell_packets_exact=true");
 }
 
 #[test]

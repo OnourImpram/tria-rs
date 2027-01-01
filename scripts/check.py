@@ -200,11 +200,12 @@ def main():
         if label=='gpu':
             run('gpu-webgl-wasm',['cargo','clippy',*manifest,'--locked','--features','webgl','--lib','--target',WASM,'--','-D','warnings'])
         if label=='gpu' and opts.adapter:
-            harness=['--ignored','--test-threads=1','--nocapture','--skip','r101_actual_skin_upload_matrix_rows','--skip','r102_actual_particle_instance_rows','--skip','r103_actual_splat_instance_rows','--skip','r104_actual_custom_uniform_slots','--skip','r105_actual_morph_weight_uploads','--skip','r106_actual_custom_instance_uploads']
+            harness=['--ignored','--test-threads=1','--nocapture','--skip','r101_actual_skin_upload_matrix_rows','--skip','r102_actual_particle_instance_rows','--skip','r103_actual_splat_instance_rows','--skip','r104_actual_custom_uniform_slots','--skip','r105_actual_morph_weight_uploads','--skip','r106_actual_custom_instance_uploads','--skip','r107_actual_cluster_cell_uploads']
             if opts.require_vulkan_parity:
                 # Capture the strict parity comparison separately, not twice.
                 run('tier0-vulkan-parity',[sys.executable,'scripts/parity_evidence.py','--out',str(opts.report.parent/'parity-vulkan')])
-                harness+=['--skip','cpu_and_gpu_draw_the_same_picture']
+                harness+=['--skip','cpu_and_gpu_draw_the_same_picture',
+                          '--skip','r87_actual_cluster_index_upload_reuse']
                 # Move the R74 selected tests into a strict capture lane that
                 # retains complete pixels, typed denials and both profiles.
                 harness+=['--skip','r74_display_capture_legacy_host_copy',

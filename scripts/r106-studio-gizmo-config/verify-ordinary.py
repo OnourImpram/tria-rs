@@ -19,7 +19,7 @@ ROWS={
 KEYS={'x':('Translate','Local'),'e':('Rotate','Local'),'s':('Scale','Local'),'g':('Translate','Local')}
 PINS={'browser.cjs':'24cb062a7330d2a436f43932c53319b6fe928ae2c7e9484177298c4439dbcf97','prepare-old.py':'c82adb36994aab4389442557071b3026237f669bf44ef7665d2d4d68c2da0d35','accepted-origin.json':'3cb4df600a0390db64dad95cf7993edfeb4255ec12cd7733986fe4ff2e300845','accepted-binding.json':'77c4089825b30c550b9ab11ea04d68c7b03e38dc9953b98a33237fae4802ecdb','fixture.glb':'c29453cdf018667aaddb74425403d78d2781b568a349fefad19313e14aa0036f'}
 PINS.update({'current/browser.cjs':'d77c786094b01c97c9c90f99d889c942c08237c7a429ecc00b794589c0e0c8fc','current/prepare-new.py':'93af8eff90b01a5b77bfb5f1d11a7037fa1f088799c31436b33f6d2e1bf9be45','current/accepted-old.json':'3b878beb2bf1d397c1aebae552f252d5f25699e877d4fd2233007eb3b9573e18'})
-PINS.update({'ordinary-browser.cjs':'7d539fa636b7303b6b9b1b52e35b4e0d99694cc956d7b427bae8a2fcef6fc7e9','prepare-ordinary.py':'75af977d5dd7870a891c4126a3c1c4e5047a972d37525f04f3ccbf23f6e28068'})
+PINS.update({'ordinary-browser.cjs':'7d539fa636b7303b6b9b1b52e35b4e0d99694cc956d7b427bae8a2fcef6fc7e9','prepare-ordinary.py':'1e6b2382dd3e7004f9d8361f0ec743a3bd38c628f0e75265bd8669f0ff7f7c54'})
 def need(x,m='assertion'):
     if not x:raise AssertionError(m)
 def pairs(xs):

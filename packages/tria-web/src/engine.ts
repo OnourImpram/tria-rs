@@ -2570,52 +2570,96 @@ export function placement(
   return { parent: above, trs, visible };
 }
 
+// Batch transport uses captured constructors and primitive validators. In
+// particular, a plain-array getter must not substitute a validator or copier.
+const TransformBatchIds = Uint32Array;
+const TransformBatchValues = Float32Array;
+const TransformBatchBuffer = ArrayBuffer;
+const transformBatchHasOwn = Object.hasOwn;
+const batchIsArray = Array.isArray;
+const batchIsInteger = Number.isInteger;
+const batchIsSafeInteger = Number.isSafeInteger;
+const batchIsFinite = Number.isFinite;
+const batchFround = Math.fround;
+
 function packedBatch(
+  raw: RawEngine,
   ids: Uint32Array | readonly NodeId[],
   values: Float32Array | readonly number[],
   stride: number,
   name: string,
 ): [Uint32Array, Float32Array] {
-  // Plain local views share the true typed-array bytes without copying.
-  const idView = localTypedView(ids, "Uint32Array");
-  const valueView = localTypedView(values, "Float32Array");
-  if (!idView && !Array.isArray(ids)) {
-    throw new TypeError("`ids` must be a Uint32Array or an array of node ids");
+  assertEngineLive(raw);
+  const idView = fixedOrdinaryTypedView(ids, "Uint32Array");
+  const valueView = fixedOrdinaryTypedView(values, "Float32Array");
+  if (!idView && !batchIsArray(ids)) {
+    throw new TypeError("`ids` must be an ordinary fixed Uint32Array or a dense array of node ids");
   }
-  if (!valueView && !Array.isArray(values)) {
-    throw new TypeError(`\`${name}\` must be a Float32Array or an array of numbers`);
+  if (!valueView && !batchIsArray(values)) {
+    throw new TypeError(`\`${name}\` must be an ordinary fixed Float32Array or a dense array of numbers`);
   }
-  const count = idView?.length ?? ids.length;
-  const length = valueView?.length ?? values.length;
-  if (length !== count * stride) {
+
+  // No caller property reads intervene when both inputs are fixed typed
+  // arrays, so the native copy can use their plain local views directly.
+  // A mixed input instead takes ownership of the typed partner *before*
+  // reading even the ordinary array's length: a getter may alter its bytes
+  // or detach its backing buffer while the rest of the request is read.
+  let packedIds: Uint32Array | undefined = idView?.view;
+  let packedValues: Float32Array | undefined = valueView?.view;
+  if (idView && !valueView) {
+    packedIds = new TransformBatchIds(idView.length);
+    for (let i = 0; i < idView.length; i++) packedIds[i] = idView.view[i];
+  } else if (valueView && !idView) {
+    packedValues = new TransformBatchValues(valueView.length);
+    for (let i = 0; i < valueView.length; i++) packedValues[i] = valueView.view[i];
+  }
+
+  const count = idView ? idView.length : ids.length;
+  assertEngineLive(raw);
+  if (!batchIsSafeInteger(count) || count < 0 || !batchIsSafeInteger(count * stride)) {
+    throw new RangeError("ids length must be a nonnegative, representable record count");
+  }
+  const length = valueView ? valueView.length : values.length;
+  assertEngineLive(raw);
+  if (!batchIsSafeInteger(length) || length < 0 || length !== count * stride) {
     throw new RangeError(`${name} length must equal ids.length * ${stride}`);
   }
 
-  // Validate before integer conversion. A genuine Uint32Array has already
-  // been converted by its caller, so the original values cannot be recovered.
-  let packedIds: Uint32Array;
-  if (idView) {
-    packedIds = idView;
-  } else {
-    const checked: number[] = [];
-    for (let i = 0; i < count; i++) checked.push(checkId(`ids[${i}]`, ids[i]));
-    packedIds = Uint32Array.from(checked);
-  }
-  let packedValues: Float32Array;
-  if (valueView) {
-    // Native validation checks representability/decomposition of every record.
-    packedValues = valueView;
-  } else {
-    const checked: number[] = [];
-    for (let i = 0; i < length; i++) {
-      const value = Math.fround(checkNumber(`${name}[${i}]`, values[i]));
-      if (!Number.isFinite(value)) {
-        throw new TypeError(`\`${name}[${i}]\` must be a finite Float32 number`);
+  // Read each own ordinary index once; never iterate, interpolate caller
+  // values into errors or coerce them before validating their primitive type.
+  if (!packedIds) {
+    packedIds = new TransformBatchIds(count);
+    for (let i = 0; i < count; i++) {
+      const present = transformBatchHasOwn(ids, i);
+      assertEngineLive(raw);
+      if (!present) throw new TypeError("ids must not contain holes");
+      const id = ids[i];
+      assertEngineLive(raw);
+      if (typeof id !== "number" || !batchIsInteger(id) || id < 0 || id > 0xffffffff) {
+        throw new TypeError("ids must contain unsigned 32-bit integers");
       }
-      checked.push(value);
+      packedIds[i] = id;
     }
-    packedValues = Float32Array.from(checked);
   }
+  if (!packedValues) {
+    packedValues = new TransformBatchValues(length);
+    for (let i = 0; i < length; i++) {
+      const present = transformBatchHasOwn(values, i);
+      assertEngineLive(raw);
+      if (!present) throw new TypeError(`${name} must not contain holes`);
+      const value = values[i];
+      assertEngineLive(raw);
+      if (typeof value !== "number") {
+        throw new TypeError(`${name} must contain numbers`);
+      }
+      const narrowed = batchFround(value);
+      if (!batchIsFinite(narrowed)) {
+        throw new TypeError(`${name} must contain finite Float32 numbers`);
+      }
+      packedValues[i] = narrowed;
+    }
+  }
+  assertEngineLive(raw);
   return [packedIds, packedValues];
 }
 
@@ -2751,12 +2795,6 @@ function convertNodeDirection(
   assertEngineLive(raw);
   return [x, y, z];
 }
-
-// Selected authored TRS batch transport uses captured constructors and own-index checks.
-const TransformBatchIds = Uint32Array;
-const TransformBatchValues = Float32Array;
-const TransformBatchBuffer = ArrayBuffer;
-const transformBatchHasOwn = Object.hasOwn;
 
 /** The node tree, `engine.scene`. */
 export class Scene {
@@ -3804,22 +3842,31 @@ export class Scene {
    * Packed local matrix update (`ids.length * 16` column-major floats).
    * Invalid input, unknown ids or matrices that cannot be decomposed to TRS
    * throw and move nothing. Returns record count; the last duplicate id wins.
-   * Typed arrays avoid the extra JavaScript conversion of plain number arrays.
+   * Two fixed ordinary typed arrays avoid extra JavaScript copies. A mixed
+   * input snapshots the typed partner before reading the dense numeric array.
+   * Shared, resizable and detached buffers are rejected.
    */
   updateInstancesBatch(ids: Uint32Array | readonly NodeId[], matrices: Float32Array | readonly number[]): number {
-    const [packedIds, packedMatrices] = packedBatch(ids, matrices, 16, "matrices");
-    return this.raw.update_instances_batch(packedIds, packedMatrices);
+    const [packedIds, packedMatrices] = packedBatch(this.raw, ids, matrices, 16, "matrices");
+    const count = this.raw.update_instances_batch(packedIds, packedMatrices);
+    assertEngineLive(this.raw);
+    return count;
   }
 
   /**
    * Packed local TRS update: 10 floats per node (position xyz, rotation xyzw,
    * scale xyz). Preserves authored components, including zero or negative scale.
    * Invalid input or an unknown id throws and moves nothing. Returns record
-   * count; the last duplicate id wins. Use typed arrays for large batches.
+   * count; the last duplicate id wins. Use two fixed ordinary typed arrays
+   * for large batches. A mixed input snapshots its typed partner first;
+   * plain arrays must be dense and shared, resizable or detached buffers
+   * are not accepted.
    */
   updateTransformsBatch(ids: Uint32Array | readonly NodeId[], transforms: Float32Array | readonly number[]): number {
-    const [packedIds, packedTransforms] = packedBatch(ids, transforms, 10, "transforms");
-    return this.raw.update_transforms_batch(packedIds, packedTransforms);
+    const [packedIds, packedTransforms] = packedBatch(this.raw, ids, transforms, 10, "transforms");
+    const count = this.raw.update_transforms_batch(packedIds, packedTransforms);
+    assertEngineLive(this.raw);
+    return count;
   }
 }
 
