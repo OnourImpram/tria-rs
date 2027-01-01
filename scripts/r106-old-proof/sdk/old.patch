@@ -1,0 +1,595 @@
+diff --git a/packages/tria-web/test/r106-transform-batch.test.mjs b/packages/tria-web/test/r106-transform-batch.test.mjs
+new file mode 100644
+index 0000000..02f2d00
+--- /dev/null
++++ b/packages/tria-web/test/r106-transform-batch.test.mjs
+@@ -0,0 +1,231 @@
++// R106 OLD-first: sparse authored local transform snapshots for existing packed updates.
++import assert from "node:assert/strict";
++import {createHash} from "node:crypto";
++import {readFileSync} from "node:fs";
++import {test} from "node:test";
++import {runInNewContext} from "node:vm";
++import {TriaEngine as Base,initTriaSync as initBase} from "../src/index.ts";
++import {TriaEngine as Asset,initTriaSync as initAsset} from "../src/gpu.ts";
++import {TriaEngine as BaseRaw} from "../wasm/tria_wasm.js";
++import {TriaEngine as AssetRaw} from "../wasm/tria_wasm_gpu.js";
++initBase(readFileSync(new URL("../wasm/tria_wasm_bg.wasm",import.meta.url)));
++initAsset(readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm",import.meta.url)));
++
++const API="readTransformsBatch", RAW="node_transforms_batch", MAGIC=0x31535442;
++const W=80,H=60,MAX=3.4028234663852886e38,MIN=2**-149,CAP=16*1024*1024,ROW=44;
++const mark=o=>console.log("R106_TRANSFORM_BATCH "+JSON.stringify(o));
++const sha=b=>createHash("sha256").update(b).digest("hex");
++const bits=values=>[...new Uint32Array(Float32Array.from(values).buffer)];
++const local=(s,id)=>{const {position,rotation,scale}=s.getTransform(id);return [...position,...rotation,...scale];};
++const A=[-0,2,3,0,-0,0,2,2,-0,-3],B=[1,-0,5,-0,0,0,-2,-1,0,4];
++const GOLD={zeroId:true,signedZero:true,nonunitQuaternion:true,negativeScale:true,zeroScale:true,hiddenChild:true,roundTrip:true,rgba:"03f221aa20aa3fbfc4ea1c509685ed8568e73072e7a8159393f1c8dcda06149b"};
++function owner(t,Engine){
++ const e=new Engine(W,H);t.after(()=>e.dispose());return e;
++}
++function make(t,Engine){
++ const e=owner(t,Engine),s=e.scene;
++ e.camera.lookAt({eye:[0,0,8],target:[0,0,0],up:[0,1,0],fovY:.9,near:.25,far:16});
++ e.setClearColor([0,0,0,1]);e.postProcess.set({toneMap:"linear"});
++ const a=s.addGroup("zero parent",{visible:false});
++ const b=s.addGroup("child",{parent:a,visible:true});
++ assert.deepEqual([a,b],[0,1]);
++ const g=e.geometries.create({positions:[0,0,0],indices:[0],topology:"points"});
++ const m=e.materials.create({unlit:true,baseColor:[0,1,0,1]});
++ const p=s.addMesh("visible independent point",g,m);
++ assert.equal(s.updateTransformsBatch([a,b],[...A,...B]),2);
++ assert.deepEqual(bits(local(s,a)),bits(A));assert.deepEqual(bits(local(s,b)),bits(B));
++ assert.equal(s.getParent(a),null);assert.equal(s.getParent(b),a);
++ assert.equal(s.isVisible(a),false);assert.equal(s.isVisible(b),true);
++ return {e,s,a,b,p,g,m};
++}
++function frame(f){
++ const expected=Buffer.alloc(W*H*4);expected.fill(Buffer.from([0,0,0,255]));
++ expected.set([0,255,0,255],4*(H/2*W+W/2));
++ const actual=Buffer.from(f.e.renderCpu());assert.deepEqual(actual,expected);
++ assert.equal(f.e.pickRawPointPixel(W/2,H/2)?.nodeId,f.p);assert.equal(sha(actual),GOLD.rgba);
++ return actual;
++}
++function state(f){
++ const {e,s}=f;
++ return {ids:s.ids(),rows:s.ids().map(id=>[id,s.getName(id),s.getParent(id),s.isVisible(id),bits(local(s,id)),s.getGeometries(id),s.getMaterials(id)]),telemetry:e.telemetry(),json:e.exportSceneJson()};
++}
++function controls(t,Engine){
++ const f=make(t,Engine),{s,a,b,e}=f,initial=frame(f),before=state(f);
++ const old=[...local(s,a),...local(s,b)];
++ // Existing packed update accepts duplicates and keeps the last authored row.
++ const alternate=[4,5,6,0,0,0,1,1,2,-1];
++ assert.equal(s.updateTransformsBatch([a,a,b],[...alternate,...A,...alternate]),3);
++ assert.deepEqual(bits(local(s,a)),bits(A));assert.deepEqual(bits(local(s,b)),bits(alternate));
++ assert.equal(s.updateTransformsBatch([a,b],old),2);
++ assert.deepEqual(state(f),before);assert.deepEqual(frame(f),initial);
++ return {...f,initial};
++}
++function overflow(t,Engine){
++ const e=owner(t,Engine),s=e.scene;
++ const parent=s.addGroup("overflow parent",{scale:[MAX,1,1],visible:false});
++ const child=s.addGroup("valid hidden local",{parent,scale:[2,1,1],position:[-0,3,4],rotation:[0,0,0,2]});
++ const want=[-0,3,4,0,0,0,2,2,1,1];
++ assert.equal(parent,0);assert.deepEqual(bits(local(s,child)),bits(want));
++ assert.throws(()=>s.worldMatrix(child));assert.throws(()=>s.hierarchySnapshot(16,4096));
++ assert.equal(s.getParent(child),parent);assert.equal(s.isVisible(parent),false);
++ return {e,s,parent,child,want};
++}
++function requireApi(f,Raw,entry,kind){
++ const types=[typeof f.s[API],typeof Raw.prototype[RAW]];
++ if(types.every(x=>x==="function"))return;
++ assert.deepEqual(types,["undefined","undefined"],"partial R106 API is not the frozen OLD baseline");
++ const before=state(f);assert.throws(()=>f.s[API]([f.a],ROW),TypeError);
++ assert.deepEqual(state(f),before);assert.deepEqual(frame(f),f.initial);
++ mark({entry,case:kind+"-absent",gold:GOLD,types,missingFacadeInvocations:1,unchanged:true});
++ assert.fail("R106_TRANSFORM_BATCH_REQUIRED "+kind);
++}
++function result(s,ids,expect,cap=ids.length*ROW){
++ const got=s[API](ids,cap);
++ assert.deepEqual(Object.keys(got).sort(),["ids","transforms"]);
++ assert.ok(got.ids instanceof Uint32Array && got.transforms instanceof Float32Array);
++ assert.deepEqual([...got.ids],Array.from(ids));assert.deepEqual(bits(got.transforms),bits(expect));
++ assert.notEqual(got.ids.buffer,got.transforms.buffer);
++ return got;
++}
++function rawGroup(raw,name,position,rotation,scale,parent=undefined){
++ return raw.add_node(name,parent,undefined,undefined,new Float32Array([...position,...rotation,...scale]),false);
++}
++function expectedPacket(ids,values){
++ assert.equal(values.length,ids.length*10);
++ const out=[MAGIC,ids.length];for(let i=0;i<ids.length;i++)out.push(ids[i],...bits(values.slice(i*10,i*10+10)));
++ return Uint32Array.from(out);
++}
++const flip=(x,i,value)=>{const y=x.slice();y[i]=value;return y;};
++for(const [entry,Engine,Raw] of [["CPU",Base,BaseRaw],["GPU-capable CPU",Asset,AssetRaw]]){
++ test(entry+": R106 retained authored local values packed edit round trip and point frame",t=>{
++  const f=controls(t,Engine);assert.equal(Object.is(local(f.s,f.a)[0],-0),true);
++  assert.equal(Object.is(local(f.s,f.a)[8],-0),true);
++  mark({entry,case:"control",gold:GOLD});
++ });
++ test(entry+": R106 retained local values remain legal beneath invalid authored world",t=>{
++  const f=overflow(t,Engine),before=f.e.telemetry();
++  assert.deepEqual(bits(local(f.s,f.child)),bits(f.want));
++  const stale=f.s.addGroup("retired");f.s.remove(stale);assert.throws(()=>f.s.getTransform(stale));
++  assert.deepEqual(bits(local(f.s,f.child)),bits(f.want));
++  assert.equal(f.e.telemetry().frame_count,before.frame_count);
++  mark({entry,case:"local-only-control",localWords:bits(f.want),parent:0,worldDenied:true,hierarchyDenied:true,staleDenied:true});
++ });
++ test(entry+": R106 selected local transform batch order duplicate identity and owned restore",t=>{
++  const f=controls(t,Engine);requireApi(f,Raw,entry,"ordered");const {s,a,b,e}=f,before=state(f);
++  const ids=new Uint32Array([b,a,b]),expect=[...B,...A,...B];
++  const snapshot=result(s,ids,expect);
++  assert.notEqual(snapshot.ids.buffer,ids.buffer);
++  assert.deepEqual(state(f),before);ids.fill(99);
++  assert.deepEqual([...snapshot.ids],[b,a,b]);assert.deepEqual(bits(snapshot.transforms),bits(expect));
++  const second=result(s,[b,a,b],expect);
++  second.ids[0]=99;second.transforms[0]=99;
++  assert.deepEqual(state(f),before);assert.deepEqual(bits(snapshot.transforms),bits(expect));
++  const changed=[9,8,7,0,0,0,1,1,1,1];
++  assert.equal(s.updateTransformsBatch([a,b],[...changed,...changed]),2);
++  assert.equal(s.updateTransformsBatch(snapshot.ids,snapshot.transforms),3);
++  assert.deepEqual(state(f),before);assert.deepEqual(frame(f),f.initial);
++  const held=result(s,[a],A);
++  e.dispose();assert.deepEqual([...held.ids],[a]);assert.deepEqual(bits(held.transforms),bits(A));
++  mark({entry,case:"ordered",gold:GOLD,records:3,duplicateOrder:true,ownedAfterInputAndOwner:true,noRenderRead:true,roundTrip:true,completeFrame:true});
++ });
++ test(entry+": R106 bounded sparse authored selection through invalid world and stale records",t=>{
++  const f=controls(t,Engine);requireApi(f,Raw,entry,"bounded");const q=overflow(t,Engine);
++  const f0=q.e.telemetry();
++  const got=result(q.s,[q.child],q.want,ROW);assert.deepEqual(q.e.telemetry(),f0);
++  assert.throws(()=>q.s.worldMatrix(q.child));
++  const ids=[],values=[];
++  for(let i=0;i<256;i++){
++   const id=q.s.addGroup("sparse node "+i,{position:[i,-0,-i],scale:[-1,0,1]});
++   const want=[i,-0,-i,0,0,0,1,-1,0,1];
++   assert.deepEqual(bits(local(q.s,id)),bits(want));ids.push(id);values.push(want);
++  }
++  const selected=[],expected=[];
++  for(let i=0;i<1024;i++){
++   const index=(i*73)%256;selected.push(ids[index]);expected.push(...values[index]);
++  }
++  const cap=selected.length*ROW;assert.equal(cap,45056);
++  result(q.s,new Uint32Array(selected),expected,cap);
++  assert.throws(()=>q.s[API](selected,cap-1));assert.throws(()=>q.s[API]([q.child],0));
++  result(q.s,[],[],0);result(q.s,new Uint32Array(),[],CAP);
++  const stale=q.s.addGroup("retired");q.s.remove(stale);
++  const before=q.s.ids(),localBefore=bits(local(q.s,q.child)),telemetry=q.e.telemetry();
++  for(const missing of [stale,0xffffffff])assert.throws(()=>q.s[API]([q.child,missing],2*ROW));
++  assert.deepEqual(q.s.ids(),before);assert.deepEqual(bits(local(q.s,q.child)),localBefore);
++  assert.deepEqual(q.e.telemetry(),telemetry);assert.deepEqual(bits(got.transforms),bits(q.want));
++  mark({entry,case:"bounded",gold:GOLD,selectedRecords:1024,distinctSelected:256,payload:45056,capExact:true,capBelowDenied:true,emptyZero:true,staleLaterDenied:true,unknownLaterDenied:true,invalidWorldLocal:true,sceneUnchanged:true});
++ });
++ test(entry+": R106 strict input liveness and exact owned uint32 packet transport",t=>{
++  const f=controls(t,Engine);requireApi(f,Raw,entry,"denials");const {s,a,b}=f;
++  const raw=new Raw(W,H);t.after(()=>raw.free());
++  const rid=rawGroup(raw,"zero",A.slice(0,3),A.slice(3,7),A.slice(7));
++  const sid=rawGroup(raw,"child",B.slice(0,3),B.slice(3,7),B.slice(7),rid);
++  assert.deepEqual([rid,sid],[0,1]);
++  const original=Raw.prototype[RAW],before=state(f);let calls=0,coercions=0,metadataReads=0,iteratorReads=0,later=0;
++  const hostile={valueOf(){coercions++;return 0;},toString(){coercions++;return "0";},toJSON(){coercions++;return 0;}};
++  const shared=new Uint32Array(new SharedArrayBuffer(4));
++  const detached=new Uint32Array([a]);structuredClone(detached.buffer,{transfer:[detached.buffer]});
++  const resizable=new ArrayBuffer(4,{maxByteLength:8}),resizableView=new Uint32Array(resizable);
++  const outOfBounds=new Uint32Array(resizable,0,1);resizable.resize(0);
++  const inBoundsResizable=new Uint32Array(new ArrayBuffer(4,{maxByteLength:8}));
++  const inherited=[];inherited.length=1;const ancestor=Object.create(Array.prototype);Object.defineProperty(ancestor,"0",{get(){later++;return a;}});Object.setPrototypeOf(inherited,ancestor);
++  const malformed=[null,undefined,{},[NaN],[Infinity],[-1],[.5],[2**32],["0"],[0n],[Symbol()],[new Number(0)],[hostile],new Array(1),inherited,new Float32Array([0]),new Int32Array([0]),new Uint16Array([0]),new Proxy(new Uint32Array([a]),{}),shared,detached,resizableView,outOfBounds,inBoundsResizable,{length:1,0:a},new DataView(new ArrayBuffer(4)),new Proxy([],{get(t,k){return k==="length"?NaN:Reflect.get(t,k);}})];
++  const badCaps=[NaN,Infinity,-1,.5,CAP+1,2**32,"44",44n,Symbol(),new Number(44),hostile];
++  const hook=()=>{Raw.prototype[RAW]=function(...args){calls++;return original.apply(this,args);};};
++  try{
++   hook();
++   for(const ids of malformed)assert.throws(()=>s[API](ids,ROW));
++   for(const cap of badCaps)assert.throws(()=>s[API]([a],cap));
++   assert.throws(()=>s[API]([a,b],ROW));
++   assert.equal(calls,0);assert.equal(coercions,0);assert.equal(later,0);
++   const valid=[a,b];const reads=[0,0];let lengthReads=0;const once=new Proxy(valid,{get(t,k){if(k==="length")lengthReads++;if(k==="0"||k==="1"){const i=Number(k);return ++reads[i]===1?t[i]:9999;}if(k===Symbol.iterator){iteratorReads++;throw Error("iterator");}return Reflect.get(t,k);}});
++   const owned=s[API](once,2*ROW);assert.deepEqual([...owned.ids],[a,b]);assert.deepEqual(bits(owned.transforms),bits([...A,...B]));assert.deepEqual(reads,[1,1]);assert.equal(lengthReads,1);
++   const foreign=runInNewContext("new Uint32Array([99,0,1,88]).subarray(1,3)");
++   for(const key of ["length","byteLength","byteOffset","buffer"])Object.defineProperty(foreign,key,{get(){metadataReads++;throw Error("metadata");}});
++   const copied=s[API](foreign,2*ROW);assert.deepEqual([...copied.ids],[a,b]);assert.deepEqual(bits(copied.transforms),bits([...A,...B]));
++   foreign[0]=99;assert.deepEqual([...copied.ids],[a,b]);
++   assert.equal(calls,2);
++   let packet;Raw.prototype[RAW]=function(...args){packet=original.apply(this,args);return packet;};
++   const validResult=s[API]([b,a,b],3*ROW),good=expectedPacket([b,a,b],[...B,...A,...B]);
++   assert.ok(packet instanceof Uint32Array);assert.deepEqual(packet,good);
++   validResult.ids[0]=99;validResult.transforms[0]=89;assert.deepEqual(packet,good);
++   packet[2]=99;assert.deepEqual([...validResult.ids],[99,a,b]);assert.equal(validResult.transforms[0],89);
++   const sharedPacket=new Uint32Array(new SharedArrayBuffer(good.byteLength));sharedPacket.set(good);
++   const detachedPacket=good.slice();structuredClone(detachedPacket.buffer,{transfer:[detachedPacket.buffer]});
++   const rabPacket=new Uint32Array(new ArrayBuffer(good.byteLength,{maxByteLength:good.byteLength+4}));rabPacket.set(good);
++   const zeroQuat=good.slice();zeroQuat.fill(0,6,10);
++   const malformedPackets=[Array.from(good),new Float32Array(good),good.slice(0,-1),Uint32Array.from([...good,0]),flip(good,0,0),flip(good,1,2),flip(good,2,a),flip(good,3,0x7fc00000),flip(good,8,0x7f800000),flip(good,12,0xff800000),zeroQuat,new Proxy(good,{}),sharedPacket,detachedPacket,rabPacket];
++   for(const bad of malformedPackets){Raw.prototype[RAW]=()=>bad;assert.throws(()=>s[API]([b,a,b],3*ROW));}
++   const foreignPacket=runInNewContext("new Uint32Array([99,...good,88]).subarray(1,good.length+1)",{good:[...good]});
++   for(const key of ["length","byteLength","byteOffset","buffer"])Object.defineProperty(foreignPacket,key,{get(){metadataReads++;throw Error("metadata");}});
++   Object.defineProperty(foreignPacket,Symbol.iterator,{get(){iteratorReads++;throw Error("iterator");}});
++   Object.defineProperty(foreignPacket,"subarray",{get(){iteratorReads++;throw Error("subarray");}});
++   Raw.prototype[RAW]=()=>foreignPacket;
++   const returned=s[API]([b,a,b],3*ROW);assert.deepEqual([...returned.ids],[b,a,b]);assert.deepEqual(bits(returned.transforms),bits([...B,...A,...B]));
++   foreignPacket[2]=99;foreignPacket[3]=0;assert.deepEqual([...returned.ids],[b,a,b]);assert.deepEqual(bits(returned.transforms),bits([...B,...A,...B]));
++   Raw.prototype[RAW]=original;
++   const native=raw[RAW](new Uint32Array([sid,rid,sid]),3*ROW);assert.deepEqual(native,expectedPacket([sid,rid,sid],[...B,...A,...B]));
++   assert.deepEqual(raw[RAW](new Uint32Array(),0),new Uint32Array([MAGIC,0]));
++   for(const [ids,cap] of [[[rid],ROW-1],[[rid,sid],ROW],[[rid,0xffffffff],2*ROW],[[],CAP+1]])assert.throws(()=>raw[RAW](new Uint32Array(ids),cap));
++   raw.remove_node(sid);assert.throws(()=>raw[RAW](new Uint32Array([rid,sid]),2*ROW));
++   assert.deepEqual(raw[RAW](new Uint32Array([rid]),ROW),expectedPacket([rid],A));
++   hook();const prior=calls;
++   const dead=owner(t,Engine),deadScene=dead.scene;dead.dispose();assert.throws(()=>deadScene[API]([],0),/disposed/i);
++   const duringLength=owner(t,Engine),lid=duringLength.scene.addGroup("length");
++   const lengthProxy=new Proxy([lid],{get(target,key){if(key==="length"){duringLength.dispose();return 1;}if(key==="0")later++;return Reflect.get(target,key);}});
++   assert.throws(()=>duringLength.scene[API](lengthProxy,ROW),/disposed/i);
++   const duringOwn=owner(t,Engine),oid=duringOwn.scene.addGroup("own");
++   const ownProxy=new Proxy([oid],{getOwnPropertyDescriptor(target,key){if(key==="0")duringOwn.dispose();return Reflect.getOwnPropertyDescriptor(target,key);},get(target,key){if(key==="0")later++;return Reflect.get(target,key);}});
++   assert.throws(()=>duringOwn.scene[API](ownProxy,ROW),/disposed/i);
++   const duringRead=owner(t,Engine),xid=duringRead.scene.addGroup("read");
++   const read=[xid,xid];Object.defineProperty(read,"0",{get(){duringRead.dispose();return xid;}});Object.defineProperty(read,"1",{get(){later++;return xid;}});
++   assert.throws(()=>duringRead.scene[API](read,2*ROW),/disposed/i);
++   assert.equal(calls,prior);assert.equal(later,0);
++   const duringRaw=owner(t,Engine),n=duringRaw.scene.addGroup("return");
++   Raw.prototype[RAW]=()=>{duringRaw.dispose();return expectedPacket([n],[0,0,0,0,0,0,1,1,1,1]);};
++   assert.throws(()=>duringRaw.scene[API]([n],ROW),/disposed/i);
++   assert.deepEqual(state(f),before);
++  }finally{Raw.prototype[RAW]=original;}
++  assert.equal(coercions,0);assert.equal(metadataReads,0);assert.equal(iteratorReads,0);assert.equal(later,0);assert.deepEqual(frame(f),f.initial);
++  mark({entry,case:"denials",gold:GOLD,invalidInputs:27,invalidCaps:11,rawBeforeInputValidation:0,coercions:0,readOnce:true,metadataReads:0,iteratorReads:0,malformedPackets:15,foreignOffsetOwned:true,nativeDenials:5,disposedBeforeRaw:4,disposedAfterRaw:1,laterReadsAfterDispose:0,sceneUnchanged:true,completeFrame:true});
++ });
++}
+diff --git a/packages/tria-web/test/r106-transform-batch.types.ts b/packages/tria-web/test/r106-transform-batch.types.ts
+new file mode 100644
+index 0000000..d022105
+--- /dev/null
++++ b/packages/tria-web/test/r106-transform-batch.types.ts
+@@ -0,0 +1,30 @@
++import type {TriaEngine as Base,NodeId,NodeTransformBatch,Scene} from "../src/index.ts";
++import type {TriaEngine as Asset,NodeTransformBatch as GpuBatch} from "../src/gpu.ts";
++declare const base:Base,asset:Asset,ids:readonly NodeId[],packed:Uint32Array,bytes:number;
++const legacy:ReturnType<Scene["getTransform"]>=base.scene.getTransform(0);
++const updated:number=asset.scene.updateTransformsBatch(packed,new Float32Array(10));
++const a:NodeTransformBatch=base.scene.readTransformsBatch(ids,bytes);
++const b:GpuBatch=asset.scene.readTransformsBatch(packed,bytes);
++const returnedIds:Uint32Array=a.ids;
++const returnedTrs:Float32Array=b.transforms;
++asset.scene.updateTransformsBatch(a.ids,a.transforms);
++type Sig=(ids:Uint32Array|readonly NodeId[],maxBytes:number)=>NodeTransformBatch;
++type Get<T>=T extends Record<"readTransformsBatch",infer F extends (...args:never[])=>unknown>?F:Sig;
++type Exact<X,Y>=(<T>()=>T extends X?1:2) extends (<T>()=>T extends Y?1:2)?true:false;
++type Assert<T extends true>=T;
++type S=Assert<Exact<Get<Scene>,Sig>>;
++type A=Assert<Exact<Get<Base["scene"]>,Sig>>;
++type B=Assert<Exact<Get<Asset["scene"]>,Sig>>;
++void [legacy,updated,returnedIds,returnedTrs];
++// @ts-expect-error IDs are not a float stream.
++base.scene.readTransformsBatch(new Float32Array([1]),44);
++// @ts-expect-error Budget is explicit and required.
++asset.scene.readTransformsBatch(packed);
++// @ts-expect-error IDs cannot be string arrays.
++asset.scene.readTransformsBatch(["1"],44);
++// @ts-expect-error A byte budget cannot be a string.
++base.scene.readTransformsBatch(ids,"44");
++type Shape={readonly ids:Uint32Array;readonly transforms:Float32Array};
++type ResultShape<T>=T extends Record<"readTransformsBatch",(...args:never[])=>infer R>?R:Shape;
++type R=Assert<Exact<ResultShape<Scene>,Shape>>;
++export type Checks=[S,A,B,R];
+diff --git a/crates/tria-wasm/tests/r106_transform_batch_legacy.rs b/crates/tria-wasm/tests/r106_transform_batch_legacy.rs
+new file mode 100644
+index 0000000..7ef3234
+--- /dev/null
++++ b/crates/tria-wasm/tests/r106_transform_batch_legacy.rs
+@@ -0,0 +1,81 @@
++//! R106 old public authored-local controls; no reference to the missing batch read ABI.
++use tria_wasm::TriaEngine;
++
++const A: [f32; 10] = [-0., 2., 3., 0., -0., 0., 2., 2., -0., -3.];
++const B: [f32; 10] = [1., -0., 5., -0., 0., 0., -2., -1., 0., 4.];
++const OTHER: [f32; 10] = [4., 5., 6., 0., 0., 0., 1., 1., 2., -1.];
++
++fn same_bits(actual: &[f32], expected: &[f32]) {
++    assert_eq!(actual.len(), expected.len());
++    assert!(
++        actual
++            .iter()
++            .zip(expected)
++            .all(|(a, b)| a.to_bits() == b.to_bits())
++    );
++}
++
++#[test]
++fn r106_existing_local_bits_and_packed_update_controls() {
++    let mut e = TriaEngine::new(16, 16).unwrap();
++    let a = e.add_node("zero", None, None, None, &A, false).unwrap();
++    let b = e.add_node("child", Some(a), None, None, &B, true).unwrap();
++    assert_eq!([a, b], [0, 1]);
++    let before = e.export_scene_json().unwrap();
++    let telemetry = e.telemetry_json();
++    same_bits(&e.node_values(a).unwrap(), &A);
++    same_bits(&e.node_values(b).unwrap(), &B);
++    assert_eq!(e.node_parent(b).unwrap(), Some(a));
++    assert_eq!(e.node_children(Some(a)).unwrap(), vec![b]);
++    assert!(!e.node_visible(a).unwrap());
++    assert!(e.node_visible(b).unwrap());
++    assert_eq!(
++        e.update_transforms_batch(&[a, a, b], &[OTHER, A, OTHER].concat())
++            .unwrap(),
++        3
++    );
++    same_bits(&e.node_values(a).unwrap(), &A);
++    same_bits(&e.node_values(b).unwrap(), &OTHER);
++    assert_eq!(
++        e.update_transforms_batch(&[a, b], &[A, B].concat())
++            .unwrap(),
++        2
++    );
++    same_bits(&e.node_values(a).unwrap(), &A);
++    same_bits(&e.node_values(b).unwrap(), &B);
++    assert_eq!(e.export_scene_json().unwrap(), before);
++    assert_eq!(e.telemetry_json(), telemetry);
++    println!("R106_TRANSFORM_BATCH_NATIVE_LEGACY local_words=20 signed_zero=true nonunit=true duplicate_update=true round_trip=true id_zero=true unchanged=true no_absent_symbol=true");
++}
++
++#[test]
++fn r106_existing_local_values_do_not_require_valid_world() {
++    let mut e = TriaEngine::new(16, 16).unwrap();
++    let parent = e
++        .add_node(
++            "overflow parent",
++            None,
++            None,
++            None,
++            &[0., 0., 0., 0., 0., 0., 1., f32::MAX, 1., 1.],
++            false,
++        )
++        .unwrap();
++    let local = [-0., 3., 4., 0., 0., 0., 2., 2., 1., 1.];
++    let child = e
++        .add_node("valid local", Some(parent), None, None, &local, true)
++        .unwrap();
++    let before = e.telemetry_json();
++    assert_eq!(parent, 0);
++    same_bits(&e.node_values(child).unwrap(), &local);
++    assert!(e.node_world(child).is_err());
++    assert!(e.node_hierarchy_snapshot(16, 4096, None).is_err());
++    assert_eq!(e.node_parent(child).unwrap(), Some(parent));
++    same_bits(&e.node_values(child).unwrap(), &local);
++    assert_eq!(e.telemetry_json(), before);
++    let stale = e.add_node("retired", None, None, None, &A, false).unwrap();
++    e.remove_node(stale).unwrap();
++    assert!(e.node_values(stale).is_err());
++    same_bits(&e.node_values(child).unwrap(), &local);
++    println!("R106_TRANSFORM_BATCH_NATIVE_LEGACY world_denied=true hierarchy_denied=true local_valid=true stale_denied=true id_zero=true no_absent_symbol=true");
++}
+diff --git a/scripts/verify-r106-transform-batch.py b/scripts/verify-r106-transform-batch.py
+new file mode 100644
+index 0000000..77fc46a
+--- /dev/null
++++ b/scripts/verify-r106-transform-batch.py
+@@ -0,0 +1,229 @@
++#!/usr/bin/env python3
++"""R106 frozen OLD-only and future NEW selected-local-TRS batch proof; no test replay."""
++from pathlib import Path
++import argparse
++import hashlib
++import json
++import re
++
++SOURCE_SHA="85ce18f92db1d5656f35f4cf6cfc6319f3b14aea40492d430694fe13be5a8777"
++INSTALLED_SHA="5526a9f5c7161c7b029c68b73d29f8b9c0d63e0de89406ce8e085c9d4cde0478"
++SOURCE_TYPE_SHA="e39b5e3b8037703ddb4a1e7869361276a705ab889c5a90e5d6d4a0758b3ec48d"
++INSTALLED_TYPE_SHA="132e891f305dd0791497bba90ad1af75008df8e22256510c76c84091033703ae"
++NATIVE_SOURCE_SHA="fc1cf16b79f50ed9b26e09660090929bcd7fa6f1568bd3338a7b61c62b1c2f8a"
++OLD_RAW_SHA="1840c1ae860ff6c234f0af667c4ee6ff91dd017695c60a270314823f0046f088"
++PREFIX="# R106_TRANSFORM_BATCH "
++ENTRIES=("CPU","GPU-capable CPU")
++CASES=("control","local-only-control","ordered","bounded","denials")
++TITLE_SUFFIXES=(
++    "retained authored local values packed edit round trip and point frame",
++    "retained local values remain legal beneath invalid authored world",
++    "selected local transform batch order duplicate identity and owned restore",
++    "bounded sparse authored selection through invalid world and stale records",
++    "strict input liveness and exact owned uint32 packet transport",
++)
++TITLES=[entry+": R106 "+title for entry in ENTRIES for title in TITLE_SUFFIXES]
++GOLD={"zeroId":True,"signedZero":True,"nonunitQuaternion":True,"negativeScale":True,
++      "zeroScale":True,"hiddenChild":True,"roundTrip":True,
++      "rgba":"03f221aa20aa3fbfc4ea1c509685ed8568e73072e7a8159393f1c8dcda06149b"}
++LOCAL_WORDS=[2147483648,1077936128,1082130432,0,0,0,1073741824,1073741824,1065353216,1065353216]
++RUNTIME_REPLACEMENTS=[
++    ("../src/index.ts","@tria-rs/web"),("../src/gpu.ts","@tria-rs/web/gpu"),
++    ("../wasm/tria_wasm.js","@tria-rs/web/wasm/tria_wasm.js"),
++    ("../wasm/tria_wasm_gpu.js","@tria-rs/web/wasm/tria_wasm_gpu.js"),
++    ('new URL("../wasm/tria_wasm_bg.wasm",import.meta.url)','new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_bg.wasm"))'),
++    ('new URL("../wasm/tria_wasm_gpu_bg.wasm",import.meta.url)','new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"))'),
++]
++TYPE_REPLACEMENTS=RUNTIME_REPLACEMENTS[:2]
++LEGACY_NATIVE_NAMES=[
++    "r106_existing_local_bits_and_packed_update_controls",
++    "r106_existing_local_values_do_not_require_valid_world",
++]
++LEGACY_NATIVE_MARKERS=[
++    "R106_TRANSFORM_BATCH_NATIVE_LEGACY local_words=20 signed_zero=true nonunit=true duplicate_update=true round_trip=true id_zero=true unchanged=true no_absent_symbol=true",
++    "R106_TRANSFORM_BATCH_NATIVE_LEGACY world_denied=true hierarchy_denied=true local_valid=true stale_denied=true id_zero=true no_absent_symbol=true",
++]
++
++def sha(b):
++    return hashlib.sha256(b).hexdigest()
++
++def literal(value):
++    return json.dumps(value,separators=(",",":"),ensure_ascii=False,allow_nan=False)
++
++def strict_json(s):
++    def pairs(items):
++        result={}
++        for k,v in items:
++            assert k not in result,"duplicate JSON key"
++            result[k]=v
++        return result
++    return json.loads(s,object_pairs_hook=pairs,
++                      parse_constant=lambda s: (_ for _ in ()).throw(ValueError(s)))
++
++def convert(source,replacements):
++    for a,b in replacements:
++        assert source.count(a)==1 and b not in source,("wrong replacement",a)
++        source=source.replace(a,b)
++    return source
++
++def installed(source,types=False):
++    assert sha(source)==(SOURCE_TYPE_SHA if types else SOURCE_SHA)
++    rr=TYPE_REPLACEMENTS if types else RUNTIME_REPLACEMENTS
++    data=convert(source.decode("utf-8"),rr).encode("utf-8")
++    assert sha(data)==(INSTALLED_TYPE_SHA if types else INSTALLED_SHA)
++    assert convert(data.decode("utf-8"),[(b,a) for a,b in reversed(rr)]).encode("utf-8")==source
++    return data
++
++def expected(phase):
++    assert phase in ("old","new")
++    old=phase=="old"
++    rows=[]
++    for entry in ENTRIES:
++        for case in CASES:
++            row={"entry":entry,"case":case}
++            if case=="local-only-control":
++                row.update(localWords=LOCAL_WORDS,parent=0,worldDenied=True,
++                           hierarchyDenied=True,staleDenied=True)
++            else:
++                row.update(gold=GOLD)
++                if case=="control":
++                    pass
++                elif old:
++                    row.update(case=case+"-absent",types=["undefined","undefined"],
++                               missingFacadeInvocations=1,unchanged=True)
++                elif case=="ordered":
++                    row.update(records=3,duplicateOrder=True,ownedAfterInputAndOwner=True,
++                               noRenderRead=True,roundTrip=True,completeFrame=True)
++                elif case=="bounded":
++                    row.update(selectedRecords=1024,distinctSelected=256,payload=45056,
++                               capExact=True,capBelowDenied=True,emptyZero=True,staleLaterDenied=True,
++                               unknownLaterDenied=True,invalidWorldLocal=True,sceneUnchanged=True)
++                else:
++                    assert case=="denials"
++                    row.update(invalidInputs=27,invalidCaps=11,rawBeforeInputValidation=0,
++                               coercions=0,readOnce=True,metadataReads=0,iteratorReads=0,
++                               malformedPackets=15,foreignOffsetOwned=True,nativeDenials=5,
++                               disposedBeforeRaw=4,disposedAfterRaw=1,laterReadsAfterDispose=0,
++                               sceneUnchanged=True,completeFrame=True)
++            rows.append(row)
++    return rows
++
++def validate(stdout,stderr,rc,phase):
++    old=phase=="old"
++    assert rc==(1 if old else 0) and stderr==""
++    lines=stdout.splitlines()
++    assert lines.count("TAP version 13")==lines.count("1..10")==1
++    assert [l.removeprefix("# Subtest: ") for l in lines if l.startswith("# Subtest: ")]==TITLES
++    results=[(i,l) for i,l in enumerate(lines) if re.match(r"^(ok|not ok) [1-9][0-9]* - ",l)]
++    healthy=(1,2,6,7)
++    want=[f"{'not ok' if old and i not in healthy else 'ok'} {i} - {title}"
++          for i,title in enumerate(TITLES,1)]
++    assert [l for i,l in results]==want
++    for j,(i,l) in enumerate(results):
++        tail=results[j+1][0] if j+1<len(results) else len(lines)
++        block=lines[i:tail]
++        issues=[x.strip() for x in block if x.strip().startswith(
++            ("error:","code:","failureType:","name:","operator:"))]
++        if old and j+1 not in healthy:
++            case=CASES[j%5]
++            assert issues==["failureType: 'testCodeFailure'",
++                            f"error: 'R106_TRANSFORM_BATCH_REQUIRED {case}'",
++                            "code: 'ERR_ASSERTION'","name: 'AssertionError'","operator: 'fail'"]
++            assert any("requireApi (" in x and "r106-transform-batch.test.mjs:" in x for x in block)
++        else:
++            assert not issues
++    assert [l for l in lines if l.startswith(("# tests ","# suites ","# pass ","# fail ","# cancelled ","# skipped ","# todo "))]==[
++        "# tests 10","# suites 0",f"# pass {4 if old else 10}",f"# fail {6 if old else 0}",
++        "# cancelled 0","# skipped 0","# todo 0"]
++    raw=[l.removeprefix(PREFIX) for l in lines if l.startswith(PREFIX)]
++    assert len(raw)==sum("R106_TRANSFORM_BATCH " in l for l in lines)==10
++    rows=expected(phase)
++    assert [strict_json(l) for l in raw]==rows
++    assert raw==[literal(r) for r in rows],"literal marker drift"
++    digest=sha("\n".join(raw).encode())
++    assert sum("R106_TRANSFORM_BATCH_REQUIRED " in l for l in lines)==(6 if old else 0)
++    if old:
++        assert digest==OLD_RAW_SHA
++    return {"phase":phase,"tests":10,"passed":4 if old else 10,
++            "requiredRed":6 if old else 0,"markerRows":10,"markerSha256":digest,
++            "literalRows":raw,"sourceFixtureSha256":SOURCE_SHA,
++            "installedFixtureSha256":INSTALLED_SHA}
++
++def validate_types(stdout,stderr,rc,phase):
++    old=phase=="old"
++    assert (rc in (1,2) if old else rc==0) and stderr==""
++    if not old:
++        assert stdout==""
++        return {"phase":"new","diagnostics":[]}
++    rows=[]
++    for line in stdout.splitlines():
++        m=re.fullmatch(r".*r106-transform-batch\.types\.ts\((\d+),(\d+)\): error TS(\d+): (.*)",line)
++        assert m,line
++        n,c,code,msg=m.groups();n,c,code=int(n),int(c),int(code)
++        if (n,c) in ((1,40),(2,34)):
++            modules=("../src/index.ts","@tria-rs/web") if n==1 else ("../src/gpu.ts","@tria-rs/web/gpu")
++            assert code in (2305,2724),line
++            if code==2305:
++                assert msg in tuple(f"Module '\"{module}\"' has no exported member 'NodeTransformBatch'." for module in modules),line
++            else:
++                assert msg in tuple(f"'\"{module}\"' has no exported member named 'NodeTransformBatch'. Did you mean 'NodeTransform'?" for module in modules),line
++            rows.append((n,c,code,"NodeTransformBatch"))
++        else:
++            assert (n,c) in ((6,39),(7,30)),line
++            assert code in (2339,2551),line
++            if code==2339:
++                assert msg=="Property 'readTransformsBatch' does not exist on type 'Scene'.",line
++            else:
++                assert msg in tuple(f"Property 'readTransformsBatch' does not exist on type 'Scene'. Did you mean '{name}'?" for name in ("updateTransformsBatch","getTransform")),line
++            rows.append((n,c,code,"readTransformsBatch"))
++    assert [(n,c,name) for n,c,code,name in rows]==[
++        (1,40,"NodeTransformBatch"),(2,34,"NodeTransformBatch"),
++        (6,39,"readTransformsBatch"),(7,30,"readTransformsBatch")]
++    return {"phase":"old","diagnostics":rows}
++
++def validate_native(stdout,stderr,rc,phase):
++    assert phase=="old" and rc==0
++    assert not re.search(r"(^|\n)error(?:\[|:)",stderr)
++    lines=stdout.splitlines()
++    assert lines.count("running 2 tests")==1
++    names=[];markers=[]
++    for line in lines:
++        m=re.fullmatch(r"test (r106_existing_local_[a-z_]+) \.\.\. (R106_TRANSFORM_BATCH_NATIVE_LEGACY .+)",line)
++        if m:
++            names.append(m[1]);markers.append(m[2])
++        elif line.startswith("test r106_existing_local_"):
++            m=re.fullmatch(r"test (r106_existing_local_[a-z_]+) \.\.\. (?:ok)?",line)
++            assert m,line
++            names.append(m[1])
++        elif line.startswith("R106_TRANSFORM_BATCH_NATIVE_LEGACY "):
++            markers.append(line)
++    assert names==LEGACY_NATIVE_NAMES and markers==LEGACY_NATIVE_MARKERS
++    assert sum("R106_TRANSFORM_BATCH_NATIVE_LEGACY " in line for line in lines)==2
++    summaries=[l for l in lines if l.startswith("test result:")]
++    assert len(summaries)==1 and re.fullmatch(
++        r"test result: ok\. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [\d.]+s",
++        summaries[0])
++    return {"phase":"old","tests":2,"passed":2,"markers":markers,
++            "markerSha256":sha("\n".join(markers).encode()),"nativeSourceSha256":NATIVE_SOURCE_SHA}
++
++if __name__=="__main__":
++    p=argparse.ArgumentParser(description=__doc__)
++    sp=p.add_subparsers(dest="cmd",required=True)
++    c=sp.add_parser("installed")
++    c.add_argument("source",type=Path)
++    c.add_argument("target",type=Path)
++    c.add_argument("--types",action="store_true")
++    for n in ("runtime","types","native"):
++        q=sp.add_parser(n)
++        q.add_argument("phase",choices=("old","new") if n!="native" else ("old",))
++        q.add_argument("stdout",type=Path)
++        q.add_argument("stderr",type=Path)
++        q.add_argument("exit",type=Path)
++    a=p.parse_args()
++    if a.cmd=="installed":
++        a.target.write_bytes(installed(a.source.read_bytes(),a.types))
++    else:
++        fn={"runtime":validate,"types":validate_types,"native":validate_native}[a.cmd]
++        receipt=fn(a.stdout.read_text(encoding="utf-8"),a.stderr.read_text(encoding="utf-8"),
++                   int(a.exit.read_text()),a.phase)
++        print(json.dumps(receipt,sort_keys=True,separators=(",",":")))

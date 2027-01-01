@@ -1,0 +1,648 @@
+diff --git a/crates/tria/tests/r106_tga_rgb555.rs b/crates/tria/tests/r106_tga_rgb555.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/tria/tests/r106_tga_rgb555.rs
+@@ -0,0 +1,328 @@
++//! R106 authored 16-bit RGB555 TGA wire/ownership/typed-admission controls.
++#![cfg(feature = "assets")]
++
++use std::fmt::Write as _;
++use tria::{
++    ImportError,
++    assets::{self, Asset, AssetError, Limits, RgbaImage},
++    export::GlbExport,
++    prelude::*,
++};
++
++const CORPUS: &str = include_str!("r106-tga-rgb555.tsv");
++const OBJ: &str = "mtllib rgb555.mtl\no R106\nv -.8 -.8 .25\nv .8 -.8 .25\nv .8 .8 .25\nv -.8 .8 .25\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nvn 0 0 1\nusemtl Ink\nf 1/1/1 2/2/1 3/3/1\nf 1/1/1 3/3/1 4/4/1\n";
++const MTL: &str = "newmtl Ink\nKd 1 1 1\nPm 0\nPr 1\nd .75\nmap_Kd ./color map.tga\n";
++const UNKNOWN: &str = "U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)";
++
++#[derive(Clone, Copy)]
++struct Row<'a> {
++    name: &'a str,
++    group: &'a str,
++    model: bool,
++    width: u32,
++    height: u32,
++    byte_cap: usize,
++    dimension_cap: u32,
++    pixel_cap: usize,
++    wire: &'a str,
++    rgba: &'a str,
++    old_direct: &'a str,
++    old_detected: &'a str,
++    new_direct: &'a str,
++    new_detected: &'a str,
++}
++
++fn rows() -> impl Iterator<Item = Row<'static>> {
++    CORPUS.lines().skip(1).map(|line| {
++        let fields: Vec<_> = line.split('\t').collect();
++        let &[name, group, _web, model, w, h, bytes, dim, pixels, wire, rgba, _three, old_direct, old_detected, new_direct, new_detected] =
++            fields.as_slice()
++        else {
++            panic!("R106 frozen corpus structure");
++        };
++        Row {
++            name,
++            group,
++            model: model == "1",
++            width: w.parse().unwrap(),
++            height: h.parse().unwrap(),
++            byte_cap: bytes.parse().unwrap(),
++            dimension_cap: dim.parse().unwrap(),
++            pixel_cap: pixels.parse().unwrap(),
++            wire,
++            rgba,
++            old_direct,
++            old_detected,
++            new_direct,
++            new_detected,
++        }
++    })
++}
++
++fn decode_hex(s: &str) -> Vec<u8> {
++    let (chunks, rem) = s.as_bytes().as_chunks::<2>();
++    assert!(rem.is_empty());
++    chunks
++        .iter()
++        .map(|v| u8::from_str_radix(std::str::from_utf8(v).unwrap(), 16).unwrap())
++        .collect()
++}
++
++fn hex(bytes: &[u8]) -> String {
++    let mut s = String::with_capacity(bytes.len() * 2);
++    for b in bytes {
++        write!(&mut s, "{b:02x}").unwrap();
++    }
++    s
++}
++
++fn error_kind(error: &AssetError) -> String {
++    match error {
++        AssetError::Unsupported(s) => format!("U:{s}"),
++        AssetError::Decode(s) => format!("D:{s}"),
++        AssetError::Limit(s) => format!("L:{s}"),
++        _ => panic!("R106 unexpected typed error: {error:?}"),
++    }
++}
++
++fn limits(row: Row<'_>) -> Limits {
++    Limits {
++        max_buffer_bytes: row.byte_cap,
++        max_image_dimension: row.dimension_cap,
++        max_image_pixels: row.pixel_cap,
++        ..Limits::default()
++    }
++}
++
++fn exact(row: Row<'_>, image: &RgbaImage) {
++    assert_eq!([image.width, image.height], [row.width, row.height]);
++    assert_eq!(image.pixels, decode_hex(row.rgba));
++    assert_eq!(
++        image.pixels.len(),
++        row.width as usize * row.height as usize * 4
++    );
++}
++
++fn direct_and_detected(row: Row<'_>) -> bool {
++    let bytes = decode_hex(row.wire);
++    let a = assets::decode_tga(&bytes, limits(row));
++    let b = assets::decode_image(&bytes, limits(row));
++    let (old, rgba, direct, detected) = match (a, b) {
++        (Ok(a), Ok(b)) => {
++            assert!(matches!(row.group, "legacy" | "target-legal"));
++            exact(row, &a);
++            exact(row, &b);
++            (false, hex(&a.pixels), "-".into(), "-".into())
++        }
++        (Err(a), Err(b)) => {
++            let a = error_kind(&a);
++            let b = error_kind(&b);
++            let old = a != row.new_direct || b != row.new_detected;
++            if old {
++                assert!(matches!(row.group, "target-legal" | "target-denial"));
++                assert_eq!((&*a, &*b), (row.old_direct, row.old_detected));
++            } else {
++                assert!(matches!(row.group, "target-denial" | "retained-denial"));
++                assert_eq!((&*a, &*b), (row.new_direct, row.new_detected));
++            }
++            (old, "-".into(), hex(a.as_bytes()), hex(b.as_bytes()))
++        }
++        other => panic!("R106 direct and auto-detect admission diverged: {other:?}"),
++    };
++    assert_eq!(hex(&bytes), row.wire);
++    println!(
++        "R106_TGA_NATIVE case={} group={} old={} width={} height={} bytes_cap={} dim_cap={} pixels_cap={} wire={} rgba={} direct={} detected={} source_owned=true",
++        row.name, row.group, old, row.width, row.height, row.byte_cap, row.dimension_cap,
++        row.pixel_cap, row.wire, rgba, direct, detected
++    );
++    old
++}
++
++#[test]
++fn r106_rgb555_legacy_and_unselected_controls() {
++    let controls: Vec<_> = rows()
++        .filter(|r| matches!(r.group, "legacy" | "retained-denial"))
++        .collect();
++    assert_eq!(controls.len(), 16);
++    for row in controls {
++        assert!(!direct_and_detected(row));
++    }
++}
++
++#[test]
++fn r106_rgb555_valid_lattice_and_origins() {
++    let mut missing = 0;
++    let cases: Vec<_> = rows().filter(|r| r.group == "target-legal").collect();
++    assert_eq!(cases.len(), 15);
++    for row in cases {
++        missing += usize::from(direct_and_detected(row));
++    }
++    println!("R106_TGA_TERMINAL group=valid missing={missing} total=15");
++    assert_eq!(missing, 0, "R106_TGA_RGB555_REQUIRED valid");
++}
++
++#[test]
++fn r106_rgb555_typed_boundaries() {
++    let mut missing = 0;
++    let cases: Vec<_> = rows().filter(|r| r.group == "target-denial").collect();
++    assert_eq!(cases.len(), 16);
++    for row in cases {
++        missing += usize::from(direct_and_detected(row));
++    }
++    println!("R106_TGA_TERMINAL group=denial missing={missing} total=16");
++    assert_eq!(missing, 0, "R106_TGA_RGB555_REQUIRED denial");
++}
++
++fn asset(bytes: &[u8]) -> (Asset, usize) {
++    let mut requests = Vec::new();
++    let a = assets::load_obj_with(OBJ, Limits::default(), |uri| {
++        requests.push(uri.to_owned());
++        match uri {
++            "rgb555.mtl" => Some(MTL.as_bytes()),
++            "./color map.tga" => Some(bytes),
++            _ => panic!("R106 unexpected resolver path {uri:?}"),
++        }
++    })
++    .unwrap();
++    assert_eq!(requests, ["rgb555.mtl", "./color map.tga"]);
++    assert_eq!(a.meshes.len(), 1);
++    assert_eq!(a.meshes[0].primitives.len(), 1);
++    let p = &a.meshes[0].primitives[0];
++    assert_eq!(p.material, Some(0));
++    assert_eq!(p.mesh.indices(), [0, 1, 2, 0, 2, 3]);
++    let m = &a.materials[0];
++    assert_eq!(m.name, "Ink");
++    assert_eq!(m.base_color, [1., 1., 1., 0.75]);
++    assert_eq!(m.alpha_mode, assets::AlphaMode::Blend);
++    assert_eq!(a.images.len(), 1);
++    assert_eq!(a.textures.len(), 1);
++    let slot = m.base_color_texture.unwrap();
++    let tx = &a.textures[slot];
++    assert_eq!(tx.wrap_s, assets::WrapMode::Repeat);
++    assert_eq!(tx.wrap_t, assets::WrapMode::Repeat);
++    assert!(matches!(&a.images[tx.image], assets::Image::Encoded(b) if b == bytes));
++    (a, slot)
++}
++
++fn material(model: &Imported) -> &Material {
++    let mut found = None;
++    for &node in model.nodes.iter().flatten() {
++        for b in model.stage.node_bindings(node) {
++            assert!(found.is_none());
++            found = Some(model.stage.materials.get(b.material).unwrap());
++        }
++    }
++    found.unwrap()
++}
++
++fn exact_stage(model: &Imported, row: Row<'_>) {
++    let m = material(model);
++    assert_eq!(m.base_color, [1., 1., 1., 0.75]);
++    let tx = m.texture.as_ref().unwrap();
++    assert_eq!([tx.width(), tx.height()], [row.width, row.height]);
++    assert_eq!(tx.rgba(), decode_hex(row.rgba));
++    assert_eq!(tx.color_space(), ColorSpace::Srgb);
++    assert_eq!(tx.address_modes(), [AddressMode::Repeat; 2]);
++    assert_eq!(tx.filter(), TextureFilter::Linear);
++}
++
++fn render(model: &Imported) -> (Vec<u8>, Vec<u8>) {
++    let mut f = model.stage.extract(Mat4::IDENTITY, Vec3::Z * 2., false).unwrap();
++    f.clear = [0.; 4];
++    f.ambient = [0.3; 3];
++    f.sun.direction = Vec3::Z;
++    f.sun.color = [0.8; 3];
++    f.lights.sun = Some(f.sun);
++    f.lights.hemisphere = None;
++    f.lights.environment = None;
++    f.lights.directionals.clear();
++    f.lights.points.clear();
++    f.lights.spots.clear();
++    f.lights.rects.clear();
++    f.lights.point_shadows.clear();
++    f.lights.spot_shadows.clear();
++    f.environment = None;
++    f.csm = None;
++    f.post_process.tone_map = ToneMapMode::Linear;
++    let mut fb = SoftwareFramebuffer::new(32, 24).unwrap();
++    fb.render_with_workers(&f, 1).unwrap();
++    assert!(fb.pixels().iter().any(|p| p[..3].iter().any(|&v| v != 0)));
++    let mut parallel = SoftwareFramebuffer::new(32, 24).unwrap();
++    parallel.render_with_workers(&f, 4).unwrap();
++    assert_eq!(fb.pixels(), parallel.pixels());
++    assert_eq!(fb.depth(), parallel.depth());
++    (
++        fb.pixels().iter().flatten().copied().collect(),
++        fb.depth().iter().flat_map(|d| d.to_le_bytes()).collect(),
++    )
++}
++
++fn equivalent_tga32(row: Row<'_>) -> Vec<u8> {
++    let mut bytes = vec![0; 18];
++    bytes[2] = 2;
++    bytes[12..14].copy_from_slice(&u16::try_from(row.width).unwrap().to_le_bytes());
++    bytes[14..16].copy_from_slice(&u16::try_from(row.height).unwrap().to_le_bytes());
++    bytes[16] = 32;
++    bytes[17] = 0x28;
++    for px in decode_hex(row.rgba).as_chunks::<4>().0 {
++        bytes.extend([px[2], px[1], px[0], px[3]]);
++    }
++    bytes
++}
++
++fn stage_snapshot(a: &Asset, model: &Imported, row: Row<'_>) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
++    exact_stage(model, row);
++    let budget = row.width as usize * row.height as usize * 4;
++    assert!(matches!(
++        Imported::from_asset_with_texture_budget(a, budget - 1),
++        Err(ImportError::Asset(AssetError::Limit("decoded stage textures")))
++    ));
++    exact_stage(&Imported::from_asset_with_texture_budget(a, budget).unwrap(), row);
++    let (frame, depth) = render(model);
++    let glb = GlbExport::new(&model.stage).to_bytes().unwrap();
++    let parsed = assets::load_glb(&glb).unwrap();
++    let m = &parsed.materials[0];
++    exact(row, &parsed.decode_texture(m.base_color_texture.unwrap()).unwrap());
++    let reopened = Imported::glb(&glb).unwrap();
++    exact_stage(&reopened, row);
++    assert_eq!(render(&reopened), (frame.clone(), depth.clone()));
++    (frame, depth, glb)
++}
++
++#[test]
++fn r106_rgb555_owned_mtl_stage_glb() {
++    let mut missing = 0;
++    let cases: Vec<_> = rows().filter(|r| r.model).collect();
++    assert_eq!(cases.len(), 5);
++    for row in cases {
++        let mut wire = decode_hex(row.wire);
++        let (a, slot) = asset(&wire);
++        assert_eq!(hex(&wire), row.wire);
++        wire.fill(0xa5); // Asset must retain owned encoded input.
++        let observed = a.decode_texture(slot);
++        let model = Imported::from_asset(&a);
++        let control = equivalent_tga32(row);
++        let (reference, ref_slot) = asset(&control);
++        exact(row, &reference.decode_texture(ref_slot).unwrap());
++        let reference_snapshot = stage_snapshot(&reference, &Imported::from_asset(&reference).unwrap(), row);
++        match (observed, model) {
++            (Ok(image), Ok(model)) => {
++                exact(row, &image);
++                let (frame, depth, glb) = stage_snapshot(&a, &model, row);
++                assert_eq!((frame.clone(),depth.clone(),glb.clone()), reference_snapshot);
++                println!("R106_TGA_MODEL case={} old=false wire={} rgba={} frame={} depth={} glb={} owned=true reference_exact=true roundtrip_exact=true",row.name,row.wire,row.rgba,hex(&frame),hex(&depth),hex(&glb));
++            }
++            (Err(error), Err(ImportError::Asset(stage_error))) => {
++                assert_eq!(row.group, "target-legal");
++                assert_eq!(error_kind(&error), UNKNOWN);
++                assert_eq!(error, stage_error);
++                missing += 1;
++                println!("R106_TGA_MODEL case={} old=true wire={} error={} reference_rgba={} owned=true",row.name,row.wire,hex(error_kind(&error).as_bytes()),row.rgba);
++            }
++            _ => panic!("R106 model and native decoder diverged"),
++        }
++    }
++    println!("R106_TGA_TERMINAL group=model missing={missing} total=5");
++    assert_eq!(missing, 0, "R106_TGA_RGB555_REQUIRED model");
++}
++
+diff --git a/crates/tria/tests/r106-tga-rgb555.tsv b/crates/tria/tests/r106-tga-rgb555.tsv
+new file mode 100644
+--- /dev/null
++++ b/crates/tria/tests/r106-tga-rgb555.tsv
+@@ -0,0 +1,48 @@
++case	group	web	model	w	h	byteCap	dimensionCap	pixelCap	wire	rgba	three	oldDirect	oldDetected	newDirect	newDetected
++raw-ul	target-legal	1	1	4	2	38	4	8	04000200000000000000000004000200102052313036007c007ce0031f0000001f421f42ff7f	ff0000ffff0000ff00ff00ff0000ffff000000ff8484ffff8484ffffffffffff	f80000fff80000ff00f800ff0000f8ff000000ff8080f8ff8080f8fff8f8f8ff	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++rle-ul	target-legal	1	0	4	2	39	4	8	04000a0000000000000000000400020010205231303681007c01e0031f00000000811f4200ff7f	ff0000ffff0000ff00ff00ff0000ffff000000ff8484ffff8484ffffffffffff	f80000fff80000ff00f800ff0000f8ff000000ff8080f8ff8080f8fff8f8f8ff	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++raw-ur	target-legal	1	0	4	2	38	4	8	040002000000000000000000040002001030523130361f00e003007c007cff7f1f421f420000	ff0000ffff0000ff00ff00ff0000ffff000000ff8484ffff8484ffffffffffff	f80000fff80000ff00f800ff0000f8ff000000ff8080f8ff8080f8fff8f8f8ff	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++rle-ur	target-legal	1	0	4	2	39	4	8	04000a00000000000000000004000200103052313036011f00e00381007c00ff7f811f42000000	ff0000ffff0000ff00ff00ff0000ffff000000ff8484ffff8484ffffffffffff	f80000fff80000ff00f800ff0000f8ff000000ff8080f8ff8080f8fff8f8f8ff	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++raw-bl	target-legal	1	0	4	2	38	4	8	0400020000000000000000000400020010005231303600001f421f42ff7f007c007ce0031f00	ff0000ffff0000ff00ff00ff0000ffff000000ff8484ffff8484ffffffffffff	f80000fff80000ff00f800ff0000f8ff000000ff8080f8ff8080f8fff8f8f8ff	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++rle-bl	target-legal	1	0	4	2	39	4	8	04000a00000000000000000004000200100052313036000000811f4200ff7f81007c01e0031f00	ff0000ffff0000ff00ff00ff0000ffff000000ff8484ffff8484ffffffffffff	f80000fff80000ff00f800ff0000f8ff000000ff8080f8ff8080f8fff8f8f8ff	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++raw-br	target-legal	1	0	4	2	38	4	8	04000200000000000000000004000200101052313036ff7f1f421f4200001f00e003007c007c	ff0000ffff0000ff00ff00ff0000ffff000000ff8484ffff8484ffffffffffff	f80000fff80000ff00f800ff0000f8ff000000ff8080f8ff8080f8fff8f8f8ff	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++rle-br	target-legal	1	0	4	2	39	4	8	04000a0000000000000000000400020010105231303600ff7f811f42000000011f00e00381007c	ff0000ffff0000ff00ff00ff0000ffff000000ff8484ffff8484ffffffffffff	f80000fff80000ff00f800ff0000f8ff000000ff8080f8ff8080f8fff8f8f8ff	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++raw-footer	target-legal	1	0	4	2	64	4	8	04000200000000000000000004000200102052313036007c007ce0031f0000001f421f42ff7f000000000000000054525545564953494f4e2d5846494c452e00	ff0000ffff0000ff00ff00ff0000ffff000000ff8484ffff8484ffffffffffff	f80000fff80000ff00f800ff0000f8ff000000ff8080f8ff8080f8fff8f8f8ff	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++rle-footer	target-legal	1	1	4	2	65	4	8	04000a00000000000000000004000200103052313036011f00e00381007c00ff7f811f42000000000000000000000054525545564953494f4e2d5846494c452e00	ff0000ffff0000ff00ff00ff0000ffff000000ff8484ffff8484ffffffffffff	f80000fff80000ff00f800ff0000f8ff000000ff8080f8ff8080f8fff8f8f8ff	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++literal-cross-row	target-legal	1	0	4	2	35	4	8	00000a00000000000000000004000200102007007c007ce0031f0000001f421f42ff7f	ff0000ffff0000ff00ff00ff0000ffff000000ff8484ffff8484ffffffffffff	f80000fff80000ff00f800ff0000f8ff000000ff8080f8ff8080f8fff8f8f8ff	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++repeat-128	target-legal	1	0	128	1	21	128	128	00000a000000000000000000800001001020ff1f42	8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff	8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++repeat-129	target-legal	1	0	129	1	24	129	129	00000a000000000000000000810001001020ff1f42001f42	8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff8484ffff	8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff8080f8ff	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++all-five-bit-levels	target-legal	1	0	32	1	82	32	32	000002000000000000000000200001001020e003c707ae0b950f7c1343172a1b111ff822df26a62a8d2e74325b36223a093ef041d745be49854d6c5153553a59015de860cf64b6689d6c64704b743278197c	00ff00ff08f73aff10ef73ff19e6adff21dee6ff29d619ff31ce52ff3ac58cff42bdc5ff4ab5ffff52ad31ff5aa56bff639ca5ff6b94deff738c10ff7b844aff847b84ff8c73bdff946bf7ff9c6329ffa55a63ffad529cffb54ad6ffbd4208ffc53a42ffce317bffd629b5ffde21efffe61921ffef105afff70894ffff00ceff	00f800ff08f038ff10e870ff18e0a8ff20d8e0ff28d018ff30c850ff38c088ff40b8c0ff48b0f8ff50a830ff58a068ff6098a0ff6890d8ff708810ff788048ff807880ff8870b8ff9068f0ff986028ffa05860ffa85098ffb048d0ffb84008ffc03840ffc83078ffd028b0ffd820e8ffe01820ffe81058fff00890fff800c8ff	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++unused-high-bit	target-legal	1	1	4	2	34	4	8	00000200000000000000000004000200102000fc00fce0831f8000801fc21fc2ffff	ff0000ffff0000ff00ff00ff0000ffff000000ff8484ffff8484ffffffffffff	f8000000f800000000f800000000f800000000008080f8008080f800f8f8f800	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	-	-
++healthy-rgb24	legacy	1	1	4	2	42	4	8	0000020000000000000000000400020018200000ff00ff00ff0000cd437b000000ffffff041f3d060504	ff0000ff00ff00ff0000ffff7b43cdff000000ffffffffff3d1f04ff040506ff	-	-	-	-	-
++healthy-rgba32	legacy	1	1	4	2	50	4	8	0000020000000000000000000400020020280000ff0000ff0011ff0000ffcd437bff000000ffffffffff041f3dff060504ff	ff00000000ff00110000ffff7b43cdff000000ffffffffff3d1f04ff040506ff	-	-	-	-	-
++healthy-gray8	legacy	1	0	4	2	26	4	8	000003000000000000000000040002000820111140ff008080c8	111111ff111111ff404040ffffffffff000000ff808080ff808080ffc8c8c8ff	-	-	-	-	-
++healthy-gray16	legacy	1	0	4	2	34	4	8	00000300000000000000000004000200102811001100407fffff00ff80408040c801	11111100111111004040407fffffffff000000ff8080804080808040c8c8c801	-	-	-	-	-
++healthy-indexed24	legacy	1	0	4	2	32	4	8	000101110002001800000000040002000820c963051f4d7b1112111212121111	0563c9ff7b4d1fff0563c9ff7b4d1fff7b4d1fff7b4d1fff0563c9ff0563c9ff	-	-	-	-	-
++r86-descriptor8	retained-denial	1	0	4	2	37	4	8	03000200000000000000000004000200102852383611001100407fffff00ff80408040c801	-	-	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)
++attribute1	retained-denial	1	0	4	2	38	4	8	04000200000000000000000004000200102152313036007c007ce0031f0000001f421f42ff7f	-	-	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)
++palette-type1	retained-denial	1	0	4	2	38	4	8	04010200000000000000000004000200102052313036007c007ce0031f0000001f421f42ff7f	-	-	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)
++palette-first	retained-denial	1	0	4	2	38	4	8	04000201000000000000000004000200102052313036007c007ce0031f0000001f421f42ff7f	-	-	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)
++palette-length	retained-denial	1	0	4	2	38	4	8	04000200000100000000000004000200102052313036007c007ce0031f0000001f421f42ff7f	-	-	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)
++palette-entry	retained-denial	1	0	4	2	38	4	8	04000200000000180000000004000200102052313036007c007ce0031f0000001f421f42ff7f	-	-	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)
++palette-type2	retained-denial	1	0	4	2	38	4	8	04020200000000000000000004000200102052313036007c007ce0031f0000001f421f42ff7f	-	-	D:invalid TGA header flags	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	D:invalid TGA header flags	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)
++interleave	retained-denial	1	0	4	2	38	4	8	04000200000000000000000004000200106052313036007c007ce0031f0000001f421f42ff7f	-	-	D:invalid TGA header flags	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	D:invalid TGA header flags	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)
++depth15	retained-denial	1	0	4	2	38	4	8	040002000000000000000000040002000f2052313036007c007ce0031f0000001f421f42ff7f	-	-	U:TGA image type 2 with 15 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	U:TGA image type 2 with 15 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)
++short-header	retained-denial	1	0	4	2	17	4	8	0400020000000000000000000400020010	-	-	D:truncated TGA header	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	D:truncated TGA header	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)
++encoded-cap	retained-denial	0	0	4	2	37	4	8	04000200000000000000000004000200102052313036007c007ce0031f0000001f421f42ff7f	-	-	L:encoded TGA bytes	L:encoded image bytes	L:encoded TGA bytes	L:encoded image bytes
++raw-short	target-denial	1	0	4	2	37	4	8	04000200000000000000000004000200102052313036007c007ce0031f0000001f421f42ff	-	-	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	D:TGA RGB555 payload length mismatch	D:TGA RGB555 payload length mismatch
++raw-extra	target-denial	1	0	4	2	39	4	8	04000200000000000000000004000200102052313036007c007ce0031f0000001f421f42ff7fff	-	-	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	D:TGA RGB555 payload length mismatch	D:TGA RGB555 payload length mismatch
++raw-footer-offset	target-denial	1	0	4	2	64	4	8	04000200000000000000000004000200102052313036007c007ce0031f0000001f421f42ff7f080000000000000054525545564953494f4e2d5846494c452e00	-	-	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	U:TGA RGB555 extension or developer data	U:TGA RGB555 extension or developer data
++rle-footer-developer	target-denial	1	0	4	2	65	4	8	04000a0000000000000000000400020010205231303681007c01e0031f00000000811f4200ff7f000000000800000054525545564953494f4e2d5846494c452e00	-	-	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	U:TGA RGB555 extension or developer data	U:TGA RGB555 extension or developer data
++id-short	target-denial	1	0	4	2	21	4	8	040002000000000000000000040002001020523130	-	-	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	D:truncated TGA header/metadata: need 22 bytes, got 21	D:truncated TGA header/metadata: need 22 bytes, got 21
++rle-no-packet	target-denial	1	0	4	2	18	4	8	00000a000000000000000000040002001020	-	-	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	D:truncated TGA RLE packet header	D:truncated TGA RLE packet header
++rle-short-repeat	target-denial	1	0	4	2	20	4	8	00000a0000000000000000000400020010208300	-	-	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	D:truncated TGA RLE pixel	D:truncated TGA RLE pixel
++rle-short-literal	target-denial	1	0	4	2	21	4	8	00000a000000000000000000040002001020030000	-	-	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	D:truncated TGA RLE literal run	D:truncated TGA RLE literal run
++rle-overrun	target-denial	1	0	4	2	21	4	8	00000a000000000000000000040002001020880000	-	-	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	D:TGA RLE packet exceeds image size	D:TGA RLE packet exceeds image size
++rle-cross-row-repeat	target-denial	1	0	4	2	24	4	8	00000a000000000000000000040002001020840000820000	-	-	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	D:TGA RGB555 RLE repeat exceeds scanline	D:TGA RGB555 RLE repeat exceeds scanline
++rle-extra	target-denial	1	0	4	2	40	4	8	04000a0000000000000000000400020010205231303681007c01e0031f00000000811f4200ff7fff	-	-	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	D:TGA RGB555 payload length mismatch	D:TGA RGB555 payload length mismatch
++rle-footer-extra	target-denial	1	0	4	2	66	4	8	04000a0000000000000000000400020010205231303681007c01e0031f00000000811f4200ff7f58000000000000000054525545564953494f4e2d5846494c452e00	-	-	U:TGA image type 10 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	D:TGA RGB555 payload length mismatch	D:TGA RGB555 payload length mismatch
++dimension-cap	target-denial	0	0	4	2	38	3	8	04000200000000000000000004000200102052313036007c007ce0031f0000001f421f42ff7f	-	-	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	L:TGA image dimensions	L:TGA image dimensions
++pixel-cap	target-denial	0	0	4	2	38	4	7	04000200000000000000000004000200102052313036007c007ce0031f0000001f421f42ff7f	-	-	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	L:TGA image pixels	L:TGA image pixels
++zero-width	target-denial	0	0	0	2	38	2	0	04000200000000000000000000000200102052313036007c007ce0031f0000001f421f42ff7f	-	-	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	D:zero-sized TGA image	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)
++huge-width	target-denial	1	0	8193	1	18	8192	8193	000002000000000000000000012001001020	-	-	U:TGA image type 2 with 16 bpp	U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)	L:TGA image dimensions	L:TGA image dimensions
+diff --git a/scripts/r106-tga-rgb555-reference.mjs b/scripts/r106-tga-rgb555-reference.mjs
+new file mode 100644
+--- /dev/null
++++ b/scripts/r106-tga-rgb555-reference.mjs
+@@ -0,0 +1,36 @@
++// Reproduce selected original RGB555 wires through exact Three.js r188.
++// Compare the represented five-bit channels, not raw eight-bit or alpha parity.
++import assert from "node:assert/strict";
++import {readFileSync} from "node:fs";
++import {resolve} from "node:path";
++import {pathToFileURL} from "node:url";
++import {createHash} from "node:crypto";
++const root=resolve(process.argv[2]??""),read=n=>readFileSync(resolve(root,n)),sha=b=>createHash("sha256").update(b).digest("hex");
++const loader="examples/jsm/loaders/TGALoader.js";
++assert.equal(JSON.parse(read("package.json")).version,"0.188.0");
++assert.equal(sha(read(loader)),"034c95f0a27380ec2ce14aa0a5eb2a937444fd90ccc95f6be58c4cf3c283a2b4");
++assert.equal(sha(read("build/three.core.js")),"d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7");
++assert.equal(sha(read("build/three.module.js")),"39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d");
++const THREE=await import(pathToFileURL(resolve(root,"build/three.module.js")));
++const {TGALoader}=await import(pathToFileURL(resolve(root,loader)));
++assert.equal(THREE.REVISION,"188");
++const raw=readFileSync(new URL("../crates/tria/tests/r106-tga-rgb555.tsv",import.meta.url));
++assert.equal(sha(raw),"53abe913bb805cc28ff319dd20e0218b3844055135781846baca2c831d18c037");
++const [head,...ls]=raw.toString("utf8").trimEnd().split("\n"),keys=head.split("\t");
++const cases=ls.map(l=>Object.fromEntries(l.split("\t").map((v,i)=>[keys[i],v]))).filter(c=>c.group==="target-legal");
++assert.equal(cases.length,15);
++for(const c of cases){
++ const bytes=Uint8Array.from(Buffer.from(c.wire,"hex")),expected=Buffer.from(c.three,"hex"),own=Buffer.from(c.rgba,"hex");
++ const actual=new TGALoader().parse(bytes.buffer);
++ const pixels=Buffer.from(actual.data);assert.equal(actual.width,+c.w);assert.equal(actual.height,+c.h);
++ assert.equal(Buffer.from(bytes).toString("hex"),c.wire);assert.deepEqual(pixels,expected);
++ let rgbDifference=0,alphaDifference=0;
++ for(let i=0;i<own.length;i++){
++  if(i%4===3){assert.equal(own[i],255);alphaDifference+=Number(own[i]!==pixels[i]);}
++  else{assert.equal(own[i]>>3,pixels[i]>>3);rgbDifference+=Number(own[i]!==pixels[i]);}
++ }
++ if(c.case==="unused-high-bit")assert.equal(alphaDifference,+c.w*+c.h);
++ else assert.equal(alphaDifference,0);
++ console.log("R106_TGA_OFFICIAL "+JSON.stringify({case:c.case,revision:188,wire:c.wire,width:+c.w,height:+c.h,rawRgba:pixels.toString("hex"),rgb5Exact:true,rgbByteDifferences:rgbDifference,alphaByteDifferences:alphaDifference,rawParity:rgbDifference===0&&alphaDifference===0}));
++}
++
+diff --git a/scripts/verify-r106-tga-rgb555.py b/scripts/verify-r106-tga-rgb555.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/verify-r106-tga-rgb555.py
+@@ -0,0 +1,216 @@
++#!/usr/bin/env python3
++"""Independently validate literal R106 RGB555 test witnesses, no renderer execution."""
++import argparse,csv,hashlib,json,re,struct,math,zlib
++from collections import Counter
++from pathlib import Path
++H="53abe913bb805cc28ff319dd20e0218b3844055135781846baca2c831d18c037"
++W="0c59c9f2df5a99d65ff56788afc612607043a045d07e6ee12dcf944142b05d8f"
++NAMES_NATIVE=("r106_rgb555_legacy_and_unselected_controls","r106_rgb555_valid_lattice_and_origins","r106_rgb555_typed_boundaries","r106_rgb555_owned_mtl_stage_glb")
++NAMES_WEB=("R106 opaque RGB555 base entry remains model-free","R106 opaque RGB555 retained legacy and unselected sidecar controls","R106 opaque RGB555 actual legal sidecar colors, origins and ownership","R106 opaque RGB555 malformed sidecars are typed and atomic")
++UNKNOWN="U:unrecognized image encoding (expected PNG, JPEG, WebP or TGA)"
++sha=lambda b:hashlib.sha256(b).hexdigest()
++def unique_json(line):
++    def pairs(a):
++        out={}
++        for k,v in a:
++            assert k not in out;k0=k;out[k0]=v
++        return out
++    return json.loads(line,object_pairs_hook=pairs)
++def binary(s):
++    b=bytes.fromhex(s);assert b.hex()==s;return b
++def texthex(s):return s.encode().hex()
++def positive_oracle(c):
++    b=binary(c["wire"]);w,h=int(c["w"]),int(c["h"]);assert struct.unpack_from("<HH",b,12)==(w,h)
++    assert b[1]==0 and b[3:8]==bytes(5) and b[16]==16 and b[17]&0xcf==0
++    q=b[18+b[0]:]
++    if q.endswith(b"TRUEVISION-XFILE.\0"):
++        assert q[-26:-18]==bytes(8);q=q[:-26]
++    words=[]
++    if b[2]==2:
++        assert len(q)==2*w*h;words=[n for n, in struct.iter_unpack("<H",q)]
++    else:
++        assert b[2]==10;p=0
++        while len(words)<w*h:
++            packet=q[p];p+=1;n=(packet&127)+1
++            assert n<=w*h-len(words)
++            if packet&128:
++                assert n<=w-len(words)%w
++                words.extend([struct.unpack_from("<H",q,p)[0]]*n);p+=2
++            else:
++                words.extend(k for k, in struct.iter_unpack("<H",q[p:p+2*n]));p+=2*n
++        assert p==len(q)
++    assert len(words)==w*h
++    ordered=[None]*(w*h)
++    for i,x in enumerate(words):
++        y,col=divmod(i,w);dst_y=y if b[17]&32 else h-y-1;dst_x=w-col-1 if b[17]&16 else col
++        ordered[dst_y*w+dst_x]=x
++    tr=[];three=[]
++    for x in ordered:
++        for k in (10,5,0):
++            v=(x>>k)&31
++            tr.append(round(v*255/31));three.append(v*8)
++        tr.append(255);three.append(0 if x>>15 else 255)
++    assert bytes(tr).hex()==c["rgba"] and bytes(three).hex()==c["three"]
++    return ordered
++def fixtures(repo):
++    b=(repo/"crates/tria/tests/r106-tga-rgb555.tsv").read_bytes();assert sha(b)==H
++    rows=list(csv.DictReader(b.decode().splitlines(),delimiter="\t"));assert len(rows)==47
++    assert len({c["case"] for c in rows})==47
++    assert Counter(c["group"] for c in rows)=={"target-legal":15,"target-denial":16,"legacy":5,"retained-denial":11}
++    assert Counter(c["group"] for c in rows if c["web"]=="1")=={"target-legal":15,"target-denial":13,"legacy":5,"retained-denial":10}
++    assert {c["case"] for c in rows if c["model"]=="1"}=={"raw-ul","rle-footer","unused-high-bit","healthy-rgb24","healthy-rgba32"}
++    for c in rows:
++        b=binary(c["wire"]);assert int(c["byteCap"])<=len(b)
++        if c["group"]=="target-legal":
++            words=positive_oracle(c)
++            if c["case"]=="all-five-bit-levels":
++                assert all({(v>>k)&31 for v in words}==set(range(32)) for k in (0,5,10))
++            assert c["oldDirect"]=="U:TGA image type "+str(b[2])+" with 16 bpp"
++            assert c["oldDetected"]==UNKNOWN and c["newDirect"]==c["newDetected"]=="-"
++        elif c["group"]=="legacy":
++            assert len(binary(c["rgba"]))==int(c["w"])*int(c["h"])*4
++            assert all(c[k]=="-" for k in ("oldDirect","oldDetected","newDirect","newDetected"))
++        elif c["group"]=="target-denial":
++            assert c["oldDirect"]=="U:TGA image type "+str(b[2])+" with 16 bpp" and c["oldDetected"]==UNKNOWN
++            assert c["newDirect"]!=c["oldDirect"]
++        else:
++            assert c["oldDirect"]==c["newDirect"] and c["oldDetected"]==c["newDetected"]
++    return rows
++def native_rows(raw,tag):
++    out=[]
++    for line in raw.splitlines():
++        if tag+" " not in line:continue
++        a,b=line.split(tag+" ",1)
++        assert not a or re.fullmatch(r"test [A-Za-z0-9_:]+ \.\.\. ",a)
++        p={}
++        for item in b.split(" "):
++            k,v=item.split("=",1);assert k not in p;p[k]=v
++        out.append(p)
++    return out
++def keyed(rows):
++    mapped={r["case"]:r for r in rows};assert len(mapped)==len(rows);return mapped
++def png_rgba(b):
++    assert b[:8]==b"\x89PNG\r\n\x1a\n";p=8;idat=[];header=None
++    while p<len(b):
++        n=struct.unpack_from(">I",b,p)[0];tag=b[p+4:p+8];v=b[p+8:p+8+n];crc=struct.unpack_from(">I",b,p+8+n)[0]
++        assert zlib.crc32(tag+v)==crc;p+=12+n
++        if tag==b"IHDR":header=struct.unpack(">IIBBBBB",v)
++        if tag==b"IDAT":idat.append(v)
++        if tag==b"IEND":break
++    assert p==len(b) and header
++    w,h,depth,color,cm,fm,im=header;assert depth==8 and color in (2,6) and cm==fm==im==0
++    q=3 if color==2 else 4;size=w*q;r=zlib.decompress(b"".join(idat));assert len(r)==h*(size+1)
++    previous=[0]*size;rgba=[]
++    def paeth(a,b,c):
++        p=a+b-c;pa,pb,pc=abs(p-a),abs(p-b),abs(p-c)
++        return a if pa<=pb and pa<=pc else b if pb<=pc else c
++    for y in range(h):
++        f=r[y*(size+1)];row=list(r[y*(size+1)+1:(y+1)*(size+1)]);assert 0<=f<=4
++        for i in range(size):
++            a=row[i-q] if i>=q else 0;b=previous[i];c=previous[i-q] if i>=q else 0
++            row[i]=(row[i]+(0,a,b,(a+b)//2,paeth(a,b,c))[f])&255
++        for i in range(0,size,q):rgba.extend(row[i:i+q]+([255] if q==3 else []))
++        previous=row
++    return w,h,bytes(rgba)
++def model_glb(b,c):
++    assert b[:4]==b"glTF" and struct.unpack_from("<II",b,4)==(2,len(b))
++    n,kind=struct.unpack_from("<I4s",b,12);assert kind==b"JSON"
++    j=json.loads(b[20:20+n]);start=28+n;length,kind=struct.unpack_from("<I4s",b,20+n)
++    assert kind==b"BIN\0" and start+length==len(b)
++    assert len(j["materials"])==1
++    m=j["materials"][0];t=j["textures"][m["pbrMetallicRoughness"]["baseColorTexture"]["index"]];image=j["images"][t["source"]]
++    assert image["mimeType"]=="image/png"
++    view=j["bufferViews"][image["bufferView"]];assert view["buffer"]==0
++    off=view.get("byteOffset",0);p=b[start+off:start+off+view["byteLength"]]
++    w,h,pixels=png_rgba(p)
++    assert (w,h,pixels.hex())==(int(c["w"]),int(c["h"]),c["rgba"])
++    return sha(b)
++def native(cs,stdout,stderr,rc,old):
++    assert rc==(101 if old else 0)
++    assert set(re.findall(r"(?m)^test (?:[A-Za-z0-9_]+::)*([A-Za-z0-9_]+) \.\.\. ",stdout))==set(NAMES_NATIVE)
++    failed=set(NAMES_NATIVE[1:]) if old else set()
++    assert stdout.count("test result: "+("FAILED" if old else "ok")+". "+str(4-len(failed))+" passed; "+str(len(failed))+" failed; 0 ignored;")==1
++    for name in NAMES_NATIVE:
++        assert len(re.findall(r"(?m)^[ \t]+"+name+r"$",stdout))==(name in failed)
++    combined=stdout+"\n"+stderr
++    for group in ("valid","denial","model"):
++        assert combined.count("R106_TGA_RGB555_REQUIRED "+group)==int(old)
++    assert len(re.findall(r"(?m)^thread .* panicked at ",combined))==len(failed)
++    assert not re.search(r"(?m)^error(?:\[[^\]]+\])?: (?!test failed)",stderr)
++    a=keyed(native_rows(stdout,"R106_TGA_NATIVE"));assert set(a)=={c["case"] for c in cs}
++    for c in cs:
++        historical=old and c["group"].startswith("target")
++        positive=c["group"]=="legacy" or c["group"]=="target-legal" and not old
++        exact={"case":c["case"],"group":c["group"],"old":str(historical).lower(),"width":c["w"],"height":c["h"],"bytes_cap":c["byteCap"],"dim_cap":c["dimensionCap"],"pixels_cap":c["pixelCap"],"wire":c["wire"],"rgba":c["rgba"] if positive else "-","direct":"-" if positive else texthex(c["oldDirect"] if historical else c["newDirect"]),"detected":"-" if positive else texthex(c["oldDetected"] if historical else c["newDetected"]),"source_owned":"true"}
++        assert a[c["case"]]==exact,c["case"]
++    models=keyed(native_rows(stdout,"R106_TGA_MODEL"));assert set(models)=={c["case"] for c in cs if c["model"]=="1"}
++    for c in cs:
++        if c["model"]!="1":continue
++        r=models[c["case"]];historical=old and c["group"]=="target-legal"
++        if historical:
++            assert r=={"case":c["case"],"old":"true","wire":c["wire"],"error":texthex(UNKNOWN),"reference_rgba":c["rgba"],"owned":"true"}
++        else:
++            assert set(r)=={"case","old","wire","rgba","frame","depth","glb","owned","reference_exact","roundtrip_exact"}
++            assert all(r[k]==v for k,v in {"case":c["case"],"old":"false","wire":c["wire"],"rgba":c["rgba"],"owned":"true","reference_exact":"true","roundtrip_exact":"true"}.items())
++            frame,depth,glb=[binary(r[k]) for k in ("frame","depth","glb")]
++            assert len(frame)==len(depth)==32*24*4 and any(frame[i] for i in range(len(frame)) if i%4!=3)
++            assert all(math.isfinite(v[0]) for v in struct.iter_unpack("<f",depth))
++            model_glb(glb,c)
++    terminals=native_rows(stdout,"R106_TGA_TERMINAL")
++    assert {r["group"]:r for r in terminals}=={g:{"group":g,"total":str(total),"missing":str(missing if old else 0)} for g,total,missing in [("valid",15,15),("denial",16,16),("model",5,3)]} and len(terminals)==3
++    return {"status":"PASS","phase":"old" if old else "green","nativeRows":47,"modelRows":5,"oldValues":34 if old else 0,"markerSha256":sha("\n".join(l for l in stdout.splitlines() if l.startswith("R106_TGA_") or re.search(r"test [A-Za-z0-9_:]+ \.\.\. R106_TGA_",l)).encode()),"rows":a,"modelRowsRaw":models,"terminalRows":terminals}
++def err(s):
++    return "asset: "+{"U":"unsupported asset feature","D":"decoding failed","L":"asset limit exceeded"}[s[0]]+": "+s[2:]
++def web(cs,stdout,stderr,rc,old):
++    assert rc==(1 if old else 0) and stderr==""
++    names=re.findall(r"(?m)^(ok|not ok) (\d+) - (.+)$",stdout)
++    assert names==[("not ok" if old and i>=3 else "ok",str(i),n) for i,n in enumerate(NAMES_WEB,1)]
++    for k,n in (("tests",4),("pass",2 if old else 4),("fail",2 if old else 0),("cancelled",0),("skipped",0),("todo",0)):
++        assert re.findall(r"(?m)^# "+k+r" (\d+)$",stdout)==[str(n)]
++    for s in ("valid","denial"):
++        assert stdout.count("R106_TGA_RGB555_WEB_REQUIRED "+s)==int(old)
++    raw=[l[15:] for l in stdout.splitlines() if l.startswith("# R106_TGA_WEB ")]
++    # prefix length is exactly 15; reject unrecognized marker-prefix variants.
++    assert len(raw)==44
++    raw=[l.removeprefix("# R106_TGA_WEB ") for l in stdout.splitlines() if l.startswith("# R106_TGA_WEB ")]
++    a=keyed([unique_json(x) for x in raw]);want={c["case"]:c for c in cs if c["web"]=="1"};assert set(a)==set(want)|{"base"}
++    assert a["base"]=={"case":"base","group":"base","old":False,"modelFree":True,"owned":True,"rgba":want["healthy-rgb24"]["rgba"]}
++    for name,c in want.items():
++        r=a[name];historical=old and c["group"].startswith("target")
++        positive=c["group"]=="legacy" or c["group"]=="target-legal" and not old
++        assert all(r[k]==v for k,v in {"case":name,"group":c["group"],"old":historical,"wire":c["wire"],"owned":True}.items())
++        if positive:
++            assert set(r)=={"case","group","old","wire","ids","frameSha256","glbSha256","glbBytes","rgba","referenceExact","owned"}
++            assert r["rgba"]==c["rgba"] and r["referenceExact"] is True
++            assert type(r["glbBytes"])==int and r["glbBytes"]>100
++            for k in ("frameSha256","glbSha256"):assert re.fullmatch(r"[0-9a-f]{64}",r[k])
++            assert set(r["ids"])=={"root","node","geometry","material","texture"} and all(type(v)==int and v>=0 for v in r["ids"].values())
++        else:
++            assert set(r)=={"case","group","old","wire","error","before","after","next","atomic","recovered","owned"}
++            assert r["error"]==err(c["oldDetected"] if historical else c["newDetected"])
++            assert r["atomic"] is r["recovered"] is True and r["before"]==r["after"] and re.fullmatch(r"[0-9a-f]{64}",r["before"])
++            assert set(r["next"])=={"root","node","geometry","material","texture"} and all(type(v)==int and v>=0 for v in r["next"].values())
++    digest=sha("\n".join(raw).encode())
++    if old:assert digest==W
++    return {"status":"PASS","phase":"old" if old else "green","webRows":44,"oldValues":28 if old else 0,"markerSha256":digest,"rows":a,"rawMarkerRows":raw}
++def official(cs,stdout,stderr,rc):
++    assert rc==0 and stderr==""
++    raw=[l.removeprefix("R106_TGA_OFFICIAL ") for l in stdout.splitlines() if l.startswith("R106_TGA_OFFICIAL ")]
++    assert len(raw)==15 and len(stdout.splitlines())==15
++    actual=keyed([unique_json(x) for x in raw]);expected={c["case"]:c for c in cs if c["group"]=="target-legal"}
++    assert set(actual)==set(expected)
++    for name,c in expected.items():
++        a,b=binary(c["rgba"]),binary(c["three"])
++        rgb=sum(x!=y for i,(x,y) in enumerate(zip(a,b)) if i%4!=3)
++        alpha=sum(x!=y for i,(x,y) in enumerate(zip(a,b)) if i%4==3)
++        assert actual[name]=={"case":name,"revision":188,"wire":c["wire"],"width":int(c["w"]),"height":int(c["h"]),"rawRgba":c["three"],"rgb5Exact":True,"rgbByteDifferences":rgb,"alphaByteDifferences":alpha,"rawParity":rgb==alpha==0}
++    return {"status":"PASS","officialRows":15,"rawParityClaim":False,"rows":actual,"markerSha256":sha("\n".join(raw).encode())}
++if __name__=="__main__":
++    p=argparse.ArgumentParser()
++    p.add_argument("--repo",required=True,type=Path);p.add_argument("--scope",choices=["native","web","official"],required=True);p.add_argument("--phase",choices=["old","green"],required=True)
++    p.add_argument("--stdout",type=Path,required=True);p.add_argument("--stderr",type=Path,required=True);p.add_argument("--exit",type=Path,required=True)
++    a=p.parse_args();cs=fixtures(a.repo);stdout=a.stdout.read_bytes();stderr=a.stderr.read_bytes();rc=int(a.exit.read_text());old=a.phase=="old"
++    args=(cs,stdout.decode(),stderr.decode(),rc)
++    r=official(*args) if a.scope=="official" else (native if a.scope=="native" else web)(*args,old)
++    print(json.dumps({**r,"stdoutSHA256":sha(stdout),"stderrSHA256":sha(stderr),"stdoutBytes":len(stdout),"stderrBytes":len(stderr),"exit":rc},sort_keys=True,separators=(",",":")))
++

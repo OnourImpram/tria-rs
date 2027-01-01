@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Independent OLD actual guard; no browser or build execution."""
+import hashlib,json,math,os,struct,subprocess,sys
+from pathlib import Path
+from collections import Counter
+H=lambda b:hashlib.sha256(b).hexdigest()
+M=lambda b:dict(bytes=len(b),sha256=H(b))
+B='827fcf19ead697b1dbd6f53f69fdf1b98658bb22'
+BT='63e7d0e4fb8154e955d89b589541c2beff28cde1'
+BASE='scripts/r106-studio-gizmo-config/'
+SPEC=[
+ ('desktop-control','desktop','control'),('desktop-keys','desktop','keys'),('desktop-toolbar','desktop','toolbar'),
+ ('mobile-control','mobile','control'),('mobile-keys','mobile','keys'),('desktop-escape','desktop','escape'),('mobile-cancel','mobile','cancel')]
+ROWS={
+ 'control':['ready','held1','held2','released','idle-e','idle-x','idle-s','idle-g','clean','undone'],
+ 'keys':['ready','held1','key-x','key-e','key-s','key-g','held2','released','clean','undone'],
+ 'toolbar':['ready','held1','toolbar-space','toolbar-mode','toolbar-visibility','held2','released','clean','undone'],
+ 'escape':['ready','held1','released','clean'],'cancel':['ready','held1','released','clean']}
+KEYS={'x':('Translate','Local'),'e':('Rotate','Local'),'s':('Scale','Local'),'g':('Translate','Local')}
+PINS={'browser.cjs':'24cb062a7330d2a436f43932c53319b6fe928ae2c7e9484177298c4439dbcf97','prepare-old.py':'82f853db30d717f3fe0f00a8257fdcb9ba58799bc1d86ca282e265d6f4294d18','accepted-origin.json':'3cb4df600a0390db64dad95cf7993edfeb4255ec12cd7733986fe4ff2e300845','accepted-binding.json':'77c4089825b30c550b9ab11ea04d68c7b03e38dc9953b98a33237fae4802ecdb','fixture.glb':'c29453cdf018667aaddb74425403d78d2781b568a349fefad19313e14aa0036f'}
+def need(x,m='assertion'):
+    if not x:raise AssertionError(m)
+def pairs(xs):
+    d={}
+    for k,v in xs:need(k not in d,'duplicate JSON key '+k);d[k]=v
+    return d
+def J(b):return json.loads(b,object_pairs_hook=pairs,parse_constant=lambda x:(_ for _ in()).throw(ValueError(x)))
+def read(p):
+    need(p.is_file() and not p.is_symlink() and p.resolve()==p,'regular '+str(p));return p.read_bytes()
+def git(r,*a):return subprocess.check_output(['git','-C',str(r),*a],env={**os.environ,'GIT_NO_LAZY_FETCH':'1','GIT_TERMINAL_PROMPT':'0'})
+def ct(r):
+    c,t=git(r,'rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+    need(not git(r,'status','--porcelain','--untracked-files=no'),'clean source');return dict(commit=c,tree=t)
+def hist(s,u,r=0):
+    need(s['history']==dict(undoCount=u,redoCount=r,nextUndo='transform' if u else None,nextRedo='transform' if r else None) and (s['undo'],s['redo'])==(u>0,r>0),'native one-command history')
+def cfg(s,m='Translate',sp='World',visible=True):
+    native=s['native'];eff='Local' if m=='Scale' else sp
+    need(native==dict(mode=m,requestedSpace=sp,effectiveSpace=eff,visible=visible,hasTarget=True),'native displayed mode/space')
+    c=s['controls'];need(c['mode']['value']==dict(Translate='0',Rotate='1',Scale='2')[m] and c['space']['value']==('0' if sp=='World' else '1') and c['visible']['pressed']==str(visible).lower() and ('Effective axes: '+eff)in c['status'],'actual DOM and native config agree')
+def f32(x):return struct.pack('<f',0.0 if x==0 else x)
+def core(a,b):
+    for k in ['studio','scene','t','yaw','pitch','zoom','playing','tree','selected','selectedId','picked','frame','backend','engine','address']:
+        need(a[k]==b[k],'same current scene/camera/owner '+k)
+def has(events,**wanted):return any(all(x.get(k)==v for k,v in wanted.items())for x in events)
+def equal(a,b,kind='both'):
+    if kind!='document':need(a['pix']==b['pix'],'literal same opaque RGBA')
+    if kind!='pixel':need(a['docBytes']==b['docBytes'],'literal same scene document')
+def different(a,b):need(a['pix']!=b['pix'],'literal different rendered pixels')
+def translation(a,b):
+    x,y=J(a['docBytes']),J(b['docBytes']);u,v=x['nodes'][0]['translation'],y['nodes'][0]['translation']
+    need(abs(u[0]-v[0])<=1e-6 and abs(u[2]-v[2])<=1e-6 and abs(u[1]-v[1])>.01,'captured world translation Y only')
+    y['nodes'][0]['translation']=u;need(x==y,'all other authored scene document bytes semantic equality');different(a,b)
+def main():
+    need(len(sys.argv)==6,'host source Pages binding evidence')
+    t,b,p,bp,e=(Path(x).resolve()for x in sys.argv[1:]);s=t/BASE;host,source=ct(t),ct(b)
+    runner=dict(runId=int(os.environ['GITHUB_RUN_ID']),attempt=int(os.environ['GITHUB_RUN_ATTEMPT']),job=os.environ['GITHUB_JOB'])
+    need(host['commit']==os.environ['GITHUB_SHA'] and source==dict(commit=B,tree=BT) and git(t,'rev-list','--parents','-n','1','HEAD').decode().split()[1:]==[B],'actual host/base')
+    for n,h in PINS.items():need(read(s/n)==git(t,'show','HEAD:'+BASE+n) and H(read(s/n))==h,'frozen source '+n)
+    prep=read(e/'prepare.json');prepared=J(prep)
+    replay=subprocess.run([sys.executable,'-B',str(s/'prepare-old.py'),str(t),str(b),str(p),str(bp)],capture_output=True)
+    need(replay.returncode==0 and replay.stdout==prep and not replay.stderr,'independent exact old source closure replay')
+    need(read(e/'prepare.exit')==b'0\n' and read(e/'prepare.stderr')==read(e/'browser.stderr')==b'' and read(e/'browser.exit')==b'1\n','intended old browser red, never setup failure')
+    report=J(read(e/'browser.json'))
+    want=dict(host=host,source=source,runner=runner,prepared=M(prep),compileOrigin=prepared['compileOrigin'],studio=prepared['studio'],acceptedOrigin=prepared['acceptedOrigin'],fixture=prepared['fixture'],reusedAcceptedMain=True)
+    need(report['schema']=='tria-r106-gizmo-config-browser-v1' and report['source']==want and report['browser']=='151.0.7922.34' and report['playwright']=='1.62.1' and report['fixture']==prepared['fixture'] and report['targetPassed'] is False and report['signals']==dict(errors=[],external=[],http=[]),'actual named old run')
+    need([(x['name'],x['view'],x['kind'])for x in report['records']]==SPEC,'exact ordered case inventory')
+    raw=e/'raw';used=set();cases={};proof={}
+    def file(ref,n):
+        need(ref['file']==n and n not in used,'unique raw '+n);used.add(n);data=read(raw/n);need(M(data)=={k:ref[k]for k in ('bytes','sha256')},'actual raw hash '+n);return data
+    for record in report['records']:
+        name,view,kind=(record[k]for k in ('name','view','kind'));r=J(file(record['trace'],name+'.trace.json'))
+        need((r['name'],r['view'],r['kind'],r['size'])==(name,view,kind,dict(width=390,height=844)if view=='mobile'else dict(width=1440,height=900)),'actual per-context view')
+        target=False if kind in ('keys','toolbar')else None
+        need(record['target'] is target and r['target'] is target,'exact 3 intended old red and4 healthy controls')
+        need(list(r['caps'])==ROWS[kind],'literal ordered case row inventory')
+        setup=r['actions']['setup'];need(setup['files']==[[dict(name='r106-gizmo-config.glb',bytes=1344)]] and setup['fixture']==prepared['fixture'],'exact native fixture')
+        need(has(setup['events'],type='change',id='file',trusted=True) and all(has(setup['events'],type='click',id=z,trusted=True)for z in ('open','tab-tree','tab-inspector','gizmo-visible')),'actual trusted chooser and controls')
+        selected=setup['selected'];need(selected['selected']=='R106Rotated' and selected['imported']['nodeId']==str(selected['selectedId']) and selected['imported']['current']['rotation'][2]>.59 and selected['imported']['current']['rotation'][3]>.79 and has(setup['events'],type='click',node=str(selected['selectedId']),trusted=True),'literal selected rotated node')
+        ev=r['actions']['end'];owner=ev['owner'];ptr='touch' if view=='mobile'else 'mouse'
+        need(ev['pointerType']==ptr and owner>0 and len(ev['points'])==3 and all(x['hit']=='CANVAS' for x in ev['points']),'actual admitted canvas drag points')
+        need(len([x for x in ev['events']if x['type']=='pointerdown'])==1 and has(ev['events'],type='pointerdown',pointer=owner,pointerType=ptr,tag='CANVAS',trusted=True) and has(ev['events'],type='gotpointercapture',pointer=owner,trusted=True) and has(ev['events'],type='lostpointercapture',pointer=owner,trusted=True),'actual trusted capture lifecycle')
+        need(has(ev['events'],type='pointermove',pointer=owner,pointerType=ptr,trusted=True),'actual pointer motion')
+        for point in ev['points'][1:(2 if kind in ('escape','cancel') else 3)]:
+            need(any(q['type']=='pointermove' and q['pointer']==owner and q['pointerType']==ptr and q['trusted'] and q['x'] is not None and abs(q['x']-point['x'])<=2 and abs(q['y']-point['y'])<=2 for q in ev['events']),'literal actual held move endpoint')
+        need(has(ev['events'],type='pointercancel' if kind=='cancel' else 'pointerup',pointer=owner,pointerType=ptr,trusted=True),'actual terminal pointer event')
+        if kind=='escape':
+            need(has(ev['cancelEvents'],type='keydown',key='Escape',id='viewport',trusted=True) and has(ev['events'],type='focusout',id='viewport',owner=owner,captured=True,trusted=True),'actual viewport blur and Escape rollback')
+        rows={};serial=-1;initial=None
+        for key,row in r['caps'].items():
+            s0=row['state'];pixel=file(row['pixel'],name+'-'+key+'.rgba');docBytes=file(row['document'],name+'-'+key+'.json');d=J(docBytes);w,h=s0['frame']['physical']
+            need(0<w<=720 and 0<h<=720 and len(pixel)==w*h*4 and pixel[3::4]==b'\xff'*(w*h) and any(pixel[i:i+4]!=pixel[:4]for i in range(0,len(pixel),4)),'actual nonflat opaque full frame')
+            need(s0['scene']==10 and s0['frame']['scene']=='10' and not s0['frame']['hidden'] and s0['frame']['gpuHidden'] and s0['backend']=='CPU · Rust/WASM' and s0['engine']=='cpu' and not any(s0[k]for k in ('playing','busy','dirty')) and s0['t']==0 and s0['selected']=='R106Rotated' and s0['picked']=='R106Rotated' and s0['serial']>=serial,'actual paused fenced local CPU frame')
+            serial=s0['serial'];need(len(d['nodes'])==2 and [n['name']for n in d['nodes']]==['R106Rotated','R106Peer'] and [f32(v)for v in d['nodes'][0]['translation']]==[f32(v)for v in s0['imported']['current']['translation']],'literal export/native translation')
+            if initial is None:initial=s0
+            else:core(initial,s0)
+            isheld=key.startswith(('held','key-','toolbar-'))
+            need(s0['dragging'] is isheld and s0['captured'] is isheld and s0['owner']==(owner if isheld else None),'same admitted owner only')
+            hist(s0,1 if key in ('released','clean') and kind not in ('escape','cancel') or key.startswith('idle-') else 0,1 if key=='undone'else 0)
+            rows[key]=dict(s=s0,pix=pixel,docBytes=docBytes,pixel=M(pixel),document=M(docBytes))
+        ready,first,released,clean=(rows[k]for k in ('ready','held1','released','clean'))
+        cfg(ready['s']);cfg(first['s']);translation(ready,first)
+        need(not first['s']['controls']['mode']['disabled'] and not first['s']['controls']['space']['disabled'] and first['s']['controls']['visible']['aria']=='false','old controls exposed while captured')
+        need(not released['s']['controls']['mode']['disabled'] and not released['s']['controls']['space']['disabled'] and released['s']['controls']['visible']['aria']=='false','healthy release enables all')
+        equal(released,clean,'document');need(not clean['s']['native']['visible'],'actual idle visibility action or prior hide')
+        if kind in ('escape','cancel'):
+            cfg(released['s']);equal(ready,released,'document')
+        else:
+            equal(rows['held2'],released,'document');equal(ready,rows['undone'],'document');need(not rows['undone']['s']['native']['visible'],'post-undo gizmo hidden')
+        if kind=='keys':
+            prev=first
+            for k,(m,sp) in KEYS.items():
+                row=rows['key-'+k];cfg(row['s'],m,sp);equal(first,row,'document');different(prev,row)
+                need(has(r['actions'][k],type='keydown',key=k,id='viewport',trusted=True,owner=owner,captured=True),'actual key while same captured owner '+k);prev=row
+            cfg(rows['held2']['s'],'Translate','Local');translation(first,rows['held2'])
+        elif kind=='toolbar':
+            z=rows['toolbar-space'];cfg(z['s'],'Translate','Local')
+            xx=rows['toolbar-mode'];cfg(xx['s'],'Scale','Local');yy=rows['toolbar-visibility'];cfg(yy['s'],'Scale','Local',False);cfg(rows['held2']['s'],'Scale','Local',False)
+            for label,row,id in [('space',z,'gizmo-space'),('mode',xx,'gizmo-mode')]:
+                a=r['actions'][label];need(a['id']==id and a['blocked'] is False and has(a['events'],type='keydown',id=id,key='End',trusted=True,owner=owner) and has(a['events'],type='change',id=id,trusted=True,owner=owner),'actual native select mutation during same capture')
+                equal(first,row,'document')
+            need(has(r['actions']['visibility']['events'],type='keydown',id='gizmo-visible',key='Enter',owner=owner,trusted=True) and has(r['actions']['visibility']['events'],type='click',id='gizmo-visible',owner=owner,trusted=True),'actual trusted toolbar visibility activation')
+            need(has(ev['events'],type='focusout',id='viewport',owner=owner,captured=True,trusted=True),'focus moved without cancel/drop')
+            different(first,z);different(z,xx);different(xx,yy);equal(first,yy,'document');equal(yy,rows['held2'])
+        else:
+            if kind=='control':
+                translation(first,rows['held2']);prev=released
+                for k,(m,sp) in {'e':('Rotate','World'),'x':('Rotate','Local'),'s':('Scale','Local'),'g':('Translate','Local')}.items():
+                    row=rows['idle-'+k];cfg(row['s'],m,sp);equal(released,row,'document');different(prev,row);prev=row
+                need(len(r['idle'])==4 and all(has(es,type='keydown',id='viewport',key=k,trusted=True,owner=None)for k,es in zip('exsg',r['idle'])),'healthy idle trusted mode/space changes')
+        cases[name]=rows;proof[name]={'trace':M(read(raw/record['trace']['file'])),'target':target,'kind':kind,'view':view,'trustedOwner':owner,'pointerType':ptr,'rows':{n:{'pixel':v['pixel'],'document':v['document']}for n,v in rows.items()}}
+    # Raw parity against each view's real no-key control. Not a modeled render.
+    for view in ('desktop','mobile'):
+        c=cases[view+'-control'];k=cases[view+'-keys'];canc=cases['desktop-escape' if view=='desktop'else 'mobile-cancel']
+        for key in ('ready','held1'):equal(c[key],k[key]);equal(c[key],canc[key])
+        for key in ('held2','released'):equal(c[key],k[key],'document')
+        equal(c['clean'],k['clean']);equal(c['undone'],k['undone']);equal(c['undone'],canc['clean'])
+    c=cases['desktop-control'];t0=cases['desktop-toolbar']
+    equal(c['ready'],t0['ready']);equal(c['held1'],t0['held1']);equal(c['held1'],t0['held2'],'document');need(c['held2']['docBytes']!=t0['held2']['docBytes'],'actual old hidden gizmo loses second drag segment')
+    equal(c['undone'],t0['undone'])
+    actual={f.name for f in raw.iterdir()};need(actual==used and len(actual)==121,'exact complete raw 57 documents+57 RGBA+7 traces')
+    print(json.dumps(dict(schema='tria-r106-gizmo-config-independent-old-v1',source=source,host=host,runner=runner,prepared=M(prep),fixture=prepared['fixture'],oldRed=3,healthy=4,rgba=57,documents=57,traces=7,rawFiles=121,proof=proof,actualOldHiddenSecondMoveLost=True,actualOldFrozenMathDespiteOverlay=True,sourceReadback=True,browserRerun=False),sort_keys=True,separators=(',',':')))
+if __name__=='__main__':main()
