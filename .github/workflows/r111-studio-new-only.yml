@@ -1,0 +1,47 @@
+name: R111 bounded genuine Studio NEW evidence only
+on:
+  push:
+    branches: [hezarfen/r111-studio-new-proof]
+permissions:
+  contents: read
+jobs:
+  studio-new:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27
+    env:
+      RUSTUP_TOOLCHAIN: '1.101.0'
+      CARGO_TERM_COLOR: never
+      CARGO_BUILD_JOBS: '4'
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: r111-studio-new-rust-1.101.0-${{ hashFiles('apps/studio/Cargo.lock', 'Cargo.lock') }}
+      - name: Exact isolated Studio NEW source and genuine browser evidence
+        timeout-minutes: 22
+        run: |
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/r111-studio-target"
+          bash "$GITHUB_WORKSPACE/r111-studio-proof/run.sh" "$GITHUB_WORKSPACE/r111-studio-proof" "$RUNNER_TEMP/r111-studio-lane" "$RUNNER_TEMP/r111-studio-evidence"
+      - name: Seal actual Studio evidence including failed controls
+        if: always()
+        run: bash "$GITHUB_WORKSPACE/r111-studio-proof/seal.sh" "$RUNNER_TEMP/r111-studio-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r111-studio-new-${{ github.run_id }}
+          path: ${{ runner.temp }}/r111-studio-evidence/
+          if-no-files-found: error
+          retention-days: 7

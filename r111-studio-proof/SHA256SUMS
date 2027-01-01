@@ -1,0 +1,7 @@
+f39d9043b1991f3f9c16a0db3e1fe47ba07318acacff3635b9b6aa5a446d0d16  .github/workflows/r111-studio-new-only.yml
+edf446e7c4cfbf410aeb700fd56de12c873c3fe61588ba8d7bd93a2b630a2c27  r111-studio-proof/browser-observer-v2-add-only.patch
+84cc2a4881733e18083a7a6049a4fed5f904209e62b41395b70a58423eb73dad  r111-studio-proof/lane.patch
+4c26a03d8880aa546ee93920036080a6fa3f66854d403ae24537c64f26a5778f  r111-studio-proof/product.patch
+bb2d4d404bd06c15c178e8ea52a8631d4f43edc0ba60d04524144427f9f3a470  r111-studio-proof/run.sh
+054dcf19c306533d20b48e2e01ecce7b0c02f3ee91c9a55164a142b75bdf5206  r111-studio-proof/seal.sh
+795ea1278552e13603fe5ea168a23078514acc72fdcc9966475995ae35061312  r111-studio-proof/verify-build.py
