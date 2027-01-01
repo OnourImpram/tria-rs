@@ -1,0 +1,326 @@
+diff --git a/crates/tria-geometry/src/formats.rs b/crates/tria-geometry/src/formats.rs
+index 739c6e951e49ffa9a54dd97f6278dc0c663e2444..d06a67d28350039e590db897501bbb0a7976bcb3 100644
+--- a/crates/tria-geometry/src/formats.rs
++++ b/crates/tria-geometry/src/formats.rs
+@@ -1493,9 +1493,18 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
+     } else {
+         bytes
+     };
++    // A marker in comment/obj_info text is not the terminator. Keep the
++    // existing leading-whitespace tolerance and scan each bounded line once.
++    let mut line_start = 0;
+     let Some(at) = search
+-        .windows(marker.len())
+-        .position(|w| w == marker)
++        .split_inclusive(|&byte| byte == b'\n')
++        .find_map(|line| {
++            let start = line_start;
++            line_start += line.len();
++            let at = line.windows(marker.len()).position(|w| w == marker)?;
++            let prefix = std::str::from_utf8(&line[..at]).ok()?;
++            prefix.trim().is_empty().then_some(start + at)
++        })
+         .filter(|_| bytes.starts_with(b"ply"))
+     else {
+         if let Some(limits) = limits
+diff --git a/crates/tria-geometry/tests/r110_ply_header_terminator.rs b/crates/tria-geometry/tests/r110_ply_header_terminator.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b880c29cc14bc5ee3d44b9c296325ad529b555eb
+--- /dev/null
++++ b/crates/tria-geometry/tests/r110_ply_header_terminator.rs
+@@ -0,0 +1,160 @@
++//! Frozen R110 ordinary PLY header terminator line and bounded scan controls.
++use tria_geometry::{MeshData, MeshFileError, PlyImportLimits, Topology, parse_ply, parse_ply_with_limits};
++use tria_math::Vec3;
++
++const POS: [[f32; 3]; 3] = [[-0.75, -0.5, 0.], [0.75, -0.5, 0.], [-0.25, 0.75, 0.]];
++const UV: [[f32; 2]; 3] = [[0.125, 0.25], [0.75, 0.5], [0.25, 0.875]];
++const RGB: [[u8; 3]; 3] = [[255, 0, 0], [0, 255, 0], [0, 0, 255]];
++const XYZ: &str = "element vertex 3\nproperty float x\nproperty float y\nproperty float z\nproperty float nx\nproperty float ny\nproperty float nz\nproperty float u\nproperty float v\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nelement face 1\nproperty list uchar int vertex_indices\n";
++const ASCII: &str = "-0.75 -0.5 0 0 0 1 0.125 0.25 255 0 0\n0.75 -0.5 0 0 0 1 0.75 0.5 0 255 0\n-0.25 0.75 0 0 0 1 0.25 0.875 0 0 255\n3 0 1 2\n";
++const FALSE_LINE: &str = "`end_header` must end its line";
++const MISSING: &str = "not a PLY file: expected `ply` at the start and an `end_header` line";
++const CAP: &str = "PLY header byte limit exceeded";
++const SOURCE_CAP: &str = "PLY source byte limit exceeded";
++const ENCODINGS: [&str; 3] = ["ascii", "binary_little_endian", "binary_big_endian"];
++const NEWLINES: [&str; 2] = ["\n", "\r\n"];
++
++fn wire(enc: &str, nl: &str, early: &str, late: &str, terminator: &str) -> (Vec<u8>, usize) {
++    let head = format!("ply\nformat {enc} 1.0\n{early}{XYZ}{late}{terminator}").replace('\n', nl);
++    let header = head.len();
++    let mut out = head.into_bytes();
++    if enc == "ascii" {
++        out.extend(ASCII.replace('\n', nl).as_bytes());
++    } else {
++        let le = enc == "binary_little_endian";
++        for i in 0..3 {
++            for x in POS[i].into_iter().chain([0., 0., 1.]).chain(UV[i]) {
++                out.extend(if le { x.to_le_bytes() } else { x.to_be_bytes() });
++            }
++            out.extend(RGB[i]);
++        }
++        out.push(3);
++        for x in [0_i32, 1, 2] {
++            out.extend(if le { x.to_le_bytes() } else { x.to_be_bytes() });
++        }
++    }
++    (out, header)
++}
++
++fn parse(bytes: &[u8], bounded: bool) -> Result<MeshData, MeshFileError> {
++    if bounded { parse_ply_with_limits(bytes, PlyImportLimits::default()) } else { parse_ply(bytes) }
++}
++fn limits(n: usize) -> PlyImportLimits {
++    PlyImportLimits { max_header_bytes: n, ..PlyImportLimits::default() }
++}
++fn error(text: &str) -> MeshFileError { MeshFileError::Format(text.into()) }
++fn verify(mesh: &MeshData) {
++    assert_eq!(mesh.topology(), Topology::TriangleList);
++    assert_eq!(mesh.indices(), &[0, 1, 2]);
++    assert_eq!(mesh.vertices().len(), 3);
++    for (i, v) in mesh.vertices().iter().enumerate() {
++        assert_eq!(v.position, Vec3::new(POS[i][0], POS[i][1], POS[i][2]));
++        assert_eq!(v.normal, Vec3::new(0., 0., 1.));
++        assert_eq!(v.uv, [UV[i][0], 1. - UV[i][1]]);
++    }
++    assert_eq!(mesh.colors().unwrap(), &[[1., 0., 0., 1.], [0., 1., 0., 1.], [0., 0., 1., 1.]]);
++}
++fn mark(case: &str, enc: &str, nl: &str, bounded: bool, header: usize, bytes: usize, got: &str) {
++    println!("R110_PLY_HEADER native {case} {enc} {} {} {header} {bytes} {got}",
++        if nl == "\n" { "lf" } else { "crlf" }, if bounded { "bounded" } else { "legacy" });
++}
++
++#[test]
++fn healthy_real_terminators_and_malformed_controls() {
++    for enc in ENCODINGS {
++        for nl in NEWLINES {
++            let (plain, header) = wire(enc, nl, "comment harmless\nobj_info ordinary\n", "", "end_header\n");
++            for bounded in [false, true] {
++                verify(&parse(&plain, bounded).unwrap());
++                mark("plain", enc, nl, bounded, header, plain.len(), "mesh");
++                let (missing, n) = wire(enc, nl, "", "", "");
++                assert_eq!(parse(&missing, bounded).unwrap_err(), error(MISSING));
++                mark("missing", enc, nl, bounded, n, missing.len(), "denied");
++                let (bad, n) = wire(enc, nl, "", "", "end_header extra\n");
++                assert!(matches!(parse(&bad, bounded), Err(MeshFileError::Format(_))));
++                mark("extra", enc, nl, bounded, n, bad.len(), "denied");
++            }
++            verify(&parse_ply_with_limits(&plain, limits(header)).unwrap());
++            mark("exact-cap", enc, nl, true, header, plain.len(), "mesh");
++            assert_eq!(parse_ply_with_limits(&plain, limits(header - 1)).unwrap_err(), error(CAP));
++            mark("short-cap", enc, nl, true, header, plain.len(), "denied");
++            assert_eq!(parse_ply_with_limits(&plain, PlyImportLimits { max_file_bytes: plain.len() - 1, ..limits(header) }).unwrap_err(), error(SOURCE_CAP));
++            mark("source-cap", enc, nl, true, header, plain.len(), "denied");
++        }
++    }
++}
++
++#[test]
++fn literal_marker_inside_metadata_is_not_the_terminator() {
++    let mut old = 0;
++    for enc in ENCODINGS {
++        for nl in NEWLINES {
++            for (case, early) in [("comment", "comment literal end_header marker\n"), ("obj-info", "obj_info literal end_header marker\n")] {
++                let (bytes, header) = wire(enc, nl, early, "", "end_header\n");
++                for bounded in [false, true] {
++                    let got = match parse(&bytes, bounded) {
++                        Ok(mesh) => { verify(&mesh); "mesh" }
++                        Err(e) => { assert_eq!(e, error(FALSE_LINE)); old += 1; "old-false-marker" }
++                    };
++                    mark(case, enc, nl, bounded, header, bytes.len(), got);
++                }
++            }
++        }
++    }
++    // A marker at the end of a complete comment is also metadata. On OLD,
++    // the real terminator becomes the first ASCII position token.
++    for nl in NEWLINES {
++        let (bytes, header) = wire("ascii", nl, "", "comment end_header\n", "end_header\n");
++        for bounded in [false, true] {
++            let got = match parse(&bytes, bounded) {
++                Ok(mesh) => { verify(&mesh); "mesh" }
++                Err(e) => { assert_eq!(e, error("`end_header` in the PLY data is not a number")); old += 1; "old-false-marker-body" }
++            };
++            mark("comment-tail", "ascii", nl, bounded, header, bytes.len(), got);
++        }
++    }
++    assert_eq!(old, 0, "R110_PLY_HEADER_METADATA_REQUIRED");
++}
++
++#[test]
++fn metadata_marker_cannot_admit_an_unterminated_header() {
++    let mut old = 0;
++    for enc in ENCODINGS {
++        for nl in NEWLINES {
++            for (case, late) in [("fake-comment", "comment end_header\n"), ("fake-obj-info", "obj_info end_header\n")] {
++                let (bytes, header) = wire(enc, nl, "", late, "");
++                for bounded in [false, true] {
++                    let got = match parse(&bytes, bounded) {
++                        Err(e) => { assert_eq!(e, error(MISSING)); "denied" }
++                        Ok(mesh) => { verify(&mesh); old += 1; "old-admitted" }
++                    };
++                    mark(case, enc, nl, bounded, header, bytes.len(), got);
++                }
++            }
++        }
++    }
++    assert_eq!(old, 0, "R110_PLY_HEADER_STANDALONE_REQUIRED");
++}
++
++#[test]
++fn cap_counts_the_actual_terminator_not_metadata() {
++    let mut old = 0;
++    for nl in NEWLINES {
++        let (empty, head) = wire("ascii", nl, "comment literal end_header marker\n", "comment \n", "end_header\n");
++        assert!(empty.len() > head && head < 65536);
++        let pad = format!("comment {}\n", "x".repeat(65536 - head));
++        let (bytes, header) = wire("ascii", nl, "comment literal end_header marker\n", &pad, "end_header\n");
++        assert_eq!(header, 65536);
++        let got = match parse_ply_with_limits(&bytes, limits(header)) {
++            Ok(mesh) => { verify(&mesh); "mesh" }
++            Err(e) => { assert_eq!(e, error(FALSE_LINE)); old += 1; "old-false-marker" }
++        };
++        mark("decoy-exact-cap", "ascii", nl, true, header, bytes.len(), got);
++        let e = parse_ply_with_limits(&bytes, limits(header - 1)).unwrap_err();
++        let got = if e == error(CAP) { "denied" } else { assert_eq!(e, error(FALSE_LINE)); old += 1; "old-false-marker" };
++        mark("decoy-short-cap", "ascii", nl, true, header, bytes.len(), got);
++        assert_eq!(parse_ply_with_limits(&bytes, PlyImportLimits { max_file_bytes: bytes.len() - 1, ..limits(header) }).unwrap_err(), error(SOURCE_CAP));
++        mark("decoy-source-cap", "ascii", nl, true, header, bytes.len(), "denied");
++    }
++    assert_eq!(old, 0, "R110_PLY_HEADER_CAP_REQUIRED");
++}
+diff --git a/scripts/verify-r110-ply-header.py b/scripts/verify-r110-ply-header.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..59317f3c62f9b99a216748203245889995e12260
+--- /dev/null
++++ b/scripts/verify-r110-ply-header.py
+@@ -0,0 +1,129 @@
++#!/usr/bin/env python3
++"""Strict raw observer for the six deliberately false PLY marker forms; no runtime execution."""
++import argparse
++import hashlib
++import json
++import re
++import struct
++from pathlib import Path
++
++ENC = ('ascii', 'binary_little_endian', 'binary_big_endian')
++NL = ('lf', 'crlf')
++POS = ((-.75, -.5, 0.), (.75, -.5, 0.), (-.25, .75, 0.))
++UV = ((.125, .25), (.75, .5), (.25, .875))
++RGB = ((255, 0, 0), (0, 255, 0), (0, 0, 255))
++DECL = ('element vertex 3\n' + ''.join(f'property float {n}\n' for n in ('x','y','z','nx','ny','nz','u','v'))
++        + ''.join(f'property uchar {n}\n' for n in ('red','green','blue')) + 'element face 1\nproperty list uchar int vertex_indices\n')
++ASCII = b'-0.75 -0.5 0 0 0 1 0.125 0.25 255 0 0\n0.75 -0.5 0 0 0 1 0.75 0.5 0 255 0\n-0.25 0.75 0 0 0 1 0.25 0.875 0 0 255\n3 0 1 2\n'
++META = 'comment literal end_header marker\n'
++META_OBJ = 'obj_info literal end_header marker\n'
++
++def sha(b):
++    return hashlib.sha256(b).hexdigest()
++
++def wire(enc,nl,early='',late='',term='end_header\n',size=None):
++    newline='\n' if nl=='lf' else '\r\n'
++    def header(late):
++        return f'ply\nformat {enc} 1.0\n{early}{DECL}{late}{term}'.replace('\n',newline).encode()
++    if size is not None:
++        late='comment '+'x'*(size-len(header('comment \n')))+'\n'
++    h=header(late)
++    if enc=='ascii':
++        body=ASCII.replace(b'\n',newline.encode())
++    else:
++        order='<' if enc=='binary_little_endian' else '>'
++        body=b''.join(struct.pack(order+'8f3B',*p,0.,0.,1.,*uv,*rgb) for p,uv,rgb in zip(POS,UV,RGB))+struct.pack(order+'B3i',3,0,1,2)
++    return len(h),h+body
++
++def expected(kind,old):
++    rows={}
++    def add(case,enc,nl,route,got,**kw):
++        h,b=wire(enc,nl,**kw)
++        key=(route,case,enc,nl)
++        assert key not in rows
++        rows[key]=(h,len(b),got,sha(b))
++    for enc in ENC:
++        for nl in NL:
++            for route in (('legacy','bounded') if kind=='native' else ('base','asset')):
++                add('plain',enc,nl,route,'mesh',early='comment harmless\nobj_info ordinary\n')
++                add('missing',enc,nl,route,'denied',term='')
++                add('extra',enc,nl,route,'denied',term='end_header extra\n')
++                add('comment',enc,nl,route,'old-false-marker' if old else 'mesh',early=META)
++                add('obj-info',enc,nl,route,'old-false-marker' if old else 'mesh',early=META_OBJ)
++                for case,late in [('fake-comment','comment end_header\n'),('fake-obj-info','obj_info end_header\n')]:
++                    add(case,enc,nl,route,'old-admitted' if old else 'denied',late=late,term='')
++            if kind=='native':
++                for case,got in [('exact-cap','mesh'),('short-cap','denied'),('source-cap','denied')]:
++                    add(case,enc,nl,'bounded',got,early='comment harmless\nobj_info ordinary\n')
++    for nl in NL:
++        for route in (('legacy','bounded') if kind=='native' else ('base','asset')):
++            tail='old-false-marker-body' if kind=='native' else 'old-false-marker'
++            add('comment-tail','ascii',nl,route,tail if old else 'mesh',late='comment end_header\n')
++            if kind=='web':
++                add('exact-cap','ascii',nl,route,'mesh',size=65536)
++                add('oversize','ascii',nl,route,'denied',size=65537)
++                add('decoy-exact-cap','ascii',nl,route,'old-false-marker' if old else 'mesh',early=META,size=65536)
++                add('decoy-oversize','ascii',nl,route,'old-false-marker' if old else 'denied',early=META,size=65537)
++        if kind=='native':
++            for case,got in [('decoy-exact-cap','mesh'),('decoy-short-cap','denied'),('decoy-source-cap','denied')]:
++                add(case,'ascii',nl,'bounded','old-false-marker' if old and case!='decoy-source-cap' else got,early=META,size=65536)
++    return rows
++
++def verify(kind,old,stdout,stderr,code):
++    want=expected(kind,old)
++    got={}
++    raw=[]
++    for line in stdout.splitlines():
++        if 'R110_PLY_HEADER ' not in line:
++            continue
++        rest=line.split('R110_PLY_HEADER ',1)[1]
++        if kind=='native':
++            match=re.fullmatch(r'native (\S+) (\S+) (lf|crlf) (legacy|bounded) (\d+) (\d+) (\S+)',rest)
++            assert match, line
++            case,enc,nl,route,h,n,status=match.groups()
++            key=(route,case,enc,nl)
++            value=(int(h),int(n),status)
++        else:
++            row=json.loads(rest)
++            assert set(row)=={'entry','case','enc','nl','header','bytes','sha','got'}
++            key=(row['entry'],row['case'],row['enc'],row['nl'])
++            value=(row['header'],row['bytes'],row['got'],row['sha'])
++        assert key not in got,key
++        got[key]=value
++        raw.append('R110_PLY_HEADER '+rest)
++    target={k:(v[:3] if kind=='native' else v) for k,v in want.items()}
++    assert got==target, {'missing':sorted(set(target)-set(got)), 'extra':sorted(set(got)-set(target)), 'different':{str(k):[got[k],target[k]] for k in got.keys() & target.keys() if got[k]!=target[k]}}
++    sentinel=('R110_PLY_HEADER_METADATA_REQUIRED','R110_PLY_HEADER_STANDALONE_REQUIRED','R110_PLY_HEADER_CAP_REQUIRED')
++    if kind=='native':
++        titles={'healthy_real_terminators_and_malformed_controls':'ok','literal_marker_inside_metadata_is_not_the_terminator':'FAILED' if old else 'ok','metadata_marker_cannot_admit_an_unterminated_header':'FAILED' if old else 'ok','cap_counts_the_actual_terminator_not_metadata':'FAILED' if old else 'ok'}
++        # With --nocapture, libtest prints the first marker on the title line and result on its own line.
++        # Parse results using title positions, never an aggregate-only pass.
++        observed_titles=re.findall(r'^test (\w+) \.\.\. ',stdout,re.M)
++        assert len(observed_titles)==len(titles) and set(observed_titles)==set(titles),observed_titles
++        for name,status in titles.items():
++            m=re.search(r'^test '+re.escape(name)+r' \.\.\. (.*?)(?=^test |^failures:|\Z)',stdout,re.M|re.S)
++            assert m and m.group(1).strip().endswith(status),(name,status)
++        summary=re.findall(r'^test result: ([^\n]+)$',stdout,re.M)
++        assert len(summary)==1 and summary[0].startswith(('FAILED. 1 passed; 3 failed' if old else 'ok. 4 passed; 0 failed')+'; 0 ignored; 0 measured; 0 filtered out;'),summary
++        assert code==(101 if old else 0)
++        assert stderr.count('panicked at')==(3 if old else 0)
++        for s in sentinel: assert stderr.count(s)==(1 if old else 0),(s,stderr.count(s))
++    else:
++        titles=['real terminators and malformed controls','literal marker in comment and obj_info','fake marker cannot admit missing terminator','bounded scan counts real terminator']
++        results=re.findall(r'^(ok|not ok) (\d+) - ([^\n]+)$',stdout,re.M)
++        assert len(results)==8 and [int(n) for _,n,_ in results]==list(range(1,9)),results
++        actual=dict((name,status=='ok') for status,_,name in results)
++        assert len(actual)==8 and actual=={f'R110 {entry} {name}':not old or i==0 for entry in ('base','asset') for i,name in enumerate(titles)},actual
++        for label,n in [('tests',8),('pass',2 if old else 8),('fail',6 if old else 0),('cancelled',0),('skipped',0),('todo',0)]:
++            assert re.findall(r'^# '+label+r' (\d+)$',stdout,re.M)==[str(n)],label
++        assert re.findall(r'^1\.\.(\d+)$',stdout,re.M)==['8']
++        assert code==(1 if old else 0) and not stderr
++        for s in sentinel: assert stdout.count(s)==(2 if old else 0),(s,stdout.count(s))
++    return {'kind':kind,'expect':'old' if old else 'new','rows':len(got),'oldDivergences':sum(v[2].startswith('old-') for v in got.values()),'literalRowsSha256':sha(('\n'.join(raw)+'\n').encode()),'stdoutSha256':sha(stdout.encode()),'stderrSha256':sha(stderr.encode()),'exit':code}
++
++def main():
++    p=argparse.ArgumentParser()
++    p.add_argument('kind',choices=['native','web']);p.add_argument('expect',choices=['old','new']);p.add_argument('stdout',type=Path);p.add_argument('stderr',type=Path);p.add_argument('exit',type=int)
++    a=p.parse_args(); print(json.dumps(verify(a.kind,a.expect=='old',a.stdout.read_text(),a.stderr.read_text(),a.exit),sort_keys=True))
++
++if __name__=='__main__': main()

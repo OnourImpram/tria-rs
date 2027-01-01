@@ -1,0 +1,88 @@
+name: R110 bounded NEW evidence only
+on:
+  push:
+    branches: [hezarfen/r110-new-proof]
+permissions:
+  contents: read
+jobs:
+  native-new:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      RUSTUP_TOOLCHAIN: '1.101.0'
+      CARGO_TERM_COLOR: never
+      CARGO_BUILD_JOBS: '4'
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Install pinned native Rust compiler
+        run: rustup toolchain install 1.101.0 --profile minimal
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: r110-old-native-rust-1.101.0-${{ hashFiles('Cargo.lock', 'crates/tria-wgpu/Cargo.lock') }}
+      - name: Actual CPU, AABB and PLY scoped isolated NEW tests
+        timeout-minutes: 9
+        run: |
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/r110-native-target"
+          bash r110-proof/run-lanes.sh native
+      - name: Seal actual evidence including failed controls
+        if: always()
+        run: bash r110-proof/seal-evidence.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r110-new-native-${{ github.run_id }}
+          path: r110-new-evidence/
+          if-no-files-found: error
+          retention-days: 7
+  gpu-new:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      RUSTUP_TOOLCHAIN: '1.101.0'
+      CARGO_TERM_COLOR: never
+      CARGO_BUILD_JOBS: '4'
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Install pinned native Rust compiler
+        run: rustup toolchain install 1.101.0 --profile minimal
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: r110-old-gpu-rust-1.101.0-${{ hashFiles('Cargo.lock', 'crates/tria-wgpu/Cargo.lock') }}
+      - name: Install genuine software Vulkan adapter
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          mkdir -p -m 700 "$RUNNER_TEMP/r110-xdg"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nWGPU_BACKEND=vulkan\nXDG_RUNTIME_DIR=%s\n' "$icd" "$icd" "$RUNNER_TEMP/r110-xdg" >> "$GITHUB_ENV"
+      - name: Actual scoped software Vulkan custom raw topology NEW test
+        timeout-minutes: 9
+        run: |
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/r110-gpu-target"
+          bash r110-proof/run-lanes.sh gpu
+      - name: Seal actual evidence including failed controls
+        if: always()
+        run: bash r110-proof/seal-evidence.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r110-new-gpu-${{ github.run_id }}
+          path: r110-new-evidence/
+          if-no-files-found: error
+          retention-days: 7
