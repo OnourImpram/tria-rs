@@ -1,0 +1,2317 @@
+{
+  "actualFrames": 9,
+  "actualIndependentGuardReplay": {
+    "bytes": 246,
+    "sha256": "5e299682bf0ca568a38227d8d428daa6b29da3e551fc2f7a76115de49d2f5e57"
+  },
+  "actualShellBodies": [
+    {
+      "line": 803,
+      "name": "Genuine context-generation diagnostic only on exact installed canonical",
+      "sha256": "54830a2a12ddb4a104ceb15ac3099a4b2cf1fdf84116424bcc1b085f5189246e"
+    },
+    {
+      "line": 1161,
+      "name": "Seal captured independent diagnostic",
+      "sha256": "74d17fe7acf5405ad0135779679ede4a07ad7e5de4440f7efd747497d8d9198a"
+    }
+  ],
+  "archive": {
+    "bytes": 41546,
+    "sha256": "6d3fbf3b927d3c516072a9063b5a9a88c908f7b2dbe3223923b9c99b9fb4b2e0"
+  },
+  "artifact": {
+    "archive_download_url": "https://api.github.com/repos/OnourImpram/tria-rs/actions/artifacts/18394742318/zip",
+    "created_at": "2027-01-01T10:06:10Z",
+    "digest": "sha256:6d3fbf3b927d3c516072a9063b5a9a88c908f7b2dbe3223923b9c99b9fb4b2e0",
+    "expired": false,
+    "expires_at": "2027-04-01T10:05:05Z",
+    "id": 18394742318,
+    "name": "r109-genuine-webgl2-old-recovery",
+    "size_in_bytes": 41546,
+    "updated_at": "2027-01-01T10:06:10Z",
+    "url": "https://api.github.com/repos/OnourImpram/tria-rs/actions/artifacts/18394742318",
+    "workflow_run": {
+      "head_branch": "hezarfen/r109-old-recovery",
+      "head_repository_id": 1506126806,
+      "head_sha": "dccccc455d5a3a846f8e843f3bcaa24742c83c17",
+      "id": 53123204379,
+      "repository_id": 1506126806
+    }
+  },
+  "canonical70MemberMap": {
+    "LICENSE-APACHE": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "LICENSE-MIT": {
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    "README.md": {
+      "bytes": 143342,
+      "sha256": "58aab656268788fc31f49aabcb468191fb531eb3bf31e34d43241e16ba9327c8"
+    },
+    "THIRD_PARTY.txt": {
+      "bytes": 195824,
+      "sha256": "e5086056e265f24a36828bde26fba798727fe70befb58d3e9bda284e5fa1cd6a"
+    },
+    "bench_runner.mjs": {
+      "bytes": 2986,
+      "sha256": "01462f5ccd4df6348c40588e220b1316a3a44dd6b6d893bb8e092fdbd44e9584"
+    },
+    "check-wasm-binding.mjs": {
+      "bytes": 3536,
+      "sha256": "9c1c35f2bb9eac663aaf09dc3ed2b40f1f7971365ada260bedf88255334aad19"
+    },
+    "dist/asset-transport.d.ts": {
+      "bytes": 3362,
+      "sha256": "055b9cba1ede7183d5dc96fd5f3a8e08b5bfa9c6a0a10827b64ef4e94525493e"
+    },
+    "dist/asset-transport.js": {
+      "bytes": 17745,
+      "sha256": "a07953be27666a099e7722b7818a6b9e8ad4da10e295245cf85086b94c62d55a"
+    },
+    "dist/asset-transport.js.map": {
+      "bytes": 14633,
+      "sha256": "f7718ecbeffc52d47342f4280183163f47b7aa5b395a9fe6a67d1aa790aba557"
+    },
+    "dist/controls.d.ts": {
+      "bytes": 1927,
+      "sha256": "bb3563580ef24d957d25dcab8c46897ac677a51e989db92f415677146ab5c8cb"
+    },
+    "dist/controls.js": {
+      "bytes": 12079,
+      "sha256": "87d86283baa30f57a645d35089563a062da920da96b8d24f17f6b6d89f8f1deb"
+    },
+    "dist/controls.js.map": {
+      "bytes": 11114,
+      "sha256": "a4e65659c814e7c47c0a993448fdc322ae31f8574a84b7900ed6d4b561b19d23"
+    },
+    "dist/engine.d.ts": {
+      "bytes": 71123,
+      "sha256": "db1c87fe01e3450fa97bb4a7dbf303e2797fdf198a91bda5c0195c485a982bc4"
+    },
+    "dist/engine.js": {
+      "bytes": 211248,
+      "sha256": "ebdd1b51708eeeee5e3a1dcee485a5ae6cfe94823675976bb07251d0b9ad90e8"
+    },
+    "dist/engine.js.map": {
+      "bytes": 167724,
+      "sha256": "a5e7633e9c505f4c3d49788a31056714f2ba48f13876f2860befc3adde8cd0fc"
+    },
+    "dist/gpu.d.ts": {
+      "bytes": 5038,
+      "sha256": "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b"
+    },
+    "dist/gpu.js": {
+      "bytes": 17247,
+      "sha256": "e73869b368a5e816083a4bd1094526bed07e0bfca8517dda765980b55777eb76"
+    },
+    "dist/gpu.js.map": {
+      "bytes": 12483,
+      "sha256": "b78f1e62b12339e5280eef561dae0b2ea96f50854c1a405512c5e037967c1220"
+    },
+    "dist/images.d.ts": {
+      "bytes": 778,
+      "sha256": "433e8d6bc5dd5ca7d4c04927593a9a0d2d0f8b714b11f85574a82e5ec780180f"
+    },
+    "dist/images.js": {
+      "bytes": 5767,
+      "sha256": "a9da9b192fc4012da1fb4cacdd00549a32598ed1686d479e49eb027054030e47"
+    },
+    "dist/images.js.map": {
+      "bytes": 4888,
+      "sha256": "a3bf1f7fe1c6260390aad7319cf6fd3d64bc6e9aad3c9d3b60dc14b2f8b51b1b"
+    },
+    "dist/index.d.ts": {
+      "bytes": 3078,
+      "sha256": "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a"
+    },
+    "dist/index.js": {
+      "bytes": 6330,
+      "sha256": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c"
+    },
+    "dist/index.js.map": {
+      "bytes": 4195,
+      "sha256": "17ed30f75163d7688924f4a3272f643fb53d94d2a0cdf16656435aaaf1850930"
+    },
+    "dist/models.d.ts": {
+      "bytes": 6314,
+      "sha256": "f0860f274a04bd5e83106ca3ed816347a68a1e463ce724f9b728eaa31b8fd991"
+    },
+    "dist/models.js": {
+      "bytes": 31486,
+      "sha256": "fd47f253fce9e25ca6f467108e5932130dcef32fed44197d1f21da5f57bdc042"
+    },
+    "dist/models.js.map": {
+      "bytes": 28315,
+      "sha256": "662c8334ab2f507cec0229140e5e8e491788bcfb8a4cb9793ce0766fed707c63"
+    },
+    "dist/options.d.ts": {
+      "bytes": 1886,
+      "sha256": "c844294bfdf0a185dbf369faa8dba144c372f22cd063216efc1d315c3a391891"
+    },
+    "dist/options.js": {
+      "bytes": 7135,
+      "sha256": "72e0ad8933bc8650134110db99e94a4d14bd27ece81ffdb4514dd7b806ccf884"
+    },
+    "dist/options.js.map": {
+      "bytes": 7162,
+      "sha256": "115803b377bf2532b666d38799409673ebd4ee099252e37c15beb54890e71b08"
+    },
+    "dist/types.d.ts": {
+      "bytes": 55225,
+      "sha256": "d2f84ae42ffc2595e27d19d63d6e1a549cf88900e881b1e555fc1898ebb40d3a"
+    },
+    "dist/types.js": {
+      "bytes": 44,
+      "sha256": "01ae2a5b120382f9a648ced7ee8507493a134f216d100fc61600c6c9738235d2"
+    },
+    "dist/types.js.map": {
+      "bytes": 102,
+      "sha256": "a7de897b48fe57bf54d6f84169135ff2e89e2fc95ea0a0a815761cc29a41efee"
+    },
+    "dist/views.d.ts": {
+      "bytes": 2790,
+      "sha256": "8d7536b440251f7ab368aa4f5ae773b369d42dcd8e1145b61525f2c668459f1d"
+    },
+    "dist/views.js": {
+      "bytes": 4572,
+      "sha256": "b55ca3ef5c64b8f2b19db3df13b4beca9fb99665c3c7a2e48ee66ac69ace0e12"
+    },
+    "dist/views.js.map": {
+      "bytes": 3301,
+      "sha256": "59c238b69637004fe66317f18678bc309ca8eebb74e21821e373331b31d0f44d"
+    },
+    "examples/dynamic-hierarchy-page.mjs": {
+      "bytes": 8260,
+      "sha256": "d1af3e7c9bc09ff8e73cc8797941cde5c35562970e5d3881712a39844598d860"
+    },
+    "examples/dynamic-hierarchy-state.mjs": {
+      "bytes": 5816,
+      "sha256": "90cda61ec970b21eb4d2fd279218f86cee3d788f89246287dd80278e0ca0b539"
+    },
+    "examples/dynamic-hierarchy-tria.mjs": {
+      "bytes": 3268,
+      "sha256": "f4f99744ea7ec5ae8cd8462be645862f571e7c8a85e2993bbd6735ad8668262a"
+    },
+    "examples/dynamic-hierarchy.html": {
+      "bytes": 629,
+      "sha256": "e08c2acc01bb057d3a3f66f825fdebf4b3a991566813c544a485abad2049f459"
+    },
+    "examples/dynamic-hierarchy.mjs": {
+      "bytes": 8145,
+      "sha256": "4f944b653da54f0181b104d39ffff383d1207de8f0cb0b4d54a1e21484c7dea5"
+    },
+    "examples/first.mjs": {
+      "bytes": 2473,
+      "sha256": "9c90182209a29b77732354eeda46b596729e740509c6e35b3fc416371ee71213"
+    },
+    "examples/gpu.html": {
+      "bytes": 3463,
+      "sha256": "6edb9c0742dcafdacc57bfc62bca8131573de04995e046cbcce0f2cdc8854e84"
+    },
+    "examples/ribbon.html": {
+      "bytes": 4217,
+      "sha256": "c35c325386d31d7b026d574f0297d198d267ae07c1f43da399d7f72fa76b6504"
+    },
+    "examples/ribbon.mjs": {
+      "bytes": 3306,
+      "sha256": "ea413862c1b52dbca198429c588f559ee9a8985c5177cb39d7f1bf3e11847440"
+    },
+    "examples/same-scene-page.mjs": {
+      "bytes": 7576,
+      "sha256": "68c5ca3b004de6f576162ace5a2d8316f2ade4b9f2c2c5dad74b311c62a6b77d"
+    },
+    "examples/same-scene.html": {
+      "bytes": 3081,
+      "sha256": "f0874ae7760e30cb797fbd91b6f6fe1b4ae27d2f5f15d4186e01de2444aa00b1"
+    },
+    "examples/same-scene.mjs": {
+      "bytes": 8063,
+      "sha256": "fb287e5f7a2487c0e26d2f9e6635fbff646c1f449017a93acf88251001f98c68"
+    },
+    "examples/wasm-size.mjs": {
+      "bytes": 725,
+      "sha256": "2886542fac98b82fef73b41212a8b2a7e70e86bdb717f8b4d58e1283d27bfeea"
+    },
+    "package.json": {
+      "bytes": 1455,
+      "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+    },
+    "src/asset-transport.ts": {
+      "bytes": 16720,
+      "sha256": "6017f68620b6cea4168b815d16f54c2034ef08edf794334b61616626b644d8a0"
+    },
+    "src/controls.ts": {
+      "bytes": 11997,
+      "sha256": "056288abad7c1a680fcc79683518612a51153fc4844373bcb46a3c49c2d5f98d"
+    },
+    "src/engine.ts": {
+      "bytes": 209893,
+      "sha256": "3609a98e439324e40d52ddb9f027d68ae91bd79c92aee6f3b1789f85dda57b0d"
+    },
+    "src/gpu.ts": {
+      "bytes": 17426,
+      "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+    },
+    "src/images.ts": {
+      "bytes": 5948,
+      "sha256": "27fef1585f853d33e330a0f9e292b0867dc28de82c60aa9f2b0935e0eae9b3be"
+    },
+    "src/index.ts": {
+      "bytes": 6652,
+      "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+    },
+    "src/models.ts": {
+      "bytes": 31572,
+      "sha256": "305b6ef5a3ce21725d208fb3ff327fd4ae0cdd1ef1053fb9e3e61864e1e6a289"
+    },
+    "src/options.ts": {
+      "bytes": 7461,
+      "sha256": "40b5004b1761b7be7cf851e1a18c145e1043011953b5b17e92d264c1430b44a8"
+    },
+    "src/types.ts": {
+      "bytes": 53764,
+      "sha256": "9df3a1b9348c49ea3cdbe34befd4282b7bfa09ea781ae04da040933860b63303"
+    },
+    "src/views.ts": {
+      "bytes": 5471,
+      "sha256": "342b9371c2d2d2c771b0939824807a51893ab8951fa081385ef0c43d14390303"
+    },
+    "wasm/BUILD_BINDING.json": {
+      "bytes": 59058,
+      "sha256": "aba0544e1a5b44c57fc30407a82898c6c11c529217e91b63a8ce5996d4146a6d"
+    },
+    "wasm/SOURCES.sha256": {
+      "bytes": 52113,
+      "sha256": "e3f54218f361be122bc77414a90328ab23d7438964320668ce665d78fbb727f6"
+    },
+    "wasm/tria_wasm.d.ts": {
+      "bytes": 82234,
+      "sha256": "5362a6f4d56ee3e520b85d2772fe34a37824754efed827a15a6ebf8f5509ab2e"
+    },
+    "wasm/tria_wasm.js": {
+      "bytes": 141084,
+      "sha256": "2a3b57f39b74455ee53ca561312f1cd3778fcd138e2e1028077178d07dbc61ea"
+    },
+    "wasm/tria_wasm_bg.wasm": {
+      "bytes": 2744896,
+      "sha256": "0e0aa983033fdfca3b0eb9e0064ea7147d172816f8f1e462c11e1b007841b412"
+    },
+    "wasm/tria_wasm_bg.wasm.d.ts": {
+      "bytes": 23037,
+      "sha256": "9b8fa359a2db53aaed73fd655459d1dce897dc9beaa8fc40ee7c0825703f9471"
+    },
+    "wasm/tria_wasm_gpu.d.ts": {
+      "bytes": 92585,
+      "sha256": "706cdbb38c840ce38112e00ada8fd53a2fb9db76bc470e041503773bb60c1f61"
+    },
+    "wasm/tria_wasm_gpu.js": {
+      "bytes": 368141,
+      "sha256": "5d9dcfdebed1459a0e995998e1b9a1145b5e319ca657a54bfac5aa311d42de03"
+    },
+    "wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 5816231,
+      "sha256": "3c0d25f425eed1f6ec5ff1b6de4856f78604a074bd6f9c7397511a31fc6e1b15"
+    },
+    "wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+      "bytes": 26022,
+      "sha256": "e453a5867b037e832ac8222e0f509ccbb9824dcb6cfd3d9cb20236885b5de88c"
+    }
+  },
+  "canonicalTar": {
+    "bytes": 3486278,
+    "sha256": "afd4d813393c0f05bc9677231a02506fd3be727a4c2a1cd378e21b547f4884b4"
+  },
+  "canonicalWrapper": {
+    "bytes": 47861085,
+    "sha256": "f36212445678a57f21bc9235f6d302ff1929973b70c894a54f0e5ebbf6f411d3"
+  },
+  "cases": [
+    {
+      "actualFrames": [
+        {
+          "cpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "gpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "png": {
+            "bytes": 226,
+            "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+          },
+          "scene": {
+            "bytes": 1278,
+            "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+          }
+        },
+        {
+          "cpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "gpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "png": {
+            "bytes": 226,
+            "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+          },
+          "scene": {
+            "bytes": 1278,
+            "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+          }
+        },
+        {
+          "cpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "gpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "png": {
+            "bytes": 226,
+            "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+          },
+          "scene": {
+            "bytes": 1278,
+            "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+          }
+        }
+      ],
+      "actualTrustedEvents": [
+        {
+          "cancelable": true,
+          "defaultPrevented": true,
+          "generation": 1,
+          "isTrusted": true,
+          "ms": 1005.4000000000087,
+          "nativeLost": true,
+          "state": "lost",
+          "type": "webglcontextlost"
+        },
+        {
+          "cancelable": true,
+          "defaultPrevented": false,
+          "generation": 1,
+          "isTrusted": true,
+          "ms": 1147.1000000000058,
+          "nativeLost": false,
+          "state": "lost",
+          "type": "webglcontextrestored"
+        },
+        {
+          "cancelable": true,
+          "defaultPrevented": true,
+          "generation": 2,
+          "isTrusted": true,
+          "ms": 1262.1000000000058,
+          "nativeLost": true,
+          "state": "restoring",
+          "type": "webglcontextlost"
+        },
+        {
+          "cancelable": true,
+          "defaultPrevented": false,
+          "generation": 2,
+          "isTrusted": true,
+          "ms": 1408.1000000000058,
+          "nativeLost": false,
+          "state": "restoring",
+          "type": "webglcontextrestored"
+        }
+      ],
+      "case": "returned-before-publication",
+      "heldRaw": {
+        "generation": 1,
+        "index": 2,
+        "label": "WebGL2 \u00b7 GLES HDR",
+        "nativeReturnedMs": 1255.5,
+        "published": false,
+        "returnedActual": true,
+        "startedMs": 1162.4000000000087
+      },
+      "oldDisposal": [
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            1282,
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": true,
+          "stage": "after-old-stale-owner-free"
+        }
+      ],
+      "probes": [
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 0,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 0,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 0,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "before-stale-publication"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "after-stale-publication"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "before-recovery"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            1282,
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": true,
+          "stage": "after-old-stale-owner-free"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "after-old-fresh-owner-create"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        }
+      ],
+      "settled": {
+        "outcome": {
+          "error": null,
+          "ok": true
+        },
+        "state": {
+          "backend": "webgl2",
+          "barrier": true,
+          "buffer": [
+            65,
+            65
+          ],
+          "callbacks": [
+            {
+              "code": "device_lost",
+              "kind": "lost",
+              "ms": 1005.3000000000029
+            },
+            {
+              "generation": 2,
+              "kind": "restored",
+              "ms": 1423.300000000003,
+              "nativeLost": false
+            }
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "documentHidden": false,
+          "engine": {
+            "frameCount": 2,
+            "height": 65,
+            "nodes": 1,
+            "scene": "{\"version\":\"1.0.0\",\"camera\":{\"eye\":[0,0,4],\"target\":[0,0,0],\"up\":[0,1,0],\"fov_y\":1,\"aspect\":1,\"near\":0.1,\"far\":10},\"clear\":[0,0,0,1],\"time\":0,\"sun\":{\"direction\":[-0.47638494,0.7622159,0.43827415],\"color\":[4.5,4.25,3.9]},\"points\":[],\"spots\":[],\"fog\":{\"mode\":\"none\"},\"post_process\":{\"bloom_enabled\":false,\"bloom_threshold\":1,\"bloom_intensity\":0.25,\"ssao_enabled\":false,\"ssao_radius\":0.5,\"ssao_bias\":0.025,\"ssao_intensity\":1,\"exposure\":1,\"vignette\":0,\"chromatic_aberration\":0,\"tone_map\":\"linear\",\"fxaa_enabled\":false,\"taa_enabled\":false,\"taa_blend\":0.85,\"ssr_enabled\":false,\"ssr_intensity\":0.55,\"ssr_max_distance\":16,\"volumetric_fog_enabled\":false,\"volumetric_fog_density\":0.04,\"volumetric_fog_anisotropy\":0.55},\"csm\":null,\"materials\":[{\"base_color\":[0,0,1,1],\"metallic\":0,\"roughness\":0.55,\"emissive\":[0,0,0],\"unlit\":true,\"alpha_cutoff\":null,\"blend\":false,\"normal_scale\":1,\"occlusion_strength\":1,\"emissive_strength\":1,\"clearcoat\":0,\"clearcoat_roughness\":0,\"sheen_color\":[0,0,0],\"sheen_roughness\":0,\"iridescence\":0,\"iridescence_ior\":1.3,\"iridescence_thickness\":400,\"ior\":1.5,\"transmission\":0,\"double_sided\":false}],\"nodes\":[{\"name\":\"independent blue sphere\",\"parent\":null,\"visible\":true,\"translation\":[0,0,0],\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"material\":0,\"primitive\":\"sphere\"}]}",
+            "width": 65
+          },
+          "error": null,
+          "events": [
+            {
+              "cancelable": true,
+              "defaultPrevented": true,
+              "generation": 1,
+              "isTrusted": true,
+              "ms": 1005.4000000000087,
+              "nativeLost": true,
+              "state": "lost",
+              "type": "webglcontextlost"
+            },
+            {
+              "cancelable": true,
+              "defaultPrevented": false,
+              "generation": 1,
+              "isTrusted": true,
+              "ms": 1147.1000000000058,
+              "nativeLost": false,
+              "state": "lost",
+              "type": "webglcontextrestored"
+            },
+            {
+              "cancelable": true,
+              "defaultPrevented": true,
+              "generation": 2,
+              "isTrusted": true,
+              "ms": 1262.1000000000058,
+              "nativeLost": true,
+              "state": "restoring",
+              "type": "webglcontextlost"
+            },
+            {
+              "cancelable": true,
+              "defaultPrevented": false,
+              "generation": 2,
+              "isTrusted": true,
+              "ms": 1408.1000000000058,
+              "nativeLost": false,
+              "state": "restoring",
+              "type": "webglcontextrestored"
+            }
+          ],
+          "fallback": null,
+          "generation": 2,
+          "glErrorProbes": [
+            {
+              "buffer": [
+                65,
+                65
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": [
+                0
+              ],
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 0,
+              "nativeLost": false,
+              "oldDisposal": false,
+              "stage": "ready"
+            },
+            {
+              "buffer": [
+                65,
+                65
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": [
+                0
+              ],
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 0,
+              "nativeLost": false,
+              "oldDisposal": false,
+              "stage": "ready"
+            },
+            {
+              "buffer": [
+                65,
+                65
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": [
+                0
+              ],
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 0,
+              "nativeLost": false,
+              "oldDisposal": false,
+              "stage": "ready"
+            },
+            {
+              "buffer": [
+                65,
+                65
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": [
+                0
+              ],
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 2,
+              "nativeLost": false,
+              "oldDisposal": false,
+              "stage": "before-stale-publication"
+            },
+            {
+              "buffer": [
+                65,
+                65
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": [
+                0
+              ],
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 2,
+              "nativeLost": false,
+              "oldDisposal": false,
+              "stage": "after-stale-publication"
+            }
+          ],
+          "label": "WebGL2 \u00b7 GLES HDR",
+          "nativeLost": false,
+          "opens": [
+            {
+              "generation": 0,
+              "index": 1,
+              "label": "WebGL2 \u00b7 GLES HDR",
+              "nativeReturnedMs": 400,
+              "published": true,
+              "publishedMs": 400,
+              "returnedActual": true,
+              "startedMs": 112.5
+            },
+            {
+              "generation": 1,
+              "index": 2,
+              "label": "WebGL2 \u00b7 GLES HDR",
+              "nativeReturnedMs": 1255.5,
+              "published": true,
+              "publishedMs": 1423.199999999997,
+              "returnedActual": true,
+              "startedMs": 1162.4000000000087
+            }
+          ],
+          "state": "ready"
+        }
+      },
+      "status": "STALE_FALSE_READY"
+    },
+    {
+      "actualFrames": [
+        {
+          "cpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "gpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "png": {
+            "bytes": 226,
+            "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+          },
+          "scene": {
+            "bytes": 1278,
+            "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+          }
+        },
+        {
+          "cpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "gpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "png": {
+            "bytes": 226,
+            "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+          },
+          "scene": {
+            "bytes": 1278,
+            "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+          }
+        },
+        {
+          "cpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "gpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "png": {
+            "bytes": 226,
+            "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+          },
+          "scene": {
+            "bytes": 1278,
+            "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+          }
+        }
+      ],
+      "actualTrustedEvents": [
+        {
+          "cancelable": true,
+          "defaultPrevented": true,
+          "generation": 1,
+          "isTrusted": true,
+          "ms": 544.5999999999913,
+          "nativeLost": true,
+          "state": "lost",
+          "type": "webglcontextlost"
+        },
+        {
+          "cancelable": true,
+          "defaultPrevented": false,
+          "generation": 1,
+          "isTrusted": true,
+          "ms": 686.8999999999942,
+          "nativeLost": false,
+          "state": "lost",
+          "type": "webglcontextrestored"
+        },
+        {
+          "cancelable": true,
+          "defaultPrevented": true,
+          "generation": 2,
+          "isTrusted": true,
+          "ms": 804.7999999999884,
+          "nativeLost": true,
+          "state": "restoring",
+          "type": "webglcontextlost"
+        },
+        {
+          "cancelable": true,
+          "defaultPrevented": false,
+          "generation": 2,
+          "isTrusted": true,
+          "ms": 955.6999999999971,
+          "nativeLost": false,
+          "state": "ready",
+          "type": "webglcontextrestored"
+        }
+      ],
+      "case": "held-until-publication",
+      "heldRaw": {
+        "generation": 1,
+        "index": 2,
+        "label": "WebGL2 \u00b7 GLES HDR",
+        "nativeReturnedMs": 793.5999999999913,
+        "published": false,
+        "returnedActual": true,
+        "startedMs": 701.1999999999971
+      },
+      "oldDisposal": [
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            1282,
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": true,
+          "stage": "after-old-stale-owner-free"
+        }
+      ],
+      "probes": [
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 0,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 0,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 0,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            0,
+            0
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": null,
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": true,
+          "oldDisposal": false,
+          "stage": "before-stale-publication"
+        },
+        {
+          "buffer": [
+            0,
+            0
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": null,
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": true,
+          "oldDisposal": false,
+          "stage": "after-stale-publication"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "before-recovery"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            1282,
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": true,
+          "stage": "after-old-stale-owner-free"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "after-old-fresh-owner-create"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 2,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        }
+      ],
+      "settled": {
+        "outcome": {
+          "error": null,
+          "ok": true
+        },
+        "state": {
+          "backend": "webgl2",
+          "barrier": true,
+          "buffer": [
+            0,
+            0
+          ],
+          "callbacks": [
+            {
+              "code": "device_lost",
+              "kind": "lost",
+              "ms": 544.5
+            },
+            {
+              "generation": 2,
+              "kind": "restored",
+              "ms": 823.6999999999971,
+              "nativeLost": true
+            }
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "documentHidden": false,
+          "engine": {
+            "frameCount": 2,
+            "height": 65,
+            "nodes": 1,
+            "scene": "{\"version\":\"1.0.0\",\"camera\":{\"eye\":[0,0,4],\"target\":[0,0,0],\"up\":[0,1,0],\"fov_y\":1,\"aspect\":1,\"near\":0.1,\"far\":10},\"clear\":[0,0,0,1],\"time\":0,\"sun\":{\"direction\":[-0.47638494,0.7622159,0.43827415],\"color\":[4.5,4.25,3.9]},\"points\":[],\"spots\":[],\"fog\":{\"mode\":\"none\"},\"post_process\":{\"bloom_enabled\":false,\"bloom_threshold\":1,\"bloom_intensity\":0.25,\"ssao_enabled\":false,\"ssao_radius\":0.5,\"ssao_bias\":0.025,\"ssao_intensity\":1,\"exposure\":1,\"vignette\":0,\"chromatic_aberration\":0,\"tone_map\":\"linear\",\"fxaa_enabled\":false,\"taa_enabled\":false,\"taa_blend\":0.85,\"ssr_enabled\":false,\"ssr_intensity\":0.55,\"ssr_max_distance\":16,\"volumetric_fog_enabled\":false,\"volumetric_fog_density\":0.04,\"volumetric_fog_anisotropy\":0.55},\"csm\":null,\"materials\":[{\"base_color\":[0,0,1,1],\"metallic\":0,\"roughness\":0.55,\"emissive\":[0,0,0],\"unlit\":true,\"alpha_cutoff\":null,\"blend\":false,\"normal_scale\":1,\"occlusion_strength\":1,\"emissive_strength\":1,\"clearcoat\":0,\"clearcoat_roughness\":0,\"sheen_color\":[0,0,0],\"sheen_roughness\":0,\"iridescence\":0,\"iridescence_ior\":1.3,\"iridescence_thickness\":400,\"ior\":1.5,\"transmission\":0,\"double_sided\":false}],\"nodes\":[{\"name\":\"independent blue sphere\",\"parent\":null,\"visible\":true,\"translation\":[0,0,0],\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"material\":0,\"primitive\":\"sphere\"}]}",
+            "width": 65
+          },
+          "error": null,
+          "events": [
+            {
+              "cancelable": true,
+              "defaultPrevented": true,
+              "generation": 1,
+              "isTrusted": true,
+              "ms": 544.5999999999913,
+              "nativeLost": true,
+              "state": "lost",
+              "type": "webglcontextlost"
+            },
+            {
+              "cancelable": true,
+              "defaultPrevented": false,
+              "generation": 1,
+              "isTrusted": true,
+              "ms": 686.8999999999942,
+              "nativeLost": false,
+              "state": "lost",
+              "type": "webglcontextrestored"
+            },
+            {
+              "cancelable": true,
+              "defaultPrevented": true,
+              "generation": 2,
+              "isTrusted": true,
+              "ms": 804.7999999999884,
+              "nativeLost": true,
+              "state": "restoring",
+              "type": "webglcontextlost"
+            }
+          ],
+          "fallback": null,
+          "generation": 2,
+          "glErrorProbes": [
+            {
+              "buffer": [
+                65,
+                65
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": [
+                0
+              ],
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 0,
+              "nativeLost": false,
+              "oldDisposal": false,
+              "stage": "ready"
+            },
+            {
+              "buffer": [
+                65,
+                65
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": [
+                0
+              ],
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 0,
+              "nativeLost": false,
+              "oldDisposal": false,
+              "stage": "ready"
+            },
+            {
+              "buffer": [
+                65,
+                65
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": [
+                0
+              ],
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 0,
+              "nativeLost": false,
+              "oldDisposal": false,
+              "stage": "ready"
+            },
+            {
+              "buffer": [
+                0,
+                0
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": null,
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 2,
+              "nativeLost": true,
+              "oldDisposal": false,
+              "stage": "before-stale-publication"
+            },
+            {
+              "buffer": [
+                0,
+                0
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": null,
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 2,
+              "nativeLost": true,
+              "oldDisposal": false,
+              "stage": "after-stale-publication"
+            }
+          ],
+          "label": "WebGL2 \u00b7 GLES HDR",
+          "nativeLost": true,
+          "opens": [
+            {
+              "generation": 0,
+              "index": 1,
+              "label": "WebGL2 \u00b7 GLES HDR",
+              "nativeReturnedMs": 256.5,
+              "published": true,
+              "publishedMs": 256.5,
+              "returnedActual": true,
+              "startedMs": 86.09999999999127
+            },
+            {
+              "generation": 1,
+              "index": 2,
+              "label": "WebGL2 \u00b7 GLES HDR",
+              "nativeReturnedMs": 793.5999999999913,
+              "published": true,
+              "publishedMs": 823.5999999999913,
+              "returnedActual": true,
+              "startedMs": 701.1999999999971
+            }
+          ],
+          "state": "ready"
+        }
+      },
+      "status": "STALE_FALSE_READY"
+    },
+    {
+      "actualFrames": [
+        {
+          "cpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "gpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "png": {
+            "bytes": 226,
+            "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+          },
+          "scene": {
+            "bytes": 1278,
+            "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+          }
+        },
+        {
+          "cpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "gpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "png": {
+            "bytes": 226,
+            "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+          },
+          "scene": {
+            "bytes": 1278,
+            "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+          }
+        },
+        {
+          "cpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "gpu": {
+            "bytes": 16900,
+            "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+          },
+          "png": {
+            "bytes": 226,
+            "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+          },
+          "scene": {
+            "bytes": 1278,
+            "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+          }
+        }
+      ],
+      "actualTrustedEvents": [
+        {
+          "cancelable": true,
+          "defaultPrevented": true,
+          "generation": 1,
+          "isTrusted": true,
+          "ms": 519,
+          "nativeLost": true,
+          "state": "lost",
+          "type": "webglcontextlost"
+        },
+        {
+          "cancelable": true,
+          "defaultPrevented": false,
+          "generation": 1,
+          "isTrusted": true,
+          "ms": 661.5,
+          "nativeLost": false,
+          "state": "lost",
+          "type": "webglcontextrestored"
+        }
+      ],
+      "case": "ordinary-single-return",
+      "heldRaw": {
+        "generation": 1,
+        "index": 2,
+        "label": "WebGL2 \u00b7 GLES HDR",
+        "nativeReturnedMs": 767,
+        "published": false,
+        "returnedActual": true,
+        "startedMs": 676
+      },
+      "oldDisposal": [],
+      "probes": [
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 0,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 0,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 0,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 1,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "before-stale-publication"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 1,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "after-stale-publication"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 1,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 1,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 1,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        },
+        {
+          "buffer": [
+            65,
+            65
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "codes": [
+            0
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "generation": 1,
+          "nativeLost": false,
+          "oldDisposal": false,
+          "stage": "ready"
+        }
+      ],
+      "settled": {
+        "outcome": {
+          "error": null,
+          "ok": true
+        },
+        "state": {
+          "backend": "webgl2",
+          "barrier": true,
+          "buffer": [
+            65,
+            65
+          ],
+          "callbacks": [
+            {
+              "code": "device_lost",
+              "kind": "lost",
+              "ms": 518.9000000000087
+            },
+            {
+              "generation": 1,
+              "kind": "restored",
+              "ms": 770.8000000000029,
+              "nativeLost": false
+            }
+          ],
+          "canvas": [
+            65,
+            65
+          ],
+          "desired": [
+            65,
+            65
+          ],
+          "documentHidden": false,
+          "engine": {
+            "frameCount": 2,
+            "height": 65,
+            "nodes": 1,
+            "scene": "{\"version\":\"1.0.0\",\"camera\":{\"eye\":[0,0,4],\"target\":[0,0,0],\"up\":[0,1,0],\"fov_y\":1,\"aspect\":1,\"near\":0.1,\"far\":10},\"clear\":[0,0,0,1],\"time\":0,\"sun\":{\"direction\":[-0.47638494,0.7622159,0.43827415],\"color\":[4.5,4.25,3.9]},\"points\":[],\"spots\":[],\"fog\":{\"mode\":\"none\"},\"post_process\":{\"bloom_enabled\":false,\"bloom_threshold\":1,\"bloom_intensity\":0.25,\"ssao_enabled\":false,\"ssao_radius\":0.5,\"ssao_bias\":0.025,\"ssao_intensity\":1,\"exposure\":1,\"vignette\":0,\"chromatic_aberration\":0,\"tone_map\":\"linear\",\"fxaa_enabled\":false,\"taa_enabled\":false,\"taa_blend\":0.85,\"ssr_enabled\":false,\"ssr_intensity\":0.55,\"ssr_max_distance\":16,\"volumetric_fog_enabled\":false,\"volumetric_fog_density\":0.04,\"volumetric_fog_anisotropy\":0.55},\"csm\":null,\"materials\":[{\"base_color\":[0,0,1,1],\"metallic\":0,\"roughness\":0.55,\"emissive\":[0,0,0],\"unlit\":true,\"alpha_cutoff\":null,\"blend\":false,\"normal_scale\":1,\"occlusion_strength\":1,\"emissive_strength\":1,\"clearcoat\":0,\"clearcoat_roughness\":0,\"sheen_color\":[0,0,0],\"sheen_roughness\":0,\"iridescence\":0,\"iridescence_ior\":1.3,\"iridescence_thickness\":400,\"ior\":1.5,\"transmission\":0,\"double_sided\":false}],\"nodes\":[{\"name\":\"independent blue sphere\",\"parent\":null,\"visible\":true,\"translation\":[0,0,0],\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"material\":0,\"primitive\":\"sphere\"}]}",
+            "width": 65
+          },
+          "error": null,
+          "events": [
+            {
+              "cancelable": true,
+              "defaultPrevented": true,
+              "generation": 1,
+              "isTrusted": true,
+              "ms": 519,
+              "nativeLost": true,
+              "state": "lost",
+              "type": "webglcontextlost"
+            },
+            {
+              "cancelable": true,
+              "defaultPrevented": false,
+              "generation": 1,
+              "isTrusted": true,
+              "ms": 661.5,
+              "nativeLost": false,
+              "state": "lost",
+              "type": "webglcontextrestored"
+            }
+          ],
+          "fallback": null,
+          "generation": 1,
+          "glErrorProbes": [
+            {
+              "buffer": [
+                65,
+                65
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": [
+                0
+              ],
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 0,
+              "nativeLost": false,
+              "oldDisposal": false,
+              "stage": "ready"
+            },
+            {
+              "buffer": [
+                65,
+                65
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": [
+                0
+              ],
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 0,
+              "nativeLost": false,
+              "oldDisposal": false,
+              "stage": "ready"
+            },
+            {
+              "buffer": [
+                65,
+                65
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": [
+                0
+              ],
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 0,
+              "nativeLost": false,
+              "oldDisposal": false,
+              "stage": "ready"
+            },
+            {
+              "buffer": [
+                65,
+                65
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": [
+                0
+              ],
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 1,
+              "nativeLost": false,
+              "oldDisposal": false,
+              "stage": "before-stale-publication"
+            },
+            {
+              "buffer": [
+                65,
+                65
+              ],
+              "canvas": [
+                65,
+                65
+              ],
+              "codes": [
+                0
+              ],
+              "desired": [
+                65,
+                65
+              ],
+              "generation": 1,
+              "nativeLost": false,
+              "oldDisposal": false,
+              "stage": "after-stale-publication"
+            }
+          ],
+          "label": "WebGL2 \u00b7 GLES HDR",
+          "nativeLost": false,
+          "opens": [
+            {
+              "generation": 0,
+              "index": 1,
+              "label": "WebGL2 \u00b7 GLES HDR",
+              "nativeReturnedMs": 248.5,
+              "published": true,
+              "publishedMs": 248.5,
+              "returnedActual": true,
+              "startedMs": 83.5
+            },
+            {
+              "generation": 1,
+              "index": 2,
+              "label": "WebGL2 \u00b7 GLES HDR",
+              "nativeReturnedMs": 767,
+              "published": true,
+              "publishedMs": 770.8000000000029,
+              "returnedActual": true,
+              "startedMs": 676
+            }
+          ],
+          "state": "ready"
+        }
+      },
+      "status": "ORDINARY_READY"
+    }
+  ],
+  "desiredClaim": false,
+  "helper": {
+    "commit": "dccccc455d5a3a846f8e843f3bcaa24742c83c17",
+    "tree": "565044132dfd62b7bf525371d53acdedaafc474d"
+  },
+  "job": {
+    "conclusion": "success",
+    "id": 164502915530,
+    "logs_url": null,
+    "name": "genuine-webgl2-recovery",
+    "run_id": 53123204379,
+    "status": "completed",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job",
+        "number": 1,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4",
+        "number": 2,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/setup-python@v5",
+        "number": 3,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/setup-node@v4",
+        "number": 4,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/download-artifact@v4",
+        "number": 5,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Genuine context-generation diagnostic only on exact installed canonical",
+        "number": 6,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Seal captured independent diagnostic",
+        "number": 7,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/upload-artifact@v4",
+        "number": 8,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/setup-node@v4",
+        "number": 14,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/setup-python@v5",
+        "number": 15,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4",
+        "number": 16,
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job",
+        "number": 17,
+        "status": "completed"
+      }
+    ]
+  },
+  "lane": {
+    "commit": "78a1e47da933df0ad50fe9358d7fa49c34c5fa97",
+    "parent": "d2ce05970fe1e72fd85031e0190c756adf1bfb98",
+    "tree": "02499f4bcdba97f7aaadee4c746a9057a04c27a9"
+  },
+  "log": {
+    "bytes": 131526,
+    "sha256": "68e9e7453297a454c3875741b3ee9e8e7a17671c3857915d6def8e3fda485199"
+  },
+  "manifestRows": 47,
+  "members": {
+    "SHA256SUMS": {
+      "bytes": 5659,
+      "sha256": "4ac60972d1ccd2b61c6d60809eaa99604ec5ef947ad3c06f4b1cc3f05d708bae"
+    },
+    "canonical-join.json": {
+      "bytes": 6340,
+      "sha256": "6200ad91676b0a43dc911384cee909d463e3948266f41ee0fe232812fd7e4ecd"
+    },
+    "genuine-webgl2/held-until-publication/case-report.json": {
+      "bytes": 62851,
+      "sha256": "d9e26ffbd756f96ff7bcbc2af96a27ca9b96dbbc73ee2e65afa05ee8b92d84b7"
+    },
+    "genuine-webgl2/held-until-publication/fresh-reference-cpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/held-until-publication/fresh-reference-gpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/held-until-publication/fresh-reference.png": {
+      "bytes": 226,
+      "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+    },
+    "genuine-webgl2/held-until-publication/fresh-reference.scene.json": {
+      "bytes": 1278,
+      "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+    },
+    "genuine-webgl2/held-until-publication/initial-cpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/held-until-publication/initial-gpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/held-until-publication/initial.png": {
+      "bytes": 226,
+      "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+    },
+    "genuine-webgl2/held-until-publication/initial.scene.json": {
+      "bytes": 1278,
+      "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+    },
+    "genuine-webgl2/held-until-publication/recovered-cpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/held-until-publication/recovered-gpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/held-until-publication/recovered.png": {
+      "bytes": 226,
+      "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+    },
+    "genuine-webgl2/held-until-publication/recovered.scene.json": {
+      "bytes": 1278,
+      "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+    },
+    "genuine-webgl2/ordinary-single-return/case-report.json": {
+      "bytes": 44284,
+      "sha256": "d16d037713b7bb3ecef05d267666b642f0d2d9e888279b008d117cd0a422b19f"
+    },
+    "genuine-webgl2/ordinary-single-return/fresh-reference-cpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/ordinary-single-return/fresh-reference-gpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/ordinary-single-return/fresh-reference.png": {
+      "bytes": 226,
+      "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+    },
+    "genuine-webgl2/ordinary-single-return/fresh-reference.scene.json": {
+      "bytes": 1278,
+      "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+    },
+    "genuine-webgl2/ordinary-single-return/initial-cpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/ordinary-single-return/initial-gpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/ordinary-single-return/initial.png": {
+      "bytes": 226,
+      "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+    },
+    "genuine-webgl2/ordinary-single-return/initial.scene.json": {
+      "bytes": 1278,
+      "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+    },
+    "genuine-webgl2/ordinary-single-return/recovered-cpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/ordinary-single-return/recovered-gpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/ordinary-single-return/recovered.png": {
+      "bytes": 226,
+      "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+    },
+    "genuine-webgl2/ordinary-single-return/recovered.scene.json": {
+      "bytes": 1278,
+      "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+    },
+    "genuine-webgl2/report.json": {
+      "bytes": 197149,
+      "sha256": "c6a1c6a9401fdc5ad4e41c02a56c691ef1e75ed5b5f89e85a5dace4a81c2a9fc"
+    },
+    "genuine-webgl2/returned-before-publication/case-report.json": {
+      "bytes": 63547,
+      "sha256": "c8e765a19233dd3513d5e8b7d8311df3447e481f9f43b47951ebe115395c7133"
+    },
+    "genuine-webgl2/returned-before-publication/fresh-reference-cpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/returned-before-publication/fresh-reference-gpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/returned-before-publication/fresh-reference.png": {
+      "bytes": 226,
+      "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+    },
+    "genuine-webgl2/returned-before-publication/fresh-reference.scene.json": {
+      "bytes": 1278,
+      "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+    },
+    "genuine-webgl2/returned-before-publication/initial-cpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/returned-before-publication/initial-gpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/returned-before-publication/initial.png": {
+      "bytes": 226,
+      "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+    },
+    "genuine-webgl2/returned-before-publication/initial.scene.json": {
+      "bytes": 1278,
+      "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+    },
+    "genuine-webgl2/returned-before-publication/recovered-cpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/returned-before-publication/recovered-gpu.rgba": {
+      "bytes": 16900,
+      "sha256": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2"
+    },
+    "genuine-webgl2/returned-before-publication/recovered.png": {
+      "bytes": 226,
+      "sha256": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805"
+    },
+    "genuine-webgl2/returned-before-publication/recovered.scene.json": {
+      "bytes": 1278,
+      "sha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+    },
+    "install.log": {
+      "bytes": 26,
+      "sha256": "4e48932ba2d33b40b9cedde4833aa63fa9518fd782b7a1def929b53fd3ff619e"
+    },
+    "lane.log": {
+      "bytes": 1061,
+      "sha256": "76a3af7c0e21c93828a53a1cb2a89c440a752410d4cea4e16fe237b8dd5e9cc0"
+    },
+    "webgl2-browser.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "webgl2-browser.receipt.json": {
+      "bytes": 246,
+      "sha256": "5e299682bf0ca568a38227d8d428daa6b29da3e551fc2f7a76115de49d2f5e57"
+    },
+    "webgl2-browser.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "webgl2-browser.stdout": {
+      "bytes": 63,
+      "sha256": "be6f8338569ef658a1a2d4ba88581f075bd8d5810fbef25277275a03b9b3cd6e"
+    }
+  },
+  "physicalClaim": false,
+  "providerSuccess": true,
+  "run": 53123204379,
+  "runnerExit": 1,
+  "schema": "tria-r109-genuine-v2-actual-old-independent-strict-v1",
+  "scope": "Actual old stale publication and separately diagnosed old cleanup INVALID_OPERATION; distinct fresh owner and ordinary control verified. No desired/physical claim. V1 remains incomplete.",
+  "trustedEvents": 10
+}

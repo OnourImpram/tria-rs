@@ -1,0 +1,28 @@
+[
+  {
+    "case": "healthy-sdk",
+    "entry": "base",
+    "fontBytes": 420,
+    "fontSha256": "2d5e56d3456f7d81758a7c10816728edc173d9b1f7b0c13634c984000e88b26a",
+    "glb": "0e2200a50fdc513958e8b7f0500137e71e2a7f0abdd57dd4955ab21c24ecf49f",
+    "rgba": "f59dbb56c85242b600e3c1d86ccad5b0a2d6a0408463d633a01c4fad58672e2c"
+  },
+  {
+    "case": "healthy-raw",
+    "entry": "base",
+    "packet": "745989b5043751c69ac188cacc2f1fe04f08c385c07daa09cd1f4b966cee9ec4"
+  },
+  {
+    "case": "healthy-sdk",
+    "entry": "gpu-entry-cpu",
+    "fontBytes": 420,
+    "fontSha256": "2d5e56d3456f7d81758a7c10816728edc173d9b1f7b0c13634c984000e88b26a",
+    "glb": "0e2200a50fdc513958e8b7f0500137e71e2a7f0abdd57dd4955ab21c24ecf49f",
+    "rgba": "f59dbb56c85242b600e3c1d86ccad5b0a2d6a0408463d633a01c4fad58672e2c"
+  },
+  {
+    "case": "healthy-raw",
+    "entry": "gpu-entry-cpu",
+    "packet": "745989b5043751c69ac188cacc2f1fe04f08c385c07daa09cd1f4b966cee9ec4"
+  }
+]
