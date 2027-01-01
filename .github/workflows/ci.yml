@@ -1,7 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
-    branches-ignore: [hezarfen/r109-old-only, hezarfen/r109-old-recovery]
+    branches-ignore: [hezarfen/r109-old-only, hezarfen/r109-old-recovery, hezarfen/r109-studio-old-v3]
   pull_request:
   workflow_dispatch:
 permissions:
