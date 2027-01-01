@@ -1,0 +1,134 @@
+name: R109 targeted OLD evidence recovery
+on:
+  push:
+    branches: [hezarfen/r109-old-recovery]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  studio-browser-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          run-id: 53115395411
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/r108-pages-deploy
+      - uses: actions/download-artifact@v4
+        with:
+          name: r109-old-studio
+          run-id: 53121391572
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/studio-v1-native
+      - name: Bind historical actual native control, run only fresh trusted OLD browser
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/r109-proof"; L="$RUNNER_TEMP/lane"; O="$RUNNER_TEMP/evidence"; Q="$RUNNER_TEMP/pages"; D="$RUNNER_TEMP/deps"; N="$RUNNER_TEMP/studio-v1-native"; mkdir "$O" "$Q" "$D"
+          bash "$P/prepare-lane.sh" "$P" "$L" a1c6abe1a4fa1508ca2b738afa88b15d40e27161 studio.patch | tee "$O/lane.log"
+          printf '%s  %s\n' 6ce8e2ae508d181835a1b8130fc9f6c0d68b4f3f3f1eebf0f2fb8705cf8afe3b "$N/SHA256SUMS" | sha256sum --strict -c -
+          (cd "$N"; sha256sum --strict -c SHA256SUMS; test "$(find . -type f | wc -l)" = 23; test "$(find native -type f | wc -l)" = 15) | tee "$O/historical-native-check.log"
+          printf '%s  %s\n' ca6efa6e2564e0ca83f1abae2491482671c3557c2706fcbbe32677e060917e26 "$N/native.stdout" 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa "$N/native.exit" 5db8b8f84aae9c0cefef445a728b047cccab48caef2e5b9d25a41c06b2aa0de9 "$N/lane.log" | sha256sum --strict -c -
+          test "$(cat "$N/native.exit")" = 0
+          python3 - "$N/native.stdout" <<'PY'
+          from pathlib import Path
+          import sys
+          assert Path(sys.argv[1]).read_bytes()==b'\nrunning 1 test\ntest r109_authored_metallic_tests::r109_native_metallic_existing_history_reference ... R109_NATIVE_METALLIC_REFERENCE_PASS\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 0.21s\n\n'
+          PY
+          cp -a "$N" "$O/historical-native-v1"
+          printf '%s\n' 'Historical V1 native-only PASS; run53121391572 job164497233733 artifact18394740664 overall FAILURE; no native rerun in this job.' > "$O/historical-origin.txt"
+          A="$RUNNER_TEMP/r108-pages-deploy/artifact.tar"; printf '%s  %s\n' d19d3fea81c804977a57833410e78ec10f2e1dbef6fc236f7288cfdcdb30588a "$A" | sha256sum --strict -c -
+          tar -xf "$A" -C "$Q"
+          HTML=6c1d37d90b711068c900e51fe8640a110921fc57a77557f1591b2f95d8d11ddf
+          printf '%s  %s\n' "$HTML" "$Q/studio/index.html" | sha256sum --strict -c -
+          (cd "$Q"; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$O/deploy-sha256.txt"
+          cmp "$N/deploy-sha256.txt" "$O/deploy-sha256.txt"
+          cd "$L"; python3 scripts/r109-studio-authored-metallic/fixture.py "$O/fixture"
+          for f in static.glb animated.glb; do cmp "$O/fixture/$f" "scripts/r109-studio-authored-metallic/$f"; cmp "$O/fixture/$f" "$N/fixture/$f"; done
+          npm install --prefix "$D" --no-save --no-package-lock --ignore-scripts playwright@1.62.1; "$D/node_modules/.bin/playwright" install --with-deps chromium
+          rc=0; NODE_PATH="$D/node_modules" node scripts/r109-studio-authored-metallic/browser.cjs "$L" "$Q" "$O/old" "$HTML" old > "$O/old.stdout" 2> "$O/old.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$O/old.exit"; test "$rc" = 1; test ! -s "$O/old.stderr"
+          python3 -B scripts/r109-studio-authored-metallic/verify.py --raw "$O/old" --pages "$Q" --fixture-dir "$L/scripts/r109-studio-authored-metallic" --native "$N/native" --expect old --runner-exit "$rc" | tee "$O/receipt.json"
+      - name: Seal split historical and fresh evidence inventory
+        if: always()
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/evidence"; test ! -e SHA256SUMS
+          find . -type f ! -path './SHA256SUMS' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          test -s SHA256SUMS; sha256sum --strict -c SHA256SUMS >/dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r109-old-studio-browser-recovery
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
+  genuine-webgl2-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: tria-linux-diagnostics
+          run-id: 53115395347
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/r108-diagnostic
+      - name: Genuine context-generation diagnostic only on exact installed canonical
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/r109-proof"; L="$RUNNER_TEMP/lane"; O="$RUNNER_TEMP/evidence"; Q="$RUNNER_TEMP/consumer"; D="$RUNNER_TEMP/deps"; mkdir "$O" "$Q" "$D"
+          bash "$P/prepare-lane.sh" "$P" "$L" 02499f4bcdba97f7aaadee4c746a9057a04c27a9 webgl2-browser.patch webgl2-browser-v2.patch | tee "$O/lane.log"
+          C="$RUNNER_TEMP/r108-diagnostic/npm/tria-rs-web-1.0.0.tgz"
+          printf '%s  %s\n' afd4d813393c0f05bc9677231a02506fd3be727a4c2a1cd378e21b547f4884b4 "$C" | sha256sum --strict -c -
+          printf '{"type":"module","private":true}\n' > "$Q/package.json"
+          (cd "$Q"; npm install --offline --ignore-scripts --no-audit --no-fund --no-package-lock "$C") > "$O/install.log" 2>&1
+          python3 - "$C" "$Q/node_modules/@tria-rs/web" <<'PY' > "$O/canonical-join.json"
+          import tarfile, pathlib, json, hashlib, sys
+          p=pathlib.Path(sys.argv[2]); d={}
+          with tarfile.open(sys.argv[1], 'r:gz') as t:
+              m=t.getmembers(); assert len(m)==len({i.name for i in m})==70
+              for i in m:
+                  assert i.isfile() and i.name.startswith('package/') and '..' not in pathlib.Path(i.name).parts
+                  name=i.name.removeprefix('package/'); b=t.extractfile(i).read(); assert (p/name).read_bytes()==b; d[name]=hashlib.sha256(b).hexdigest()
+              assert {str(x.relative_to(p)) for x in p.rglob('*') if x.is_file()}==set(d)
+          print(json.dumps(d,sort_keys=True))
+          PY
+          npm install --prefix "$D" --no-save --no-package-lock --ignore-scripts playwright@1.62.1; "$D/node_modules/.bin/playwright" install --with-deps chromium
+          python -m pip install --disable-pip-version-check Pillow==12.1.0
+          export TRIA_PACKAGE_DIR="$Q/node_modules/@tria-rs/web" TRIA_R109_GL2_BROWSER_EVIDENCE_DIR="$O/genuine-webgl2" TRIA_SDK_FEATURE_BACKEND=webgl2 NODE_PATH="$D/node_modules"
+          unset CHROME_BIN TRIA_CHROMIUM_PROFILE
+          rc=0; node "$L/scripts/verify-r109-webgl2-restore-generation-browser.cjs" > "$O/webgl2-browser.stdout" 2> "$O/webgl2-browser.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$O/webgl2-browser.exit"; test "$rc" = 1; test ! -s "$O/webgl2-browser.stderr"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["browser"]=="151.0.7922.34"' "$O/genuine-webgl2/report.json"
+          python3 -B "$L/scripts/verify-r109-webgl2-restore-generation-browser.py" --evidence "$O/genuine-webgl2" --package "$TRIA_PACKAGE_DIR" --expect old --runner-exit "$rc" | tee "$O/webgl2-browser.receipt.json"
+      - name: Seal captured independent diagnostic
+        if: always()
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/evidence"; test ! -e SHA256SUMS
+          find . -type f ! -path './SHA256SUMS' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          test -s SHA256SUMS; sha256sum --strict -c SHA256SUMS >/dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r109-genuine-webgl2-old-recovery
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
