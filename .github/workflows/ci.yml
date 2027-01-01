@@ -242,7 +242,9 @@ jobs:
           python3 -B scripts/verify-r107-gpu-cluster-cell.py --raw "$TRIA_R107_CLUSTER_CELL_RAW" --log "$d/test.log" --exit "$d/exit.txt" > "$d/independent-receipt.json" 2> "$d/oracle.stderr" || verified=$?
           printf '%s\n' "$verified" > "$d/oracle.exit"
           cat "$d/independent-receipt.json"; cat "$d/oracle.stderr" >&2
-          test "$rc" = 0 && test "$verified" = 0 && test ! -s "$d/oracle.stderr"
+          test "$rc" = 0
+          test "$verified" = 0
+          test ! -s "$d/oracle.stderr"
           test "$(find "$TRIA_R107_CLUSTER_CELL_RAW" -type f | wc -l)" = 450
           for mode in full1 full4; do
             test "$(grep -Fxc "R107_CELL_MODE mode=$mode phases=25 calls=14 bytes=221344 reference_bytes=387344 red=0 raw=201" "$d/test.log")" = 1
@@ -257,7 +259,9 @@ jobs:
           python3 -B scripts/verify-r107-r87-compat.py --historical scripts/r87-gpu-cluster-index/verify.py --raw "$TRIA_R87_CLUSTER_RAW" --log "$d/r87/test.log" --exit "$d/r87/exit.txt" > "$d/r87/independent-receipt.json" 2> "$d/r87/oracle.stderr" || verified=$?
           printf '%s\n' "$verified" > "$d/r87/oracle.exit"
           cat "$d/r87/independent-receipt.json"; cat "$d/r87/oracle.stderr" >&2
-          test "$rc" = 0 && test "$verified" = 0 && test ! -s "$d/r87/oracle.stderr"
+          test "$rc" = 0
+          test "$verified" = 0
+          test ! -s "$d/r87/oracle.stderr"
           test "$(find "$TRIA_R87_CLUSTER_RAW" -type f | wc -l)" = 156
           for mode in full1 full4; do
             test "$(grep -Fxc "R107_R87_CELL_MODE mode=$mode cell_calls=8 cell_bytes=129080 active_cell_packets_exact=true" "$d/r87/test.log")" = 1
@@ -266,6 +270,58 @@ jobs:
           manifest
           test "$(wc -l < "$d/SHA256SUMS")" = 617
           trap - EXIT
+      - name: R108 R84 native evidence phase isolation and exclusive create
+        run: |
+          set -euo pipefail
+          d="$GITHUB_WORKSPACE/dist/r108-r84-evidence-isolation"
+          test ! -e "$d"
+          mkdir -p "$d/raw"
+          manifest() { (cd "$d" || exit 1; find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS || exit 1; sha256sum --strict -c SHA256SUMS >/dev/null); }
+          finish() {
+            local rc=$?
+            trap - EXIT
+            printf '%s\n' "$rc" > "$d/gate.exit"
+            if ! manifest; then
+              rc=1
+              printf '%s\n' "$rc" > "$d/gate.exit"
+              manifest || true
+            fi
+            exit "$rc"
+          }
+          trap finish EXIT
+          git rev-parse HEAD HEAD^{tree} > "$d/source-origin.txt"
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          printf '%s\n' "$icd" > "$d/icd.txt"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" WGPU_BACKEND=vulkan CARGO_TERM_COLOR=never
+          unset TRIA_R84_GPU_ADDITIVE_EVIDENCE TRIA_R84_GPU_ADDITIVE_EXPECT_OLD_RED
+          capture() {
+            local name="$1"; shift
+            local rc=0
+            printf '%q ' "$@" > "$d/$name.command"; printf '\n' >> "$d/$name.command"
+            "$@" > "$d/$name.log" 2>&1 || rc=$?
+            printf '%s\n' "$rc" > "$d/$name.exit"
+            cat "$d/$name.log"
+          }
+          capture exclusive cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test r84_gpu_additive_blend_desired r84_evidence_phase_isolation_and_exclusive_create -- --exact --nocapture --test-threads=1
+          export TRIA_R84_GPU_ADDITIVE_EVIDENCE="$d/raw"
+          capture legacy cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test r84_gpu_additive_blend_legacy r84_gpu_additive_blend_legacy -- --ignored --exact --nocapture --test-threads=1
+          snapshot=0
+          python3 -B scripts/verify-r108-r84-evidence-isolation.py snapshot "$d" > "$d/legacy-inventory.json" 2> "$d/legacy-snapshot.stderr" || snapshot=$?
+          printf '%s\n' "$snapshot" > "$d/legacy-snapshot.exit"
+          capture desired cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test r84_gpu_additive_blend_desired r84_gpu_additive_blend_desired -- --ignored --exact --nocapture --test-threads=1
+          verified=0
+          python3 -B scripts/verify-r108-r84-evidence-isolation.py verify "$d" > "$d/independent-receipt.json" 2> "$d/oracle.stderr" || verified=$?
+          printf '%s\n' "$verified" > "$d/oracle.exit"
+          cat "$d/legacy-inventory.json"; cat "$d/legacy-snapshot.stderr" >&2
+          cat "$d/independent-receipt.json"; cat "$d/oracle.stderr" >&2
+          test "$verified" = 0
+          test ! -s "$d/oracle.stderr"
+          test "$snapshot" = 0
+          for phase in exclusive legacy desired; do
+            test "$(cat "$d/$phase.exit")" = 0
+          done
+          test "$(find "$TRIA_R84_GPU_ADDITIVE_EVIDENCE" -type f | wc -l)" = 474
       - run: python3 scripts/check.py --group studio --report dist/studio.json
       - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
       - run: python3 scripts/studio.py
