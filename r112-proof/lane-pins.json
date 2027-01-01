@@ -1,0 +1,50 @@
+{
+  "assets": {
+    "changed": {
+      "crates/tria-geometry/tests/r112-stl-facet-boundaries.tsv": {
+        "blob": "2540284de75713ee7d824077c2f340262f1d8c88",
+        "sha256": "0066a76d5d6ae8ea857f8af26dc884afa93ed3d1a4a4a2206618989f998939e6"
+      },
+      "crates/tria-geometry/tests/r112_stl_facet_boundaries.rs": {
+        "blob": "1427d6ffe0a5f6f3c7adf95ce51673f2e220f8ef",
+        "sha256": "67f72a970f7c992156955c536382619a658c375834babfd435e8901b16633a01"
+      },
+      "scripts/verify-r112-stl-facet-boundaries.py": {
+        "blob": "31cbfaa9ffa4045f4a48c0d4f80485eb74ea6cc0",
+        "sha256": "901ebfeb3e835577870b8ac2346a35fbf6c7a7b2a12c6a1e778a5da99694a421"
+      }
+    },
+    "tree": "16e981f76c9da6062e6d0055ac7c039e0e8a85a7"
+  },
+  "cpu": {
+    "changed": {
+      "crates/tria-render/src/r112_line_clip_tests.rs": {
+        "blob": "3afe12850262a4fa5c8771e6b82a2639d15d8fbd",
+        "sha256": "160f6cf8718216851b6bdf1a3de2393b40f1b76b4f1724ebc77a012b307e0237"
+      },
+      "crates/tria-render/src/raster.rs": {
+        "blob": "39ca7f53292354db9f1c6d992f619bfad5f9d7d6",
+        "sha256": "2439c69e1ab61fd173cb260988d1b694f7ce0c4bf259c434a43e03f69172cb1a"
+      }
+    },
+    "tree": "806374a1d911546b95d1136ee08fe9ed32f6c224"
+  },
+  "geometry": {
+    "changed": {
+      "crates/tria-geometry/tests/r112_terrain_boundary_normals.rs": {
+        "blob": "463f0093e8968a309d86560ea94245d9186aa163",
+        "sha256": "07db54fa81f006ffc4612fd98bbf06722fbec6376d4f8dce1e7d32d2a9950c60"
+      }
+    },
+    "tree": "cf97bd2d72c083f41019a31bf51909774a709175"
+  },
+  "gpu": {
+    "changed": {
+      "crates/tria-wgpu/tests/r112_nonpositive_particle_size.rs": {
+        "blob": "3d915bb1eb3822a456a71439a8844a369e7828b8",
+        "sha256": "ee839efd065d9c6d1c53f89d54144b53af8c3bf2b037589f693f04cf0ed00db0"
+      }
+    },
+    "tree": "ffea85e82b6a14f3f91f96d6bc82a8d26937feac"
+  }
+}
