@@ -1,0 +1,34 @@
+[
+  [
+    "ok",
+    "base healthy existing SDK independent rectangle, render, pick, GLB"
+  ],
+  [
+    "ok",
+    "base healthy existing raw independent geometry"
+  ],
+  [
+    "not ok",
+    "base missing SDK font geometry, analytic rectangle and independent input ownership"
+  ],
+  [
+    "not ok",
+    "base missing raw font geometry and bounded admission"
+  ],
+  [
+    "ok",
+    "gpu-entry-cpu healthy existing SDK independent rectangle, render, pick, GLB"
+  ],
+  [
+    "ok",
+    "gpu-entry-cpu healthy existing raw independent geometry"
+  ],
+  [
+    "not ok",
+    "gpu-entry-cpu missing SDK font geometry, analytic rectangle and independent input ownership"
+  ],
+  [
+    "not ok",
+    "gpu-entry-cpu missing raw font geometry and bounded admission"
+  ]
+]

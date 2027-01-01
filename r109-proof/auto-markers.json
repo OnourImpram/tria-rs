@@ -1,0 +1,586 @@
+[
+  {
+    "callbacks": [
+      {
+        "code": "device_lost",
+        "kind": "lost",
+        "state": "lost"
+      },
+      {
+        "current": 2,
+        "kind": "restored",
+        "lost": false,
+        "size": [
+          97,
+          51
+        ],
+        "state": "ready"
+      }
+    ],
+    "case": "return-before-settle",
+    "desired": [
+      97,
+      51
+    ],
+    "error": null,
+    "events": [
+      [
+        "loss",
+        1
+      ],
+      [
+        "return",
+        1
+      ],
+      [
+        "loss",
+        2
+      ],
+      [
+        "return",
+        2
+      ]
+    ],
+    "generation": 2,
+    "handles": [
+      {
+        "call": 1,
+        "extent": [
+          65,
+          65
+        ],
+        "frees": 1,
+        "gen": 0
+      },
+      {
+        "call": 2,
+        "extent": [
+          97,
+          51
+        ],
+        "frees": 0,
+        "gen": 1
+      }
+    ],
+    "nativeLost": false,
+    "outcome": {
+      "code": null,
+      "ok": true
+    },
+    "phase": "after-stale-drain",
+    "state": "ready",
+    "trace": [
+      {
+        "call": 1,
+        "gen": 0,
+        "op": "open",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "call": 1,
+        "current": 0,
+        "gen": 0,
+        "op": "render"
+      },
+      {
+        "call": 1,
+        "gen": 0,
+        "op": "free"
+      },
+      {
+        "call": 2,
+        "gen": 1,
+        "op": "open",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "call": 2,
+        "current": 2,
+        "gen": 1,
+        "op": "resize",
+        "size": [
+          97,
+          51
+        ]
+      }
+    ]
+  },
+  {
+    "callbacks": [
+      {
+        "code": "device_lost",
+        "kind": "lost",
+        "state": "lost"
+      },
+      {
+        "current": 2,
+        "kind": "restored",
+        "lost": true,
+        "size": [
+          97,
+          51
+        ],
+        "state": "ready"
+      }
+    ],
+    "case": "held-until-later-return",
+    "desired": [
+      97,
+      51
+    ],
+    "error": null,
+    "events": [
+      [
+        "loss",
+        1
+      ],
+      [
+        "return",
+        1
+      ],
+      [
+        "loss",
+        2
+      ]
+    ],
+    "generation": 2,
+    "handles": [
+      {
+        "call": 1,
+        "extent": [
+          65,
+          65
+        ],
+        "frees": 1,
+        "gen": 0
+      },
+      {
+        "call": 2,
+        "extent": [
+          97,
+          51
+        ],
+        "frees": 0,
+        "gen": 1
+      }
+    ],
+    "nativeLost": true,
+    "outcome": {
+      "code": null,
+      "ok": true
+    },
+    "phase": "after-stale-drain",
+    "state": "ready",
+    "trace": [
+      {
+        "call": 1,
+        "gen": 0,
+        "op": "open",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "call": 1,
+        "current": 0,
+        "gen": 0,
+        "op": "render"
+      },
+      {
+        "call": 1,
+        "gen": 0,
+        "op": "free"
+      },
+      {
+        "call": 2,
+        "gen": 1,
+        "op": "open",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "call": 2,
+        "current": 2,
+        "gen": 1,
+        "op": "resize",
+        "size": [
+          97,
+          51
+        ]
+      }
+    ]
+  },
+  {
+    "callbacks": [
+      {
+        "code": "device_lost",
+        "kind": "lost",
+        "state": "lost"
+      }
+    ],
+    "case": "free-queued",
+    "desired": [
+      65,
+      65
+    ],
+    "error": "device_lost",
+    "events": [
+      [
+        "loss",
+        1
+      ],
+      [
+        "return",
+        1
+      ],
+      [
+        "loss",
+        2
+      ],
+      [
+        "return",
+        2
+      ]
+    ],
+    "generation": 2,
+    "handles": [
+      {
+        "call": 1,
+        "extent": [
+          65,
+          65
+        ],
+        "frees": 1,
+        "gen": 0
+      },
+      {
+        "call": 2,
+        "extent": [
+          65,
+          65
+        ],
+        "frees": 1,
+        "gen": 1
+      }
+    ],
+    "nativeLost": false,
+    "outcome": {
+      "code": "freed",
+      "ok": false
+    },
+    "phase": "drained",
+    "state": "freed",
+    "trace": [
+      {
+        "call": 1,
+        "gen": 0,
+        "op": "open",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "call": 1,
+        "current": 0,
+        "gen": 0,
+        "op": "render"
+      },
+      {
+        "call": 1,
+        "gen": 0,
+        "op": "free"
+      },
+      {
+        "call": 2,
+        "gen": 1,
+        "op": "open",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "call": 2,
+        "gen": 1,
+        "op": "free"
+      }
+    ]
+  },
+  {
+    "callbacks": [
+      {
+        "code": "device_lost",
+        "kind": "lost",
+        "state": "lost"
+      }
+    ],
+    "case": "open-failure-no-spin",
+    "desired": [
+      65,
+      65
+    ],
+    "error": "device_unavailable",
+    "events": [
+      [
+        "loss",
+        1
+      ],
+      [
+        "return",
+        1
+      ]
+    ],
+    "generation": 1,
+    "handles": [
+      {
+        "call": 1,
+        "extent": [
+          65,
+          65
+        ],
+        "frees": 1,
+        "gen": 0
+      }
+    ],
+    "nativeLost": false,
+    "outcome": {
+      "code": "device_unavailable",
+      "ok": false
+    },
+    "phase": "drained",
+    "state": "lost",
+    "trace": [
+      {
+        "call": 1,
+        "gen": 0,
+        "op": "open",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "call": 1,
+        "gen": 0,
+        "op": "free"
+      },
+      {
+        "call": 2,
+        "gen": 1,
+        "op": "open",
+        "size": [
+          65,
+          65
+        ]
+      }
+    ]
+  },
+  {
+    "callbacks": [
+      {
+        "code": "device_lost",
+        "kind": "lost",
+        "state": "lost"
+      },
+      {
+        "current": 1,
+        "kind": "restored",
+        "lost": false,
+        "size": [
+          65,
+          65
+        ],
+        "state": "ready"
+      },
+      {
+        "code": "device_lost",
+        "kind": "lost",
+        "state": "lost"
+      },
+      {
+        "current": 2,
+        "kind": "restored",
+        "lost": false,
+        "size": [
+          65,
+          65
+        ],
+        "state": "ready"
+      },
+      {
+        "code": "device_lost",
+        "kind": "lost",
+        "state": "lost"
+      },
+      {
+        "current": 3,
+        "kind": "restored",
+        "lost": false,
+        "size": [
+          65,
+          65
+        ],
+        "state": "ready"
+      },
+      {
+        "code": "device_lost",
+        "kind": "lost",
+        "state": "lost"
+      }
+    ],
+    "case": "budget",
+    "desired": [
+      65,
+      65
+    ],
+    "error": "device_lost",
+    "events": [
+      [
+        "loss",
+        1
+      ],
+      [
+        "return",
+        1
+      ],
+      [
+        "loss",
+        2
+      ],
+      [
+        "return",
+        2
+      ],
+      [
+        "loss",
+        3
+      ],
+      [
+        "return",
+        3
+      ],
+      [
+        "loss",
+        4
+      ],
+      [
+        "return",
+        4
+      ]
+    ],
+    "generation": 4,
+    "handles": [
+      {
+        "call": 1,
+        "extent": [
+          65,
+          65
+        ],
+        "frees": 1,
+        "gen": 0
+      },
+      {
+        "call": 2,
+        "extent": [
+          65,
+          65
+        ],
+        "frees": 1,
+        "gen": 1
+      },
+      {
+        "call": 3,
+        "extent": [
+          65,
+          65
+        ],
+        "frees": 1,
+        "gen": 2
+      },
+      {
+        "call": 4,
+        "extent": [
+          65,
+          65
+        ],
+        "frees": 1,
+        "gen": 3
+      }
+    ],
+    "nativeLost": false,
+    "outcome": {
+      "code": "device_lost",
+      "ok": false
+    },
+    "phase": "fourth-return",
+    "state": "lost",
+    "trace": [
+      {
+        "call": 1,
+        "gen": 0,
+        "op": "open",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "call": 1,
+        "gen": 0,
+        "op": "free"
+      },
+      {
+        "call": 2,
+        "gen": 1,
+        "op": "open",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "call": 2,
+        "gen": 1,
+        "op": "free"
+      },
+      {
+        "call": 3,
+        "gen": 2,
+        "op": "open",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "call": 3,
+        "gen": 2,
+        "op": "free"
+      },
+      {
+        "call": 4,
+        "gen": 3,
+        "op": "open",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "call": 4,
+        "gen": 3,
+        "op": "free"
+      }
+    ]
+  }
+]

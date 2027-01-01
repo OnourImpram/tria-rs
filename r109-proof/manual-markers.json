@@ -1,0 +1,677 @@
+[
+  {
+    "callbacks": [
+      {
+        "code": "device_lost",
+        "desired": [
+          65,
+          65
+        ],
+        "kind": "lost",
+        "state": "lost"
+      },
+      {
+        "desired": [
+          65,
+          65
+        ],
+        "kind": "restored",
+        "nativeLost": true,
+        "state": "ready"
+      }
+    ],
+    "calls": [
+      {
+        "generation": 0,
+        "id": 1,
+        "op": "create",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "current": 0,
+        "generation": 0,
+        "id": 1,
+        "op": "render"
+      },
+      {
+        "generation": 0,
+        "id": 1,
+        "op": "free"
+      },
+      {
+        "generation": 1,
+        "id": 2,
+        "op": "create",
+        "size": [
+          65,
+          65
+        ]
+      }
+    ],
+    "case": "second-loss-held",
+    "desired": [
+      65,
+      65
+    ],
+    "error": {
+      "code": null,
+      "name": null
+    },
+    "events": [
+      {
+        "canceled": true,
+        "generation": 1,
+        "kind": "loss"
+      },
+      {
+        "generation": 1,
+        "kind": "return"
+      },
+      {
+        "canceled": true,
+        "generation": 2,
+        "kind": "loss"
+      }
+    ],
+    "generation": 2,
+    "handles": [
+      {
+        "extent": [
+          65,
+          65
+        ],
+        "freeCount": 1,
+        "generation": 0,
+        "id": 1
+      },
+      {
+        "extent": [
+          65,
+          65
+        ],
+        "freeCount": 0,
+        "generation": 1,
+        "id": 2
+      }
+    ],
+    "nativeLost": true,
+    "outcome": {
+      "error": {
+        "code": null,
+        "name": null
+      },
+      "ok": true
+    },
+    "phase": "stale-settled",
+    "sameEngine": true,
+    "state": "ready"
+  },
+  {
+    "callbacks": [
+      {
+        "code": "device_lost",
+        "desired": [
+          65,
+          65
+        ],
+        "kind": "lost",
+        "state": "lost"
+      },
+      {
+        "desired": [
+          65,
+          65
+        ],
+        "kind": "restored",
+        "nativeLost": false,
+        "state": "ready"
+      }
+    ],
+    "calls": [
+      {
+        "generation": 0,
+        "id": 1,
+        "op": "create",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "current": 0,
+        "generation": 0,
+        "id": 1,
+        "op": "render"
+      },
+      {
+        "generation": 0,
+        "id": 1,
+        "op": "free"
+      },
+      {
+        "generation": 1,
+        "id": 2,
+        "op": "create",
+        "size": [
+          65,
+          65
+        ]
+      }
+    ],
+    "case": "second-loss-returned",
+    "desired": [
+      65,
+      65
+    ],
+    "error": {
+      "code": null,
+      "name": null
+    },
+    "events": [
+      {
+        "canceled": true,
+        "generation": 1,
+        "kind": "loss"
+      },
+      {
+        "generation": 1,
+        "kind": "return"
+      },
+      {
+        "canceled": true,
+        "generation": 2,
+        "kind": "loss"
+      },
+      {
+        "generation": 2,
+        "kind": "return"
+      }
+    ],
+    "generation": 2,
+    "handles": [
+      {
+        "extent": [
+          65,
+          65
+        ],
+        "freeCount": 1,
+        "generation": 0,
+        "id": 1
+      },
+      {
+        "extent": [
+          65,
+          65
+        ],
+        "freeCount": 0,
+        "generation": 1,
+        "id": 2
+      }
+    ],
+    "nativeLost": false,
+    "outcome": {
+      "error": {
+        "code": null,
+        "name": null
+      },
+      "ok": true
+    },
+    "phase": "stale-settled",
+    "sameEngine": true,
+    "state": "ready"
+  },
+  {
+    "callbacks": [
+      {
+        "code": "device_lost",
+        "desired": [
+          65,
+          65
+        ],
+        "kind": "lost",
+        "state": "lost"
+      },
+      {
+        "desired": [
+          97,
+          51
+        ],
+        "kind": "restored",
+        "nativeLost": false,
+        "state": "ready"
+      }
+    ],
+    "calls": [
+      {
+        "generation": 0,
+        "id": 1,
+        "op": "create",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "current": 0,
+        "generation": 0,
+        "id": 1,
+        "op": "render"
+      },
+      {
+        "generation": 0,
+        "id": 1,
+        "op": "free"
+      },
+      {
+        "generation": 1,
+        "id": 2,
+        "op": "create",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "current": 2,
+        "generation": 1,
+        "id": 2,
+        "op": "resize",
+        "size": [
+          97,
+          51
+        ]
+      }
+    ],
+    "case": "second-loss-returned-queued-resize",
+    "desired": [
+      97,
+      51
+    ],
+    "error": {
+      "code": null,
+      "name": null
+    },
+    "events": [
+      {
+        "canceled": true,
+        "generation": 1,
+        "kind": "loss"
+      },
+      {
+        "generation": 1,
+        "kind": "return"
+      },
+      {
+        "canceled": true,
+        "generation": 2,
+        "kind": "loss"
+      },
+      {
+        "generation": 2,
+        "kind": "return"
+      }
+    ],
+    "generation": 2,
+    "handles": [
+      {
+        "extent": [
+          65,
+          65
+        ],
+        "freeCount": 1,
+        "generation": 0,
+        "id": 1
+      },
+      {
+        "extent": [
+          97,
+          51
+        ],
+        "freeCount": 0,
+        "generation": 1,
+        "id": 2
+      }
+    ],
+    "nativeLost": false,
+    "outcome": {
+      "error": {
+        "code": null,
+        "name": null
+      },
+      "ok": true
+    },
+    "phase": "stale-settled",
+    "sameEngine": true,
+    "state": "ready"
+  },
+  {
+    "callbacks": [
+      {
+        "code": "device_lost",
+        "desired": [
+          65,
+          65
+        ],
+        "kind": "lost",
+        "state": "lost"
+      },
+      {
+        "desired": [
+          65,
+          65
+        ],
+        "kind": "restored",
+        "nativeLost": false,
+        "state": "ready"
+      }
+    ],
+    "calls": [
+      {
+        "generation": 0,
+        "id": 1,
+        "op": "create",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "current": 0,
+        "generation": 0,
+        "id": 1,
+        "op": "render"
+      },
+      {
+        "generation": 0,
+        "id": 1,
+        "op": "free"
+      },
+      {
+        "generation": 1,
+        "id": 2,
+        "op": "create",
+        "size": [
+          65,
+          65
+        ]
+      }
+    ],
+    "case": "healthy-unchanged",
+    "desired": [
+      65,
+      65
+    ],
+    "error": {
+      "code": null,
+      "name": null
+    },
+    "events": [
+      {
+        "canceled": true,
+        "generation": 1,
+        "kind": "loss"
+      },
+      {
+        "generation": 1,
+        "kind": "return"
+      }
+    ],
+    "generation": 1,
+    "handles": [
+      {
+        "extent": [
+          65,
+          65
+        ],
+        "freeCount": 1,
+        "generation": 0,
+        "id": 1
+      },
+      {
+        "extent": [
+          65,
+          65
+        ],
+        "freeCount": 0,
+        "generation": 1,
+        "id": 2
+      }
+    ],
+    "nativeLost": false,
+    "outcome": {
+      "error": {
+        "code": null,
+        "name": null
+      },
+      "ok": true
+    },
+    "phase": "single-loss-settled",
+    "state": "ready"
+  },
+  {
+    "callbacks": [
+      {
+        "code": "device_lost",
+        "desired": [
+          65,
+          65
+        ],
+        "kind": "lost",
+        "state": "lost"
+      },
+      {
+        "desired": [
+          97,
+          51
+        ],
+        "kind": "restored",
+        "nativeLost": false,
+        "state": "ready"
+      }
+    ],
+    "calls": [
+      {
+        "generation": 0,
+        "id": 1,
+        "op": "create",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "current": 0,
+        "generation": 0,
+        "id": 1,
+        "op": "render"
+      },
+      {
+        "generation": 0,
+        "id": 1,
+        "op": "free"
+      },
+      {
+        "generation": 1,
+        "id": 2,
+        "op": "create",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "current": 1,
+        "generation": 1,
+        "id": 2,
+        "op": "resize",
+        "size": [
+          97,
+          51
+        ]
+      }
+    ],
+    "case": "healthy-queued-resize",
+    "desired": [
+      97,
+      51
+    ],
+    "error": {
+      "code": null,
+      "name": null
+    },
+    "events": [
+      {
+        "canceled": true,
+        "generation": 1,
+        "kind": "loss"
+      },
+      {
+        "generation": 1,
+        "kind": "return"
+      }
+    ],
+    "generation": 1,
+    "handles": [
+      {
+        "extent": [
+          65,
+          65
+        ],
+        "freeCount": 1,
+        "generation": 0,
+        "id": 1
+      },
+      {
+        "extent": [
+          97,
+          51
+        ],
+        "freeCount": 0,
+        "generation": 1,
+        "id": 2
+      }
+    ],
+    "nativeLost": false,
+    "outcome": {
+      "error": {
+        "code": null,
+        "name": null
+      },
+      "ok": true
+    },
+    "phase": "single-loss-settled",
+    "state": "ready"
+  },
+  {
+    "callbacks": [
+      {
+        "code": "device_lost",
+        "desired": [
+          65,
+          65
+        ],
+        "kind": "lost",
+        "state": "lost"
+      }
+    ],
+    "calls": [
+      {
+        "generation": 0,
+        "id": 1,
+        "op": "create",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "current": 0,
+        "generation": 0,
+        "id": 1,
+        "op": "render"
+      },
+      {
+        "generation": 0,
+        "id": 1,
+        "op": "free"
+      },
+      {
+        "generation": 1,
+        "id": 2,
+        "op": "create",
+        "size": [
+          65,
+          65
+        ]
+      },
+      {
+        "generation": 1,
+        "id": 2,
+        "op": "free"
+      }
+    ],
+    "case": "healthy-cancel",
+    "desired": [
+      65,
+      65
+    ],
+    "error": {
+      "code": "device_lost",
+      "name": "TriaGpuError"
+    },
+    "events": [
+      {
+        "canceled": true,
+        "generation": 1,
+        "kind": "loss"
+      },
+      {
+        "generation": 1,
+        "kind": "return"
+      },
+      {
+        "canceled": true,
+        "generation": 2,
+        "kind": "loss"
+      },
+      {
+        "generation": 2,
+        "kind": "return"
+      }
+    ],
+    "generation": 2,
+    "handles": [
+      {
+        "extent": [
+          65,
+          65
+        ],
+        "freeCount": 1,
+        "generation": 0,
+        "id": 1
+      },
+      {
+        "extent": [
+          65,
+          65
+        ],
+        "freeCount": 1,
+        "generation": 1,
+        "id": 2
+      }
+    ],
+    "nativeLost": false,
+    "outcome": {
+      "error": {
+        "code": "freed",
+        "name": "TriaGpuError"
+      },
+      "ok": false
+    },
+    "phase": "cancel-settled",
+    "state": "freed"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  [
+    "not ok",
+    "R109 auto targeted: return-before-settle"
+  ],
+  [
+    "not ok",
+    "R109 auto targeted: held-until-later-return"
+  ],
+  [
+    "ok",
+    "R109 auto control: freeing queued successor never resurrects owner"
+  ],
+  [
+    "ok",
+    "R109 auto control: unrelated open failure is not a generation retry loop"
+  ],
+  [
+    "ok",
+    "R109 auto control: existing consecutive ready-loss budget stays bounded"
+  ]
+]

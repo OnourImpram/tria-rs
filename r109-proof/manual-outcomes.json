@@ -1,0 +1,26 @@
+[
+  [
+    "not ok",
+    "R109 targeted: second-loss-held"
+  ],
+  [
+    "not ok",
+    "R109 targeted: second-loss-returned"
+  ],
+  [
+    "not ok",
+    "R109 targeted: second-loss-returned-queued-resize"
+  ],
+  [
+    "ok",
+    "R109 control: healthy-unchanged"
+  ],
+  [
+    "ok",
+    "R109 control: healthy-queued-resize"
+  ],
+  [
+    "ok",
+    "R109 control: canceled pending restoration cannot release a new owner"
+  ]
+]

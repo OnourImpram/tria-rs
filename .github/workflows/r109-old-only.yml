@@ -1,0 +1,209 @@
+name: R109 isolated OLD evidence
+on:
+  push:
+    branches: [hezarfen/r109-old-only]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rust-old:
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [cpu, geometry, assets-native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact OLD lane and actual native controls
+        env:
+          SCOPE: ${{ matrix.scope }}
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/r109-proof"; L="$RUNNER_TEMP/lane"; O="$RUNNER_TEMP/evidence"
+          case "$SCOPE" in
+            cpu) T=580be7710b80602ae72437e460e4ed4dc4aa62ab;;
+            geometry) T=d61bbaf9f6698311e912f0d29abb17c98ba5de4a;;
+            assets-native) T=0100b5101e6cbe2db2de37ffacd7ca805128206b;;
+            *) exit 1;;
+          esac
+          bash "$P/prepare-lane.sh" "$P" "$L" "$T" "$SCOPE.patch"
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          if [[ "$SCOPE" == assets-native ]]; then
+            bash "$P/run-native-old.sh" "$L" "$O"
+          else
+            bash "$P/$SCOPE-run.sh" "$L" "$O" "$P/$SCOPE-verify.py"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r109-old-${{ matrix.scope }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
+  web-old:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reproduce source SDK OLD on exact isolated lanes
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/r109-proof"; O="$RUNNER_TEMP/evidence"; mkdir "$O"
+          for spec in 'manual webgl2-manual 224204044381fd296fe6e616a8b8626435a9fc36 r109-gl2-restore-generation.test.mjs' 'auto webgl2-auto 2f92158eb8d3a721966ef0fb76363b40bc315a9f r109-gl2-restore-auto-generation.test.mjs' 'text text 5a6a8db7925b4abbb2f06a86b1ee1b86f9fc21e4 r109-text-geometry.test.mjs' 'text-safety text-safety f06a52cb726715470b3eba2948ef775b0b78db68 r109-text-safety-supplement.test.mjs'; do
+            read -r kind patch tree testfile <<< "$spec"; L="$RUNNER_TEMP/lane-$kind"; D="$O/$kind"; mkdir "$D"
+            bash "$P/prepare-lane.sh" "$P" "$L" "$tree" "$patch.patch" | tee "$D/lane.log"
+            (cd "$L"; git rev-parse HEAD HEAD^{tree} HEAD^; node --version; sha256sum packages/tria-web/wasm/*.wasm) > "$D/source.txt"
+            rc=0; (cd "$L"; node --test --test-reporter=tap "packages/tria-web/test/$testfile") > "$D/stdout.log" 2> "$D/stderr.log" || rc=$?
+            printf '%s\n' "$rc" > "$D/exit"
+            python3 -B "$P/verify-node-old.py" "$P" "$kind" "$D" | tee "$D/receipt.json"
+          done
+      - name: Seal captured evidence inventory
+        if: always()
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/evidence"
+          test ! -e SHA256SUMS
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          test -s SHA256SUMS
+          sha256sum --strict -c SHA256SUMS >/dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r109-old-node
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
+  assets-web-old:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tria-linux-diagnostics
+          run-id: 53115395347
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/r108-diagnostic
+      - name: Actual source and canonical installed OLD, plus official BGRX control
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/r109-proof"; L="$RUNNER_TEMP/lane"; O="$RUNNER_TEMP/evidence"; Q="$RUNNER_TEMP/consumer"; D="$RUNNER_TEMP/deps"; mkdir "$O" "$Q" "$D"
+          bash "$P/prepare-lane.sh" "$P" "$L" f068a4d523c79c2d3ddb326c3caf9eb5e71887ba assets-web.patch | tee "$O/lane.log"
+          C="$RUNNER_TEMP/r108-diagnostic/npm/tria-rs-web-1.0.0.tgz"
+          printf '%s  %s\n' afd4d813393c0f05bc9677231a02506fd3be727a4c2a1cd378e21b547f4884b4 "$C" | sha256sum --strict -c -
+          printf '{"type":"module","private":true}\n' > "$Q/package.json"
+          (cd "$Q"; npm install --offline --ignore-scripts --no-audit --no-fund --no-package-lock "$C") > "$O/install.log" 2>&1
+          python3 -B "$P/run-web-old.py" --lane "$L" --tree f068a4d523c79c2d3ddb326c3caf9eb5e71887ba --consumer "$Q" --canonical "$C" --out "$O/source-installed"
+          npm install --prefix "$D" --no-save --no-package-lock --ignore-scripts playwright@1.62.1
+          "$D/node_modules/.bin/playwright" install --with-deps chromium
+          A="$RUNNER_TEMP/three-0.188.0.tgz"; curl --fail --silent --show-error --location --max-time 120 --output "$A" 'https://registry.npmjs.org/three/-/three-0.188.0.tgz'
+          printf '%s  %s\n' 6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9 "$A" | sha256sum --strict -c -
+          mkdir "$RUNNER_TEMP/three"; tar -xzf "$A" -C "$RUNNER_TEMP/three"
+          rc=0; node "$L/scripts/r109-bmp32-bgrx-reference.mjs" "$RUNNER_TEMP/three/package" "$D/node_modules/playwright/package.json" > "$O/official.stdout" 2> "$O/official.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$O/official.exit"
+          python3 -B "$L/scripts/verify-r109-bmp32-bgrx.py" --repo "$L" --scope official --phase old --stdout "$O/official.stdout" --stderr "$O/official.stderr" --exit "$O/official.exit" | tee "$O/official.receipt.json"
+      - name: Genuine installed WebGL2 baseline corroboration (separate scope)
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/r109-proof"; L="$RUNNER_TEMP/lane-webgl2-browser"; O="$RUNNER_TEMP/evidence"; Q="$RUNNER_TEMP/consumer"; D="$RUNNER_TEMP/deps"
+          bash "$P/prepare-lane.sh" "$P" "$L" 2a744e181b7f95815171da05c6d89357ff660908 webgl2-browser.patch | tee "$O/webgl2-browser-lane.log"
+          python -m pip install --disable-pip-version-check Pillow==12.1.0
+          export TRIA_PACKAGE_DIR="$Q/node_modules/@tria-rs/web" TRIA_R109_GL2_BROWSER_EVIDENCE_DIR="$O/genuine-webgl2" TRIA_SDK_FEATURE_BACKEND=webgl2 NODE_PATH="$D/node_modules"
+          unset CHROME_BIN TRIA_CHROMIUM_PROFILE
+          rc=0; node "$L/scripts/verify-r109-webgl2-restore-generation-browser.cjs" > "$O/webgl2-browser.stdout" 2> "$O/webgl2-browser.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$O/webgl2-browser.exit"
+          test "$rc" = 1; test ! -s "$O/webgl2-browser.stderr"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["browser"]=="151.0.7922.34"' "$O/genuine-webgl2/report.json"
+          python3 -B "$L/scripts/verify-r109-webgl2-restore-generation-browser.py" --evidence "$O/genuine-webgl2" --package "$TRIA_PACKAGE_DIR" --expect old --runner-exit "$rc" | tee "$O/webgl2-browser.receipt.json"
+      - name: Seal captured evidence inventory
+        if: always()
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/evidence"
+          test ! -e SHA256SUMS
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          test -s SHA256SUMS
+          sha256sum --strict -c SHA256SUMS >/dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r109-old-assets-web
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
+  studio-old:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          run-id: 53115395411
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/r108-pages-deploy
+      - name: Actual R108 deployment binding, native control, trusted OLD browser
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/r109-proof"; L="$RUNNER_TEMP/lane"; O="$RUNNER_TEMP/evidence"; Q="$RUNNER_TEMP/pages"; D="$RUNNER_TEMP/deps"; mkdir "$O" "$Q" "$D"
+          bash "$P/prepare-lane.sh" "$P" "$L" a1c6abe1a4fa1508ca2b738afa88b15d40e27161 studio.patch | tee "$O/lane.log"
+          A="$RUNNER_TEMP/r108-pages-deploy/artifact.tar"; printf '%s  %s\n' d19d3fea81c804977a57833410e78ec10f2e1dbef6fc236f7288cfdcdb30588a "$A" | sha256sum --strict -c -
+          tar -xf "$A" -C "$Q"
+          HTML=6c1d37d90b711068c900e51fe8640a110921fc57a77557f1591b2f95d8d11ddf
+          printf '%s  %s\n' "$HTML" "$Q/studio/index.html" | sha256sum --strict -c -
+          (cd "$Q"; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$O/deploy-sha256.txt"
+          cd "$L"; python3 scripts/r109-studio-authored-metallic/fixture.py "$O/fixture"
+          cmp "$O/fixture/static.glb" scripts/r109-studio-authored-metallic/static.glb
+          cmp "$O/fixture/animated.glb" scripts/r109-studio-authored-metallic/animated.glb
+          sudo apt-get update; sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          native=0; TRIA_R109_METALLIC_NATIVE_OUT="$O/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r109_authored_metallic_tests::r109_native_metallic_existing_history_reference -- --exact --nocapture --test-threads=1 > "$O/native.stdout" 2> "$O/native.stderr" || native=$?
+          printf '%s\n' "$native" > "$O/native.exit"; test "$native" = 0
+          grep -Fx 'R109_NATIVE_METALLIC_REFERENCE_PASS' "$O/native.stdout"
+          grep -Fx 'test r109_authored_metallic_tests::r109_native_metallic_existing_history_reference ... ok' "$O/native.stdout"
+          npm install --prefix "$D" --no-save --no-package-lock --ignore-scripts playwright@1.62.1; "$D/node_modules/.bin/playwright" install --with-deps chromium
+          rc=0; NODE_PATH="$D/node_modules" node scripts/r109-studio-authored-metallic/browser.cjs "$L" "$Q" "$O/old" "$HTML" old > "$O/old.stdout" 2> "$O/old.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$O/old.exit"; test "$rc" = 1; test ! -s "$O/old.stderr"
+          python3 -B scripts/r109-studio-authored-metallic/verify.py --raw "$O/old" --pages "$Q" --fixture-dir "$L/scripts/r109-studio-authored-metallic" --native "$O/native" --expect old --runner-exit "$rc" | tee "$O/receipt.json"
+      - name: Seal captured evidence inventory
+        if: always()
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/evidence"
+          test ! -e SHA256SUMS
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          test -s SHA256SUMS
+          sha256sum --strict -c SHA256SUMS >/dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r109-old-studio
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error

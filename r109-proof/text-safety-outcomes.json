@@ -1,0 +1,34 @@
+[
+  [
+    "ok",
+    "base R109 safety healthy SDK allocator/payload control"
+  ],
+  [
+    "ok",
+    "base R109 safety healthy raw allocator/payload control"
+  ],
+  [
+    "not ok",
+    "base R109 safety SDK output/source/text boundary and atomic ID rejection"
+  ],
+  [
+    "not ok",
+    "base R109 safety raw output/source/text boundary and atomic ID rejection"
+  ],
+  [
+    "ok",
+    "gpu-entry-cpu R109 safety healthy SDK allocator/payload control"
+  ],
+  [
+    "ok",
+    "gpu-entry-cpu R109 safety healthy raw allocator/payload control"
+  ],
+  [
+    "not ok",
+    "gpu-entry-cpu R109 safety SDK output/source/text boundary and atomic ID rejection"
+  ],
+  [
+    "not ok",
+    "gpu-entry-cpu R109 safety raw output/source/text boundary and atomic ID rejection"
+  ]
+]
