@@ -1,0 +1,610 @@
+diff --git a/crates/tria-render/src/frame.rs b/crates/tria-render/src/frame.rs
+index 7ee8f90..42e2ce0 100644
+--- a/crates/tria-render/src/frame.rs
++++ b/crates/tria-render/src/frame.rs
+@@ -2253,6 +2253,24 @@ pub struct RawPointPixelPick {
+     /// Original vertex UV, before material texture transforms.
+     pub uv: [f32; 2],
+ }
++/// Nearest locally covered native particle at a viewport pixel.
++/// Batch and instance ordinals identify this immutable snapshot only; particles
++/// have no scene node identity. Returned by [`Frame::pick_particle_pixel`].
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct ParticlePixelPick {
++    /// Particle batch ordinal in this snapshot.
++    pub batch: usize,
++    /// Original instance ordinal within that batch.
++    pub instance: usize,
++    /// Authored world-space particle center, not a billboard surface point.
++    pub position: Vec3,
++    /// Unjittered WebGPU center depth in `[0, 1)`; smaller is nearer.
++    pub depth: f32,
++    /// CPU billboard UV sampled at the pixel center.
++    pub uv: [f32; 2],
++    /// Local texture/procedural alpha times instance alpha before compositing.
++    pub coverage_alpha: f32,
++}
+ /// Portable backend input, independent of the mutable stage.
+ #[derive(Clone, Debug)]
+ pub struct Frame {
+diff --git a/crates/tria-render/src/lib.rs b/crates/tria-render/src/lib.rs
+index 698a952..a8d41cb 100644
+--- a/crates/tria-render/src/lib.rs
++++ b/crates/tria-render/src/lib.rs
+@@ -41,7 +41,7 @@ mod punctual_lighting;
+ pub use frame::{
+     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
+     DebugLineBatch, DebugLineVertex, Draw, DrawSurfacePick, EnvironmentMap, Frame, FramePicker,
+-    IblData, Material, NodeBinding, NodeShadows, ParticleBatch, ParticleInstance,
++    IblData, Material, NodeBinding, NodeShadows, ParticleBatch, ParticleInstance, ParticlePixelPick,
+     PerspectiveTransparencySortFallback, PerspectiveTransparencySortStatus, Pick, PickPrimitive,
+     PixelPick, PostProcessConfig, RawPointPixelPick, ShaderHandle, ShadingModel, SkinPalette,
+     SplatBatch, SplatRecord, Stage, Sun, Texture, TextureFilter,
+diff --git a/crates/tria-render/src/raster.rs b/crates/tria-render/src/raster.rs
+index 6bd52ff..77f5941 100644
+--- a/crates/tria-render/src/raster.rs
++++ b/crates/tria-render/src/raster.rs
+@@ -21,8 +21,8 @@ use crate::{
+     CpuSpecularMapError, CpuToonGradientError, CpuViewDepthFogError, CpuWorldClipError,
+     CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus,
+     EnvironmentLighting, FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material,
+-    NativeRenderProfile, NativeRenderProfileStatus, ParticleBatch, ParticleInstance, PickPrimitive,
+-    PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture,
++    NativeRenderProfile, NativeRenderProfileStatus, ParticleBatch, ParticleInstance, ParticlePixelPick,
++    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture,
+     TextureTransform, ToneMapMode, additive_blend,
+     anisotropy_map::{self, PreparedAnisotropyMap},
+     background::{BackgroundAdmission, background_admission},
+@@ -5088,6 +5088,71 @@ impl Frame {
+         Ok(best)
+     }
+ 
++    /// One-off native particle-only coverage query, using top-left pixel indices.
++    ///
++    /// Samples the same unjittered CPU billboard footprint and level-zero
++    /// texture or procedural coverage as native particle color rendering.
++    /// Coverage alpha must exceed `1e-4`, and center depth must be in `[0, 1)`.
++    /// Returns the nearest locally covered particle; equal depths retain the
++    /// earlier batch, then the earlier original instance. Nonfinite projected
++    /// footprints or sampled coverage are not selectable.
++    ///
++    /// This is not framebuffer ownership or visibility: mesh depth, other
++    /// topology, compositing, post-processing and GPU coverage are not evaluated.
++    /// The existing mesh and prepared pixel pickers remain unchanged.
++    /// Zero dimensions or more than 16 Mi pixels return [`FrameError::Size`];
++    /// out-of-viewport pixels return `Ok(None)` after frame validation.
++    pub fn pick_particle_pixel(
++        &self,
++        pixel: [u32; 2],
++        size: [u32; 2],
++    ) -> Result<Option<ParticlePixelPick>, FrameError> {
++        validate_pixel_query(self, size)?;
++        if pixel[0] >= size[0] || pixel[1] >= size[1] {
++            return Ok(None);
++        }
++        let [x, y] = pixel.map(|v| v as usize);
++        let basis = ParticleProjectionBasis::new(self, size[0] as usize, size[1] as usize);
++        let mut best: Option<ParticlePixelPick> = None;
++        for (batch_index, batch) in self.particle_batches.iter().enumerate() {
++            for (instance, particle) in batch.instances.iter().enumerate() {
++                let Some(projected) = basis.project(batch, particle, self) else {
++                    continue;
++                };
++                let [cx, cy, rx, ry] = projected.center_radius;
++                if !(0.0..1.0).contains(&projected.depth)
++                    || ![cx - rx, cx + rx, cy - ry, cy + ry, 2.0 * rx, 2.0 * ry]
++                        .iter()
++                        .all(|v| v.is_finite())
++                    || !projected.columns.contains(&x)
++                    || !projected.rows.contains(&y)
++                    || best.as_ref().is_some_and(|hit| projected.depth >= hit.depth)
++                {
++                    continue;
++                }
++                let sample = projected.sample(batch, particle, x, y);
++                if !sample.alpha.is_finite() || sample.alpha <= 1e-4
++                    || !sample.uv.iter().all(|v| v.is_finite())
++                {
++                    continue;
++                }
++                best = Some(ParticlePixelPick {
++                    batch: batch_index,
++                    instance,
++                    position: Vec3::new(
++                        particle.position_size[0],
++                        particle.position_size[1],
++                        particle.position_size[2],
++                    ),
++                    depth: projected.depth,
++                    uv: sample.uv,
++                    coverage_alpha: sample.alpha,
++                });
++            }
++        }
++        Ok(best)
++    }
++
+     /// Builds a reusable viewport pixel picker for this immutable frame and
+     /// size. See [`FramePixelPicker`] for the supported geometry and limits.
+     pub fn pixel_picker(&self, size: [u32; 2]) -> Result<FramePixelPicker<'_>, FrameError> {
+@@ -6684,7 +6749,6 @@ impl Band<'_> {
+         p: &ParticleInstance,
+         projected: &ParticleProjection,
+     ) {
+-        let [cx, cy, rx, ry] = projected.center_radius;
+         let columns = &projected.columns;
+         let rows = &projected.rows;
+         let w_u = self.width;
+@@ -6694,23 +6758,7 @@ impl Band<'_> {
+                 if projected.depth >= self.depth[idx] {
+                     continue;
+                 }
+-                let u = ((x as f32 + 0.5 - (cx - rx)) / (2.0 * rx)).clamp(0.0, 1.0);
+-                let v = ((y as f32 + 0.5 - (cy - ry)) / (2.0 * ry)).clamp(0.0, 1.0);
+-                let (rgb, alpha) = if let Some(tex) = &batch.texture {
+-                    let s = tex.sample([u, v]);
+-                    (
+-                        [p.color[0] * s[0], p.color[1] * s[1], p.color[2] * s[2]],
+-                        p.color[3] * s[3],
+-                    )
+-                } else {
+-                    let dx = u - 0.5;
+-                    let dy = v - 0.5;
+-                    let falloff = (1.0 - (dx * dx + dy * dy) * 4.0).clamp(0.0, 1.0);
+-                    (
+-                        [p.color[0], p.color[1], p.color[2]],
+-                        falloff * falloff * p.color[3],
+-                    )
+-                };
++                let ParticleSample { rgb, alpha, .. } = projected.sample(batch, p, x, y);
+                 if alpha <= 1e-4 {
+                     continue;
+                 }
+@@ -6836,6 +6884,37 @@ struct ParticleProjection {
+     rows: std::ops::Range<usize>,
+ }
+ 
++struct ParticleSample {
++    uv: [f32; 2],
++    rgb: [f32; 3],
++    alpha: f32,
++}
++
++impl ParticleProjection {
++    #[inline]
++    fn sample(&self, batch: &ParticleBatch, p: &ParticleInstance, x: usize, y: usize) -> ParticleSample {
++        let [cx, cy, rx, ry] = self.center_radius;
++        let u = ((x as f32 + 0.5 - (cx - rx)) / (2.0 * rx)).clamp(0.0, 1.0);
++        let v = ((y as f32 + 0.5 - (cy - ry)) / (2.0 * ry)).clamp(0.0, 1.0);
++        let (rgb, alpha) = if let Some(tex) = &batch.texture {
++            let s = tex.sample([u, v]);
++            (
++                [p.color[0] * s[0], p.color[1] * s[1], p.color[2] * s[2]],
++                p.color[3] * s[3],
++            )
++        } else {
++            let dx = u - 0.5;
++            let dy = v - 0.5;
++            let falloff = (1.0 - (dx * dx + dy * dy) * 4.0).clamp(0.0, 1.0);
++            (
++                [p.color[0], p.color[1], p.color[2]],
++                falloff * falloff * p.color[3],
++            )
++        };
++        ParticleSample { uv: [u, v], rgb, alpha }
++    }
++}
++
+ struct PreparedParticle<'a> {
+     batch: &'a ParticleBatch,
+     particle: &'a ParticleInstance,
+diff --git a/crates/tria-render/tests/r109_particle_pixel_api.rs b/crates/tria-render/tests/r109_particle_pixel_api.rs
+new file mode 100644
+index 0000000..67cb2a4
+--- /dev/null
++++ b/crates/tria-render/tests/r109_particle_pixel_api.rs
+@@ -0,0 +1,52 @@
++//! Frozen additive capability probe. The old source must fail compilation
++//! only because the selector is absent. After implementation, run literal
++//! coverage and stable ordinal checks without changing this source.
++mod r109_particle_pixel_support;
++use r109_particle_pixel_support::{CASES, Case, Hit, SIZE, hit_bytes};
++use tria_render::{Frame, FrameError};
++
++fn query(frame: &Frame, pixel: [u32; 2], size: [u32; 2]) -> Result<Option<Hit>, FrameError> {
++    frame.pick_particle_pixel(pixel, size).map(|hit| {
++        hit.map(|h| Hit {
++            batch: h.batch,
++            instance: h.instance,
++            position: h.position,
++            depth: h.depth,
++            uv: h.uv,
++            alpha: h.coverage_alpha,
++        })
++    })
++}
++
++#[test]
++fn r109_particle_additive_query_contract() {
++    let out = std::env::var_os("TRIA_R109_PARTICLE_RAW").map(std::path::PathBuf::from);
++    for case in CASES {
++        let frame = case.frame();
++        let mut actual = Vec::new();
++        let mut expected_count = 0;
++        for y in 0..SIZE[1] {
++            for x in 0..SIZE[0] {
++                let expected = case.oracle(x,y).1;
++                let hit = query(&frame, [x,y], SIZE).unwrap();
++                assert_eq!(hit_bytes(hit), hit_bytes(expected), "{} ({x},{y})", case.name());
++                expected_count += usize::from(expected.is_some());
++                actual.extend(hit_bytes(hit));
++            }
++        }
++        if let Some(root) = &out {
++            std::fs::write(root.join(format!("{}.actual-picks", case.name())), actual).unwrap();
++        }
++        println!("R109_PARTICLE_API case={} exact_coverage={} identity_exact=true", case.name(), expected_count);
++    }
++    let f = Case::Textured.frame();
++    assert_eq!(query(&f, [64,32], SIZE).unwrap(),None);
++    assert_eq!(query(&f, [32,64], SIZE).unwrap(),None);
++    for size in [[0,64],[64,0],[4097,4096]] {
++        assert!(matches!(query(&f, [0,0], size), Err(FrameError::Size)));
++    }
++    let mut f = f;
++    f.eye.x = f32::NAN;
++    assert!(matches!(query(&f, [64,64], SIZE), Err(FrameError::InvalidCamera)));
++    println!("R109_PARTICLE_API_DONE cases=11 outside=2 bad_size=3 invalid_camera=1");
++}
+diff --git a/crates/tria-render/tests/r109_particle_pixel_legacy.rs b/crates/tria-render/tests/r109_particle_pixel_legacy.rs
+new file mode 100644
+index 0000000..76649b8
+--- /dev/null
++++ b/crates/tria-render/tests/r109_particle_pixel_legacy.rs
+@@ -0,0 +1,95 @@
++//! Actual old supported contract: particles render but existing NodeId mesh
++//! pickers intentionally omit them. This is a capability gap, not a defect.
++mod r109_particle_pixel_support;
++use r109_particle_pixel_support::{CASES, Case, SIZE, hit_bytes};
++use tria_render::{FrameError, SoftwareFramebuffer};
++
++#[test]
++fn r109_particle_visible_coverage_and_legacy_picking_scope() {
++    let out = std::env::var_os("TRIA_R109_PARTICLE_RAW").map(std::path::PathBuf::from);
++    for case in CASES {
++        let frame = case.frame();
++        let mut image = SoftwareFramebuffer::new(SIZE[0], SIZE[1]).unwrap();
++        image.render_with_workers(&frame, 1).unwrap();
++        let mut parallel = image.clone();
++        parallel.render_with_workers(&frame, 4).unwrap();
++        assert_eq!(image, parallel);
++        parallel.render_with_workers(&frame, 16).unwrap();
++        assert_eq!(image, parallel);
++        let prepared = frame.pixel_picker(SIZE).unwrap();
++        let mut expected = Vec::new();
++        let mut hit_count = 0;
++        let mut current_mesh_hits = 0;
++        for y in 0..SIZE[1] {
++            for x in 0..SIZE[0] {
++                let i = (y * SIZE[0] + x) as usize;
++                let (rgba, h) = case.oracle(x, y);
++                assert_eq!(image.pixels()[i], rgba, "{} ({x},{y})", case.name());
++                let depth: f32 = if case == Case::Blocked { 0.125 } else { 1.0 };
++                assert_eq!(image.depth()[i].to_bits(), depth.to_bits());
++                expected.extend(hit_bytes(h));
++                hit_count += usize::from(h.is_some());
++                let current = frame.pick_pixel([x,y], SIZE).unwrap();
++                assert_eq!(prepared.pick_pixel([x,y]).unwrap(), current);
++                if case == Case::Blocked {
++                    let mesh = current.unwrap();
++                    assert_eq!(mesh.draw, 0);
++                    assert_eq!(mesh.depth.to_bits(), 0.125f32.to_bits());
++                    current_mesh_hits += 1;
++                } else {
++                    assert_eq!(current, None);
++                }
++                assert_eq!(frame.pick_raw_point_pixel([x,y], SIZE).unwrap(), None);
++            }
++        }
++        println!("R109_PARTICLE_LEGACY case={} analytic_coverage={} mesh_hits={} raw_point_hits=0 workers_exact=true", case.name(), hit_count, current_mesh_hits);
++        if let Some(root) = &out {
++            std::fs::write(root.join(format!("{}.rgba", case.name())), image.rgba8()).unwrap();
++            let depth: Vec<_> = image.depth().iter().flat_map(|d| d.to_bits().to_le_bytes()).collect();
++            std::fs::write(root.join(format!("{}.depth-f32le", case.name())), depth).unwrap();
++            // This file is an independently authored expected query table,
++            // not an observed result from a non-existent old API.
++            std::fs::write(root.join(format!("{}.oracle-picks", case.name())), expected).unwrap();
++        }
++    }
++    println!("R109_PARTICLE_LEGACY_DONE cases=11 existing_api_preserved=true");
++}
++
++#[test]
++fn r109_particle_legacy_invalid_query_controls() {
++    let f = Case::Textured.frame();
++    assert_eq!(f.pick_pixel([64,32], SIZE).unwrap(), None);
++    assert_eq!(f.pick_raw_point_pixel([32,64], SIZE).unwrap(), None);
++    for size in [[0,64],[64,0],[4097,4096]] {
++        assert!(matches!(f.pick_pixel([0,0], size), Err(FrameError::Size)));
++        assert!(matches!(f.pixel_picker(size), Err(FrameError::Size)));
++    }
++    let mut invalid = f;
++    invalid.eye.x = f32::NAN;
++    assert!(matches!(invalid.pick_pixel([64,64], SIZE), Err(FrameError::InvalidCamera)));
++    // Supporting a new particle API must not replace raw-point/ray identity.
++    use std::sync::Arc;
++    use tria_geometry::{MeshData, Ray, Vertex};
++    use tria_math::{Mat4, Vec3};
++    use tria_render::{Draw, Material, RawRayPickSettings, RawRayPrimitive};
++    use tria_scene::{Node, Scene};
++    let mut f = Case::Textured.frame();
++    let mut scene = Scene::new();
++    let node = scene.add_root(Node::new("raw point control")).unwrap();
++    let mesh = MeshData::from_points(
++        vec![Vertex { position: Vec3::Z * 0.25, normal: Vec3::Z, uv: [0.25, 0.75] }],
++        vec![0,0],
++    ).unwrap();
++    f.draws.push(Draw::new(node, Arc::new(mesh), Arc::new(Material::default()), Mat4::IDENTITY).unwrap());
++    let point = f.pick_raw_point_pixel([32,32], SIZE).unwrap().unwrap();
++    assert_eq!((point.node, point.draw, point.occurrence, point.vertex), (node,0,0,0));
++    assert_eq!(point.position, Vec3::Z * 0.25);
++    assert_eq!(point.uv, [0.25,0.75]);
++    let ray = Ray::new(Vec3::ZERO, Vec3::Z).unwrap();
++    let hit = f.pick_raw_ray(ray, RawRayPickSettings::new(0.0,0.0,1.0).unwrap()).unwrap().unwrap();
++    assert_eq!(hit.node,node);
++    assert_eq!(hit.primitive, RawRayPrimitive::Point { occurrence:0, vertex:0 });
++    assert_eq!(hit.ray_distance,0.25);
++    assert_eq!(hit.separation,0.0);
++    println!("R109_PARTICLE_LEGACY_INVALID outside=2 bad_size=6 invalid_camera=1 raw_point=1 raw_ray=1");
++}
+diff --git a/crates/tria-render/tests/r109_particle_pixel_support/mod.rs b/crates/tria-render/tests/r109_particle_pixel_support/mod.rs
+new file mode 100644
+index 0000000..0b0adac
+--- /dev/null
++++ b/crates/tria-render/tests/r109_particle_pixel_support/mod.rs
+@@ -0,0 +1,232 @@
++//! Literal scene and pixel-coverage oracle, shared by old capability witness
++//! and future additive API contract. Never calls renderer projection/sampling.
++use std::sync::Arc;
++use tria_geometry::MeshData;
++use tria_math::{Mat4, Vec3};
++use tria_render::{
++    AddressMode, Draw, Frame, Material, ParticleBatch, ParticleInstance, Texture, TextureFilter,
++    ToneMapMode,
++};
++use tria_scene::{Node, Scene};
++
++pub const SIZE: [u32; 2] = [64, 64];
++pub const BLACK: [u8; 4] = [0, 0, 0, 255];
++pub const RED: [u8; 4] = [255, 0, 0, 255];
++pub const BLUE: [u8; 4] = [0, 0, 255, 255];
++
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct Hit {
++    pub batch: usize,
++    pub instance: usize,
++    pub position: Vec3,
++    pub depth: f32,
++    pub uv: [f32; 2],
++    pub alpha: f32,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Case {
++    Radial,
++    Textured,
++    Hole,
++    Perspective,
++    Orthographic,
++    NearTie,
++    Cutoff,
++    AboveCutoff,
++    ZeroSize,
++    Far,
++    Blocked,
++}
++
++pub const CASES: [Case; 11] = [
++    Case::Radial,
++    Case::Textured,
++    Case::Hole,
++    Case::Perspective,
++    Case::Orthographic,
++    Case::NearTie,
++    Case::Cutoff,
++    Case::AboveCutoff,
++    Case::ZeroSize,
++    Case::Far,
++    Case::Blocked,
++];
++
++impl Case {
++    pub fn name(self) -> &'static str {
++        match self {
++            Self::Radial => "radial",
++            Self::Textured => "textured",
++            Self::Hole => "hole",
++            Self::Perspective => "perspective",
++            Self::Orthographic => "orthographic",
++            Self::NearTie => "near-tie",
++            Self::Cutoff => "cutoff",
++            Self::AboveCutoff => "above-cutoff",
++            Self::ZeroSize => "zero-size",
++            Self::Far => "far",
++            Self::Blocked => "blocked",
++        }
++    }
++
++    fn center(self) -> Vec3 {
++        match self {
++            Self::Perspective => Vec3::new(1.0 / 32.0, -1.0 / 32.0, -2.0),
++            Self::Orthographic => Vec3::new(1.0 / 64.0, -1.0 / 64.0, -2.0),
++            Self::Far => Vec3::new(1.0 / 64.0, -1.0 / 64.0, 1.0),
++            Self::NearTie => Vec3::new(1.0 / 64.0, -1.0 / 64.0, 0.25),
++            _ => Vec3::new(1.0 / 64.0, -1.0 / 64.0, 0.5),
++        }
++    }
++
++    pub fn frame(self) -> Frame {
++        let mut f = match self {
++            Self::Perspective => {
++                let mut p =
++                    Mat4::perspective_rh_zo(core::f32::consts::FRAC_PI_2, 1.0, 1.0, 3.0)
++                        .unwrap();
++                p.elements[0] = 1.0;
++                p.elements[5] = 1.0;
++                Frame::new_with_camera(Mat4::IDENTITY, p, Vec3::ZERO)
++            }
++            Self::Orthographic => Frame::new_with_camera(
++                Mat4::IDENTITY,
++                Mat4::orthographic_rh_zo(-1.0, 1.0, -1.0, 1.0, 0.0, 4.0).unwrap(),
++                Vec3::ZERO,
++            ),
++            _ => Frame::new(Mat4::IDENTITY, Vec3::Z * 2.0),
++        };
++        f.clear = [0.0, 0.0, 0.0, 1.0];
++        f.post_process.tone_map = ToneMapMode::Linear;
++        let solid = || Arc::new(Texture::new(1, 1, vec![255; 4]).unwrap());
++        let texture = match self {
++            Self::Radial => None,
++            Self::Hole => Some(Arc::new(
++                Texture::new(2, 2, vec![255, 255, 255, 255, 255, 255, 255, 0,
++                                          255, 255, 255, 255, 255, 255, 255, 255])
++                    .unwrap()
++                    .with_filter(TextureFilter::Nearest)
++                    .with_address_modes(AddressMode::ClampToEdge, AddressMode::ClampToEdge),
++            )),
++            _ => Some(solid()),
++        };
++        let size = match self {
++            Self::Perspective => 0.125,
++            Self::ZeroSize => 0.0,
++            _ => 0.0625,
++        };
++        let (r, alpha) = match self {
++            // Finite HDR color is admitted. Amplification makes the cutoff
++            // successor observable in RGBA8 without changing coverage alpha.
++            Self::Cutoff => (10_000.0, f32::from_bits(0x38d1_b717)),
++            Self::AboveCutoff => (10_000.0, f32::from_bits(0x38d1_b718)),
++            _ => (1.0, 1.0),
++        };
++        let c = self.center();
++        let particle = ParticleInstance {
++            position_size: [c.x, c.y, c.z, size],
++            color: [r, 0.0, 0.0, alpha],
++        };
++        if self == Self::NearTie {
++            let mut far = particle;
++            far.position_size[2] = 0.75;
++            f.particle_batches.push(ParticleBatch {
++                instances: vec![far, particle, particle].into(),
++                additive: false,
++                texture: Some(solid()),
++            });
++            f.particle_batches.push(ParticleBatch {
++                instances: vec![particle].into(),
++                additive: false,
++                texture: Some(solid()),
++            });
++        } else {
++            f.particle_batches.push(ParticleBatch {
++                instances: vec![particle].into(),
++                additive: self == Self::Perspective,
++                texture,
++            });
++        }
++        if self == Self::Blocked {
++            let mut scene = Scene::new();
++            let n = scene.add_root(Node::new("opaque blocker")).unwrap();
++            f.draws.push(
++                Draw::new(
++                    n,
++                    Arc::new(MeshData::plane(2.0, 2.0).unwrap()),
++                    Arc::new(Material {
++                        unlit: true,
++                        base_color: [0.0, 0.0, 1.0, 1.0],
++                        double_sided: true,
++                        ..Default::default()
++                    }),
++                    Mat4::from_translation(Vec3::Z * 0.125),
++                )
++                .unwrap(),
++            );
++            f.sort();
++        }
++        f
++    }
++
++    /// Explicit analytic coverage at the dyadic screen center (32.5,32.5)
++    /// with radius two. No renderer helpers enter this expected result.
++    pub fn oracle(self, x: u32, y: u32) -> ([u8; 4], Option<Hit>) {
++        if matches!(self, Self::Cutoff | Self::ZeroSize | Self::Far) {
++            return (BLACK, None);
++        }
++        let base = if self == Self::Blocked { BLUE } else { BLACK };
++        let depth = match self {
++            Self::Perspective => 0.75,
++            Self::NearTie => 0.25,
++            _ => 0.5,
++        };
++        let (red, alpha) = if self == Self::Radial {
++            match x.abs_diff(32).pow(2) + y.abs_diff(32).pow(2) {
++                0 => (255, 1.0),
++                1 => (198, 0.5625),
++                2 => (137, 0.25),
++                _ => return (base, None),
++            }
++        } else {
++            if !(30..34).contains(&x) || !(30..34).contains(&y)
++                || (self == Self::Hole && x >= 32 && y < 32)
++            {
++                return (base, None);
++            }
++            (255, if self == Self::AboveCutoff { f32::from_bits(0x38d1_b718) } else { 1.0 })
++        };
++        let hit = Hit {
++            batch: 0,
++            instance: usize::from(self == Self::NearTie),
++            position: self.center(),
++            depth,
++            uv: [(x as f32 - 30.0) * 0.25, (y as f32 - 30.0) * 0.25],
++            alpha,
++        };
++        let rgba = if self == Self::Blocked { BLUE } else if red == 255 { RED } else { [red, 0, 0, 255] };
++        (rgba, Some(hit))
++    }
++}
++
++pub fn hit_bytes(hit: Option<Hit>) -> [u8; 37] {
++    let mut bytes = [0u8; 37];
++    if let Some(h) = hit {
++        bytes[0] = 1;
++        for (i, value) in [
++            h.batch as u32,
++            h.instance as u32,
++            h.position.x.to_bits(),
++            h.position.y.to_bits(),
++            h.position.z.to_bits(),
++            h.depth.to_bits(),
++            h.uv[0].to_bits(),
++            h.uv[1].to_bits(),
++            h.alpha.to_bits(),
++        ].into_iter().enumerate() {
++            bytes[1 + i*4..5 + i*4].copy_from_slice(&value.to_le_bytes());
++        }
++    }
++    bytes
++}
+diff --git a/crates/tria/src/lib.rs b/crates/tria/src/lib.rs
+index 466be83..6227f64 100644
+--- a/crates/tria/src/lib.rs
++++ b/crates/tria/src/lib.rs
+@@ -126,7 +126,7 @@ pub mod prelude {
+             EffectChain, EnvironmentBackground, EnvironmentBackgroundFallback,
+             EnvironmentBackgroundStatus, EnvironmentMap, Fog, Frame, FrameError, FramePixelPicker,
+             IblData, LightShadow, LightingRig, LineStyle, Material, NativeRenderProfile,
+-            NativeRenderProfileStatus, NodeShadows, ParticleBatch, ParticleInstance, Pick,
++            NativeRenderProfileStatus, NodeShadows, ParticleBatch, ParticleInstance, ParticlePixelPick, Pick,
+             PickPrimitive, PixelPick, PointLight, PointStyle, PostProcessConfig, RawPointPixelPick,
+             RawRayPick, RawRayPickSettings, RawRayPrimitive, RectAreaLight,
+             SCREEN_REFRACTION_MAX_SNAPSHOT_BYTES, ScreenRefractionAbsorptionError,

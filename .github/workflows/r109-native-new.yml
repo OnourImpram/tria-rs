@@ -1,0 +1,42 @@
+name: R109 bounded native NEW evidence
+on:
+  push:
+    branches: [hezarfen/r109-native-new]
+permissions:
+  contents: read
+jobs:
+  native-new:
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [cpu, geometry]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact isolated NEW candidate and frozen controls
+        env:
+          SCOPE: ${{ matrix.scope }}
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/r109-proof"; L="$RUNNER_TEMP/lane"; O="$RUNNER_TEMP/evidence"
+          case "$SCOPE" in
+            cpu) T=76b1ee8e7b2811db1a7f4f1d3fd63e5c236859b8;;
+            geometry) T=b98a0ffa9b22dfdcb497ecb32d03a32378d6e253;;
+            *) exit 1;;
+          esac
+          bash "$P/prepare-lane.sh" "$P" "$L" "$T" "$SCOPE-new.patch"
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          bash "$P/$SCOPE-run-new.sh" "$L" "$O" "$P/$SCOPE-verify-new.py"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r109-new-${{ matrix.scope }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
