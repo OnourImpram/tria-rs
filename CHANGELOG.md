@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Round 106: bounded line traversal, native custom-instance uploads, Euler extraction, RGB555 TGA, selected transform reads and Studio capture ownership
+
+- Restrict qualifying CPU line DDA loops to the represented sample-index range owned by each band, preserving the old interpolation, clipping, duplicate blend order and fallback paths. Isolated debug and release each passed five tests. The 17-worker fixture reduced actual raster sample visits from 39,680 to 620, with 1,028 boundary probes; all 16 corresponding prior raw HDR/depth files are byte-identical. These are work counts, not elapsed-time measurements.
+- Bound native Full custom model/normal instance updates with a whole-row mirror, trusted-submission lifetime and complete-upload fallback. Both isolated software Vulkan Full modes issued 16 actual writes totaling 251,104 bytes, instead of 24 writes totaling 402,080 bytes. All 108 RGBA and 114 indexed-draw captures remained byte-identical across the matched observations. No physical GPU or wall-clock claim is made.
+- Align the Euler near-gimbal cutoff with the official Three.js r188 threshold for all representable f32 values while retaining all six extraction conventions and canonical singular branches. Both native profiles passed 18 tests; the 24 affected rows improved and the 60 healthy angle rows remained bit-identical. See the exact [isolated NEW proof](https://github.com/OnourImpram/tria-rs/actions/runs/53070617449).
+- Admit bounded unpaletted opaque RGB555 TGA truecolor types 2 and 10 (16 bits, zero attribute bits), retaining origin, truncation/RLE and prior gray-alpha policies. Native, source and installed controls passed, with the official r188 comparison limited to five-bit components rather than claiming raw expanded-byte or alpha parity.
+- Read owned, ordered authored local transforms for selected explicit IDs in both SDK entries, including duplicates, with 44-byte records, a bounded 16 MiB payload and exact f32 words. No world, hierarchy, animation or pose traversal. Both native profiles retained two legacy controls and passed three new ABI cases; both isolated source and installed SDK suites passed 10/10, and four strict TypeScript modes passed.
+- Freeze Studio gizmo mode, space and visibility for an active captured gesture. Keyboard, toolbar, touch and cancellation controls preserve the admitted transform and restore idle configuration controls. The isolated current browser observed three corrected and four healthy scenarios with 57 RGBA images, 57 documents and seven traces. Actual fresh source bindings and raw evidence are scoped to the isolated product, not the integrated release.
+- [Original OLD](https://github.com/OnourImpram/tria-rs/actions/runs/53068800268), [isolated NEW](https://github.com/OnourImpram/tria-rs/actions/runs/53070617449), and [Web V2](https://github.com/OnourImpram/tria-rs/actions/runs/53071507620) retain the original Web observer failure separately. The V2 observer preserves literal Git status columns; only the affected Web proof was rerun. All seven scoped results were independently reviewed. Integrated ordinary quality, platform, package, and fresh Pages checks remain mandatory before release.
+
+
 
 ### Round 105: bounded Gaussian splat routing, native morph uploads, stable quaternion extraction, quantized glTF morph validation, direction conversions and Studio shortcut ownership
 

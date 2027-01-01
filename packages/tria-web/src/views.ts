@@ -17,6 +17,7 @@ const typedArrayLength = Object.getOwnPropertyDescriptor(typedArrayPrototype, "l
 const typedArrayBuffer = Object.getOwnPropertyDescriptor(typedArrayPrototype, "buffer")!.get!;
 const typedArrayByteOffset = Object.getOwnPropertyDescriptor(typedArrayPrototype, "byteOffset")!.get!;
 const arrayBufferByteLength = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")!.get!;
+const arrayBufferResizable = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "resizable")?.get;
 
 /**
  * Return a plain local view of the same intrinsic bytes, without copying.
@@ -52,6 +53,33 @@ export function ordinaryTypedView<K extends ViewKind>(
   const length = typedArrayLength.call(value);
   const view = new constructors[kind](buffer, typedArrayByteOffset.call(value), length) as LocalView<K>;
   return { view, length };
+}
+
+/**
+ * Require a genuine typed-array view with attached, fixed-length ordinary
+ * backing storage. Reject shared, detached and resizable buffers, including
+ * out-of-bounds resizable views whose intrinsic item count is zero.
+ * Metadata and constructor are read through the captured intrinsics.
+ */
+export function fixedOrdinaryTypedView<K extends ViewKind>(
+  value: unknown, kind: K,
+): {
+  /** The plain local view of the admitted fixed backing bytes. */
+  view: LocalView<K>;
+  /** Intrinsic item count. */
+  length: number;
+} | null {
+  try {
+    if (typedArrayName.call(value) !== kind) return null;
+    const buffer = typedArrayBuffer.call(value);
+    if (!isOrdinaryArrayBuffer(buffer) || arrayBufferResizable?.call(buffer) === true) return null;
+    const length = typedArrayLength.call(value);
+    // Constructing even an empty view rejects a detached ArrayBuffer.
+    const view = new constructors[kind](buffer, typedArrayByteOffset.call(value), length) as LocalView<K>;
+    return { view, length };
+  } catch {
+    return null;
+  }
 }
 
 /**

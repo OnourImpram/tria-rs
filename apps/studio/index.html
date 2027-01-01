@@ -1374,10 +1374,16 @@ function readGizmoState() {
 function syncGizmoControls() {
   if (!studio) return null;
   const state = readGizmoState();
-  $('gizmo-mode').value = { Translate: '0', Rotate: '1', Scale: '2' }[state.mode];
-  $('gizmo-space').value = state.requestedSpace === 'Local' ? '1' : '0';
+  // The admitted pointer owns the native frozen mode and axes until it ends.
+  // Do not present another configuration or hide the handle mid-gesture.
+  const dragging = gizmoDragging();
+  const modeControl = $('gizmo-mode'), spaceControl = $('gizmo-space');
+  modeControl.value = { Translate: '0', Rotate: '1', Scale: '2' }[state.mode];
+  spaceControl.value = state.requestedSpace === 'Local' ? '1' : '0';
+  modeControl.disabled = dragging;
+  spaceControl.disabled = dragging;
   const toggle = $('gizmo-visible');
-  const pressed = String(state.visible), disabled = String(!state.hasTarget);
+  const pressed = String(state.visible), disabled = String(!state.hasTarget || dragging);
   if (toggle.getAttribute('aria-pressed') !== pressed) toggle.setAttribute('aria-pressed', pressed);
   if (toggle.getAttribute('aria-disabled') !== disabled) toggle.setAttribute('aria-disabled', disabled);
   const label = state.visible ? 'Hide gizmo' : 'Show gizmo';
@@ -1385,6 +1391,9 @@ function syncGizmoControls() {
   let explanation = `Effective axes: ${state.effectiveSpace}.`;
   if (state.mode === 'Scale') {
     explanation += ` Scale always uses Local axes. Requested ${state.requestedSpace} applies to Translate and Rotate.`;
+  }
+  if (dragging) {
+    explanation += ' Finish the pointer gizmo edit before changing its mode, axes or visibility.';
   }
   if (!state.hasTarget) {
     const local = readLocalVisibility();
@@ -1400,6 +1409,7 @@ function syncGizmoControls() {
 
 function changeGizmoMode(value, show = false) {
   if (!studio || ![0, 1, 2].includes(value)) return;
+  if (gizmoDragging()) { syncGizmoControls(); return; }
   studio.set_gizmo_mode(value);
   if (show) studio.set_gizmo_visible(true);
   dirty = true;
@@ -1409,6 +1419,7 @@ function changeGizmoMode(value, show = false) {
 
 function changeGizmoSpace(value) {
   if (!studio || ![0, 1].includes(value)) return;
+  if (gizmoDragging()) { syncGizmoControls(); return; }
   studio.set_gizmo_space(value);
   dirty = true;
   const state = syncGizmoControls();
@@ -2602,6 +2613,7 @@ function dropGizmoOwner(releaseCapture = false) {
 }
 
 function syncGizmoGestureControls() {
+  syncGizmoControls();
   syncStaticGlbExport();
   syncSceneEditActions();
   syncLocalTranslationControls();
@@ -2647,6 +2659,7 @@ vp.onpointerdown = e => {
         // Accepted capture is sticky even if Escape/cancel restores the same history.
         invalidatePendingLegacyImport();
         gizmoDragOwner = e.pointerId;
+        syncGizmoControls();
         syncStaticGlbExport();
         syncLocalTranslationControls();
         syncLocalScaleControls();
@@ -2771,6 +2784,7 @@ $('gizmo-space').onchange = () => {
 };
 $('gizmo-visible').onclick = () => {
   if (!studio) return;
+  if (gizmoDragging()) { syncGizmoControls(); return; }
   const state = readGizmoState();
   if (!state.hasTarget) return;
   studio.set_gizmo_visible(!state.visible);

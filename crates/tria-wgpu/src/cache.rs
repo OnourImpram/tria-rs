@@ -791,6 +791,14 @@ pub(crate) struct Cache {
     morph_weight_mirror: DrawRecordMirror<{ 64 * 1024 }>,
     #[cfg(not(target_arch = "wasm32"))]
     morph_upload_pending: bool,
+    // Native Full custom transforms keep ordered model and inverse-transpose
+    // normal rows byte-exact, separate from the custom uniform-slot stream.
+    // Bound additional host memory to 64 KiB (585 complete 112-byte rows);
+    // larger frames keep the checked complete vertex-buffer write.
+    #[cfg(not(target_arch = "wasm32"))]
+    custom_instance_mirror: DrawRecordMirror<{ 64 * 1024 }>,
+    #[cfg(not(target_arch = "wasm32"))]
+    custom_instance_upload_pending: bool,
     // Native Full particles retain exact complete ordered instance rows.
     // A queued write becomes reusable only after a trustworthy submission.
     #[cfg(not(target_arch = "wasm32"))]
@@ -994,6 +1002,10 @@ impl Cache {
             #[cfg(not(target_arch = "wasm32"))]
             morph_upload_pending: false,
             #[cfg(not(target_arch = "wasm32"))]
+            custom_instance_mirror: DrawRecordMirror::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            custom_instance_upload_pending: false,
+            #[cfg(not(target_arch = "wasm32"))]
             particle_instance_mirror: DrawRecordMirror::default(),
             #[cfg(not(target_arch = "wasm32"))]
             particle_upload_pending: false,
@@ -1073,6 +1085,8 @@ impl Cache {
         #[cfg(not(target_arch = "wasm32"))]
         self.invalidate_morph_upload();
         #[cfg(not(target_arch = "wasm32"))]
+        self.invalidate_custom_instance_upload();
+        #[cfg(not(target_arch = "wasm32"))]
         self.invalidate_particle_upload();
         #[cfg(not(target_arch = "wasm32"))]
         self.invalidate_splat_upload();
@@ -1122,6 +1136,17 @@ impl Cache {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn commit_morph_upload(&mut self) {
         self.morph_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn invalidate_custom_instance_upload(&mut self) {
+        self.custom_instance_mirror.invalidate();
+        self.custom_instance_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn commit_custom_instance_upload(&mut self) {
+        self.custom_instance_upload_pending = false;
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1214,6 +1239,10 @@ impl Cache {
         #[cfg(not(target_arch = "wasm32"))]
         if self.morph_upload_pending {
             self.invalidate_morph_upload();
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.custom_instance_upload_pending {
+            self.invalidate_custom_instance_upload();
         }
         #[cfg(not(target_arch = "wasm32"))]
         if self.particle_upload_pending {
@@ -1646,15 +1675,8 @@ impl Cache {
             }
         }
 
+        self.update_custom_instances(device, queue, &prepared.custom_instances)?;
         if !prepared.custom_instances.is_empty() {
-            upload_buffer(
-                device,
-                queue,
-                &mut self.custom_instances,
-                "Tria custom_instances",
-                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-                bytemuck::cast_slice(&prepared.custom_instances),
-            )?;
             // 256-byte aligned dynamic uniform slots for CustomParamsUniformV5
             let stride = 256usize;
             let mut padded = vec![0u8; prepared.custom_params.len() * stride];
@@ -1708,6 +1730,69 @@ impl Cache {
         }
 
         Ok(reallocated)
+    }
+
+    fn update_custom_instances(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        rows: &[crate::scene::CustomInstance],
+    ) -> Result<(), GpuError> {
+        let bytes: &[u8] = bytemuck::cast_slice(rows);
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.tier == RenderTier::WebGpuFull {
+            if rows.is_empty() {
+                // No inactive transform row remains trusted after an empty
+                // frame. Preserve the original no-write behavior.
+                self.invalidate_custom_instance_upload();
+                return Ok(());
+            }
+            if ensure_buffer_capacity(
+                device,
+                &mut self.custom_instances,
+                "Tria custom_instances",
+                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                bytes.len() as u64,
+            )? {
+                self.invalidate_custom_instance_upload();
+            }
+            let buffer = &self.custom_instances;
+            let pending = &mut self.custom_instance_upload_pending;
+            if !self.custom_instance_mirror.upload(
+                bytes,
+                size_of::<crate::scene::CustomInstance>(),
+                buffer.size(),
+                |offset, bytes| {
+                    // Mark before the actual queue write; only a trustworthy
+                    // submission commits these ordered model/normal bytes.
+                    *pending = true;
+                    queue.write_buffer(buffer, offset as u64, bytes);
+                    #[cfg(test)]
+                    crate::gpu::r106_custom_instance_tests::record_upload(
+                        offset as u64,
+                        buffer.size(),
+                        bytes,
+                    );
+                },
+            ) {
+                return Err(GpuError::InvalidFrame(
+                    "custom instance upload exceeds allocation",
+                ));
+            }
+            return Ok(());
+        }
+        // Tier 1 and Wasm retain the original full vertex-buffer write.
+        if !rows.is_empty() {
+            upload_buffer(
+                device,
+                queue,
+                &mut self.custom_instances,
+                "Tria custom_instances",
+                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                bytes,
+            )?;
+        }
+        Ok(())
     }
 
     fn update_particle_instances(
@@ -2326,6 +2411,10 @@ fn upload_buffer(
     }
     let reallocated = ensure_buffer_capacity(device, buffer, label, usage, required)?;
     queue.write_buffer(buffer, 0, bytes);
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    if label == "Tria custom_instances" {
+        crate::gpu::r106_custom_instance_tests::record_upload(0, buffer.size(), bytes);
+    }
     #[cfg(all(test, not(target_arch = "wasm32")))]
     if label == "Tria morph_weights" {
         crate::gpu::r105_morph_upload_tests::record_upload(0, buffer.size(), bytes);
