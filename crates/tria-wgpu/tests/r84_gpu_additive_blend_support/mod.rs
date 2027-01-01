@@ -444,14 +444,41 @@ fn gap(a: &[u8], b: &[u8]) -> usize {
         .filter(|(a, b)| a != b)
         .count()
 }
-fn write_rgba(mode: &str, name: &str, role: &str, bytes: &[u8]) {
+/// Write one phase's evidence without ever replacing an earlier record.
+pub(super) fn write_rgba_in(
+    root: &std::path::Path,
+    legacy: bool,
+    mode: &str,
+    name: &str,
+    role: &str,
+    bytes: &[u8],
+) -> std::io::Result<std::path::PathBuf> {
+    use std::io::Write as _;
+
+    assert_eq!(bytes.len(), (SIZE * SIZE * 4) as usize);
+    let root = root.join(if legacy { "legacy" } else { "desired" });
+    std::fs::create_dir_all(&root)?;
+    let p = root.join(format!("{mode}-{name}-{role}.rgba"));
+    // create_new performs the no-overwrite check atomically, even when two
+    // invocations of the same phase race. Never truncate a retained witness.
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&p)?
+        .write_all(bytes)?;
+    Ok(p)
+}
+
+fn write_rgba(legacy: bool, mode: &str, name: &str, role: &str, bytes: &[u8]) {
     assert_eq!(bytes.len(), (SIZE * SIZE * 4) as usize);
     if let Some(root) = std::env::var_os("TRIA_R84_GPU_ADDITIVE_EVIDENCE") {
         let root = std::path::PathBuf::from(root);
-        std::fs::create_dir_all(&root).unwrap();
-        let p = root.join(format!("{mode}-{name}-{role}.rgba"));
-        assert!(!p.exists(), "duplicate evidence: {p:?}");
-        std::fs::write(p, bytes).unwrap();
+        write_rgba_in(&root, legacy, mode, name, role, bytes).unwrap_or_else(|err| {
+            if err.kind() == std::io::ErrorKind::AlreadyExists {
+                panic!("duplicate evidence: {mode}/{name}/{role}: {err}");
+            }
+            panic!("could not create evidence for {mode}/{name}/{role}: {err}")
+        });
     }
 }
 fn verify_reference(c: Case, desired: bool, bytes: &[u8]) {
@@ -594,8 +621,8 @@ fn denials(
         };
         let after = read(r, &t);
         assert_eq!(before, after);
-        write_rgba(mode, name, "deny-before", &before);
-        write_rgba(mode, name, "deny-after", &after);
+        write_rgba(legacy, mode, name, "deny-before", &before);
+        write_rgba(legacy, mode, name, "deny-after", &after);
         println!(
             "R84_GPU_ADDITIVE_DENIAL mode={mode} case={name} expected={expected} observed={observed} unchanged=true"
         );
@@ -624,7 +651,7 @@ pub fn run(
             let empty = read(&r, &t);
             assert_eq!(empty, old);
             for (role, raw) in [("ordinary", &old), ("reference-old", &a), ("empty", &empty)] {
-                write_rgba(mode, c.name, role, raw);
+                write_rgba(legacy, mode, c.name, role, raw);
             }
             if forced {
                 println!(
@@ -655,8 +682,8 @@ pub fn run(
             let missing = gap(&actual, &b);
             assert_eq!(missing, if legacy { expected_gap } else { 0 });
             red += u32::from(missing != 0);
-            write_rgba(mode, c.name, "reference-new", &b);
-            write_rgba(mode, c.name, "actual", &actual);
+            write_rgba(legacy, mode, c.name, "reference-new", &b);
+            write_rgba(legacy, mode, c.name, "actual", &actual);
             println!(
                 "R84_GPU_ADDITIVE_ROW mode={mode} case={} target={} gap={missing} expected_gap={expected_gap} exact=true empty=true instances={} draws={}",
                 c.name, c.changed, c.instances, c.instances
@@ -669,7 +696,7 @@ pub fn run(
                     stats(route(&mut r, &f, &t, c.requests).unwrap(), c);
                     let again = read(&r, &t);
                     assert_eq!(again, actual);
-                    write_rgba(mode, c.name, stage, &again);
+                    write_rgba(legacy, mode, c.name, stage, &again);
                     println!(
                         "R84_GPU_ADDITIVE_REPEAT mode={mode} stage={stage} exact=true instances=3 draws=3"
                     );
@@ -681,7 +708,7 @@ pub fn run(
         stats(s, CASES[0]);
         let (_, a) = ordinary(&mut ref_r, &reference(CASES[0], false), &ref_t);
         assert_eq!(after, a);
-        write_rgba(mode, "ordinary", "after", &after);
+        write_rgba(legacy, mode, "ordinary", "after", &after);
         let target_rows = if forced { 0 } else { 7 };
         let healthy = if forced { 12 } else { 5 };
         let atomic = if forced { 1 } else { 18 };

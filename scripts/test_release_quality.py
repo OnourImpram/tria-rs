@@ -386,6 +386,36 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
             self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), sha)
 
 
+        # R108 keeps R84's immutable legacy/desired evidence roots in one
+        # scoped actual software Vulkan gate; no historical fixture rewrite.
+        step = "R108 R84 native evidence phase isolation and exclusive create"
+        self.assertEqual(workflow.count(step), 1)
+        self.assertLess(workflow.index("R107 native Full clustered-light cell packet and retained R87 index proof"), workflow.index(step))
+        block = workflow.split(step, 1)[1].split("- run: python3 scripts/check.py --group studio", 1)[0]
+        self.assertIn("unset TRIA_R84_GPU_ADDITIVE_EVIDENCE TRIA_R84_GPU_ADDITIVE_EXPECT_OLD_RED", block)
+        self.assertIn("--test r84_gpu_additive_blend_desired r84_evidence_phase_isolation_and_exclusive_create -- --exact --nocapture --test-threads=1", block)
+        self.assertIn("--test r84_gpu_additive_blend_legacy r84_gpu_additive_blend_legacy -- --ignored --exact --nocapture --test-threads=1", block)
+        self.assertIn("--test r84_gpu_additive_blend_desired r84_gpu_additive_blend_desired -- --ignored --exact --nocapture --test-threads=1", block)
+        self.assertLess(block.index("verify-r108-r84-evidence-isolation.py snapshot"), block.index("capture desired"))
+        self.assertIn("verify-r108-r84-evidence-isolation.py verify", block)
+        self.assertIn("trap finish EXIT", block)
+        self.assertIn('test "$(find "$TRIA_R84_GPU_ADDITIVE_EVIDENCE" -type f | wc -l)" = 474', block)
+        self.assertEqual(hashlib.sha256((ROOT / "scripts/verify-r108-r84-evidence-isolation.py").read_bytes()).hexdigest(),
+                         "3e54beb009d5a6f198482dc687c26533be5e0d1e56d89c93458405322d686b36")
+        # Standalone commands are mandatory under set -e: the left-hand
+        # operands of && are exempt, allowing later successful tests to hide
+        # a failed native test or independent oracle.
+        self.assertIn('test "$verified" = 0\n          test ! -s "$d/oracle.stderr"', block)
+        self.assertNotRegex(block, r'(?m)^\s*test[^\n]*&&')
+        previous = workflow.split("R107 native Full clustered-light cell packet and retained R87 index proof", 1)[1].split(step, 1)[0]
+        for stderr_path in ("$d/oracle.stderr", "$d/r87/oracle.stderr"):
+            gate = ('test "$rc" = 0\n          test "$verified" = 0\n'
+                    '          test ! -s "' + stderr_path + '"')
+            self.assertIn(gate, previous)
+        self.assertNotRegex(previous, r'(?m)^\s*test[^\n]*&&')
+        self.assertIn('> SHA256SUMS || exit 1; sha256sum', block)
+
+
 class TierEvidenceTests(unittest.TestCase):
     sample = ("running 1 test\ntest cpu_and_gpu_draw_the_same_picture ... Vulkan · 1× on llvmpipe\n"
               + "\n".join(f"{name:18} 0.100 {limit:.2f} 0.01 %" for name, limit in SCENE_LIMITS.items())
