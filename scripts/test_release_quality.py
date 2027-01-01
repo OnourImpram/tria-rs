@@ -290,7 +290,13 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                 instance_test = "r106_actual_custom_instance_uploads"
                 self.assertIn(instance_test, skipped)
                 self.assertEqual(broad.split().count(instance_test), 1)
+                cell_test = "r107_actual_cluster_cell_uploads"
+                r87_test = "r87_actual_cluster_index_upload_reuse"
+                self.assertIn(cell_test, skipped)
+                self.assertEqual(broad.split().count(cell_test), 1)
                 if strict:
+                    self.assertIn(r87_test, skipped)
+                    self.assertEqual(broad.split().count(r87_test), 1)
                     self.assertTrue({"cpu_and_gpu_draw_the_same_picture", *capture_tests} <= skipped)
                     self.assertEqual(names.count("r74-display-capture-proof"), 1)
                     self.assertLess(names.index("adapter-tests"), names.index("r74-display-capture-proof"))
@@ -298,6 +304,7 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                     selected = next(row["command"] for row in checks if row["name"] == "r74-display-capture-proof")
                     self.assertEqual(selected, "bash scripts/r74-display-capture/run-quality.sh " + str(report.parent / "r74-display-capture"))
                 else:
+                    self.assertNotIn(r87_test, skipped)
                     self.assertTrue(set(capture_tests).isdisjoint(skipped))
                     self.assertNotIn("r74-display-capture-proof", names)
 
@@ -357,6 +364,26 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
         self.assertIn("R106_CUSTOM_DONE phase=desired targets=28 red=0 raw=336", workflow)
         self.assertEqual(hashlib.sha256((ROOT / "scripts/verify-r106-gpu-custom-instance.py").read_bytes()).hexdigest(),
                          "9ffff359d7cfa7fa8c5990429c02b066aa1a3e15312483b46c612037434177ed")
+        cell_selector = "gpu::r107_cluster_cell_upload_tests::r107_actual_cluster_cell_uploads"
+        r87_selector = "gpu::r87_cluster_index_upload_tests::r87_actual_cluster_index_upload_reuse"
+        for selector in (cell_selector, r87_selector):
+            self.assertEqual(workflow.count(selector), 1)
+            self.assertIn("--lib " + selector + " -- --ignored --exact --nocapture --test-threads=1", workflow)
+        self.assertIn('test "$(find "$TRIA_R107_CLUSTER_CELL_RAW" -type f | wc -l)" = 450', workflow)
+        self.assertIn('test "$(find "$TRIA_R87_CLUSTER_RAW" -type f | wc -l)" = 156', workflow)
+        self.assertIn("R107_CELL_MODE mode=$mode phases=25 calls=14 bytes=221344 reference_bytes=387344 red=0 raw=201", workflow)
+        self.assertIn("R107_CELL_DONE phase=desired targets=22 red=0 raw=450", workflow)
+        self.assertIn("R107_R87_CELL_MODE mode=$mode cell_calls=8 cell_bytes=129080 active_cell_packets_exact=true", workflow)
+        self.assertIn("R107_R87_CELL_MODE mode=tier1 cell_calls=13 cell_bytes=221248 active_cell_packets_exact=true", workflow)
+        self.assertIn("unset TRIA_R107_EXPECT_OLD_RED TRIA_R87_CLUSTER_EXPECT_OLD_RED", workflow)
+        self.assertIn("python3 -B scripts/verify-r107-gpu-cluster-cell.py", workflow)
+        self.assertIn("python3 -B scripts/verify-r107-r87-compat.py --historical scripts/r87-gpu-cluster-index/verify.py", workflow)
+        for path, sha in (
+            ("scripts/verify-r107-gpu-cluster-cell.py", "47f9e7e24798dec044e5a48129d7edc21ede4be4065ce6907115483173199bf9"),
+            ("scripts/verify-r107-r87-compat.py", "312c54194074e5f2bf57ef329571fc5021d5196cee0f1ad524bbab741c10a3c8"),
+            ("scripts/r87-gpu-cluster-index/verify.py", "7c84f6be4d81142c080d5ce2915a9333d6471eb722ce9fb6d2d9dd10955f8003"),
+        ):
+            self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), sha)
 
 
 class TierEvidenceTests(unittest.TestCase):

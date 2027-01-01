@@ -5,8 +5,6 @@ use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAss
 
 use crate::{MathError, Vec3};
 
-const EPSILON: f32 = 1e-6;
-
 /// A four-component homogeneous single-precision vector.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 #[repr(C)]
@@ -88,7 +86,19 @@ impl Vec4 {
     #[must_use]
     #[inline]
     pub fn length(self) -> f32 {
-        self.length_squared().sqrt()
+        let squared = self.length_squared();
+        if squared.is_normal() || self == Self::ZERO || !self.is_finite() {
+            squared.sqrt()
+        } else {
+            self.wide_length() as f32
+        }
+    }
+
+    // Every finite f32 square is safely representable in f64, even when
+    // the f32 squared norm underflows or overflows.
+    fn wide_length(self) -> f64 {
+        let [x, y, z, w] = self.to_array().map(f64::from);
+        (x * x + y * y + z * z + w * w).sqrt()
     }
 
     /// Returns a unit vector or `Vec4::ZERO` if degenerate.
@@ -98,7 +108,7 @@ impl Vec4 {
         self.try_normalize().unwrap_or(Self::ZERO)
     }
 
-    /// Checked normalization.
+    /// Checked normalization returning an error on non-finite or zero-length input.
     #[inline]
     pub fn try_normalize(self) -> Result<Self, MathError> {
         if !self.is_finite() {
@@ -106,18 +116,30 @@ impl Vec4 {
                 context: "Vec4::try_normalize",
             });
         }
-        let len_sq = self.length_squared();
-        if len_sq <= EPSILON * EPSILON {
+        if self == Self::ZERO {
             return Err(MathError::DegenerateInput {
                 context: "Vec4::try_normalize",
             });
         }
-        let inv = 1.0 / len_sq.sqrt();
+        let len_sq = self.length_squared();
+        if len_sq.is_normal() {
+            // Preserve ordinary reciprocal-multiply rounding exactly.
+            let inv = 1.0 / len_sq.sqrt();
+            return Ok(Self::new(
+                self.x * inv,
+                self.y * inv,
+                self.z * inv,
+                self.w * inv,
+            ));
+        }
+        // Normalize before narrowing the length, which may be subnormal
+        // or exceed f32::MAX even though the unit vector is representable.
+        let length = self.wide_length();
         Ok(Self::new(
-            self.x * inv,
-            self.y * inv,
-            self.z * inv,
-            self.w * inv,
+            (f64::from(self.x) / length) as f32,
+            (f64::from(self.y) / length) as f32,
+            (f64::from(self.z) / length) as f32,
+            (f64::from(self.w) / length) as f32,
         ))
     }
 

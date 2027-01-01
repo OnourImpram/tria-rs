@@ -8,7 +8,7 @@ B='827fcf19ead697b1dbd6f53f69fdf1b98658bb22'
 BT='63e7d0e4fb8154e955d89b589541c2beff28cde1'
 BASE='scripts/r106-studio-gizmo-config/'
 SEGMENTS=[
- (b'function syncGizmoControls() {',b'// Numeric inputs are only a draft.','63380befa31122056fd831f34b1e1823b3f41d89f7065be9ba3571b9edcca0c7'),
+ (b'function syncGizmoControls() {',b'// Numeric inputs are only a draft.','697c1eff29fb49cf97c49f73f91b0db4d4dc9528d9c9c09a73a5fbf0eb11bba2'),
  (b'function syncGizmoGestureControls() {',b'vp.onpointermove = e => {','f7a2ff7b03016a26570a406e01bfc692c567e25bf33dca9d5a97b3ef853637d3'),
  (b"$('gizmo-visible').onclick = () => {",b"$('clear-pick').onclick = () => {",'6c732e3c34b9b4fe7b687a87c710e30c070d4ee3ce0dcf154525b82ac524224a')]
 def need(x,m):

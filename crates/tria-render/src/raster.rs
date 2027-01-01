@@ -3860,6 +3860,9 @@ impl SoftwareFramebuffer {
         });
         let outline = outline.transpose()?;
 
+        #[cfg(test)]
+        r107_raw_line_primitive_tests::hdr(frame, &hdr);
+
         // Finalize HDR -> sRGB RGBA8
         if inline_reinhard && outline.is_none() {
             for_rows(&mut self.color, width, workers, |y, row| {
@@ -4014,6 +4017,8 @@ struct ScreenMesh {
     band_triangles: Option<BandTriangleIndex>,
     // Optional stable occurrence stream for ordinary unstyled points.
     band_points: Option<BandPointIndex>,
+    // Optional stable source-segment occurrence stream for unstyled lines.
+    band_lines: Option<BandLineIndex>,
 }
 
 impl ScreenMesh {
@@ -4070,6 +4075,7 @@ impl ScreenMesh {
                 flat: true,
                 band_triangles: None,
                 band_points: None,
+                band_lines: None,
             });
         }
         let vertices = draw.mesh.vertices();
@@ -4177,6 +4183,7 @@ impl ScreenMesh {
             flat: false,
             band_triangles: None,
             band_points: None,
+            band_lines: None,
         })
     }
 
@@ -4219,6 +4226,20 @@ impl ScreenMesh {
                 budget.references -= index.reference_count;
                 budget.cells -= index.cells.len();
                 self.band_points = Some(index);
+            }
+            return;
+        }
+        if !self.flat && draw.mesh.topology() == Topology::LineList {
+            if let Some(index) = BandLineIndex::new(self, draw, size, workers, budget) {
+                #[cfg(test)]
+                r107_raw_line_primitive_tests::attached(
+                    draw,
+                    index.cells.len(),
+                    index.reference_count,
+                );
+                budget.references -= index.reference_count;
+                budget.cells -= index.cells.len();
+                self.band_lines = Some(index);
             }
             return;
         }
@@ -4483,6 +4504,149 @@ impl BandPointIndex {
             .get((top / self.band_height).checked_sub(self.first_band)?)
             .map(Vec::as_slice)
     }
+}
+
+// Raw LineList primitive occurrences are classified once before band work.
+// Re-run the original clip/paint/raster path only in admitted cells, retaining
+// source order, including duplicates. No sample, mask or depth is cached.
+const BAND_LINE_MIN_OCCURRENCES: usize = 1024;
+
+struct BandLineIndex {
+    band_height: usize,
+    first_band: usize,
+    cells: Vec<Vec<u32>>,
+    reference_count: usize,
+}
+
+impl BandLineIndex {
+    fn new(
+        mesh: &ScreenMesh,
+        draw: &Draw,
+        [width, height]: [usize; 2],
+        workers: usize,
+        budget: &BandIndexBudget,
+    ) -> Option<Self> {
+        let ids = draw.mesh.indices().as_chunks::<2>().0;
+        let count = ids.len();
+        if mesh.flat
+            || draw.mesh.topology() != Topology::LineList
+            || workers <= 1
+            || count < BAND_LINE_MIN_OCCURRENCES
+            || count > budget.references
+            || u32::try_from(count).is_err()
+        {
+            return None;
+        }
+        let band_height = band_rows(height, workers);
+        let start = mesh.rows.start.min(height);
+        let end = mesh.rows.end.min(height);
+        if start >= end {
+            return None;
+        }
+        let first_band = start / band_height;
+        let last_band = (end - 1) / band_height;
+        let band_count = last_band - first_band + 1;
+        if band_count < BAND_INDEX_MIN_BANDS || band_count > budget.cells {
+            return None;
+        }
+        let mut cells = Vec::new();
+        cells.try_reserve_exact(band_count).ok()?;
+        cells.resize_with(band_count, Vec::new);
+        let mut reference_count = 0;
+        for (id, pair) in ids.iter().enumerate() {
+            #[cfg(test)]
+            r107_raw_line_primitive_tests::build_visit(draw);
+            let a = mesh.corners[pair[0] as usize];
+            let b = mesh.corners[pair[1] as usize];
+            let Some((a, b)) = clip_segment(a, b) else {
+                continue;
+            };
+            let [columns, rows] = raw_line_pixel_bounds(a, b, [width, height])?;
+            if columns.is_empty() || rows.is_empty() {
+                continue;
+            }
+            // The old draw-level gate admits complete boundary bands, not
+            // just the rows within mesh.rows. Intersect band ordinals only.
+            let first = (rows.start / band_height).max(first_band);
+            let last = ((rows.end - 1) / band_height).min(last_band);
+            if first > last {
+                continue;
+            }
+            let first = first - first_band;
+            let last = last - first_band;
+            let refs = last - first + 1;
+            if refs > budget.references - reference_count {
+                return None;
+            }
+            for cell in &mut cells[first..=last] {
+                cell.try_reserve(1).ok()?;
+                cell.push(id as u32);
+            }
+            reference_count += refs;
+        }
+        // Account for all preparation clips plus remaining raster clips.
+        // A wide or dense-overlap workload can retain the old traversal.
+        let original = (count as u64).checked_mul(band_count as u64)?;
+        let indexed = (count as u64).checked_add(reference_count as u64)?;
+        if indexed.checked_mul(4)? > original.checked_mul(3)? {
+            return None;
+        }
+        Some(Self {
+            band_height,
+            first_band,
+            cells,
+            reference_count,
+        })
+    }
+
+    fn indices(&self, top: usize) -> Option<&[u32]> {
+        self.cells
+            .get((top / self.band_height).checked_sub(self.first_band)?)
+            .map(Vec::as_slice)
+    }
+}
+
+// The exact represented DDA axis is monotone between its t=0 and t=1
+// expressions, not necessarily between the two projected endpoints: f32
+// subtraction/addition can perturb the last sample. Retain the same
+// projection, delta, floor and saturating cast. Any uncertain arithmetic
+// abandons the entire optional index before rasterization.
+fn raw_line_pixel_bounds(
+    a: Corner,
+    b: Corner,
+    [width, height]: [usize; 2],
+) -> Option<[std::ops::Range<usize>; 2]> {
+    if a.clip.iter().chain(&b.clip).any(|v| !v.is_finite()) || a.clip[3] <= 0.0 || b.clip[3] <= 0.0
+    {
+        return None;
+    }
+    let ax = (a.clip[0] / a.clip[3] * 0.5 + 0.5) * width as f32;
+    let ay = (0.5 - a.clip[1] / a.clip[3] * 0.5) * height as f32;
+    let bx = (b.clip[0] / b.clip[3] * 0.5 + 0.5) * width as f32;
+    let by = (0.5 - b.clip[1] / b.clip[3] * 0.5) * height as f32;
+    let dx = bx - ax;
+    let dy = by - ay;
+    if [ax, ay, bx, by, dx, dy].iter().any(|v| !v.is_finite()) {
+        return None;
+    }
+    let steps = dx.abs().max(dy.abs()).ceil().max(1.0) as usize;
+    if steps > (1 << 24) {
+        return None;
+    }
+    let axis = |a: f32, delta: f32, extent: usize| {
+        let first = a + delta * 0.0;
+        let last = a + delta * 1.0;
+        if !first.is_finite() || !last.is_finite() {
+            return None;
+        }
+        let extent = isize::try_from(extent).ok()?;
+        let low = first.min(last).floor() as isize;
+        let high = first.max(last).floor() as isize;
+        let start = low.clamp(0, extent) as usize;
+        let end = high.saturating_add(1).clamp(0, extent) as usize;
+        Some(start..end)
+    };
+    Some([axis(ax, dx, width)?, axis(ay, dy, height)?])
 }
 
 /// Rows of the image between two heights from -1 to 1. The spare rows absorb rounding.
@@ -5763,13 +5927,29 @@ impl Band<'_> {
                 }
             }
             Topology::LineList => {
-                for ids in draw.mesh.indices().as_chunks::<2>().0 {
+                let pairs = draw.mesh.indices().as_chunks::<2>().0;
+                let mut line = |ids: &[u32; 2]| {
+                    #[cfg(test)]
+                    r107_raw_line_primitive_tests::raster_visit(draw);
                     let a = corners[ids[0] as usize];
                     let b = corners[ids[1] as usize];
                     if let Some((mut ca, mut cb)) = clip_segment(a, b) {
                         ca.color = paint(ca.color);
                         cb.color = paint(cb.color);
                         self.raster_line(ca, cb, primitive_depth, mask);
+                    }
+                };
+                if let Some(ids) = mesh
+                    .band_lines
+                    .as_ref()
+                    .and_then(|index| index.indices(top))
+                {
+                    for &id in ids {
+                        line(&pairs[id as usize]);
+                    }
+                } else {
+                    for ids in pairs {
+                        line(ids);
                     }
                 }
             }
@@ -8168,3 +8348,11 @@ mod r106_line_band_tests;
 #[cfg(test)]
 #[path = "r106_line_band_safety_tests.rs"]
 mod r106_line_band_safety_tests;
+
+#[cfg(test)]
+#[path = "r107_raw_line_primitive_tests.rs"]
+mod r107_raw_line_primitive_tests;
+
+#[cfg(test)]
+#[path = "r107_raw_line_primitive_safety_tests.rs"]
+mod r107_raw_line_primitive_safety_tests;
