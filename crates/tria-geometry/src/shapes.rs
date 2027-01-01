@@ -178,6 +178,16 @@ pub fn ring(
     let mut indices = Vec::with_capacity((segments * rings * 6) as usize);
     for r in 0..=rings {
         let radius = inner + (outer - inner) * r as f32 / rings as f32;
+        // The radial blend stays between its finite authored radii, but
+        // multiplying before division can overflow. Retain the ordinary
+        // finite calculation exactly and retry only an overflowing radius.
+        let radius = if radius.is_finite() {
+            radius
+        } else {
+            let inner = f64::from(inner);
+            let outer = f64::from(outer);
+            (inner + (outer - inner) * f64::from(r) / f64::from(rings)) as f32
+        };
         for s in 0..=segments {
             // The last column repeats the first exactly on a closed ring.
             let closed = sweep >= TAU - 1e-5 && s == segments;

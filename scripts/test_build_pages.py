@@ -5387,5 +5387,59 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
 
 
 
+    def test_permanent_r111_studio_scene_pointer_ownership_gate(self):
+        import ast
+        import hashlib
+        from package import ROOT
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: R110 current Studio tab keyboard ownership\n'
+        step = '      - name: R111 current Studio scene pointer ownership\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1)
+        self.assertEqual(workflow.count(step), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(step))
+        self.assertLess(workflow.index(step), workflow.index(upload))
+        for exact in ("- 'scripts/r111-studio-scene-pointer-ownership.test.cjs'",
+                      "- 'scripts/r111-studio-scene-pointer-ownership/**'"):
+            self.assertIn(exact, workflow)
+        body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
+        command = 'bash scripts/r111-studio-scene-pointer-ownership/run-ordinary.sh "$ROOT" "$P" "$B" "$E"'
+        self.assertEqual(workflow.count(command), 1)
+        for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-scene-pointer-ownership"',
+                      'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', command):
+            self.assertIn(exact, body)
+        pins = {'scripts/r111-studio-scene-pointer-ownership.test.cjs': 'b7e9ace01fec0c9e690fa2c734dc6053e67169115cbcc2fddfb29bcc849df8bb', 'scripts/r111-studio-scene-pointer-ownership/README.md': '0111443e7818fd28b1714565cf048ea3a06aefb5b619c454b33eb16c0eac64af', 'scripts/r111-studio-scene-pointer-ownership/browser.cjs': 'ed307f17adff7a8bce96e4a2c2fafa790dbb538e1f42ad3f2e74d415560dbab7', 'scripts/r111-studio-scene-pointer-ownership/run-ordinary.sh': '9576dcb6af00e936e2cebba1f7fc19ca82599c66cf8d533a4b15812aee519a12', 'scripts/r111-studio-scene-pointer-ownership/browser-v2.cjs': '3a77038fe122d0b23d1533c09074d2b00fe3cabfcbb9c128f9004225fed7d175', 'scripts/r111-studio-scene-pointer-ownership/verify-browser.py': '146df63da55a6bd6b345f3d19836d966187311e0cd13b8668a5945bac854c04a', 'scripts/r111-studio-scene-pointer-ownership/verify-source.py': '0ab0f181005133115dbbbbaa72b0fa1eaeb4afbe9b153c45539067cd08de60aa', 'scripts/r111-studio-scene-pointer-ownership/prepare-ordinary.py': '4f50ea2a0ee0c3250c432459136a97dee45067376beacf905eb934bc06be69d4', 'scripts/r111-studio-scene-pointer-ownership/verify-browser-v2.py': 'b621e5d2d0715a09ef687a3dda0a8e0f5c3f558e0a5062ecd256a8970cd05e19'}
+        folder = ROOT / "scripts/r111-studio-scene-pointer-ownership"
+        self.assertEqual({n for n in pins if n.startswith("scripts/r111-studio-scene-pointer-ownership/")},
+                         {p.relative_to(ROOT).as_posix() for p in folder.rglob("*") if p.is_file()})
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
+        wrapper = (folder / "run-ordinary.sh").read_text(encoding="utf8")
+        prepare = (folder / "prepare-ordinary.py").read_text(encoding="utf8")
+        browser = (folder / "browser-v2.cjs").read_text(encoding="utf8")
+        ast.parse(prepare)
+        ast.parse((folder / "verify-browser-v2.py").read_text(encoding="utf8"))
+        for exact in ('trap finish EXIT', 'capture prepare python3 -B scripts/r109-studio-authored-metallic/prepare-ordinary.py',
+                      'capture source env TRIA_R111_STUDIO_SOURCE="$R/apps/studio/index.html" node --test --test-reporter=tap',
+                      'capture source-guard python3 -B "$S/verify-source.py" new',
+                      'capture browser node "$S/browser-v2.cjs" "$R" "$P/studio/index.html" "$E/raw" new',
+                      'capture verify python3 -B "$S/verify-browser-v2.py" "$R" "$P/studio/index.html" "$B" "$E/raw" new',
+                      'controlled_fixed=2 controlled_healthy=8 browser_fixed=2 browser_healthy=2 raw_browser=13 reused_pages_build=1'):
+            self.assertIn(exact, wrapper)
+        self.assertEqual(wrapper.count('capture browser node "$S/browser-v2.cjs"'), 1)
+        self.assertIn("e.isTrusted", browser)
+        self.assertIn("p.mouse.down()", browser)
+        self.assertNotIn("dispatchEvent(", browser)
+        for forbidden in ('continue-on-error:', 'cargo build', 'npm install', 'scripts/studio.py --output',
+                          'scripts/build_pages.py --output', 'cp -a "$P"'):
+            self.assertNotIn(forbidden, body)
+            self.assertNotIn(forbidden, wrapper)
+            self.assertNotIn(forbidden, prepare)
+        html = (ROOT / "apps/studio/index.html").read_bytes()
+        self.assertEqual(hashlib.sha256(html).hexdigest(), "079229b3542a9a4ee5e6cd0d53ef9da58b1d11350220673ed355684f5a544c47")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1412,6 +1412,12 @@ other supported TGA routes retain their prior behavior. Ordinary caller-owned
 native MTL image sidecars use the same decoder and existing material-slot
 color-space rules.
 
+For 32-bit truecolor TGA types 2/10, a descriptor with zero attribute bits
+uses opaque RGB: the fourth stored byte is ignored and output alpha is 255.
+An explicit eight-bit alpha channel is retained, including RGB under alpha
+zero. Existing handling of other attribute counts, metadata and footer
+layouts is unchanged.
+
 The selected opaque RGB555 truecolor TGA route accepts type 2 (raw) or 10
 (RLE), 16-bit packed little-endian pixels, zero attribute bits and no color
 map or color-map metadata. Each five-bit red, green and blue channel expands

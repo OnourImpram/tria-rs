@@ -571,6 +571,9 @@ pub(crate) fn looks_like_tga(bytes: &[u8]) -> bool {
 /// with an explicit 24-bit BGR palette. Indexed colors are opaque; the declared
 /// first index and palette length must fit the 8-bit index domain. Out-of-range
 /// indices are rejected. All four image origins are supported.
+/// For 32-bit truecolor, zero declared attribute bits mean opaque RGB: the
+/// stored fourth byte is unused. Other attribute counts retain their prior
+/// behavior; extension/developer metadata is not interpreted.
 ///
 /// The greyscale-alpha subset (types 3/11) requires eight attribute bits and
 /// retains straight luminance and alpha. The opaque RGB555 subset (types
@@ -722,7 +725,9 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
                 out[off] = *r;
                 out[off + 1] = *g;
                 out[off + 2] = *b;
-                out[off + 3] = *a;
+                // Only 32-bit truecolor supplies four-byte pixels. With no
+                // declared attribute bits, the high byte is not alpha.
+                out[off + 3] = if descriptor & 0x0f == 0 { 255 } else { *a };
             }
             _ => {}
         }

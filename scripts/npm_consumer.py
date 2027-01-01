@@ -16,6 +16,7 @@ from web_sources import verify_current
 from npm_package_inventory import expected_members, verify_tarball
 from r109_gl2_ordinary import check_packed_gl2_generation, check_genuine_gl2_generation
 from r110_orbit_ordinary import check_packed_orbit
+from r111_animation_ordinary import check_packed_animation
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packages/tria-web"
@@ -4256,6 +4257,42 @@ def check_packed_ply_header_terminator(stage, consumer):
                                            result.returncode)
 
 
+def check_packed_tga32_alpha(stage, consumer, evidence):
+    # One actual installed TAP run from the existing canonical package. The
+    # same authored corpus is a test input, not a package member. Retain raw
+    # subprocess evidence before checking its status; never repeat the test.
+    import runpy
+
+    guard = runpy.run_path(str(ROOT / "scripts/verify-r111-tga32-alpha-ordinary.py"))
+    name = "r111-tga32-alpha.test.mjs"
+    original = (stage / "test" / name).read_bytes()
+    installed = guard["installed_fixture"](original, ROOT)
+    assert not (consumer / name).exists()
+    corpus = consumer / "r111-tga32-alpha.tsv"
+    assert not corpus.exists()
+    corpus_data = guard["corpus"](ROOT)
+    corpus.write_bytes(corpus_data)
+    (consumer / name).write_bytes(installed)
+    evidence.mkdir(parents=True)
+    (evidence / ("source-" + name)).write_bytes(original)
+    (evidence / ("installed-" + name)).write_bytes(installed)
+    (evidence / corpus.name).write_bytes(corpus_data)
+    command = ["node", "--test", "--test-reporter=tap", name]
+    (evidence / "installed.command.json").write_text(json.dumps(command) + "\n")
+    result = subprocess.run(command, cwd=consumer, capture_output=True)
+    (evidence / "installed.stdout").write_bytes(result.stdout)
+    (evidence / "installed.stderr").write_bytes(result.stderr)
+    (evidence / "installed.exit").write_text(f"{result.returncode}\n")
+    stdout, stderr = result.stdout.decode("utf8", errors="strict"), result.stderr.decode("utf8", errors="strict")
+    print(stdout, end="", flush=True)
+    if stderr:
+        print(stderr, end="", flush=True)
+    result.check_returncode()
+    receipt = guard["installed_observation"](ROOT, stdout, stderr, result.returncode)
+    (evidence / "installed-receipt.json").write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n")
+    return receipt
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -4462,6 +4499,8 @@ def main():
         package_report["escapedDataUriWitness"]=check_packed_escaped_data_uri(stage,consumer)
         package_report["bmp32BgrxWitness"]=check_packed_bmp32_bgrx(stage,consumer)
         package_report["plyHeaderTerminatorWitness"]=check_packed_ply_header_terminator(stage,consumer)
+        package_report["tga32AlphaWitness"]=check_packed_tga32_alpha(
+            stage, consumer, target.parent / "r111-sdk" / "tga32")
         package_report["lightBindingWitness"]["types"]=packed_types["r100-light-binding.types.ts"]
         package_report["indexRangeWitness"]=check_packed_index_range(stage,consumer)
         package_report["indexRangeWitness"]["types"]=packed_types["r101-index-range.types.ts"]
@@ -4483,6 +4522,8 @@ def main():
             stage, consumer, target.parent / "r109-sdk" / "node")
         package_report["orbitOptionAdmissionWitness"]=check_packed_orbit(
             stage, consumer, archive, package_report, target.parent / "r110-sdk" / "orbit")
+        package_report["animationSelfStopWitness"]=check_packed_animation(
+            stage, consumer, archive, package_report, target.parent / "r111-sdk" / "animation")
         path=ROOT/"scripts/verify-r109-text-ordinary.py"
         guard_source=path.read_bytes()
         assert hashlib.sha256(guard_source).hexdigest()=="56ffb8678163d0d31a20171efa0a7e9e616d1a518368cefee0f419cdd4ebe756"
