@@ -1,0 +1,22 @@
+{
+  "installedFixtureSha256": "5526a9f5c7161c7b029c68b73d29f8b9c0d63e0de89406ce8e085c9d4cde0478",
+  "literalRows": [
+    "{\"entry\":\"CPU\",\"case\":\"control\",\"gold\":{\"zeroId\":true,\"signedZero\":true,\"nonunitQuaternion\":true,\"negativeScale\":true,\"zeroScale\":true,\"hiddenChild\":true,\"roundTrip\":true,\"rgba\":\"03f221aa20aa3fbfc4ea1c509685ed8568e73072e7a8159393f1c8dcda06149b\"}}",
+    "{\"entry\":\"CPU\",\"case\":\"local-only-control\",\"localWords\":[2147483648,1077936128,1082130432,0,0,0,1073741824,1073741824,1065353216,1065353216],\"parent\":0,\"worldDenied\":true,\"hierarchyDenied\":true,\"staleDenied\":true}",
+    "{\"entry\":\"CPU\",\"case\":\"ordered-absent\",\"gold\":{\"zeroId\":true,\"signedZero\":true,\"nonunitQuaternion\":true,\"negativeScale\":true,\"zeroScale\":true,\"hiddenChild\":true,\"roundTrip\":true,\"rgba\":\"03f221aa20aa3fbfc4ea1c509685ed8568e73072e7a8159393f1c8dcda06149b\"},\"types\":[\"undefined\",\"undefined\"],\"missingFacadeInvocations\":1,\"unchanged\":true}",
+    "{\"entry\":\"CPU\",\"case\":\"bounded-absent\",\"gold\":{\"zeroId\":true,\"signedZero\":true,\"nonunitQuaternion\":true,\"negativeScale\":true,\"zeroScale\":true,\"hiddenChild\":true,\"roundTrip\":true,\"rgba\":\"03f221aa20aa3fbfc4ea1c509685ed8568e73072e7a8159393f1c8dcda06149b\"},\"types\":[\"undefined\",\"undefined\"],\"missingFacadeInvocations\":1,\"unchanged\":true}",
+    "{\"entry\":\"CPU\",\"case\":\"denials-absent\",\"gold\":{\"zeroId\":true,\"signedZero\":true,\"nonunitQuaternion\":true,\"negativeScale\":true,\"zeroScale\":true,\"hiddenChild\":true,\"roundTrip\":true,\"rgba\":\"03f221aa20aa3fbfc4ea1c509685ed8568e73072e7a8159393f1c8dcda06149b\"},\"types\":[\"undefined\",\"undefined\"],\"missingFacadeInvocations\":1,\"unchanged\":true}",
+    "{\"entry\":\"GPU-capable CPU\",\"case\":\"control\",\"gold\":{\"zeroId\":true,\"signedZero\":true,\"nonunitQuaternion\":true,\"negativeScale\":true,\"zeroScale\":true,\"hiddenChild\":true,\"roundTrip\":true,\"rgba\":\"03f221aa20aa3fbfc4ea1c509685ed8568e73072e7a8159393f1c8dcda06149b\"}}",
+    "{\"entry\":\"GPU-capable CPU\",\"case\":\"local-only-control\",\"localWords\":[2147483648,1077936128,1082130432,0,0,0,1073741824,1073741824,1065353216,1065353216],\"parent\":0,\"worldDenied\":true,\"hierarchyDenied\":true,\"staleDenied\":true}",
+    "{\"entry\":\"GPU-capable CPU\",\"case\":\"ordered-absent\",\"gold\":{\"zeroId\":true,\"signedZero\":true,\"nonunitQuaternion\":true,\"negativeScale\":true,\"zeroScale\":true,\"hiddenChild\":true,\"roundTrip\":true,\"rgba\":\"03f221aa20aa3fbfc4ea1c509685ed8568e73072e7a8159393f1c8dcda06149b\"},\"types\":[\"undefined\",\"undefined\"],\"missingFacadeInvocations\":1,\"unchanged\":true}",
+    "{\"entry\":\"GPU-capable CPU\",\"case\":\"bounded-absent\",\"gold\":{\"zeroId\":true,\"signedZero\":true,\"nonunitQuaternion\":true,\"negativeScale\":true,\"zeroScale\":true,\"hiddenChild\":true,\"roundTrip\":true,\"rgba\":\"03f221aa20aa3fbfc4ea1c509685ed8568e73072e7a8159393f1c8dcda06149b\"},\"types\":[\"undefined\",\"undefined\"],\"missingFacadeInvocations\":1,\"unchanged\":true}",
+    "{\"entry\":\"GPU-capable CPU\",\"case\":\"denials-absent\",\"gold\":{\"zeroId\":true,\"signedZero\":true,\"nonunitQuaternion\":true,\"negativeScale\":true,\"zeroScale\":true,\"hiddenChild\":true,\"roundTrip\":true,\"rgba\":\"03f221aa20aa3fbfc4ea1c509685ed8568e73072e7a8159393f1c8dcda06149b\"},\"types\":[\"undefined\",\"undefined\"],\"missingFacadeInvocations\":1,\"unchanged\":true}"
+  ],
+  "markerRows": 10,
+  "markerSha256": "1840c1ae860ff6c234f0af667c4ee6ff91dd017695c60a270314823f0046f088",
+  "passed": 4,
+  "phase": "old",
+  "requiredRed": 6,
+  "sourceFixtureSha256": "85ce18f92db1d5656f35f4cf6cfc6319f3b14aea40492d430694fe13be5a8777",
+  "tests": 10
+}

@@ -1,0 +1,16 @@
+diff --git a/crates/tria-math/src/euler.rs b/crates/tria-math/src/euler.rs
+--- a/crates/tria-math/src/euler.rs
++++ b/crates/tria-math/src/euler.rs
+@@ -98,7 +98,11 @@
+         let m31 = m.cols[0][2];
+         let m32 = m.cols[1][2];
+         let m33 = m.cols[2][2];
+-        let limit = 0.999_999_f32;
++        // The reference cutoff is exactly 0.9999999, between the two
++        // largest f32 values strictly below one. Comparing against the
++        // rounded-down literal would collapse one extra representable
++        // rotation to the canonical gimbal-lock branch.
++        let limit = f32::from_bits(0x3f7f_ffff);
+ 
+         let (x, y, z) = match order {
+             EulerOrder::XYZ => {

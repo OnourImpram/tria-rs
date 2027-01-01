@@ -1,0 +1,1239 @@
+{
+  "artifact": {
+    "archive_download_url": "https://api.github.com/repos/OnourImpram/tria-rs/actions/artifacts/18373051222/zip",
+    "created_at": "2027-01-01T01:25:56Z",
+    "digest": "sha256:4dba9a017a94c492dcd161cdbecf87e5baa78391e5e99a519d8b907a3c43f4d5",
+    "expired": false,
+    "expires_at": "2027-04-01T01:24:17Z",
+    "id": 18373051222,
+    "name": "r106-old-studio",
+    "size_in_bytes": 822413,
+    "updated_at": "2027-01-01T01:25:56Z",
+    "url": "https://api.github.com/repos/OnourImpram/tria-rs/actions/artifacts/18373051222",
+    "workflow_run": {
+      "head_branch": "dot/r106-old-proof",
+      "head_repository_id": 1506126806,
+      "head_sha": "bed186823ea8162343aa7a5730031e87d8acde48",
+      "id": 53068800268,
+      "repository_id": 1506126806
+    }
+  },
+  "currentExpectedInputs": {
+    "count": 348,
+    "sha256": "bf0104abf7d9157f5b090aa0e451d02eef9ae72f7d67fdfd858b84d9cae35573"
+  },
+  "documentCorrectedBaseline": 3,
+  "documentSameName": 54,
+  "fixture": {
+    "bytes": 1344,
+    "sha256": "c29453cdf018667aaddb74425403d78d2781b568a349fefad19313e14aa0036f"
+  },
+  "guardReplay": {
+    "bytes": 14475,
+    "sha256": "a22b301cdc9721620c1059bf1d43fec4fa00810fc9143505b99d1413ed106508"
+  },
+  "healthy": 4,
+  "host": {
+    "commit": "bed186823ea8162343aa7a5730031e87d8acde48",
+    "tree": "d1db5498e028a31982ef97562e5008b8703321a5"
+  },
+  "log": {
+    "bytes": 132955,
+    "sha256": "0848f7ad9adaee37b3dd58b4b2e5bc60224d100560fd7fe7ca9f1c540b3e251e"
+  },
+  "oldRawFiles": 121,
+  "oldRed": 3,
+  "pixelCorrectedBaseline": 18,
+  "pixelSameName": 39,
+  "rows": {
+    "desktop-control/clean": {
+      "documentSource": "desktop-control/clean",
+      "expectedDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "91cc71470c4c0d1a0496b60a5a2b9286eadee0b781af51fe2caee9c6b7ee1ab0"
+      },
+      "oldDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "91cc71470c4c0d1a0496b60a5a2b9286eadee0b781af51fe2caee9c6b7ee1ab0"
+      },
+      "pixelSource": "desktop-control/clean"
+    },
+    "desktop-control/held1": {
+      "documentSource": "desktop-control/held1",
+      "expectedDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "pixelSource": "desktop-control/held1"
+    },
+    "desktop-control/held2": {
+      "documentSource": "desktop-control/held2",
+      "expectedDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "b023d5ed7727fe538e6a45740fd5a8fea91a673e34415bee0a4feb70091e2a16"
+      },
+      "oldDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "b023d5ed7727fe538e6a45740fd5a8fea91a673e34415bee0a4feb70091e2a16"
+      },
+      "pixelSource": "desktop-control/held2"
+    },
+    "desktop-control/idle-e": {
+      "documentSource": "desktop-control/idle-e",
+      "expectedDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "864c06d485d427adc928a09b313d7e05744ee4d55790bb62007fa21b92fe572f"
+      },
+      "oldDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "864c06d485d427adc928a09b313d7e05744ee4d55790bb62007fa21b92fe572f"
+      },
+      "pixelSource": "desktop-control/idle-e"
+    },
+    "desktop-control/idle-g": {
+      "documentSource": "desktop-control/idle-g",
+      "expectedDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "6bbc42cfcd02ec2ef39132d3e6511f88ad7d9ff79a583d49f0069c662682f95a"
+      },
+      "oldDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "6bbc42cfcd02ec2ef39132d3e6511f88ad7d9ff79a583d49f0069c662682f95a"
+      },
+      "pixelSource": "desktop-control/idle-g"
+    },
+    "desktop-control/idle-s": {
+      "documentSource": "desktop-control/idle-s",
+      "expectedDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "f5231d3000e9a18f65ac2a10fb697b76aaf6d4201b57ae5c7b0e57418f5626f4"
+      },
+      "oldDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "f5231d3000e9a18f65ac2a10fb697b76aaf6d4201b57ae5c7b0e57418f5626f4"
+      },
+      "pixelSource": "desktop-control/idle-s"
+    },
+    "desktop-control/idle-x": {
+      "documentSource": "desktop-control/idle-x",
+      "expectedDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "d5b8e322af8ec74f98d1fb0d15281abe58697a8f9f66e3623ea90c67921e6260"
+      },
+      "oldDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "d5b8e322af8ec74f98d1fb0d15281abe58697a8f9f66e3623ea90c67921e6260"
+      },
+      "pixelSource": "desktop-control/idle-x"
+    },
+    "desktop-control/ready": {
+      "documentSource": "desktop-control/ready",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "0afdf8c57c0f635c7530da4a6c84652e50dfa60c3d3f27d0f3a4777d04051d9c"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "0afdf8c57c0f635c7530da4a6c84652e50dfa60c3d3f27d0f3a4777d04051d9c"
+      },
+      "pixelSource": "desktop-control/ready"
+    },
+    "desktop-control/released": {
+      "documentSource": "desktop-control/released",
+      "expectedDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "b023d5ed7727fe538e6a45740fd5a8fea91a673e34415bee0a4feb70091e2a16"
+      },
+      "oldDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "b023d5ed7727fe538e6a45740fd5a8fea91a673e34415bee0a4feb70091e2a16"
+      },
+      "pixelSource": "desktop-control/released"
+    },
+    "desktop-control/undone": {
+      "documentSource": "desktop-control/undone",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "73c4048cf27bd2fcdd60a8e61627d37bd88bd14cb25903c7a33959ec391c2ce6"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "73c4048cf27bd2fcdd60a8e61627d37bd88bd14cb25903c7a33959ec391c2ce6"
+      },
+      "pixelSource": "desktop-control/undone"
+    },
+    "desktop-escape/clean": {
+      "documentSource": "desktop-escape/clean",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "73c4048cf27bd2fcdd60a8e61627d37bd88bd14cb25903c7a33959ec391c2ce6"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "73c4048cf27bd2fcdd60a8e61627d37bd88bd14cb25903c7a33959ec391c2ce6"
+      },
+      "pixelSource": "desktop-escape/clean"
+    },
+    "desktop-escape/held1": {
+      "documentSource": "desktop-escape/held1",
+      "expectedDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "pixelSource": "desktop-escape/held1"
+    },
+    "desktop-escape/ready": {
+      "documentSource": "desktop-escape/ready",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "0afdf8c57c0f635c7530da4a6c84652e50dfa60c3d3f27d0f3a4777d04051d9c"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "0afdf8c57c0f635c7530da4a6c84652e50dfa60c3d3f27d0f3a4777d04051d9c"
+      },
+      "pixelSource": "desktop-escape/ready"
+    },
+    "desktop-escape/released": {
+      "documentSource": "desktop-escape/released",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "cd22a6bdade956d15dbf9f932a8fb1334877907f6075c541e859ec159aff957b"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "cd22a6bdade956d15dbf9f932a8fb1334877907f6075c541e859ec159aff957b"
+      },
+      "pixelSource": "desktop-escape/released"
+    },
+    "desktop-keys/clean": {
+      "documentSource": "desktop-keys/clean",
+      "expectedDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "91cc71470c4c0d1a0496b60a5a2b9286eadee0b781af51fe2caee9c6b7ee1ab0"
+      },
+      "oldDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "91cc71470c4c0d1a0496b60a5a2b9286eadee0b781af51fe2caee9c6b7ee1ab0"
+      },
+      "pixelSource": "desktop-keys/clean"
+    },
+    "desktop-keys/held1": {
+      "documentSource": "desktop-keys/held1",
+      "expectedDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "pixelSource": "desktop-keys/held1"
+    },
+    "desktop-keys/held2": {
+      "documentSource": "desktop-keys/held2",
+      "expectedDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "b023d5ed7727fe538e6a45740fd5a8fea91a673e34415bee0a4feb70091e2a16"
+      },
+      "oldDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "6bbc42cfcd02ec2ef39132d3e6511f88ad7d9ff79a583d49f0069c662682f95a"
+      },
+      "pixelSource": "desktop-control/held2"
+    },
+    "desktop-keys/key-e": {
+      "documentSource": "desktop-keys/key-e",
+      "expectedDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "b0bda8e3929b4f8737d782bb817f1403ef149ec9ca86fc6daf4456d301364671"
+      },
+      "pixelSource": "desktop-keys/held1"
+    },
+    "desktop-keys/key-g": {
+      "documentSource": "desktop-keys/key-g",
+      "expectedDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "c388f3764d41225ea3b855e714e01533a9fbcd70e14687d2156f3f07404cc9bf"
+      },
+      "pixelSource": "desktop-keys/held1"
+    },
+    "desktop-keys/key-s": {
+      "documentSource": "desktop-keys/key-s",
+      "expectedDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "3e01d44c388cd55e460957d49fa04e55a6b5b42c6037c12456bca1c639c582db"
+      },
+      "pixelSource": "desktop-keys/held1"
+    },
+    "desktop-keys/key-x": {
+      "documentSource": "desktop-keys/key-x",
+      "expectedDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "c388f3764d41225ea3b855e714e01533a9fbcd70e14687d2156f3f07404cc9bf"
+      },
+      "pixelSource": "desktop-keys/held1"
+    },
+    "desktop-keys/ready": {
+      "documentSource": "desktop-keys/ready",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "0afdf8c57c0f635c7530da4a6c84652e50dfa60c3d3f27d0f3a4777d04051d9c"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "0afdf8c57c0f635c7530da4a6c84652e50dfa60c3d3f27d0f3a4777d04051d9c"
+      },
+      "pixelSource": "desktop-keys/ready"
+    },
+    "desktop-keys/released": {
+      "documentSource": "desktop-keys/released",
+      "expectedDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "b023d5ed7727fe538e6a45740fd5a8fea91a673e34415bee0a4feb70091e2a16"
+      },
+      "oldDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "6bbc42cfcd02ec2ef39132d3e6511f88ad7d9ff79a583d49f0069c662682f95a"
+      },
+      "pixelSource": "desktop-control/released"
+    },
+    "desktop-keys/undone": {
+      "documentSource": "desktop-keys/undone",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "73c4048cf27bd2fcdd60a8e61627d37bd88bd14cb25903c7a33959ec391c2ce6"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "73c4048cf27bd2fcdd60a8e61627d37bd88bd14cb25903c7a33959ec391c2ce6"
+      },
+      "pixelSource": "desktop-keys/undone"
+    },
+    "desktop-toolbar/clean": {
+      "documentSource": "desktop-control/clean",
+      "expectedDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "91cc71470c4c0d1a0496b60a5a2b9286eadee0b781af51fe2caee9c6b7ee1ab0"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "42ef39b1283d1b6aca5c3b66edb47e5f61a4780c99427eb24f6540dae3c9286e"
+      },
+      "pixelSource": "desktop-control/clean"
+    },
+    "desktop-toolbar/held1": {
+      "documentSource": "desktop-toolbar/held1",
+      "expectedDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "pixelSource": "desktop-toolbar/held1"
+    },
+    "desktop-toolbar/held2": {
+      "documentSource": "desktop-control/held2",
+      "expectedDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "b023d5ed7727fe538e6a45740fd5a8fea91a673e34415bee0a4feb70091e2a16"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "42ef39b1283d1b6aca5c3b66edb47e5f61a4780c99427eb24f6540dae3c9286e"
+      },
+      "pixelSource": "desktop-control/held2"
+    },
+    "desktop-toolbar/ready": {
+      "documentSource": "desktop-toolbar/ready",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "0afdf8c57c0f635c7530da4a6c84652e50dfa60c3d3f27d0f3a4777d04051d9c"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "0afdf8c57c0f635c7530da4a6c84652e50dfa60c3d3f27d0f3a4777d04051d9c"
+      },
+      "pixelSource": "desktop-toolbar/ready"
+    },
+    "desktop-toolbar/released": {
+      "documentSource": "desktop-control/released",
+      "expectedDocument": {
+        "bytes": 2574,
+        "sha256": "b824910d88d72b94572b3c0a6b2b75c88a3169c41758f0d0035b6a9db4099c5d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "b023d5ed7727fe538e6a45740fd5a8fea91a673e34415bee0a4feb70091e2a16"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "42ef39b1283d1b6aca5c3b66edb47e5f61a4780c99427eb24f6540dae3c9286e"
+      },
+      "pixelSource": "desktop-control/released"
+    },
+    "desktop-toolbar/toolbar-mode": {
+      "documentSource": "desktop-toolbar/toolbar-mode",
+      "expectedDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "3e01d44c388cd55e460957d49fa04e55a6b5b42c6037c12456bca1c639c582db"
+      },
+      "pixelSource": "desktop-toolbar/held1"
+    },
+    "desktop-toolbar/toolbar-space": {
+      "documentSource": "desktop-toolbar/toolbar-space",
+      "expectedDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "c388f3764d41225ea3b855e714e01533a9fbcd70e14687d2156f3f07404cc9bf"
+      },
+      "pixelSource": "desktop-toolbar/held1"
+    },
+    "desktop-toolbar/toolbar-visibility": {
+      "documentSource": "desktop-toolbar/toolbar-visibility",
+      "expectedDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "7c6ff2eaf26c08fc6fa542603997c4aebf70890cca68ab35fe07c26b98a00d18"
+      },
+      "oldDocument": {
+        "bytes": 2576,
+        "sha256": "2fde4df88e9c2c5e9569bd5b126f40ef6093d7fe5d23a1a05380743ae25e773d"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "42ef39b1283d1b6aca5c3b66edb47e5f61a4780c99427eb24f6540dae3c9286e"
+      },
+      "pixelSource": "desktop-toolbar/held1"
+    },
+    "desktop-toolbar/undone": {
+      "documentSource": "desktop-toolbar/undone",
+      "expectedDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "expectedPixel": {
+        "bytes": 1696320,
+        "sha256": "73c4048cf27bd2fcdd60a8e61627d37bd88bd14cb25903c7a33959ec391c2ce6"
+      },
+      "oldDocument": {
+        "bytes": 2567,
+        "sha256": "586651475571d66c6deedc18bafe916947d5683dd8eb7bc77119c1671516d4d6"
+      },
+      "oldPixel": {
+        "bytes": 1696320,
+        "sha256": "73c4048cf27bd2fcdd60a8e61627d37bd88bd14cb25903c7a33959ec391c2ce6"
+      },
+      "pixelSource": "desktop-toolbar/undone"
+    },
+    "mobile-cancel/clean": {
+      "documentSource": "mobile-cancel/clean",
+      "expectedDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "cc81b604c8d73a70b1b7278a5cb845db9d26af74d49d2444dd50e9372348e54c"
+      },
+      "oldDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "cc81b604c8d73a70b1b7278a5cb845db9d26af74d49d2444dd50e9372348e54c"
+      },
+      "pixelSource": "mobile-cancel/clean"
+    },
+    "mobile-cancel/held1": {
+      "documentSource": "mobile-cancel/held1",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "b6ee2309c1a654df31f6b53ea42c22f7496392844b41b83636ddeb60e7ea3df8"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "aa663106e3583b14a42c50d5f608cc6f8d49618e48590cf2ba0382e0a015de0b"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "b6ee2309c1a654df31f6b53ea42c22f7496392844b41b83636ddeb60e7ea3df8"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "aa663106e3583b14a42c50d5f608cc6f8d49618e48590cf2ba0382e0a015de0b"
+      },
+      "pixelSource": "mobile-cancel/held1"
+    },
+    "mobile-cancel/ready": {
+      "documentSource": "mobile-cancel/ready",
+      "expectedDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "2e47fb1c3fc5bb9bbc0c36aca04381db82df75f35acebd44152503a2e58a90de"
+      },
+      "oldDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "2e47fb1c3fc5bb9bbc0c36aca04381db82df75f35acebd44152503a2e58a90de"
+      },
+      "pixelSource": "mobile-cancel/ready"
+    },
+    "mobile-cancel/released": {
+      "documentSource": "mobile-cancel/released",
+      "expectedDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "fa8f6bf572f2b6f62d1212f8174aef65cdbe894d0b86be0f1940a83f1b1be320"
+      },
+      "oldDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "fa8f6bf572f2b6f62d1212f8174aef65cdbe894d0b86be0f1940a83f1b1be320"
+      },
+      "pixelSource": "mobile-cancel/released"
+    },
+    "mobile-control/clean": {
+      "documentSource": "mobile-control/clean",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "7ec9b5e26628d61a4128f3cdf539e64c22c9d2a098637683522d23c27e1c929c"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "7ec9b5e26628d61a4128f3cdf539e64c22c9d2a098637683522d23c27e1c929c"
+      },
+      "pixelSource": "mobile-control/clean"
+    },
+    "mobile-control/held1": {
+      "documentSource": "mobile-control/held1",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "b6ee2309c1a654df31f6b53ea42c22f7496392844b41b83636ddeb60e7ea3df8"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "aa663106e3583b14a42c50d5f608cc6f8d49618e48590cf2ba0382e0a015de0b"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "b6ee2309c1a654df31f6b53ea42c22f7496392844b41b83636ddeb60e7ea3df8"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "aa663106e3583b14a42c50d5f608cc6f8d49618e48590cf2ba0382e0a015de0b"
+      },
+      "pixelSource": "mobile-control/held1"
+    },
+    "mobile-control/held2": {
+      "documentSource": "mobile-control/held2",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "e5f87b37d3fe8aa9d8dae72e9cd38046e7ae4885c97e6ea6e230a71e0e90938a"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "e5f87b37d3fe8aa9d8dae72e9cd38046e7ae4885c97e6ea6e230a71e0e90938a"
+      },
+      "pixelSource": "mobile-control/held2"
+    },
+    "mobile-control/idle-e": {
+      "documentSource": "mobile-control/idle-e",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "f27e78ca00d3a749d90e3c94fa603c26f2e542e815e1122a15c21a895d70b22e"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "f27e78ca00d3a749d90e3c94fa603c26f2e542e815e1122a15c21a895d70b22e"
+      },
+      "pixelSource": "mobile-control/idle-e"
+    },
+    "mobile-control/idle-g": {
+      "documentSource": "mobile-control/idle-g",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "09397633793b55af1d2c5a02e9e79f3ac9b0a37998fa714e04d0701458aeb80f"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "09397633793b55af1d2c5a02e9e79f3ac9b0a37998fa714e04d0701458aeb80f"
+      },
+      "pixelSource": "mobile-control/idle-g"
+    },
+    "mobile-control/idle-s": {
+      "documentSource": "mobile-control/idle-s",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "47812b9404fc4a5319674cd0d2f11255711b9f0b463ae2a67a8321b51955c243"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "47812b9404fc4a5319674cd0d2f11255711b9f0b463ae2a67a8321b51955c243"
+      },
+      "pixelSource": "mobile-control/idle-s"
+    },
+    "mobile-control/idle-x": {
+      "documentSource": "mobile-control/idle-x",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "2a82a17444443409e1ff60891f6e85cce8eecf22f50d17bf3002fecd933873b9"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "2a82a17444443409e1ff60891f6e85cce8eecf22f50d17bf3002fecd933873b9"
+      },
+      "pixelSource": "mobile-control/idle-x"
+    },
+    "mobile-control/ready": {
+      "documentSource": "mobile-control/ready",
+      "expectedDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "2e47fb1c3fc5bb9bbc0c36aca04381db82df75f35acebd44152503a2e58a90de"
+      },
+      "oldDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "2e47fb1c3fc5bb9bbc0c36aca04381db82df75f35acebd44152503a2e58a90de"
+      },
+      "pixelSource": "mobile-control/ready"
+    },
+    "mobile-control/released": {
+      "documentSource": "mobile-control/released",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "e5f87b37d3fe8aa9d8dae72e9cd38046e7ae4885c97e6ea6e230a71e0e90938a"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "e5f87b37d3fe8aa9d8dae72e9cd38046e7ae4885c97e6ea6e230a71e0e90938a"
+      },
+      "pixelSource": "mobile-control/released"
+    },
+    "mobile-control/undone": {
+      "documentSource": "mobile-control/undone",
+      "expectedDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "cc81b604c8d73a70b1b7278a5cb845db9d26af74d49d2444dd50e9372348e54c"
+      },
+      "oldDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "cc81b604c8d73a70b1b7278a5cb845db9d26af74d49d2444dd50e9372348e54c"
+      },
+      "pixelSource": "mobile-control/undone"
+    },
+    "mobile-keys/clean": {
+      "documentSource": "mobile-keys/clean",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "7ec9b5e26628d61a4128f3cdf539e64c22c9d2a098637683522d23c27e1c929c"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "7ec9b5e26628d61a4128f3cdf539e64c22c9d2a098637683522d23c27e1c929c"
+      },
+      "pixelSource": "mobile-keys/clean"
+    },
+    "mobile-keys/held1": {
+      "documentSource": "mobile-keys/held1",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "b6ee2309c1a654df31f6b53ea42c22f7496392844b41b83636ddeb60e7ea3df8"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "aa663106e3583b14a42c50d5f608cc6f8d49618e48590cf2ba0382e0a015de0b"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "b6ee2309c1a654df31f6b53ea42c22f7496392844b41b83636ddeb60e7ea3df8"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "aa663106e3583b14a42c50d5f608cc6f8d49618e48590cf2ba0382e0a015de0b"
+      },
+      "pixelSource": "mobile-keys/held1"
+    },
+    "mobile-keys/held2": {
+      "documentSource": "mobile-keys/held2",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "e5f87b37d3fe8aa9d8dae72e9cd38046e7ae4885c97e6ea6e230a71e0e90938a"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "09397633793b55af1d2c5a02e9e79f3ac9b0a37998fa714e04d0701458aeb80f"
+      },
+      "pixelSource": "mobile-control/held2"
+    },
+    "mobile-keys/key-e": {
+      "documentSource": "mobile-keys/key-e",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "b6ee2309c1a654df31f6b53ea42c22f7496392844b41b83636ddeb60e7ea3df8"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "aa663106e3583b14a42c50d5f608cc6f8d49618e48590cf2ba0382e0a015de0b"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "b6ee2309c1a654df31f6b53ea42c22f7496392844b41b83636ddeb60e7ea3df8"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "9b684cb98b5b3f96995837c7877287611cf7de8bb0eb43fc707b03c1b6881a19"
+      },
+      "pixelSource": "mobile-keys/held1"
+    },
+    "mobile-keys/key-g": {
+      "documentSource": "mobile-keys/key-g",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "b6ee2309c1a654df31f6b53ea42c22f7496392844b41b83636ddeb60e7ea3df8"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "aa663106e3583b14a42c50d5f608cc6f8d49618e48590cf2ba0382e0a015de0b"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "b6ee2309c1a654df31f6b53ea42c22f7496392844b41b83636ddeb60e7ea3df8"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "b7bebcf5d9a00c02185230e2db10b4aebb19b8e1e121f2ca975c9c5040063632"
+      },
+      "pixelSource": "mobile-keys/held1"
+    },
+    "mobile-keys/key-s": {
+      "documentSource": "mobile-keys/key-s",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "b6ee2309c1a654df31f6b53ea42c22f7496392844b41b83636ddeb60e7ea3df8"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "aa663106e3583b14a42c50d5f608cc6f8d49618e48590cf2ba0382e0a015de0b"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "b6ee2309c1a654df31f6b53ea42c22f7496392844b41b83636ddeb60e7ea3df8"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "cf1602a4fea36383ce9905dcd4e30c4f6f8773d11420b4ac0ae6de0132084ed4"
+      },
+      "pixelSource": "mobile-keys/held1"
+    },
+    "mobile-keys/key-x": {
+      "documentSource": "mobile-keys/key-x",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "b6ee2309c1a654df31f6b53ea42c22f7496392844b41b83636ddeb60e7ea3df8"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "aa663106e3583b14a42c50d5f608cc6f8d49618e48590cf2ba0382e0a015de0b"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "b6ee2309c1a654df31f6b53ea42c22f7496392844b41b83636ddeb60e7ea3df8"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "b7bebcf5d9a00c02185230e2db10b4aebb19b8e1e121f2ca975c9c5040063632"
+      },
+      "pixelSource": "mobile-keys/held1"
+    },
+    "mobile-keys/ready": {
+      "documentSource": "mobile-keys/ready",
+      "expectedDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "2e47fb1c3fc5bb9bbc0c36aca04381db82df75f35acebd44152503a2e58a90de"
+      },
+      "oldDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "2e47fb1c3fc5bb9bbc0c36aca04381db82df75f35acebd44152503a2e58a90de"
+      },
+      "pixelSource": "mobile-keys/ready"
+    },
+    "mobile-keys/released": {
+      "documentSource": "mobile-keys/released",
+      "expectedDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "e5f87b37d3fe8aa9d8dae72e9cd38046e7ae4885c97e6ea6e230a71e0e90938a"
+      },
+      "oldDocument": {
+        "bytes": 2577,
+        "sha256": "81a2b5e1e5929ec37195ff57f17a7caddc2a346634c9e73f055bcb9b8928363b"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "09397633793b55af1d2c5a02e9e79f3ac9b0a37998fa714e04d0701458aeb80f"
+      },
+      "pixelSource": "mobile-control/released"
+    },
+    "mobile-keys/undone": {
+      "documentSource": "mobile-keys/undone",
+      "expectedDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "expectedPixel": {
+        "bytes": 678528,
+        "sha256": "cc81b604c8d73a70b1b7278a5cb845db9d26af74d49d2444dd50e9372348e54c"
+      },
+      "oldDocument": {
+        "bytes": 2568,
+        "sha256": "5416566d62eba4551000c15201648e64700ef39b6d4f089894550168ca0aa2de"
+      },
+      "oldPixel": {
+        "bytes": 678528,
+        "sha256": "cc81b604c8d73a70b1b7278a5cb845db9d26af74d49d2444dd50e9372348e54c"
+      },
+      "pixelSource": "mobile-keys/undone"
+    }
+  },
+  "runner": {
+    "attempt": 1,
+    "job": "studio",
+    "runId": 53068800268
+  },
+  "schema": "tria-r106-studio-gizmo-config-accepted-old-actual-v1",
+  "source": {
+    "commit": "827fcf19ead697b1dbd6f53f69fdf1b98658bb22",
+    "tree": "63e7d0e4fb8154e955d89b589541c2beff28cde1"
+  },
+  "sourceProductHtml": {
+    "bytes": 190131,
+    "sha256": "6491c872db8ba8f2119194d4a517b60ccd7e176148e1f44c02cfae501e80197b"
+  },
+  "sourceProductTree": "39224e2dc02c04f87efddf939c4ae5a66b45de55",
+  "strictReceipt": {
+    "bytes": 28556,
+    "sha256": "250ccc8301af483186333aeec9585d567a43750bbefda13176c8d1e20ab19b85"
+  },
+  "traces": {
+    "desktop-control": {
+      "bytes": 52265,
+      "sha256": "d17809705866b36dd412a20067521f8fd6279f03677aef11de8641e490526757"
+    },
+    "desktop-escape": {
+      "bytes": 82808,
+      "sha256": "6c72b91c5e24d99ae07dd01f719849ef6c61458c00d433d7b51f0713d02073ff"
+    },
+    "desktop-keys": {
+      "bytes": 47940,
+      "sha256": "5bc3ca49353481c410e25020c25815ae3441e8e12b8028827812c56834c47502"
+    },
+    "desktop-toolbar": {
+      "bytes": 133733,
+      "sha256": "35ba34240fa639608fa1416596045a43606c002c543367c8b2a770051c145c81"
+    },
+    "mobile-cancel": {
+      "bytes": 32969,
+      "sha256": "e36b52ca6dce7e43b7291dea1dfacfb02174c9711adeb832000918e2ec086c46"
+    },
+    "mobile-control": {
+      "bytes": 54531,
+      "sha256": "6f4cc197ff1dd043528fb34e06aedd02d05191ede2a7e155c7c504046855ed6f"
+    },
+    "mobile-keys": {
+      "bytes": 50202,
+      "sha256": "b7132cda8b1f1b02a89e64543403df63fd2e458e7cd23b39a05e6df794914488"
+    }
+  }
+}

@@ -1,0 +1,373 @@
+--- a/crates/tria-render/src/raster.rs
++++ b/crates/tria-render/src/raster.rs
+@@ -5273,6 +5273,68 @@
+ impl RawMask {
+     fn rejects(self, vertex_alpha: f32) -> bool {
+         self.factor * vertex_alpha < self.cutoff
++    }
++}
++
++// Exact represented DDA row ownership. The old t, multiply/add and floor
++// are the predicate: no geometric intersection or new interpolation origin.
++// Finite arithmetic is monotone in the integer index, including equal rounded
++// rows. Bound the optimization and retain the complete old traversal otherwise.
++fn line_band_step_range(
++    ay: f32,
++    by: f32,
++    steps: usize,
++    top: usize,
++    bottom: usize,
++    height: usize,
++) -> Option<std::ops::Range<usize>> {
++    if top == 0 && bottom == height || steps == 0 || steps > (1 << 24) {
++        return None;
++    }
++    let n = steps.checked_add(1)?;
++    let top = isize::try_from(top).ok()?;
++    let bottom = isize::try_from(bottom).ok()?;
++    let delta = by - ay;
++    if !ay.is_finite() || !by.is_finite() || !delta.is_finite() || !(ay + delta).is_finite() {
++        return None;
++    }
++    let row = |s: usize| {
++        #[cfg(test)]
++        r106_line_band_tests::probe();
++        let t = s as f32 / steps as f32;
++        (ay + delta * t).floor() as isize
++    };
++    let first = row(0);
++    if delta == 0.0 {
++        return Some(if (top..bottom).contains(&first) { 0..n } else { 0..0 });
++    }
++    let last = row(steps);
++    let lower_bound = |predicate: &dyn Fn(isize) -> bool| {
++        let (mut lo, mut hi) = (0, n);
++        while lo < hi {
++            let mid = lo + (hi - lo) / 2;
++            if predicate(row(mid)) {
++                hi = mid;
++            } else {
++                lo = mid + 1;
++            }
++        }
++        lo
++    };
++    if first <= last {
++        if last < top || first >= bottom {
++            return Some(0..0);
++        }
++        let start = if first >= top { 0 } else { lower_bound(&|y| y >= top) };
++        let end = if last < bottom { n } else { lower_bound(&|y| y >= bottom) };
++        Some(start..end)
++    } else {
++        if first < top || last >= bottom {
++            return Some(0..0);
++        }
++        let start = if first < bottom { 0 } else { lower_bound(&|y| y < bottom) };
++        let end = if last >= top { n } else { lower_bound(&|y| y < top) };
++        Some(start..end)
+     }
+ }
+ 
+@@ -6233,8 +6295,15 @@
+         let bz = b.clip[2] / b.clip[3];
+ 
+         let steps = (bx - ax).abs().max((by - ay).abs()).ceil().max(1.0) as usize;
++        let (first, last) = match line_band_step_range(ay, by, steps, self.top, self.bottom(), self.height) {
++            Some(range) if range.is_empty() => return,
++            Some(range) => (range.start, range.end - 1),
++            None => (0, steps),
++        };
+         let mut pending: Option<LineSample> = None;
+-        for s in 0..=steps {
++        for s in first..=last {
++            #[cfg(test)]
++            r106_line_band_tests::visit();
+             let t = s as f32 / steps as f32;
+             let sx = ax + (bx - ax) * t;
+             let sy = ay + (by - ay) * t;
+@@ -8070,3 +8139,11 @@
+ #[cfg(test)]
+ #[path = "r105_splat_band_safety_tests.rs"]
+ mod r105_splat_band_safety_tests;
++
++#[cfg(test)]
++#[path = "r106_line_band_tests.rs"]
++mod r106_line_band_tests;
++
++#[cfg(test)]
++#[path = "r106_line_band_safety_tests.rs"]
++mod r106_line_band_safety_tests;
+--- /dev/null
++++ b/crates/tria-render/src/r106_line_band_tests.rs
+@@ -0,0 +1,185 @@
++use super::{Band, Corner, LineDepth, RawMask, clip_segment, split};
++use std::cell::Cell;
++
++const WIDTH: usize = 128;
++const HEIGHT: usize = 512;
++const WORKERS: [(usize, usize); 4] = [(1, 1), (2, 8), (8, 32), (17, 64)];
++const BLACK: [f32; 4] = [0., 0., 0., 1.];
++const WHITE: [f32; 4] = [1.; 4];
++thread_local! {
++    static CAPTURE: Cell<Option<(usize, usize)>> = const { Cell::new(None) };
++}
++
++pub(super) fn visit() {
++    CAPTURE.with(|c| {
++        if let Some((steps, probes)) = c.get() {
++            c.set(Some((steps + 1, probes)));
++        }
++    });
++}
++
++#[allow(dead_code)]
++pub(super) fn probe() {
++    CAPTURE.with(|c| {
++        if let Some((steps, probes)) = c.get() {
++            c.set(Some((steps, probes + 1)));
++        }
++    });
++}
++
++fn corner(x: f32, y: f32, z: f32, color: [f32; 4]) -> Corner {
++    Corner {
++        clip: [x / 64. - 1., 1. - y / 256., z, 1.],
++        color,
++        ..Corner::default()
++    }
++}
++
++fn paint(band: &mut Band<'_>) {
++    let line = |x0, y0, x1, y1, z, color| {
++        (corner(x0, y0, z, color), corner(x1, y1, z, color))
++    };
++    for y in [1., 9., 65., 509.] {
++        let (a, b) = line(16., y, 80., y, 0.5, WHITE);
++        band.raster_line(a, b, LineDepth::MeshOpaque, None);
++    }
++    for (a, b) in [
++        line(32., 128., 96., 192., 0.25, WHITE),
++        line(96., 320., 32., 256., 0.25, WHITE),
++    ] {
++        band.raster_line(a, b, LineDepth::MeshOpaque, None);
++    }
++    let (a, b) = line(10.25, 210., 10.75, 210., 0.25, [1., 0., 0., 0.5]);
++    band.raster_line(a, b, LineDepth::MeshBlend, None);
++    let (a, b) = line(16., 400., 80., 400., 0.5, [1., 1., 1., 0.5]);
++    band.raster_line(a, b, LineDepth::MeshOpaque, Some(RawMask { factor: 1., cutoff: 0.5 }));
++    let (a, b) = line(16., 420., 80., 420., 0.75, WHITE);
++    band.raster_line(a, b, LineDepth::DebugOverlay, None);
++    let (a, b) = line(16., 430., 80., 430., 0.25, WHITE);
++    band.raster_line(a, b, LineDepth::DebugScene, None);
++    let (a, b) = clip_segment(corner(16., 440., -0.5, WHITE), corner(80., 440., 0.5, WHITE)).unwrap();
++    band.raster_line(a, b, LineDepth::MeshOpaque, None);
++}
++
++fn initial() -> (Vec<[f32; 4]>, Vec<f32>) {
++    let mut depth = vec![1.; WIDTH * HEIGHT];
++    for y in [420, 430] {
++        depth[y * WIDTH..(y + 1) * WIDTH].fill(0.25);
++    }
++    (vec![BLACK; WIDTH * HEIGHT], depth)
++}
++
++fn gold() -> (Vec<[f32; 4]>, Vec<f32>) {
++    let (mut hdr, mut depth) = initial();
++    for y in [1, 9, 65, 509, 400, 420, 430] {
++        for x in 16..=80 {
++            hdr[y * WIDTH + x] = WHITE;
++            if y != 420 && y != 430 {
++                depth[y * WIDTH + x] = 0.5;
++            }
++        }
++    }
++    for s in 0..=64 {
++        for y in [128 + s, 256 + s] {
++            let i = y * WIDTH + 32 + s;
++            hdr[i] = WHITE;
++            depth[i] = 0.25;
++        }
++    }
++    hdr[210 * WIDTH + 10] = [0.5, 0., 0., 1.];
++    for s in 0..=32 {
++        let i = 440 * WIDTH + 48 + s;
++        hdr[i] = WHITE;
++        depth[i] = s as f32 / 64.;
++    }
++    (hdr, depth)
++}
++
++fn check(workers: usize, bands: usize) -> (usize, usize) {
++    let (mut hdr, mut depth) = initial();
++    CAPTURE.with(|c| assert_eq!(c.replace(Some((0, 0))), None));
++    let mut strips = split(WIDTH, HEIGHT, workers, &mut depth, &mut hdr);
++    assert_eq!(strips.len(), bands);
++    for band in &mut strips {
++        paint(band);
++    }
++    drop(strips);
++    let work = CAPTURE.with(|c| c.replace(None).unwrap());
++    let (g_hdr, g_depth) = gold();
++    let hdr_bits: Vec<_> = hdr.iter().flatten().map(|x| x.to_bits()).collect();
++    let gold_bits: Vec<_> = g_hdr.iter().flatten().map(|x| x.to_bits()).collect();
++    assert_eq!(hdr_bits, gold_bits, "literal HDR for workers={workers}");
++    assert!(depth.iter().zip(&g_depth).all(|(a,b)| a.to_bits() == b.to_bits()), "literal depth for workers={workers}");
++    if let Ok(dir) = std::env::var("R106_LINE_RAW") {
++        for (name, bytes) in [
++            ("hdr", hdr_bits.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>()),
++            ("depth", depth.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>()),
++        ] {
++            std::fs::write(std::path::Path::new(&dir).join(format!("{workers}-{name}.bin")), bytes).unwrap();
++        }
++    }
++    println!("R106_LINE_WORK workers={workers} bands={bands} steps={} probes={}",work.0,work.1);
++    work
++}
++
++#[test]
++fn single_band_literal_controls() {
++    assert_eq!(check(1,1),(620,0));
++}
++
++#[test]
++fn multiband_matches_literal_and_reduces_actual_steps() {
++    let mut rows = Vec::new();
++    for (workers,bands) in WORKERS.into_iter().skip(1) {
++        rows.push((workers, bands, check(workers,bands)));
++    }
++    for (workers,bands,(steps,probes)) in rows {
++        assert_eq!(steps,620,"R106_LINE_INTENDED_WORK_ONLY workers={workers} bands={bands} probes={probes}");
++    }
++}
++
++// Public dispatch proves that both raw LineList and DebugLineBatch still call
++// the shared raster path with the expected depth policy.
++#[test]
++fn public_raw_and_debug_dispatch_controls() {
++    use crate::{DebugLineBatch, DebugLineVertex, Draw, Frame, Material, SoftwareFramebuffer, ToneMapMode};
++    use std::sync::Arc;
++    use tria_geometry::{MeshData, Vertex};
++    use tria_math::{Mat4, Vec3};
++    use tria_scene::{Node, Scene};
++
++    let position = |x: f32, y: f32| Vec3::new(x / 64. - 1., 1. - y / 256., 0.5);
++    let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
++    frame.clear = BLACK;
++    frame.post_process.tone_map = ToneMapMode::Linear;
++    let vertices = [position(16., 9.), position(80., 9.)].map(|position| Vertex {
++        position, normal: Vec3::Z, uv: [0.; 2],
++    });
++    let mesh = MeshData::from_lines(vertices.to_vec(), vec![0, 1]).unwrap();
++    let node = Scene::new().add_root(Node::new("R106 raw line")).unwrap();
++    frame.draws.push(Draw::new(node, Arc::new(mesh), Arc::new(Material {
++        unlit: true, base_color: WHITE, ..Default::default()
++    }), Mat4::IDENTITY).unwrap());
++    for (y, depth_test) in [(65., true), (509., false)] {
++        frame.debug_lines.push(DebugLineBatch {
++            vertices: [position(16., y), position(80., y)].map(|p| DebugLineVertex {
++                position: p.to_array(), color: WHITE,
++            }).to_vec(),
++            depth_test,
++        });
++    }
++    let mut expected = vec![[0,0,0,255]; WIDTH * HEIGHT];
++    let mut depth = vec![1.0_f32; WIDTH * HEIGHT];
++    for y in [9,65,509] {
++        for x in 16..=80 {
++            expected[y * WIDTH + x] = [255;4];
++            if y == 9 { depth[y * WIDTH + x] = 0.5; }
++        }
++    }
++    for (workers, _) in WORKERS {
++        let mut image = SoftwareFramebuffer::new(WIDTH as u32, HEIGHT as u32).unwrap();
++        image.render_with_workers(&frame,workers).unwrap();
++        assert_eq!(image.pixels(),expected);
++        assert!(image.depth().iter().zip(&depth).all(|(a,b)| a.to_bits() == b.to_bits()));
++    }
++}
+--- /dev/null
++++ b/crates/tria-render/src/r106_line_band_safety_tests.rs
+@@ -0,0 +1,82 @@
++//! R106 supplemental exact finite represented row/band membership and pixel parity.
++use super::{Corner, LineDepth, RawMask, clip_segment, line_band_step_range, split};
++
++#[test]
++fn represented_row_intervals_match_exhaustive_indices() {
++    const H: usize = 512;
++    let cases = [
++        (7.999_999, 8.000_001, 17),
++        (8.000_001, 7.999_999, 17),
++        (0.1, 511.87, 513),
++        (511.87, 0.1, 513),
++        (-0.0, 0.0, 257),
++        (0.0, -0.0, 257),
++        (512., 512., 1),
++        (-0.1, -0.1, 1),
++        (63.75, 64.25, 3),
++        (64.25, 63.75, 3),
++        (-13.7, 520.1, 547),
++        (520.1, -13.7, 547),
++    ];
++    for (ay, by, steps) in cases {
++        for top in (0..H).step_by(8) {
++            let bottom = top + 8;
++            let admitted = line_band_step_range(ay, by, steps, top, bottom, H).unwrap();
++            let expected: Vec<_> = (0..=steps).filter(|&s| {
++                let t = s as f32 / steps as f32;
++                let row = (ay + (by - ay) * t).floor() as isize;
++                (top as isize..bottom as isize).contains(&row)
++            }).collect();
++            assert_eq!(admitted.collect::<Vec<_>>(), expected);
++        }
++    }
++    for (ay, by, steps) in [
++        (f32::NAN, 1., 4), (1., f32::INFINITY, 4),
++        (-f32::MAX, f32::MAX, 4), (0., 1., 0),
++        (0., 1., (1 << 24) + 1), (0., 1., usize::MAX),
++    ] {
++        assert!(line_band_step_range(ay,by,steps,0,8,H).is_none());
++    }
++    assert!(line_band_step_range(0.,511.,511,0,H,H).is_none());
++}
++
++#[test]
++fn non_dyadic_unequal_w_clipped_and_blend_pixels_match_direct() {
++    const W: usize=128;
++    const H: usize=512;
++    let corner = |x: f32,y: f32,z: f32,w: f32,color| Corner {
++        clip:[(x/64.-1.)*w,(1.-y/256.)*w,z*w,w],color,..Corner::default()
++    };
++    let a = corner(16.3,7.99,0.17,0.75,[1.,0.2,0.,0.42]);
++    let b = corner(109.7,254.31,0.67,3.25,[0.3,1.,0.7,0.76]);
++    let c = corner(87.33,300.671,-0.31,2.1,[0.2,0.73,1.,0.5]);
++    let d = corner(4.321,485.2,0.75,1.4,[0.95,0.21,0.4,0.5]);
++    let (e,f) = clip_segment(c,d).unwrap();
++    let g = corner(55.11,160.019,0.15,1.,[1.,0.,0.,0.5]);
++    let h = corner(55.7,160.34,0.63,1.1,[0.,1.,0.,0.5]);
++    let render = |workers| {
++        let mut hdr=vec![[0.,0.,0.,1.];W*H];
++        let mut depth=vec![1.;W*H];
++        for mut band in split(W,H,workers,&mut depth,&mut hdr) {
++            band.raster_line(a,b,LineDepth::MeshOpaque,None);
++            band.raster_line(b,a,LineDepth::MeshBlend,None);
++            band.raster_line(e,f,LineDepth::MeshOpaque,Some(RawMask{factor:1.,cutoff:0.5}));
++            band.raster_line(f,e,LineDepth::DebugScene,None);
++            band.raster_line(g,h,LineDepth::MeshBlend,None);
++            band.raster_line(h,g,LineDepth::DebugOverlay,None);
++        }
++        (hdr.iter().flatten().map(|v|v.to_bits()).collect::<Vec<_>>(),depth.iter().map(|v|v.to_bits()).collect::<Vec<_>>())
++    };
++    let expected=render(1);
++    assert!(expected.1.iter().any(|&d|d!=1.0_f32.to_bits()));
++    assert!(expected.0.as_chunks::<4>().0.iter().any(|p| p[0..3]!=[0,0,0]));
++    for workers in [2,8,17] {
++        assert_eq!(render(workers),expected);
++    }
++    if let Ok(dir) = std::env::var("R106_LINE_RAW") {
++        for (name,data) in [("supplement-hdr",expected.0),("supplement-depth",expected.1)] {
++            let bytes=data.iter().flat_map(|v|v.to_le_bytes()).collect::<Vec<_>>();
++            std::fs::write(std::path::Path::new(&dir).join(format!("{name}.bin")),bytes).unwrap();
++        }
++    }
++}
