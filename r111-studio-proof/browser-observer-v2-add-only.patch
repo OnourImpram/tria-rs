@@ -1,0 +1,360 @@
+diff --git a/scripts/r111-studio-scene-pointer-ownership/browser-v2.cjs b/scripts/r111-studio-scene-pointer-ownership/browser-v2.cjs
+new file mode 100644
+index 0000000..fdc2c59
+--- /dev/null
++++ b/scripts/r111-studio-scene-pointer-ownership/browser-v2.cjs
+@@ -0,0 +1,142 @@
++'use strict';
++// Genuine trusted page-delivered Chromium mouse and key witness, fresh actual
++// standalone CPU/WASM Studio, no physical GPU or OS shortcut claim.
++const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
++const {createHash}=require('node:crypto');
++const H=b=>createHash('sha256').update(b).digest('hex'),M=b=>({bytes:b.length,sha256:H(b)});
++const read=p=>{A(fs.statSync(p).isFile()&&fs.realpathSync(p)===p,p);return fs.readFileSync(p)};
++const segments=[
++ ['scenes','const SCENES = [','// Exact scene-builder file'],
++ ['replacement','function resetCamera() {','function resetGpuCanvas() {'],
++ ['pointer','const pointers = new Map();','// Wire controls'],
++ ['keyboard','// Keyboard shortcuts (1-9, 0 switch scenes;','new ResizeObserver('],
++];
++function getSegments(b){const s=b.toString('utf8');return Object.fromEntries(segments.map(([id,a,z])=>{A.equal(s.split(a).length,2);A.equal(s.split(z).length,2);A(s.indexOf(a)<s.indexOf(z));return [id,s.slice(s.indexOf(a),s.indexOf(z))]}))}
++function write(dir,n,b){fs.writeFileSync(path.join(dir,n),b,{flag:'wx'});return{file:n,...M(b)}}
++const same=(a,b)=>A.deepEqual(a,b);
++// Entity IDs are allocated per Exhibit; cross-instance equivalence requires
++// an identical ordered tree and exact own-ID resolution, not raw ID equality.
++function crossInstanceSelection(s){
++ const ids=s.tree.map(n=>n.id);A(ids.every(Number.isSafeInteger));A.equal(new Set(ids).size,ids.length);
++ const tree=s.tree.map(n=>({name:n.name,depth:n.depth,visible:n.visible,selected:n.selected}));
++ const selection=s.selection.map(n=>{
++  const i=ids.indexOf(n.id);A(i>=0);A.equal(s.tree[i].name,n.name);A.equal(s.tree[i].selected,true);return i;
++ });
++ A.deepEqual(selection,tree.flatMap((n,i)=>n.selected===true?[i]:[]));
++ return {tree,selection};
++}
++
++async function settle(p){await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))))}
++async function ready(p,scene,serial=0){await p.waitForFunction(({scene,serial})=>{const c=$('cpu');return studio&&!busy&&!dirty&&!playing&&!document.hidden&&!c.hidden&&$('gpu').hidden&&$('backend').textContent==='CPU · Rust/WASM'&&mode===scene&&c.dataset.renderedScene===String(scene)&&Number(c.dataset.renderSerial)>serial},{scene,serial},{timeout:90000});await settle(p)}
++async function install(p){
++ await p.evaluate(()=>{
++  const identities=new WeakMap();let next=0;const identity=x=>{if(!identities.has(x))identities.set(x,++next);return identities.get(x)};
++  const q={events:[],seen:new Set()};
++  q.snap=()=>{
++   const c=$('cpu'),rect=vp.getBoundingClientRect(),tree=JSON.parse(studio.scene_tree_json());
++   return {studio:identity(studio),scene:mode,camera:{yaw,pitch,zoom,t,playing},tree,selection:tree.filter(n=>n.selected===true).map(n=>({id:n.id,name:n.name})),selectedName:studio.selected_name(),picked:$('picked').textContent,
++    history:JSON.parse(studio.edit_history_preview_json()),pointers:[...pointers.keys()],captured:[...q.seen].filter(id=>vp.hasPointerCapture(id)),gizmoOwner:gizmoDragOwner,moved,focus:document.activeElement.id,
++    runtime:{backend:$('backend').textContent,serial:Number(c.dataset.renderSerial),renderedScene:c.dataset.renderedScene,visible:!c.hidden&&$('gpu').hidden&&!document.hidden,forcedCpu,width:c.width,height:c.height},
++    rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height},address:{url:location.href,timeOrigin:performance.timeOrigin}};
++  };
++  for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture','gotpointercapture'])window.addEventListener(type,e=>{
++   if(e.type==='pointerdown')q.seen.add(e.pointerId);
++   q.events.push({type:e.type,trusted:e.isTrusted,pointerId:e.pointerId,pointerType:e.pointerType,x:e.x,y:e.y,buttons:e.buttons,target:e.target.id,prevented:e.defaultPrevented});
++  });
++  window.addEventListener('keydown',e=>q.events.push({type:e.type,trusted:e.isTrusted,key:e.key,target:e.target.id,prevented:e.defaultPrevented,alt:e.altKey,ctrl:e.ctrlKey,meta:e.metaKey,shift:e.shiftKey}));
++  Object.defineProperty(window,'__r111Pointer',{value:q});
++ });
++}
++const snap=p=>p.evaluate(()=>window.__r111Pointer.snap());
++const mark=p=>p.evaluate(()=>window.__r111Pointer.events.length);
++async function events(p,n){return p.evaluate(n=>window.__r111Pointer.events.slice(n),n)}
++function assertReady(s,scene){
++ A.equal(s.scene,scene);A.equal(s.runtime.renderedScene,String(scene));A.equal(s.runtime.backend,'CPU · Rust/WASM');A(s.runtime.visible&&s.runtime.forcedCpu&&!s.camera.playing);A(s.runtime.serial>0&&s.runtime.width>0&&s.runtime.height>0);
++}
++async function capture(p,dir,name){
++ const data=await p.evaluate(()=>{const s=window.__r111Pointer.snap(),c=$('cpu'),b=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let encoded='';for(let i=0;i<b.length;i+=32768)encoded+=String.fromCharCode(...b.subarray(i,i+32768));return {state:s,rgba:btoa(encoded)}});
++ const raw=Buffer.from(data.rgba,'base64');A.equal(raw.length,data.state.runtime.width*data.state.runtime.height*4);
++ return {state:data.state,rgba:write(dir,name+'.rgba',raw)};
++}
++const cameraSelection=s=>({camera:s.camera,tree:s.tree,selection:s.selection,selectedName:s.selectedName,picked:s.picked,history:s.history});
++function assertUnselected(s){A.deepEqual(s.selection,[]);A.equal(s.picked,'—')}
++function assertOnlyPrincipalKey(events,key){const e=events.filter(x=>x.type==='keydown');A.deepEqual(e,[{type:'keydown',trusted:true,key,target:'viewport',prevented:true,alt:false,ctrl:false,meta:false,shift:false}])}
++function assertDown(events){const down=events.filter(x=>x.type==='pointerdown');A.equal(down.length,1);A(down[0].trusted&&down[0].pointerType==='mouse'&&down[0].buttons===1&&down[0].target==='cpu');return down[0].pointerId}
++function assertUp(events,id){const up=events.filter(x=>x.type==='pointerup');A.equal(up.length,1);A(up[0].trusted&&up[0].pointerType==='mouse'&&up[0].pointerId===id&&up[0].buttons===0)}
++function assertOneHeld(s,id){A.deepEqual(s.pointers,[id]);A.deepEqual(s.captured,[id]);A.equal(s.gizmoOwner,null);A.equal(s.focus,'viewport')}
++function assertReplacement(old,now,target){
++ assertReady(now,target);A.notEqual(now.studio,old.studio);A.equal(now.focus,'viewport');A.equal(now.gizmoOwner,null);A(now.runtime.serial>old.runtime.serial);same(now.address,old.address);assertUnselected(now);A.equal(now.history.undoCount,0);A.equal(now.history.redoCount,0);
++}
++async function one(browser,origin,dir,kind,phase,signals){
++ const initial=kind==='move'?0:1,target=kind==='move'?1:0,digit=String(target+1);
++ const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});
++ try{
++  await context.route('**/*',r=>/^https?:/.test(r.request().url())&&new URL(r.request().url()).origin!==origin?r.abort():r.continue());
++  const p=await context.newPage();p.setDefaultTimeout(90000);
++  p.on('pageerror',e=>signals.pageErrors.push({kind,message:e.message}));p.on('console',e=>{if(e.type()==='error')signals.consoleErrors.push({kind,message:e.text()})});
++  p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==origin)signals.external.push(r.url())});
++  p.on('requestfailed',r=>signals.requestFailed.push({url:r.url(),error:r.failure()?.errorText??null}));
++  p.on('response',r=>{if(r.status()>=400)signals.http.push({url:r.url(),status:r.status()})});
++  await p.goto(origin+'/tria-rs/studio/?scene='+['gltf-pbr-gallery','physical-pbr-matrix'][initial]+'&keep=r111-pointer#cpu',{waitUntil:'load'});
++  await ready(p,initial);await install(p);
++  const first=await capture(p,dir,kind+'-initial');assertUnselected(first.state);
++  const rect=first.state.rect,x=Math.floor(rect.x+rect.width/2),y=Math.floor(rect.y+rect.height/2);
++  await p.mouse.move(x,y);const start=await mark(p);await p.mouse.down();await settle(p);
++  const held=await snap(p),downEvents=await events(p,start),id=assertDown(downEvents);assertOneHeld(held,id);A.equal(held.studio,first.state.studio);
++  const keyStart=await mark(p);await p.keyboard.press(digit);await ready(p,target,held.runtime.serial);
++  const before=await capture(p,dir,kind+'-replacement-before'),keyEvents=await events(p,keyStart);assertOnlyPrincipalKey(keyEvents,digit);assertReplacement(held,before.state,target);
++  const actionStart=await mark(p);
++  if(kind==='move')await p.mouse.move(x+38,y+22,{steps:1});
++  await p.mouse.up();await ready(p,target);
++  const after=await capture(p,dir,kind+'-replacement-after'),actionEvents=await events(p,actionStart);assertUp(actionEvents,id);
++  if(kind==='move')A(actionEvents.some(e=>e.type==='pointermove'&&e.trusted&&e.pointerId===id&&e.buttons===1));
++  A.deepEqual(after.state.pointers,[]);A.deepEqual(after.state.captured,[]);A.equal(after.state.studio,before.state.studio);same(after.state.address,before.state.address);
++  // Fresh current gesture, using the same visible viewport. The release case
++  // repeats centre selection on a newly reset gallery as a same-session hit oracle.
++  const resetStart=await mark(p);await p.keyboard.press(digit);await ready(p,target,after.state.runtime.serial);
++  const controlBefore=await capture(p,dir,kind+'-healthy-before'),resetEvents=await events(p,resetStart);assertOnlyPrincipalKey(resetEvents,digit);assertReplacement(after.state,controlBefore.state,target);
++  const r=controlBefore.state.rect,cx=Math.floor(r.x+r.width/2),cy=Math.floor(r.y+r.height/2);
++  await p.mouse.move(cx,cy);const healthyStart=await mark(p);await p.mouse.down();const healthyHeld=await snap(p);
++  if(kind==='move')await p.mouse.move(cx+38,cy+22,{steps:1});
++  await p.mouse.up();await ready(p,target);
++  const controlAfter=await capture(p,dir,kind+'-healthy-after'),healthyEvents=await events(p,healthyStart),hid=assertDown(healthyEvents);assertOneHeld(healthyHeld,hid);assertUp(healthyEvents,hid);A.deepEqual(controlAfter.state.pointers,[]);A.deepEqual(controlAfter.state.captured,[]);A.equal(controlAfter.state.studio,controlBefore.state.studio);
++  if(kind==='move'){
++   A.notDeepEqual(controlAfter.state.camera,controlBefore.state.camera);A.notEqual(controlAfter.rgba.sha256,controlBefore.rgba.sha256);same(controlAfter.state.selection,controlBefore.state.selection);
++  }else{
++   A.equal(controlAfter.state.selection.length,1);A.notEqual(controlAfter.state.picked,'—');A.equal(controlAfter.state.selectedName,controlAfter.state.picked);same(controlAfter.state.camera,controlBefore.state.camera);
++  }
++  const record={kind,phase,id,first,held,downEvents,before,keyEvents,after,actionEvents,controlBefore,resetEvents,healthyHeld,controlAfter,healthyEvents};
++  const raw=write(dir,kind+'.json',Buffer.from(JSON.stringify(record,null,2)+'\n'));
++  // Desired policy vs exact witnessed historical behavior. No synthetic event
++  // or ambiguous miss qualifies as OLD proof.
++  const retired=before.state.pointers.length===0&&before.state.captured.length===0;
++  if(phase==='new'){
++   A(retired);same(cameraSelection(after.state),cameraSelection(before.state));A.equal(after.rgba.sha256,before.rgba.sha256);
++  }else{
++   A.deepEqual(before.state.pointers,[id]);A.deepEqual(before.state.captured,[id]);
++   if(kind==='move'){
++    A.notDeepEqual(after.state.camera,before.state.camera);A.notEqual(after.rgba.sha256,before.rgba.sha256);same(after.state.selection,before.state.selection);same(after.state.history,before.state.history);
++    same(after.state.camera,controlAfter.state.camera);
++   }else{
++    same(after.state.camera,before.state.camera);A.equal(after.state.selection.length,1);A.notEqual(after.state.studio,controlAfter.state.studio);same(crossInstanceSelection(after.state),crossInstanceSelection(controlAfter.state));A.equal(after.state.picked,controlAfter.state.picked);A.equal(after.rgba.sha256,controlAfter.rgba.sha256);A.equal(before.rgba.sha256,controlBefore.rgba.sha256);same(after.state.history,before.state.history);
++   }
++  }
++  return {kind,raw,status:phase==='old'?'expected_old_red':'desired_green'};
++ }finally{await context.close()}
++}
++async function main(){
++ A.equal(process.argv.length,6);const root=fs.realpathSync(process.argv[2]),htmlPath=fs.realpathSync(process.argv[3]),dir=path.resolve(process.argv[4]),phase=process.argv[5];A(['old','new'].includes(phase));fs.mkdirSync(dir);
++ const source=read(path.join(root,'apps/studio/index.html')),html=read(htmlPath),a=getSegments(source),b=getSegments(html);same(a,b);
++ if(phase==='old')A.equal(H(source),'8fd3e213bb5dd48ab51506f6296b9219ba15ed5ec3ffff44fa5ec24d337d445d');
++ const sourceReceipt={template:M(source),studio:M(html),segments:Object.fromEntries(Object.entries(a).map(([id,k])=>[id,H(k)]))};
++ const signals={pageErrors:[],consoleErrors:[],external:[],requestFailed:[],http:[]};
++ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');if(['/favicon.ico','/tria-rs/favicon.ico','/tria-rs/studio/favicon.ico'].includes(u.pathname)){res.writeHead(204).end();return}if(u.pathname==='/tria-rs/studio/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(html);return}res.writeHead(404).end('Not found')});
++ await new Promise((ok,err)=>{server.once('error',err);server.listen(0,'127.0.0.1',ok)});const origin='http://127.0.0.1:'+server.address().port;let browser;
++ try{
++  const{chromium}=require('playwright');browser=await chromium.launch({headless:true});A.equal(require('playwright/package.json').version,'1.62.1');A.equal(browser.version(),'151.0.7922.34');
++  const cases=[];for(const kind of ['move','release'])cases.push(await one(browser,origin,dir,kind,phase,signals));
++  A(Object.values(signals).every(v=>v.length===0),signals);const receipt={schema:'tria-r111-studio-scene-pointer-browser-v2',phase,source:sourceReceipt,browser:browser.version(),playwright:'1.62.1',cases,oldRed:phase==='old'?2:0,fixed:phase==='new'?2:0,healthy:2,signals,scope:'genuine trusted page-delivered mouse and keyboard, actual paused CPU/WASM camera and selection; no OS or physical GPU claim'};
++  write(dir,'receipt.json',Buffer.from(JSON.stringify(receipt,null,2)+'\n'));console.log(JSON.stringify(receipt,null,2));
++ }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
++}
++main().catch(e=>{console.error('R111_POINTER_BROWSER_FAILURE',e);process.exitCode=2});
+diff --git a/scripts/r111-studio-scene-pointer-ownership/verify-browser-v2.py b/scripts/r111-studio-scene-pointer-ownership/verify-browser-v2.py
+new file mode 100644
+index 0000000..99c8230
+--- /dev/null
++++ b/scripts/r111-studio-scene-pointer-ownership/verify-browser-v2.py
+@@ -0,0 +1,206 @@
++#!/usr/bin/env python3
++"""Independent raw browser/source verification; never launches a browser."""
++import hashlib
++import json
++import pathlib
++import subprocess
++import sys
++
++SEGMENTS = (
++    ("scenes", b"const SCENES = [", b"// Exact scene-builder file"),
++    ("replacement", b"function resetCamera() {", b"function resetGpuCanvas() {"),
++    ("pointer", b"const pointers = new Map();", b"// Wire controls"),
++    ("keyboard", b"// Keyboard shortcuts (1-9, 0 switch scenes;", b"new ResizeObserver("),
++)
++OLD_SOURCE = "8fd3e213bb5dd48ab51506f6296b9219ba15ed5ec3ffff44fa5ec24d337d445d"
++
++
++def h(b):
++    return hashlib.sha256(b).hexdigest()
++
++
++def meta(b):
++    return {"bytes": len(b), "sha256": h(b)}
++
++
++def read(p):
++    assert p.is_file() and p.resolve() == p and not p.is_symlink(), p
++    return p.read_bytes()
++
++
++def load(p):
++    return json.loads(read(p))
++
++
++def segments(b):
++    ans = {}
++    for name, start, end in SEGMENTS:
++        assert b.count(start) == b.count(end) == 1 and b.index(start) < b.index(end)
++        ans[name] = b[b.index(start):b.index(end)]
++    return ans
++
++
++def frame(evidence, expected_name, record):
++    assert set(record) == {"state", "rgba"}
++    ref = record["rgba"]
++    assert ref["file"] == expected_name + ".rgba"
++    raw = read(evidence / ref["file"])
++    assert ref == {"file": expected_name + ".rgba", **meta(raw)}
++    state = record["state"]
++    run = state["runtime"]
++    assert run["backend"] == "CPU · Rust/WASM" and run["visible"] is run["forcedCpu"] is True
++    assert run["renderedScene"] == str(state["scene"]) and run["serial"] > 0 and not state["camera"]["playing"]
++    assert len(raw) == run["width"] * run["height"] * 4 and run["width"] > 0 and run["height"] > 0
++    assert all(x == 255 for x in raw[3::4])
++    assert any(raw[i:i+4] != raw[:4] for i in range(4, len(raw), 4)), "flat non-scene frame"
++    assert state["selection"] == [{"id": n["id"], "name": n["name"]} for n in state["tree"] if n.get("selected") is True]
++    return state, ref["sha256"]
++
++
++def principal_key(events, key):
++    actual = [x for x in events if x["type"] == "keydown"]
++    assert actual == [{"type": "keydown", "trusted": True, "key": key, "target": "viewport", "prevented": True,
++                       "alt": False, "ctrl": False, "meta": False, "shift": False}]
++
++
++def down(events):
++    d = [x for x in events if x["type"] == "pointerdown"]
++    assert len(d) == 1 and d[0]["trusted"] is True and d[0]["pointerType"] == "mouse" and d[0]["buttons"] == 1 and d[0]["target"] == "cpu"
++    return d[0]["pointerId"]
++
++
++def up(events, pointer):
++    d = [x for x in events if x["type"] == "pointerup"]
++    assert len(d) == 1 and d[0]["trusted"] is True and d[0]["pointerType"] == "mouse" and d[0]["buttons"] == 0 and d[0]["pointerId"] == pointer
++
++
++def move(events, pointer):
++    assert any(x["type"] == "pointermove" and x["trusted"] is True and x["buttons"] == 1 and x["pointerId"] == pointer for x in events)
++
++
++def held(s, pointer):
++    assert s["pointers"] == s["captured"] == [pointer] and s["gizmoOwner"] is None and s["focus"] == "viewport"
++
++
++def replaced(before, after, target):
++    assert before["studio"] != after["studio"] and after["scene"] == target and after["focus"] == "viewport"
++    assert after["gizmoOwner"] is None and after["runtime"]["serial"] > before["runtime"]["serial"]
++    assert before["address"] == after["address"] and after["selection"] == [] and after["picked"] == "—"
++    assert after["history"]["undoCount"] == after["history"]["redoCount"] == 0
++
++
++def camera_selection(s):
++    return {k: s[k] for k in ("camera", "tree", "selection", "selectedName", "picked", "history")}
++
++
++def cross_instance_selection(s):
++    # Only for cross-Exhibit comparison. Strict same-instance identity stays
++    # in camera_selection, and each raw selection still resolves its own IDs.
++    ids = [n["id"] for n in s["tree"]]
++    assert all(type(i) is int and abs(i) <= 2**53-1 for i in ids)
++    assert len(set(ids)) == len(ids)
++    tree = [{k: n[k] for k in ("name", "depth", "visible", "selected")} for n in s["tree"]]
++    selection = []
++    for n in s["selection"]:
++        i = ids.index(n["id"])
++        assert s["tree"][i]["name"] == n["name"] and s["tree"][i]["selected"] is True
++        selection.append(i)
++    assert selection == [i for i, n in enumerate(tree) if n["selected"] is True]
++    return {"tree": tree, "selection": selection}
++
++
++def verify(root, html, binding, evidence, phase):
++    template = read(root / "apps/studio/index.html")
++    built = read(html)
++    a, z = segments(template), segments(built)
++    assert a == z
++    if phase == "old":
++        assert h(template) == OLD_SOURCE
++    source = {"template": meta(template), "studio": meta(built), "segments": {k: h(v) for k, v in a.items()}}
++    sys.path.insert(0, str(root / "scripts"))
++    from artifact_inputs import input_snapshot, verify_binding
++    from package import validate_studio, STUDIO
++    names = set(subprocess.check_output(["git", "-C", str(root), "ls-files", "-z"]).decode().rstrip("\0").split("\0"))
++    record = load(binding)
++    assert record["mode"] == "fresh_build" and record["inputs"] == input_snapshot(root, names, "studio")
++    verify_binding(root, names, "studio", record, {STUDIO: html})
++    assert record["embedded_wasm_sha256"] == validate_studio(html)
++    assert all(h(read(root / n)) == v for n, v in record["inputs"]["files"].items())
++    receipt = load(evidence / "receipt.json")
++    assert receipt["schema"] == "tria-r111-studio-scene-pointer-browser-v2" and receipt["phase"] == phase
++    assert receipt["source"] == source and receipt["browser"] == "151.0.7922.34" and receipt["playwright"] == "1.62.1"
++    assert receipt["oldRed"] == (2 if phase == "old" else 0) and receipt["fixed"] == (2 if phase == "new" else 0) and receipt["healthy"] == 2
++    assert receipt["signals"] == {k: [] for k in ("pageErrors", "consoleErrors", "external", "requestFailed", "http")}
++    assert receipt["scope"] == "genuine trusted page-delivered mouse and keyboard, actual paused CPU/WASM camera and selection; no OS or physical GPU claim"
++    assert [x["kind"] for x in receipt["cases"]] == ["move", "release"]
++    expected_files = {"receipt.json"}
++    for kind, entry in zip(("move", "release"), receipt["cases"]):
++        filename = kind + ".json"
++        raw = read(evidence / filename)
++        assert entry == {"kind": kind, "raw": {"file": filename, **meta(raw)}, "status": "expected_old_red" if phase == "old" else "desired_green"}
++        q = json.loads(raw)
++        assert q["kind"] == kind and q["phase"] == phase
++        expected_files.add(filename)
++        target = 1 if kind == "move" else 0
++        key = str(target + 1)
++        states = {}
++        for field, suffix in (("first","initial"),("before","replacement-before"),("after","replacement-after"),
++                              ("controlBefore","healthy-before"),("controlAfter","healthy-after")):
++            name = kind+"-"+suffix
++            states[field] = frame(evidence, name, q[field])
++            expected_files.add(name+".rgba")
++        first, _ = states["first"]
++        before, before_rgba = states["before"]
++        after, after_rgba = states["after"]
++        control_before, control_before_rgba = states["controlBefore"]
++        control_after, control_after_rgba = states["controlAfter"]
++        pointer = down(q["downEvents"])
++        assert q["id"] == pointer
++        assert first["scene"] == 1-target and not first["selection"] and first["picked"] == "—"
++        assert q["held"]["studio"] == first["studio"]
++        held(q["held"], pointer)
++        principal_key(q["keyEvents"], key)
++        replaced(q["held"], before, target)
++        up(q["actionEvents"], pointer)
++        if kind == "move":
++            move(q["actionEvents"], pointer)
++        assert after["studio"] == before["studio"] and after["address"] == before["address"]
++        assert after["pointers"] == after["captured"] == []
++        principal_key(q["resetEvents"], key)
++        replaced(after, control_before, target)
++        healthy_pointer = down(q["healthyEvents"])
++        held(q["healthyHeld"], healthy_pointer)
++        up(q["healthyEvents"], healthy_pointer)
++        assert control_after["studio"] == control_before["studio"] and control_after["pointers"] == control_after["captured"] == []
++        if kind == "move":
++            move(q["healthyEvents"], healthy_pointer)
++            assert control_after["camera"] != control_before["camera"] and control_after_rgba != control_before_rgba
++            assert control_after["selection"] == control_before["selection"]
++        else:
++            assert len(control_after["selection"]) == 1 and control_after["picked"] != "—"
++            assert control_after["picked"] == control_after["selectedName"] and control_after["camera"] == control_before["camera"]
++        if phase == "new":
++            assert before["pointers"] == before["captured"] == []
++            assert camera_selection(after) == camera_selection(before) and after_rgba == before_rgba
++        else:
++            assert before["pointers"] == before["captured"] == [pointer]
++            if kind == "move":
++                assert after["camera"] != before["camera"] and after_rgba != before_rgba
++                assert after["selection"] == before["selection"] and after["history"] == before["history"]
++                assert after["camera"] == control_after["camera"]
++            else:
++                assert after["camera"] == before["camera"] and len(after["selection"]) == 1
++                assert after["studio"] != control_after["studio"]
++                assert cross_instance_selection(after) == cross_instance_selection(control_after)
++                assert after["picked"] == control_after["picked"]
++                assert after_rgba == control_after_rgba and before_rgba == control_before_rgba
++                assert after["history"] == before["history"]
++    assert {p.name for p in evidence.iterdir()} == expected_files and len(expected_files) == 13
++    return {"schema":"tria-r111-studio-scene-pointer-independent-v2","phase":phase,"oldRed":receipt["oldRed"],"fixed":receipt["fixed"],
++            "healthy":2,"rawFiles":13,"source":source,"binding":meta(read(binding)),"compilerInputs":len(record["inputs"]["files"]),
++            "compilerInputSha256":record["inputs"]["sha256"],"receipt":meta(read(evidence/"receipt.json")),"scope":receipt["scope"]}
++
++
++if __name__ == "__main__":
++    assert len(sys.argv) == 6 and sys.argv[5] in ("old", "new")
++    print(json.dumps(verify(*(pathlib.Path(x).resolve() for x in sys.argv[1:5]),sys.argv[5]),sort_keys=True,indent=2))
