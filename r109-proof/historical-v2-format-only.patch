@@ -1,0 +1,76 @@
+diff --git a/crates/tria-text/src/web.rs b/crates/tria-text/src/web.rs
+index 643a4981..a9c04e7b 100644
+--- a/crates/tria-text/src/web.rs
++++ b/crates/tria-text/src/web.rs
+@@ -660,8 +660,7 @@ fn bounded(
+     let outlines = font.outline_glyphs();
+     let metrics = font.metrics(design_size, loc);
+     let glyph_metrics = font.glyph_metrics(design_size, loc);
+-    let line_step =
+-        ((metrics.ascent - metrics.descent + metrics.leading) * scale).max(size) * 1.25;
++    let line_step = ((metrics.ascent - metrics.descent + metrics.leading) * scale).max(size) * 1.25;
+     if !line_step.is_finite() {
+         return Err(WebTextError("invalid font line metrics"));
+     }
+diff --git a/crates/tria-text/src/web_tests.rs b/crates/tria-text/src/web_tests.rs
+index 639388c1..96dab88c 100644
+--- a/crates/tria-text/src/web_tests.rs
++++ b/crates/tria-text/src/web_tests.rs
+@@ -271,7 +271,12 @@ fn check_world_mesh(mesh: &MeshData, text: &str, size: f32, depth: f32, expected
+     assert_eq!(mesh.topology(), tria_geometry::Topology::TriangleList);
+     mesh.validate().unwrap();
+     let vertices = mesh.vertices();
+-    let mut bounds = [f32::INFINITY, f32::NEG_INFINITY, f32::INFINITY, f32::NEG_INFINITY];
++    let mut bounds = [
++        f32::INFINITY,
++        f32::NEG_INFINITY,
++        f32::INFINITY,
++        f32::NEG_INFINITY,
++    ];
+     for v in vertices {
+         let p = v.position;
+         bounds[0] = bounds[0].min(p.x);
+@@ -293,7 +298,10 @@ fn check_world_mesh(mesh: &MeshData, text: &str, size: f32, depth: f32, expected
+             vertices[i[1] as usize].position,
+             vertices[i[2] as usize].position,
+         ];
+-        if [a, b, c].iter().all(|p| (p.z - depth * 0.5).abs() < 1e-6 * size) {
++        if [a, b, c]
++            .iter()
++            .all(|p| (p.z - depth * 0.5).abs() < 1e-6 * size)
++        {
+             let twice_area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+             assert!(twice_area > 0.0);
+             cap_area += twice_area * 0.5;
+@@ -321,13 +329,8 @@ fn r109_web_design_units_preserve_small_world_geometry() {
+             ("II", [0.1, 0.7, 0.0, 0.7]),
+             ("I\nI", [0.1, 0.3, -1.25, 0.7]),
+         ] {
+-            let mesh = extrude_web_text(
+-                FONT,
+-                text,
+-                &[size, 0.0, 0.0, 0.0],
+-                OUTPUT_BYTES as f64,
+-            )
+-            .unwrap();
++            let mesh =
++                extrude_web_text(FONT, text, &[size, 0.0, 0.0, 0.0], OUTPUT_BYTES as f64).unwrap();
+             check_world_mesh(&mesh, text, size as f32, 0.0, expected);
+         }
+     }
+diff --git a/crates/tria-wasm/src/geometry/r109_text_tests.rs b/crates/tria-wasm/src/geometry/r109_text_tests.rs
+index d85741b3..1db8aa17 100644
+--- a/crates/tria-wasm/src/geometry/r109_text_tests.rs
++++ b/crates/tria-wasm/src/geometry/r109_text_tests.rs
+@@ -61,7 +61,10 @@ fn r109_text_raw_snapshot_preserves_authored_world_bounds() {
+             .collect();
+         for (axis, min, max) in [(0, 0.1, 0.3), (1, 0.0, 0.7), (2, 0.0, 0.0)] {
+             let lo = points.iter().map(|p| p[axis]).fold(f32::INFINITY, f32::min);
+-            let hi = points.iter().map(|p| p[axis]).fold(f32::NEG_INFINITY, f32::max);
++            let hi = points
++                .iter()
++                .map(|p| p[axis])
++                .fold(f32::NEG_INFINITY, f32::max);
+             assert!((lo - min * size as f32).abs() < 1e-6 * size as f32);
+             assert!((hi - max * size as f32).abs() < 1e-6 * size as f32);
+         }

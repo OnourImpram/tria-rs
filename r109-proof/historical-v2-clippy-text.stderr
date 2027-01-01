@@ -1,0 +1,33 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+    Checking stable_deref_trait v1.2.1
+    Checking once_cell v1.21.4
+    Checking foldhash v0.2.0
+    Checking bytemuck v1.25.2
+    Checking zerofrom v0.1.8
+    Checking smallvec v1.16.7
+    Checking tria-math v1.0.0 (/home/runner/work/_temp/text-lane/crates/tria-math)
+    Checking yoke v0.8.4
+    Checking font-types v0.12.7
+    Checking read-fonts v0.47.0
+    Checking tria-geometry v1.0.0 (/home/runner/work/_temp/text-lane/crates/tria-geometry)
+    Checking skrifa v0.50.0
+    Checking tria-text v1.0.0 (/home/runner/work/_temp/text-lane/crates/tria-text)
+error: using `chunks_exact` with a constant chunk size
+   --> crates/tria-text/src/web_tests.rs:295:29
+    |
+295 |     for i in mesh.indices().chunks_exact(3) {
+    |                             ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<3>().0`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+    = note: `-D clippy::chunks-exact-to-as-chunks` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::chunks_exact_to_as_chunks)]`
+
+error: could not compile `tria-text` (lib test) due to 1 previous error

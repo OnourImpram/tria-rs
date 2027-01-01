@@ -1,0 +1,13 @@
+diff --git a/crates/tria-text/src/web_tests.rs b/crates/tria-text/src/web_tests.rs
+index 96dab88..8ae9a4e 100644
+--- a/crates/tria-text/src/web_tests.rs
++++ b/crates/tria-text/src/web_tests.rs
+@@ -292,7 +292,7 @@ fn check_world_mesh(mesh: &MeshData, text: &str, size: f32, depth: f32, expected
+         assert!((got - normalized * size).abs() < 1e-6 * size);
+     }
+     let mut cap_area = 0.0;
+-    for i in mesh.indices().chunks_exact(3) {
++    for i in mesh.indices().as_chunks::<3>().0 {
+         let [a, b, c] = [
+             vertices[i[0] as usize].position,
+             vertices[i[1] as usize].position,

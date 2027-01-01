@@ -1,0 +1,15 @@
+{
+  "actual": "V2 failed solely native text Clippy chunks_exact_to_as_chunks. All6 native text +2 raw tests, both fmt, wasm Clippy actually passed; none relabeled.",
+  "afterSha256": "64d9a074c9c93e33f118d43c8c96d771a0e4aa4512a5d8c0e2a96ed6edbda1eb",
+  "beforeSha256": "1814a63f4dc77d1d91eb0bae731ce51fdeed32b27fbe47d02c3ee16971876528",
+  "correctionPath": "crates/tria-text/src/web_tests.rs",
+  "formattedSource": "556b3bb51cf175af31253d5b1b8afd4926c85156",
+  "job": 164532271110,
+  "msrv": "Rust 1.88.0 stable as_chunks, https://doc.rust-lang.org/core/primitive.slice.html#method.as_chunks; exact 3-element chunks, same remainder omission as chunks_exact.",
+  "originalArtifactBytes": 232988,
+  "originalArtifactSha256": "4f97eaf04c07b2ff94aa94e9e5f9e71a97710ba4cf031477cb79f3a449c693cc",
+  "originalLogBytes": 116615,
+  "originalLogSha256": "9743371c088e476005c715074a17d9b555e7c10b483e97e017d15c6f9db6aea5",
+  "run": 53132596036,
+  "sourceTree": "50f7c45b69a7d11247a59dd89a304ad3d8ce3ed7"
+}
