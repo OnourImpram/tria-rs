@@ -6,6 +6,9 @@
 
 use std::fmt;
 
+mod web;
+pub use web::{WebTextError, extrude_web_text};
+
 use skrifa::{
     FontRef, MetadataProvider,
     instance::{LocationRef, Size},
@@ -779,7 +782,7 @@ mod tests {
     }
 
     /// The same font with another outline for `'I'`.
-    fn build_minimal_ttf(i_contour: &[(i16, i16)]) -> Vec<u8> {
+    pub(super) fn build_minimal_ttf(i_contour: &[(i16, i16)]) -> Vec<u8> {
         let upem: u16 = 1000;
         // Helper to encode a simple TrueType glyph (`glyf` record) from closed integer contours
         let encode_simple_glyph = |contours: &[&[(i16, i16)]]| -> Vec<u8> {

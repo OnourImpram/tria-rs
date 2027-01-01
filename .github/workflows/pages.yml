@@ -75,6 +75,7 @@ on:
       - 'scripts/r105-studio-modifier-keys/**'
       - 'scripts/r106-studio-gizmo-config/**'
       - 'scripts/r107-studio-gizmo-camera/**'
+      - 'scripts/r109-studio-authored-metallic/**'
       - 'scripts/r101-gpu-acquire/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
@@ -3489,7 +3490,7 @@ jobs:
           embedded=validate_studio(studio);sb=studio.read_bytes()
           assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded and input_snapshot(root,names,'studio')==record['inputs']
           for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==h((root/name).read_bytes())==digest,name
-          pins={'apps/studio/src/r98_glb_readiness_tests.rs': 'dee5554f2c6fe8297a8e67a6cea39662f5cfdd1ebb1d76ac40facd762a0923b0', 'apps/studio/src/r98_glb_readiness_desired_tests.rs': '6ceeb134d5668c2dcfdaada26dd4600002f6172d027f6638e988b2a126ea52f8', 'scripts/r98-studio-glb-readiness/browser.cjs': 'be952222f36f681beec1d2c502b4fce7d6bad11e1b35442812a332c20310223a', 'scripts/r98-studio-glb-readiness/verify.py': 'acab0ac25141e1095122b25904e7330b94cfa304bee067d8822bb19f9ed8d300', 'scripts/r98-studio-glb-readiness/fixtures.json': '4b0b0634e60e08390f8338ed95572149138b92fe453917013e7bfdff066c17eb', 'scripts/r98-studio-glb-readiness/desired-native.rs.txt': '7ff89e34727cca3cff633dccfefacd6c6302e50ac3f2279bc55ff7841f2919af'}
+          pins={'apps/studio/src/r98_glb_readiness_tests.rs': 'dee5554f2c6fe8297a8e67a6cea39662f5cfdd1ebb1d76ac40facd762a0923b0', 'apps/studio/src/r98_glb_readiness_desired_tests.rs': '6ceeb134d5668c2dcfdaada26dd4600002f6172d027f6638e988b2a126ea52f8', 'scripts/r98-studio-glb-readiness/browser.cjs': 'be952222f36f681beec1d2c502b4fce7d6bad11e1b35442812a332c20310223a', 'scripts/r98-studio-glb-readiness/verify.py': 'acab0ac25141e1095122b25904e7330b94cfa304bee067d8822bb19f9ed8d300', 'scripts/r98-studio-glb-readiness/browser-r109.cjs': 'a2c4e82d22ccec02b861de89224cdb1b334163fc10ef1ffebc0906a7a62ba649', 'scripts/r98-studio-glb-readiness/verify-r109.py': 'e4e867f18964095897d174ba7eafe97baecb71afa56c7ec0123558538bb55ff4', 'scripts/r98-studio-glb-readiness/fixtures.json': '4b0b0634e60e08390f8338ed95572149138b92fe453917013e7bfdff066c17eb', 'scripts/r98-studio-glb-readiness/desired-native.rs.txt': '7ff89e34727cca3cff633dccfefacd6c6302e50ac3f2279bc55ff7841f2919af'}
           for n,d in pins.items():assert h(git('show','HEAD:'+n))==h((root/n).read_bytes())==d,n
           run,attempt,job=int(os.environ['GITHUB_RUN_ID']),int(os.environ['GITHUB_RUN_ATTEMPT']),os.environ['GITHUB_JOB']
           assert run>0 and attempt>0 and job=='build'
@@ -3516,11 +3517,11 @@ jobs:
           rc=0
           cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r98_glb_readiness_desired_tests::r98_native_desired_exact_glb_export_readiness_reasons -- --exact --nocapture --test-threads=1 > "$E/native-desired.log" 2>&1 || rc=$?
           printf '%s\n' "$rc" > "$E/native-desired.exit"; cat "$E/native-desired.log"; test "$rc" = 0
-          node --check scripts/r98-studio-glb-readiness/browser.cjs
-          python3 -B scripts/r98-studio-glb-readiness/verify.py --self-test | tee "$E/pure.log"
+          node --check scripts/r98-studio-glb-readiness/browser-r109.cjs
+          python3 -B scripts/r98-studio-glb-readiness/verify-r109.py --self-test | tee "$E/pure.log"
           test ! -e "$E/raw"
-          capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r98-studio-glb-readiness/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/raw"
-          capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r98-studio-glb-readiness/verify.py --expect desired --exporter-origin r100-unlit-glb --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d ' ' -f 1)" --expected-host "$E/expected-host.json" --evidence "$E/raw" --native-evidence "$E/native" --native-log "$E/native.log" --desired-native-log "$E/native-desired.log"
+          capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r98-studio-glb-readiness/browser-r109.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/raw"
+          capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r98-studio-glb-readiness/verify-r109.py --expect desired --exporter-origin r100-unlit-glb --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d ' ' -f 1)" --expected-host "$E/expected-host.json" --evidence "$E/raw" --native-evidence "$E/native" --native-log "$E/native.log" --desired-native-log "$E/native-desired.log"
           cat "$E/actual.stderr" "$E/guard.stderr" "$E/receipt.json"
           [[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]
           python3 -B - "$ROOT" "$P" "$B" "$E" <<'PY'
@@ -3550,8 +3551,8 @@ jobs:
           assert len(static)==35 and len(validate_landing(static))==37 and binding['mode']=='fresh_build' and input_snapshot(root,names,'studio')==binding['inputs']
           assert len(binding['inputs']['files'])==built['inputCount'] and binding['inputs']['sha256']==built['inputSha256'] and validate_studio(pages/'studio/index.html')==built['embeddedWasmSha256']
           for name,digest in binding['inputs']['files'].items():assert hashlib.sha256(g('show','HEAD:'+name)).hexdigest()==pair(read_regular(root/name))['sha256']==digest,name
-          assert a['schema']=='tria-r98-studio-glb-readiness-v1' and a['targetPassed'] is r['actualTargetPassed'] is True and a['signals']==r['signals']=={'errors':[],'external':[],'http':[]} and a['playwright']=='1.62.1'
-          assert r['schema']=='tria-r98-studio-glb-readiness-independent-v1' and r['result']=='desired' and r['rawFiles']==261 and r['rawBrowserFiles']==216 and r['native']['rawFiles']==45 and r['native']['rows']==9 and r['native']['cases']==23 and r['noJs']==2
+          assert a['schema']=='tria-r98-studio-glb-readiness-r109-v1' and a['targetPassed'] is r['actualTargetPassed'] is True and a['signals']==r['signals']=={'errors':[],'external':[],'http':[]} and a['playwright']=='1.62.1'
+          assert r['schema']=='tria-r98-studio-glb-readiness-independent-r109-v1' and r['result']=='desired' and r['rawFiles']==261 and r['rawBrowserFiles']==216 and r['native']['rawFiles']==45 and r['native']['rows']==9 and r['native']['cases']==23 and r['noJs']==2
           rows='builtin-before builtin-after local whole-before whole-after right-selected right-hidden left-selected all-hidden hidden-before hidden-after invalid-import problem-before problem-after cancelled undo-last undo-first redo-first redo-last shown shown-before shown-after fresh animated-before animated-after paired-before paired-after reopened'.split()
           native_rows='initial right-hidden all-hidden undo-last undo-first redo-first redo-last shown fresh'.split()
           ready=set('local whole-before whole-after right-selected right-hidden left-selected undo-last undo-first redo-first shown shown-before shown-after fresh reopened'.split())
@@ -3755,14 +3756,14 @@ jobs:
           ( cd "$E"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS; sha256sum --strict -c SHA256SUMS >/dev/null )
           test "$(wc -l < "$E/SHA256SUMS")" = 4
           echo 'R101_PAGES_GPU_ACQUIRE_HARD_PASS actual=11 retained=6 fixed=5 manifest=4 archive=5'
-          bash scripts/r101-studio-export-gesture/run-current.sh "$ROOT" "$ROOT/pages" "$RUNNER_TEMP/studio-pages.build.json" "$RUNNER_TEMP/pages-browser-evidence/studio-export-gesture"
+          bash scripts/r101-studio-export-gesture/run-r109-current.sh "$ROOT" "$ROOT/pages" "$RUNNER_TEMP/studio-pages.build.json" "$RUNNER_TEMP/pages-browser-evidence/studio-export-gesture"
       - name: R102 legacy local import transaction ownership
         run: |
           set -euo pipefail
           ROOT="$GITHUB_WORKSPACE"
           E="$RUNNER_TEMP/pages-browser-evidence/studio-legacy-import-transaction"
           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
-          bash scripts/r102-studio-legacy-import-transaction/normalized-v2/run-current.sh "$ROOT" "$P" "$B" "$E"
+          bash scripts/r102-studio-legacy-import-transaction/normalized-v2/run-r109-current.sh "$ROOT" "$P" "$B" "$E"
       - name: R103 spatial audio activation and pending worklet ownership
         run: |
           set -euo pipefail
@@ -3790,14 +3791,21 @@ jobs:
           ROOT="$GITHUB_WORKSPACE"
           E="$RUNNER_TEMP/pages-browser-evidence/studio-gizmo-config-ownership"
           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
-          bash scripts/r106-studio-gizmo-config/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
+          bash scripts/r106-studio-gizmo-config/run-r109-current.sh "$ROOT" "$P" "$B" "$E"
       - name: R107 current Studio captured gizmo camera ownership
         run: |
           set -euo pipefail
           ROOT="$GITHUB_WORKSPACE"
           E="$RUNNER_TEMP/pages-browser-evidence/studio-gizmo-camera-ownership"
           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
-          bash scripts/r107-studio-gizmo-camera/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
+          bash scripts/r107-studio-gizmo-camera/run-r109-current.sh "$ROOT" "$P" "$B" "$E"
+      - name: R109 current Studio authored metallic ownership
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-authored-metallic"
+          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          bash scripts/r109-studio-authored-metallic/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

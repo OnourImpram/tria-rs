@@ -575,6 +575,13 @@ export class TriaEngine {
    */
   export_geometry_stl(id: number, max_bytes: number): Uint8Array;
   /**
+   * Builds independent static typography from bounded, caller-owned simple
+   * TrueType glyf outlines. No node or material is created. Numeric options
+   * are size, depth, reserved zero bevel size, reserved zero bevel segments.
+   * The maxBytes cap covers the complete represented static mesh payload.
+   */
+  create_text_geometry(font: Uint8Array, text: string, options: Float64Array, max_bytes: number): number;
+  /**
    * Copies an arbitrary interval of authored stored index items as owned u32 words.
    * Packet: topology, vertex count, total index count, first index, selected count,
    * followed by the selected stored indices. The explicit cap covers the selected
@@ -1253,6 +1260,7 @@ export interface InitOutput {
   readonly triaengine_clone_texture: (a: number, b: number) => [number, number, number];
   readonly triaengine_compile_shader_preset: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_create_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number) => [number, number, number];
+  readonly triaengine_create_text_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number];
   readonly triaengine_create_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number];
   readonly triaengine_create_texture_with_filter: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => [number, number, number];
   readonly triaengine_duplicate_unskinned_subtree: (a: number, b: number, c: number) => [number, number, number, number];

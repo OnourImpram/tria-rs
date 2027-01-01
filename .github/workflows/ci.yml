@@ -99,6 +99,7 @@ jobs:
           cargo install wasm-bindgen-cli --version 0.2.105 --locked
           npm install --no-save --no-package-lock playwright@1.62.1 typescript@6.0.2
           npx playwright install --with-deps chromium firefox
+          python3 -m pip install Pillow==12.1.0
       - run: xvfb-run -a python3 scripts/check.py --group gpu --adapter --require-vulkan-parity --window --report dist/gpu-linux.json
       - name: R101 native Full skin palette queue and readback
         run: |
@@ -373,8 +374,8 @@ jobs:
           npx tsc -p packages/tria-web
           mkdir -p dist/r102-sdk
           source_tap="dist/r102-sdk/source.log"
-          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs | tee "$source_tap"
-          python3 scripts/npm_consumer.py
+          node --test --test-reporter=spec packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs | tee "$source_tap"
+          python3 scripts/npm_consumer.py --r109-genuine-browser
           python3 -B scripts/verify-r102-pcd-rgba-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r102-pcd-rgba.test.mjs | tee dist/r102-sdk/pcd-joined-receipt.json
           mkdir -p dist/r103-sdk
           python3 -B scripts/verify-r103-hdr-legacy-rle-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r103-hdr-legacy-rle.test.mjs | tee dist/r103-sdk/hdr-legacy-joined-receipt.json
@@ -387,10 +388,14 @@ jobs:
           python3 -B scripts/verify-r106-tga-rgb555-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r106-tga-rgb555.test.mjs | tee dist/r106-sdk/tga-rgb555-joined-receipt.json
           mkdir -p dist/r107-sdk
           python3 -B scripts/verify-r107-escaped-data-uri-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r107-escaped-data-uri.test.mjs | tee dist/r107-sdk/escaped-data-uri-joined-receipt.json
+          mkdir -p dist/r109-sdk
+          python3 -B scripts/verify-r109-bmp32-bgrx-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r109-bmp32-bgrx.test.mjs | tee dist/r109-sdk/bmp32-bgrx-joined-receipt.json
           python3 -B scripts/verify-r104-uv-range-update-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r104-uv-range-update.test.mjs | tee dist/r104-sdk/uv-range-update-joined-receipt.json
           python3 -B scripts/verify-r105-node-direction-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r105-node-direction.test.mjs | tee dist/r105-sdk/node-direction-joined-receipt.json
           python3 -B scripts/verify-r106-transform-batch-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r106-transform-batch.test.mjs | tee dist/r106-sdk/transform-batch-joined-receipt.json
           python3 -B scripts/verify-r107-batch-transport-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r107-batch-transport.test.mjs | tee dist/r107-sdk/batch-transport-joined-receipt.json
+          python3 -B scripts/verify-r109-text-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-dir packages/tria-web/test | tee dist/r109-sdk/text-joined-receipt.json
+          python3 -B scripts/r109_gl2_ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --evidence dist/r109-sdk | tee dist/r109-sdk/gl2-joined-receipt.json
           node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
       - name: Clean-room first local GLB preview from the canonical Web package
         run: |

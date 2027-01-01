@@ -245,6 +245,24 @@ fn static_mesh_payload(mesh: &MeshData) -> Option<usize> {
 
 #[wasm_bindgen]
 impl TriaEngine {
+    /// Builds independent static typography from bounded, caller-owned simple
+    /// TrueType glyf outlines. No node or material is created. Numeric options
+    /// are size, depth, reserved zero bevel size, reserved zero bevel segments.
+    /// The maxBytes cap covers the complete represented static mesh payload.
+    pub fn create_text_geometry(
+        &mut self,
+        font: &[u8],
+        text: &str,
+        options: &[f64],
+        max_bytes: f64,
+    ) -> Result<u32> {
+        let mesh = tria::text::extrude_web_text(font, text, options, max_bytes)?;
+        // Admission and all fallible geometry work are complete before either
+        // resource collection is modified.
+        let handle = self.stage.meshes.insert(mesh);
+        Ok(self.geometries.insert(Geometry::imported(handle)))
+    }
+
     /// Parses one caller-owned binary or ASCII STL file into an independent
     /// static geometry. Source bytes are limited to 8 MiB; the parser's own
     /// geometry admission remains in force. No node or material is created.
@@ -1826,3 +1844,6 @@ mod r97_vox_import_tests;
 
 #[cfg(test)]
 mod r104_uv_range_controls;
+
+#[cfg(test)]
+mod r109_text_tests;

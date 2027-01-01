@@ -611,6 +611,13 @@ export class TriaEngine {
    */
   export_geometry_stl(id: number, max_bytes: number): Uint8Array;
   /**
+   * Builds independent static typography from bounded, caller-owned simple
+   * TrueType glyf outlines. No node or material is created. Numeric options
+   * are size, depth, reserved zero bevel size, reserved zero bevel segments.
+   * The maxBytes cap covers the complete represented static mesh payload.
+   */
+  create_text_geometry(font: Uint8Array, text: string, options: Float64Array, max_bytes: number): number;
+  /**
    * Copies an arbitrary interval of authored stored index items as owned u32 words.
    * Packet: topology, vertex count, total index count, first index, selected count,
    * followed by the selected stored indices. The explicit cap covers the selected
@@ -1438,6 +1445,7 @@ export interface InitOutput {
   readonly triaengine_clone_texture: (a: number, b: number, c: number) => void;
   readonly triaengine_compile_shader_preset: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_create_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => void;
+  readonly triaengine_create_text_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_create_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => void;
   readonly triaengine_create_texture_with_filter: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => void;
   readonly triaengine_duplicate_unskinned_subtree: (a: number, b: number, c: number, d: number) => void;
@@ -1633,13 +1641,15 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2548: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2460: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2147: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2025: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3459: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3450: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9008: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_3484: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3475: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2573: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2485: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_997: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_828: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2172: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2050: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9031: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

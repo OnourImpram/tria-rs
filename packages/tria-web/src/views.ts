@@ -112,6 +112,21 @@ export function isOrdinaryArrayBuffer(value: unknown): boolean {
   }
 }
 
+/** Exact attached, fixed ordinary ArrayBuffer bytes, without invoking caller metadata. */
+export function fixedOrdinaryArrayBufferBytes(value: unknown): {
+  /** Plain local Uint8Array spanning the entire admitted fixed ordinary ArrayBuffer, without copying. */
+  view: Uint8Array;
+  /** Intrinsic byte length of that backing ArrayBuffer. */
+  length: number
+} | null {
+  try {
+    const length = arrayBufferByteLength.call(value);
+    if (arrayBufferResizable?.call(value) === true) return null;
+    const view = new constructors.Uint8Array(value as ArrayBuffer);
+    return { view, length };
+  } catch { return null; }
+}
+
 /** A true ArrayBuffer, including an ArrayBuffer created in a different realm. */
 export function arrayBufferBytes(value: unknown): Uint8Array | null {
   try {

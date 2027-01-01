@@ -7,7 +7,7 @@ For repeated hover and selection queries against one snapshot, build a
 The picker borrows the frame; camera, pose, layer mask, geometry, or viewport
 edits require a new picker. It has the same geometric (not alpha-composited)
 semantics as the one-off query. It excludes unstyled points; for separate
-one-off native unstyled PointList selection, see [raw point pixel picking](RAW_POINT_PICKING.md).
+one-off native unstyled PointList selection, see [raw point pixel picking](RAW_POINT_PICKING.md). For a separate native one-off particle-only coverage query, see [particle pixel coverage picking](PARTICLE_PIXEL_PICKING.md); the prepared picker does not include particles.
 
 Preparation validates, deforms, projects, clips, snaps, and culls geometry
 once. The adaptive tile grid has at most 16,384 cells; each indexed clipped

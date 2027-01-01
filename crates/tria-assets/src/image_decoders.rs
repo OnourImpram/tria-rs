@@ -1,5 +1,5 @@
 //! Pure-Rust, zero-`unsafe` bounded decoders for Radiance RGBE (`.hdr`), OpenEXR (`.exr`),
-//! Truevision TGA (`.tga`), ordinary Windows BMP24, legacy DDS DXT1/BC1, DXT3/BC2, DXT5/BC3,
+//! Truevision TGA (`.tga`), ordinary Windows BMP24/BMP32, legacy DDS DXT1/BC1, DXT3/BC2, DXT5/BC3,
 //! tightly packed legacy DDS BGR24 and BGRA32, and optional KTX2 GPU-compressed textures.
 
 use crate::{AssetError, Limits, Result, RgbaImage};
@@ -791,11 +791,12 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     })
 }
 
-/// Decode an ordinary Windows 24-bit BI_RGB bitmap into owned, top-left
+/// Decode an ordinary Windows 24-bit or 32-bit BI_RGB bitmap into owned, top-left
 /// row-major opaque RGBA8. Only the 14-byte file header and 40-byte
 /// BITMAPINFOHEADER with an immediate, complete padded pixel array are
-/// supported. Check the whole extent and image limits before allocation.
-pub(crate) fn decode_bmp24(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
+/// supported. The high byte of a 32-bit BGRX pixel is unused, not alpha.
+/// Check the whole extent and image limits before allocation.
+pub(crate) fn decode_bmp(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     if bytes.len() > limits.max_buffer_bytes {
         return Err(AssetError::Limit("encoded image bytes"));
     }
@@ -840,11 +841,16 @@ pub(crate) fn decode_bmp24(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     if half(26) != 1 {
         return Err(AssetError::Decode("invalid BMP plane count".into()));
     }
-    if half(28) != 24 || word(30) != 0 {
-        return Err(AssetError::Unsupported(
-            "BMP image layout (expected 24-bit BI_RGB)".into(),
-        ));
-    }
+    let bytes_per_pixel = match (half(28), word(30)) {
+        (24, 0) => 3,
+        (32, 0) => 4,
+        // Keep the existing diagnostic for layouts outside the admitted scope.
+        _ => {
+            return Err(AssetError::Unsupported(
+                "BMP image layout (expected 24-bit BI_RGB)".into(),
+            ));
+        }
+    };
     if word(46) != 0 || word(50) != 0 {
         return Err(AssetError::Unsupported("BMP palette metadata".into()));
     }
@@ -863,7 +869,9 @@ pub(crate) fn decode_bmp24(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     let rgba_len = pixel_count
         .checked_mul(4)
         .ok_or(AssetError::Limit("BMP output allocation"))?;
-    let row_bytes = w.checked_mul(3).ok_or(AssetError::Limit("BMP row bytes"))?;
+    let row_bytes = w
+        .checked_mul(bytes_per_pixel)
+        .ok_or(AssetError::Limit("BMP row bytes"))?;
     let stride = row_bytes
         .checked_add(3)
         .map(|n| n & !3)
@@ -893,13 +901,17 @@ pub(crate) fn decode_bmp24(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     for (y, row) in payload.chunks_exact(stride).enumerate() {
         let dst_y = if signed_height < 0 { y } else { h - 1 - y };
         let dst = &mut pixels[dst_y * out_stride..(dst_y + 1) * out_stride];
-        for (&[blue, green, red], rgba) in row[..row_bytes]
-            .as_chunks::<3>()
-            .0
-            .iter()
-            .zip(dst.as_chunks_mut::<4>().0)
-        {
-            *rgba = [red, green, blue, 255];
+        let row = &row[..row_bytes];
+        let dst = dst.as_chunks_mut::<4>().0;
+        if bytes_per_pixel == 3 {
+            for (&[blue, green, red], rgba) in row.as_chunks::<3>().0.iter().zip(dst) {
+                *rgba = [red, green, blue, 255];
+            }
+        } else {
+            // BI_RGB 32bpp is BGRX; the unused high byte is not coverage alpha.
+            for (&[blue, green, red, _], rgba) in row.as_chunks::<4>().0.iter().zip(dst) {
+                *rgba = [red, green, blue, 255];
+            }
         }
     }
     Ok(RgbaImage {

@@ -161,6 +161,9 @@ export class GpuRenderer {
   #state: GpuRendererState = "ready";
   #error: TriaGpuError | null = null;
   #restoring: Promise<void> | null = null;
+  // Context return alone does not make an in-flight raw handle current.
+  #contextGeneration = 0;
+  #deferredContextReturn = false;
   #size: [number, number];
   #losses = 0;
   #frames = 0;
@@ -359,11 +362,30 @@ export class GpuRenderer {
    */
   restore(): Promise<void> {
     if (this.#state === "ready") return Promise.resolve();
-    this.#restoring ??= this.#open().finally(() => {
+    if (this.#restoring) return this.#restoring;
+    const generation = this.#contextGeneration;
+    let successor = false;
+    const restoring = this.#open().finally(() => {
       this.#restoring = null;
-      if (this.backend === "webgl2" && this.#isFreed()) releaseCanvas(this.canvas, this.#claim);
+      if (this.backend === "webgl2") {
+        if (this.#isFreed()) releaseCanvas(this.canvas, this.#claim);
+        successor = this.#deferredContextReturn && generation !== this.#contextGeneration;
+        this.#deferredContextReturn = false;
+      }
     });
-    return this.#restoring;
+    this.#restoring = restoring;
+    // The original callers still see the stale rejection. Drain that exact
+    // promise before allowing a fresh automatic attempt; never retry an
+    // unrelated failure or an owner which was freed in the meantime.
+    if (this.backend === "webgl2" && (this.#options.autoRestore ?? true)) {
+      const afterDrain = () => {
+        if (successor && !this.#restoring && this.#state === "lost" && this.#error?.code === "device_lost") {
+          this.#restoreUnasked();
+        }
+      };
+      void restoring.then(afterDrain, afterDrain);
+    }
+    return restoring;
   }
 
   /** Releases GPU resources and immediately stops loops using this renderer.
@@ -392,6 +414,7 @@ export class GpuRenderer {
     }
     this.#state = "restoring";
     const size = this.#size;
+    const generation = this.#contextGeneration;
     const staged = this.backend === "webgpu";
     let raw: RawRenderer | undefined;
     try {
@@ -399,13 +422,16 @@ export class GpuRenderer {
       // own this canvas. Create the replacement suspended so the async open cannot
       // configure the canvas; only bind it after verifying this owner is still live.
       raw = await open(this.canvas, this.backend, staged ? [0, 0] : size, this.#options);
-      if (this.#isFreed()) throw freedError();
+      this.#checkRestoreGeneration(generation);
       // A late GL2 request must also succeed before publishing this owner as ready.
       // Keep native size errors inside the restoration failure handler.
-      if (staged || size !== this.#size) raw.resize(...this.#size);
+      if (staged || size !== this.#size) {
+        raw.resize(...this.#size);
+        this.#checkRestoreGeneration(generation);
+      }
     } catch (error) {
       raw?.free();
-      const known = toGpuError(error);
+      const known = this.backend === "webgl2" && this.#isFreed() ? freedError() : toGpuError(error);
       if (!this.#isFreed()) {
         this.#state = "lost";
         this.#error = known;
@@ -418,6 +444,14 @@ export class GpuRenderer {
     this.#error = null;
     this.#frames = 0;
     this.#options.onRestored?.();
+  }
+
+  #checkRestoreGeneration(generation: number): void {
+    this.#checkFreed();
+    if (this.backend === "webgl2" &&
+        (generation !== this.#contextGeneration || contextIsLost(this.canvas))) {
+      throw new TriaGpuError("device_lost", "the WebGL2 context was lost during restoration");
+    }
   }
 
   #lose(error: TriaGpuError): void {
@@ -461,10 +495,26 @@ export class GpuRenderer {
   #onContextLost = (event: Event): void => {
     // Without this the browser never restores the context.
     event.preventDefault();
+    if (this.#state === "ready" || this.#state === "restoring") {
+      this.#contextGeneration += 1;
+      this.#deferredContextReturn = false;
+      if (this.#state === "restoring") {
+        // Keep the pending promise single-flight, but charge this real loss
+        // against the same consecutive-loss budget as a ready-device loss.
+        this.#losses += 1;
+        return;
+      }
+    }
     this.#lose(new TriaGpuError("device_lost", "the browser took the WebGL2 context"));
   };
 
   #onContextRestored = (): void => {
+    if (this.#state === "restoring" || this.#restoring) {
+      // A context may return before its obsolete raw promise does. Preserve
+      // that event for the single successor rather than joining the stale open.
+      this.#deferredContextReturn = true;
+      return;
+    }
     this.#restoreUnasked();
   };
 }

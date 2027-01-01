@@ -3,7 +3,7 @@ import type { TriaEngine as RawEngine } from "../wasm/tria_wasm.js";
 import { FrameLoop, OrbitControls, trackRendererLoop, untrackRendererLoop } from "./controls.ts";
 import { AssetTransfer, sourceFileBytes } from "./asset-transport.ts";
 import { fetchBytes, readPixels } from "./images.ts";
-import { arrayBufferBytes, exactOrdinaryTypedView, fixedOrdinaryTypedView, isOrdinaryArrayBuffer, localTypedView, ordinaryTypedView, requiredTypedView } from "./views.ts";
+import { arrayBufferBytes, exactOrdinaryTypedView, fixedOrdinaryArrayBufferBytes, fixedOrdinaryTypedView, isOrdinaryArrayBuffer, localTypedView, ordinaryTypedView, requiredTypedView } from "./views.ts";
 import {
   checkId,
   checkNumber,
@@ -45,6 +45,7 @@ import type {
   GeometryVertexAttribute,
   GeometryClosestSurfacePoint,
   GeometryOptions,
+  TextGeometryOptions,
   GlbExportOptions,
   HdrEnvironmentOptions,
   HdrEnvironmentPixels,
@@ -480,11 +481,73 @@ const GEOMETRY_KEYS: Keys<GeometryOptions> = {
 const IndexRangeArray = Uint32Array;
 const UvRangeArray = Float32Array;
 
+const TEXT_GEOMETRY_KEYS: Keys<TextGeometryOptions> = {
+  size: true, depth: true, bevelSize: true, bevelSegments: true, maxBytes: true,
+};
+const TextOptionArray = Float64Array;
+const charCode = String.prototype.charCodeAt;
+function checkedTextScalars(text: string): void {
+  if (typeof text !== "string") throw new TypeError("text must be a string");
+  if (text.length > 2048) throw new RangeError("text scalar length limit exceeded");
+  let count = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = charCode.call(text, i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const next = charCode.call(text, ++i);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) throw new TypeError("text contains an unpaired surrogate");
+    } else if (c >= 0xdc00 && c <= 0xdfff) {
+      throw new TypeError("text contains an unpaired surrogate");
+    }
+    if (++count > 1024) throw new RangeError("text scalar length limit exceeded");
+  }
+}
 /** Meshes from your own data, `engine.geometries`. */
 export class Geometries {
   private readonly raw: RawEngine;
   constructor(raw: RawEngine) {
     this.raw = raw;
+  }
+
+  /**
+   * Creates a new static geometry from caller-owned simple TrueType glyf text.
+   * Fixed 8 MiB font source and 1024-scalar text limits precede WASM marshalling.
+   * No variable/CFF/collection/composite outlines, shaping or bevel support.
+   * Native work/mesh limits are independent of these transport checks.
+   */
+  fromText(font: FileData, text: string, options: TextGeometryOptions = {}): GeometryId {
+    assertEngineLive(this.raw);
+    checkOptions("text geometry", options, TEXT_GEOMETRY_KEYS);
+    assertEngineLive(this.raw);
+    checkedTextScalars(text);
+    const sizeValue = options.size;
+    const size = sizeValue === undefined ? 1 : sizeValue;
+    assertEngineLive(this.raw);
+    const depthValue = options.depth;
+    const depth = depthValue === undefined ? 0.2 : depthValue;
+    assertEngineLive(this.raw);
+    const bevelSizeValue = options.bevelSize;
+    const bevelSize = bevelSizeValue === undefined ? 0 : bevelSizeValue;
+    assertEngineLive(this.raw);
+    const bevelSegmentsValue = options.bevelSegments;
+    const bevelSegments = bevelSegmentsValue === undefined ? 0 : bevelSegmentsValue;
+    assertEngineLive(this.raw);
+    const maxBytesValue = options.maxBytes;
+    const maxBytes = maxBytesValue === undefined ? 16 * 1024 * 1024 : maxBytesValue;
+    assertEngineLive(this.raw);
+    if (!Number.isFinite(size) || size < 0.01 || size > 100) throw new RangeError("text size out of range");
+    if (!Number.isFinite(depth) || depth < 0 || depth > size || (depth > 0 && depth < 0.00001)) {
+      throw new RangeError("text depth out of range");
+    }
+    if (bevelSize !== 0 || bevelSegments !== 0) throw new RangeError("text bevel unsupported");
+    if (!Number.isInteger(maxBytes) || maxBytes < 1 || maxBytes > 16 * 1024 * 1024) {
+      throw new RangeError("text output maxBytes out of range");
+    }
+    const bytes = fixedOrdinaryTypedView(font, "Uint8Array") ?? fixedOrdinaryArrayBufferBytes(font);
+    if (!bytes) throw new TypeError("font must be attached ordinary fixed ArrayBuffer or Uint8Array");
+    if (bytes.length > 8 * 1024 * 1024) throw new RangeError("font source byte limit exceeded");
+    assertEngineLive(this.raw);
+    return this.raw.create_text_geometry(bytes.view, text,
+      new TextOptionArray([size, depth, bevelSize, bevelSegments]), maxBytes);
   }
 
   /**

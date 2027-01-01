@@ -234,6 +234,48 @@ pub(crate) fn transparency_pose_bounds(
     posed
 }
 
+// Test-only scoped observation of actual broad local-bound calls and loop work.
+#[cfg(test)]
+pub(crate) mod r109_pose_observation {
+    use std::cell::Cell;
+
+    thread_local! {
+        static COUNTS: Cell<Option<(usize, usize)>> = const { Cell::new(None) };
+    }
+
+    pub(crate) fn measure<T>(run: impl FnOnce() -> T) -> (T, (usize, usize)) {
+        struct Reset;
+        impl Drop for Reset {
+            fn drop(&mut self) {
+                COUNTS.with(|counts| counts.set(None));
+            }
+        }
+        COUNTS.with(|counts| {
+            assert!(counts.replace(Some((0, 0))).is_none());
+        });
+        let _reset = Reset;
+        let result = run();
+        let counts = COUNTS.with(|counts| counts.get().unwrap());
+        (result, counts)
+    }
+
+    pub(crate) fn call() {
+        COUNTS.with(|counts| {
+            if let Some((calls, joints)) = counts.get() {
+                counts.set(Some((calls + 1, joints)));
+            }
+        });
+    }
+
+    pub(crate) fn joint() {
+        COUNTS.with(|counts| {
+            if let Some((calls, joints)) = counts.get() {
+                counts.set(Some((calls, joints + 1)));
+            }
+        });
+    }
+}
+
 /// Local bounds of a mesh as drawn, after morph targets and skinning.
 ///
 /// Linear blend skinning places each vertex at a weighted mean of its joint
@@ -244,6 +286,8 @@ pub(crate) fn posed_bounds(
     morph_weights: &[f32],
     skin: Option<&SkinPalette>,
 ) -> Option<Aabb> {
+    #[cfg(test)]
+    r109_pose_observation::call();
     let morphed = morph_bounds(mesh, morph_weights)?;
     match skin {
         Some(palette)
@@ -253,6 +297,8 @@ pub(crate) fn posed_bounds(
         {
             let mut posed = morphed;
             for (i, joint) in palette.matrices.iter().enumerate() {
+                #[cfg(test)]
+                r109_pose_observation::joint();
                 let part = morphed.transformed(*joint)?;
                 posed = if i == 0 { part } else { posed.union(part) };
             }

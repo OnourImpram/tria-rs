@@ -150,15 +150,19 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r101-studio-export-gesture/browser.cjs",
                          "scripts/r101-studio-export-gesture/old-baseline.json",
                          "scripts/r101-studio-export-gesture/verify.py",
+                         "scripts/r101-studio-export-gesture/verify-r109.py",
                          "scripts/r101-studio-export-gesture/prepare-current.py",
                          "scripts/r101-studio-export-gesture/run-current.sh",
+                         "scripts/r101-studio-export-gesture/run-r109-current.sh",
                          "scripts/r102-studio-legacy-import-transaction/README.md",
                          "scripts/r102-studio-legacy-import-transaction/browser.cjs",
                          "scripts/r102-studio-legacy-import-transaction/normalized-v2/README.md",
                          "scripts/r102-studio-legacy-import-transaction/normalized-v2/browser.cjs",
                          "scripts/r102-studio-legacy-import-transaction/normalized-v2/prepare-current.py",
                          "scripts/r102-studio-legacy-import-transaction/normalized-v2/run-current.sh",
+                         "scripts/r102-studio-legacy-import-transaction/normalized-v2/run-r109-current.sh",
                          "scripts/r102-studio-legacy-import-transaction/normalized-v2/source-check.cjs",
+                         "scripts/r102-studio-legacy-import-transaction/normalized-v2/source-check-r109.cjs",
                          "scripts/r102-studio-legacy-import-transaction/normalized-v2/verify.py",
                          "scripts/r102-studio-legacy-import-transaction/old-baseline.json",
                          "scripts/r102-studio-legacy-import-transaction/verify.py",
@@ -3024,13 +3028,13 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             "origin={'schema':'tria-r98-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},",
             'env TRIA_R98_STUDIO_NATIVE_EVIDENCE="$E/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r98_glb_readiness_tests:: -- --nocapture --test-threads=1',
             'cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r98_glb_readiness_desired_tests::r98_native_desired_exact_glb_export_readiness_reasons -- --exact --nocapture --test-threads=1',
-            'node --check scripts/r98-studio-glb-readiness/browser.cjs',
-            'python3 -B scripts/r98-studio-glb-readiness/verify.py --self-test | tee "$E/pure.log"',
-            'capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r98-studio-glb-readiness/browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/raw"',
-            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r98-studio-glb-readiness/verify.py --expect desired --exporter-origin r100-unlit-glb',
+            'node --check scripts/r98-studio-glb-readiness/browser-r109.cjs',
+            'python3 -B scripts/r98-studio-glb-readiness/verify-r109.py --self-test | tee "$E/pure.log"',
+            'capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r98-studio-glb-readiness/browser-r109.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/raw"',
+            'capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r98-studio-glb-readiness/verify-r109.py --expect desired --exporter-origin r100-unlit-glb',
             '--desired-native-log "$E/native-desired.log"',
             '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
-            "assert r['schema']=='tria-r98-studio-glb-readiness-independent-v1' and r['result']=='desired' and r['rawFiles']==261 and r['rawBrowserFiles']==216",
+            "assert r['schema']=='tria-r98-studio-glb-readiness-independent-r109-v1' and r['result']=='desired' and r['rawFiles']==261 and r['rawBrowserFiles']==216",
             "verified['actualDeniedActivations']==5 and verified['actualWholeDownloads']==lane['downloadCount']==2",
             "assert nojs['treeHidden'] is nojs['skipHidden'] is True",
             "assert len(browser_wanted)==216 and set(bmap)==browser_wanted and bmap==r['rawBrowser']",
@@ -3061,14 +3065,31 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             'apps/studio/src/r98_glb_readiness_desired_tests.rs': '6ceeb134d5668c2dcfdaada26dd4600002f6172d027f6638e988b2a126ea52f8',
             'scripts/r98-studio-glb-readiness/browser.cjs': 'be952222f36f681beec1d2c502b4fce7d6bad11e1b35442812a332c20310223a',
             'scripts/r98-studio-glb-readiness/verify.py': 'acab0ac25141e1095122b25904e7330b94cfa304bee067d8822bb19f9ed8d300',
+            'scripts/r98-studio-glb-readiness/browser-r109.cjs': 'a2c4e82d22ccec02b861de89224cdb1b334163fc10ef1ffebc0906a7a62ba649',
+            'scripts/r98-studio-glb-readiness/verify-r109.py': 'e4e867f18964095897d174ba7eafe97baecb71afa56c7ec0123558538bb55ff4',
             'scripts/r98-studio-glb-readiness/fixtures.json': '4b0b0634e60e08390f8338ed95572149138b92fe453917013e7bfdff066c17eb',
             'scripts/r98-studio-glb-readiness/desired-native.rs.txt': '7ff89e34727cca3cff633dccfefacd6c6302e50ac3f2279bc55ff7841f2919af',
         }.items():
             self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
         folder = ROOT / "scripts/r98-studio-glb-readiness"
-        subprocess.run(["node", "--check", str(folder / "browser.cjs")], check=True)
-        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify.py"), "--self-test"], text=True)
+        subprocess.run(["node", "--check", str(folder / "browser-r109.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-r109.py"), "--self-test"], text=True)
         self.assertIn("R98 exact authored GLB/animation/paired wires and frozen ordered six-reason browser/native inventory: pure PASS; no product/native/browser execution.", proof)
+
+        self.assertIn("R109 exact ordered live-region inventory: 1 positive, 4 negative controls PASS.", proof)
+        import ast
+        lists = []
+        for filename in ("browser.cjs", "browser-r109.cjs", "verify.py", "verify-r109.py"):
+            source = (folder / filename).read_text(encoding="utf8")
+            line = next(line for line in source.splitlines() if line.startswith(("const LIVE_IDS=", "LIVE_IDS=")))
+            lists.append(ast.literal_eval(line.split("=", 1)[1].rstrip(";")))
+        historic, current, historic_py, current_py = lists
+        self.assertEqual(historic, historic_py)
+        self.assertEqual(len(historic), 22)
+        self.assertNotIn("authored-metallic-status", historic)
+        self.assertEqual(historic[8:10], ["authored-base-color-status", "gizmo-effective"])
+        self.assertEqual(current, historic[:9] + ["authored-metallic-status"] + historic[9:])
+        self.assertEqual(current_py, current)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):
@@ -4778,7 +4799,7 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
         body = workflow.split(step,1)[1].split('\n      - ',1)[0]
         for exact in ('node --test --test-reporter=tap "$S/ownership.test.cjs"',
                       'python -B "$S/verify.py" --mode green',
-                      'bash scripts/r101-studio-export-gesture/run-current.sh "$ROOT" "$ROOT/pages" "$RUNNER_TEMP/studio-pages.build.json" "$RUNNER_TEMP/pages-browser-evidence/studio-export-gesture"'):
+                      'bash scripts/r101-studio-export-gesture/run-r109-current.sh "$ROOT" "$ROOT/pages" "$RUNNER_TEMP/studio-pages.build.json" "$RUNNER_TEMP/pages-browser-evidence/studio-export-gesture"'):
             self.assertIn(exact, body)
         for forbidden in ("continue-on-error:", "scripts/build_pages.py --output", "npm install"):
             self.assertNotIn(forbidden, body)
@@ -4790,16 +4811,38 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
             "scripts/r101-studio-export-gesture/browser.cjs": "44e0fbad337b08d3938ceb3165f9b067866850529b6114326380ea7106b667f3",
             "scripts/r101-studio-export-gesture/old-baseline.json": "4e6cadec0db2fc15af04da10fd92df81d7a2883a86245b9b08510a7bbd8589d9",
             "scripts/r101-studio-export-gesture/verify.py": "e6cd761632c4b81da12043892eab81d4729cf1826ade801ca443a8d0d115a07b",
+            "scripts/r101-studio-export-gesture/verify-r109.py": "935d162fc2b69ca24af82808048501c2e4f6d87f421d47b9bca021e383c62987",
             "scripts/r101-studio-export-gesture/prepare-current.py": "26e9d24c8fc96256057b53f943f0e4df270e7bc09533947b2e28df8264dc4008",
             "scripts/r101-studio-export-gesture/run-current.sh": "82a352815198fe3389bf4c6661f616f7ef49b670704d12ffe152b7498e781894",
+            "scripts/r101-studio-export-gesture/run-r109-current.sh": "09d143ba668b46cfb9f9c4c6dac43e091df2e595b4fe2c8be16a1858b0c0f5ef",
         }
         for name, expected in pins.items():
             self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
-        wrapper = (ROOT / "scripts/r101-studio-export-gesture/run-current.sh").read_text(encoding="utf8")
+        wrapper = (ROOT / "scripts/r101-studio-export-gesture/run-r109-current.sh").read_text(encoding="utf8")
+        self.assertIn("verify-r109.py", wrapper)
         self.assertIn("--expect desired", wrapper)
         self.assertIn("R101_PAGES_HEADER_EXPORT_GESTURE_HARD_PASS browser=200", wrapper)
         for forbidden in ("cargo build", "npm install", "scripts/build_pages.py --output"):
             self.assertNotIn(forbidden, wrapper)
+
+    def test_r101_r109_live_region_schema_is_exactly_versioned(self):
+        import runpy
+        from package import ROOT
+        guard = runpy.run_path(str(ROOT / "scripts/r101-studio-export-gesture/verify-r109.py"))
+        expected = guard["expected_live_ids"]
+        legacy, current = guard["LIVE_IDS"], guard["LIVE_IDS_R109"]
+        self.assertEqual(len(legacy), 22)
+        self.assertEqual(current, legacy[:9] + ["authored-metallic-status"] + legacy[9:])
+        self.assertEqual(expected((ROOT / "apps/studio/index.html").read_bytes(), "r109"), current)
+        def markup(ids):
+            return "".join(f'<p id="{i}" role="status"></p>' for i in ids).encode()
+        self.assertEqual(expected(markup(legacy), "legacy"), legacy)
+        self.assertEqual(expected(markup(current), "r109"), current)
+        for invalid in (legacy, current + ["unknown-status"], current[:-1], current[:9] + current[10:] + ["authored-metallic-status"], current[:10] + ["authored-metallic-status"] + current[10:], current[:3] + current[4:]):
+            with self.assertRaises(AssertionError):
+                expected(markup(invalid), "r109")
+        with self.assertRaises(AssertionError):
+            expected(markup(current), "legacy")
 
     def test_permanent_r102_legacy_import_transaction_gate(self):
         import hashlib
@@ -4818,7 +4861,7 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
         body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
         for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-legacy-import-transaction"',
                       'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
-                      'bash scripts/r102-studio-legacy-import-transaction/normalized-v2/run-current.sh "$ROOT" "$P" "$B" "$E"'):
+                      'bash scripts/r102-studio-legacy-import-transaction/normalized-v2/run-r109-current.sh "$ROOT" "$P" "$B" "$E"'):
             self.assertIn(exact, body)
         for forbidden in ("continue-on-error:", "cargo build", "npm install", "scripts/build_pages.py --output"):
             self.assertNotIn(forbidden, body)
@@ -4829,7 +4872,9 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
             "scripts/r102-studio-legacy-import-transaction/normalized-v2/browser.cjs": "2a28343d0eb500747d4ca9b86d0f22c5d98162a208eae15b0be472eaf5e315e8",
             "scripts/r102-studio-legacy-import-transaction/normalized-v2/prepare-current.py": "109be6d29a7af99c716a6dbbe5a83eaf8811dda691371020beb9c8bf57e52364",
             "scripts/r102-studio-legacy-import-transaction/normalized-v2/run-current.sh": "1c97e0132ae36ed313cbee9751f2c95ddc26bee3b5f4f3663bfb4d9afb0faa60",
+            "scripts/r102-studio-legacy-import-transaction/normalized-v2/run-r109-current.sh": "e5165085be5a632d6c160050c681552adb61332d4c980b31dae747ae811f9cf9",
             "scripts/r102-studio-legacy-import-transaction/normalized-v2/source-check.cjs": "8e7a2582154188fe432861b71c641d5a1b0b8ebf96f986318294103978e5a198",
+            "scripts/r102-studio-legacy-import-transaction/normalized-v2/source-check-r109.cjs": "7dd15c6a2f8ec467d5d3ec8fc6e5eaebf1faaa2e6c778ee11cf9776b68a092fb",
             "scripts/r102-studio-legacy-import-transaction/normalized-v2/verify.py": "8cf1cf23e5707f247132d69edb0c1dd32f8e04b95c26d6fe419f31efdd12e7e1",
             "scripts/r102-studio-legacy-import-transaction/old-baseline.json": "e2da87f6a990bff88d8d1d9d864ca60674697e03e4a60b21f03b2fbe78b4a832",
             "scripts/r102-studio-legacy-import-transaction/verify.py": "8a05f17f4b637655d5263cb73220ba97b1cbb6afd506fa1d964dd05283332553",
@@ -4843,6 +4888,14 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
                       "source-check.cjs", "browser.cjs", "verify.py",
                       "R102_PAGES_LEGACY_IMPORT_TRANSACTION_HARD_PASS browser=498 rows_per_lane=43 choosers_per_lane=19 fixed=8 healthy=16 nojs=2 pure=23 manifest=512 archive=513"):
             self.assertIn(exact, wrapper)
+        current_wrapper = (folder / "run-r109-current.sh").read_text(encoding="utf8")
+        for exact in ("--expect desired", "--expected-origin-sha", "trap finish EXIT",
+                      "source-check-r109.cjs", "currentObserver", "HEAD:", "==23",
+                      "browser.cjs", "verify.py",
+                      "R102_PAGES_LEGACY_IMPORT_TRANSACTION_HARD_PASS browser=498 rows_per_lane=43 choosers_per_lane=19 fixed=8 healthy=16 nojs=2 pure=23 manifest=512 archive=513"):
+            self.assertIn(exact, current_wrapper)
+        for forbidden in ("cargo build", "npm install", "scripts/build_pages.py --output"):
+            self.assertNotIn(forbidden, current_wrapper)
         self.assertIn("verify_binding(", prepare)
         self.assertIn("verify_output(", prepare)
         self.assertIn("fresh_for_observation", prepare)
@@ -5047,7 +5100,7 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
         self.assertLess(workflow.index(step), workflow.index(upload))
         self.assertIn("- 'scripts/r106-studio-gizmo-config/**'", workflow)
         body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
-        command = 'bash scripts/r106-studio-gizmo-config/run-ordinary.sh "$ROOT" "$P" "$B" "$E"'
+        command = 'bash scripts/r106-studio-gizmo-config/run-r109-current.sh "$ROOT" "$P" "$B" "$E"'
         self.assertEqual(workflow.count(command), 1)
         for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-gizmo-config-ownership"',
                       'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', command):
@@ -5067,24 +5120,27 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
             "scripts/r106-studio-gizmo-config/ordinary-browser.cjs": "7d539fa636b7303b6b9b1b52e35b4e0d99694cc956d7b427bae8a2fcef6fc7e9",
             "scripts/r106-studio-gizmo-config/prepare-old.py": "c82adb36994aab4389442557071b3026237f669bf44ef7665d2d4d68c2da0d35",
             "scripts/r106-studio-gizmo-config/prepare-ordinary.py": "1e6b2382dd3e7004f9d8361f0ec743a3bd38c628f0e75265bd8669f0ff7f7c54",
+            "scripts/r106-studio-gizmo-config/prepare-r109.py": "3b50278a0642ca25a0b4744abf796885d3a4c6b85685c0d60e5a3d4b8f314857",
             "scripts/r106-studio-gizmo-config/run-old.sh": "0d0f1c1d3d55adafd598e36a1441e276d79b03b10d8fe359c6fc7024234c2835",
             "scripts/r106-studio-gizmo-config/run-ordinary.sh": "73bb741d054343d31176c430641d1d73816c8899370ab9dda95802439646fe5b",
+            "scripts/r106-studio-gizmo-config/run-r109-current.sh": "776faf31b23f2e5d5b9d81dc271e1929ba86a09f63233d2cfd8f26d118675bcc",
             "scripts/r106-studio-gizmo-config/verify-browser.py": "8fea08614ad7c65b0e11d095bf96df53d1128b760440c425eb80b08a50aba798",
             "scripts/r106-studio-gizmo-config/verify-ordinary.py": "c87380d212025123f818d7f9eca14e9fe79c9faffcd1f7bc3d3604e707a91d02",
+            "scripts/r106-studio-gizmo-config/verify-r109.py": "1ceff8a849fe255d14a6c65d7927af8c19e762e0287f6127fe176ed5a6670af6",
         }
         for name, expected in pins.items():
             self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
         folder = ROOT / "scripts/r106-studio-gizmo-config"
-        wrapper = (folder / "run-ordinary.sh").read_text(encoding="utf8")
-        prepare = (folder / "prepare-ordinary.py").read_text(encoding="utf8")
-        guard = (folder / "verify-ordinary.py").read_text(encoding="utf8")
+        wrapper = (folder / "run-r109-current.sh").read_text(encoding="utf8")
+        prepare = (folder / "prepare-r109.py").read_text(encoding="utf8")
+        guard = (folder / "verify-r109.py").read_text(encoding="utf8")
         for exact in ('trap finish EXIT', 'capture browser browser.json node "$S/ordinary-browser.cjs"',
-                      'capture verify verify.json python3 -B "$S/verify-ordinary.py"',
+                      'capture verify verify.json python3 -B "$S/verify-r109.py"',
                       'R106_PAGES_STUDIO_GIZMO_CONFIG_HARD_PASS fixed=3 old_red=0 healthy=4 rgba=57 documents=57 traces=7 raw=121 pixel_same_name=39 pixel_corrected_old_baseline=18 document_same_name=54 document_corrected_old_baseline=3 manifest=132 archive=133 reused_pages_build=1'):
             self.assertIn(exact, wrapper)
         self.assertEqual(wrapper.count('capture browser browser.json node "$S/ordinary-browser.cjs"'), 1)
         for exact in ('verify_binding(', 'verify_output(', 'input_snapshot(', 't==b and host==src',
-                      'literal admitted correction emitted byte exact'):
+                      'literal admitted correction emitted byte exact', 'verify_r109_gesture_segment(q)'):
             self.assertIn(exact, prepare)
         self.assertTrue(any(isinstance(n, ast.Import) and any(a.name == "sys" for a in n.names)
                             for n in ast.parse(guard).body), "Independent browser verifier imports sys")
@@ -5122,7 +5178,7 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
         self.assertLess(workflow.index(step), workflow.index(upload))
         self.assertIn("- 'scripts/r107-studio-gizmo-camera/**'", workflow)
         body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
-        command = 'bash scripts/r107-studio-gizmo-camera/run-ordinary.sh "$ROOT" "$P" "$B" "$E"'
+        command = 'bash scripts/r107-studio-gizmo-camera/run-r109-current.sh "$ROOT" "$P" "$B" "$E"'
         self.assertEqual(workflow.count(command), 1)
         for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-gizmo-camera-ownership"',
                       'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', command):
@@ -5143,25 +5199,28 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
             "scripts/r107-studio-gizmo-camera/ordinary-browser.cjs": "a98e06743a88a14b0c01dd61f80264590b04361a5c4213a2bdcd5943fb1ed2e6",
             "scripts/r107-studio-gizmo-camera/prepare-old.py": "e6e645fa14e3849d0ed9a5383efb134af70d4fa4c2d7e9e7967b26e2e0a5a978",
             "scripts/r107-studio-gizmo-camera/prepare-ordinary.py": "d4bf285bf3e3732743cdb11253f802ae9a776766bf4e6eb8123d36a4e6de98c2",
+            "scripts/r107-studio-gizmo-camera/prepare-r109.py": "b214445f373f0724a47f141107b86466b353d715d11490f6ea737ed1dbc49631",
             "scripts/r107-studio-gizmo-camera/run-old.sh": "00a06ca58831dfc77e63eff125b6f1b51dc23835f0aa35ea95d75dbf35c08435",
             "scripts/r107-studio-gizmo-camera/run-ordinary.sh": "92210661820de49519e6f823721abff988da92ee78a4c6d23cc2c965aea74385",
+            "scripts/r107-studio-gizmo-camera/run-r109-current.sh": "cbeabb9ac00f51dd718fdf6280e32c72b3fff437a151880c0f5d76f0829df371",
             "scripts/r107-studio-gizmo-camera/verify-browser.py": "274298267fdcd1ea111d4725d3b3ce875372046111523b7b37bd96360c68aeaa",
             "scripts/r107-studio-gizmo-camera/verify-ordinary.py": "33bc967e690f3e382b887689b5b8a55d32ba5231eda1365a947cba1b4befea73",
+            "scripts/r107-studio-gizmo-camera/verify-r109.py": "6f4bd041c052cf29e65c409ca22efd87f2152441ed5599cfd0275809bc4ea1e5",
         }
         folder = ROOT / "scripts/r107-studio-gizmo-camera"
         self.assertEqual(set(pins), {p.relative_to(ROOT).as_posix() for p in folder.rglob("*") if p.is_file()})
         for name, expected in pins.items():
             self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
-        wrapper = (folder / "run-ordinary.sh").read_text(encoding="utf8")
-        prepare = (folder / "prepare-ordinary.py").read_text(encoding="utf8")
-        guard = (folder / "verify-ordinary.py").read_text(encoding="utf8")
+        wrapper = (folder / "run-r109-current.sh").read_text(encoding="utf8")
+        prepare = (folder / "prepare-r109.py").read_text(encoding="utf8")
+        guard = (folder / "verify-r109.py").read_text(encoding="utf8")
         for exact in ('trap finish EXIT', 'capture browser browser.json node "$S/ordinary-browser.cjs"',
-                      'capture verify verify.json python3 -B "$S/verify-ordinary.py"',
+                      'capture verify verify.json python3 -B "$S/verify-r109.py"',
                       'R107_PAGES_STUDIO_GIZMO_CAMERA_HARD_PASS fixed=4 old_red=0 healthy=4 rgba=70 documents=70 traces=8 raw=148 pixel_same=41 pixel_corrected_old_baseline=29 document_same=41 document_corrected_old_baseline=29 manifest=159 archive=160 actual_pages=37 reused_pages_build=1 direct_camera_inert=1'):
             self.assertIn(exact, wrapper)
         self.assertEqual(wrapper.count('capture browser browser.json node "$S/ordinary-browser.cjs"'), 1)
         for exact in ('verify_binding(', 'verify_output(', 'input_snapshot(', 't==b and host==src',
-                      'literal admitted correction emitted byte exact'):
+                      'literal admitted correction emitted byte exact', 'verify_r109_gesture_segment(q)'):
             self.assertIn(exact, prepare)
         self.assertTrue(any(isinstance(n, ast.Import) and any(a.name == "sys" for a in n.names)
                             for n in ast.parse(guard).body), "Independent browser verifier imports sys")
@@ -5183,6 +5242,87 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
             self.assertNotIn(forbidden, body)
             self.assertNotIn(forbidden, wrapper)
             self.assertNotIn(forbidden, prepare)
+
+
+    def test_r109_retained_gizmo_handler_metallic_sync_migration(self):
+        import hashlib
+        import runpy
+        from package import ROOT
+        template = (ROOT / "apps/studio/index.html").read_bytes()
+        start, end = b"function syncGizmoGestureControls() {", b"vp.onpointermove = e => {"
+        self.assertEqual((template.count(start), template.count(end)), (1, 1))
+        segment = template[template.index(start):template.index(end)]
+        self.assertEqual(hashlib.sha256(segment).hexdigest(), "a48de1bb50de92a39ce35ab61941335fbed810bbc562d6a55473548ee2468990")
+        lines = segment.splitlines(keepends=True)
+        additions = (b"  syncAuthoredMetallicControls();\n", b"        syncAuthoredMetallicControls();\n")
+        self.assertEqual([lines.count(x) for x in additions], [1, 1])
+        prior = b"".join(line for line in lines if line not in additions)
+        self.assertEqual(hashlib.sha256(prior).hexdigest(), "f7a2ff7b03016a26570a406e01bfc692c567e25bf33dca9d5a97b3ef853637d3")
+        for name in ("r106-studio-gizmo-config", "r107-studio-gizmo-camera"):
+            guard = runpy.run_path(str(ROOT / "scripts" / name / "prepare-r109.py"))["verify_r109_gesture_segment"]
+            self.assertTrue(guard(segment))
+            for bad in (prior, segment.replace(additions[0], b"", 1),
+                        segment + additions[1], segment.replace(additions[0], b"  syncAuthoredBaseColorControls();\n", 1),
+                        segment.replace(b"  syncClipPreviewControls();\n", b"  syncClipPreviewControls(1);\n", 1)):
+                self.assertNotEqual(bad, segment)
+                with self.assertRaises(AssertionError):
+                    guard(bad)
+
+
+    def test_permanent_r109_studio_authored_metallic_ownership_gate(self):
+        import ast
+        import hashlib
+        from package import ROOT
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: R107 current Studio captured gizmo camera ownership\n'
+        step = '      - name: R109 current Studio authored metallic ownership\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1)
+        self.assertEqual(workflow.count(step), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(step))
+        self.assertLess(workflow.index(step), workflow.index(upload))
+        self.assertIn("- 'scripts/r109-studio-authored-metallic/**'", workflow)
+        body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
+        command = 'bash scripts/r109-studio-authored-metallic/run-ordinary.sh "$ROOT" "$P" "$B" "$E"'
+        self.assertEqual(workflow.count(command), 1)
+        for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-authored-metallic"',
+                      'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', command):
+            self.assertIn(exact, body)
+        folder = ROOT / "scripts/r109-studio-authored-metallic"
+        pins = {
+            "ORDINARY.md": "43a0e7f303ea576c6ad58fe5d439e558f81b950dbeca75bbe4efe3a4c3d8fba5",
+            "README.md": "045edcd4c7d1d61c696f8b8b6ef40b1091254c86bbe929bca715b74015ddef01",
+            "animated.glb": "be31e56f3c604f24e6a22ca73be61b5393c1cb8676c4b7aaf2b9f56560c559d6",
+            "browser.cjs": "da598f59e1a722963b185dafc72291d4cd30dc934b4aed802e728410ed77e84e",
+            "fixture.py": "8fd1c715a97b59a2035c7a13c839503f5d25282fce5cfb12f1b148811b53c3b2",
+            "prepare-ordinary.py": "3ddbde96eac03c235cbd2ee0651fd09584eb8c8174a3b249cb61fec8f8e9fc54",
+            "run-ordinary.sh": "40704130d83273331b97913bd4c6d96344c2c0c5f4f35b30978ebf3615c93d8d",
+            "static.glb": "a7c1eb9f7b8c057a547c16237f1096f7252a42b7f63844d56e186a0920d53fda",
+            "verify.py": "b4b984e910114ade8097bc2dd2cc52f086a5b6ff64084a66b1b713d50be4761d",
+        }
+        self.assertEqual(set(pins), {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()})
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        wrapper = (folder / "run-ordinary.sh").read_text(encoding="utf8")
+        prepare = (folder / "prepare-ordinary.py").read_text(encoding="utf8")
+        ast.parse(prepare)
+        for exact in ('trap finish EXIT', 'capture native env TRIA_R109_METALLIC_NATIVE_OUT="$E/native" cargo test --locked',
+                      'capture browser node "$S/browser.cjs"', 'capture verify python3 -B "$S/verify.py"',
+                      'test ! -s "$E/browser.stderr"', 'test ! -s "$E/verify.stderr"',
+                      'native=1 native_raw=15 captures=14 browser_raw=43 healthy=10 reused_pages_build=1'):
+            self.assertIn(exact, wrapper)
+        self.assertEqual(wrapper.count('capture browser node "$S/browser.cjs"'), 1)
+        for exact in ('verify_binding(', 'verify_output(', 'input_snapshot(', 'commit == os.environ["GITHUB_SHA"]',
+                      'record["mode"] == "fresh_build"', 'read(root / n)', 'git("show", "HEAD:" + n)'):
+            self.assertIn(exact, prepare)
+        for forbidden in ("continue-on-error:", "cargo build", "npm install", "scripts/studio.py --output",
+                          "scripts/build_pages.py --output", 'cp -a "$P"'):
+            self.assertNotIn(forbidden, body)
+            self.assertNotIn(forbidden, wrapper)
+            self.assertNotIn(forbidden, prepare)
+
 
 
 if __name__ == "__main__":

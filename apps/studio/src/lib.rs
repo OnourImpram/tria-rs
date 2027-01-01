@@ -2329,6 +2329,63 @@ impl Exhibit {
         Ok(true)
     }
 
+    /// Exact selected authored metallic factor, with the same static, uniquely
+    /// owned ordinary untextured Standard material admission as roughness.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_authored_metallic_json(&self) -> String {
+        let Some((id, _, material)) = self.selected_authored_roughness() else {
+            return "null".to_string();
+        };
+        // Promote the represented f32 exactly, so stale comparisons precede narrowing.
+        let metallic = if material.metallic == 0.0 {
+            0.0
+        } else {
+            f64::from(material.metallic)
+        };
+        format!(r#"{{"nodeId":"{}","metallic":{metallic}}}"#, id.get())
+    }
+
+    /// Apply exactly one ordinary material history command. Reject stale or
+    /// invalid original numbers and represented no-ops before any mutation.
+    #[cfg(target_arch = "wasm32")]
+    fn apply_selected_authored_metallic(
+        &mut self,
+        raw_id: u64,
+        expected: f64,
+        metallic: f64,
+    ) -> Result<bool> {
+        if !(0.0..=1.0).contains(&expected) || !(0.0..=1.0).contains(&metallic) {
+            return Ok(false);
+        }
+        let Some((id, handle, material)) = self.selected_authored_roughness() else {
+            return Ok(false);
+        };
+        let metallic = if metallic == 0.0 {
+            0.0
+        } else {
+            metallic as f32
+        };
+        if id.get() != raw_id
+            || f64::from(material.metallic) != expected
+            || material.metallic == metallic
+        {
+            return Ok(false);
+        }
+        let before = material.clone();
+        let mut after = before.clone();
+        after.metallic = metallic;
+        after.validate()?;
+        self.history.execute(
+            &mut self.stage,
+            EditCommand::SetMaterial {
+                handle,
+                before: Box::new(before),
+                after: Box::new(after),
+            },
+        )?;
+        Ok(true)
+    }
+
     // Walk exactly the authored ancestor chain, using the same inherited
     // visibility rule as Scene::visit_world without an extra world snapshot.
     fn local_visibility_flags(&self, id: NodeId) -> Option<(bool, bool)> {
@@ -3479,3 +3536,6 @@ mod r99_textured_gltf_trio_desired_tests;
 
 #[cfg(test)]
 mod r100_redo_selection_tests;
+
+#[cfg(test)]
+mod r109_authored_metallic_tests;

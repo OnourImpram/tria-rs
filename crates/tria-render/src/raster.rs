@@ -21,9 +21,9 @@ use crate::{
     CpuSpecularMapError, CpuToonGradientError, CpuViewDepthFogError, CpuWorldClipError,
     CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus,
     EnvironmentLighting, FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material,
-    NativeRenderProfile, NativeRenderProfileStatus, ParticleBatch, ParticleInstance, PickPrimitive,
-    PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture,
-    TextureTransform, ToneMapMode, additive_blend,
+    NativeRenderProfile, NativeRenderProfileStatus, ParticleBatch, ParticleInstance,
+    ParticlePixelPick, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
+    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     anisotropy_map::{self, PreparedAnisotropyMap},
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
@@ -5088,6 +5088,74 @@ impl Frame {
         Ok(best)
     }
 
+    /// One-off native particle-only coverage query, using top-left pixel indices.
+    ///
+    /// Samples the same unjittered CPU billboard footprint and level-zero
+    /// texture or procedural coverage as native particle color rendering.
+    /// Coverage alpha must exceed `1e-4`, and center depth must be in `[0, 1)`.
+    /// Returns the nearest locally covered particle; equal depths retain the
+    /// earlier batch, then the earlier original instance. Nonfinite projected
+    /// footprints or sampled coverage are not selectable.
+    ///
+    /// This is not framebuffer ownership or visibility: mesh depth, other
+    /// topology, compositing, post-processing and GPU coverage are not evaluated.
+    /// The existing mesh and prepared pixel pickers remain unchanged.
+    /// Zero dimensions or more than 16 Mi pixels return [`FrameError::Size`];
+    /// out-of-viewport pixels return `Ok(None)` after frame validation.
+    pub fn pick_particle_pixel(
+        &self,
+        pixel: [u32; 2],
+        size: [u32; 2],
+    ) -> Result<Option<ParticlePixelPick>, FrameError> {
+        validate_pixel_query(self, size)?;
+        if pixel[0] >= size[0] || pixel[1] >= size[1] {
+            return Ok(None);
+        }
+        let [x, y] = pixel.map(|v| v as usize);
+        let basis = ParticleProjectionBasis::new(self, size[0] as usize, size[1] as usize);
+        let mut best: Option<ParticlePixelPick> = None;
+        for (batch_index, batch) in self.particle_batches.iter().enumerate() {
+            for (instance, particle) in batch.instances.iter().enumerate() {
+                let Some(projected) = basis.project(batch, particle, self) else {
+                    continue;
+                };
+                let [cx, cy, rx, ry] = projected.center_radius;
+                if !(0.0..1.0).contains(&projected.depth)
+                    || ![cx - rx, cx + rx, cy - ry, cy + ry, 2.0 * rx, 2.0 * ry]
+                        .iter()
+                        .all(|v| v.is_finite())
+                    || !projected.columns.contains(&x)
+                    || !projected.rows.contains(&y)
+                    || best
+                        .as_ref()
+                        .is_some_and(|hit| projected.depth >= hit.depth)
+                {
+                    continue;
+                }
+                let sample = projected.sample(batch, particle, x, y);
+                if !sample.alpha.is_finite()
+                    || sample.alpha <= 1e-4
+                    || !sample.uv.iter().all(|v| v.is_finite())
+                {
+                    continue;
+                }
+                best = Some(ParticlePixelPick {
+                    batch: batch_index,
+                    instance,
+                    position: Vec3::new(
+                        particle.position_size[0],
+                        particle.position_size[1],
+                        particle.position_size[2],
+                    ),
+                    depth: projected.depth,
+                    uv: sample.uv,
+                    coverage_alpha: sample.alpha,
+                });
+            }
+        }
+        Ok(best)
+    }
+
     /// Builds a reusable viewport pixel picker for this immutable frame and
     /// size. See [`FramePixelPicker`] for the supported geometry and limits.
     pub fn pixel_picker(&self, size: [u32; 2]) -> Result<FramePixelPicker<'_>, FrameError> {
@@ -6684,7 +6752,6 @@ impl Band<'_> {
         p: &ParticleInstance,
         projected: &ParticleProjection,
     ) {
-        let [cx, cy, rx, ry] = projected.center_radius;
         let columns = &projected.columns;
         let rows = &projected.rows;
         let w_u = self.width;
@@ -6694,23 +6761,7 @@ impl Band<'_> {
                 if projected.depth >= self.depth[idx] {
                     continue;
                 }
-                let u = ((x as f32 + 0.5 - (cx - rx)) / (2.0 * rx)).clamp(0.0, 1.0);
-                let v = ((y as f32 + 0.5 - (cy - ry)) / (2.0 * ry)).clamp(0.0, 1.0);
-                let (rgb, alpha) = if let Some(tex) = &batch.texture {
-                    let s = tex.sample([u, v]);
-                    (
-                        [p.color[0] * s[0], p.color[1] * s[1], p.color[2] * s[2]],
-                        p.color[3] * s[3],
-                    )
-                } else {
-                    let dx = u - 0.5;
-                    let dy = v - 0.5;
-                    let falloff = (1.0 - (dx * dx + dy * dy) * 4.0).clamp(0.0, 1.0);
-                    (
-                        [p.color[0], p.color[1], p.color[2]],
-                        falloff * falloff * p.color[3],
-                    )
-                };
+                let ParticleSample { rgb, alpha, .. } = projected.sample(batch, p, x, y);
                 if alpha <= 1e-4 {
                     continue;
                 }
@@ -6834,6 +6885,47 @@ struct ParticleProjection {
     depth: f32,
     columns: std::ops::Range<usize>,
     rows: std::ops::Range<usize>,
+}
+
+struct ParticleSample {
+    uv: [f32; 2],
+    rgb: [f32; 3],
+    alpha: f32,
+}
+
+impl ParticleProjection {
+    #[inline]
+    fn sample(
+        &self,
+        batch: &ParticleBatch,
+        p: &ParticleInstance,
+        x: usize,
+        y: usize,
+    ) -> ParticleSample {
+        let [cx, cy, rx, ry] = self.center_radius;
+        let u = ((x as f32 + 0.5 - (cx - rx)) / (2.0 * rx)).clamp(0.0, 1.0);
+        let v = ((y as f32 + 0.5 - (cy - ry)) / (2.0 * ry)).clamp(0.0, 1.0);
+        let (rgb, alpha) = if let Some(tex) = &batch.texture {
+            let s = tex.sample([u, v]);
+            (
+                [p.color[0] * s[0], p.color[1] * s[1], p.color[2] * s[2]],
+                p.color[3] * s[3],
+            )
+        } else {
+            let dx = u - 0.5;
+            let dy = v - 0.5;
+            let falloff = (1.0 - (dx * dx + dy * dy) * 4.0).clamp(0.0, 1.0);
+            (
+                [p.color[0], p.color[1], p.color[2]],
+                falloff * falloff * p.color[3],
+            )
+        };
+        ParticleSample {
+            uv: [u, v],
+            rgb,
+            alpha,
+        }
+    }
 }
 
 struct PreparedParticle<'a> {

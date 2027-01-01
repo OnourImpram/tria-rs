@@ -42,9 +42,9 @@ pub use frame::{
     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
     DebugLineBatch, DebugLineVertex, Draw, DrawSurfacePick, EnvironmentMap, Frame, FramePicker,
     IblData, Material, NodeBinding, NodeShadows, ParticleBatch, ParticleInstance,
-    PerspectiveTransparencySortFallback, PerspectiveTransparencySortStatus, Pick, PickPrimitive,
-    PixelPick, PostProcessConfig, RawPointPixelPick, ShaderHandle, ShadingModel, SkinPalette,
-    SplatBatch, SplatRecord, Stage, Sun, Texture, TextureFilter,
+    ParticlePixelPick, PerspectiveTransparencySortFallback, PerspectiveTransparencySortStatus,
+    Pick, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShaderHandle,
+    ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage, Sun, Texture, TextureFilter,
 };
 pub use ibl::{EnvironmentCube, split_sum_table};
 pub use png::encode_png;

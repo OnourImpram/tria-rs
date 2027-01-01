@@ -2253,6 +2253,24 @@ pub struct RawPointPixelPick {
     /// Original vertex UV, before material texture transforms.
     pub uv: [f32; 2],
 }
+/// Nearest locally covered native particle at a viewport pixel.
+/// Batch and instance ordinals identify this immutable snapshot only; particles
+/// have no scene node identity. Returned by [`Frame::pick_particle_pixel`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ParticlePixelPick {
+    /// Particle batch ordinal in this snapshot.
+    pub batch: usize,
+    /// Original instance ordinal within that batch.
+    pub instance: usize,
+    /// Authored world-space particle center, not a billboard surface point.
+    pub position: Vec3,
+    /// Unjittered WebGPU center depth in `[0, 1)`; smaller is nearer.
+    pub depth: f32,
+    /// CPU billboard UV sampled at the pixel center.
+    pub uv: [f32; 2],
+    /// Local texture/procedural alpha times instance alpha before compositing.
+    pub coverage_alpha: f32,
+}
 /// Portable backend input, independent of the mutable stage.
 #[derive(Clone, Debug)]
 pub struct Frame {
@@ -4024,9 +4042,9 @@ impl Stage {
         let mut checked = CheckedMaterials::default();
         let mut casts_from = [Vec3::ONE * f32::INFINITY, Vec3::ONE * f32::NEG_INFINITY];
         // Local skin bounds depend on a shared mesh and the exact palette,
-        // not its instance world matrix. Reuse only adjacent eligible poses
+        // not its instance world matrix. Keep two recent eligible poses
         // within this extraction, never across a public palette edit.
-        let mut shared_pose = None;
+        let mut shared_pose = [None; 2];
         // Entirely static and small-palette scenes keep the old bounds path.
         let memo_enabled = self
             .skin_palettes
@@ -4035,7 +4053,7 @@ impl Stage {
         visit(&mut |item: T| {
             let (mesh, material) = item.resources();
             if (item.binding().layer_mask & self.layer_mask) == 0 || mesh.indices().is_empty() {
-                shared_pose = None;
+                shared_pose = [None; 2];
                 return Ok(());
             }
             let casts = casts_shadow(mesh, material) && self.node_shadows(item.node()).cast;
@@ -4056,7 +4074,7 @@ impl Stage {
                     item.bounds(self)
                 }
             } else {
-                shared_pose = None;
+                shared_pose = [None; 2];
                 None
             };
             // Reuse pre-expansion culling bounds only when they contain the
@@ -4258,8 +4276,8 @@ trait Item {
 }
 
 /// One exact local pose result, including an unknown extent (`None`). The
-/// entry is stack-local to `Stage::collect`, so neither an uncounted palette
-/// mutation nor a resource/scene edit can leave a stale snapshot cache.
+/// two-entry memo is stack-local to `Stage::collect`, so neither an uncounted
+/// palette mutation nor a resource/scene edit can leave a stale snapshot cache.
 #[derive(Clone, Copy)]
 struct SharedLocalPose {
     mesh: *const MeshData,
@@ -4273,10 +4291,10 @@ fn collect_pose_bounds<T: Item>(
     item: &T,
     mesh: &Arc<MeshData>,
     stage: &Stage,
-    memo: &mut Option<SharedLocalPose>,
+    memo: &mut [Option<SharedLocalPose>; 2],
 ) -> Option<WorldBounds> {
     let Some(skin) = item.binding().skin_index else {
-        *memo = None;
+        *memo = [None; 2];
         // Settled non-skinned items already have their cached world bounds.
         return item.bounds(stage);
     };
@@ -4292,12 +4310,18 @@ fn collect_pose_bounds<T: Item>(
     {
         let ptr = Arc::as_ptr(mesh);
         match *memo {
-            Some(entry) if entry.mesh == ptr && entry.skin == skin => entry.local,
+            [Some(entry), _] if entry.mesh == ptr && entry.skin == skin => entry.local,
+            [_, Some(entry)] if entry.mesh == ptr && entry.skin == skin => {
+                // A hit in the older entry promotes it to most recent.
+                memo.swap(0, 1);
+                entry.local
+            }
             _ => {
                 // Same original conservative union of every joint transform;
                 // do not substitute the active-joint transparency bounds.
                 let local = posed_bounds(mesh, weights, palette);
-                *memo = Some(SharedLocalPose {
+                memo[1] = memo[0];
+                memo[0] = Some(SharedLocalPose {
                     mesh: ptr,
                     skin,
                     local,
@@ -4306,7 +4330,7 @@ fn collect_pose_bounds<T: Item>(
             }
         }
     } else {
-        *memo = None;
+        *memo = [None; 2];
         posed_bounds(mesh, weights, palette)
     };
     local.map(|local| WorldBounds::new(local, *item.world()))
@@ -5278,3 +5302,7 @@ mod tests {
         assert_eq!(f2.draws[0].prev_model, f2.draws[0].model);
     }
 }
+
+#[cfg(test)]
+#[path = "r109_pose_memo_tests.rs"]
+mod r109_pose_memo_tests;
