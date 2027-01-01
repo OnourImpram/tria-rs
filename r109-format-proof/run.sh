@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -euo pipefail
+B=d2ce05970fe1e72fd85031e0190c756adf1bfb98
+T=e558ea18ddccfb6cb8e3fa29df5b65c1bbb7c07c
+P=$(realpath "$1"); L=$2; O=$(realpath -m "$3")
+test ! -e "$L"; test ! -e "$O"; mkdir -p "$O/commands"
+finish() {
+ local rc=$?; trap - EXIT
+ printf '%s\n' "$rc" > "$O/producer.exit"
+ if ! (cd "$O" || exit 1; find . -type f ! -path './SHA256SUMS' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS || exit 1; test -s SHA256SUMS || exit 1; sha256sum --strict -c SHA256SUMS >/dev/null); then
+   rc=1; printf '%s\n' "$rc" > "$O/producer.exit"
+ fi
+ exit "$rc"
+}
+trap finish EXIT
+capture() {
+ local n=$1 rc=0; shift
+ printf '%q ' "$@" > "$O/commands/$n.command"; printf '\n' >> "$O/commands/$n.command"
+ "$@" > "$O/commands/$n.stdout" 2> "$O/commands/$n.stderr" || rc=$?
+ printf '%s\n' "$rc" > "$O/commands/$n.exit"
+ cat "$O/commands/$n.stdout"; cat "$O/commands/$n.stderr" >&2
+ return "$rc"
+}
+test "$GITHUB_EVENT_NAME" = push; test "$GITHUB_REF" = refs/heads/hezarfen/r109-ordinary-format-producer
+test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+test "$(git show -s --format=%P HEAD)" = "$B"
+test "$(git rev-parse "$B^{tree}")" = 4714661f803ed381b5c853979b78e7e261266b55
+test -z "$(git status --porcelain)"
+(git rev-parse HEAD HEAD^{tree} HEAD^; printf '%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_JOB") > "$O/host.txt"
+(cd "$P"; sha256sum --strict -c SHA256SUMS) | tee "$O/helper-pins.txt"
+git worktree add --detach "$L" "$B"
+cd "$L"
+git apply --check "$P/ordinary-preformat.patch"; git apply --index "$P/ordinary-preformat.patch"
+git diff --cached --check; test "$(git write-tree)" = "$T"
+git -c user.name='Tria ordinary producer' -c user.email='tria-ci@users.noreply.github.com' commit -m 'Exact R109 ordinary preformat'
+test -z "$(git status --porcelain)"
+export RUSTUP_TOOLCHAIN=1.101.0 CARGO_TERM_COLOR=never
+args=(--lane "$L" --out "$O" --pins "$P/ordinary-preformat-receipt.json")
+capture preflight python3 -B "$P/verify-source.py" before "${args[@]}"
+capture install-toolchain rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy --target wasm32-unknown-unknown
+capture rust-version rustc -Vv
+capture cargo-version cargo -V
+capture rustfmt-version rustfmt --version
+capture clippy-version cargo clippy --version
+capture format-root cargo fmt --manifest-path Cargo.toml -p tria -p tria-assets -p tria-render -p tria-text
+capture format-wasm cargo fmt --manifest-path crates/tria-wasm/Cargo.toml -p tria-wasm
+capture format-studio cargo fmt --manifest-path apps/studio/Cargo.toml -p tria-studio
+capture verify-format python3 -B "$P/verify-source.py" format "${args[@]}"
+capture format-root-check cargo fmt --manifest-path Cargo.toml -p tria -p tria-assets -p tria-render -p tria-text -- --check
+capture format-wasm-check cargo fmt --manifest-path crates/tria-wasm/Cargo.toml -p tria-wasm -- --check
+capture format-studio-check cargo fmt --manifest-path apps/studio/Cargo.toml -p tria-studio -- --check
+git add -u; git diff --cached --check
+git -c user.name='Tria ordinary producer' -c user.email='tria-ci@users.noreply.github.com' commit --allow-empty -m 'Actual canonical rustfmt and exact bridge pin'
+git rev-parse HEAD HEAD^{tree} HEAD^ > "$O/formatted-source.txt"
+git diff "$B" HEAD --binary --full-index > "$O/formatted-full.patch"
+test -z "$(git status --porcelain)"
+# Strict lint actual, no tests or extra browser/package build.
+capture apt-update sudo apt-get update
+capture apt-install sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+for scope in core gpu wasm studio; do
+ case "$scope" in
+ core) path=Cargo.toml ;;
+ gpu) path=crates/tria-wgpu/Cargo.toml ;;
+ wasm) path=crates/tria-wasm/Cargo.toml ;;
+ studio) path=apps/studio/Cargo.toml ;;
+ esac
+ capture "$scope-native-lint" cargo clippy --locked --manifest-path "$path" --workspace --all-features --all-targets -- -D warnings
+ capture "$scope-wasm-lint" cargo clippy --locked --manifest-path "$path" --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+done
+test -z "$(git status --porcelain)"
+capture install-bindgen cargo +1.101.0 install wasm-bindgen-cli --version 0.2.105 --locked
+capture bindgen-version wasm-bindgen --version
+test "$(wasm-bindgen --version)" = 'wasm-bindgen 0.2.105'
+capture dual-web python3 -B scripts/web_sources.py --build
+capture binding-check python3 -B scripts/web_sources.py
+capture verify-output python3 -B "$P/verify-source.py" after "${args[@]}"
+git add -u; git diff --cached --check
+git write-tree > "$O/generated-source-tree.txt"
+git diff "$B" --cached --binary --full-index > "$O/final-direct-B-with-generated.patch"
+# Root reconstructs and checks the final actual tree before independently
+# regenerating BUNDLE.json/SHA256SUMS; no ordinary run in this helper.
