@@ -15,6 +15,7 @@ from package import project
 from web_sources import verify_current
 from npm_package_inventory import expected_members, verify_tarball
 from r109_gl2_ordinary import check_packed_gl2_generation, check_genuine_gl2_generation
+from r110_orbit_ordinary import check_packed_orbit
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packages/tria-web"
@@ -4234,6 +4235,27 @@ def check_packed_bmp32_bgrx(stage, consumer):
                                            result.returncode)
 
 
+def check_packed_ply_header_terminator(stage, consumer):
+    # One actual installed run from the existing canonical package. The source
+    # aggregate already ran the unchanged fixture once with its spec reporter.
+    import runpy
+
+    guard = runpy.run_path(str(ROOT / "scripts/verify-r110-ply-header-ordinary.py"))
+    name = "r110-ply-header-terminator.test.mjs"
+    original = (stage / "test" / name).read_bytes()
+    installed = guard["installed_fixture"](original)
+    assert not (consumer / name).exists()
+    (consumer / name).write_bytes(installed)
+    result = subprocess.run(["node", "--test", "--test-reporter=tap", name],
+                            cwd=consumer, capture_output=True, text=True)
+    print(result.stdout, end="", flush=True)
+    if result.stderr:
+        print(result.stderr, end="", flush=True)
+    result.check_returncode()
+    return guard["installed_observation"](ROOT, result.stdout, result.stderr,
+                                           result.returncode)
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -4439,6 +4461,7 @@ def main():
         package_report["tgaRgb555Witness"]=check_packed_tga_rgb555(stage,consumer)
         package_report["escapedDataUriWitness"]=check_packed_escaped_data_uri(stage,consumer)
         package_report["bmp32BgrxWitness"]=check_packed_bmp32_bgrx(stage,consumer)
+        package_report["plyHeaderTerminatorWitness"]=check_packed_ply_header_terminator(stage,consumer)
         package_report["lightBindingWitness"]["types"]=packed_types["r100-light-binding.types.ts"]
         package_report["indexRangeWitness"]=check_packed_index_range(stage,consumer)
         package_report["indexRangeWitness"]["types"]=packed_types["r101-index-range.types.ts"]
@@ -4458,6 +4481,8 @@ def main():
         package_report["batchTransportWitness"]["types"]=packed_types["r107-batch-transport.types.ts"]
         package_report["gl2GenerationWitness"]=check_packed_gl2_generation(
             stage, consumer, target.parent / "r109-sdk" / "node")
+        package_report["orbitOptionAdmissionWitness"]=check_packed_orbit(
+            stage, consumer, archive, package_report, target.parent / "r110-sdk" / "orbit")
         path=ROOT/"scripts/verify-r109-text-ordinary.py"
         guard_source=path.read_bytes()
         assert hashlib.sha256(guard_source).hexdigest()=="56ffb8678163d0d31a20171efa0a7e9e616d1a518368cefee0f419cdd4ebe756"

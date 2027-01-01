@@ -55,23 +55,68 @@ impl Aabb {
         self.max
     }
 
-    /// Center point.
+    /// Center point. Widens before halving when an endpoint half can underflow.
     #[must_use]
     pub fn center(self) -> Vec3 {
-        self.min * 0.5 + self.max * 0.5
+        let midpoint = |lo: f32, hi: f32| {
+            let (a, b) = (lo * 0.5, hi * 0.5);
+            if (a.is_normal() || lo == 0.0) && (b.is_normal() || hi == 0.0) {
+                a + b
+            } else {
+                ((f64::from(lo) + f64::from(hi)) * 0.5) as f32
+            }
+        };
+        Vec3::new(
+            midpoint(self.min.x, self.max.x),
+            midpoint(self.min.y, self.max.y),
+            midpoint(self.min.z, self.max.z),
+        )
     }
 
-    /// Half extents.
+    /// Half extents. Widens before halving when an endpoint half can underflow.
     #[must_use]
     pub fn half_extents(self) -> Vec3 {
-        self.max * 0.5 - self.min * 0.5
+        let half_extent = |lo: f32, hi: f32| {
+            let (a, b) = (lo * 0.5, hi * 0.5);
+            if (a.is_normal() || lo == 0.0) && (b.is_normal() || hi == 0.0) {
+                b - a
+            } else {
+                ((f64::from(hi) - f64::from(lo)) * 0.5) as f32
+            }
+        };
+        Vec3::new(
+            half_extent(self.min.x, self.max.x),
+            half_extent(self.min.y, self.max.y),
+            half_extent(self.min.z, self.max.z),
+        )
     }
 
-    /// Surface area.
+    /// Surface area. Preserves ordinary finite arithmetic, widening when
+    /// a face product can underflow or an intermediate can overflow.
+    /// An area beyond the f32 rounding range returns positive infinity.
     #[must_use]
     pub fn surface_area(self) -> f32 {
         let extent = self.max - self.min;
-        2.0 * (extent.x * extent.y + extent.y * extent.z + extent.z * extent.x)
+        let (x, y, z) = (extent.x, extent.y, extent.z);
+        let (xy, yz, zx) = (x * y, y * z, z * x);
+        let area = 2.0 * (xy + yz + zx);
+        let normal_or_zero = |product: f32, a: f32, b: f32| {
+            product.is_normal() || (product == 0.0 && (a == 0.0 || b == 0.0))
+        };
+        if area.is_finite()
+            && normal_or_zero(xy, x, y)
+            && normal_or_zero(yz, y, z)
+            && normal_or_zero(zx, z, x)
+        {
+            return area;
+        }
+
+        // The represented f32 endpoints and their products have ample
+        // exponent headroom in f64. Widen before taking the differences.
+        let lo = self.min.to_array().map(f64::from);
+        let hi = self.max.to_array().map(f64::from);
+        let [x, y, z] = std::array::from_fn(|i| hi[i] - lo[i]);
+        (2.0 * (x * y + y * z + z * x)) as f32
     }
 
     /// Whether a point lies inside or on the box.

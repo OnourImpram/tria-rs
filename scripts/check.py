@@ -196,6 +196,11 @@ def main():
         run(label+'-wasm',['cargo','clippy',*common,'--lib','--target',WASM,'--','-D','warnings'])
         if label=='core':
             run('core-release-tests',['cargo','test',*common,'--release'])
+            # Join named R110 tests from the existing report before another
+            # group overwrites it. This is pure evidence checking, not a test rerun.
+            subprocess.run([sys.executable,'scripts/verify-r110-native-ordinary.py',
+                '--report',str(opts.report),'--out',str(opts.report.parent/'r110-native-ordinary-receipt.json')],
+                cwd=ROOT,check=True)
             run('core-no-default-tests',['cargo','test','--locked','-p','tria','--no-default-features'])
         if label=='gpu':
             run('gpu-webgl-wasm',['cargo','clippy',*manifest,'--locked','--features','webgl','--lib','--target',WASM,'--','-D','warnings'])
@@ -210,10 +215,15 @@ def main():
                 # retains complete pixels, typed denials and both profiles.
                 harness+=['--skip','r74_display_capture_legacy_host_copy',
                           '--skip','r74_display_capture_direct_monitor_and_atomic_rejections']
+                # R110's exact ignored topology fixture has its own retained
+                # software Vulkan proof below; do not execute it twice.
+                harness+=['--skip','r110_visible_raw_custom_shader_topology_requires_typed_denial']
             run('adapter-tests',['cargo','test',*common,'--tests','--',*harness])
             if opts.require_vulkan_parity:
                 run('r74-display-capture-proof',['bash','scripts/r74-display-capture/run-quality.sh',
                     str(opts.report.parent/'r74-display-capture')])
+                run('r110-raw-custom-topology-proof',['bash','scripts/run-r110-gpu-custom-topology-ordinary.sh',
+                    str(opts.report.parent/'r110-native-custom-topology')])
         if label=='gpu' and opts.window:
             run('native-window',['cargo','run',*manifest,'--locked','--features','window','--example','viewer'],{'TRIA_VIEWER_FRAMES':'3'})
     print('Passed',len(results['checks']),'gates')

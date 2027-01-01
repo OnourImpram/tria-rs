@@ -1215,6 +1215,13 @@ impl Prepared {
                 if caster_only {
                     continue;
                 }
+                // The native custom pipeline uses triangle-list assembly.
+                #[cfg(not(target_arch = "wasm32"))]
+                if draw.mesh.topology() != Topology::TriangleList {
+                    return Err(GpuError::InvalidFrame(
+                        "custom WGSL requires triangle-list topology",
+                    ));
+                }
                 let shader = frame
                     .custom_shaders
                     .get(&handle)

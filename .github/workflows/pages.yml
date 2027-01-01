@@ -76,6 +76,8 @@ on:
       - 'scripts/r106-studio-gizmo-config/**'
       - 'scripts/r107-studio-gizmo-camera/**'
       - 'scripts/r109-studio-authored-metallic/**'
+      - 'scripts/r110-studio-tab-modifier-ownership.test.cjs'
+      - 'scripts/r110-studio-tab-ownership/**'
       - 'scripts/r101-gpu-acquire/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
@@ -3806,6 +3808,13 @@ jobs:
           E="$RUNNER_TEMP/pages-browser-evidence/studio-authored-metallic"
           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
           bash scripts/r109-studio-authored-metallic/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
+      - name: R110 current Studio tab keyboard ownership
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-tab-ownership"
+          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          bash scripts/r110-studio-tab-ownership/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

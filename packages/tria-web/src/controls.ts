@@ -42,19 +42,31 @@ export class OrbitControls implements Disposable {
         !element.style) {
       throw new TypeError("`element` is not an element of the page");
     }
+    // Validate ordinary JS callers too, before changing either DOM ownership
+    // or native controls. Keep event flags on the same admitted snapshot.
+    const { pan, zoom, rotate } = options;
+    if (pan !== undefined && pan !== false && pan !== "screen" && pan !== "ground") {
+      throw new TypeError("'pan' must be screen, ground or false");
+    }
+    if (zoom !== undefined && typeof zoom !== "boolean") {
+      throw new TypeError("'zoom' must be a boolean");
+    }
+    if (rotate !== undefined && typeof rotate !== "boolean") {
+      throw new TypeError("'rotate' must be a boolean");
+    }
     const number = (name: keyof OrbitOptions, fallback: number): number =>
       checkNumber(name, (options[name] as number | undefined) ?? fallback);
     const settings = [
       number("smoothing", 0.08),
       number("autoRotate", 0),
-      options.pan === "ground",
+      pan === "ground",
       number("minDistance", 0.001),
       number("maxDistance", Infinity),
       number("minElevation", -Math.PI / 2),
       number("maxElevation", Math.PI / 2),
     ] as const;
     this.#raw = raw;
-    this.#options = options;
+    this.#options = { pan, zoom, rotate };
     this.element = element;
     const previous = orbitOwners.get(raw);
     const shownTouchAction = element.style.touchAction;

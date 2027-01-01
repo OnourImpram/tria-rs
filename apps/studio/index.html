@@ -970,6 +970,8 @@ function setActiveTab(paneId) {
 tabButtons.forEach((btn, index) => {
   btn.onclick = () => setActiveTab(btn.dataset.pane);
   btn.addEventListener('keydown', e => {
+    // Modified navigation belongs to the browser or OS, not the tablist.
+    if (e.altKey || e.ctrlKey || e.metaKey || e.getModifierState('AltGraph')) return;
     const count = tabButtons.length;
     const next = {ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count, Home: 0, End: count - 1}[e.key];
     if (next === undefined) return;

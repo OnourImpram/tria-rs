@@ -294,7 +294,15 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                 r87_test = "r87_actual_cluster_index_upload_reuse"
                 self.assertIn(cell_test, skipped)
                 self.assertEqual(broad.split().count(cell_test), 1)
+                topology_test = "r110_visible_raw_custom_shader_topology_requires_typed_denial"
                 if strict:
+                    self.assertIn(topology_test, skipped)
+                    self.assertEqual(broad.split().count(topology_test), 1)
+                    self.assertEqual(names.count("r110-raw-custom-topology-proof"), 1)
+                    self.assertLess(names.index("r74-display-capture-proof"), names.index("r110-raw-custom-topology-proof"))
+                    self.assertLess(names.index("r110-raw-custom-topology-proof"), names.index("native-window"))
+                    topology = next(row["command"] for row in checks if row["name"] == "r110-raw-custom-topology-proof")
+                    self.assertEqual(topology, "bash scripts/run-r110-gpu-custom-topology-ordinary.sh " + str(report.parent / "r110-native-custom-topology"))
                     self.assertIn(r87_test, skipped)
                     self.assertEqual(broad.split().count(r87_test), 1)
                     self.assertTrue({"cpu_and_gpu_draw_the_same_picture", *capture_tests} <= skipped)
@@ -304,6 +312,8 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                     selected = next(row["command"] for row in checks if row["name"] == "r74-display-capture-proof")
                     self.assertEqual(selected, "bash scripts/r74-display-capture/run-quality.sh " + str(report.parent / "r74-display-capture"))
                 else:
+                    self.assertNotIn(topology_test, skipped)
+                    self.assertNotIn("r110-raw-custom-topology-proof", names)
                     self.assertNotIn(r87_test, skipped)
                     self.assertTrue(set(capture_tests).isdisjoint(skipped))
                     self.assertNotIn("r74-display-capture-proof", names)
@@ -1154,6 +1164,62 @@ class R109OrdinaryRegistrationTests(unittest.TestCase):
         self.assertIn("python scripts/check.py --group core",workflow)
         self.assertIn("python scripts/check.py --group wasm",workflow)
         self.assertNotIn("--test r109_particle_pixel_api",workflow)
+
+
+    def test_r110_native_fixtures_join_existing_report_without_rerun(self):
+        import copy
+        import runpy
+        guard=runpy.run_path(str(ROOT/"scripts/verify-r110-native-ordinary.py"))
+        names=[name for group in guard["REQUIRED"].values() for name in group]
+        self.assertEqual(len(names),14)
+        rows=[{"name":name,"command":guard["CORE_COMMAND"]+suffix,
+               "exit":0,"failed":0,"passed":len(names),"ignored":0,"tests":names}
+              for name,suffix in (("core-tests",""),("core-release-tests"," --release"))]
+        report={"checks":rows}
+        self.assertEqual(len(guard["verify_report"](report)),2)
+        for action in ("missing","duplicate","failed","wrong-command","duplicate-row"):
+            with self.subTest(action=action):
+                bad=copy.deepcopy(report)
+                if action=="missing": bad["checks"][0]["tests"].pop()
+                elif action=="duplicate": bad["checks"][1]["tests"].append(names[0])
+                elif action=="failed": bad["checks"][0]["failed"]=1
+                elif action=="wrong-command": bad["checks"][1]["command"]+=" --ignored"
+                else: bad["checks"].append(bad["checks"][0])
+                with self.assertRaises(ValueError): guard["verify_report"](bad)
+        for path in guard["SOURCES"]:
+            self.assertTrue((ROOT/path).is_file(),path)
+        script=(ROOT/"scripts/check.py").read_text()
+        self.assertEqual(script.count("scripts/verify-r110-native-ordinary.py"),1)
+        self.assertLess(script.index("run('core-release-tests'"),script.index("scripts/verify-r110-native-ordinary.py"))
+        self.assertLess(script.index("scripts/verify-r110-native-ordinary.py"),script.index("run('core-no-default-tests'"))
+        self.assertIn("mod r110_raw_point_rest_stream_tests;",(ROOT/"crates/tria-render/src/raster.rs").read_text())
+        for path in ("crates/tria-geometry/tests/r110_aabb_summary.rs",
+                     "crates/tria-geometry/tests/r110_ply_header_terminator.rs"):
+            self.assertTrue((ROOT/path).is_file())
+        workflow=(ROOT/".github/workflows/ci.yml").read_text()
+        for name in ("r110_aabb_summary","r110_ply_header_terminator","r110_raw_point_rest_stream_tests"):
+            self.assertNotIn("--test "+name,workflow)
+
+
+    def test_r110_package_witnesses_join_one_current_aggregate(self):
+        workflow=(ROOT/".github/workflows/ci.yml").read_text()
+        block=workflow.split("Web package is current, typechecks and passes its tests",1)[1].split("Clean-room first local GLB preview",1)[0]
+        aggregate="node --test --test-reporter=spec packages/tria-web/test/*.test.mjs"
+        consumer="python3 scripts/npm_consumer.py --r109-genuine-browser"
+        self.assertEqual(block.count(aggregate),1)
+        self.assertEqual(block.count(consumer),1)
+        self.assertEqual(block.count("mkdir -p dist/r110-sdk"),1)
+        for name in ("verify-r110-ply-header-ordinary.py","r110_orbit_ordinary.py"):
+            command="python3 -B scripts/"+name+' --source-log "$source_tap"'
+            self.assertEqual(block.count(command),1)
+            self.assertLess(block.index(consumer),block.index(command))
+        script=(ROOT/"scripts/npm_consumer.py").read_text()
+        self.assertEqual(script.count('package_report["plyHeaderTerminatorWitness"]=check_packed_ply_header_terminator('),1)
+        self.assertEqual(script.count('package_report["orbitOptionAdmissionWitness"]=check_packed_orbit('),1)
+        for name in ("r110-ply-header-terminator.test.mjs","r110-orbit-option-admission.test.mjs","r110-orbit-option-snapshot.test.mjs"):
+            self.assertTrue((ROOT/"packages/tria-web/test"/name).is_file(),name)
+        self.assertEqual(hashlib.sha256((ROOT/"scripts/r110_orbit_ordinary.py").read_bytes()).hexdigest(),
+                         "8a151cdf50e66911efd701afc3a7b96ae46df24f05589be74f170ed8bcbedc3a")
 
 
 if __name__ == "__main__":
