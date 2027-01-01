@@ -53,10 +53,8 @@ fn r84_evidence_phase_isolation_and_exclusive_create() {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let path = std::env::temp_dir().join(format!(
-        "tria-r84-evidence-{}-{nonce}",
-        std::process::id()
-    ));
+    let path =
+        std::env::temp_dir().join(format!("tria-r84-evidence-{}-{nonce}", std::process::id()));
     std::fs::create_dir(&path).unwrap();
     let temp = TempEvidence(path);
     let old = vec![0x31; 64 * 64 * 4];
@@ -72,14 +70,16 @@ fn r84_evidence_phase_isolation_and_exclusive_create() {
     assert_eq!(std::fs::read(&legacy).unwrap(), old);
     assert_eq!(std::fs::read(&desired).unwrap(), new);
 
-    for (phase, path, retained, conflicting) in [
-        (true, &legacy, &old, &new),
-        (false, &desired, &new, &old),
-    ] {
+    for (phase, path, retained, conflicting) in
+        [(true, &legacy, &old, &new), (false, &desired, &new, &old)]
+    {
         let err = write_rgba_in(&temp.0, phase, mode, name, role, conflicting).unwrap_err();
         assert_eq!(err.kind(), ErrorKind::AlreadyExists);
         assert_eq!(&std::fs::read(path).unwrap(), retained);
-        assert_eq!(std::fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
+        assert_eq!(
+            std::fs::read_dir(path.parent().unwrap()).unwrap().count(),
+            1
+        );
     }
     // One same-phase create wins, even if both writers start together.
     let (a, b) = std::thread::scope(|scope| {
@@ -96,6 +96,9 @@ fn r84_evidence_phase_isolation_and_exclusive_create() {
     assert_eq!(race, temp.0.join("legacy/full1-lone-race.rgba"));
     assert_eq!(&std::fs::read(race).unwrap(), expected);
     assert_eq!(std::fs::read_dir(temp.0.join("legacy")).unwrap().count(), 2);
-    assert_eq!(std::fs::read_dir(temp.0.join("desired")).unwrap().count(), 1);
+    assert_eq!(
+        std::fs::read_dir(temp.0.join("desired")).unwrap().count(),
+        1
+    );
     assert_eq!(std::fs::read_dir(&temp.0).unwrap().count(), 2);
 }
