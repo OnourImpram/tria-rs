@@ -923,6 +923,8 @@ impl Renderer {
             #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_morph_upload();
             #[cfg(not(target_arch = "wasm32"))]
+            self.cache.invalidate_custom_instance_upload();
+            #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_particle_upload();
             #[cfg(not(target_arch = "wasm32"))]
             self.cache.invalidate_splat_upload();
@@ -3178,6 +3180,8 @@ impl Renderer {
         r103_splat_upload_tests::after_cache_update(self)?;
         #[cfg(all(test, not(target_arch = "wasm32")))]
         r105_morph_upload_tests::after_cache_update(self)?;
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        r106_custom_instance_tests::after_cache_update(self)?;
         #[cfg(not(target_arch = "wasm32"))]
         if strict_additive && self.additive_blend_pipeline.is_none() {
             self.additive_blend_pipeline =
@@ -4712,11 +4716,27 @@ impl Renderer {
                                 0,
                                 item.instance_index..item.instance_index + 1,
                             );
+                            #[cfg(all(test, not(target_arch = "wasm32")))]
+                            r106_custom_instance_tests::record_draw(
+                                item.transparent,
+                                item.instance_index,
+                                item.instance_index,
+                                0,
+                                mesh.count,
+                            );
                         } else {
                             let off =
                                 u64::from(item.instance_index) * size_of::<CustomInstance>() as u64;
                             pass.set_vertex_buffer(1, self.cache.custom_instances.slice(off..));
                             pass.draw_indexed(0..mesh.count, 0, 0..1);
+                            #[cfg(all(test, not(target_arch = "wasm32")))]
+                            r106_custom_instance_tests::record_draw(
+                                item.transparent,
+                                item.instance_index,
+                                0,
+                                off,
+                                mesh.count,
+                            );
                         }
                         #[cfg(all(test, not(target_arch = "wasm32")))]
                         r104_custom_uniform_tests::record_draw(
@@ -4830,11 +4850,27 @@ impl Renderer {
                                 0,
                                 item.instance_index..item.instance_index + 1,
                             );
+                            #[cfg(all(test, not(target_arch = "wasm32")))]
+                            r106_custom_instance_tests::record_draw(
+                                item.transparent,
+                                item.instance_index,
+                                item.instance_index,
+                                0,
+                                mesh.count,
+                            );
                         } else {
                             let off =
                                 u64::from(item.instance_index) * size_of::<CustomInstance>() as u64;
                             pass.set_vertex_buffer(1, self.cache.custom_instances.slice(off..));
                             pass.draw_indexed(0..mesh.count, 0, 0..1);
+                            #[cfg(all(test, not(target_arch = "wasm32")))]
+                            r106_custom_instance_tests::record_draw(
+                                item.transparent,
+                                item.instance_index,
+                                0,
+                                off,
+                                mesh.count,
+                            );
                         }
                         #[cfg(all(test, not(target_arch = "wasm32")))]
                         r104_custom_uniform_tests::record_draw(
@@ -5651,6 +5687,7 @@ impl Renderer {
                 self.cache.commit_material_upload();
                 self.cache.commit_skin_upload();
                 self.cache.commit_morph_upload();
+                self.cache.commit_custom_instance_upload();
                 self.cache.commit_particle_upload();
                 self.cache.commit_splat_upload();
                 self.cache.commit_cluster_index_upload();
@@ -8144,3 +8181,7 @@ pub(crate) mod r104_custom_uniform_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r105_morph_upload_tests.rs"]
 pub(crate) mod r105_morph_upload_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r106_custom_instance_tests.rs"]
+pub(crate) mod r106_custom_instance_tests;

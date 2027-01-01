@@ -73,6 +73,7 @@ on:
       - 'scripts/r103-studio-audio-activation/**'
       - 'scripts/r104-studio-context-events/**'
       - 'scripts/r105-studio-modifier-keys/**'
+      - 'scripts/r106-studio-gizmo-config/**'
       - 'scripts/r101-gpu-acquire/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
@@ -3782,6 +3783,13 @@ jobs:
           E="$RUNNER_TEMP/pages-browser-evidence/studio-modifier-ownership"
           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
           bash scripts/r105-studio-modifier-keys/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
+      - name: R106 current Studio captured gizmo configuration ownership
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-gizmo-config-ownership"
+          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          bash scripts/r106-studio-gizmo-config/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

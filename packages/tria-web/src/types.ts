@@ -801,6 +801,17 @@ export interface NodeTransform {
 }
 
 /**
+ * Owned selected authored local transforms, in the order requested.
+ * Each record is compatible with Scene.updateTransformsBatch().
+ */
+export interface NodeTransformBatch {
+  /** Copied ordered node IDs, including repeated IDs. */
+  readonly ids: Uint32Array;
+  /** Ten authored float32 values per ID: position xyz, rotation xyzw, scale xyz. */
+  readonly transforms: Float32Array;
+}
+
+/**
  * Current copied node values. IDs belong to the engine and resource kind;
  * the returned arrays/matrix do not borrow its scene.
  */

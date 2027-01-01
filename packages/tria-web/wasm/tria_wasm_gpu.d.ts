@@ -336,6 +336,17 @@ export class TriaEngine {
    */
   node_draw_layer_masks(id: number): Uint32Array;
   /**
+   * Reads selected authored local transforms, without resolving world matrices.
+   *
+   * The explicit payload limit is 0..=16 MiB, with 44 bytes per record;
+   * the fixed eight-byte header and transport allocations are additional.
+   * The owned packet contains BTS1, the record count, then the public ID
+   * and ten exact f32 words (position xyz, quaternion xyzw, scale xyz)
+   * for each requested ID in order, including duplicates. Empty requests
+   * return only the header. No scene state, animation or pose is changed.
+   */
+  node_transforms_batch(ids: Uint32Array, max_bytes: number): Uint32Array;
+  /**
    * Checked authored world-space edit, without reparenting or rendering.
    * The matrix has exactly sixteen finite column-major f32 values with an
    * affine bottom row. The explicit 1..=16384 limit covers current ancestors
@@ -1512,6 +1523,7 @@ export interface InitOutput {
   readonly triaengine_node_parent: (a: number, b: number, c: number) => void;
   readonly triaengine_node_part_bindings_snapshot: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_node_receives_shadow: (a: number, b: number, c: number) => void;
+  readonly triaengine_node_transforms_batch: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_node_values: (a: number, b: number, c: number) => void;
   readonly triaengine_node_visibility_snapshot: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_node_visible: (a: number, b: number, c: number) => void;
@@ -1621,13 +1633,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2142: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2020: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2542: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2454: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3453: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3444: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9002: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2548: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2460: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2147: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2025: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3459: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3450: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9008: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

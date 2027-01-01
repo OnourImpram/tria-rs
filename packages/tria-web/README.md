@@ -137,7 +137,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `replaceParts`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `setWorldMatrix`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `localDirectionToWorld`, `worldDirectionToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
+| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `replaceParts`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `setWorldMatrix`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `localDirectionToWorld`, `worldDirectionToLocal`, `readTransformsBatch`, `updateInstancesBatch`, `updateTransformsBatch` |
 | `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk`, `fromVox` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updateIndexRange`, `updatePositionsRange`, `updateColorsRange`, `updateUvsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
@@ -530,7 +530,12 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   image sidecars decode to owned straight RGBA8, with independent four-bit
   alpha expanded to eight bits and RGB retained even at zero alpha. This
   does not add DXT2/4, DDS export, DX10, mip chains, compressed GPU upload
-  or glTF DDS image extensions. Missing MTL libraries warn; unresolved
+  or glTF DDS image extensions. Selected 16-bit opaque RGB555 TGA truecolor
+  image sidecars (raw or RLE, no palette, zero attribute bits) expand each
+  five-bit channel to full-range RGBA8, with unused bit 15 ignored and opaque
+  alpha. The strict complete-payload and cap checks, four origins and optional
+  zero-offset TGA 2.0 footer apply. This is not one-bit-alpha TGA support.
+  Missing MTL libraries warn; unresolved
   referenced images fail during import. Returned models use the existing
   scene/edit/removal ownership and ordinary GLB export. Reuse your input bytes
   after the synchronous call returns. This is not a Web OBJ URL loader, texture
@@ -1355,7 +1360,23 @@ engine.scene.updateTransformsBatch(
     2, 0, 0,  0, 0, 0, 1,  1, 0, -1,
   ])
 );
+const savedBatch = engine.scene.readTransformsBatch([second, first], 88);
+engine.scene.setPosition(first, 7, 0, 0);
+engine.scene.updateTransformsBatch(savedBatch.ids, savedBatch.transforms);
 ```
+
+`readTransformsBatch(ids, maxBytes)` captures a selected set of current
+authored local transforms in one call, preserving ID order and repeated IDs.
+The returned `ids` (Uint32Array) and `transforms` (Float32Array) are independent
+owned copies suitable for an undo or a packed update. It retains represented
+float32 bits, including nonunit quaternions and signed-zero or negative scale.
+The explicit budget is 44 bytes per record, from 0 to 16 MiB; the fixed header
+and temporary transport memory are additional. Empty selections can use zero
+budget. Unknown or stale IDs and invalid input reject the whole request.
+Pass a dense array or a genuine, fixed-length, ordinary Uint32Array; shared,
+resizable and detached backing storage is not accepted. The query does not
+walk the hierarchy, compute world matrices, sample animation, or render. It
+does not freeze or restore a node's parent, animation or physics.
 
 `updateInstancesBatch` is unchanged for clients that start with matrices: it
 takes sixteen column-major floats per node and rejects matrices that cannot
@@ -2534,7 +2555,7 @@ before packing into typed arrays, which may already have converted values.
 ## Batches
 
 A call between JavaScript and WebAssembly has a fixed cost, so large data crosses in one packed
-`Float32Array`, `Float64Array` or `Uint32Array`: `scene.updateInstancesBatch`, `scene.updateTransformsBatch`,
+`Float32Array`, `Float64Array` or `Uint32Array`: `scene.readTransformsBatch`, `scene.updateInstancesBatch`, `scene.updateTransformsBatch`,
 `splats.loadPacked`, `particles.stepBatch`. `bench_runner.mjs` exports the benchmark functions
 (`sampleCurvesBatch`, `bezier3dBatch`, `traverseFlat10k`, `traverseHier10k`,
 `updateInstances10k`, `stepParticles100k`). From a source checkout,

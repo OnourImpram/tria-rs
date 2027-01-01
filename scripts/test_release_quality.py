@@ -287,6 +287,9 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                 morph_test = "r105_actual_morph_weight_uploads"
                 self.assertIn(morph_test, skipped)
                 self.assertEqual(broad.split().count(morph_test), 1)
+                instance_test = "r106_actual_custom_instance_uploads"
+                self.assertIn(instance_test, skipped)
+                self.assertEqual(broad.split().count(instance_test), 1)
                 if strict:
                     self.assertTrue({"cpu_and_gpu_draw_the_same_picture", *capture_tests} <= skipped)
                     self.assertEqual(names.count("r74-display-capture-proof"), 1)
@@ -344,6 +347,16 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
         self.assertIn("R105_MORPH_DONE phase=desired modes=2 targets=28 red=0 raw=201", workflow)
         self.assertEqual(hashlib.sha256((ROOT / "scripts/verify-r105-gpu-morph.py").read_bytes()).hexdigest(),
                          "f69010a39e09ec62fb90b89c028f75b11838d3c394b570c26ee12688adc7b2ad")
+        instance_selector = "gpu::r106_custom_instance_tests::r106_actual_custom_instance_uploads"
+        self.assertEqual(workflow.count(instance_selector), 1)
+        self.assertIn("--lib " + instance_selector + " -- --ignored --exact --nocapture --test-threads=1", workflow)
+        self.assertEqual(workflow.count("unset TRIA_R106_EXPECT_OLD_RED"), 1)
+        self.assertIn('test "$(find "$TRIA_R106_CUSTOM_INSTANCE_RAW" -type f | wc -l)" = 336', workflow)
+        self.assertIn('python3 -B scripts/verify-r106-gpu-custom-instance.py --raw "$TRIA_R106_CUSTOM_INSTANCE_RAW" --log "$d/test.log" --exit "$d/exit.txt"', workflow)
+        self.assertIn("R106_CUSTOM_MODE mode=$mode phases=26 red=0 calls=16 bytes=251104 reference_bytes=402080 raw=156", workflow)
+        self.assertIn("R106_CUSTOM_DONE phase=desired targets=28 red=0 raw=336", workflow)
+        self.assertEqual(hashlib.sha256((ROOT / "scripts/verify-r106-gpu-custom-instance.py").read_bytes()).hexdigest(),
+                         "9ffff359d7cfa7fa8c5990429c02b066aa1a3e15312483b46c612037434177ed")
 
 
 class TierEvidenceTests(unittest.TestCase):

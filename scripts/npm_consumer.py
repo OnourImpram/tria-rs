@@ -39,7 +39,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts","r100-light-binding.types.ts","r101-index-range.types.ts","r102-index-range-update.types.ts","r103-texture-read-region.types.ts","r104-uv-range-update.types.ts","r105-node-direction.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts","r85-draw-surface.types.ts","r86-closest-surface.types.ts","r87-model-actions.types.ts","r88-tangent-regeneration.types.ts","r89-visibility-snapshot.types.ts","r89-pcd-export.types.ts","r90-texture-metadata.types.ts","r91-part-bindings.types.ts","r92-part-replacement.types.ts","r92-stl-magics-export.types.ts","r93-color-range.types.ts","r94-texture-material-uses.types.ts","r94-ply-edge-export.types.ts","r95-vertex-attribute-range.types.ts","r95-xyz-import.types.ts","r96-resource-uses.types.ts","r96-vtk-import.types.ts","r97-part-batch.types.ts","r97-vox-import.types.ts","r98-world-matrix.types.ts","r98-scene-selection.types.ts","r99-hierarchy-snapshot.types.ts","r99-static-branch-glb.types.ts","r100-light-binding.types.ts","r101-index-range.types.ts","r102-index-range-update.types.ts","r103-texture-read-region.types.ts","r104-uv-range-update.types.ts","r105-node-direction.types.ts","r106-transform-batch.types.ts")
     for name in fixtures:
         if name=="r100-light-binding.types.ts":
             source=(stage/"test"/name).read_bytes()
@@ -89,6 +89,13 @@ def check_packed_types(stage, consumer):
             guard_source=path.read_bytes()
             assert hashlib.sha256(guard_source).hexdigest()=="040696116053ee290afef3c2e325ab1378c38159ccd2938e2a3ed5267beae48e"
             guard={"__name__":"r105_node_direction_type_guard"}
+            exec(compile(guard_source,str(path),"exec"),guard)
+            (consumer/name).write_bytes(guard["installed"]((stage/"test"/name).read_bytes(),True))
+        elif name=="r106-transform-batch.types.ts":
+            path=ROOT/"scripts/verify-r106-transform-batch.py"
+            guard_source=path.read_bytes()
+            assert hashlib.sha256(guard_source).hexdigest()=="5970a7da8db1af18ed022aeb0348bc82978de6f029c19f1b58b5ca9031d2dbcd"
+            guard={"__name__":"r106_transform_batch_type_guard"}
             exec(compile(guard_source,str(path),"exec"),guard)
             (consumer/name).write_bytes(guard["installed"]((stage/"test"/name).read_bytes(),True))
         elif name=="r98-scene-selection.types.ts":
@@ -449,6 +456,52 @@ def check_packed_node_direction(stage, consumer):
         print("R105 direct-source strict declarations passed:",resolution)
     config_path.unlink()
     return {"sourceFixtureSha256":guard["SOURCE_SHA"],"installedFixtureSha256":guard["INSTALLED_SHA"],
+            "literalReplacements":6,"inverseExact":True,**observed,
+            "sourceTypeResolutions":["Bundler","NodeNext"],"typeLiteralReplacements":2,"typeInverseExact":True}
+
+
+def check_packed_transform_batch(stage, consumer):
+    # Preserve the exact admitted R106 fixture, reverse conversion and scoped
+    # result. Full source tests run separately in the ordinary SDK source gate.
+    path=ROOT/"scripts/verify-r106-transform-batch.py"
+    source=path.read_bytes()
+    assert hashlib.sha256(source).hexdigest()=="5970a7da8db1af18ed022aeb0348bc82978de6f029c19f1b58b5ca9031d2dbcd"
+    guard={"__name__":"r106_transform_batch_packed_guard"}
+    exec(compile(source,str(path),"exec"),guard)
+    name="r106-transform-batch.test.mjs"
+    original=(stage/"test"/name).read_bytes()
+    installed=guard["installed"](original)
+    assert not (consumer/name).exists()
+    (consumer/name).write_bytes(installed)
+    result=subprocess.run(["node","--test","--test-reporter=tap",name],cwd=consumer,capture_output=True,text=True)
+    print(result.stdout,end="",flush=True)
+    if result.stderr:
+        print(result.stderr,end="",flush=True)
+    result.check_returncode()
+    observed=guard["validate"](result.stdout,result.stderr,result.returncode,"new")
+    assert observed["markerSha256"]=="221b982221f9d008c8194fdc93ddfe7ca210b9ea9b9f0c603b789eb11c73fba8"
+    typ=stage/"test/r106-transform-batch.types.ts"
+    assert guard["installed"](typ.read_bytes(),True)==(consumer/typ.name).read_bytes()
+    compiler=stage/"node_modules/typescript/bin/tsc"
+    config_path=consumer/"r106-transform-batch-source-tsconfig.json"
+    for module,resolution in (("ESNext","Bundler"),("NodeNext","NodeNext")):
+        config={"compilerOptions":{"target":"ES2022","module":module,"moduleResolution":resolution,
+                "allowImportingTsExtensions":True,"lib":["ES2022","DOM"],"strict":True,
+                "skipLibCheck":False,"noEmit":True,"types":[]},"files":[str(typ.resolve())]}
+        config_path.write_text(json.dumps(config))
+        check=subprocess.run(["node",str(compiler),"--project",str(config_path)],cwd=consumer,capture_output=True,text=True)
+        if check.stdout:
+            print(check.stdout,end="",flush=True)
+        if check.stderr:
+            print(check.stderr,end="",flush=True)
+        guard["validate_types"](check.stdout,check.stderr,check.returncode,"new")
+        print("R106 direct-source strict declarations passed:",resolution)
+    config_path.unlink()
+    return {"exit":result.returncode,"stdoutBytes":len(result.stdout.encode("utf-8")),
+            "stdoutSha256":hashlib.sha256(result.stdout.encode("utf-8")).hexdigest(),
+            "stderrBytes":len(result.stderr.encode("utf-8")),
+            "stderrSha256":hashlib.sha256(result.stderr.encode("utf-8")).hexdigest(),
+            "sourceFixtureSha256":guard["SOURCE_SHA"],"installedFixtureSha256":guard["INSTALLED_SHA"],
             "literalReplacements":6,"inverseExact":True,**observed,
             "sourceTypeResolutions":["Bundler","NodeNext"],"typeLiteralReplacements":2,"typeInverseExact":True}
 
@@ -4040,6 +4093,30 @@ def check_packed_morph_quantization(stage, consumer):
                                            result.returncode)
 
 
+def check_packed_tga_rgb555(stage, consumer):
+    # One genuine installed run against the same canonical package. The
+    # shared literal wire corpus is a test input, not a package member.
+    import runpy
+
+    guard = runpy.run_path(str(ROOT / "scripts/verify-r106-tga-rgb555-ordinary.py"))
+    name = "r106-tga-rgb555.test.mjs"
+    original = (stage / "test" / name).read_bytes()
+    installed = guard["installed_fixture"](original)
+    assert not (consumer / name).exists()
+    corpus = consumer / "r106-tga-rgb555.tsv"
+    assert not corpus.exists()
+    corpus.write_bytes(guard["corpus"](ROOT))
+    (consumer / name).write_bytes(installed)
+    result = subprocess.run(["node", "--test", "--test-reporter=tap", name],
+                            cwd=consumer, capture_output=True, text=True)
+    print(result.stdout, end="", flush=True)
+    if result.stderr:
+        print(result.stderr, end="", flush=True)
+    result.check_returncode()
+    return guard["installed_observation"](ROOT, result.stdout, result.stderr,
+                                           result.returncode)
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -4240,6 +4317,7 @@ def main():
         package_report["hdrLegacyRleWitness"]=check_packed_hdr_legacy_rle(stage,consumer)
         package_report["ddsBc2Witness"]=check_packed_dds_bc2(stage,consumer)
         package_report["morphQuantizationWitness"]=check_packed_morph_quantization(stage,consumer)
+        package_report["tgaRgb555Witness"]=check_packed_tga_rgb555(stage,consumer)
         package_report["lightBindingWitness"]["types"]=packed_types["r100-light-binding.types.ts"]
         package_report["indexRangeWitness"]=check_packed_index_range(stage,consumer)
         package_report["indexRangeWitness"]["types"]=packed_types["r101-index-range.types.ts"]
@@ -4253,6 +4331,8 @@ def main():
         package_report["uvRangeUpdateWitness"]["types"]=packed_types["r104-uv-range-update.types.ts"]
         package_report["nodeDirectionWitness"]=check_packed_node_direction(stage,consumer)
         package_report["nodeDirectionWitness"]["types"]=packed_types["r105-node-direction.types.ts"]
+        package_report["transformBatchWitness"]=check_packed_transform_batch(stage,consumer)
+        package_report["transformBatchWitness"]["types"]=packed_types["r106-transform-batch.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
