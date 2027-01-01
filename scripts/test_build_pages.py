@@ -197,6 +197,24 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r105-studio-modifier-keys/verify-browser.py",
                          "scripts/r105-studio-modifier-keys/verify-ordinary.py",
                          "scripts/r105-studio-modifier-keys/verify-pure.py",
+                         "scripts/r106-studio-gizmo-config/ORDINARY.md",
+                         "scripts/r106-studio-gizmo-config/README.md",
+                         "scripts/r106-studio-gizmo-config/accepted-binding.json",
+                         "scripts/r106-studio-gizmo-config/accepted-origin.json",
+                         "scripts/r106-studio-gizmo-config/browser.cjs",
+                         "scripts/r106-studio-gizmo-config/current/accepted-old.json",
+                         "scripts/r106-studio-gizmo-config/current/browser.cjs",
+                         "scripts/r106-studio-gizmo-config/current/prepare-new.py",
+                         "scripts/r106-studio-gizmo-config/current/run-new.sh",
+                         "scripts/r106-studio-gizmo-config/current/verify-new.py",
+                         "scripts/r106-studio-gizmo-config/fixture.glb",
+                         "scripts/r106-studio-gizmo-config/ordinary-browser.cjs",
+                         "scripts/r106-studio-gizmo-config/prepare-old.py",
+                         "scripts/r106-studio-gizmo-config/prepare-ordinary.py",
+                         "scripts/r106-studio-gizmo-config/run-old.sh",
+                         "scripts/r106-studio-gizmo-config/run-ordinary.sh",
+                         "scripts/r106-studio-gizmo-config/verify-browser.py",
+                         "scripts/r106-studio-gizmo-config/verify-ordinary.py",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -5006,6 +5024,81 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
         begin, end = b'function provenance(', b'\nasync function settle('
         self.assertEqual(old[:old.index(begin)], current[:current.index(begin)])
         self.assertEqual(old[old.index(end):], current[current.index(end):])
+        for forbidden in ("continue-on-error:", "cargo build", "npm install", "scripts/studio.py --output",
+                          "scripts/build_pages.py --output", 'cp -a "$P"'):
+            self.assertNotIn(forbidden, body)
+            self.assertNotIn(forbidden, wrapper)
+            self.assertNotIn(forbidden, prepare)
+
+
+    def test_permanent_r106_studio_gizmo_config_ownership_gate(self):
+        import ast
+        import hashlib
+        from package import ROOT
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: R105 current Studio modifier-key ownership\n'
+        step = '      - name: R106 current Studio captured gizmo configuration ownership\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1)
+        self.assertEqual(workflow.count(step), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(step))
+        self.assertLess(workflow.index(step), workflow.index(upload))
+        self.assertIn("- 'scripts/r106-studio-gizmo-config/**'", workflow)
+        body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
+        command = 'bash scripts/r106-studio-gizmo-config/run-ordinary.sh "$ROOT" "$P" "$B" "$E"'
+        self.assertEqual(workflow.count(command), 1)
+        for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-gizmo-config-ownership"',
+                      'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', command):
+            self.assertIn(exact, body)
+        pins = {
+            "scripts/r106-studio-gizmo-config/ORDINARY.md": "c5dabbf84b42b111b04642d8c8eda35f01210a628d0e3b74d110fb3d773bb212",
+            "scripts/r106-studio-gizmo-config/README.md": "5d799b2773e48e19d88fedacb0ba8447a70dd49e588e17d6a0bf182837d89765",
+            "scripts/r106-studio-gizmo-config/accepted-binding.json": "77c4089825b30c550b9ab11ea04d68c7b03e38dc9953b98a33237fae4802ecdb",
+            "scripts/r106-studio-gizmo-config/accepted-origin.json": "3cb4df600a0390db64dad95cf7993edfeb4255ec12cd7733986fe4ff2e300845",
+            "scripts/r106-studio-gizmo-config/browser.cjs": "24cb062a7330d2a436f43932c53319b6fe928ae2c7e9484177298c4439dbcf97",
+            "scripts/r106-studio-gizmo-config/current/accepted-old.json": "3b878beb2bf1d397c1aebae552f252d5f25699e877d4fd2233007eb3b9573e18",
+            "scripts/r106-studio-gizmo-config/current/browser.cjs": "d77c786094b01c97c9c90f99d889c942c08237c7a429ecc00b794589c0e0c8fc",
+            "scripts/r106-studio-gizmo-config/current/prepare-new.py": "93af8eff90b01a5b77bfb5f1d11a7037fa1f088799c31436b33f6d2e1bf9be45",
+            "scripts/r106-studio-gizmo-config/current/run-new.sh": "5b9a088807e3ec2d6cabbb68780d9e4d7cb67b536613e1ac910a82938c2b194e",
+            "scripts/r106-studio-gizmo-config/current/verify-new.py": "03eda4f0a0935ec4bb69b3352e4682b03549da51949bf5f510dcb2bb3430fcd7",
+            "scripts/r106-studio-gizmo-config/fixture.glb": "c29453cdf018667aaddb74425403d78d2781b568a349fefad19313e14aa0036f",
+            "scripts/r106-studio-gizmo-config/ordinary-browser.cjs": "7d539fa636b7303b6b9b1b52e35b4e0d99694cc956d7b427bae8a2fcef6fc7e9",
+            "scripts/r106-studio-gizmo-config/prepare-old.py": "c82adb36994aab4389442557071b3026237f669bf44ef7665d2d4d68c2da0d35",
+            "scripts/r106-studio-gizmo-config/prepare-ordinary.py": "75af977d5dd7870a891c4126a3c1c4e5047a972d37525f04f3ccbf23f6e28068",
+            "scripts/r106-studio-gizmo-config/run-old.sh": "0d0f1c1d3d55adafd598e36a1441e276d79b03b10d8fe359c6fc7024234c2835",
+            "scripts/r106-studio-gizmo-config/run-ordinary.sh": "73bb741d054343d31176c430641d1d73816c8899370ab9dda95802439646fe5b",
+            "scripts/r106-studio-gizmo-config/verify-browser.py": "8fea08614ad7c65b0e11d095bf96df53d1128b760440c425eb80b08a50aba798",
+            "scripts/r106-studio-gizmo-config/verify-ordinary.py": "be0d659fcd5907963be8e3cb103334a0ce9505d0b4ec75acd5dcb52b7adb88d6",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
+        folder = ROOT / "scripts/r106-studio-gizmo-config"
+        wrapper = (folder / "run-ordinary.sh").read_text(encoding="utf8")
+        prepare = (folder / "prepare-ordinary.py").read_text(encoding="utf8")
+        guard = (folder / "verify-ordinary.py").read_text(encoding="utf8")
+        for exact in ('trap finish EXIT', 'capture browser browser.json node "$S/ordinary-browser.cjs"',
+                      'capture verify verify.json python3 -B "$S/verify-ordinary.py"',
+                      'R106_PAGES_STUDIO_GIZMO_CONFIG_HARD_PASS fixed=3 old_red=0 healthy=4 rgba=57 documents=57 traces=7 raw=121 pixel_same_name=39 pixel_corrected_old_baseline=18 document_same_name=54 document_corrected_old_baseline=3 manifest=132 archive=133 reused_pages_build=1'):
+            self.assertIn(exact, wrapper)
+        self.assertEqual(wrapper.count('capture browser browser.json node "$S/ordinary-browser.cjs"'), 1)
+        for exact in ('verify_binding(', 'verify_output(', 'input_snapshot(', 't==b and host==src',
+                      'literal admitted correction emitted byte exact'):
+            self.assertIn(exact, prepare)
+        self.assertTrue(any(isinstance(n, ast.Import) and any(a.name == "sys" for a in n.names)
+                            for n in ast.parse(guard).body), "Independent browser verifier imports sys")
+        for exact in ('subprocess.run([sys.executable', 'actual first Tab route reaches visibility',
+                      'literal accepted OLD actual cross-run byte parity', "pixelSameName=39",
+                      "pixelCorrectedBaseline=18", "documentSameName=54", "documentCorrectedBaseline=3"):
+            self.assertIn(exact, guard)
+        old = (folder / "browser.cjs").read_bytes()
+        new = (folder / "current/browser.cjs").read_bytes()
+        ordinary = (folder / "ordinary-browser.cjs").read_bytes()
+        begin, end = b'function provenance(', b'const settle='
+        self.assertEqual(old[:old.index(begin)], ordinary[:ordinary.index(begin)])
+        self.assertEqual(old[old.index(end):], new[new.index(end):])
+        self.assertEqual(old[old.index(end):], ordinary[ordinary.index(end):])
         for forbidden in ("continue-on-error:", "cargo build", "npm install", "scripts/studio.py --output",
                           "scripts/build_pages.py --output", 'cp -a "$P"'):
             self.assertNotIn(forbidden, body)

@@ -331,16 +331,16 @@ function passArrayF32ToWasm0(arg, malloc) {
     return ptr;
 }
 
-function getArrayU8FromWasm0(ptr, len) {
-    ptr = ptr >>> 0;
-    return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
-}
-
 function passArray32ToWasm0(arg, malloc) {
     const ptr = malloc(arg.length * 4, 4) >>> 0;
     getUint32ArrayMemory0().set(arg, ptr / 4);
     WASM_VECTOR_LEN = arg.length;
     return ptr;
+}
+
+function getArrayU8FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
 }
 
 function passArray8ToWasm0(arg, malloc) {
@@ -961,6 +961,30 @@ export class TriaEngine {
         var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
         wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
         return v1;
+    }
+    /**
+     * Reads selected authored local transforms, without resolving world matrices.
+     *
+     * The explicit payload limit is 0..=16 MiB, with 44 bytes per record;
+     * the fixed eight-byte header and transport allocations are additional.
+     * The owned packet contains BTS1, the record count, then the public ID
+     * and ten exact f32 words (position xyz, quaternion xyzw, scale xyz)
+     * for each requested ID in order, including duplicates. Empty requests
+     * return only the header. No scene state, animation or pose is changed.
+     * @param {Uint32Array} ids
+     * @param {number} max_bytes
+     * @returns {Uint32Array}
+     */
+    node_transforms_batch(ids, max_bytes) {
+        const ptr0 = passArray32ToWasm0(ids, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_node_transforms_batch(this.__wbg_ptr, ptr0, len0, max_bytes);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v2 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v2;
     }
     /**
      * Checked authored world-space edit, without reparenting or rendering.

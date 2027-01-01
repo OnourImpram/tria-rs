@@ -5276,6 +5276,88 @@ impl RawMask {
     }
 }
 
+// Exact represented DDA row ownership. The old t, multiply/add and floor
+// are the predicate: no geometric intersection or new interpolation origin.
+// Finite arithmetic is monotone in the integer index, including equal rounded
+// rows. Bound the optimization and retain the complete old traversal otherwise.
+fn line_band_step_range(
+    ay: f32,
+    by: f32,
+    steps: usize,
+    top: usize,
+    bottom: usize,
+    height: usize,
+) -> Option<std::ops::Range<usize>> {
+    if top == 0 && bottom == height || steps == 0 || steps > (1 << 24) {
+        return None;
+    }
+    let n = steps.checked_add(1)?;
+    let top = isize::try_from(top).ok()?;
+    let bottom = isize::try_from(bottom).ok()?;
+    let delta = by - ay;
+    if !ay.is_finite() || !by.is_finite() || !delta.is_finite() || !(ay + delta).is_finite() {
+        return None;
+    }
+    let row = |s: usize| {
+        #[cfg(test)]
+        r106_line_band_tests::probe();
+        let t = s as f32 / steps as f32;
+        (ay + delta * t).floor() as isize
+    };
+    let first = row(0);
+    if delta == 0.0 {
+        return Some(if (top..bottom).contains(&first) {
+            0..n
+        } else {
+            0..0
+        });
+    }
+    let last = row(steps);
+    let lower_bound = |predicate: &dyn Fn(isize) -> bool| {
+        let (mut lo, mut hi) = (0, n);
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            if predicate(row(mid)) {
+                hi = mid;
+            } else {
+                lo = mid + 1;
+            }
+        }
+        lo
+    };
+    if first <= last {
+        if last < top || first >= bottom {
+            return Some(0..0);
+        }
+        let start = if first >= top {
+            0
+        } else {
+            lower_bound(&|y| y >= top)
+        };
+        let end = if last < bottom {
+            n
+        } else {
+            lower_bound(&|y| y >= bottom)
+        };
+        Some(start..end)
+    } else {
+        if first < top || last >= bottom {
+            return Some(0..0);
+        }
+        let start = if first < bottom {
+            0
+        } else {
+            lower_bound(&|y| y < bottom)
+        };
+        let end = if last >= top {
+            n
+        } else {
+            lower_bound(&|y| y < top)
+        };
+        Some(start..end)
+    }
+}
+
 /// Perspective-correct RGBA at the existing screen-space DDA sample. The
 /// homogeneous cross-products stay finite in f64 for positive finite f32 W,
 /// even where a reciprocal would overflow or underflow in f32.
@@ -6233,8 +6315,16 @@ impl Band<'_> {
         let bz = b.clip[2] / b.clip[3];
 
         let steps = (bx - ax).abs().max((by - ay).abs()).ceil().max(1.0) as usize;
+        let (first, last) =
+            match line_band_step_range(ay, by, steps, self.top, self.bottom(), self.height) {
+                Some(range) if range.is_empty() => return,
+                Some(range) => (range.start, range.end - 1),
+                None => (0, steps),
+            };
         let mut pending: Option<LineSample> = None;
-        for s in 0..=steps {
+        for s in first..=last {
+            #[cfg(test)]
+            r106_line_band_tests::visit();
             let t = s as f32 / steps as f32;
             let sx = ax + (bx - ax) * t;
             let sy = ay + (by - ay) * t;
@@ -8070,3 +8160,11 @@ mod r105_splat_band_tests;
 #[cfg(test)]
 #[path = "r105_splat_band_safety_tests.rs"]
 mod r105_splat_band_safety_tests;
+
+#[cfg(test)]
+#[path = "r106_line_band_tests.rs"]
+mod r106_line_band_tests;
+
+#[cfg(test)]
+#[path = "r106_line_band_safety_tests.rs"]
+mod r106_line_band_safety_tests;

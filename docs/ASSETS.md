@@ -1384,7 +1384,7 @@ cargo test --locked -p tria --no-default-features --features assets,tria-assets/
 
 | Path | Result | Important limits |
 |---|---|---|
-| `Asset::decode_texture_with_limits` / `decode_image` | Ordinary PNG/JPEG/WebP/TGA, Windows BMP24 or legacy single-level DDS DXT1/BC1, DXT3/BC2, DXT5/BC3, or tightly packed BGR24/BGRA32 to RGBA8, or KTX2 level-zero RGBA8 when enabled | TGA types 2/10 (24/32-bit truecolor), 3/11 (8-bit grayscale or selected 16-bit grayscale plus alpha), and 1/9 (8-bit indices into an explicit 24-bit BGR palette), uncompressed or RLE. Indexed entries expand to opaque RGBA8, honoring the palette's first index and all four image origins; out-of-range indices, malformed palette declarations and truncated/overrunning packets fail. Other indexed depths and palette alpha are not supported. Per-call limits. |
+| `Asset::decode_texture_with_limits` / `decode_image` | Ordinary PNG/JPEG/WebP/TGA, Windows BMP24 or legacy single-level DDS DXT1/BC1, DXT3/BC2, DXT5/BC3, or tightly packed BGR24/BGRA32 to RGBA8, or KTX2 level-zero RGBA8 when enabled | TGA types 2/10 (24/32-bit truecolor or selected opaque 16-bit RGB555), 3/11 (8-bit grayscale or selected 16-bit grayscale plus alpha), and 1/9 (8-bit indices into an explicit 24-bit BGR palette), uncompressed or RLE. Indexed entries expand to opaque RGBA8, honoring the palette's first index and all four image origins; out-of-range indices, malformed palette declarations and truncated/overrunning packets fail. Other indexed depths and palette alpha are not supported. Per-call limits. |
 | Ordinary Windows BMP24 via `decode_image` or native caller-owned MTL image sidecars | Owned, top-left row-major opaque RGBA8 from BGR triples; positive and negative file row orientations; four-byte scanline alignment and discarded padding | Exact 14-byte file header and 40-byte `BITMAPINFOHEADER`, one plane, 24-bit uncompressed `BI_RGB`, no color-map metadata, immediate exact pixel array (offset 54), exact file size and zero or exact declared image size. Encoded-byte, dimension and pixel limits, checked extent and fallible output reservation before decode. No BMP export, 16/32-bit formats, alpha BMP, RLE, bitfields, palettes, OS/2 or extended DIB headers, arbitrary extra data or glTF BMP MIME adoption. |
 | Ordinary DDS DXT1/BC1, DXT3/BC2 or DXT5/BC3 via `decode_image` or caller-owned MTL image sidecars (native and asset-capable Web entry) | Owned, top-left row-major straight RGBA8, with cropped edge blocks. DXT1 uses RGB565 expansion and either four-color interpolation or the legacy three-color/one-bit-alpha convention (transparent black for selector 3 when the first packed endpoint is not greater than the second). DXT3 uses sixteen independent explicit four-bit alpha values (least-significant nibble first, expanded by 17) and four RGB565 colors regardless of endpoint order, retaining RGB at zero alpha without premultiplication. DXT5 retains both BC3 alpha modes and independent four-color interpolation. | Legacy header and FourCC only, ordinary two-dimensional single-level surface, coherent dimensions/linear size/caps and exact compressed payload. Encoded-byte, dimension and pixel limits and checked allocation apply before decode. No DDS export, DXT2/4 premultiplied-alpha formats, DX10, mip chains, arrays, cubemaps, volumes, other DDS codecs, automatic GPU-compressed texture upload or glTF DDS extension. The native texture slot controls sampling color space as before. |
 | Ordinary tightly packed legacy DDS BGR24/BGRA32 via `decode_image` or native caller-owned MTL image sidecars | Owned, top-left row-major straight RGBA8. BGR24 supplies opaque alpha; BGRA32 preserves each authored alpha byte and RGB even at alpha zero. | Ordinary single-level two-dimensional legacy header, explicit RGB or RGB plus alpha pixel-format flags, zero FourCC, 24/32-bit BGR/BGRA with exactly the corresponding channel masks, tight declared row pitch and exact complete payload. Encoded-byte, dimension and pixel limits, checked extent and fallible allocation before decode. No padded rows, alternate masks, BGRX, mip chains, DX10, DDS export, compressed GPU upload or glTF DDS extension. |
@@ -1404,8 +1404,18 @@ Other tails and incomplete or overrunning packets fail; repeated RLE packets
 must stay within one scanline, while literal packets may span rows. Existing
 other supported TGA routes retain their prior behavior. Ordinary caller-owned
 native MTL image sidecars use the same decoder and existing material-slot
-color-space rules. No other 16-bit TGA layouts, extension/developer metadata
-interpretation, alpha premultiplication or whole-process memory guarantee.
+color-space rules.
+
+The selected opaque RGB555 truecolor TGA route accepts type 2 (raw) or 10
+(RLE), 16-bit packed little-endian pixels, zero attribute bits and no color
+map or color-map metadata. Each five-bit red, green and blue channel expands
+to the nearest 8-bit value across the full 0–255 range. Bit 15 is unused:
+alpha is always 255. The same complete-payload preflight, caps, four origins,
+scanline repeat rule and optional exact zero-offset TGA 2.0 footer apply.
+Native image decoding and caller-owned MTL image sidecars (including the
+asset-capable Web entry) use this route. No other 16-bit TGA layouts,
+including one-bit alpha, extension/developer metadata interpretation,
+premultiplication or whole-process memory guarantee.
 
 The ordinary Windows BMP24 route uses the existing native memory image decoder
 and authored MTL sidecar resource path. It ignores pixels-per-meter metadata and
