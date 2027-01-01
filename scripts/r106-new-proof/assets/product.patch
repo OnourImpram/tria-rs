@@ -1,0 +1,155 @@
+diff --git a/crates/tria-assets/src/image_decoders.rs b/crates/tria-assets/src/image_decoders.rs
+--- a/crates/tria-assets/src/image_decoders.rs
++++ b/crates/tria-assets/src/image_decoders.rs
+@@ -423,7 +423,7 @@
+ 
+ // Explicit stored luminance plus alpha only: 16-bit grayscale (L, A),
+ // no color map (including unused metadata), eight attribute bits, and
+-// either origin bit. Other 16-bit TGA layouts remain outside this subset.
++// either origin bit.
+ fn valid_tga_gray_alpha_header(bytes: &[u8]) -> bool {
+     bytes.len() >= 18
+         && bytes[1] == 0
+@@ -433,22 +433,45 @@
+         && bytes[17] & 0xcf == 8
+ }
+ 
+-// Preflight only the new gray-alpha route before reserving its RGBA buffer.
+-// A recognized TGA 2.0 footer is not pixel data. Only the footer with no
+-// extension/developer area is supported; do not interpret other alpha modes.
+-fn gray_alpha_tga_payload(
++// Opaque packed RGB555 truecolor has no color map or authored attribute
++// channel. Other 16-bit truecolor layouts (including one-bit attributes)
++// remain outside this profile, rather than inferring alpha from bit 15.
++fn valid_tga_rgb555_header(bytes: &[u8]) -> bool {
++    bytes.len() >= 18
++        && bytes[1] == 0
++        && matches!(bytes[2], 2 | 10)
++        && bytes[3..8] == [0; 5]
++        && bytes[16] == 16
++        && bytes[17] & 0xcf == 0
++}
++
++enum TgaTwoByteLayout {
++    GrayAlpha,
++    Rgb555,
++}
++
++// Preflight the two strict two-byte profiles before reserving their RGBA
++// buffers. A recognized TGA 2.0 footer is not pixel data. Only a footer with
++// no extension/developer area is supported; never infer other alpha modes.
++// The internal layout label selects the existing or RGB555 diagnostics.
++fn strict_tga_two_byte_payload(
+     raw: &[u8],
+     width: usize,
+     pixel_count: usize,
+     is_rle: bool,
++    layout: TgaTwoByteLayout,
+ ) -> Result<&[u8]> {
+-    let payload_error = || AssetError::Decode("TGA grayscale-alpha payload length mismatch".into());
++    let layout = match layout {
++        TgaTwoByteLayout::GrayAlpha => "grayscale-alpha",
++        TgaTwoByteLayout::Rgb555 => "RGB555",
++    };
++    let payload_error = || AssetError::Decode(format!("TGA {layout} payload length mismatch"));
+     let raw = if raw.len() >= 26 && raw.ends_with(b"TRUEVISION-XFILE.\0") {
+         let footer = raw.len() - 26;
+         if raw[footer..footer + 8] != [0; 8] {
+-            return Err(AssetError::Unsupported(
+-                "TGA grayscale-alpha extension or developer data".into(),
+-            ));
++            return Err(AssetError::Unsupported(format!(
++                "TGA {layout} extension or developer data"
++            )));
+         }
+         &raw[..footer]
+     } else {
+@@ -480,9 +503,9 @@
+         }
+         let repeat = (packet & 0x80) != 0;
+         if repeat && count > width - written % width {
+-            return Err(AssetError::Decode(
+-                "TGA grayscale-alpha RLE repeat exceeds scanline".into(),
+-            ));
++            return Err(AssetError::Decode(format!(
++                "TGA {layout} RLE repeat exceeds scanline"
++            )));
+         }
+         // At most 128 two-byte records; check the source extent before
+         // advancing. Literal packets may span rows.
+@@ -531,7 +554,8 @@
+         );
+     let valid_type_bpp = matches!((image_type, bpp), (2 | 10, 24 | 32) | (3 | 11, 8))
+         || valid_indexed
+-        || valid_tga_gray_alpha_header(bytes);
++        || valid_tga_gray_alpha_header(bytes)
++        || valid_tga_rgb555_header(bytes);
+     color_map_type <= 1
+         && width > 0
+         && height > 0
+@@ -541,16 +565,20 @@
+ }
+ 
+ /// Decodes an uncompressed or RLE Truevision TGA image into top-left origin
+-/// RGBA8 pixels under `limits`. Supports 24/32-bit truecolor, 8-bit greyscale,
+-/// explicit 16-bit greyscale plus alpha, and 8-bit indexed images (types 1/9)
++/// RGBA8 pixels under `limits`. Supports 24/32-bit truecolor, selected opaque
++/// 16-bit RGB555 truecolor, 8-bit greyscale, explicit 16-bit greyscale plus
++/// alpha, and 8-bit indexed images (types 1/9)
+ /// with an explicit 24-bit BGR palette. Indexed colors are opaque; the declared
+ /// first index and palette length must fit the 8-bit index domain. Out-of-range
+ /// indices are rejected. All four image origins are supported.
+ ///
+-/// The greyscale-alpha subset (types 3/11) requires no color map, eight
+-/// attribute bits, complete raw/RLE payload and either no footer or an exact
+-/// TGA 2.0 footer without extension/developer data. Repeated RLE packets may
+-/// not cross a scanline. It preserves straight luminance and alpha bytes.
++/// The greyscale-alpha subset (types 3/11) requires eight attribute bits and
++/// retains straight luminance and alpha. The opaque RGB555 subset (types
++/// 2/10) requires zero attribute bits, expands each five-bit channel to the
++/// nearest 8-bit value (0–255), ignores the unused high bit and emits alpha
++/// 255. Both subsets require no color map, a complete raw/RLE payload and
++/// either no footer or an exact TGA 2.0 footer with no extension/developer
++/// data. Their repeated RLE packets may not cross a scanline.
+ /// Legacy raw truncation reports the exact byte shortfall. Truncated or
+ /// overrunning RLE packets fail; missing pixel data is never fabricated.
+ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
+@@ -575,7 +603,9 @@
+         return Err(AssetError::Decode("invalid TGA header flags".into()));
+     }
+     let gray_alpha = valid_tga_gray_alpha_header(bytes);
++    let rgb555 = valid_tga_rgb555_header(bytes);
+     let bytes_per_pixel = match (image_type, bpp) {
++        (2 | 10, 16) if rgb555 => 2usize,
+         (2 | 10, 24) => 3usize,
+         (2 | 10, 32) => 4usize,
+         (3 | 11, 8) => 1usize,
+@@ -637,7 +667,9 @@
+     let w = width as usize;
+     let h = height as usize;
+     let raw = if gray_alpha {
+-        gray_alpha_tga_payload(raw, w, pixel_count, is_rle)?
++        strict_tga_two_byte_payload(raw, w, pixel_count, is_rle, TgaTwoByteLayout::GrayAlpha)?
++    } else if rgb555 {
++        strict_tga_two_byte_payload(raw, w, pixel_count, is_rle, TgaTwoByteLayout::Rgb555)?
+     } else {
+         raw
+     };
+@@ -662,6 +694,17 @@
+                 out[off + 1] = *g;
+                 out[off + 2] = *g;
+                 out[off + 3] = 255;
++            }
++            [lo, hi] if rgb555 => {
++                let word = u16::from_le_bytes([*lo, *hi]);
++                // All values are at most 31: the integer numerator fits u16.
++                let expand = |v: u16| ((v * 255 + 15) / 31) as u8;
++                out[off..off + 4].copy_from_slice(&[
++                    expand((word >> 10) & 31),
++                    expand((word >> 5) & 31),
++                    expand(word & 31),
++                    255,
++                ]);
+             }
+             [g, a] => {
+                 out[off] = *g;
