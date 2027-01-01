@@ -1,0 +1,31 @@
+{
+  "artifact": 18394944935,
+  "artifactBytes": 220201,
+  "artifactSha256": "f04e8d61a8aa44122154330a0258670f1a4f8d4771eaaf4cd2dccc9e5c2d6b35",
+  "historicalStatus": "V2 FAILED only Clippy; raw text and affected R84 camera 1/1 each actually passed, WASM fmt exit0. V1 native actual 8 passed preserved separately.",
+  "job": 164512377573,
+  "outerLogBytes": 116493,
+  "outerLogSha256": "825521bfcd28896a1f98c5030a33969bfff5fd2ac53a9fb8484873f6685a3cbd",
+  "run": 53126233780,
+  "sourceCorrections": {
+    "crates/tria-text/src/web.rs": {
+      "after": "8ff80cd15efa19c59d0e9e29b501eddc3835d5e377c5badd501991a9ae416b82",
+      "afterBlob": "3661451faf40009c00334a6d1c4845b084b0b0cf",
+      "before": "6100341c1b6cbdf2516ac8d62bc89c9e88e98f03c45ce7bbd7413b9046482053",
+      "beforeBlob": "7bacff00df370d9f243c1435fe84af5542cf468e"
+    },
+    "crates/tria-text/src/web_tests.rs": {
+      "after": "9cb3ffd2982d2f506f89980ccba23c330b52092226099bbf6fbded5bde6e3918",
+      "afterBlob": "0a18753c2c2f0febacb2d548f608ec97e4e4eebc",
+      "before": "a49ed02c08b29fb7c3ff7a5246dca3fbab62b82183116cf704952ef6fe6e4c32",
+      "beforeBlob": "f66eba89f06bbe1e1083c32f07843d012d58d9f9"
+    },
+    "crates/tria-wasm/src/geometry/r109_text_tests.rs": {
+      "after": "f636a813865347807c1dc6e6bd92c44373436191584352eaf9d4657bf258f49e",
+      "afterBlob": "e4257304176c00e7b87786a42353c2f5d57ae118",
+      "before": "52f7c326b422944a6ccdb0f676d0ad24e6806f8ca511e1df5111b15428fd2d28",
+      "beforeBlob": "33ef7e42e779658507574e685a7abf140b765d62"
+    }
+  },
+  "v2Tree": "3a73d85c56456da3448b5bfe21cf64f84768060c"
+}

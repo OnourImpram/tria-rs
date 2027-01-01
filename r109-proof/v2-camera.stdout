@@ -1,0 +1,7 @@
+
+running 1 test
+test controls::r84_view_matrix_controls::r84_view_matrix_native_existing_camera_controls ... R84_VIEW_MATRIX_NATIVE controls=5 full_crop_exact=true near_far=true rolled=true resize=true complete_rgba=true json_exact=true representation_denial=true no_render_query=true
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 283 filtered out; finished in 0.01s
+

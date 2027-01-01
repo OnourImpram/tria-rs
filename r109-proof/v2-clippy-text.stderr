@@ -1,0 +1,54 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+    Updating crates.io index
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+    Checking stable_deref_trait v1.2.1
+    Checking once_cell v1.21.4
+    Checking foldhash v0.2.0
+    Checking smallvec v1.16.7
+    Checking tria-math v1.0.0 (/home/runner/work/_temp/text-lane/crates/tria-math)
+   Compiling syn v3.0.10
+    Checking tria-geometry v1.0.0 (/home/runner/work/_temp/text-lane/crates/tria-geometry)
+   Compiling synstructure v0.14.0
+   Compiling zerofrom-derive v0.1.8
+   Compiling bytemuck_derive v1.12.1
+   Compiling yoke-derive v0.8.4
+    Checking zerofrom v0.1.8
+    Checking yoke v0.8.4
+    Checking bytemuck v1.25.2
+    Checking font-types v0.12.7
+    Checking read-fonts v0.47.0
+    Checking skrifa v0.50.0
+    Checking tria-text v1.0.0 (/home/runner/work/_temp/text-lane/crates/tria-text)
+error: unnecessary `>= y + 1` or `x - 1 >=`
+  --> crates/tria-text/src/web_tests.rs:97:13
+   |
+97 |     assert!(short.units.iter().sum::<usize>() <= exact - 1);
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: change it to: `short.units.iter().sum::<usize>() < exact`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#int_plus_one
+   = note: `-D clippy::int-plus-one` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::int_plus_one)]`
+
+error: manual `!RangeInclusive::contains` implementation
+   --> crates/tria-text/src/web.rs:517:8
+    |
+517 |     if n < 3 || n > MERGED_POINTS {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^ help: use: `!(3..=MERGED_POINTS).contains(&n)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_range_contains
+    = note: `-D clippy::manual-range-contains` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::manual_range_contains)]`
+
+error: could not compile `tria-text` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `tria-text` (lib test) due to 2 previous errors

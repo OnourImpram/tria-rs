@@ -1,0 +1,54 @@
+diff --git a/crates/tria-text/src/web.rs b/crates/tria-text/src/web.rs
+index 7bacff0..3661451 100644
+--- a/crates/tria-text/src/web.rs
++++ b/crates/tria-text/src/web.rs
+@@ -514,7 +514,7 @@
+ 
+ fn ears(pts: &Contour, work: &mut Budget) -> WebResult<Vec<[u32; 3]>> {
+     let n = pts.len();
+-    if n < 3 || n > MERGED_POINTS {
++    if !(3..=MERGED_POINTS).contains(&n) {
+         return Err(WebTextError("text merged polygon limit exceeded"));
+     }
+     work.charge(Phase::Ear, 2 * n)?;
+diff --git a/crates/tria-text/src/web_tests.rs b/crates/tria-text/src/web_tests.rs
+index f66eba8..0a18753 100644
+--- a/crates/tria-text/src/web_tests.rs
++++ b/crates/tria-text/src/web_tests.rs
+@@ -94,7 +94,7 @@
+             .to_string(),
+         Phase::Output.reason()
+     );
+-    assert!(short.units.iter().sum::<usize>() <= exact - 1);
++    assert!(short.units.iter().sum::<usize>() < exact);
+     assert!(short.units[Phase::Output as usize] < first.units[Phase::Output as usize]);
+ }
+ 
+diff --git a/crates/tria-wasm/src/geometry/r109_text_tests.rs b/crates/tria-wasm/src/geometry/r109_text_tests.rs
+index 33ef7e4..e425730 100644
+--- a/crates/tria-wasm/src/geometry/r109_text_tests.rs
++++ b/crates/tria-wasm/src/geometry/r109_text_tests.rs
+@@ -25,14 +25,13 @@
+     let anchor = e.create_text_geometry(FONT, "I", &good, 912.0).unwrap();
+     let original = e.geometry_attributes_snapshot(anchor, 912).unwrap();
+     let before = (e.geometries.len(), e.stage.meshes.len());
+-    let mut next = anchor + 1;
+-    for (font, text, opt, bytes) in [
++    for (next, (font, text, opt, bytes)) in (anchor + 1..).zip([
+         (FONT, "I", good, 911.0),
+         (FONT, "I", [1.0, 0.2, 0.01, 1.0], 912.0),
+         (FONT, "I", [f64::NAN, 0.0, 0.0, 0.0], 912.0),
+         (&[1, 2, 3][..], "I", good, 912.0),
+         (FONT, "", good, 912.0),
+-    ] {
++    ]) {
+         assert!(e.create_text_geometry(font, text, &opt, bytes).is_err());
+         assert_eq!((e.geometries.len(), e.stage.meshes.len()), before);
+         assert!(e.geometries.get(next).is_err());
+@@ -44,6 +43,5 @@
+         assert_eq!(id, next);
+         e.remove_geometry(id).unwrap();
+         assert_eq!((e.geometries.len(), e.stage.meshes.len()), before);
+-        next += 1;
+     }
+ }
