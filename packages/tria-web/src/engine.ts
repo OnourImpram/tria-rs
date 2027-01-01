@@ -3,7 +3,7 @@ import type { TriaEngine as RawEngine } from "../wasm/tria_wasm.js";
 import { FrameLoop, OrbitControls, trackRendererLoop, untrackRendererLoop } from "./controls.ts";
 import { AssetTransfer, sourceFileBytes } from "./asset-transport.ts";
 import { fetchBytes, readPixels } from "./images.ts";
-import { arrayBufferBytes, exactOrdinaryTypedView, isOrdinaryArrayBuffer, localTypedView, ordinaryTypedView, requiredTypedView } from "./views.ts";
+import { arrayBufferBytes, exactOrdinaryTypedView, fixedOrdinaryTypedView, isOrdinaryArrayBuffer, localTypedView, ordinaryTypedView, requiredTypedView } from "./views.ts";
 import {
   checkId,
   checkNumber,
@@ -68,6 +68,7 @@ import type {
   NodeOptions,
   NodeShadowOptions,
   NodeTransform,
+  NodeTransformBatch,
   NodeValues,
   SubtreeCopy,
   OrbitOptions,
@@ -2751,6 +2752,12 @@ function convertNodeDirection(
   return [x, y, z];
 }
 
+// Selected authored TRS batch transport uses captured constructors and own-index checks.
+const TransformBatchIds = Uint32Array;
+const TransformBatchValues = Float32Array;
+const TransformBatchBuffer = ArrayBuffer;
+const transformBatchHasOwn = Object.hasOwn;
+
 /** The node tree, `engine.scene`. */
 export class Scene {
   private readonly raw: RawEngine;
@@ -3715,6 +3722,82 @@ export class Scene {
       checkId("materialId", materialId),
     );
     return this;
+  }
+
+  /**
+   * Copies selected authored local transforms for packed updates and undo.
+   * Input order and repeated IDs are retained. The independent typed results
+   * contain the exact represented position xyz, quaternion xyzw and scale xyz
+   * per ID, including nonunit quaternions, negative and signed-zero scales.
+   * The explicit 0–16 MiB maxBytes bounds 44 bytes per record (ID plus
+   * ten floats); header and temporary transport memory are additional.
+   * Empty selections are valid with zero budget. Accepts ordinary fixed
+   * Uint32Array storage or a dense numeric array, never shared, resizable
+   * or detached backing storage. No world, hierarchy, pose or render is
+   * evaluated, and an invalid/stale record rejects the entire selection.
+   */
+  readTransformsBatch(ids: Uint32Array | readonly NodeId[], maxBytes: number): NodeTransformBatch {
+    assertEngineLive(this.raw);
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > 16 * 1024 * 1024) {
+      throw new RangeError("transform batch maxBytes must be a whole number from 0 to 16 MiB");
+    }
+    const typed = fixedOrdinaryTypedView(ids, "Uint32Array");
+    if (!typed && !Array.isArray(ids)) {
+      throw new TypeError("transform batch IDs must be an ordinary fixed Uint32Array or a dense array");
+    }
+    const count = typed ? typed.length : ids.length;
+    assertEngineLive(this.raw);
+    if (!Number.isSafeInteger(count) || count < 0 || count > Math.floor(maxBytes / 44)) {
+      throw new RangeError("transform batch ID count exceeds maxBytes");
+    }
+
+    // Keep the result IDs independent even of the transport allocation.
+    // Ordinary arrays may have accessors; do not invoke iteration or coercion.
+    const selected = new TransformBatchIds(count);
+    const transport = new TransformBatchIds(count);
+    for (let i = 0; i < count; i++) {
+      if (!typed) {
+        const present = transformBatchHasOwn(ids, i);
+        assertEngineLive(this.raw);
+        if (!present) throw new TypeError("transform batch IDs must not contain holes");
+      }
+      const id = typed ? typed.view[i] : ids[i];
+      assertEngineLive(this.raw);
+      if (!Number.isInteger(id) || id < 0 || id > 0xffffffff) {
+        throw new TypeError("transform batch IDs must be unsigned 32-bit integers");
+      }
+      selected[i] = id;
+      transport[i] = id;
+    }
+    assertEngineLive(this.raw);
+    const rawPacket = this.raw.node_transforms_batch(transport, maxBytes);
+    assertEngineLive(this.raw);
+    const packet = fixedOrdinaryTypedView(rawPacket, "Uint32Array");
+    const invalid = () => new Error("invalid authored transform batch packet");
+    if (!packet || packet.length !== 2 + 11 * count ||
+        packet.view[0] !== 0x31535442 || packet.view[1] !== count) {
+      throw invalid();
+    }
+
+    // Copy represented bits into one new local backing buffer; in particular
+    // the sign of zero and exact quaternion words must not be normalized.
+    const buffer = new TransformBatchBuffer(40 * count);
+    const transforms = new TransformBatchValues(buffer);
+    const words = new TransformBatchIds(buffer);
+    for (let i = 0; i < count; i++) {
+      const row = 2 + i * 11, offset = i * 10;
+      if (packet.view[row] !== selected[i]) throw invalid();
+      for (let j = 0; j < 10; j++) {
+        words[offset + j] = packet.view[row + j + 1];
+        if (!Number.isFinite(transforms[offset + j])) throw invalid();
+      }
+      if (transforms[offset + 3] === 0 && transforms[offset + 4] === 0 &&
+          transforms[offset + 5] === 0 && transforms[offset + 6] === 0) {
+        throw invalid();
+      }
+    }
+    assertEngineLive(this.raw);
+    return { ids: selected, transforms };
   }
 
   /**

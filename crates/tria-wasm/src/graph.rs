@@ -385,6 +385,65 @@ impl TriaEngine {
         Ok(all)
     }
 
+    /// Reads selected authored local transforms, without resolving world matrices.
+    ///
+    /// The explicit payload limit is 0..=16 MiB, with 44 bytes per record;
+    /// the fixed eight-byte header and transport allocations are additional.
+    /// The owned packet contains BTS1, the record count, then the public ID
+    /// and ten exact f32 words (position xyz, quaternion xyzw, scale xyz)
+    /// for each requested ID in order, including duplicates. Empty requests
+    /// return only the header. No scene state, animation or pose is changed.
+    pub fn node_transforms_batch(&self, ids: &[u32], max_bytes: u32) -> Result<Vec<u32>> {
+        const MAX_BYTES: u32 = 16 * 1024 * 1024;
+        const ROW_BYTES: usize = 44;
+        const ROW_WORDS: usize = 11;
+        if max_bytes > MAX_BYTES {
+            return Err("transform batch maxBytes must be from 0 to 16 MiB".into());
+        }
+        let payload = ids
+            .len()
+            .checked_mul(ROW_BYTES)
+            .ok_or("transform batch payload overflow")?;
+        if payload > max_bytes as usize {
+            return Err("transform batch exceeds maxBytes".into());
+        }
+
+        // All selected public/native associations must exist before allocating
+        // the bounded output. No traversal of parents or unrelated nodes.
+        for &id in ids {
+            let node = *self.nodes.get(id)?;
+            if self.node_numbers.get(&node) != Some(&id) {
+                return Err("node has no consistent registered ID".into());
+            }
+            self.stage.scene.node(node).ok_or("missing node")?;
+        }
+
+        let count = u32::try_from(ids.len()).map_err(|_| "too many transform batch records")?;
+        let words = ids
+            .len()
+            .checked_mul(ROW_WORDS)
+            .and_then(|n| n.checked_add(2))
+            .ok_or("transform batch word count overflow")?;
+        let mut packet = Vec::new();
+        packet.try_reserve_exact(words)?;
+        packet.extend([0x3153_5442, count]); // BTS1
+        for &id in ids {
+            let t = self.node(id)?.transform();
+            let p = t.translation().to_array();
+            let q = t.rotation();
+            let s = t.scale().to_array();
+            let record = [p[0], p[1], p[2], q.x, q.y, q.z, q.w, s[0], s[1], s[2]];
+            if !record.iter().all(|v| v.is_finite())
+                || record[3..7].iter().all(|&v| v == 0.0)
+            {
+                return Err("node has an invalid authored local transform".into());
+            }
+            packet.push(id);
+            packet.extend(record.map(f32::to_bits));
+        }
+        Ok(packet)
+    }
+
     /// Column-major matrix from the space of a node to the world.
     pub fn node_world(&self, id: u32) -> Result<Vec<f32>> {
         let node = *self.nodes.get(id)?;
@@ -2020,3 +2079,6 @@ mod r99_hierarchy_tests;
 
 #[cfg(test)]
 mod r105_node_direction_tests;
+
+#[cfg(test)]
+mod r106_transform_batch_tests;
