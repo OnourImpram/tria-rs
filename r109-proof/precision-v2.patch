@@ -1,0 +1,324 @@
+diff --git a/crates/tria-text/src/web.rs b/crates/tria-text/src/web.rs
+index 3661451..643a498 100644
+--- a/crates/tria-text/src/web.rs
++++ b/crates/tria-text/src/web.rs
+@@ -106,6 +106,7 @@ struct FontGate<'a> {
+     glyf: &'a [u8],
+     loca: &'a [u8],
+     glyphs: usize,
++    units_per_em: u16,
+     long_loca: bool,
+ }
+ impl<'a> FontGate<'a> {
+@@ -208,6 +209,7 @@ impl<'a> FontGate<'a> {
+             glyf,
+             loca,
+             glyphs,
++            units_per_em: be16(head, 18)?,
+             long_loca,
+         })
+     }
+@@ -308,12 +310,20 @@ impl<'a> FontGate<'a> {
+ 
+ struct BoundedPen<'a> {
+     pen: FlattenPen,
++    scale: f32,
+     budget: &'a mut Budget,
+     glyph_attempts: usize,
+     contour_attempts: usize,
+     error: Option<WebTextError>,
+ }
+ impl BoundedPen<'_> {
++    fn placed_point(&self, x: f32, y: f32) -> [f32; 2] {
++        [
++            x * self.scale + self.pen.offset[0],
++            y * self.scale + self.pen.offset[1],
++        ]
++    }
++
+     fn charge(&mut self) -> bool {
+         if self.error.is_some() {
+             return false;
+@@ -364,7 +374,7 @@ impl OutlinePen for BoundedPen<'_> {
+         }
+         self.contour_attempts += 1;
+         self.finish();
+-        let p = [x + self.pen.offset[0], y + self.pen.offset[1]];
++        let p = self.placed_point(x, y);
+         self.pen.cursor = p;
+         self.point(p);
+     }
+@@ -372,14 +382,14 @@ impl OutlinePen for BoundedPen<'_> {
+         if self.error.is_some() {
+             return;
+         }
+-        let p = [x + self.pen.offset[0], y + self.pen.offset[1]];
++        let p = self.placed_point(x, y);
+         self.pen.cursor = p;
+         self.point(p);
+     }
+     fn quad_to(&mut self, cx: f32, cy: f32, x: f32, y: f32) {
+         let p0 = self.pen.cursor;
+-        let p1 = [cx + self.pen.offset[0], cy + self.pen.offset[1]];
+-        let p2 = [x + self.pen.offset[0], y + self.pen.offset[1]];
++        let p1 = self.placed_point(cx, cy);
++        let p2 = self.placed_point(x, y);
+         for i in 1..=6 {
+             if !self.charge() {
+                 return;
+@@ -641,13 +651,17 @@ fn bounded(
+     let gate = FontGate::parse(font, work)?;
+     let font = FontRef::new(font).map_err(|_| WebTextError("invalid font parse"))?;
+     let loc = LocationRef::default();
+-    let size = Size::new(size);
++    // A world-space em size is not a pixel size. Scaled TrueType outlines
++    // quantize at 26.6 precision even without hinting. Read design units,
++    // then scale coordinates and layout metrics explicitly in world space.
++    let scale = size / f32::from(gate.units_per_em);
++    let design_size = Size::unscaled();
+     let charmap = font.charmap();
+     let outlines = font.outline_glyphs();
+-    let metrics = font.metrics(size, loc);
+-    let glyph_metrics = font.glyph_metrics(size, loc);
++    let metrics = font.metrics(design_size, loc);
++    let glyph_metrics = font.glyph_metrics(design_size, loc);
+     let line_step =
+-        (metrics.ascent - metrics.descent + metrics.leading).max(options[0] as f32) * 1.25;
++        ((metrics.ascent - metrics.descent + metrics.leading) * scale).max(size) * 1.25;
+     if !line_step.is_finite() {
+         return Err(WebTextError("invalid font line metrics"));
+     }
+@@ -669,7 +683,8 @@ fn bounded(
+         gate.glyph(gid.to_u32() as usize, work)?;
+         let advance = glyph_metrics
+             .advance_width(gid)
+-            .ok_or(WebTextError("invalid font glyph advance"))?;
++            .ok_or(WebTextError("invalid font glyph advance"))?
++            * scale;
+         if !advance.is_finite() {
+             return Err(WebTextError("invalid font glyph advance"));
+         }
+@@ -682,12 +697,13 @@ fn bounded(
+                     contours: Vec::new(),
+                     cursor: [0.0, 0.0],
+                 },
++                scale,
+                 budget: work,
+                 glyph_attempts: 0,
+                 contour_attempts: 0,
+                 error: None,
+             };
+-            let drawn = outline.draw(DrawSettings::unhinted(size, loc), &mut pen);
++            let drawn = outline.draw(DrawSettings::unhinted(design_size, loc), &mut pen);
+             pen.finish();
+             if let Some(error) = pen.error {
+                 return Err(error);
+diff --git a/crates/tria-text/src/web_tests.rs b/crates/tria-text/src/web_tests.rs
+index 0a18753..639388c 100644
+--- a/crates/tria-text/src/web_tests.rs
++++ b/crates/tria-text/src/web_tests.rs
+@@ -31,27 +31,41 @@ fn circle(n: usize) -> Vec<[f32; 2]> {
+ fn r109_web_native_i_o_and_exact_output_caps() {
+     let flat = [1.0, 0.0, 0.0, 0.0];
+     let solid = [1.0, 0.2, 0.0, 0.0];
+-    for text in ["I", "O"] {
+-        let got = extrude_web_text(FONT, text, &flat, OUTPUT_BYTES as f64).unwrap();
++    // The actual V1 Web snapshot matched legacy mesh equality but exposed
++    // pixel-grid quantization. Keep exact legacy bytes as an independent
++    // historical control; Web correctness is now analytic, not legacy parity.
++    for (text, depth, expected_hash) in [
++        ("I", 0.0, 0x55df_6474_7cf5_d1ac_u64),
++        ("I", 0.2, 0x698b_7754_7c1e_ef98),
++        ("O", 0.0, 0xe0d6_614d_ac38_2191),
++        ("O", 0.2, 0x36ec_e56d_dd64_8bb0),
++    ] {
+         let legacy = extrude_text(
+             FONT,
+             text,
+             TextOptions {
+-                depth: 0.0,
++                depth,
+                 ..TextOptions::default()
+             },
+         )
+         .unwrap();
+-        assert_eq!(
+-            got, legacy,
+-            "independent native legacy geometry parity for {text}"
+-        );
+-        let got = extrude_web_text(FONT, text, &solid, OUTPUT_BYTES as f64).unwrap();
+-        let legacy = extrude_text(FONT, text, TextOptions::default()).unwrap();
+-        assert_eq!(
+-            got, legacy,
+-            "independent native legacy solid parity for {text}"
+-        );
++        assert_eq!(attribute_packet_fingerprint(&legacy), expected_hash);
++        let got = extrude_web_text(
++            FONT,
++            text,
++            &[1.0, f64::from(depth), 0.0, 0.0],
++            OUTPUT_BYTES as f64,
++        )
++        .unwrap();
++        assert_eq!(got.topology(), legacy.topology());
++        assert_eq!(got.vertices().len(), legacy.vertices().len());
++        assert_eq!(got.indices().len(), legacy.indices().len());
++        let expected = if text == "I" {
++            [0.1, 0.3, 0.0, 0.7]
++        } else {
++            [0.05, 0.65, 0.0, 0.7]
++        };
++        check_world_mesh(&got, text, 1.0, depth, expected);
+     }
+     let mesh = extrude_web_text(FONT, "I", &solid, 912.0).unwrap();
+     assert_eq!(mesh.vertices().len(), 24);
+@@ -136,6 +150,7 @@ fn r109_web_flatten_bridge_ear_limits() {
+             contours: Vec::new(),
+             cursor: [0.0, 0.0],
+         },
++        scale: 1.0,
+         budget: &mut work,
+         glyph_attempts: 0,
+         contour_attempts: 0,
+@@ -210,3 +225,110 @@ fn r109_web_source_glyf_complexity_rejected_before_draw() {
+     assert_eq!(work.attempted, 0);
+     assert_eq!(work.units[Phase::Flatten as usize], 0);
+ }
++
++// Literal old raw V1 packet FNV-1a64 observations were independently joined
++// to the actual provider SHA-256 I/O/depth parity markers. Serialize the
++// complete base static attributes (positions, normals, UVs, indices).
++fn attribute_packet_fingerprint(mesh: &MeshData) -> u64 {
++    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
++    let mut feed = |bytes: [u8; 4]| {
++        for byte in bytes {
++            hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
++        }
++    };
++    assert_eq!(mesh.topology(), tria_geometry::Topology::TriangleList);
++    for n in [
++        1,
++        0,
++        mesh.vertices().len() as u32,
++        mesh.indices().len() as u32,
++        0,
++    ] {
++        feed(n.to_le_bytes());
++    }
++    for v in mesh.vertices() {
++        for n in v.position.to_array() {
++            feed(n.to_le_bytes());
++        }
++    }
++    for v in mesh.vertices() {
++        for n in v.normal.to_array() {
++            feed(n.to_le_bytes());
++        }
++    }
++    for v in mesh.vertices() {
++        for n in v.uv {
++            feed(n.to_le_bytes());
++        }
++    }
++    for n in mesh.indices() {
++        feed(n.to_le_bytes());
++    }
++    hash
++}
++
++fn check_world_mesh(mesh: &MeshData, text: &str, size: f32, depth: f32, expected: [f32; 4]) {
++    assert_eq!(mesh.topology(), tria_geometry::Topology::TriangleList);
++    mesh.validate().unwrap();
++    let vertices = mesh.vertices();
++    let mut bounds = [f32::INFINITY, f32::NEG_INFINITY, f32::INFINITY, f32::NEG_INFINITY];
++    for v in vertices {
++        let p = v.position;
++        bounds[0] = bounds[0].min(p.x);
++        bounds[1] = bounds[1].max(p.x);
++        bounds[2] = bounds[2].min(p.y);
++        bounds[3] = bounds[3].max(p.y);
++        assert!((p.z.abs() - depth * 0.5).abs() < 1e-6 * size);
++        let n = v.normal;
++        assert!((n.x * n.x + n.y * n.y + n.z * n.z - 1.0).abs() < 1e-6);
++        assert!(v.uv.into_iter().all(|x| (-1e-6..=1.0 + 1e-6).contains(&x)));
++    }
++    for (got, normalized) in bounds.into_iter().zip(expected) {
++        assert!((got - normalized * size).abs() < 1e-6 * size);
++    }
++    let mut cap_area = 0.0;
++    for i in mesh.indices().chunks_exact(3) {
++        let [a, b, c] = [
++            vertices[i[0] as usize].position,
++            vertices[i[1] as usize].position,
++            vertices[i[2] as usize].position,
++        ];
++        if [a, b, c].iter().all(|p| (p.z - depth * 0.5).abs() < 1e-6 * size) {
++            let twice_area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
++            assert!(twice_area > 0.0);
++            cap_area += twice_area * 0.5;
++            if text == "O" {
++                let x = (a.x + b.x + c.x) / (3.0 * size);
++                let y = (a.y + b.y + c.y) / (3.0 * size);
++                assert!(!(x > 0.2 + 1e-6 && x < 0.5 - 1e-6 && y > 0.15 + 1e-6 && y < 0.55 - 1e-6));
++            }
++        }
++    }
++    let area = match text {
++        "I" => 0.14,
++        "O" => 0.3,
++        _ => 0.28,
++    };
++    assert!((cap_area - area * size * size).abs() < 1e-6 * size * size);
++}
++
++#[test]
++fn r109_web_design_units_preserve_small_world_geometry() {
++    for size in [0.01_f64, 0.125, 1.0, 2.5] {
++        for (text, expected) in [
++            ("I", [0.1, 0.3, 0.0, 0.7]),
++            ("O", [0.05, 0.65, 0.0, 0.7]),
++            ("II", [0.1, 0.7, 0.0, 0.7]),
++            ("I\nI", [0.1, 0.3, -1.25, 0.7]),
++        ] {
++            let mesh = extrude_web_text(
++                FONT,
++                text,
++                &[size, 0.0, 0.0, 0.0],
++                OUTPUT_BYTES as f64,
++            )
++            .unwrap();
++            check_world_mesh(&mesh, text, size as f32, 0.0, expected);
++        }
++    }
++}
+diff --git a/crates/tria-wasm/src/geometry/r109_text_tests.rs b/crates/tria-wasm/src/geometry/r109_text_tests.rs
+index e425730..d85741b 100644
+--- a/crates/tria-wasm/src/geometry/r109_text_tests.rs
++++ b/crates/tria-wasm/src/geometry/r109_text_tests.rs
+@@ -45,3 +45,26 @@ fn r109_text_rejection_is_atomic_across_registry_and_mesh_store() {
+         assert_eq!((e.geometries.len(), e.stage.meshes.len()), before);
+     }
+ }
++
++#[test]
++fn r109_text_raw_snapshot_preserves_authored_world_bounds() {
++    let mut e = TriaEngine::new(32, 32).unwrap();
++    for size in [0.01_f64, 1.0, 2.5] {
++        let id = e
++            .create_text_geometry(FONT, "I", &[size, 0.0, 0.0, 0.0], 152.0)
++            .unwrap();
++        let packet = e.geometry_attributes_snapshot(id, 152).unwrap();
++        assert_eq!(packet.len(), 172);
++        let read = |at: usize| f32::from_le_bytes(packet[at..at + 4].try_into().unwrap());
++        let points: Vec<[f32; 3]> = (0..4)
++            .map(|i| [read(20 + i * 12), read(24 + i * 12), read(28 + i * 12)])
++            .collect();
++        for (axis, min, max) in [(0, 0.1, 0.3), (1, 0.0, 0.7), (2, 0.0, 0.0)] {
++            let lo = points.iter().map(|p| p[axis]).fold(f32::INFINITY, f32::min);
++            let hi = points.iter().map(|p| p[axis]).fold(f32::NEG_INFINITY, f32::max);
++            assert!((lo - min * size as f32).abs() < 1e-6 * size as f32);
++            assert!((hi - max * size as f32).abs() < 1e-6 * size as f32);
++        }
++        e.remove_geometry(id).unwrap();
++    }
++}

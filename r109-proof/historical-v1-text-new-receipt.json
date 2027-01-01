@@ -1,0 +1,48 @@
+{
+  "failures": [
+    {
+      "error": "AssertionError()",
+      "mode": "source",
+      "scope": "r109-text-geometry.test.mjs"
+    },
+    {
+      "error": "AssertionError()",
+      "mode": "installed",
+      "scope": "r109-text-geometry.test.mjs"
+    }
+  ],
+  "scope": "actual fresh Web SDK and raw text paths on both CPU-capable entries, not physical GPU",
+  "status": "FAIL",
+  "tests": {
+    "r109-text-parity.test.mjs": {
+      "countEach": 3,
+      "installedSHA256": "553a703e5fc6036bfca3ecaaa218966660bfedfe34169affdb905b2f105fefb2",
+      "inverseExact": true,
+      "markerJoin": true,
+      "markerRowsEach": 4,
+      "replacements": 6,
+      "sourceSHA256": "5bbdabc0e0a9e0df37952abbfbef87d469da188173747ca98aed1b242373e74e"
+    },
+    "r109-text-safety-supplement.test.mjs": {
+      "countEach": 8,
+      "installedSHA256": "e70a2ab04334b171d28ece1462ee4893eb8a11e556f8fc72ac6713c6ba751f0f",
+      "inverseExact": true,
+      "markerJoin": true,
+      "markerRowsEach": 38,
+      "replacements": 6,
+      "sourceSHA256": "c63466badfb65ceec554a7d105472e224012d592ab92ef45002265a4c6a32082"
+    }
+  },
+  "types": [
+    "source-Bundler",
+    "source-NodeNext",
+    "installed-Bundler",
+    "installed-NodeNext"
+  ],
+  "typesFixture": {
+    "installedSHA256": "b25a2992d63a0906b5375afe5efc06008760663b41ae752f60738182eefe295a",
+    "inverseExact": true,
+    "replacements": 4,
+    "sourceSHA256": "3dd81e297bb0ccdc0d5a19b4a4db24c1930993f25dbfe9f4bd9bde05180f3034"
+  }
+}

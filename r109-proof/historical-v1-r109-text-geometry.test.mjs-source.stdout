@@ -1,0 +1,104 @@
+TAP version 13
+# R109_WEB_TEXT {"entry":"base","case":"healthy-sdk","fontBytes":420,"fontSha256":"2d5e56d3456f7d81758a7c10816728edc173d9b1f7b0c13634c984000e88b26a","rgba":"f59dbb56c85242b600e3c1d86ccad5b0a2d6a0408463d633a01c4fad58672e2c","glb":"0e2200a50fdc513958e8b7f0500137e71e2a7f0abdd57dd4955ab21c24ecf49f"}
+# R109_WEB_TEXT {"entry":"base","case":"healthy-raw","packet":"745989b5043751c69ac188cacc2f1fe04f08c385c07daa09cd1f4b966cee9ec4"}
+# R109_WEB_TEXT {"entry":"gpu-entry-cpu","case":"healthy-sdk","fontBytes":420,"fontSha256":"2d5e56d3456f7d81758a7c10816728edc173d9b1f7b0c13634c984000e88b26a","rgba":"f59dbb56c85242b600e3c1d86ccad5b0a2d6a0408463d633a01c4fad58672e2c","glb":"0e2200a50fdc513958e8b7f0500137e71e2a7f0abdd57dd4955ab21c24ecf49f"}
+# R109_WEB_TEXT {"entry":"gpu-entry-cpu","case":"healthy-raw","packet":"745989b5043751c69ac188cacc2f1fe04f08c385c07daa09cd1f4b966cee9ec4"}
+# Subtest: base healthy existing SDK independent rectangle, render, pick, GLB
+ok 1 - base healthy existing SDK independent rectangle, render, pick, GLB
+  ---
+  duration_ms: 19.344644
+  type: 'test'
+  ...
+# Subtest: base healthy existing raw independent geometry
+ok 2 - base healthy existing raw independent geometry
+  ---
+  duration_ms: 0.47417
+  type: 'test'
+  ...
+# Subtest: base missing SDK font geometry, analytic rectangle and independent input ownership
+not ok 3 - base missing SDK font geometry, analytic rectangle and independent input ownership
+  ---
+  duration_ms: 12.247721
+  type: 'test'
+  location: '/home/runner/work/_temp/lane/packages/tria-web/test/r109-text-geometry.test.mjs:115:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(Math.abs(Math.min(...a)-bounds[0])<1e-6)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    checkRect (file:///home/runner/work/_temp/lane/packages/tria-web/test/r109-text-geometry.test.mjs:55:12)
+    TestContext.<anonymous> (file:///home/runner/work/_temp/lane/packages/tria-web/test/r109-text-geometry.test.mjs:121:32)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: base missing raw font geometry and bounded admission
+ok 4 - base missing raw font geometry and bounded admission
+  ---
+  duration_ms: 1.25947
+  type: 'test'
+  ...
+# Subtest: gpu-entry-cpu healthy existing SDK independent rectangle, render, pick, GLB
+ok 5 - gpu-entry-cpu healthy existing SDK independent rectangle, render, pick, GLB
+  ---
+  duration_ms: 14.98226
+  type: 'test'
+  ...
+# Subtest: gpu-entry-cpu healthy existing raw independent geometry
+ok 6 - gpu-entry-cpu healthy existing raw independent geometry
+  ---
+  duration_ms: 0.54888
+  type: 'test'
+  ...
+# Subtest: gpu-entry-cpu missing SDK font geometry, analytic rectangle and independent input ownership
+not ok 7 - gpu-entry-cpu missing SDK font geometry, analytic rectangle and independent input ownership
+  ---
+  duration_ms: 8.424434
+  type: 'test'
+  location: '/home/runner/work/_temp/lane/packages/tria-web/test/r109-text-geometry.test.mjs:115:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(Math.abs(Math.min(...a)-bounds[0])<1e-6)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    checkRect (file:///home/runner/work/_temp/lane/packages/tria-web/test/r109-text-geometry.test.mjs:55:12)
+    TestContext.<anonymous> (file:///home/runner/work/_temp/lane/packages/tria-web/test/r109-text-geometry.test.mjs:121:32)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: gpu-entry-cpu missing raw font geometry and bounded admission
+ok 8 - gpu-entry-cpu missing raw font geometry and bounded admission
+  ---
+  duration_ms: 0.969272
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 6
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 265.174758

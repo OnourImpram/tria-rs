@@ -1,0 +1,65 @@
+{
+  "scope": "Local coordinate diagnostic from the exact actual V1 canonical package, Node 24.24.0, not a provider run or new build. Both Web entries and raw/SDK positions match identically. Reconstructed literal observations from the recorded tool outputs after cloud rollback. All four packet SHA-256 match actual provider parity markers. The legacy prior native V3 mesh equality was numerical equality, not a digest check; current legacy digest test remains prospective until actual native run.",
+  "canonicalSha256": "fd82fddbb2cf360824642aa28bd5fb0cea757990ab718eeea0094c86faf4510e",
+  "fontSha256": "2d5e56d3456f7d81758a7c10816728edc173d9b1f7b0c13634c984000e88b26a",
+  "actualProviderRun": 53129952885,
+  "packets": [
+    {
+      "text": "I",
+      "depth": 0,
+      "bounds": [
+        [
+          0.09375,
+          0.296875
+        ],
+        [
+          0,
+          0.703125
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "bytes": 172,
+      "sha256": "9779ec84a9c9cfc39e40087bbca94864e6bd42e2d067b253ddb573a9e8fe8219",
+      "fnv64": "55df64747cf5d1ac"
+    },
+    {
+      "text": "I",
+      "depth": 0.2,
+      "bytes": 932,
+      "sha256": "1fadf237c1d87e0e286832f31c2e041b281efae4e90f0ae67b4ad08437847eb3",
+      "fnv64": "698b77547c1eef98"
+    },
+    {
+      "text": "O",
+      "depth": 0,
+      "bounds": [
+        [
+          0.046875,
+          0.65625
+        ],
+        [
+          0,
+          0.703125
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "bytes": 436,
+      "sha256": "58d32980b8f5b74487e819b83bbf718eaedb8338399642ebddf60942f24d9a71",
+      "fnv64": "e0d6614dac382191"
+    },
+    {
+      "text": "O",
+      "depth": 0.2,
+      "bytes": 2068,
+      "sha256": "4fc24d0ee3743010b8e272885ae9a9c2d558c6c03ae5e0548ccc3e609cf6cab1",
+      "fnv64": "36ece56ddd648bb0"
+    }
+  ],
+  "historicalNativeV3Run": 53127878970
+}

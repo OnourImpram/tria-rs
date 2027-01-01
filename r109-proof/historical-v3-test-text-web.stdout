@@ -1,0 +1,10 @@
+
+running 5 tests
+test web::tests::r109_web_classification_pair_and_containment_accounting ... ok
+test web::tests::r109_web_flatten_bridge_ear_limits ... ok
+test web::tests::r109_web_native_i_o_and_exact_output_caps ... ok
+test web::tests::r109_web_source_glyf_complexity_rejected_before_draw ... ok
+test web::tests::r109_web_work_budget_exact_and_one_under ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.02s
+

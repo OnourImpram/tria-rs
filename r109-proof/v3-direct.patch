@@ -1,0 +1,1839 @@
+diff --git a/README.md b/README.md
+index b44845fb..dc9a0c13 100644
+--- a/README.md
++++ b/README.md
+@@ -198,7 +198,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
+ | Physics and sound | Rigid bodies, joints, static triangle meshes, sensors, rays, and a 3D sound mixer that gives you samples to play |
+ | Tools | Orbit, trackball, arcball, fly and drag controls, a transform gizmo, undo, picking, `inspect` for a report of a scene in text |
+ 
+-The web package has scenes, models, materials, lights, mesh ray picking, geometric viewport pixel picking, nearest/linear texture filters, orbit controls and image effects. Native [prepared viewport picking](docs/PREPARED_PIXEL_PICKING.md) indexes a snapshot for repeated queries. Its physics includes ground, spheres, boxes, capsules, fixed triangle terrain, ray queries and ball, hinge and distance joints. Sound, text, simplification, drag controls and the gizmo are in Rust only. Both CPU-capable Web SDK entries also accept bounded HDR lighting environments, expose explicit stage-wide draw-layer masks and checked local/world point conversion, and can export GLB snapshots through the [documented SDK APIs](packages/tria-web/README.md). This does not imply Web HDR background display or every native asset export feature.
++The web package has scenes, models, materials, lights, mesh ray picking, geometric viewport pixel picking, nearest/linear texture filters, orbit controls and image effects. Native [prepared viewport picking](docs/PREPARED_PIXEL_PICKING.md) indexes a snapshot for repeated queries. Its physics includes ground, spheres, boxes, capsules, fixed triangle terrain, ray queries and ball, hinge and distance joints. Sound, simplification, drag controls and the gizmo are in Rust only. Bounded caller-owned simple TrueType text geometry is available on both Web entries; full native typography remains a separate API. Both CPU-capable Web SDK entries also accept bounded HDR lighting environments, expose explicit stage-wide draw-layer masks and checked local/world point conversion, and can export GLB snapshots through the [documented SDK APIs](packages/tria-web/README.md). This does not imply Web HDR background display or every native asset export feature.
+ 
+ ## What three.js has and Tria.rs does not
+ 
+diff --git a/crates/tria-text/src/lib.rs b/crates/tria-text/src/lib.rs
+index fdcede16..b9934e57 100644
+--- a/crates/tria-text/src/lib.rs
++++ b/crates/tria-text/src/lib.rs
+@@ -6,6 +6,9 @@
+ 
+ use std::fmt;
+ 
++mod web;
++pub use web::{WebTextError, extrude_web_text};
++
+ use skrifa::{
+     FontRef, MetadataProvider,
+     instance::{LocationRef, Size},
+@@ -779,7 +782,7 @@ mod tests {
+     }
+ 
+     /// The same font with another outline for `'I'`.
+-    fn build_minimal_ttf(i_contour: &[(i16, i16)]) -> Vec<u8> {
++    pub(super) fn build_minimal_ttf(i_contour: &[(i16, i16)]) -> Vec<u8> {
+         let upem: u16 = 1000;
+         // Helper to encode a simple TrueType glyph (`glyf` record) from closed integer contours
+         let encode_simple_glyph = |contours: &[&[(i16, i16)]]| -> Vec<u8> {
+diff --git a/crates/tria-text/src/web.rs b/crates/tria-text/src/web.rs
+new file mode 100644
+index 00000000..3661451f
+--- /dev/null
++++ b/crates/tria-text/src/web.rs
+@@ -0,0 +1,846 @@
++//! Deliberately narrow, separately bounded typography path for the Web bridge.
++//! Legacy native extrusion retains its original options and behavior.
++use super::*;
++
++const SOURCE_BYTES: usize = 8 * 1024 * 1024;
++const OUTPUT_BYTES: usize = 16 * 1024 * 1024;
++const TEXT_SCALARS: usize = 1024;
++const SOURCE_GLYPH_POINTS: usize = 1024;
++const GLYPH_ATTEMPTS: usize = 2048;
++const TOTAL_ATTEMPTS: usize = 16384;
++const MERGED_POINTS: usize = 1024;
++const CONTOURS: usize = 128;
++const WORK: usize = 8 * 1024 * 1024;
++const SIZE_MIN: f64 = 0.01;
++const SIZE_MAX: f64 = 100.0;
++
++/// An admission or geometry failure in the deliberately limited Web text profile.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct WebTextError(&'static str);
++
++impl fmt::Display for WebTextError {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        f.write_str(self.0)
++    }
++}
++impl std::error::Error for WebTextError {}
++type WebResult<T> = Result<T, WebTextError>;
++
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++enum Phase {
++    Input,
++    Flatten,
++    Classify,
++    Bridge,
++    Ear,
++    Output,
++}
++impl Phase {
++    const fn reason(self) -> &'static str {
++        match self {
++            Self::Input => "text input work limit exceeded",
++            Self::Flatten => "text flatten work limit exceeded",
++            Self::Classify => "text classification work limit exceeded",
++            Self::Bridge => "text hole bridge work limit exceeded",
++            Self::Ear => "text ear clipping work limit exceeded",
++            Self::Output => "text output work limit exceeded",
++        }
++    }
++}
++
++#[derive(Debug)]
++struct Budget {
++    left: usize,
++    units: [usize; 6],
++    pairs: usize,
++    containment_edges: usize,
++    attempted: usize,
++}
++impl Budget {
++    const fn new(limit: usize) -> Self {
++        Self {
++            left: limit,
++            units: [0; 6],
++            pairs: 0,
++            containment_edges: 0,
++            attempted: 0,
++        }
++    }
++
++    fn charge(&mut self, phase: Phase, units: usize) -> WebResult<()> {
++        self.left = self
++            .left
++            .checked_sub(units)
++            .ok_or(WebTextError(phase.reason()))?;
++        self.units[phase as usize] += units;
++        Ok(())
++    }
++}
++
++fn be16(bytes: &[u8], offset: usize) -> WebResult<u16> {
++    bytes
++        .get(
++            offset
++                ..offset
++                    .checked_add(2)
++                    .ok_or(WebTextError("invalid font range"))?,
++        )
++        .and_then(|s| s.try_into().ok())
++        .map(u16::from_be_bytes)
++        .ok_or(WebTextError("invalid font table range"))
++}
++fn be32(bytes: &[u8], offset: usize) -> WebResult<u32> {
++    bytes
++        .get(
++            offset
++                ..offset
++                    .checked_add(4)
++                    .ok_or(WebTextError("invalid font range"))?,
++        )
++        .and_then(|s| s.try_into().ok())
++        .map(u32::from_be_bytes)
++        .ok_or(WebTextError("invalid font table range"))
++}
++
++struct FontGate<'a> {
++    glyf: &'a [u8],
++    loca: &'a [u8],
++    glyphs: usize,
++    long_loca: bool,
++}
++impl<'a> FontGate<'a> {
++    fn parse(bytes: &'a [u8], work: &mut Budget) -> WebResult<Self> {
++        if bytes.get(..4) != Some(&[0, 1, 0, 0]) {
++            return Err(WebTextError(
++                "invalid font: standalone conventional TrueType glyf required",
++            ));
++        }
++        let count = usize::from(be16(bytes, 4)?);
++        if count == 0 || count > 128 {
++            return Err(WebTextError("invalid font table count limit"));
++        }
++        let dir_end = 12 + 16 * count;
++        if dir_end > bytes.len() {
++            return Err(WebTextError("invalid font directory"));
++        }
++        let (mut glyf, mut loca, mut head, mut maxp, mut cmap, mut hhea, mut hmtx) =
++            (None, None, None, None, None, None, None);
++        for i in 0..count {
++            work.charge(Phase::Input, 1)?;
++            let at = 12 + 16 * i;
++            let tag = &bytes[at..at + 4];
++            let off = be32(bytes, at + 8)? as usize;
++            let len = be32(bytes, at + 12)? as usize;
++            let end = off
++                .checked_add(len)
++                .ok_or(WebTextError("invalid font table size"))?;
++            let table = bytes
++                .get(off..end)
++                .ok_or(WebTextError("invalid font table range"))?;
++            if len > 0 && off < dir_end {
++                return Err(WebTextError("invalid font table overlaps directory"));
++            }
++            let slot = match tag {
++                b"glyf" => &mut glyf,
++                b"loca" => &mut loca,
++                b"head" => &mut head,
++                b"maxp" => &mut maxp,
++                b"cmap" => &mut cmap,
++                b"hhea" => &mut hhea,
++                b"hmtx" => &mut hmtx,
++                b"CFF " | b"CFF2" | b"fvar" | b"gvar" | b"avar" | b"HVAR" | b"VVAR" | b"MVAR"
++                | b"cvar" => {
++                    return Err(WebTextError(
++                        "invalid font: variable or CFF outlines unsupported",
++                    ));
++                }
++                _ => continue,
++            };
++            if slot.replace(table).is_some() {
++                return Err(WebTextError("invalid font duplicate required table"));
++            }
++        }
++        let glyf = glyf.ok_or(WebTextError("invalid font: missing glyf"))?;
++        let loca = loca.ok_or(WebTextError("invalid font: missing loca"))?;
++        let head = head.ok_or(WebTextError("invalid font: missing head"))?;
++        let maxp = maxp.ok_or(WebTextError("invalid font: missing maxp"))?;
++        let cmap = cmap.ok_or(WebTextError("invalid font: missing cmap"))?;
++        let hhea = hhea.ok_or(WebTextError("invalid font: missing hhea"))?;
++        let hmtx = hmtx.ok_or(WebTextError("invalid font: missing hmtx"))?;
++        if head.len() < 54
++            || !(16..=16384).contains(&be16(head, 18)?)
++            || maxp.len() < 32
++            || be32(maxp, 0)? != 0x0001_0000
++            || hhea.len() < 36
++        {
++            return Err(WebTextError("invalid font metrics or maxp"));
++        }
++        // Conservative declaration limits also constrain what the outline
++        // library may believe about global scratch maxima; actual selected
++        // source-point/contour counts are independently validated below.
++        if usize::from(be16(maxp, 6)?) > SOURCE_GLYPH_POINTS
++            || usize::from(be16(maxp, 8)?) > CONTOURS
++            || be16(maxp, 10)? > 4096
++            || be16(maxp, 12)? > 512
++        {
++            return Err(WebTextError(
++                "font declared glyph complexity limit exceeded",
++            ));
++        }
++        if cmap.len() > 64 * 1024 || be16(cmap, 2)? > 16 {
++            return Err(WebTextError("font cmap size limit exceeded"));
++        }
++        let long_loca = match be16(head, 50)? {
++            0 => false,
++            1 => true,
++            _ => return Err(WebTextError("invalid font loca format")),
++        };
++        let glyphs = usize::from(be16(maxp, 4)?);
++        let metrics = usize::from(be16(hhea, 34)?);
++        if metrics == 0 || metrics > glyphs || hmtx.len() < 4 * metrics + 2 * (glyphs - metrics) {
++            return Err(WebTextError("invalid font horizontal metrics size"));
++        }
++        let stride = if long_loca { 4 } else { 2 };
++        if glyphs == 0 || loca.len() < (glyphs + 1) * stride {
++            return Err(WebTextError("invalid font loca length"));
++        }
++        Ok(Self {
++            glyf,
++            loca,
++            glyphs,
++            long_loca,
++        })
++    }
++
++    fn offset(&self, glyph: usize) -> WebResult<usize> {
++        if self.long_loca {
++            Ok(be32(self.loca, glyph * 4)? as usize)
++        } else {
++            Ok(usize::from(be16(self.loca, glyph * 2)?) * 2)
++        }
++    }
++
++    // Admit only simple, bounded glyph records. This rejects selected composite
++    // glyphs before the outline library can expand component recursion.
++    fn glyph(&self, glyph: usize, work: &mut Budget) -> WebResult<()> {
++        if glyph >= self.glyphs {
++            return Err(WebTextError("invalid font glyph ID"));
++        }
++        let (start, end) = (self.offset(glyph)?, self.offset(glyph + 1)?);
++        let record = self
++            .glyf
++            .get(start..end)
++            .ok_or(WebTextError("invalid font glyf range"))?;
++        if record.is_empty() {
++            return Ok(());
++        }
++        if record.len() > 16 * 1024 {
++            return Err(WebTextError("font glyph byte limit exceeded"));
++        }
++        let n = usize::from(be16(record, 0)?);
++        if n > CONTOURS {
++            return Err(WebTextError(
++                "font glyph contour limit exceeded or composite glyph unsupported",
++            ));
++        }
++        if n == 0 {
++            return Ok(());
++        }
++        let mut previous = None;
++        for i in 0..n {
++            work.charge(Phase::Input, 1)?;
++            let end = usize::from(be16(record, 10 + 2 * i)?);
++            if previous.is_some_and(|p| end <= p) || end >= SOURCE_GLYPH_POINTS {
++                return Err(WebTextError(
++                    "font glyph source point limit exceeded or invalid contour",
++                ));
++            }
++            previous = Some(end);
++        }
++        let points = previous.unwrap_or_default() + 1;
++        // Validate repeated TrueType flags and coordinate lengths before drawing.
++        let mut at = 10 + 2 * n;
++        let instructions = usize::from(be16(record, at)?);
++        if instructions > 4096 {
++            return Err(WebTextError("font glyph instruction size limit exceeded"));
++        }
++        at += 2 + instructions;
++        let (mut seen, mut x_bytes, mut y_bytes) = (0, 0, 0);
++        while seen < points {
++            work.charge(Phase::Input, 1)?;
++            let flag = *record
++                .get(at)
++                .ok_or(WebTextError("invalid font glyph flags"))?;
++            at += 1;
++            let repeats = if flag & 8 != 0 {
++                let r = usize::from(
++                    *record
++                        .get(at)
++                        .ok_or(WebTextError("invalid font glyph flag repeat"))?,
++                );
++                at += 1;
++                r + 1
++            } else {
++                1
++            };
++            seen += repeats;
++            if seen > points {
++                return Err(WebTextError("invalid font glyph flag point count"));
++            }
++            let width = |short, same| {
++                if flag & short != 0 {
++                    1
++                } else if flag & same != 0 {
++                    0
++                } else {
++                    2
++                }
++            };
++            x_bytes += repeats * width(2, 16);
++            y_bytes += repeats * width(4, 32);
++        }
++        if at + x_bytes + y_bytes > record.len() {
++            return Err(WebTextError("invalid font glyph coordinates"));
++        }
++        Ok(())
++    }
++}
++
++struct BoundedPen<'a> {
++    pen: FlattenPen,
++    budget: &'a mut Budget,
++    glyph_attempts: usize,
++    contour_attempts: usize,
++    error: Option<WebTextError>,
++}
++impl BoundedPen<'_> {
++    fn charge(&mut self) -> bool {
++        if self.error.is_some() {
++            return false;
++        }
++        if let Err(error) = self.budget.charge(Phase::Flatten, 1) {
++            self.error = Some(error);
++            return false;
++        }
++        true
++    }
++    fn point(&mut self, p: [f32; 2]) -> bool {
++        if self.error.is_some() {
++            return false;
++        }
++        if self.glyph_attempts >= GLYPH_ATTEMPTS || self.budget.attempted >= TOTAL_ATTEMPTS {
++            self.error = Some(WebTextError("text flattened point limit exceeded"));
++            return false;
++        }
++        if !self.charge() {
++            return false;
++        }
++        self.glyph_attempts += 1;
++        self.budget.attempted += 1;
++        if !p.iter().all(|x| x.is_finite()) {
++            self.error = Some(WebTextError("invalid font nonfinite outline point"));
++            return false;
++        }
++        self.pen.push_point(p);
++        true
++    }
++    fn finish(&mut self) {
++        if self.charge() {
++            self.pen.finish_contour();
++        }
++    }
++}
++impl OutlinePen for BoundedPen<'_> {
++    fn move_to(&mut self, x: f32, y: f32) {
++        if self.error.is_some() {
++            return;
++        }
++        if self.contour_attempts >= CONTOURS {
++            self.error = Some(WebTextError("font glyph contour limit exceeded"));
++            return;
++        }
++        if !self.charge() {
++            return;
++        }
++        self.contour_attempts += 1;
++        self.finish();
++        let p = [x + self.pen.offset[0], y + self.pen.offset[1]];
++        self.pen.cursor = p;
++        self.point(p);
++    }
++    fn line_to(&mut self, x: f32, y: f32) {
++        if self.error.is_some() {
++            return;
++        }
++        let p = [x + self.pen.offset[0], y + self.pen.offset[1]];
++        self.pen.cursor = p;
++        self.point(p);
++    }
++    fn quad_to(&mut self, cx: f32, cy: f32, x: f32, y: f32) {
++        let p0 = self.pen.cursor;
++        let p1 = [cx + self.pen.offset[0], cy + self.pen.offset[1]];
++        let p2 = [x + self.pen.offset[0], y + self.pen.offset[1]];
++        for i in 1..=6 {
++            if !self.charge() {
++                return;
++            }
++            let t = i as f32 / 6.0;
++            let u = 1.0 - t;
++            if !self.point([
++                u * u * p0[0] + 2.0 * u * t * p1[0] + t * t * p2[0],
++                u * u * p0[1] + 2.0 * u * t * p1[1] + t * t * p2[1],
++            ]) {
++                return;
++            }
++        }
++        self.pen.cursor = p2;
++    }
++    fn curve_to(&mut self, _: f32, _: f32, _: f32, _: f32, _: f32, _: f32) {
++        if self.error.is_none() {
++            self.error = Some(WebTextError(
++                "font cubic outline unsupported in Web glyf profile",
++            ));
++        }
++    }
++    fn close(&mut self) {
++        self.finish();
++    }
++}
++
++fn classify(contours: Vec<Contour>, work: &mut Budget) -> WebResult<Vec<ContourGroup>> {
++    let n = contours.len();
++    work.charge(Phase::Classify, 3 * n)?;
++    let mut areas = Vec::with_capacity(n);
++    for c in &contours {
++        work.charge(Phase::Classify, c.len())?;
++        areas.push(polygon_signed_area(c));
++    }
++    let mut depths = vec![0usize; n];
++    let mut parents = vec![None; n];
++    for i in 0..n {
++        for j in 0..n {
++            work.charge(Phase::Classify, 1)?;
++            work.pairs += 1;
++            if i == j || areas[j].abs() <= areas[i].abs() {
++                continue;
++            }
++            work.charge(Phase::Classify, contours[j].len())?;
++            work.containment_edges += contours[j].len();
++            if point_in_polygon(contours[i][0], &contours[j]) {
++                depths[i] += 1;
++                if parents[i].is_none_or(|p: usize| areas[j].abs() < areas[p].abs()) {
++                    parents[i] = Some(j);
++                }
++            }
++        }
++    }
++    work.charge(Phase::Classify, n)?;
++    let mut map = vec![None; n];
++    let mut groups = Vec::new();
++    for i in 0..n {
++        work.charge(Phase::Classify, 1)?;
++        if depths[i].is_multiple_of(2) {
++            work.charge(Phase::Classify, 2 * contours[i].len())?;
++            let mut c = contours[i].clone();
++            if areas[i] < 0.0 {
++                c.reverse();
++            }
++            map[i] = Some(groups.len());
++            groups.push((c, Vec::new()));
++        }
++    }
++    for i in 0..n {
++        work.charge(Phase::Classify, 1)?;
++        if !depths[i].is_multiple_of(2) {
++            let target = parents[i]
++                .and_then(|p| map[p])
++                .ok_or(WebTextError("text invalid hole nesting"))?;
++            work.charge(Phase::Classify, 2 * contours[i].len())?;
++            let mut c = contours[i].clone();
++            if areas[i] > 0.0 {
++                c.reverse();
++            }
++            groups[target].1.push(c);
++        }
++    }
++    Ok(groups)
++}
++
++fn bridge(outer: &Contour, holes: &[Contour], work: &mut Budget) -> WebResult<Contour> {
++    // Check total merged length before even the first copy. Sort admitted
++    // holes with a precharged quadratic upper bound, independent of std sorting internals.
++    work.charge(Phase::Bridge, holes.len())?;
++    let merged_len = holes
++        .iter()
++        .try_fold(outer.len(), |n, h| n.checked_add(h.len() + 2))
++        .ok_or(WebTextError("text merged polygon limit exceeded"))?;
++    if merged_len > MERGED_POINTS {
++        return Err(WebTextError("text merged polygon limit exceeded"));
++    }
++    work.charge(Phase::Bridge, outer.len())?;
++    let mut poly = outer.clone();
++    work.charge(Phase::Bridge, holes.len() * holes.len() + holes.len())?;
++    let mut order = Vec::with_capacity(holes.len());
++    for (i, h) in holes.iter().enumerate() {
++        work.charge(Phase::Bridge, h.len())?;
++        let (idx, p) = h
++            .iter()
++            .enumerate()
++            .max_by(|(_, a), (_, b)| a[0].total_cmp(&b[0]))
++            .ok_or(WebTextError("text empty hole"))?;
++        order.push((p[0], i, idx));
++    }
++    order.sort_by(|a, b| b.0.total_cmp(&a.0));
++    for (_, i, ri) in order {
++        let hole = &holes[i];
++        // Existing bridge finder has one ray scan then at most one nearest/
++        // reflex scan, each a constant bounded amount of predicate work.
++        work.charge(Phase::Bridge, 8 * poly.len())?;
++        let bi = find_visible_outer_vertex(&poly, hole[ri]);
++        let len = poly.len() + hole.len() + 2;
++        work.charge(Phase::Bridge, len)?;
++        let mut m = Vec::with_capacity(len);
++        m.extend_from_slice(&poly[..=bi]);
++        for k in 0..hole.len() {
++            m.push(hole[(ri + k) % hole.len()]);
++        }
++        m.push(hole[ri]);
++        m.push(poly[bi]);
++        m.extend_from_slice(&poly[bi + 1..]);
++        poly = m;
++    }
++    Ok(poly)
++}
++
++fn ears(pts: &Contour, work: &mut Budget) -> WebResult<Vec<[u32; 3]>> {
++    let n = pts.len();
++    if !(3..=MERGED_POINTS).contains(&n) {
++        return Err(WebTextError("text merged polygon limit exceeded"));
++    }
++    work.charge(Phase::Ear, 2 * n)?;
++    let mut ring: Vec<usize> = (0..n).collect();
++    let mut tris = Vec::with_capacity(n - 2);
++    while ring.len() > 3 {
++        work.charge(Phase::Ear, 1)?;
++        let m = ring.len();
++        let mut clipped = false;
++        for i in 0..m {
++            work.charge(Phase::Ear, 1)?;
++            let (p, q, r) = (ring[(i + m - 1) % m], ring[i], ring[(i + 1) % m]);
++            let (a, b, c) = (pts[p], pts[q], pts[r]);
++            if cross2(a, b, c) <= 1e-9 {
++                continue;
++            }
++            let mut contains = false;
++            for &other in &ring {
++                work.charge(Phase::Ear, 1)?;
++                if other == p || other == q || other == r {
++                    continue;
++                }
++                let v = pts[other];
++                work.charge(Phase::Ear, 3)?;
++                if dist_sq(v, a) < 1e-10 || dist_sq(v, b) < 1e-10 || dist_sq(v, c) < 1e-10 {
++                    continue;
++                }
++                work.charge(Phase::Ear, 3)?;
++                if point_in_triangle_2d(v, a, b, c) {
++                    contains = true;
++                    break;
++                }
++            }
++            if !contains {
++                work.charge(Phase::Ear, m - i)?;
++                tris.push([p as u32, q as u32, r as u32]);
++                ring.remove(i);
++                clipped = true;
++                break;
++            }
++        }
++        if !clipped {
++            // Only collinear/degenerate cases may be dropped; never accept
++            // partial triangulation or an arbitrary concave relaxation.
++            for i in 0..m {
++                work.charge(Phase::Ear, 1)?;
++                let (p, q, r) = (ring[(i + m - 1) % m], ring[i], ring[(i + 1) % m]);
++                if cross2(pts[p], pts[q], pts[r]).abs() <= 1e-9 {
++                    work.charge(Phase::Ear, m - i)?;
++                    ring.remove(i);
++                    clipped = true;
++                    break;
++                }
++            }
++        }
++        if !clipped {
++            return Err(WebTextError("text polygon triangulation failed"));
++        }
++    }
++    work.charge(Phase::Ear, 1)?;
++    let (a, b, c) = (ring[0], ring[1], ring[2]);
++    if cross2(pts[a], pts[b], pts[c]) > 1e-9 {
++        tris.push([a as u32, b as u32, c as u32]);
++    } else {
++        return Err(WebTextError("text polygon triangulation degenerate finish"));
++    }
++    Ok(tris)
++}
++
++struct Prepared {
++    outer: Contour,
++    holes: Vec<Contour>,
++    merged: Contour,
++    tris: Vec<[u32; 3]>,
++}
++
++/// Extrude caller-owned standalone conventional TrueType simple glyphs in a
++/// deliberately limited Web profile. Numeric arguments are checked before
++/// narrowing: size 0.01..=100, depth 0..=size, bevel fields must be zero.
++/// Source 8 MiB, text 1024 Unicode scalars, mesh payload <=16 MiB.
++/// The internal work meter covers engine-controlled operations, not execution
++/// time or the outline dependency's internal parser operations.
++pub fn extrude_web_text(
++    font: &[u8],
++    text: &str,
++    options: &[f64],
++    max_bytes: f64,
++) -> WebResult<MeshData> {
++    bounded(font, text, options, max_bytes, &mut Budget::new(WORK))
++}
++
++fn bounded(
++    font: &[u8],
++    text: &str,
++    options: &[f64],
++    max_bytes: f64,
++    work: &mut Budget,
++) -> WebResult<MeshData> {
++    if font.len() > SOURCE_BYTES {
++        return Err(WebTextError("font source byte limit exceeded"));
++    }
++    if text.len() > 4 * TEXT_SCALARS || text.chars().take(TEXT_SCALARS + 1).count() > TEXT_SCALARS {
++        return Err(WebTextError("text scalar length limit exceeded"));
++    }
++    let &[size, depth, bevel, segments] = options else {
++        return Err(WebTextError("invalid text options length"));
++    };
++    if !size.is_finite() || !(SIZE_MIN..=SIZE_MAX).contains(&size) {
++        return Err(WebTextError("text size out of range"));
++    }
++    if !depth.is_finite() || depth < 0.0 || depth > size || (depth > 0.0 && depth < 1e-5) {
++        return Err(WebTextError("text depth out of range"));
++    }
++    if bevel != 0.0 || segments != 0.0 {
++        return Err(WebTextError("text bevel unsupported"));
++    }
++    if !max_bytes.is_finite()
++        || max_bytes.fract() != 0.0
++        || !(1.0..=OUTPUT_BYTES as f64).contains(&max_bytes)
++    {
++        return Err(WebTextError("text output maxBytes out of range"));
++    }
++    let (size, depth, max_bytes) = (size as f32, depth as f32, max_bytes as usize);
++    let gate = FontGate::parse(font, work)?;
++    let font = FontRef::new(font).map_err(|_| WebTextError("invalid font parse"))?;
++    let loc = LocationRef::default();
++    let size = Size::new(size);
++    let charmap = font.charmap();
++    let outlines = font.outline_glyphs();
++    let metrics = font.metrics(size, loc);
++    let glyph_metrics = font.glyph_metrics(size, loc);
++    let line_step =
++        (metrics.ascent - metrics.descent + metrics.leading).max(options[0] as f32) * 1.25;
++    if !line_step.is_finite() {
++        return Err(WebTextError("invalid font line metrics"));
++    }
++    let (mut x, mut y) = (0.0f32, 0.0f32);
++    let mut groups = Vec::new();
++    for ch in text.chars() {
++        work.charge(Phase::Input, 1)?;
++        if ch == '\n' {
++            x = 0.0;
++            y -= line_step;
++            continue;
++        }
++        if ch == '\r' {
++            continue;
++        }
++        let gid = charmap
++            .map(ch)
++            .ok_or(WebTextError("font does not contain requested text glyph"))?;
++        gate.glyph(gid.to_u32() as usize, work)?;
++        let advance = glyph_metrics
++            .advance_width(gid)
++            .ok_or(WebTextError("invalid font glyph advance"))?;
++        if !advance.is_finite() {
++            return Err(WebTextError("invalid font glyph advance"));
++        }
++        if let Some(outline) = outlines.get(gid) {
++            let mut pen = BoundedPen {
++                pen: FlattenPen {
++                    segments: 6,
++                    offset: [x, y],
++                    current: Vec::new(),
++                    contours: Vec::new(),
++                    cursor: [0.0, 0.0],
++                },
++                budget: work,
++                glyph_attempts: 0,
++                contour_attempts: 0,
++                error: None,
++            };
++            let drawn = outline.draw(DrawSettings::unhinted(size, loc), &mut pen);
++            pen.finish();
++            if let Some(error) = pen.error {
++                return Err(error);
++            }
++            drawn.map_err(|_| WebTextError("invalid font glyph outline draw"))?;
++            let mut contours = Vec::new();
++            for c in pen.pen.contours {
++                work.charge(Phase::Classify, c.len())?;
++                if c.len() >= 3 && polygon_signed_area(&c).abs() > 1e-8 {
++                    contours.push(c);
++                }
++            }
++            groups.extend(classify(contours, work)?);
++        }
++        x += advance;
++        if !x.is_finite() || !y.is_finite() {
++            return Err(WebTextError("text glyph placement overflow"));
++        }
++    }
++    if groups.is_empty() {
++        return Err(WebTextError("text produced no visible glyph geometry"));
++    }
++    let mut prepared = Vec::new();
++    let (mut vc, mut ic) = (0usize, 0usize);
++    let (mut min, mut max) = ([f32::INFINITY; 2], [f32::NEG_INFINITY; 2]);
++    for (outer, holes) in groups {
++        let merged = bridge(&outer, &holes, work)?;
++        let tris = ears(&merged, work)?;
++        work.charge(Phase::Output, outer.len() + 3 * tris.len() + merged.len())?;
++        // Independently verify signed cap area, rejecting partial or invalid output.
++        let twice_area = |a: [f32; 2], b: [f32; 2], c: [f32; 2]| {
++            let (ax, ay) = (f64::from(a[0]), f64::from(a[1]));
++            (f64::from(b[0]) - ax) * (f64::from(c[1]) - ay)
++                - (f64::from(b[1]) - ay) * (f64::from(c[0]) - ax)
++        };
++        // Use a translated f64 sum to avoid cancellation across long text.
++        let target: f64 = (0..merged.len())
++            .map(|i| twice_area(merged[0], merged[i], merged[(i + 1) % merged.len()]) * 0.5)
++            .sum();
++        let actual: f64 = tris
++            .iter()
++            .map(|&[a, b, c]| {
++                twice_area(merged[a as usize], merged[b as usize], merged[c as usize]) * 0.5
++            })
++            .sum();
++        if !target.is_finite()
++            || !actual.is_finite()
++            || (target - actual).abs() > target.abs() * 1e-4 + 1e-6
++        {
++            return Err(WebTextError("text cap area mismatch"));
++        }
++        for p in &outer {
++            for j in 0..2 {
++                min[j] = min[j].min(p[j]);
++                max[j] = max[j].max(p[j]);
++            }
++        }
++        let layers = if depth == 0.0 { 1 } else { 2 };
++        let mut edges = 0;
++        if layers == 2 {
++            for c in std::iter::once(&outer).chain(holes.iter()) {
++                work.charge(Phase::Output, c.len())?;
++                for i in 0..c.len() {
++                    if dist_sq(c[i], c[(i + 1) % c.len()]).sqrt() >= 1e-7 {
++                        edges += 1;
++                    }
++                }
++            }
++        }
++        vc = vc
++            .checked_add(merged.len() * layers + 4 * edges)
++            .ok_or(WebTextError("text mesh output budget overflow"))?;
++        ic = ic
++            .checked_add(3 * tris.len() * layers + 6 * edges)
++            .ok_or(WebTextError("text mesh output budget overflow"))?;
++        let bytes = vc
++            .checked_mul(std::mem::size_of::<Vertex>())
++            .and_then(|v| ic.checked_mul(4).and_then(|i| v.checked_add(i)))
++            .ok_or(WebTextError("text mesh output maxBytes overflow"))?;
++        if bytes > max_bytes {
++            return Err(WebTextError("text mesh output maxBytes limit exceeded"));
++        }
++        prepared.push(Prepared {
++            outer,
++            holes,
++            merged,
++            tris,
++        });
++    }
++    // Reserve mesh buffers only after every group and exact represented payload
++    // has passed all checked counts and the cumulative work budget.
++    work.charge(
++        Phase::Output,
++        vc.checked_add(ic)
++            .and_then(|n| n.checked_mul(3))
++            .ok_or(WebTextError("text output work limit exceeded"))?,
++    )?;
++    let mut vertices = Vec::new();
++    let mut indices = Vec::new();
++    vertices
++        .try_reserve_exact(vc)
++        .map_err(|_| WebTextError("text output vertex allocation failed"))?;
++    indices
++        .try_reserve_exact(ic)
++        .map_err(|_| WebTextError("text output index allocation failed"))?;
++    let span = [(max[0] - min[0]).max(1e-5), (max[1] - min[1]).max(1e-5)];
++    let half = depth * 0.5;
++    for g in prepared {
++        let base = vertices.len() as u32;
++        for &p in &g.merged {
++            vertices.push(Vertex {
++                position: Vec3::new(p[0], p[1], half),
++                normal: Vec3::Z,
++                uv: [(p[0] - min[0]) / span[0], (p[1] - min[1]) / span[1]],
++            });
++        }
++        for &[a, b, c] in &g.tris {
++            indices.extend_from_slice(&[base + a, base + b, base + c]);
++        }
++        if depth > 0.0 {
++            let base = vertices.len() as u32;
++            for &p in &g.merged {
++                vertices.push(Vertex {
++                    position: Vec3::new(p[0], p[1], -half),
++                    normal: -Vec3::Z,
++                    uv: [(p[0] - min[0]) / span[0], (p[1] - min[1]) / span[1]],
++                });
++            }
++            for &[a, b, c] in &g.tris {
++                indices.extend_from_slice(&[base + a, base + c, base + b]);
++            }
++            for c in std::iter::once(&g.outer).chain(g.holes.iter()) {
++                extrude_contour_wall(
++                    c,
++                    -half,
++                    half,
++                    0.0,
++                    0,
++                    min,
++                    span,
++                    &mut vertices,
++                    &mut indices,
++                );
++            }
++        }
++    }
++    if vertices.len() != vc || indices.len() != ic || indices.is_empty() {
++        return Err(WebTextError("text mesh output count mismatch"));
++    }
++    MeshData::from_vertices(vertices, indices)
++        .map_err(|_| WebTextError("invalid text mesh geometry"))
++}
++
++#[cfg(test)]
++#[path = "web_tests.rs"]
++mod tests;
+diff --git a/crates/tria-text/src/web_tests.rs b/crates/tria-text/src/web_tests.rs
+new file mode 100644
+index 00000000..0a18753c
+--- /dev/null
++++ b/crates/tria-text/src/web_tests.rs
+@@ -0,0 +1,212 @@
++use super::*;
++const FONT: &[u8] = &[
++    0, 1, 0, 0, 0, 7, 0, 64, 0, 2, 0, 48, 99, 109, 97, 112, 0, 103, 0, 128, 0, 0, 0, 124, 0, 0, 0,
++    52, 103, 108, 121, 102, 11, 117, 8, 129, 0, 0, 0, 176, 0, 0, 0, 92, 104, 101, 97, 100, 97, 204,
++    67, 154, 0, 0, 1, 12, 0, 0, 0, 54, 104, 104, 101, 97, 3, 33, 255, 59, 0, 0, 1, 68, 0, 0, 0, 36,
++    104, 109, 116, 120, 6, 64, 0, 150, 0, 0, 1, 104, 0, 0, 0, 12, 108, 111, 99, 97, 0, 0, 0, 128,
++    0, 0, 1, 116, 0, 0, 0, 16, 109, 97, 120, 112, 0, 8, 0, 16, 0, 0, 1, 132, 0, 0, 0, 32, 0, 0, 0,
++    1, 0, 3, 0, 1, 0, 0, 0, 12, 0, 4, 0, 40, 0, 0, 0, 6, 0, 4, 0, 1, 0, 2, 0, 73, 0, 79, 255, 255,
++    0, 0, 0, 73, 0, 79, 255, 255, 255, 184, 255, 179, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 100, 0, 0,
++    1, 44, 2, 188, 0, 3, 0, 0, 1, 1, 1, 1, 0, 100, 0, 0, 0, 200, 0, 0, 0, 0, 2, 188, 0, 0, 253, 68,
++    0, 0, 0, 2, 0, 50, 0, 0, 2, 138, 2, 188, 0, 3, 0, 7, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 50, 0, 0,
++    2, 88, 0, 0, 254, 62, 1, 44, 0, 0, 254, 212, 0, 0, 2, 188, 0, 0, 253, 68, 0, 150, 0, 0, 1, 144,
++    0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 95, 15, 60, 245, 0, 0, 3, 232, 0, 0, 0, 0, 0, 0, 0,
++    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 188, 2, 188, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
++    1, 0, 0, 3, 32, 255, 56, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
++    0, 0, 0, 0, 3, 1, 244, 0, 0, 1, 144, 0, 100, 2, 188, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
++    36, 0, 0, 0, 92, 0, 1, 0, 0, 0, 3, 0, 16, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
++    0, 0, 0, 0, 0, 0,
++];
++
++fn circle(n: usize) -> Vec<[f32; 2]> {
++    (0..n)
++        .map(|i| {
++            let a = i as f32 * std::f32::consts::TAU / n as f32;
++            [a.cos() * 0.3 + 0.35, a.sin() * 0.3 + 0.35]
++        })
++        .collect()
++}
++
++#[test]
++fn r109_web_native_i_o_and_exact_output_caps() {
++    let flat = [1.0, 0.0, 0.0, 0.0];
++    let solid = [1.0, 0.2, 0.0, 0.0];
++    for text in ["I", "O"] {
++        let got = extrude_web_text(FONT, text, &flat, OUTPUT_BYTES as f64).unwrap();
++        let legacy = extrude_text(
++            FONT,
++            text,
++            TextOptions {
++                depth: 0.0,
++                ..TextOptions::default()
++            },
++        )
++        .unwrap();
++        assert_eq!(
++            got, legacy,
++            "independent native legacy geometry parity for {text}"
++        );
++        let got = extrude_web_text(FONT, text, &solid, OUTPUT_BYTES as f64).unwrap();
++        let legacy = extrude_text(FONT, text, TextOptions::default()).unwrap();
++        assert_eq!(
++            got, legacy,
++            "independent native legacy solid parity for {text}"
++        );
++    }
++    let mesh = extrude_web_text(FONT, "I", &solid, 912.0).unwrap();
++    assert_eq!(mesh.vertices().len(), 24);
++    assert_eq!(mesh.indices().len(), 36);
++    assert_eq!(std::mem::size_of::<Vertex>(), 32);
++    let err = extrude_web_text(FONT, "I", &solid, 911.0).unwrap_err();
++    assert!(err.to_string().contains("output maxBytes"));
++    let long = extrude_web_text(FONT, &"I".repeat(1024), &flat, OUTPUT_BYTES as f64).unwrap();
++    assert_eq!(long.vertices().len(), 4096);
++    assert_eq!(long.indices().len(), 6144);
++    let mut work = Budget::new(WORK);
++    assert!(
++        bounded(
++            FONT,
++            &"I".repeat(1025),
++            &flat,
++            OUTPUT_BYTES as f64,
++            &mut work
++        )
++        .is_err()
++    );
++    assert_eq!(work.attempted, 0);
++    assert_eq!(work.units, [0; 6]);
++}
++
++#[test]
++fn r109_web_work_budget_exact_and_one_under() {
++    let opt = [1.0, 0.2, 0.0, 0.0];
++    let mut first = Budget::new(WORK);
++    let out = bounded(FONT, "I", &opt, 912.0, &mut first).unwrap();
++    let exact: usize = first.units.iter().sum();
++    let mut again = Budget::new(exact);
++    assert_eq!(bounded(FONT, "I", &opt, 912.0, &mut again).unwrap(), out);
++    assert_eq!(again.units, first.units);
++    assert_eq!(again.left, 0);
++    let mut short = Budget::new(exact - 1);
++    assert_eq!(
++        bounded(FONT, "I", &opt, 912.0, &mut short)
++            .unwrap_err()
++            .to_string(),
++        Phase::Output.reason()
++    );
++    assert!(short.units.iter().sum::<usize>() < exact);
++    assert!(short.units[Phase::Output as usize] < first.units[Phase::Output as usize]);
++}
++
++#[test]
++fn r109_web_classification_pair_and_containment_accounting() {
++    let nested: Vec<Contour> = (0..32)
++        .map(|i| {
++            let a = i as f32 * 0.01;
++            let b = 1.0 - a;
++            vec![[a, a], [b, a], [b, b], [a, b]]
++        })
++        .collect();
++    let mut work = Budget::new(WORK);
++    let groups = classify(nested.clone(), &mut work).unwrap();
++    assert_eq!(groups.len(), 16);
++    assert_eq!(groups.iter().map(|g| g.1.len()).sum::<usize>(), 16);
++    assert_eq!(work.pairs, 1024);
++    assert_eq!(work.containment_edges, 1984);
++    let exact = work.units[Phase::Classify as usize];
++    let mut exact_work = Budget::new(exact);
++    assert_eq!(classify(nested.clone(), &mut exact_work).unwrap(), groups);
++    assert_eq!(exact_work.left, 0);
++    let mut short = Budget::new(exact - 1);
++    assert_eq!(
++        classify(nested, &mut short).unwrap_err().to_string(),
++        Phase::Classify.reason()
++    );
++    assert!(short.units[Phase::Classify as usize] < exact);
++}
++
++#[test]
++fn r109_web_flatten_bridge_ear_limits() {
++    let mut work = Budget::new(3);
++    let mut pen = BoundedPen {
++        pen: FlattenPen {
++            segments: 6,
++            offset: [0.0, 0.0],
++            current: Vec::new(),
++            contours: Vec::new(),
++            cursor: [0.0, 0.0],
++        },
++        budget: &mut work,
++        glyph_attempts: 0,
++        contour_attempts: 0,
++        error: None,
++    };
++    pen.move_to(0.0, 0.0);
++    assert_eq!(pen.pen.current.len(), 1);
++    pen.line_to(1.0, 0.0);
++    assert_eq!(
++        pen.error.as_ref().unwrap().to_string(),
++        Phase::Flatten.reason()
++    );
++    pen.line_to(1.0, 1.0);
++    assert_eq!(pen.pen.current.len(), 1);
++    assert_eq!(pen.budget.units[Phase::Flatten as usize], 3);
++
++    let outer = vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
++    let hole = vec![[0.25, 0.25], [0.25, 0.75], [0.75, 0.75], [0.75, 0.25]];
++    let mut first = Budget::new(WORK);
++    let merged = bridge(&outer, std::slice::from_ref(&hole), &mut first).unwrap();
++    let exact = first.units[Phase::Bridge as usize];
++    let mut exact_work = Budget::new(exact);
++    assert_eq!(
++        bridge(&outer, std::slice::from_ref(&hole), &mut exact_work).unwrap(),
++        merged
++    );
++    assert_eq!(exact_work.left, 0);
++    let mut short = Budget::new(exact - 1);
++    assert_eq!(
++        bridge(&outer, &[hole], &mut short).unwrap_err().to_string(),
++        Phase::Bridge.reason()
++    );
++
++    let points = circle(128);
++    let mut first = Budget::new(WORK);
++    let triangles = ears(&points, &mut first).unwrap();
++    assert_eq!(triangles.len(), 126);
++    let exact = first.units[Phase::Ear as usize];
++    let mut again = Budget::new(exact);
++    assert_eq!(ears(&points, &mut again).unwrap(), triangles);
++    assert_eq!(again.left, 0);
++    let mut short = Budget::new(exact - 1);
++    assert_eq!(
++        ears(&points, &mut short).unwrap_err().to_string(),
++        Phase::Ear.reason()
++    );
++}
++
++#[test]
++fn r109_web_source_glyf_complexity_rejected_before_draw() {
++    let n = 1025;
++    let points: Vec<(i16, i16)> = (0..n)
++        .map(|i| {
++            let a = i as f64 * std::f64::consts::TAU / n as f64;
++            (
++                (a.cos() * 12000.0).round() as i16,
++                (a.sin() * 12000.0).round() as i16,
++            )
++        })
++        .collect();
++    let font = super::super::tests::build_minimal_ttf(&points);
++    let mut work = Budget::new(WORK);
++    let err = bounded(
++        &font,
++        "I",
++        &[1.0, 0.0, 0.0, 0.0],
++        OUTPUT_BYTES as f64,
++        &mut work,
++    )
++    .unwrap_err();
++    assert!(err.to_string().contains("source point limit"));
++    assert_eq!(work.attempted, 0);
++    assert_eq!(work.units[Phase::Flatten as usize], 0);
++}
+diff --git a/crates/tria-wasm/src/controls/r84_view_matrix_controls.rs b/crates/tria-wasm/src/controls/r84_view_matrix_controls.rs
+index 983261a7..62c815cd 100644
+--- a/crates/tria-wasm/src/controls/r84_view_matrix_controls.rs
++++ b/crates/tria-wasm/src/controls/r84_view_matrix_controls.rs
+@@ -258,7 +258,7 @@ pub(super) fn mathematical_controls(e: &TriaEngine, rolled: bool, ortho: bool) {
+     matrices(e, crop, rolled, ortho, true);
+     assert_eq!(reference(e, &[0, 0, e.width(), e.height()]), f);
+     // Near/far world z are 7/-9, unchanged by the crop or roll.
+-    let world = |x, y, z| if rolled { [y, -x, z] } else { [x, y, z] };
++    let world = |x: f32, y: f32, z: f32| if rolled { [y, -x, z] } else { [x, y, z] };
+     for z in [7., -9.] {
+         let depth = if z == 7. { 0. } else { 1. };
+         if ortho {
+diff --git a/crates/tria-wasm/src/geometry.rs b/crates/tria-wasm/src/geometry.rs
+index 02be9dd9..f9fffe2a 100644
+--- a/crates/tria-wasm/src/geometry.rs
++++ b/crates/tria-wasm/src/geometry.rs
+@@ -245,6 +245,24 @@ fn static_mesh_payload(mesh: &MeshData) -> Option<usize> {
+ 
+ #[wasm_bindgen]
+ impl TriaEngine {
++    /// Builds independent static typography from bounded, caller-owned simple
++    /// TrueType glyf outlines. No node or material is created. Numeric options
++    /// are size, depth, reserved zero bevel size, reserved zero bevel segments.
++    /// The maxBytes cap covers the complete represented static mesh payload.
++    pub fn create_text_geometry(
++        &mut self,
++        font: &[u8],
++        text: &str,
++        options: &[f64],
++        max_bytes: f64,
++    ) -> Result<u32> {
++        let mesh = tria::text::extrude_web_text(font, text, options, max_bytes)?;
++        // Admission and all fallible geometry work are complete before either
++        // resource collection is modified.
++        let handle = self.stage.meshes.insert(mesh);
++        Ok(self.geometries.insert(Geometry::imported(handle)))
++    }
++
+     /// Parses one caller-owned binary or ASCII STL file into an independent
+     /// static geometry. Source bytes are limited to 8 MiB; the parser's own
+     /// geometry admission remains in force. No node or material is created.
+@@ -1826,3 +1844,6 @@ mod r97_vox_import_tests;
+ 
+ #[cfg(test)]
+ mod r104_uv_range_controls;
++
++#[cfg(test)]
++mod r109_text_tests;
+diff --git a/crates/tria-wasm/src/geometry/r109_text_tests.rs b/crates/tria-wasm/src/geometry/r109_text_tests.rs
+new file mode 100644
+index 00000000..e4257304
+--- /dev/null
++++ b/crates/tria-wasm/src/geometry/r109_text_tests.rs
+@@ -0,0 +1,47 @@
++use super::*;
++const FONT: &[u8] = &[
++    0, 1, 0, 0, 0, 7, 0, 64, 0, 2, 0, 48, 99, 109, 97, 112, 0, 103, 0, 128, 0, 0, 0, 124, 0, 0, 0,
++    52, 103, 108, 121, 102, 11, 117, 8, 129, 0, 0, 0, 176, 0, 0, 0, 92, 104, 101, 97, 100, 97, 204,
++    67, 154, 0, 0, 1, 12, 0, 0, 0, 54, 104, 104, 101, 97, 3, 33, 255, 59, 0, 0, 1, 68, 0, 0, 0, 36,
++    104, 109, 116, 120, 6, 64, 0, 150, 0, 0, 1, 104, 0, 0, 0, 12, 108, 111, 99, 97, 0, 0, 0, 128,
++    0, 0, 1, 116, 0, 0, 0, 16, 109, 97, 120, 112, 0, 8, 0, 16, 0, 0, 1, 132, 0, 0, 0, 32, 0, 0, 0,
++    1, 0, 3, 0, 1, 0, 0, 0, 12, 0, 4, 0, 40, 0, 0, 0, 6, 0, 4, 0, 1, 0, 2, 0, 73, 0, 79, 255, 255,
++    0, 0, 0, 73, 0, 79, 255, 255, 255, 184, 255, 179, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 100, 0, 0,
++    1, 44, 2, 188, 0, 3, 0, 0, 1, 1, 1, 1, 0, 100, 0, 0, 0, 200, 0, 0, 0, 0, 2, 188, 0, 0, 253, 68,
++    0, 0, 0, 2, 0, 50, 0, 0, 2, 138, 2, 188, 0, 3, 0, 7, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 50, 0, 0,
++    2, 88, 0, 0, 254, 62, 1, 44, 0, 0, 254, 212, 0, 0, 2, 188, 0, 0, 253, 68, 0, 150, 0, 0, 1, 144,
++    0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 95, 15, 60, 245, 0, 0, 3, 232, 0, 0, 0, 0, 0, 0, 0,
++    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 188, 2, 188, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
++    1, 0, 0, 3, 32, 255, 56, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
++    0, 0, 0, 0, 3, 1, 244, 0, 0, 1, 144, 0, 100, 2, 188, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
++    36, 0, 0, 0, 92, 0, 1, 0, 0, 0, 3, 0, 16, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
++    0, 0, 0, 0, 0, 0,
++];
++
++#[test]
++fn r109_text_rejection_is_atomic_across_registry_and_mesh_store() {
++    let mut e = TriaEngine::new(32, 32).unwrap();
++    let good = [1.0, 0.2, 0.0, 0.0];
++    let anchor = e.create_text_geometry(FONT, "I", &good, 912.0).unwrap();
++    let original = e.geometry_attributes_snapshot(anchor, 912).unwrap();
++    let before = (e.geometries.len(), e.stage.meshes.len());
++    for (next, (font, text, opt, bytes)) in (anchor + 1..).zip([
++        (FONT, "I", good, 911.0),
++        (FONT, "I", [1.0, 0.2, 0.01, 1.0], 912.0),
++        (FONT, "I", [f64::NAN, 0.0, 0.0, 0.0], 912.0),
++        (&[1, 2, 3][..], "I", good, 912.0),
++        (FONT, "", good, 912.0),
++    ]) {
++        assert!(e.create_text_geometry(font, text, &opt, bytes).is_err());
++        assert_eq!((e.geometries.len(), e.stage.meshes.len()), before);
++        assert!(e.geometries.get(next).is_err());
++        assert_eq!(
++            e.geometry_attributes_snapshot(anchor, 912).unwrap(),
++            original
++        );
++        let id = e.create_text_geometry(FONT, "I", &good, 912.0).unwrap();
++        assert_eq!(id, next);
++        e.remove_geometry(id).unwrap();
++        assert_eq!((e.geometries.len(), e.stage.meshes.len()), before);
++    }
++}
+diff --git a/packages/tria-web/README.md b/packages/tria-web/README.md
+index c15aa32a..e9ccd46b 100644
+--- a/packages/tria-web/README.md
++++ b/packages/tria-web/README.md
+@@ -138,7 +138,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
+ | | |
+ |---|---|
+ | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `replacePart`, `replaceParts`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `setWorldMatrix`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `localDirectionToWorld`, `worldDirectionToLocal`, `readTransformsBatch`, `updateInstancesBatch`, `updateTransformsBatch` |
+-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk`, `fromVox` from file bytes, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updateIndexRange`, `updatePositionsRange`, `updateColorsRange`, `updateUvsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
++| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd`, `fromXyz`, `fromVtk`, `fromVox` from file bytes, `fromText` from font bytes and text, `exportStl`, `exportStlMagics`, `exportPly`, `exportPlyEdges`, `exportObj`, `exportPcd`, `update`, `updateIndexRange`, `updatePositionsRange`, `updateColorsRange`, `updateUvsRange`, `recomputeTangents`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
+ | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
+ | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
+ | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
+@@ -167,6 +167,26 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
+   when passing options, put scale inside the options instead of using a fifth
+   argument. Options are resolved before looking up or interning the built-in
+   geometry; native node admission still uses the usual cached resource semantics.
++- `engine.geometries.fromText(fontBytes, text, {size: 1, depth: 0.2})`
++  creates independent indexed static text geometry on both CPU-capable entries.
++  Use a caller-owned, attached, fixed ordinary ArrayBuffer or Uint8Array;
++  the exact byte view is capped at 8 MiB before the WASM copy. Text is capped
++  at 1,024 Unicode scalar values. The Web profile admits only standalone
++  conventional TrueType simple glyf outlines; selected composite glyphs,
++  variable fonts, CFF/collections, missing glyphs, shaping and bevel are
++  unsupported. A font can also be rejected by conservative global maxp
++  declared-complexity limits even if the selected glyph is simple. Size is
++  0.01 through 100; depth is zero or 0.00001 through
++  size. Curve subdivision is fixed; reserved bevel fields must be zero.
++  `maxBytes` (default and maximum 16 MiB) caps the complete represented
++  static mesh, not the input bytes. Native admission also enforces selected
++  glyph, flattened/merged-point and deterministic engine-controlled work
++  limits before mesh allocation. This is not a timing guarantee or a claim
++  about the outline dependency's internal allocations. No implicit fetch,
++  node, material, font-byte retention or broad font compatibility is inferred.
++  The returned geometry is retained normally until explicitly removed.
++  Explicitly add a mesh node with the returned ID. Existing native text
++  extrusion retains its broader separate API and behavior.
+ - `engine.geometries.fromStl(bytes)` parses a caller-owned binary or ASCII STL
+   into an independent static geometry ID on both CPU-capable entries. Pass an
+   `ArrayBuffer` or the exact `Uint8Array` subview (maximum 8 MiB, checked before
+diff --git a/packages/tria-web/src/engine.ts b/packages/tria-web/src/engine.ts
+index f4601502..f6b234b0 100644
+--- a/packages/tria-web/src/engine.ts
++++ b/packages/tria-web/src/engine.ts
+@@ -3,7 +3,7 @@ import type { TriaEngine as RawEngine } from "../wasm/tria_wasm.js";
+ import { FrameLoop, OrbitControls, trackRendererLoop, untrackRendererLoop } from "./controls.ts";
+ import { AssetTransfer, sourceFileBytes } from "./asset-transport.ts";
+ import { fetchBytes, readPixels } from "./images.ts";
+-import { arrayBufferBytes, exactOrdinaryTypedView, fixedOrdinaryTypedView, isOrdinaryArrayBuffer, localTypedView, ordinaryTypedView, requiredTypedView } from "./views.ts";
++import { arrayBufferBytes, exactOrdinaryTypedView, fixedOrdinaryArrayBufferBytes, fixedOrdinaryTypedView, isOrdinaryArrayBuffer, localTypedView, ordinaryTypedView, requiredTypedView } from "./views.ts";
+ import {
+   checkId,
+   checkNumber,
+@@ -45,6 +45,7 @@ import type {
+   GeometryVertexAttribute,
+   GeometryClosestSurfacePoint,
+   GeometryOptions,
++  TextGeometryOptions,
+   GlbExportOptions,
+   HdrEnvironmentOptions,
+   HdrEnvironmentPixels,
+@@ -480,6 +481,26 @@ const GEOMETRY_KEYS: Keys<GeometryOptions> = {
+ const IndexRangeArray = Uint32Array;
+ const UvRangeArray = Float32Array;
+ 
++const TEXT_GEOMETRY_KEYS: Keys<TextGeometryOptions> = {
++  size: true, depth: true, bevelSize: true, bevelSegments: true, maxBytes: true,
++};
++const TextOptionArray = Float64Array;
++const charCode = String.prototype.charCodeAt;
++function checkedTextScalars(text: string): void {
++  if (typeof text !== "string") throw new TypeError("text must be a string");
++  if (text.length > 2048) throw new RangeError("text scalar length limit exceeded");
++  let count = 0;
++  for (let i = 0; i < text.length; i++) {
++    const c = charCode.call(text, i);
++    if (c >= 0xd800 && c <= 0xdbff) {
++      const next = charCode.call(text, ++i);
++      if (!(next >= 0xdc00 && next <= 0xdfff)) throw new TypeError("text contains an unpaired surrogate");
++    } else if (c >= 0xdc00 && c <= 0xdfff) {
++      throw new TypeError("text contains an unpaired surrogate");
++    }
++    if (++count > 1024) throw new RangeError("text scalar length limit exceeded");
++  }
++}
+ /** Meshes from your own data, `engine.geometries`. */
+ export class Geometries {
+   private readonly raw: RawEngine;
+@@ -487,6 +508,48 @@ export class Geometries {
+     this.raw = raw;
+   }
+ 
++  /**
++   * Creates a new static geometry from caller-owned simple TrueType glyf text.
++   * Fixed 8 MiB font source and 1024-scalar text limits precede WASM marshalling.
++   * No variable/CFF/collection/composite outlines, shaping or bevel support.
++   * Native work/mesh limits are independent of these transport checks.
++   */
++  fromText(font: FileData, text: string, options: TextGeometryOptions = {}): GeometryId {
++    assertEngineLive(this.raw);
++    checkOptions("text geometry", options, TEXT_GEOMETRY_KEYS);
++    assertEngineLive(this.raw);
++    checkedTextScalars(text);
++    const sizeValue = options.size;
++    const size = sizeValue === undefined ? 1 : sizeValue;
++    assertEngineLive(this.raw);
++    const depthValue = options.depth;
++    const depth = depthValue === undefined ? 0.2 : depthValue;
++    assertEngineLive(this.raw);
++    const bevelSizeValue = options.bevelSize;
++    const bevelSize = bevelSizeValue === undefined ? 0 : bevelSizeValue;
++    assertEngineLive(this.raw);
++    const bevelSegmentsValue = options.bevelSegments;
++    const bevelSegments = bevelSegmentsValue === undefined ? 0 : bevelSegmentsValue;
++    assertEngineLive(this.raw);
++    const maxBytesValue = options.maxBytes;
++    const maxBytes = maxBytesValue === undefined ? 16 * 1024 * 1024 : maxBytesValue;
++    assertEngineLive(this.raw);
++    if (!Number.isFinite(size) || size < 0.01 || size > 100) throw new RangeError("text size out of range");
++    if (!Number.isFinite(depth) || depth < 0 || depth > size || (depth > 0 && depth < 0.00001)) {
++      throw new RangeError("text depth out of range");
++    }
++    if (bevelSize !== 0 || bevelSegments !== 0) throw new RangeError("text bevel unsupported");
++    if (!Number.isInteger(maxBytes) || maxBytes < 1 || maxBytes > 16 * 1024 * 1024) {
++      throw new RangeError("text output maxBytes out of range");
++    }
++    const bytes = fixedOrdinaryTypedView(font, "Uint8Array") ?? fixedOrdinaryArrayBufferBytes(font);
++    if (!bytes) throw new TypeError("font must be attached ordinary fixed ArrayBuffer or Uint8Array");
++    if (bytes.length > 8 * 1024 * 1024) throw new RangeError("font source byte limit exceeded");
++    assertEngineLive(this.raw);
++    return this.raw.create_text_geometry(bytes.view, text,
++      new TextOptionArray([size, depth, bevelSize, bevelSegments]), maxBytes);
++  }
++
+   /**
+    * Parses binary or ASCII STL bytes into a new independent static geometry.
+    * The actual ArrayBuffer or Uint8Array view is capped at 8 MiB before the
+diff --git a/packages/tria-web/src/types.ts b/packages/tria-web/src/types.ts
+index 1c039a81..535e5ed3 100644
+--- a/packages/tria-web/src/types.ts
++++ b/packages/tria-web/src/types.ts
+@@ -161,6 +161,20 @@ export interface GeometryOptions {
+   topology?: Topology;
+ }
+ 
++/** Deliberately bounded Web text profile for caller-owned standalone simple TrueType glyf. */
++export interface TextGeometryOptions {
++  /** Em size in world units, from 0.01 through 100 (default 1). */
++  size?: number;
++  /** Planar zero, or 0.00001 through size (default 0.2). */
++  depth?: number;
++  /** Reserved; only zero is supported (no bevel). */
++  bevelSize?: number;
++  /** Reserved; only zero is supported (no bevel). */
++  bevelSegments?: number;
++  /** Complete represented mesh payload limit in bytes, 1 through 16 MiB. */
++  maxBytes?: number;
++}
++
+ /** Independent snapshot of a geometry's stored local position and index streams. */
+ export interface GeometryMeshSnapshot {
+   /** Flat xyz values in vertex order; a mutable, caller-owned copy. */
+diff --git a/packages/tria-web/src/views.ts b/packages/tria-web/src/views.ts
+index e9531a71..d10201be 100644
+--- a/packages/tria-web/src/views.ts
++++ b/packages/tria-web/src/views.ts
+@@ -112,6 +112,16 @@ export function isOrdinaryArrayBuffer(value: unknown): boolean {
+   }
+ }
+ 
++/** Exact attached, fixed ordinary ArrayBuffer bytes, without invoking caller metadata. */
++export function fixedOrdinaryArrayBufferBytes(value: unknown): {view: Uint8Array; length: number} | null {
++  try {
++    const length = arrayBufferByteLength.call(value);
++    if (arrayBufferResizable?.call(value) === true) return null;
++    const view = new constructors.Uint8Array(value as ArrayBuffer);
++    return { view, length };
++  } catch { return null; }
++}
++
+ /** A true ArrayBuffer, including an ArrayBuffer created in a different realm. */
+ export function arrayBufferBytes(value: unknown): Uint8Array | null {
+   try {
+diff --git a/packages/tria-web/test/r109-text-geometry.test.mjs b/packages/tria-web/test/r109-text-geometry.test.mjs
+new file mode 100644
+index 00000000..a4468e97
+--- /dev/null
++++ b/packages/tria-web/test/r109-text-geometry.test.mjs
+@@ -0,0 +1,163 @@
++// Test-only original SFNT fixture, derived from repository-owned native I/O test.
++// Both actual accepted WASM entries; independent planar mesh references, no font downloads.
++import assert from "node:assert/strict";
++import { createHash } from "node:crypto";
++import { readFileSync } from "node:fs";
++import { test } from "node:test";
++import { initTriaSync as initBase, TriaEngine as Base } from "../src/index.ts";
++import { initTriaSync as initAsset, TriaEngine as Asset } from "../src/gpu.ts";
++import { TriaEngine as BaseRaw } from "../wasm/tria_wasm.js";
++import { TriaEngine as AssetRaw } from "../wasm/tria_wasm_gpu.js";
++initBase(readFileSync(new URL("../wasm/tria_wasm_bg.wasm", import.meta.url)));
++initAsset(readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm", import.meta.url)));
++const hash = bytes => createHash("sha256").update(bytes).digest("hex");
++const MAX = 16 * 1024 * 1024;
++const mark = row => console.log("R109_WEB_TEXT " + JSON.stringify(row));
++function u16(...values) { const b=Buffer.alloc(values.length*2); values.forEach((v,i)=>b.writeUInt16BE(v&65535,i*2));return b; }
++function u32(...values) { const b=Buffer.alloc(values.length*4); values.forEach((v,i)=>b.writeUInt32BE(v>>>0,i*4));return b; }
++const cat = (...v) => Buffer.concat(v);
++const pad = b => cat(b,Buffer.alloc((-b.length)&3));
++function glyf(contours) {
++  const p=contours.flat(); let n=0;
++  const xs=p.map(x=>x[0]),ys=p.map(x=>x[1]);
++  const delta=a=>a.map((v,i)=>v-(a[i-1]??0));
++  return pad(cat(u16(contours.length,Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)),
++    u16(...contours.map(c=>(n+=c.length)-1)),u16(0),Buffer.alloc(p.length,1),u16(...delta(xs)),u16(...delta(ys))));
++}
++function font() {
++  const gi=glyf([[[100,0],[100,700],[300,700],[300,0]]]);
++  const go=glyf([[[50,0],[50,700],[650,700],[650,0]],[[200,150],[500,150],[500,550],[200,550]]]);
++  const head=Buffer.alloc(54);u32(0x10000).copy(head);u32(0x5F0F3CF5).copy(head,12);u16(1000).copy(head,18);u16(0,0,700,700).copy(head,36);u16(1).copy(head,50);
++  const hhea=Buffer.alloc(36);u32(0x10000).copy(hhea);u16(800,-200).copy(hhea,4);u16(3).copy(hhea,34);
++  const maxp=Buffer.alloc(32);u32(0x10000).copy(maxp);u16(3,16,4).copy(maxp,4);
++  const cmap=cat(u16(0,1,3,1),u32(12),u16(4,40,0,6,4,1,2,0x49,0x4f,0xffff,0,0x49,0x4f,0xffff,1-0x49,2-0x4f,1,0,0,0));
++  const table={cmap,glyf:cat(gi,go),head,hhea,hmtx:u16(500,0,400,100,700,50),loca:u32(0,0,gi.length,gi.length+go.length),maxp};
++  const entries=Object.entries(table),dir=Buffer.alloc(entries.length*16);
++  let off=12+dir.length;const parts=[];
++  entries.forEach(([name,bytes],i)=>{
++    const p=pad(bytes);let sum=0;for(let j=0;j<p.length;j+=4)sum=(sum+p.readUInt32BE(j))>>>0;
++    dir.write(name,i*16,"ascii");u32(sum,off,bytes.length).copy(dir,i*16+4);off+=p.length;parts.push(p);
++  });
++  return cat(u32(0x10000),u16(7,64,2,48),dir,...parts);
++}
++const FONT=font();
++// Hand-authored independent rectangle: input shape coordinates not read from font parser.
++const P=[.1,0,0,.3,0,0,.3,.7,0,.1,.7,0], I=[0,1,2,0,2,3], N=[0,0,1,0,0,1,0,0,1,0,0,1];
++const U=[0,0,1,0,1,1,0,1];
++function geometry(e) {return e.geometries.create({positions:P,indices:I,normals:N,uvs:U});}
++function checkRect(s, depth=0) {
++  assert.equal(s.topology,"triangles");
++  assert.equal(s.positions.length/3,depth===0?4:24);
++  assert.equal(s.indices.length,depth===0?6:36);
++  for(let axis=0;axis<3;axis++){
++    const a=[...s.positions].filter((_,i)=>i%3===axis);
++    const bounds=[[.1,.3],[0,.7],[-depth/2,depth/2]][axis];
++    assert.ok(Math.abs(Math.min(...a)-bounds[0])<1e-6);
++    assert.ok(Math.abs(Math.max(...a)-bounds[1])<1e-6);
++  }
++  assert.ok([...s.positions].every(Number.isFinite));
++  assert.ok([...s.indices].every(i=>i<s.positions.length/3));
++  let capArea=0;
++  for(let k=0;k<s.indices.length;k+=3){
++    const a=s.indices[k]*3,b=s.indices[k+1]*3,c=s.indices[k+2]*3;
++    if([a,b,c].every(i=>Math.abs(s.positions[i+2]-depth/2)<1e-6)){
++      const dx=s.positions[b]-s.positions[a],dy=s.positions[b+1]-s.positions[a+1];
++      const ex=s.positions[c]-s.positions[a],ey=s.positions[c+1]-s.positions[a+1];
++      capArea+=(dx*ey-dy*ex)*.5;
++    }
++  }
++  assert.ok(Math.abs(capArea-.14)<1e-6);
++}
++function checkRing(s) {
++  assert.equal(s.topology,"triangles");
++  assert.ok([...s.positions].every(Number.isFinite));
++  let area=0;
++  for(let k=0;k<s.indices.length;k+=3){
++    const a=s.indices[k]*3,b=s.indices[k+1]*3,c=s.indices[k+2]*3;
++    const [ax,ay,bx,by,cx,cy]=[s.positions[a],s.positions[a+1],s.positions[b],s.positions[b+1],s.positions[c],s.positions[c+1]];
++    const twiceArea=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
++    const x=(ax+bx+cx)/3,y=(ay+by+cy)/3;
++    assert.ok(!(x>.2+1e-6&&x<.5-1e-6&&y>.15+1e-6&&y<.55-1e-6),"cap must not fill the O counter");
++    area+=twiceArea*.5;
++  }
++  assert.ok(Math.abs(area-.3)<1e-6,"outer rectangle area minus independently authored hole");
++}
++function owner(t,Engine) {
++  const e=new Engine(80,80);t.after(()=>e.dispose());
++  e.camera.lookAt({eye:[.2,.35,2],target:[.2,.35,0],up:[0,1,0],fovY:.9});
++  e.setClearColor([0,0,0,255]);e.postProcess.set({toneMap:"linear"});
++  return e;
++}
++function attach(e,id){
++  return e.scene.addMesh("rectangle",id,e.materials.create({unlit:true,baseColor:[1,0,0]}));
++}
++function render(e,node){
++  const rgba=Buffer.from(e.renderCpu());const center=4*(40*80+40);
++  assert.deepEqual([...rgba.subarray(center,center+4)],[255,0,0,255]);
++  assert.deepEqual([...rgba.subarray(0,4)],[0,0,0,255]);
++  assert.equal(e.pickPixel(40,40)?.nodeId,node);
++  return hash(rgba);
++}
++function oldState(e,id) {return {scene:e.exportSceneJson(),rgba:hash(e.renderCpu()),mesh:[...e.geometries.readMesh(id).positions],glb:hash(e.exportGlb({camera:false}))};}
++for(const [name,Engine,Raw] of [["base",Base,BaseRaw],["gpu-entry-cpu",Asset,AssetRaw]]){
++  test(name+" healthy existing SDK independent rectangle, render, pick, GLB",t=>{
++    const e=owner(t,Engine),id=geometry(e);checkRect(e.geometries.readMesh(id));
++    const node=attach(e,id),rgba=render(e,node);const glb=e.exportGlb({camera:false});
++    assert.equal(new DataView(glb.buffer,glb.byteOffset,glb.byteLength).getUint32(0,true),0x46546c67);
++    mark({entry:name,case:"healthy-sdk",fontBytes:FONT.length,fontSha256:hash(FONT),rgba,glb:hash(glb)});
++  });
++  test(name+" healthy existing raw independent geometry",t=>{
++    const raw=new Raw(80,80);t.after(()=>raw.free());
++    const id=raw.create_geometry(new Float32Array(P),new Uint32Array(I),new Float32Array(N),new Float32Array(U));
++    const packet=raw.geometry_mesh_snapshot(id,MAX);
++    assert.ok(packet.byteLength>0);mark({entry:name,case:"healthy-raw",packet:hash(packet)});
++  });
++  test(name+" missing SDK font geometry, analytic rectangle and independent input ownership",t=>{
++    const e=owner(t,Engine),before=geometry(e),node=attach(e,before),state=oldState(e,before);
++    // The primary OLD assertion is missing exposure, not a malformed font or unsupported parser.
++    assert.equal(typeof e.geometries.fromText,"function","R109 SDK fromText must exist");
++    const framed=Buffer.concat([Buffer.alloc(19,255),FONT,Buffer.alloc(11,255)]);
++    const id=e.geometries.fromText(framed.subarray(19,19+FONT.length),"I",{size:1,depth:0});
++    assert.notEqual(id,before);checkRect(e.geometries.readMesh(id));framed.fill(0);
++    checkRect(e.geometries.readMesh(id));assert.equal(hash(e.renderCpu()),state.rgba);render(e,node);
++    // Independent holed glyph, checked via analytic area and actual raster/pick hole.
++    const ringOwner=owner(t,Engine),ring=ringOwner.geometries.fromText(FONT,"O",{size:1,depth:0});
++    checkRing(ringOwner.geometries.readMesh(ring));
++    ringOwner.camera.lookAt({eye:[.35,.35,2],target:[.35,.35,0],up:[0,1,0],fovY:.9});
++    const ringNode=attach(ringOwner,ring),ringRgba=ringOwner.renderCpu();
++    const pixel=(x,y)=>[...ringRgba.subarray(4*(y*80+x),4*(y*80+x)+4)];
++    assert.deepEqual(pixel(40,40),[0,0,0,255]);assert.equal(ringOwner.pickPixel(40,40),null);
++    assert.deepEqual(pixel(30,40),[255,0,0,255]);assert.equal(ringOwner.pickPixel(30,40)?.nodeId,ringNode);
++    assert.notEqual(e.geometries.fromText(FONT,"I",{size:1,depth:0}),id);
++    const solid=e.geometries.fromText(FONT,"I",{size:1,depth:.2});checkRect(e.geometries.readMesh(solid),.2);
++    const stable=oldState(e,before);
++    for(const [bytes,content,options] of [
++      [FONT,"I",{bevelSize:.01}], [FONT,"I",{bevelSegments:1}],
++      [FONT,"I",{size:NaN}], [FONT,"I",{depth:2}], [FONT,"I",{maxBytes:1}],
++      [FONT,"I".repeat(1025),{}], [FONT,"",{}], [Buffer.from([1,2,3]),"I",{}],
++      [new Uint8Array(new SharedArrayBuffer(FONT.length)),"I",{}],
++    ]) assert.throws(()=>e.geometries.fromText(bytes,content,options));
++    assert.deepEqual(oldState(e,before),stable);
++  });
++  test(name+" missing raw font geometry and bounded admission",t=>{
++    const raw=new Raw(80,80);t.after(()=>raw.free());
++    const before=raw.create_geometry(new Float32Array(P),new Uint32Array(I));
++    const packet=raw.geometry_mesh_snapshot(before,MAX);
++    assert.equal(typeof raw.create_text_geometry,"function","R109 raw create_text_geometry must exist");
++    const opts=new Float64Array([1,0,0,0]);
++    const id=raw.create_text_geometry(FONT,"I",opts,MAX);
++    assert.notEqual(id,before);assert.ok(raw.geometry_mesh_snapshot(id,MAX).byteLength>0);
++    for(const [bytes,content,o,cap] of [
++      [FONT,"I",new Float64Array([1,0,.01,1]),MAX],
++      [FONT,"I",new Float64Array([1,0,0,1]),MAX],
++      [FONT,"I",new Float64Array([NaN,0,0,0]),MAX],
++      [FONT,"I",new Float64Array([1,2,0,0]),MAX],
++      [FONT,"I",new Float64Array([1,0,0]),MAX],
++      [FONT,"I",opts,1],
++      [FONT,"I".repeat(1025),opts,MAX],
++      [FONT,"",opts,MAX],
++      [Buffer.from([1,2,3]),"I",opts,MAX],
++    ]) assert.throws(()=>raw.create_text_geometry(bytes,content,o,cap));
++    assert.deepEqual(raw.geometry_mesh_snapshot(before,MAX),packet);
++  });
++}
+diff --git a/packages/tria-web/test/r109-text-geometry.types.ts b/packages/tria-web/test/r109-text-geometry.types.ts
+new file mode 100644
+index 00000000..c2d38b20
+--- /dev/null
++++ b/packages/tria-web/test/r109-text-geometry.types.ts
+@@ -0,0 +1,24 @@
++import type { Geometries as BaseGeometries, TextGeometryOptions, GeometryId } from "../src/index.ts";
++import type { Geometries as GpuGeometries } from "../src/gpu.ts";
++import type { TriaEngine as BaseRaw } from "../wasm/tria_wasm.js";
++import type { TriaEngine as GpuRaw } from "../wasm/tria_wasm_gpu.js";
++declare const base: BaseGeometries;
++declare const gpu: GpuGeometries;
++declare const baseRaw: BaseRaw;
++declare const gpuRaw: GpuRaw;
++declare const font: Uint8Array;
++declare const buffer: ArrayBuffer;
++const options: TextGeometryOptions={size:1,depth:0,maxBytes:912};
++const a: GeometryId=base.fromText(font,"I",options);
++const b: GeometryId=gpu.fromText(buffer,"O",{depth:0});
++const c:number=baseRaw.create_text_geometry(font,"I",new Float64Array([1,0,0,0]),912);
++const d:number=gpuRaw.create_text_geometry(font,"O",new Float64Array([1,0,0,0]),912);
++// @ts-expect-error wrong font source
++base.fromText(new Float32Array(),"I");
++// @ts-expect-error wrong text type
++gpu.fromText(font,123);
++// @ts-expect-error unsupported curve options
++base.fromText(font,"I",{curveSegments:8});
++// @ts-expect-error wrong raw numeric transport
++gpuRaw.create_text_geometry(font,"I",new Float32Array([1,0,0,0]),912);
++void [a,b,c,d];
+diff --git a/packages/tria-web/test/r109-text-parity.test.mjs b/packages/tria-web/test/r109-text-parity.test.mjs
+new file mode 100644
+index 00000000..5d35fab0
+--- /dev/null
++++ b/packages/tria-web/test/r109-text-parity.test.mjs
+@@ -0,0 +1,65 @@
++// Prospective R109 parity and strict transport tests; frozen OLD fixtures unchanged.
++import assert from "node:assert/strict";
++import {createHash} from "node:crypto";
++import {readFileSync} from "node:fs";
++import {runInNewContext} from "node:vm";
++import {test} from "node:test";
++import {initTriaSync as initBase, TriaEngine as Base} from "../src/index.ts";
++import {initTriaSync as initGpu, TriaEngine as Gpu} from "../src/gpu.ts";
++import {TriaEngine as BaseRaw} from "../wasm/tria_wasm.js";
++import {TriaEngine as GpuRaw} from "../wasm/tria_wasm_gpu.js";
++initBase(readFileSync(new URL("../wasm/tria_wasm_bg.wasm",import.meta.url)));
++initGpu(readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm",import.meta.url)));
++const FONT=Buffer.from("AAEAAAAHAEAAAgAwY21hcABnAIAAAAB8AAAANGdseWYLdQiBAAAAsAAAAFxoZWFkYcxDmgAAAQwAAAA2aGhlYQMh/zsAAAFEAAAAJGhtdHgGQACWAAABaAAAAAxsb2NhAAAAgAAAAXQAAAAQbWF4cAAIABAAAAGEAAAAIAAAAAEAAwABAAAADAAEACgAAAAGAAQAAQACAEkAT///AAAASQBP////uP+zAAEAAAAAAAAAAQBkAAABLAK8AAMAAAEBAQEAZAAAAMgAAAAAArwAAP1EAAAAAgAyAAACigK8AAMABwAAAQEBAQEBAQEAMgAAAlgAAP4+ASwAAP7UAAACvAAA/UQAlgAAAZAAAAABAAAAAAAAAAAAAF8PPPUAAAPoAAAAAAAAAAAAAAAAAAAAAAAAAAACvAK8AAAAAAAAAAEAAAAAAAEAAAMg/zgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAfQAAAGQAGQCvAAyAAAAAAAAAAAAAAAkAAAAXAABAAAAAwAQAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","base64");
++const sha=b=>createHash("sha256").update(b).digest("hex");
++assert.equal(sha(FONT),"2d5e56d3456f7d81758a7c10816728edc173d9b1f7b0c13634c984000e88b26a");
++const MAX=16*1024*1024;
++function independentPacket(s) {
++  assert.equal(s.topology,"triangles");
++  for(const k of ["uvs1","sourceUv0","colors","tangents"])assert.equal(s[k],null);
++  const b=Buffer.alloc(20+s.positions.byteLength+s.normals.byteLength+s.uvs.byteLength+s.indices.byteLength);
++  [1,0,s.positions.length/3,s.indices.length,0].forEach((n,i)=>b.writeUInt32LE(n,i*4));
++  let at=20;
++  for(const a of [s.positions,s.normals,s.uvs])for(const n of a){assert.ok(Number.isFinite(n));b.writeFloatLE(n,at);at+=4;}
++  for(const n of s.indices){b.writeUInt32LE(n,at);at+=4;}
++  assert.equal(at,b.length);return b;
++}
++test("R109 exact independent source/SDK/raw text packets on both CPU-capable entries",t=>{
++  const owners=[[new Base(48,48),new BaseRaw(48,48)],[new Gpu(48,48),new GpuRaw(48,48)]];
++  t.after(()=>owners.forEach(([e,r])=>{e.dispose();r.free();}));
++  for(const text of ["I","O"])for(const depth of [0,.2]){
++    const packets=[];
++    for(const [e,r] of owners){
++      const id=e.geometries.fromText(FONT,text,{size:1,depth});
++      const raw=r.create_text_geometry(FONT,text,new Float64Array([1,depth,0,0]),MAX);
++      const projected=independentPacket(e.geometries.readAttributes(id));
++      const native=Buffer.from(r.geometry_attributes_snapshot(raw,MAX));
++      assert.deepEqual(projected,native);packets.push(native);
++    }
++    assert.deepEqual(packets[0],packets[1]);
++    console.log("R109_TEXT_PARITY "+JSON.stringify({text,depth,bytes:packets[0].length,sha256:sha(packets[0])}));
++  }
++});
++for(const [name,Engine] of [["base",Base],["gpu-entry-cpu",Gpu]])test(name+" exact ordinary text input and owner fence",t=>{
++  const e=new Engine(48,48);t.after(()=>e.dispose());
++  const foreign=runInNewContext("Uint8Array.from(values)",{values:[...FONT]});
++  const padded=runInNewContext("new Uint8Array(445)");
++  padded.set(FONT,7);
++  const view=padded.subarray(7,427);
++  const good=e.geometries.fromText(foreign,"I",{depth:0});
++  const packet=independentPacket(e.geometries.readAttributes(good));
++  assert.deepEqual(independentPacket(e.geometries.readAttributes(e.geometries.fromText(view,"I",{depth:0}))),packet);
++  assert.deepEqual(independentPacket(e.geometries.readAttributes(e.geometries.fromText(foreign.buffer,"I",{depth:0}))),packet);
++  const detached=new Uint8Array(FONT);structuredClone(detached.buffer,{transfer:[detached.buffer]});
++  const resizable=new ArrayBuffer(FONT.length,{maxByteLength:FONT.length+1});
++  new Uint8Array(resizable).set(FONT);
++  for(const [font,text,opts] of [[detached,"I",{}],[resizable,"I",{}],[new Uint8Array(resizable),"I",{}],
++    [{...FONT,length:FONT.length},"I",{}],[FONT,"I",{size:null}],[FONT,"I",{depth:null}],[FONT,"I",{maxBytes:null}],
++    [FONT,"I",{curveSegments:8}],[FONT,"\ud800",{}],[FONT,"\udc00",{}]]) {
++    assert.throws(()=>e.geometries.fromText(font,text,opts),error=>error instanceof Error&&!(error instanceof WebAssembly.RuntimeError));
++  }
++  const fence=new Engine(48,48);
++  let reads=0;
++  assert.throws(()=>fence.geometries.fromText(FONT,"I",{get size(){reads++;fence.dispose();return 1;}}),/disposed/);
++  assert.equal(reads,1);
++});
+diff --git a/packages/tria-web/test/r109-text-safety-supplement.test.mjs b/packages/tria-web/test/r109-text-safety-supplement.test.mjs
+new file mode 100644
+index 00000000..5de20a2e
+--- /dev/null
++++ b/packages/tria-web/test/r109-text-safety-supplement.test.mjs
+@@ -0,0 +1,172 @@
++// R109 SAFETY SUPPLEMENT, test-only proposed Web policy. The first frozen
++// r109-text-geometry fixture remains unchanged. OLD proves only missing API.
++// The prospective contract here separates source, output and text-length limits.
++// It does not assert a measured/native preallocation work budget.
++import assert from "node:assert/strict";
++import { createHash } from "node:crypto";
++import { readFileSync } from "node:fs";
++import { test } from "node:test";
++import { initTriaSync as initBase, TriaEngine as Base } from "../src/index.ts";
++import { initTriaSync as initGpu, TriaEngine as Gpu } from "../src/gpu.ts";
++import { TriaEngine as BaseRaw } from "../wasm/tria_wasm.js";
++import { TriaEngine as GpuRaw } from "../wasm/tria_wasm_gpu.js";
++initBase(readFileSync(new URL("../wasm/tria_wasm_bg.wasm",import.meta.url)));
++initGpu(readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm",import.meta.url)));
++
++const sha=b=>createHash("sha256").update(b).digest("hex");
++const FONT=Buffer.from("AAEAAAAHAEAAAgAwY21hcABnAIAAAAB8AAAANGdseWYLdQiBAAAAsAAAAFxoZWFkYcxDmgAAAQwAAAA2aGhlYQMh/zsAAAFEAAAAJGhtdHgGQACWAAABaAAAAAxsb2NhAAAAgAAAAXQAAAAQbWF4cAAIABAAAAGEAAAAIAAAAAEAAwABAAAADAAEACgAAAAGAAQAAQACAEkAT///AAAASQBP////uP+zAAEAAAAAAAAAAQBkAAABLAK8AAMAAAEBAQEAZAAAAMgAAAAAArwAAP1EAAAAAgAyAAACigK8AAMABwAAAQEBAQEBAQEAMgAAAlgAAP4+ASwAAP7UAAACvAAA/UQAlgAAAZAAAAABAAAAAAAAAAAAAF8PPPUAAAPoAAAAAAAAAAAAAAAAAAAAAAAAAAACvAK8AAAAAAAAAAEAAAAAAAEAAAMg/zgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAfQAAAGQAGQCvAAyAAAAAAAAAAAAAAAkAAAAXAABAAAAAwAQAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "base64");
++assert.equal(FONT.length,420);
++assert.equal(sha(FONT),"2d5e56d3456f7d81758a7c10816728edc173d9b1f7b0c13634c984000e88b26a");
++// Existing Web geometry imports use 8 MiB source. Here use that as a
++// prospective separate source ceiling; ratify before treating as product gate.
++const SOURCE_CAP=8*1024*1024;
++const MAX_OUTPUT=16*1024*1024; // prospective Web text output policy, not a native cap
++const MAX_SCALARS=1024;
++// Native static immutable payload: repr(C) Vertex = 3+3+2 F32 =32B,
++// u32 indices =4B. I depth .2: 24 verts, 36 indices, no extra streams.
++const SOLID_I_BYTES=24*32+36*4;
++assert.equal(SOLID_I_BYTES,912);
++assert.ok(SOLID_I_BYTES-1>FONT.length,"output cap failure cannot be font-source size");
++const P=[.1,0,0,.3,0,0,.3,.7,0,.1,.7,0], I=[0,1,2,0,2,3];
++const N=[0,0,1,0,0,1,0,0,1,0,0,1], U=[0,0,1,0,1,1,0,1];
++const rawOpts=(size=1,depth=.2,bevel=0,segments=0)=>new Float64Array([size,depth,bevel,segments]);
++const sdkGeometry=e=>e.geometries.create({positions:P,indices:I,normals:N,uvs:U});
++const rawGeometry=r=>r.create_geometry(new Float32Array(P),new Uint32Array(I),new Float32Array(N),new Float32Array(U));
++const missingId=id=>error=>error instanceof Error && new RegExp("geometryId.*"+id+".*no such object").test(error.message);
++const errInfo=e=>({name:e.name,message:e.message});
++const mark=row=>console.log("R109_TEXT_SAFETY "+JSON.stringify(row));
++function expectError(fn,kind,patterns) {
++  let seen;
++  assert.throws(fn,e=>{
++    seen=e;
++    const klass=kind==="input"?e instanceof TypeError:kind==="range"?(e instanceof RangeError||e instanceof TypeError):
++      e instanceof Error && !(e instanceof WebAssembly.RuntimeError);
++    return klass&&patterns.every(p=>p.test(e.message));
++  },"wrong rejection path/class/message; a generic throw is not a correct negative");
++  return errInfo(seen);
++}
++const outputReason=[/(?:output|payload|mesh|geometry)/i,/(?:max.?bytes|budget|limit)/i];
++const sourceReason=[/(?:source|font)/i,/(?:byte|limit|size)/i];
++const textReason=[/text/i,/(?:length|limit|scalar|character|code.?point)/i];
++const sizeReason=[/size/i], depthReason=[/depth/i], bevelReason=[/bevel/i];
++const bytesTypeReason=[/(?:font|file|ordinary|shared|buffer|Uint8Array)/i];
++function healthySdk(t,Engine) {
++  const e=new Engine(80,80);t.after(()=>e.dispose());
++  const initial=sdkGeometry(e);assert.equal(initial,0);
++  const attrs=e.geometries.readAttributes(initial);
++  assert.equal(attrs.positions.byteLength+attrs.normals.byteLength+attrs.uvs.byteLength+attrs.indices.byteLength,152);
++  assert.equal(attrs.uvs1,null);assert.equal(attrs.sourceUv0,null);assert.equal(attrs.colors,null);assert.equal(attrs.tangents,null);
++  assert.throws(()=>e.geometries.readMesh(1),missingId(1));
++  assert.equal(sdkGeometry(e),1);e.geometries.remove(1);
++  assert.throws(()=>e.geometries.readMesh(1),missingId(1));
++  assert.equal(sdkGeometry(e),2,"removed geometry IDs may not be recycled");
++  return e;
++}
++function healthyRaw(t,Raw) {
++  const r=new Raw(80,80);t.after(()=>r.free());
++  assert.equal(rawGeometry(r),0);
++  let packet=r.geometry_attributes_snapshot(0,MAX_OUTPUT);
++  const p=new DataView(packet.buffer,packet.byteOffset,packet.byteLength);
++  assert.deepEqual([p.getUint32(0,true),p.getUint32(4,true),p.getUint32(8,true),p.getUint32(12,true),p.getUint32(16,true)],[1,0,4,6,0]);
++  assert.equal(packet.length,20+152);
++  assert.throws(()=>r.geometry_mesh_snapshot(1,MAX_OUTPUT),missingId(1));
++  assert.equal(rawGeometry(r),1);r.remove_geometry(1);
++  assert.throws(()=>r.geometry_mesh_snapshot(1,MAX_OUTPUT),missingId(1));
++  assert.equal(rawGeometry(r),2);
++  return r;
++}
++function sdkBoundary(e,id,count,indices,bytes) {
++  const a=e.geometries.readAttributes(id,bytes);
++  assert.equal(a.topology,"triangles");
++  assert.equal(a.positions.length,count*3);assert.equal(a.normals.length,count*3);
++  assert.equal(a.uvs.length,count*2);assert.equal(a.indices.length,indices);
++  for(const key of ["uvs1","sourceUv0","colors","tangents"])assert.equal(a[key],null);
++  assert.ok([a.positions,a.normals,a.uvs].every(v=>v.every(Number.isFinite)));
++  assert.ok(a.indices.every(i=>i<count));
++  assert.equal(a.positions.byteLength+a.normals.byteLength+a.uvs.byteLength+a.indices.byteLength,bytes);
++}
++function rawBoundary(r,id,count,indices,bytes) {
++  const p=r.geometry_attributes_snapshot(id,bytes),v=new DataView(p.buffer,p.byteOffset,p.byteLength);
++  assert.deepEqual([v.getUint32(0,true),v.getUint32(4,true),v.getUint32(8,true),v.getUint32(12,true),v.getUint32(16,true)],[1,0,count,indices,0]);
++  assert.equal(p.byteLength,20+bytes);
++  for(let at=20;at<20+count*32;at+=4) assert.ok(Number.isFinite(v.getFloat32(at,true)));
++  for(let at=20+count*32;at<p.byteLength;at+=4)assert.ok(v.getUint32(at,true)<count);
++}
++for(const [entry,Engine,Raw] of [["base",Base,BaseRaw],["gpu-entry-cpu",Gpu,GpuRaw]]){
++  test(entry+" R109 safety healthy SDK allocator/payload control",t=>{
++    const e=healthySdk(t,Engine);
++    mark({entry,case:"healthy-sdk-id-payload",knownId:2,payload:152,telemetry:e.telemetry()});
++  });
++  test(entry+" R109 safety healthy raw allocator/payload control",t=>{
++    const r=healthyRaw(t,Raw);
++    mark({entry,case:"healthy-raw-id-payload",knownId:2,payload:152,telemetry:JSON.parse(r.telemetry_json())});
++  });
++  test(entry+" R109 safety SDK output/source/text boundary and atomic ID rejection",t=>{
++    const e=healthySdk(t,Engine);
++    assert.equal(typeof e.geometries.fromText,"function","R109 SDK fromText must exist before safety controls execute");
++    // Deliberately oversized backing store, but exact 420B admitted subview.
++    // Source limits concern the view itself, not unrelated backing bytes.
++    const huge=new Uint8Array(SOURCE_CAP+1);huge.set(FONT,17);
++    const view=huge.subarray(17,17+FONT.length);
++    const good=e.geometries.fromText(view,"I",{size:1,depth:.2,maxBytes:SOLID_I_BYTES});
++    assert.equal(good,3);sdkBoundary(e,good,24,36,SOLID_I_BYTES);
++    const long=e.geometries.fromText(FONT,"I".repeat(MAX_SCALARS),{size:1,depth:0,maxBytes:MAX_OUTPUT});
++    assert.equal(long,4);
++    sdkBoundary(e,long,MAX_SCALARS*4,MAX_SCALARS*6,MAX_SCALARS*152);
++    let next=5;
++    const state=()=>({telemetry:e.telemetry(),scene:e.exportSceneJson(),anchor:e.geometries.readAttributes(good)});
++    const stable=state();
++    const cases=[
++      ["output-one-byte-under",()=>e.geometries.fromText(FONT,"I",{size:1,depth:.2,maxBytes:SOLID_I_BYTES-1}),"native",outputReason],
++      ["source-one-byte-over",()=>e.geometries.fromText(huge,"I",{size:1,depth:0,maxBytes:MAX_OUTPUT}),"range",sourceReason],
++      ["text-one-scalar-over",()=>e.geometries.fromText(FONT,"I".repeat(MAX_SCALARS+1),{size:1,depth:0,maxBytes:MAX_OUTPUT}),"range",textReason],
++      ["size-infinite",()=>e.geometries.fromText(FONT,"I",{size:Infinity,depth:0}),"range",sizeReason],
++      ["size-zero",()=>e.geometries.fromText(FONT,"I",{size:0,depth:0}),"range",sizeReason],
++      ["depth-negative",()=>e.geometries.fromText(FONT,"I",{size:1,depth:-.01}),"range",depthReason],
++      ["bevel-admission",()=>e.geometries.fromText(FONT,"I",{size:1,depth:.2,bevelSize:.01}),"range",bevelReason],
++      ["shared-backing",()=>e.geometries.fromText(new Uint8Array(new SharedArrayBuffer(FONT.length)),"I",{size:1,depth:0}),"input",bytesTypeReason],
++      ["bad-font",()=>e.geometries.fromText(Uint8Array.of(1,2,3),"I",{size:1,depth:0}),"native",[/font/i,/(?:invalid|parse|malformed)/i]],
++    ];
++    for(const [name,reject,kind,reason] of cases){
++      assert.throws(()=>e.geometries.readMesh(next),missingId(next));
++      const error=expectError(reject,kind,reason);
++      assert.deepEqual(state(),stable,"existing geometry and public scene/telemetry must remain unchanged");
++      assert.throws(()=>e.geometries.readMesh(next),missingId(next),"no orphan at next geometry ID");
++      const sentinel=sdkGeometry(e);assert.equal(sentinel,next,"failure must not consume next geometry ID");
++      e.geometries.remove(sentinel);assert.throws(()=>e.geometries.readMesh(sentinel),missingId(sentinel));
++      mark({entry,case:name,error,expectedNext:next,actualNext:sentinel,existingUnchanged:true});
++      next++;
++    }
++  });
++  test(entry+" R109 safety raw output/source/text boundary and atomic ID rejection",t=>{
++    const r=healthyRaw(t,Raw);
++    assert.equal(typeof r.create_text_geometry,"function","R109 raw create_text_geometry must exist before safety controls execute");
++    const good=r.create_text_geometry(FONT,"I",rawOpts(),SOLID_I_BYTES);
++    assert.equal(good,3);rawBoundary(r,good,24,36,SOLID_I_BYTES);
++    const long=r.create_text_geometry(FONT,"I".repeat(MAX_SCALARS),rawOpts(1,0),MAX_OUTPUT);
++    assert.equal(long,4);rawBoundary(r,long,MAX_SCALARS*4,MAX_SCALARS*6,MAX_SCALARS*152);
++    const huge=new Uint8Array(SOURCE_CAP+1);huge.set(FONT);
++    const state=()=>({telemetry:r.telemetry_json(),anchor:r.geometry_attributes_snapshot(good,SOLID_I_BYTES)});
++    const stable=state();let next=5;
++    const cases=[
++      ["raw-output-one-byte-under",()=>r.create_text_geometry(FONT,"I",rawOpts(),SOLID_I_BYTES-1),outputReason],
++      ["raw-source-one-byte-over",()=>r.create_text_geometry(huge,"I",rawOpts(1,0),MAX_OUTPUT),sourceReason],
++      ["raw-text-one-scalar-over",()=>r.create_text_geometry(FONT,"I".repeat(MAX_SCALARS+1),rawOpts(1,0),MAX_OUTPUT),textReason],
++      ["raw-size-infinite",()=>r.create_text_geometry(FONT,"I",rawOpts(Infinity,0),MAX_OUTPUT),sizeReason],
++      ["raw-size-zero",()=>r.create_text_geometry(FONT,"I",rawOpts(0,0),MAX_OUTPUT),sizeReason],
++      ["raw-depth-negative",()=>r.create_text_geometry(FONT,"I",rawOpts(1,-.01),MAX_OUTPUT),depthReason],
++      ["raw-bevel",()=>r.create_text_geometry(FONT,"I",rawOpts(1,.2,.01,1),MAX_OUTPUT),bevelReason],
++      ["raw-bad-font",()=>r.create_text_geometry(Uint8Array.of(1,2,3),"I",rawOpts(1,0),MAX_OUTPUT),[/font/i,/(?:invalid|parse|malformed)/i]],
++    ];
++    for(const [name,reject,reason] of cases){
++      assert.throws(()=>r.geometry_mesh_snapshot(next,MAX_OUTPUT),missingId(next));
++      const error=expectError(reject,"native",reason);
++      assert.deepEqual(state(),stable);
++      assert.throws(()=>r.geometry_mesh_snapshot(next,MAX_OUTPUT),missingId(next));
++      const sentinel=rawGeometry(r);assert.equal(sentinel,next,"raw rejection must not consume next geometry ID");
++      r.remove_geometry(sentinel);assert.throws(()=>r.geometry_mesh_snapshot(sentinel,MAX_OUTPUT),missingId(sentinel));
++      mark({entry,case:name,error,expectedNext:next,actualNext:sentinel,existingUnchanged:true});
++      next++;
++    }
++  });
++}
