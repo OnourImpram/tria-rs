@@ -444,10 +444,35 @@ impl CpuCsm {
         for_each(casters.chunks_mut(rows).collect(), workers, |chunk| {
             for (draw, positions) in chunk {
                 if draw.shadows.cast && casts_shadow(&draw.mesh, &draw.material) {
-                    *positions = deform_vertices(frame, draw)
-                        .iter()
-                        .map(|(p, _, _)| draw.model.transform_point(*p).unwrap_or(*p))
-                        .collect();
+                    // Static casters only need authored positions. Keep the full
+                    // deformation path for any bound or dormant deformation data.
+                    if draw.skin_index.is_none()
+                        && draw.mesh.joints().is_none()
+                        && draw.mesh.weights().is_none()
+                        && draw.morph_weights.is_empty()
+                        && draw.mesh.morph_targets().is_empty()
+                    {
+                        *positions = draw
+                            .mesh
+                            .vertices()
+                            .iter()
+                            .map(|v| draw.model.transform_point(v.position).unwrap_or(v.position))
+                            .collect();
+                    } else {
+                        let deformed = deform_vertices(frame, draw);
+                        #[cfg(test)]
+                        r111_csm_rest_stream_tests::temporary(
+                            draw,
+                            deformed.len(),
+                            deformed.capacity(),
+                        );
+                        *positions = deformed
+                            .iter()
+                            .map(|(p, _, _)| draw.model.transform_point(*p).unwrap_or(*p))
+                            .collect();
+                    }
+                    #[cfg(test)]
+                    r111_csm_rest_stream_tests::prepared(draw, positions.len());
                 }
             }
         });
@@ -8463,3 +8488,7 @@ mod r107_raw_line_primitive_safety_tests;
 #[cfg(test)]
 #[path = "r110_raw_point_rest_stream_tests.rs"]
 mod r110_raw_point_rest_stream_tests;
+
+#[cfg(test)]
+#[path = "r111_csm_rest_stream_tests.rs"]
+mod r111_csm_rest_stream_tests;

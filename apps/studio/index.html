@@ -2383,7 +2383,7 @@ function resetCamera() {
 }
 
 function syncSceneHeader(i) {
-  dropGizmoOwner(true); // A replacement Exhibit never inherits a pointer gesture.
+  retireScenePointers(); // A replacement Exhibit never inherits a pointer gesture.
   clearSceneJsonReport();
   mode = i;
   treeFocusId = null; // Newly authored/imported scene, never reuse an old row cursor.
@@ -2412,6 +2412,21 @@ function syncSceneHeader(i) {
   refreshClips();
   refreshShaderPanel();
   refreshTree();
+}
+
+
+function retireScenePointers() {
+  const retired = new Set(pointers.keys());
+  if (gizmoDragOwner !== null) retired.add(gizmoDragOwner);
+  // Retire all ownership before any capture release can deliver a loss event.
+  dropGizmoOwner(false);
+  pointers.clear();
+  if (retired.size) moved = true;
+  for (const id of retired) {
+    if (vp.hasPointerCapture(id)) {
+      try { vp.releasePointerCapture(id); } catch (_) {}
+    }
+  }
 }
 
 function selectScene(i) {

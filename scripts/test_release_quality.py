@@ -295,7 +295,15 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                 self.assertIn(cell_test, skipped)
                 self.assertEqual(broad.split().count(cell_test), 1)
                 topology_test = "r110_visible_raw_custom_shader_topology_requires_typed_denial"
+                sprite_test = "r111_cold_decoded_empty_particle_texture_has_no_residency_or_upload"
                 if strict:
+                    self.assertIn(sprite_test, skipped)
+                    self.assertEqual(broad.split().count(sprite_test), 1)
+                    self.assertEqual(names.count("r111-empty-particle-texture-proof"), 1)
+                    self.assertLess(names.index("r110-raw-custom-topology-proof"), names.index("r111-empty-particle-texture-proof"))
+                    self.assertLess(names.index("r111-empty-particle-texture-proof"), names.index("native-window"))
+                    sprite = next(row["command"] for row in checks if row["name"] == "r111-empty-particle-texture-proof")
+                    self.assertEqual(sprite, "bash scripts/r111-empty-particle-texture/run.sh " + str(report.parent / "r111-native-empty-particle-texture"))
                     self.assertIn(topology_test, skipped)
                     self.assertEqual(broad.split().count(topology_test), 1)
                     self.assertEqual(names.count("r110-raw-custom-topology-proof"), 1)
@@ -314,6 +322,9 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                 else:
                     self.assertNotIn(topology_test, skipped)
                     self.assertNotIn("r110-raw-custom-topology-proof", names)
+                    self.assertNotIn(sprite_test, skipped)
+                    self.assertEqual(broad.split().count(sprite_test), 0)
+                    self.assertNotIn("r111-empty-particle-texture-proof", names)
                     self.assertNotIn(r87_test, skipped)
                     self.assertTrue(set(capture_tests).isdisjoint(skipped))
                     self.assertNotIn("r74-display-capture-proof", names)
@@ -1220,6 +1231,61 @@ class R109OrdinaryRegistrationTests(unittest.TestCase):
             self.assertTrue((ROOT/"packages/tria-web/test"/name).is_file(),name)
         self.assertEqual(hashlib.sha256((ROOT/"scripts/r110_orbit_ordinary.py").read_bytes()).hexdigest(),
                          "8a151cdf50e66911efd701afc3a7b96ae46df24f05589be74f170ed8bcbedc3a")
+
+
+    def test_r111_native_fixtures_join_existing_report_without_rerun(self):
+        import copy
+        import runpy
+        guard=runpy.run_path(str(ROOT/"scripts/verify-r111-native-ordinary.py"))
+        names=[name for group in guard["REQUIRED"].values() for name in group]
+        self.assertEqual(len(names),14)
+        rows=[{"name":name,"command":guard["CORE_COMMAND"]+suffix,
+               "exit":0,"failed":0,"passed":guard["MIN_AGGREGATE"],"ignored":0,"tests":names}
+              for name,suffix in (("core-tests",""),("core-release-tests"," --release"))]
+        report={"checks":rows}
+        self.assertEqual(len(guard["verify_report"](report)),2)
+        for action in ("missing","duplicate","failed","wrong-command","duplicate-row","selected-only"):
+            with self.subTest(action=action):
+                bad=copy.deepcopy(report)
+                if action=="missing": bad["checks"][0]["tests"].pop()
+                elif action=="duplicate": bad["checks"][1]["tests"].append(names[0])
+                elif action=="failed": bad["checks"][0]["failed"]=1
+                elif action=="wrong-command": bad["checks"][1]["command"]+=" --ignored"
+                elif action=="duplicate-row": bad["checks"].append(bad["checks"][0])
+                else: bad["checks"][0]["passed"]=len(names)
+                with self.assertRaises(ValueError): guard["verify_report"](bad)
+        for path in guard["SOURCES"]:
+            self.assertTrue((ROOT/path).is_file(),path)
+        script=(ROOT/"scripts/check.py").read_text()
+        self.assertEqual(script.count("scripts/verify-r111-native-ordinary.py"),1)
+        self.assertLess(script.index("scripts/verify-r110-native-ordinary.py"),script.index("scripts/verify-r111-native-ordinary.py"))
+        self.assertLess(script.index("scripts/verify-r111-native-ordinary.py"),script.index("run('core-no-default-tests'"))
+        self.assertIn("mod r111_csm_rest_stream_tests;",(ROOT/"crates/tria-render/src/raster.rs").read_text())
+        workflow=(ROOT/".github/workflows/ci.yml").read_text()
+        for name in ("r111_ring_radial","r111_tga32_alpha","r111_csm_rest_stream_tests"):
+            self.assertNotIn("--test "+name,workflow)
+
+
+    def test_r111_package_witnesses_join_one_current_aggregate(self):
+        workflow=(ROOT/".github/workflows/ci.yml").read_text()
+        block=workflow.split("Web package is current, typechecks and passes its tests",1)[1].split("Clean-room first local GLB preview",1)[0]
+        aggregate="node --test --test-reporter=spec packages/tria-web/test/*.test.mjs"
+        consumer="python3 scripts/npm_consumer.py --r109-genuine-browser"
+        self.assertEqual(block.count(aggregate),1)
+        self.assertEqual(block.count(consumer),1)
+        self.assertEqual(block.count("mkdir -p dist/r111-sdk"),1)
+        for name in ("verify-r111-tga32-alpha-ordinary.py","r111_animation_ordinary.py"):
+            command="python3 -B scripts/"+name+' --source-log "$source_tap"'
+            self.assertEqual(block.count(command),1)
+            self.assertLess(block.index(consumer),block.index(command))
+            self.assertLess(block.index("mkdir -p dist/r111-sdk"),block.index(command))
+        script=(ROOT/"scripts/npm_consumer.py").read_text()
+        self.assertEqual(script.count('package_report["tga32AlphaWitness"]=check_packed_tga32_alpha('),1)
+        self.assertEqual(script.count('package_report["animationSelfStopWitness"]=check_packed_animation('),1)
+        for name in ("r111-tga32-alpha.test.mjs","r111-animation-self-stop.test.mjs"):
+            self.assertTrue((ROOT/"packages/tria-web/test"/name).is_file(),name)
+        self.assertEqual(hashlib.sha256((ROOT/"scripts/r111_animation_ordinary.py").read_bytes()).hexdigest(),
+                         "5983415e7103c98a6a663c22d64fa412c3e18647645d3e19bea18d59c28e3c28")
 
 
 if __name__ == "__main__":

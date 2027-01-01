@@ -1376,6 +1376,17 @@ impl Cache {
         }
         for batch in &frame.particle_batches {
             if let Some(tex) = &batch.texture {
+                // Prepared omits zero-instance draws. Do not admit an unused
+                // cold decoded sprite to the identity cache or upload it.
+                // Preserve the existing extent error and resident/compressed
+                // paths, including ordinary promotion of baked entries.
+                if batch.instances.is_empty()
+                    && tex.compressed_data().is_none()
+                    && !self.textures.contains_key(&(Arc::as_ptr(tex) as usize))
+                {
+                    crate::gpu::check_extent(device, tex.width(), tex.height())?;
+                    continue;
+                }
                 self.ensure_texture(device, queue, tex, &mut prepared.stats)?;
             }
         }

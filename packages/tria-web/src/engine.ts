@@ -4379,7 +4379,7 @@ export abstract class EngineBase {
         this.update(dt);
         frame(dt, time);
         // The callback may have ended everything.
-        if (!this.lifetime.disposed && renderer?.state !== "freed") renderer?.render(this);
+        if (loop.running && !this.lifetime.disposed && renderer?.state !== "freed") renderer?.render(this);
       },
       () => !this.lifetime.disposed && renderer?.state !== "freed",
       () => {
