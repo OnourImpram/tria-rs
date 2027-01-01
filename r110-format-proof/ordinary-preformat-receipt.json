@@ -1,0 +1,63 @@
+{
+  "base": "268f35794147bcc4b288dacc5303aee5c48ebc65",
+  "baseTree": "8410b4e77de159791f5b6b0c06bde1a6b67aae04",
+  "compilerInputs": {
+    "studio": {
+      "count": 361,
+      "sha256": "0f51f991679dde57df8b408fede5a0e61e5998b945f268ba440ed2af2e5262c6"
+    },
+    "web": {
+      "count": 474,
+      "sha256": "156e6d928bca344c3fc2acaf2ebb873d9b9fabd0172b9bb85da14b2b94d3e75e"
+    }
+  },
+  "purePagesTests": 89,
+  "pureReleaseTests": 41,
+  "runtimeClaim": false,
+  "rustSourceSHA256": {
+    "crates/tria-geometry/src/aabb.rs": "50ef4b49aa6e31e56921a26cbf9f4f9277d48791b65ec867c486f982930294c7",
+    "crates/tria-geometry/src/formats.rs": "5cb727e41ccc4f4bfff8e846637667604526684baa18b96260f532c6cdf8141e",
+    "crates/tria-geometry/tests/r110_aabb_summary.rs": "de266823bccc5f7c576260905452b53278ee9e9dc5ea9676cf6e6d9030e2a2a1",
+    "crates/tria-geometry/tests/r110_ply_header_terminator.rs": "eccbaca48a34e07bdcbb3404cb3ac951dd9563a95efb390f33ea174803202c54",
+    "crates/tria-render/src/r110_raw_point_rest_stream_tests.rs": "2fd89649ef4d9408c928774f0d6e138b14e818aeb6daa011358a6c33b9acf932",
+    "crates/tria-render/src/raster.rs": "628e6837ee72c6c941b19c9cd386c18f49b93889703a09eedb8dbb2d43941be1",
+    "crates/tria-wgpu/src/scene.rs": "2f281fa9e4ed7032b405890e3f8cfcd4b13e20d6130848cb36793bbff47c0733",
+    "crates/tria-wgpu/tests/r110_custom_raw_topology.rs": "3bf0bf7eeafdf685b3252ed323e1856fd39d7fa728e263e3916973817ca53c2f"
+  },
+  "sourceSHA256": {
+    ".github/workflows/ci.yml": "07c615789ede15cc66533c99c96cc41327b2984c98054dece84093ba74069bf8",
+    ".github/workflows/pages.yml": "b11816451fa884b8e064f2f592b744160f3cc13e903445cec9986e7ae81dca0f",
+    "apps/studio/index.html": "8fd3e213bb5dd48ab51506f6296b9219ba15ed5ec3ffff44fa5ec24d337d445d",
+    "crates/tria-geometry/src/aabb.rs": "50ef4b49aa6e31e56921a26cbf9f4f9277d48791b65ec867c486f982930294c7",
+    "crates/tria-geometry/src/formats.rs": "5cb727e41ccc4f4bfff8e846637667604526684baa18b96260f532c6cdf8141e",
+    "crates/tria-geometry/tests/r110_aabb_summary.rs": "de266823bccc5f7c576260905452b53278ee9e9dc5ea9676cf6e6d9030e2a2a1",
+    "crates/tria-geometry/tests/r110_ply_header_terminator.rs": "eccbaca48a34e07bdcbb3404cb3ac951dd9563a95efb390f33ea174803202c54",
+    "crates/tria-render/src/r110_raw_point_rest_stream_tests.rs": "2fd89649ef4d9408c928774f0d6e138b14e818aeb6daa011358a6c33b9acf932",
+    "crates/tria-render/src/raster.rs": "628e6837ee72c6c941b19c9cd386c18f49b93889703a09eedb8dbb2d43941be1",
+    "crates/tria-wgpu/src/scene.rs": "2f281fa9e4ed7032b405890e3f8cfcd4b13e20d6130848cb36793bbff47c0733",
+    "crates/tria-wgpu/tests/r110_custom_raw_topology.rs": "3bf0bf7eeafdf685b3252ed323e1856fd39d7fa728e263e3916973817ca53c2f",
+    "docs/R110_TARGETED_REGRESSIONS.md": "9b3babe2d78b29d89a6415b4f69c615f881742bbe86b0a1b6b07dd537fc81334",
+    "packages/tria-web/README.md": "161d11e7104ec06599e422fda2db53df10c66925fe64617cf8b528b365eb076c",
+    "packages/tria-web/src/controls.ts": "9152e3ee62396f8b5f3e81cf9da761c1554e810e0f480f08771b7c9393ad0adf",
+    "packages/tria-web/test/r110-orbit-option-admission.test.mjs": "238c53863387fd198abf35d550f3bc1a3bd762e76fe350e232c38f8f9c83267d",
+    "packages/tria-web/test/r110-orbit-option-snapshot.test.mjs": "c4d187ba3dec0f99622d36b3895de7d5158c6174e555e4346f29ebbefffae70e",
+    "packages/tria-web/test/r110-ply-header-terminator.test.mjs": "2d1d93c65216d689653608bed0e6a96bb3346b1dfbfbee7568a7ec9e6fa81717",
+    "scripts/check.py": "e5a582d8eba184b318dddd5d6c027dc0911ffa58240020f8c7a21af0b82cfcf3",
+    "scripts/npm_consumer.py": "c3b16c474ce1a9254821cf51b470f6f288a461b7b96f2ffa8823bcf154640aef",
+    "scripts/r110-studio-tab-modifier-ownership.test.cjs": "2dab90d78cbab807732654af266f42da470fe120a739749bec2195d26795d0da",
+    "scripts/r110-studio-tab-ownership/ORDINARY.md": "3b72325dfcf42982856d27f1fe0ba3822fd0464a0fead5a2d074e32acbbc81d5",
+    "scripts/r110-studio-tab-ownership/browser.cjs": "0711068936689c6621df7dfec94cb7c34b1eceacd1cf9b9bc30b7c51ebe7ee69",
+    "scripts/r110-studio-tab-ownership/run-ordinary.sh": "85b5ecf021e10f1664968a2a0297ea2f5aa939489852fead27376b6cd37f6550",
+    "scripts/r110-studio-tab-ownership/verify.py": "56ee6978b9b78937cc68ceeacfc7b4ae74f83e10fa024252b80e81f8a7577443",
+    "scripts/r110_orbit_ordinary.py": "8a151cdf50e66911efd701afc3a7b96ae46df24f05589be74f170ed8bcbedc3a",
+    "scripts/run-r110-gpu-custom-topology-ordinary.sh": "87cfe0a9332050e2c77efa1e1dd5be6966c0e2cadb6c63b14b0cf0842ffa3615",
+    "scripts/test_build_pages.py": "d4db0d7402aff25febbd01e38957dc3b17ccb1434a733003737e3d2961d939fd",
+    "scripts/test_release_quality.py": "af45b1b4289b909a6359d1d8e334aaa4fd2bd93bd9b70fcdf5c3b569a8eff8ec",
+    "scripts/verify-r110-gpu-custom-topology.py": "e9faf8d120c724f517be52a8d3e325c6c14ee15166cc2b5f20d90eccf9ed1eb0",
+    "scripts/verify-r110-native-ordinary.py": "e17c8610a23a59b3342123c0deebad22e3fa85ab81ba9ab0e2bccbff4bc4cb1f",
+    "scripts/verify-r110-ply-header-ordinary.py": "90b317eefc705bd1d5cd07f20374951ce62b6810a8bfef9a236ed962acb5c679",
+    "scripts/verify-r110-ply-header.py": "4c17fa8480348ef61ef4812ddd368fad18ca498e7309a1a5222c6cbb24ee9d2a"
+  },
+  "trackedCount": 6297,
+  "tree": "ec83b45316850859bda28e6c1307289626886732"
+}

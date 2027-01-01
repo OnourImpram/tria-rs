@@ -1,0 +1,3119 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index a56902762a723d338c567c4eaafdefbcbbd24c6b..d8796abcd56b7eda66618d4955af341238bf8be5 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -390,12 +390,15 @@ jobs:
+           python3 -B scripts/verify-r107-escaped-data-uri-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r107-escaped-data-uri.test.mjs | tee dist/r107-sdk/escaped-data-uri-joined-receipt.json
+           mkdir -p dist/r109-sdk
+           python3 -B scripts/verify-r109-bmp32-bgrx-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r109-bmp32-bgrx.test.mjs | tee dist/r109-sdk/bmp32-bgrx-joined-receipt.json
++          mkdir -p dist/r110-sdk
++          python3 -B scripts/verify-r110-ply-header-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r110-ply-header-terminator.test.mjs | tee dist/r110-sdk/ply-header-terminator-joined-receipt.json
+           python3 -B scripts/verify-r104-uv-range-update-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r104-uv-range-update.test.mjs | tee dist/r104-sdk/uv-range-update-joined-receipt.json
+           python3 -B scripts/verify-r105-node-direction-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r105-node-direction.test.mjs | tee dist/r105-sdk/node-direction-joined-receipt.json
+           python3 -B scripts/verify-r106-transform-batch-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r106-transform-batch.test.mjs | tee dist/r106-sdk/transform-batch-joined-receipt.json
+           python3 -B scripts/verify-r107-batch-transport-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r107-batch-transport.test.mjs | tee dist/r107-sdk/batch-transport-joined-receipt.json
+           python3 -B scripts/verify-r109-text-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-dir packages/tria-web/test | tee dist/r109-sdk/text-joined-receipt.json
+           python3 -B scripts/r109_gl2_ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --evidence dist/r109-sdk | tee dist/r109-sdk/gl2-joined-receipt.json
++          python3 -B scripts/r110_orbit_ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --archive dist/npm/tria-rs-web-1.0.0.tgz --evidence dist/r110-sdk/orbit | tee dist/r110-sdk/orbit-joined-receipt.json
+           node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
+       - name: Clean-room first local GLB preview from the canonical Web package
+         run: |
+diff --git a/.github/workflows/pages.yml b/.github/workflows/pages.yml
+index 81df2ab08d08d2290907dca173747f7947a58020..524490bf0e09d96aa0bc7301b5d99aa1674b8a25 100644
+--- a/.github/workflows/pages.yml
++++ b/.github/workflows/pages.yml
+@@ -76,6 +76,8 @@ on:
+       - 'scripts/r106-studio-gizmo-config/**'
+       - 'scripts/r107-studio-gizmo-camera/**'
+       - 'scripts/r109-studio-authored-metallic/**'
++      - 'scripts/r110-studio-tab-modifier-ownership.test.cjs'
++      - 'scripts/r110-studio-tab-ownership/**'
+       - 'scripts/r101-gpu-acquire/**'
+       - 'scripts/studio.py'
+       - 'scripts/package.py'
+@@ -3806,6 +3808,13 @@ jobs:
+           E="$RUNNER_TEMP/pages-browser-evidence/studio-authored-metallic"
+           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+           bash scripts/r109-studio-authored-metallic/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
++      - name: R110 current Studio tab keyboard ownership
++        run: |
++          set -euo pipefail
++          ROOT="$GITHUB_WORKSPACE"
++          E="$RUNNER_TEMP/pages-browser-evidence/studio-tab-ownership"
++          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
++          bash scripts/r110-studio-tab-ownership/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
+       - uses: actions/upload-artifact@v4
+         if: always()
+         with:
+diff --git a/apps/studio/index.html b/apps/studio/index.html
+index c19bd2c0359f44b4a12d3ffbd143eef42d017edc..4e1ec8b2eba0b2a94e2f0c736e26483257d30afb 100644
+--- a/apps/studio/index.html
++++ b/apps/studio/index.html
+@@ -970,6 +970,8 @@ function setActiveTab(paneId) {
+ tabButtons.forEach((btn, index) => {
+   btn.onclick = () => setActiveTab(btn.dataset.pane);
+   btn.addEventListener('keydown', e => {
++    // Modified navigation belongs to the browser or OS, not the tablist.
++    if (e.altKey || e.ctrlKey || e.metaKey || e.getModifierState('AltGraph')) return;
+     const count = tabButtons.length;
+     const next = {ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count, Home: 0, End: count - 1}[e.key];
+     if (next === undefined) return;
+diff --git a/crates/tria-geometry/src/aabb.rs b/crates/tria-geometry/src/aabb.rs
+index 4e50ead5375fa9d2ddfd14fbff1af18811e10657..ec000ce07bf436eb976c71ae368d5679a5161f26 100644
+--- a/crates/tria-geometry/src/aabb.rs
++++ b/crates/tria-geometry/src/aabb.rs
+@@ -55,23 +55,68 @@ impl Aabb {
+         self.max
+     }
+ 
+-    /// Center point.
++    /// Center point. Widens before halving when an endpoint half can underflow.
+     #[must_use]
+     pub fn center(self) -> Vec3 {
+-        self.min * 0.5 + self.max * 0.5
++        let midpoint = |lo: f32, hi: f32| {
++            let (a, b) = (lo * 0.5, hi * 0.5);
++            if (a.is_normal() || lo == 0.0) && (b.is_normal() || hi == 0.0) {
++                a + b
++            } else {
++                ((f64::from(lo) + f64::from(hi)) * 0.5) as f32
++            }
++        };
++        Vec3::new(
++            midpoint(self.min.x, self.max.x),
++            midpoint(self.min.y, self.max.y),
++            midpoint(self.min.z, self.max.z),
++        )
+     }
+ 
+-    /// Half extents.
++    /// Half extents. Widens before halving when an endpoint half can underflow.
+     #[must_use]
+     pub fn half_extents(self) -> Vec3 {
+-        self.max * 0.5 - self.min * 0.5
++        let half_extent = |lo: f32, hi: f32| {
++            let (a, b) = (lo * 0.5, hi * 0.5);
++            if (a.is_normal() || lo == 0.0) && (b.is_normal() || hi == 0.0) {
++                b - a
++            } else {
++                ((f64::from(hi) - f64::from(lo)) * 0.5) as f32
++            }
++        };
++        Vec3::new(
++            half_extent(self.min.x, self.max.x),
++            half_extent(self.min.y, self.max.y),
++            half_extent(self.min.z, self.max.z),
++        )
+     }
+ 
+-    /// Surface area.
++    /// Surface area. Preserves ordinary finite arithmetic, widening when
++    /// a face product can underflow or an intermediate can overflow.
++    /// An area beyond the f32 rounding range returns positive infinity.
+     #[must_use]
+     pub fn surface_area(self) -> f32 {
+         let extent = self.max - self.min;
+-        2.0 * (extent.x * extent.y + extent.y * extent.z + extent.z * extent.x)
++        let (x, y, z) = (extent.x, extent.y, extent.z);
++        let (xy, yz, zx) = (x * y, y * z, z * x);
++        let area = 2.0 * (xy + yz + zx);
++        let normal_or_zero = |product: f32, a: f32, b: f32| {
++            product.is_normal() || (product == 0.0 && (a == 0.0 || b == 0.0))
++        };
++        if area.is_finite()
++            && normal_or_zero(xy, x, y)
++            && normal_or_zero(yz, y, z)
++            && normal_or_zero(zx, z, x)
++        {
++            return area;
++        }
++
++        // The represented f32 endpoints and their products have ample
++        // exponent headroom in f64. Widen before taking the differences.
++        let lo = self.min.to_array().map(f64::from);
++        let hi = self.max.to_array().map(f64::from);
++        let [x, y, z] = std::array::from_fn(|i| hi[i] - lo[i]);
++        (2.0 * (x * y + y * z + z * x)) as f32
+     }
+ 
+     /// Whether a point lies inside or on the box.
+diff --git a/crates/tria-geometry/src/formats.rs b/crates/tria-geometry/src/formats.rs
+index 739c6e951e49ffa9a54dd97f6278dc0c663e2444..d06a67d28350039e590db897501bbb0a7976bcb3 100644
+--- a/crates/tria-geometry/src/formats.rs
++++ b/crates/tria-geometry/src/formats.rs
+@@ -1493,9 +1493,18 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
+     } else {
+         bytes
+     };
++    // A marker in comment/obj_info text is not the terminator. Keep the
++    // existing leading-whitespace tolerance and scan each bounded line once.
++    let mut line_start = 0;
+     let Some(at) = search
+-        .windows(marker.len())
+-        .position(|w| w == marker)
++        .split_inclusive(|&byte| byte == b'\n')
++        .find_map(|line| {
++            let start = line_start;
++            line_start += line.len();
++            let at = line.windows(marker.len()).position(|w| w == marker)?;
++            let prefix = std::str::from_utf8(&line[..at]).ok()?;
++            prefix.trim().is_empty().then_some(start + at)
++        })
+         .filter(|_| bytes.starts_with(b"ply"))
+     else {
+         if let Some(limits) = limits
+diff --git a/crates/tria-geometry/tests/r110_aabb_summary.rs b/crates/tria-geometry/tests/r110_aabb_summary.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..42afaa38ffbabef209bb386d55aa20d08ff048be
+--- /dev/null
++++ b/crates/tria-geometry/tests/r110_aabb_summary.rs
+@@ -0,0 +1,159 @@
++//! R110 represented AABB summary: finite midpoint/half extent and area controls.
++use tria_geometry::Aabb;
++use tria_math::Vec3;
++
++fn emit(name: &str, values: &[f32]) {
++    let words = values
++        .iter()
++        .map(|v| {
++            if v.is_nan() {
++                "nan".to_owned()
++            } else {
++                format!("{:08x}", v.to_bits())
++            }
++        })
++        .collect::<Vec<_>>()
++        .join(" ");
++    println!("R110_AABB {name} {words}");
++}
++
++fn wide_mid(a: f32, b: f32) -> f32 {
++    ((f64::from(a) + f64::from(b)) * 0.5) as f32
++}
++
++fn wide_half(a: f32, b: f32) -> f32 {
++    ((f64::from(b) - f64::from(a)) * 0.5) as f32
++}
++
++fn wide_area(a: Vec3, b: Vec3) -> f32 {
++    let lo = a.to_array().map(f64::from);
++    let hi = b.to_array().map(f64::from);
++    let [x, y, z] = std::array::from_fn(|i| hi[i] - lo[i]);
++    (2.0 * (x * y + y * z + z * x)) as f32
++}
++
++#[test]
++fn singleton_subnormal_midpoint_remains_contained() {
++    let d = f32::from_bits(1);
++    let point = Vec3::new(d, -d, f32::from_bits(3));
++    let normal_boundary = Vec3::splat(f32::from_bits(0x0080_0001));
++    let a = Aabb::new(point, point).unwrap();
++    let b = Aabb::new(normal_boundary, normal_boundary).unwrap();
++    let actual = [a.center().to_array(), b.center().to_array()].concat();
++    emit("singleton", &actual);
++    let expected = [point.to_array(), normal_boundary.to_array()].concat();
++    assert_eq!(actual.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
++               expected.iter().map(|v| v.to_bits()).collect::<Vec<_>>());
++    assert!(a.contains(a.center()) && b.contains(b.center()));
++    for endpoint in expected {
++        assert_eq!(wide_mid(endpoint, endpoint).to_bits(), endpoint.to_bits());
++    }
++}
++
++#[test]
++fn represented_subnormal_half_extents() {
++    let d = f32::from_bits(1);
++    let three = f32::from_bits(3);
++    let two = f32::from_bits(2);
++    let lo = Vec3::new(-d, -three, 0.0);
++    let hi = Vec3::new(d, three, two);
++    let a = Aabb::new(lo, hi).unwrap();
++    let b = Aabb::new(Vec3::new(d, -three, -d), Vec3::new(three, -d, three)).unwrap();
++    let actual = [a.half_extents().to_array(), b.half_extents().to_array()].concat();
++    emit("half", &actual);
++    let expected = [1, 3, 1, 1, 1, 2];
++    for (i, v) in actual.iter().enumerate() {
++        assert_eq!(v.to_bits(), expected[i]);
++    }
++    for (i, (x, y)) in lo.to_array().into_iter().zip(hi.to_array()).enumerate() {
++        assert_eq!(wide_half(x, y).to_bits(), expected[i]);
++    }
++    for (i, (x, y)) in b.min().to_array().into_iter().zip(b.max().to_array()).enumerate() {
++        assert_eq!(wide_half(x, y).to_bits(), expected[i + 3]);
++    }
++}
++
++#[test]
++fn extreme_finite_line_has_zero_surface_area() {
++    let lo = Vec3::new(-f32::MAX, 0.0, 0.0);
++    let hi = Vec3::new(f32::MAX, 0.0, 0.0);
++    let actual = Aabb::new(lo, hi).unwrap().surface_area();
++    emit("line", &[actual]);
++    assert_eq!(wide_area(lo, hi).to_bits(), 0);
++    assert_eq!(actual.to_bits(), 0);
++}
++
++#[test]
++fn extreme_thin_slab_area_remains_finite() {
++    let lo = Vec3::new(-f32::MAX, 0.0, 0.0);
++    let hi = Vec3::new(f32::MAX, f32::from_bits(1), 0.0);
++    let actual = Aabb::new(lo, hi).unwrap().surface_area();
++    emit("slab", &[actual]);
++    assert_eq!(wide_area(lo, hi).to_bits(), 0x35ff_ffff);
++    assert_eq!(actual.to_bits(), 0x35ff_ffff);
++}
++
++#[test]
++fn doubled_underflowing_face_area_remains_representable() {
++    // Each of the two equal faces is exactly 2^-150; combined area is 2^-149.
++    let side = f32::from_bits(0x1a00_0000);
++    let lo = Vec3::ZERO;
++    let hi = Vec3::new(side, side, 0.0);
++    let actual = Aabb::new(lo, hi).unwrap().surface_area();
++    emit("underflow_area", &[actual]);
++    assert_eq!(wide_area(lo, hi).to_bits(), 1);
++    assert_eq!(actual.to_bits(), 1);
++}
++
++#[test]
++fn healthy_ordinary_and_negative_bounds() {
++    let a = Aabb::new(Vec3::new(-2.0, 1.0, -4.0), Vec3::new(4.0, 5.0, 2.0)).unwrap();
++    let b = Aabb::new(Vec3::new(-8.0, -6.0, -4.0), Vec3::new(-2.0, -2.0, -2.0)).unwrap();
++    let mut words = Vec::new();
++    for bounds in [a, b] {
++        words.extend(bounds.center().to_array());
++        words.extend(bounds.half_extents().to_array());
++        words.push(bounds.surface_area());
++        assert!(bounds.contains(bounds.center()));
++    }
++    emit("ordinary", &words);
++    let expected: [f32; 14] = [1.0, 3.0, -1.0, 3.0, 2.0, 3.0, 168.0,
++                                -5.0, -4.0, -3.0, 3.0, 2.0, 1.0, 88.0];
++    assert_eq!(words.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), expected.map(f32::to_bits));
++}
++
++#[test]
++fn healthy_signed_zero_and_point_bounds() {
++    let a = Aabb::new(Vec3::splat(-0.0), Vec3::splat(-0.0)).unwrap();
++    let b = Aabb::new(Vec3::ZERO, Vec3::splat(-0.0)).unwrap();
++    let c = Aabb::new(Vec3::splat(f32::MAX), Vec3::splat(f32::MAX)).unwrap();
++    let mut words = Vec::new();
++    for bounds in [a, b, c] {
++        words.extend(bounds.center().to_array());
++        words.extend(bounds.half_extents().to_array());
++        words.push(bounds.surface_area());
++        assert!(bounds.contains(bounds.center()));
++    }
++    emit("signed_zero", &words);
++    let expected: [f32; 21] = [-0.0, -0.0, -0.0, 0.0, 0.0, 0.0, 0.0,
++                                0.0, 0.0, 0.0, -0.0, -0.0, -0.0, 0.0,
++                                f32::MAX, f32::MAX, f32::MAX, 0.0, 0.0, 0.0, 0.0];
++    assert_eq!(words.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), expected.map(f32::to_bits));
++}
++
++#[test]
++fn healthy_true_area_overflow_and_invalid_bounds() {
++    let a = Aabb::new(Vec3::ZERO, Vec3::splat(f32::MAX)).unwrap();
++    let b = Aabb::new(Vec3::splat(-f32::MAX), Vec3::splat(f32::MAX)).unwrap();
++    let mut words = Vec::new();
++    words.push(a.surface_area());
++    words.extend(b.center().to_array());
++    words.extend(b.half_extents().to_array());
++    emit("range", &words);
++    assert_eq!(wide_area(a.min(), a.max()), f32::INFINITY);
++    assert_eq!(words.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
++        [0x7f80_0000, 0, 0, 0, 0x7f7f_ffff, 0x7f7f_ffff, 0x7f7f_ffff]);
++    assert!(Aabb::new(Vec3::X, Vec3::ZERO).is_none());
++    assert!(Aabb::new(Vec3::ZERO, Vec3::splat(f32::INFINITY)).is_none());
++    assert!(Aabb::new(Vec3::splat(f32::NAN), Vec3::ZERO).is_none());
++}
+diff --git a/crates/tria-geometry/tests/r110_ply_header_terminator.rs b/crates/tria-geometry/tests/r110_ply_header_terminator.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b880c29cc14bc5ee3d44b9c296325ad529b555eb
+--- /dev/null
++++ b/crates/tria-geometry/tests/r110_ply_header_terminator.rs
+@@ -0,0 +1,160 @@
++//! Frozen R110 ordinary PLY header terminator line and bounded scan controls.
++use tria_geometry::{MeshData, MeshFileError, PlyImportLimits, Topology, parse_ply, parse_ply_with_limits};
++use tria_math::Vec3;
++
++const POS: [[f32; 3]; 3] = [[-0.75, -0.5, 0.], [0.75, -0.5, 0.], [-0.25, 0.75, 0.]];
++const UV: [[f32; 2]; 3] = [[0.125, 0.25], [0.75, 0.5], [0.25, 0.875]];
++const RGB: [[u8; 3]; 3] = [[255, 0, 0], [0, 255, 0], [0, 0, 255]];
++const XYZ: &str = "element vertex 3\nproperty float x\nproperty float y\nproperty float z\nproperty float nx\nproperty float ny\nproperty float nz\nproperty float u\nproperty float v\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nelement face 1\nproperty list uchar int vertex_indices\n";
++const ASCII: &str = "-0.75 -0.5 0 0 0 1 0.125 0.25 255 0 0\n0.75 -0.5 0 0 0 1 0.75 0.5 0 255 0\n-0.25 0.75 0 0 0 1 0.25 0.875 0 0 255\n3 0 1 2\n";
++const FALSE_LINE: &str = "`end_header` must end its line";
++const MISSING: &str = "not a PLY file: expected `ply` at the start and an `end_header` line";
++const CAP: &str = "PLY header byte limit exceeded";
++const SOURCE_CAP: &str = "PLY source byte limit exceeded";
++const ENCODINGS: [&str; 3] = ["ascii", "binary_little_endian", "binary_big_endian"];
++const NEWLINES: [&str; 2] = ["\n", "\r\n"];
++
++fn wire(enc: &str, nl: &str, early: &str, late: &str, terminator: &str) -> (Vec<u8>, usize) {
++    let head = format!("ply\nformat {enc} 1.0\n{early}{XYZ}{late}{terminator}").replace('\n', nl);
++    let header = head.len();
++    let mut out = head.into_bytes();
++    if enc == "ascii" {
++        out.extend(ASCII.replace('\n', nl).as_bytes());
++    } else {
++        let le = enc == "binary_little_endian";
++        for i in 0..3 {
++            for x in POS[i].into_iter().chain([0., 0., 1.]).chain(UV[i]) {
++                out.extend(if le { x.to_le_bytes() } else { x.to_be_bytes() });
++            }
++            out.extend(RGB[i]);
++        }
++        out.push(3);
++        for x in [0_i32, 1, 2] {
++            out.extend(if le { x.to_le_bytes() } else { x.to_be_bytes() });
++        }
++    }
++    (out, header)
++}
++
++fn parse(bytes: &[u8], bounded: bool) -> Result<MeshData, MeshFileError> {
++    if bounded { parse_ply_with_limits(bytes, PlyImportLimits::default()) } else { parse_ply(bytes) }
++}
++fn limits(n: usize) -> PlyImportLimits {
++    PlyImportLimits { max_header_bytes: n, ..PlyImportLimits::default() }
++}
++fn error(text: &str) -> MeshFileError { MeshFileError::Format(text.into()) }
++fn verify(mesh: &MeshData) {
++    assert_eq!(mesh.topology(), Topology::TriangleList);
++    assert_eq!(mesh.indices(), &[0, 1, 2]);
++    assert_eq!(mesh.vertices().len(), 3);
++    for (i, v) in mesh.vertices().iter().enumerate() {
++        assert_eq!(v.position, Vec3::new(POS[i][0], POS[i][1], POS[i][2]));
++        assert_eq!(v.normal, Vec3::new(0., 0., 1.));
++        assert_eq!(v.uv, [UV[i][0], 1. - UV[i][1]]);
++    }
++    assert_eq!(mesh.colors().unwrap(), &[[1., 0., 0., 1.], [0., 1., 0., 1.], [0., 0., 1., 1.]]);
++}
++fn mark(case: &str, enc: &str, nl: &str, bounded: bool, header: usize, bytes: usize, got: &str) {
++    println!("R110_PLY_HEADER native {case} {enc} {} {} {header} {bytes} {got}",
++        if nl == "\n" { "lf" } else { "crlf" }, if bounded { "bounded" } else { "legacy" });
++}
++
++#[test]
++fn healthy_real_terminators_and_malformed_controls() {
++    for enc in ENCODINGS {
++        for nl in NEWLINES {
++            let (plain, header) = wire(enc, nl, "comment harmless\nobj_info ordinary\n", "", "end_header\n");
++            for bounded in [false, true] {
++                verify(&parse(&plain, bounded).unwrap());
++                mark("plain", enc, nl, bounded, header, plain.len(), "mesh");
++                let (missing, n) = wire(enc, nl, "", "", "");
++                assert_eq!(parse(&missing, bounded).unwrap_err(), error(MISSING));
++                mark("missing", enc, nl, bounded, n, missing.len(), "denied");
++                let (bad, n) = wire(enc, nl, "", "", "end_header extra\n");
++                assert!(matches!(parse(&bad, bounded), Err(MeshFileError::Format(_))));
++                mark("extra", enc, nl, bounded, n, bad.len(), "denied");
++            }
++            verify(&parse_ply_with_limits(&plain, limits(header)).unwrap());
++            mark("exact-cap", enc, nl, true, header, plain.len(), "mesh");
++            assert_eq!(parse_ply_with_limits(&plain, limits(header - 1)).unwrap_err(), error(CAP));
++            mark("short-cap", enc, nl, true, header, plain.len(), "denied");
++            assert_eq!(parse_ply_with_limits(&plain, PlyImportLimits { max_file_bytes: plain.len() - 1, ..limits(header) }).unwrap_err(), error(SOURCE_CAP));
++            mark("source-cap", enc, nl, true, header, plain.len(), "denied");
++        }
++    }
++}
++
++#[test]
++fn literal_marker_inside_metadata_is_not_the_terminator() {
++    let mut old = 0;
++    for enc in ENCODINGS {
++        for nl in NEWLINES {
++            for (case, early) in [("comment", "comment literal end_header marker\n"), ("obj-info", "obj_info literal end_header marker\n")] {
++                let (bytes, header) = wire(enc, nl, early, "", "end_header\n");
++                for bounded in [false, true] {
++                    let got = match parse(&bytes, bounded) {
++                        Ok(mesh) => { verify(&mesh); "mesh" }
++                        Err(e) => { assert_eq!(e, error(FALSE_LINE)); old += 1; "old-false-marker" }
++                    };
++                    mark(case, enc, nl, bounded, header, bytes.len(), got);
++                }
++            }
++        }
++    }
++    // A marker at the end of a complete comment is also metadata. On OLD,
++    // the real terminator becomes the first ASCII position token.
++    for nl in NEWLINES {
++        let (bytes, header) = wire("ascii", nl, "", "comment end_header\n", "end_header\n");
++        for bounded in [false, true] {
++            let got = match parse(&bytes, bounded) {
++                Ok(mesh) => { verify(&mesh); "mesh" }
++                Err(e) => { assert_eq!(e, error("`end_header` in the PLY data is not a number")); old += 1; "old-false-marker-body" }
++            };
++            mark("comment-tail", "ascii", nl, bounded, header, bytes.len(), got);
++        }
++    }
++    assert_eq!(old, 0, "R110_PLY_HEADER_METADATA_REQUIRED");
++}
++
++#[test]
++fn metadata_marker_cannot_admit_an_unterminated_header() {
++    let mut old = 0;
++    for enc in ENCODINGS {
++        for nl in NEWLINES {
++            for (case, late) in [("fake-comment", "comment end_header\n"), ("fake-obj-info", "obj_info end_header\n")] {
++                let (bytes, header) = wire(enc, nl, "", late, "");
++                for bounded in [false, true] {
++                    let got = match parse(&bytes, bounded) {
++                        Err(e) => { assert_eq!(e, error(MISSING)); "denied" }
++                        Ok(mesh) => { verify(&mesh); old += 1; "old-admitted" }
++                    };
++                    mark(case, enc, nl, bounded, header, bytes.len(), got);
++                }
++            }
++        }
++    }
++    assert_eq!(old, 0, "R110_PLY_HEADER_STANDALONE_REQUIRED");
++}
++
++#[test]
++fn cap_counts_the_actual_terminator_not_metadata() {
++    let mut old = 0;
++    for nl in NEWLINES {
++        let (empty, head) = wire("ascii", nl, "comment literal end_header marker\n", "comment \n", "end_header\n");
++        assert!(empty.len() > head && head < 65536);
++        let pad = format!("comment {}\n", "x".repeat(65536 - head));
++        let (bytes, header) = wire("ascii", nl, "comment literal end_header marker\n", &pad, "end_header\n");
++        assert_eq!(header, 65536);
++        let got = match parse_ply_with_limits(&bytes, limits(header)) {
++            Ok(mesh) => { verify(&mesh); "mesh" }
++            Err(e) => { assert_eq!(e, error(FALSE_LINE)); old += 1; "old-false-marker" }
++        };
++        mark("decoy-exact-cap", "ascii", nl, true, header, bytes.len(), got);
++        let e = parse_ply_with_limits(&bytes, limits(header - 1)).unwrap_err();
++        let got = if e == error(CAP) { "denied" } else { assert_eq!(e, error(FALSE_LINE)); old += 1; "old-false-marker" };
++        mark("decoy-short-cap", "ascii", nl, true, header, bytes.len(), got);
++        assert_eq!(parse_ply_with_limits(&bytes, PlyImportLimits { max_file_bytes: bytes.len() - 1, ..limits(header) }).unwrap_err(), error(SOURCE_CAP));
++        mark("decoy-source-cap", "ascii", nl, true, header, bytes.len(), "denied");
++    }
++    assert_eq!(old, 0, "R110_PLY_HEADER_CAP_REQUIRED");
++}
+diff --git a/crates/tria-render/src/r110_raw_point_rest_stream_tests.rs b/crates/tria-render/src/r110_raw_point_rest_stream_tests.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d61c4c05eca8ca2653a1276629183f827adc0a74
+--- /dev/null
++++ b/crates/tria-render/src/r110_raw_point_rest_stream_tests.rs
+@@ -0,0 +1,250 @@
++//! Ordinary native raw-point projection: temporary tuple requests, not time or RSS.
++use crate::{Draw, Frame, Material, SoftwareFramebuffer};
++use std::sync::{
++    Arc, Mutex,
++    atomic::{AtomicBool, Ordering},
++};
++use tria_geometry::{MeshData, MorphTarget, Vertex};
++use tria_math::{Mat4, Vec3};
++use tria_scene::{Node, NodeId, Scene};
++
++const SIZE: [u32; 2] = [128, 256];
++const N: usize = 32768;
++const WORKERS: [usize; 3] = [1, 4, 16];
++
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++struct Work {
++    buffers: usize,
++    tuples: usize,
++    capacity: usize,
++    prepared: usize,
++    corners: usize,
++    flat: usize,
++}
++
++struct Entry {
++    node: NodeId,
++    mesh: usize,
++    work: Work,
++}
++
++static SERIAL: Mutex<()> = Mutex::new(());
++static ACTIVE: AtomicBool = AtomicBool::new(false);
++static TRACE: Mutex<Option<Entry>> = Mutex::new(None);
++
++fn update(draw: &Draw, f: impl FnOnce(&mut Work)) {
++    if !ACTIVE.load(Ordering::Acquire) {
++        return;
++    }
++    let mut trace = TRACE.lock().unwrap();
++    if let Some(entry) = trace.as_mut()
++        && entry.node == draw.node
++        && entry.mesh == Arc::as_ptr(&draw.mesh) as usize
++    {
++        f(&mut entry.work);
++    }
++}
++
++pub(super) fn temporary(draw: &Draw, tuples: usize, capacity: usize) {
++    update(draw, |w| {
++        w.buffers += 1;
++        w.tuples += tuples;
++        w.capacity += capacity;
++    });
++}
++
++pub(super) fn prepared(draw: &Draw, corners: usize, flat: bool) {
++    update(draw, |w| {
++        w.prepared += 1;
++        w.corners += corners;
++        w.flat += usize::from(flat);
++    });
++}
++
++struct Capture;
++
++impl Capture {
++    fn start(draw: &Draw) -> Self {
++        let mut trace = TRACE.lock().unwrap();
++        assert!(trace.is_none());
++        *trace = Some(Entry {
++            node: draw.node,
++            mesh: Arc::as_ptr(&draw.mesh) as usize,
++            work: Work::default(),
++        });
++        drop(trace);
++        ACTIVE.store(true, Ordering::Release);
++        Self
++    }
++    fn finish(self) -> Work {
++        ACTIVE.store(false, Ordering::Release);
++        let mut trace = TRACE.lock().unwrap();
++        let work = trace.take().unwrap().work;
++        drop(trace);
++        work
++    }
++}
++
++impl Drop for Capture {
++    fn drop(&mut self) {
++        ACTIVE.store(false, Ordering::Release);
++        if let Ok(mut trace) = TRACE.lock() {
++            *trace = None;
++        }
++    }
++}
++
++fn vertex(x: f32, y: f32, z: f32) -> Vertex {
++    Vertex {
++        position: Vec3::new(x, y, z),
++        normal: Vec3::Z,
++        uv: [-0.0, 1.0],
++    }
++}
++
++fn pixel(x: u32, y: u32, z: f32) -> Vertex {
++    vertex(
++        2.0 * (x as f32 + 0.5) / SIZE[0] as f32 - 1.0,
++        1.0 - 2.0 * (y as f32 + 0.5) / SIZE[1] as f32,
++        z,
++    )
++}
++
++fn frame(case: &str) -> Frame {
++    let dense = case == "dense";
++    let mut points: Vec<_> = if dense {
++        (0..SIZE[1])
++            .flat_map(|y| (0..SIZE[0]).map(move |x| pixel(x, y, 0.5)))
++            .collect()
++    } else {
++        vec![pixel(2, 3, 0.5)]
++    };
++    let mut colors = vec![[1.0, 0.0, 0.0, 1.0]; points.len()];
++    let mut indices: Vec<u32> = (0..points.len() as u32).collect();
++    if dense {
++        assert_eq!(points.len(), N);
++        // Equal-depth order, inclusive alpha equality, right/bottom raster
++        // edges, far and near clipping; one unused finite source vertex.
++        points.extend([
++            pixel(0, 0, 0.5),
++            vertex(1.0, 0.0, 0.5),
++            vertex(0.0, -1.0, 0.5),
++            pixel(1, 0, 1.0),
++            pixel(1, 0, -0.25),
++            pixel(2, 0, 0.0),
++        ]);
++        colors.extend([
++            [0.0, 1.0, 0.0, 0.5],
++            [0.0, 0.0, 1.0, 1.0],
++            [0.0, 0.0, 1.0, 1.0],
++            [0.0, 0.0, 1.0, 1.0],
++            [0.0, 0.0, 1.0, 1.0],
++            [0.0, 0.0, 1.0, 1.0],
++        ]);
++        indices.insert(0, N as u32);
++        indices.extend((N as u32)..(N as u32 + 5));
++    }
++    let mut mesh = MeshData::from_points(points, indices)
++        .unwrap()
++        .with_colors(colors)
++        .unwrap();
++    if case == "posed" {
++        mesh = mesh.with_morph_targets(vec![MorphTarget {
++            position_deltas: vec![[2.0 / SIZE[0] as f32, 0.0, 0.0]],
++            ..Default::default()
++        }]).unwrap();
++    }
++    let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
++    frame.clear = [0.0, 0.0, 0.0, 1.0];
++    let node = Scene::new().add_root(Node::new("R110 raw rest stream")).unwrap();
++    let mut draw = Draw::new(
++        node,
++        Arc::new(mesh),
++        Arc::new(Material {
++            unlit: true,
++            alpha_cutoff: Some(0.5),
++            ..Default::default()
++        }),
++        Mat4::IDENTITY,
++    )
++    .unwrap();
++    if case == "dormant" {
++        // Preserve the historically excluded dormant morph stream.
++        draw = draw.with_morph_weights(vec![-0.0]);
++    } else if case == "posed" {
++        draw = draw.with_morph_weights(vec![1.0]);
++    }
++    frame.draws.push(draw);
++    frame.validate().unwrap();
++    frame
++}
++
++fn raw(case: &str, workers: usize, suffix: &str, bytes: &[u8]) {
++    if let Some(dir) = std::env::var_os("TRIA_R110_RAW_POINT_REST_RAW") {
++        let dir = std::path::PathBuf::from(dir);
++        std::fs::create_dir_all(&dir).unwrap();
++        let p = dir.join(format!("{case}-w{workers}.{suffix}"));
++        assert!(!p.exists());
++        std::fs::write(p, bytes).unwrap();
++    }
++}
++
++fn actual(case: &str, workers: usize) -> Work {
++    let f = frame(case);
++    let capture = Capture::start(&f.draws[0]);
++    let mut image = SoftwareFramebuffer::new(SIZE[0], SIZE[1]).unwrap();
++    image.render_with_workers(&f, workers).unwrap();
++    let work = capture.finish();
++    let dense = case == "dense";
++    for y in 0..SIZE[1] {
++        for x in 0..SIZE[0] {
++            let (color, depth) = if dense && x == 0 && y == 0 {
++                ([0, 255, 0, 255], 0.5_f32)
++            } else if dense || (x, y) == (if case == "posed" { 3 } else { 2 }, 3) {
++                ([255, 0, 0, 255], 0.5_f32)
++            } else {
++                ([0, 0, 0, 255], 1.0_f32)
++            };
++            let i = (y * SIZE[0] + x) as usize;
++            assert_eq!(image.pixels()[i], color, "{case} {x},{y} color");
++            assert_eq!(image.depth()[i].to_bits(), depth.to_bits(), "{case} {x},{y} depth");
++        }
++    }
++    raw(case, workers, "rgba", image.rgba8());
++    let depth: Vec<u8> = image.depth().iter().flat_map(|z| z.to_le_bytes()).collect();
++    raw(case, workers, "depth", &depth);
++    println!(
++        "R110_RAW_POINT_REST case={case} workers={workers} buffers={} tuples={} capacity={} prepared={} corners={} flat={}",
++        work.buffers, work.tuples, work.capacity, work.prepared, work.corners, work.flat,
++    );
++    assert_eq!(work.prepared, 1);
++    assert_eq!(work.flat, 0);
++    assert_eq!(work.corners, if dense { N + 6 } else { 1 });
++    work
++}
++
++#[test]
++fn healthy_dormant_and_posed_raw_points_retain_legacy_path() {
++    let _serial = SERIAL.lock().unwrap();
++    for case in ["dormant", "posed"] {
++        for workers in WORKERS {
++            let work = actual(case, workers);
++            assert_eq!(work.buffers, 1);
++            assert_eq!(work.tuples, 1);
++            assert!(work.capacity >= 1);
++        }
++    }
++}
++
++#[test]
++fn dense_raw_points_do_not_allocate_deformation_tuples() {
++    let serial = SERIAL.lock().unwrap();
++    let works = WORKERS.map(|workers| actual("dense", workers));
++    drop(serial);
++    // Collect all physical output and actual work before target red.
++    println!("R110_RAW_POINT_REST_COMPLETE cases=3");
++    assert!(
++        works.iter().all(|w| w.buffers == 0 && w.tuples == 0 && w.capacity == 0),
++        "R110_RAW_POINT_REST_TARGET: dense ordinary raw points requested redundant deformation storage"
++    );
++}
+diff --git a/crates/tria-render/src/raster.rs b/crates/tria-render/src/raster.rs
+index 8a2036fe946c640ab843934c552b218cf5b94668..5f8f8b2e884babe35e17c6bb4e803afb0da33108 100644
+--- a/crates/tria-render/src/raster.rs
++++ b/crates/tria-render/src/raster.rs
+@@ -3613,6 +3613,14 @@ impl SoftwareFramebuffer {
+                             prepared.flat,
+                         );
+                     }
++                    #[cfg(test)]
++                    if let Ok(prepared) = mesh {
++                        r110_raw_point_rest_stream_tests::prepared(
++                            draw,
++                            prepared.corners.len(),
++                            prepared.flat,
++                        );
++                    }
+                 }
+             });
+             let mut batch = batch
+@@ -4083,12 +4091,13 @@ impl ScreenMesh {
+         corners
+             .try_reserve_exact(vertices.len())
+             .map_err(|_| FrameError::Size)?;
+-        // Admit only plain triangle rest geometry: dormant or unbound
+-        // deformation data deliberately retains the original complete path.
++        // Admit plain triangle and unstyled point rest geometry: dormant
++        // or unbound deformation data retains the original complete path.
+         // The borrowed iterator reproduces the undeformed tuple exactly,
+         // including the authored tangent hand and signed zeros.
+         if MAIN_REST_STREAM
+-            && draw.mesh.topology() == Topology::TriangleList
++            && (draw.mesh.topology() == Topology::TriangleList
++                || (draw.mesh.topology() == Topology::PointList && draw.material.point.is_none()))
+             && draw.skin_index.is_none()
+             && draw.mesh.joints().is_none()
+             && draw.mesh.weights().is_none()
+@@ -4108,6 +4117,12 @@ impl ScreenMesh {
+ 
+         let deformed = deform_vertices(frame, draw);
+         #[cfg(test)]
++        r110_raw_point_rest_stream_tests::temporary(
++            draw,
++            deformed.len(),
++            deformed.capacity(),
++        );
++        #[cfg(test)]
+         r101_static_rest_stream_tests::temporary(
+             draw,
+             deformed.len(),
+@@ -8448,3 +8463,8 @@ mod r107_raw_line_primitive_tests;
+ #[cfg(test)]
+ #[path = "r107_raw_line_primitive_safety_tests.rs"]
+ mod r107_raw_line_primitive_safety_tests;
++
++
++#[cfg(test)]
++#[path = "r110_raw_point_rest_stream_tests.rs"]
++mod r110_raw_point_rest_stream_tests;
+diff --git a/crates/tria-wgpu/src/scene.rs b/crates/tria-wgpu/src/scene.rs
+index 61d79f3413b34f71f5a205679c0fe4829e43a032..cad3141986c9f55d003703135e4f357feb322aa0 100644
+--- a/crates/tria-wgpu/src/scene.rs
++++ b/crates/tria-wgpu/src/scene.rs
+@@ -1215,6 +1215,13 @@ impl Prepared {
+                 if caster_only {
+                     continue;
+                 }
++                // The native custom pipeline uses triangle-list assembly.
++                #[cfg(not(target_arch = "wasm32"))]
++                if draw.mesh.topology() != Topology::TriangleList {
++                    return Err(GpuError::InvalidFrame(
++                        "custom WGSL requires triangle-list topology",
++                    ));
++                }
+                 let shader = frame
+                     .custom_shaders
+                     .get(&handle)
+diff --git a/crates/tria-wgpu/tests/r110_custom_raw_topology.rs b/crates/tria-wgpu/tests/r110_custom_raw_topology.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..28d66d5b9433de85dff5adfaf46017e10a84ec16
+--- /dev/null
++++ b/crates/tria-wgpu/tests/r110_custom_raw_topology.rs
+@@ -0,0 +1,141 @@
++//! Proposed R110 actual native GPU admission witness: raw custom non-triangles.
++//! The supported custom raster contract is not expanded here. A visible unstyled
++//! LineList or PointList must be rejected rather than silently drawn as triangles.
++#![cfg(not(target_arch = "wasm32"))]
++
++use std::sync::Arc;
++use tria_geometry::{MeshData, Vertex};
++use tria_math::{Mat4, Vec3};
++use tria_render::{CustomShaderSource, Draw, Frame, Material, ShadingModel, Stage, ToneMapMode};
++use tria_scene::{Node, Scene};
++use tria_wgpu::{GpuError, Options, RenderTier, Renderer};
++
++const RED: [u8; 4] = [255, 0, 0, 255];
++const BLACK: [u8; 4] = [0, 0, 0, 255];
++const SHADER: &str =
++    "@fragment fn fs_main() -> @location(0) vec4<f32> { return vec4<f32>(1.0, 0.0, 0.0, 1.0); }";
++const DENIAL: &str = "custom WGSL requires triangle-list topology";
++
++fn vertex(x: f32, y: f32) -> Vertex {
++    Vertex {
++        position: Vec3::new(x, y, 0.0),
++        normal: Vec3::Z,
++        uv: [0.5, 0.5],
++    }
++}
++
++fn fixture(mesh: &Arc<MeshData>, custom: bool, visible: bool) -> Frame {
++    let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 2.0);
++    frame.clear = [0.0, 0.0, 0.0, 1.0];
++    frame.post_process.tone_map = ToneMapMode::Linear;
++    frame.layer_mask = 1;
++    let mut material = Material {
++        base_color: [1.0, 0.0, 0.0, 1.0],
++        unlit: !custom,
++        double_sided: true,
++        ..Default::default()
++    };
++    if custom {
++        let source = CustomShaderSource::new("r110 constant red", SHADER);
++        let handle = Stage::default().register_shader(source.clone());
++        frame.custom_shaders.insert(handle, Arc::new(source));
++        material.shading_model = ShadingModel::CustomShader(handle);
++    }
++    let node = Scene::new().add_root(Node::new("r110 raw topology")).unwrap();
++    let mut draw = Draw::new(
++        node,
++        mesh.clone(),
++        Arc::new(material),
++        Mat4::from_translation(Vec3::Z * 0.5),
++    )
++    .unwrap();
++    draw.layer_mask = if visible { 1 } else { 2 };
++    frame.draws.push(draw);
++    frame.validate().unwrap();
++    frame
++}
++
++fn red_pixels(rgba: &[u8]) -> usize {
++    assert_eq!(rgba.len(), 64 * 64 * 4);
++    rgba.as_chunks::<4>().0.iter().filter(|p| **p == RED).count()
++}
++
++#[test]
++#[ignore = "requires a genuine native GPU or software adapter"]
++fn r110_visible_raw_custom_shader_topology_requires_typed_denial() {
++    let tri = Arc::new(MeshData::plane(0.75, 0.75).unwrap());
++    let line = Arc::new(
++        MeshData::from_lines(vec![vertex(-0.6, 0.0), vertex(0.6, 0.0)], vec![0, 1])
++            .unwrap(),
++    );
++    let point = Arc::new(MeshData::from_points(vec![vertex(0.0, 0.0)], vec![0]).unwrap());
++    let mut observations = Vec::new();
++    for force_tier1 in [false, true] {
++        let mut gpu = pollster::block_on(Renderer::headless(Options {
++            sample_count: 1,
++            shadow_size: 0,
++            force_tier1,
++            ..Default::default()
++        }))
++        .unwrap();
++        let expected_tier = if force_tier1 {
++            RenderTier::WebGl2Downlevel
++        } else {
++            RenderTier::WebGpuFull
++        };
++        assert_eq!(gpu.tier(), expected_tier, "distinct actual negotiated tier");
++        println!(
++            "R110_CUSTOM_TOPOLOGY_ADAPTER tier={:?} {:?}",
++            gpu.tier(),
++            gpu.adapter_info()
++        );
++        assert_eq!(gpu.sample_count(), 1);
++        let good = gpu
++            .render_to_rgba(&fixture(&tri, true, true), 64, 64)
++            .unwrap();
++        assert!(red_pixels(&good.rgba) > 0);
++        assert_eq!(gpu.custom_pipeline_count(), 1);
++        println!(
++            "R110_CUSTOM_TOPOLOGY_TRI tier={:?} red={}",
++            gpu.tier(),
++            red_pixels(&good.rgba)
++        );
++        for (name, mesh) in [("line", &line), ("point", &point)] {
++            gpu.clear_cache();
++            let ordinary = fixture(mesh, false, true);
++            let baseline = gpu.render_to_rgba(&ordinary, 64, 64).unwrap();
++            assert!(red_pixels(&baseline.rgba) > 0, "ordinary {name} is visible");
++            assert_eq!(gpu.custom_pipeline_count(), 0);
++            let hidden = gpu
++                .render_to_rgba(&fixture(mesh, true, false), 64, 64)
++                .unwrap();
++            assert!(hidden.rgba.as_chunks::<4>().0.iter().all(|p| *p == BLACK));
++            assert_eq!(gpu.custom_pipeline_count(), 0);
++            let rejected = gpu.render_to_rgba(&fixture(mesh, true, true), 64, 64);
++            let (typed, returned_red, reason) = match rejected {
++                Err(GpuError::InvalidFrame(reason)) => {
++                    assert_eq!(reason, DENIAL, "topology-specific typed admission reason");
++                    (true, None, Some(reason))
++                }
++                Ok(image) => (false, Some(red_pixels(&image.rgba)), None),
++                Err(other) => panic!("unexpected {name} backend/portable result: {other}"),
++            };
++            let cached = gpu.custom_pipeline_count();
++            gpu.check_errors().unwrap();
++            let recovered = gpu.render_to_rgba(&ordinary, 64, 64).unwrap();
++            assert_eq!(recovered.rgba, baseline.rgba);
++            println!(
++                "R110_CUSTOM_TOPOLOGY_ROW tier={:?} kind={name} ordinary_red={} typed={typed} returned_red={returned_red:?} reason={reason:?} cached={cached} masked=true recovered=true",
++                gpu.tier(), red_pixels(&baseline.rgba)
++            );
++            observations.push((typed, cached));
++        }
++    }
++    // Do not stop at the first false target: healthy controls and all four
++    // actual visible cases must be observed before classification.
++    assert_eq!(
++        observations,
++        vec![(true, 0); 4],
++        "R110_RAW_CUSTOM_TOPOLOGY_REQUIRES_TYPED_DENIAL"
++    );
++}
+diff --git a/docs/R110_TARGETED_REGRESSIONS.md b/docs/R110_TARGETED_REGRESSIONS.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..d6d0de4fbe09e7547e54d7d3d987eb394a68ffa1
+--- /dev/null
++++ b/docs/R110_TARGETED_REGRESSIONS.md
+@@ -0,0 +1,66 @@
++# R110 targeted regression evidence
++
++The native OLD and NEW jobs below isolate each correction against the same
++accepted R109 main, not a mixed release build. The ordinary release must
++still pass its own current source, package, native, browser and deployment
++gates. These results do not claim a physical GPU, elapsed-time improvement,
++allocator high-water-mark reduction, or overall superiority to another
++renderer.
++
++- **CPU static raw points.** Ordinary unstyled indexed point draws with no
++  authored skin, joint/weight or morph streams now use the same borrowed
++  rest-vertex projection path as ordinary static triangles. Styled points,
++  line topology, auxiliary constructors, pickers, active and dormant pose
++  inputs retain their existing paths. In the frozen dense fixture, six
++  observations (debug/release, 1/4/16 workers) each changed from one
++  temporary 32,774-tuple buffer to zero, alongside the same 32,774 prepared
++  corners. The logical eliminated request is 1,310,960 tuple bytes per
++  witnessed draw; 36 complete RGBA/depth files were byte-identical OLD/NEW.
++  Dormant and active morph point controls retained one temporary tuple.
++- **AABB summary.** Center and half-extents retain the ordinary finite
++  arithmetic, widening before halving in the vulnerable endpoint-half
++  region. Surface area widens before extent subtraction and face products
++  where underflow, overflow or nonfinite intermediates would corrupt a
++  representable result. All eight named tests passed in each NEW profile,
++  including five formerly failing represented endpoints/areas and three
++  unchanged healthy controls. Positive infinity remains appropriate for
++  genuine area overflow; this is not a universal correctly rounded geometry
++  guarantee.
++- **PLY header.** The native parser recognizes a genuine standalone
++  `end_header` line and counts its terminator toward the bounded header
++  limit, rather than treating a literal token in metadata as termination.
++  LF/CRLF, ASCII and both binary encodings are covered. All four native
++  tests passed in each NEW profile; 112 witness rows had zero OLD divergence,
++  including 56 unchanged healthy rows. Fresh WASM and canonical installed
++  SDK tests are separate release gates.
++- **Custom-WGSL raw topology.** Native visible raw point/line custom draws
++  return typed invalid-frame denial before retaining a custom pipeline;
++  ordinary points and lines are unchanged, and masked draws and valid
++  triangles remain supported within the existing contract. The actual
++  isolated NEW software Vulkan witness covers both Full and forced
++  downlevel tiers, with all four typed denials, unchanged positive triangle
++  and ordinary raster controls and exact recovery. No physical GPU claim.
++- **Orbit options.** Ordinary JavaScript callers must supply an admitted
++  `pan` value and booleans for `zoom` and `rotate` before DOM or native
++  ownership changes. Event flags use one admitted snapshot rather than
++  caller-mutated options. The frozen source and installed consumer tests
++  are exercised with the current canonical package.
++- **Studio tab ownership.** The tablist leaves Alt/Ctrl/Meta/AltGraph
++  modified navigation to the browser/OS. Plain arrow/Home/End navigation,
++  click/focus and accessible active-state behavior retain existing
++  semantics. A controlled test and genuine browser observations are
++  separately required against the current Pages binding.
++
++The targeted native gate was executed as [OLD run 53173867272](https://github.com/OnourImpram/tria-rs/actions/runs/53173867272)
++and [NEW run 53176151333](https://github.com/OnourImpram/tria-rs/actions/runs/53176151333).
++The native release gate joins the exact named CPU, AABB and PLY success
++inventory from the existing broad core debug and release commands; it
++does not execute those tests a second time. The ignored custom-WGSL
++topology fixture instead has one dedicated strict software-Vulkan capture,
++excluded from that strict caller's broad adapter test invocation.
++
++The first two OLD helper attempts failed before executing native fixtures
++(workflow context and deterministic shell assignment, respectively). They
++are historical setup failures, not evidence of a product red. Only the
++third OLD run and the fresh NEW run above are used for the isolated native
++comparison.
+diff --git a/packages/tria-web/README.md b/packages/tria-web/README.md
+index 6312545289d4ccb3025030e74ac13a44bde6ac8c..4d9da06d85e77638b0ce804eb54c176bc6bd2d41 100644
+--- a/packages/tria-web/README.md
++++ b/packages/tria-web/README.md
+@@ -211,7 +211,10 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
+   supported triangle, explicit edge-only line and point topology, normals,
+   UVs, linear vertex RGBA and face UV/color seam splits. The exact source view
+   is capped at 8 MiB before WASM copying. The fixed bounded parser also caps
+-  the header (64 KiB), element/property declarations (64/512 aggregate),
++  the header (64 KiB), including its genuine standalone `end_header` line
++  and LF/CRLF terminator. Metadata `comment` or `obj_info` containing this
++  literal token does not end the header; a missing real terminator is denied.
++  It also caps element/property declarations (64/512 aggregate),
+   retained records (1 million), source vertices (250,000), scalar reads
+   (4 million, including ignored fields and list counts), conservative index
+   items (750,000), output vertices (500,000 across both seam phases), and
+diff --git a/packages/tria-web/src/controls.ts b/packages/tria-web/src/controls.ts
+index 0b4cc19433382ba47baa682c47049a60c1f15dce..e5abe99e7a3e0cf67d7c023e9e4475e90b736ec8 100644
+--- a/packages/tria-web/src/controls.ts
++++ b/packages/tria-web/src/controls.ts
+@@ -42,19 +42,31 @@ export class OrbitControls implements Disposable {
+         !element.style) {
+       throw new TypeError("`element` is not an element of the page");
+     }
++    // Validate ordinary JS callers too, before changing either DOM ownership
++    // or native controls. Keep event flags on the same admitted snapshot.
++    const { pan, zoom, rotate } = options;
++    if (pan !== undefined && pan !== false && pan !== "screen" && pan !== "ground") {
++      throw new TypeError("'pan' must be screen, ground or false");
++    }
++    if (zoom !== undefined && typeof zoom !== "boolean") {
++      throw new TypeError("'zoom' must be a boolean");
++    }
++    if (rotate !== undefined && typeof rotate !== "boolean") {
++      throw new TypeError("'rotate' must be a boolean");
++    }
+     const number = (name: keyof OrbitOptions, fallback: number): number =>
+       checkNumber(name, (options[name] as number | undefined) ?? fallback);
+     const settings = [
+       number("smoothing", 0.08),
+       number("autoRotate", 0),
+-      options.pan === "ground",
++      pan === "ground",
+       number("minDistance", 0.001),
+       number("maxDistance", Infinity),
+       number("minElevation", -Math.PI / 2),
+       number("maxElevation", Math.PI / 2),
+     ] as const;
+     this.#raw = raw;
+-    this.#options = options;
++    this.#options = { pan, zoom, rotate };
+     this.element = element;
+     const previous = orbitOwners.get(raw);
+     const shownTouchAction = element.style.touchAction;
+diff --git a/packages/tria-web/test/r110-orbit-option-admission.test.mjs b/packages/tria-web/test/r110-orbit-option-admission.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..fd8a9e4d518251219e6bc9e040da5051e22bd58c
+--- /dev/null
++++ b/packages/tria-web/test/r110-orbit-option-admission.test.mjs
+@@ -0,0 +1,99 @@
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { before, test } from "node:test";
++import * as cpu from "../src/index.ts";
++import * as gpu from "../src/gpu.ts";
++import { Element, send } from "./shared.mjs";
++
++const file = (suffix) => readFileSync(new URL(`../wasm/tria_wasm${suffix}_bg.wasm`, import.meta.url));
++before(() => { cpu.initTriaSync(file("")); gpu.initTriaSync(file("_gpu")); });
++
++class TrackedElement extends Element {
++  listeners = new Map();
++  addEventListener(type, listener, options) {
++    super.addEventListener(type, listener, options);
++    if (!this.listeners.has(type)) this.listeners.set(type, new Set());
++    this.listeners.get(type).add(listener);
++  }
++  removeEventListener(type, listener, options) {
++    super.removeEventListener(type, listener, options);
++    this.listeners.get(type)?.delete(listener);
++  }
++  get count() { return [...this.listeners.values()].reduce((n, set) => n + set.size, 0); }
++}
++
++const wheel = { deltaY: 100, clientX: 100, clientY: 50 };
++const drag = (element, pointerId, x) => send(element, "pointermove", { pointerId, clientX: x, clientY: 55 });
++const make = (sdk) => {
++  const engine = new sdk.TriaEngine(64, 64);
++  engine.camera.lookAt({ eye: [0, 1, 4], target: [0, 0, 0] });
++  return engine;
++};
++
++for (const [kind, sdk] of [["CPU", cpu], ["GPU module", gpu]]) {
++  for (const [field, value] of [["pan", true], ["pan", "groundd"], ["zoom", "false"], ["rotate", 0]]) {
++    test(`${kind}: invalid JS orbit ${field}=${JSON.stringify(value)} rejects atomically`, () => {
++      const engine = make(sdk), old = new TrackedElement(), candidate = new TrackedElement();
++      try {
++        const active = engine.camera.orbit(old, { smoothing: 0 });
++        const count = old.count;
++        assert.ok(count > 0);
++        const start = engine.camera.get();
++        send(old, "pointerdown", { pointerId: 7, clientX: 100, clientY: 50 });
++        drag(old, 7, 120);
++        assert.deepEqual(engine.camera.get(), start, "movement is queued, not applied");
++        assert.throws(() => engine.camera.orbit(candidate, { smoothing: 0, [field]: value }),
++          (error) => error instanceof TypeError && error.message.includes(field),
++          "invalid declared option must reject, not silently enable input");
++        assert.equal(candidate.count, 0);
++        assert.equal(candidate.style.touchAction, "pan-y");
++        assert.equal(old.count, count);
++        assert.equal(old.style.touchAction, "none");
++        assert.equal(engine.update(1 / 60), true, "queued native rotation remains");
++        const moved = engine.camera.get();
++        assert.notDeepEqual(moved, start);
++        assert.equal(engine.update(1 / 60), false, "zero smoothing drains queued motion");
++        drag(old, 7, 135);
++        send(old, "pointerup", { pointerId: 7 });
++        assert.equal(engine.update(1 / 60), true, "old in-flight drag remains live");
++        assert.notDeepEqual(engine.camera.get(), moved);
++        assert.equal(send(old, "wheel", wheel).defaultPrevented, true);
++        active.dispose();
++        assert.equal(old.count, 0);
++        assert.equal(old.style.touchAction, "pan-y");
++      } finally { engine.dispose(); }
++    });
++  }
++
++  test(`${kind}: omitted and valid orbit modes retain real input and ownership behavior`, () => {
++    const engine = make(sdk), element = new TrackedElement();
++    try {
++      const defaults = engine.camera.orbit(element, { smoothing: 0 });
++      assert.equal(send(element, "wheel", wheel).defaultPrevented, true);
++      assert.equal(engine.update(1 / 60), true);
++      const count = element.count;
++      const blocked = engine.camera.orbit(element, { smoothing: 0, pan: false, zoom: false, rotate: false });
++      defaults.dispose();
++      assert.equal(element.count, count);
++      assert.equal(send(element, "wheel", wheel).defaultPrevented, false);
++      send(element, "pointerdown", { clientX: 100, clientY: 50 });
++      drag(element, 1, 120);
++      send(element, "pointerup");
++      assert.equal(engine.update(1 / 60), false);
++      for (const pan of ["screen", "ground"]) {
++        const prior = engine.camera.get();
++        const next = engine.camera.orbit(element, { smoothing: 0, pan, zoom: true, rotate: true });
++        blocked.dispose();
++        send(element, "pointerdown", { button: 2, clientX: 100, clientY: 50 });
++        drag(element, 1, 120);
++        send(element, "pointerup");
++        assert.equal(engine.update(1 / 60), true);
++        assert.notDeepEqual(engine.camera.get(), prior);
++        next.dispose();
++        assert.equal(element.count, 0);
++        assert.equal(element.style.touchAction, "pan-y");
++      }
++      blocked.dispose();
++    } finally { engine.dispose(); }
++  });
++}
+diff --git a/packages/tria-web/test/r110-orbit-option-snapshot.test.mjs b/packages/tria-web/test/r110-orbit-option-snapshot.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a5a2d14b075c0fbab53be5a56964843b75ba8b45
+--- /dev/null
++++ b/packages/tria-web/test/r110-orbit-option-snapshot.test.mjs
+@@ -0,0 +1,63 @@
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { before, test } from "node:test";
++import * as cpu from "../src/index.ts";
++import * as gpu from "../src/gpu.ts";
++import { Element, send } from "./shared.mjs";
++
++const file = (suffix) => readFileSync(new URL(`../wasm/tria_wasm${suffix}_bg.wasm`, import.meta.url));
++before(() => { cpu.initTriaSync(file("")); gpu.initTriaSync(file("_gpu")); });
++const wheel = { deltaY: 100, clientX: 100, clientY: 50 };
++const make = (sdk) => {
++  const e = new sdk.TriaEngine(64, 64);
++  e.camera.lookAt({ eye: [0, 1, 4], target: [0, 0, 0] });
++  return e;
++};
++const drag = (element, button = 0) => {
++  send(element, "pointerdown", { button, clientX: 100, clientY: 50 });
++  send(element, "pointermove", { clientX: 120, clientY: 55 });
++  send(element, "pointerup");
++};
++for (const [kind, sdk] of [["CPU", cpu], ["GPU module", gpu]]) {
++  test(`${kind}: explicit undefined orbit flags match omitted defaults`, () => {
++    const a = make(sdk), b = make(sdk), x = new Element(), y = new Element();
++    try {
++      a.camera.orbit(x, { smoothing: 0 });
++      b.camera.orbit(y, { smoothing: 0, pan: undefined, zoom: undefined, rotate: undefined });
++      for (const [e, el] of [[a, x], [b, y]]) {
++        assert.equal(send(el, "wheel", wheel).defaultPrevented, true);
++        drag(el);
++        drag(el, 2);
++        assert.equal(e.update(1 / 60), true);
++      }
++      assert.deepEqual(a.camera.get(), b.camera.get());
++    } finally { a.dispose(); b.dispose(); }
++  });
++  test(`${kind}: validated flag getters are read once and event guards use admitted values`, () => {
++    const e = make(sdk), el = new Element(), reads = { pan: 0, zoom: 0, rotate: 0 };
++    const values = { pan: false, zoom: false, rotate: false };
++    const options = { smoothing: 0 };
++    for (const flag of Object.keys(values)) {
++      Object.defineProperty(options, flag, { enumerable: true, get() { reads[flag]++; return values[flag]; } });
++    }
++    try {
++      const c = e.camera.orbit(el, options);
++      assert.deepEqual(reads, { pan: 1, zoom: 1, rotate: 1 });
++      // Drain the initial native orbit pose representation before capturing
++      // the untouched baseline; it canonicalizes the initial f32 eye.
++      assert.equal(e.update(1 / 60), false);
++      // Accessor output can change after admission, but the controller keeps
++      // the admitted values and never re-enters the caller's getters.
++      Object.assign(values, { pan: "ground", zoom: true, rotate: true });
++      const before = e.camera.get();
++      assert.equal(send(el, "wheel", wheel).defaultPrevented, false);
++      drag(el); drag(el, 2);
++      assert.equal(e.update(1 / 60), false);
++      assert.deepEqual(e.camera.get(), before);
++      assert.deepEqual(reads, { pan: 1, zoom: 1, rotate: 1 });
++      c.enabled = false;
++      assert.equal(send(el, "wheel", wheel).defaultPrevented, false);
++      c.dispose();
++    } finally { e.dispose(); }
++  });
++}
+diff --git a/packages/tria-web/test/r110-ply-header-terminator.test.mjs b/packages/tria-web/test/r110-ply-header-terminator.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..bb217411cf50c4b8544f89e5949b3290a19c6e30
+--- /dev/null
++++ b/packages/tria-web/test/r110-ply-header-terminator.test.mjs
+@@ -0,0 +1,97 @@
++// Frozen R110 ordinary PLY complete header terminator line on both WASM entries.
++import assert from "node:assert/strict";
++import { createHash } from "node:crypto";
++import { readFileSync } from "node:fs";
++import { test } from "node:test";
++import { TriaEngine as Base, initTriaSync as initBase } from "../src/index.ts";
++import { TriaEngine as Asset, initTriaSync as initAsset } from "../src/gpu.ts";
++initBase(readFileSync(new URL("../wasm/tria_wasm_bg.wasm", import.meta.url)));
++initAsset(readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm", import.meta.url)));
++
++const POS=[[-.75,-.5,0],[.75,-.5,0],[-.25,.75,0]], UV=[[.125,.25],[.75,.5],[.25,.875]], RGB=[[255,0,0],[0,255,0],[0,0,255]];
++const XYZ="element vertex 3\nproperty float x\nproperty float y\nproperty float z\nproperty float nx\nproperty float ny\nproperty float nz\nproperty float u\nproperty float v\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nelement face 1\nproperty list uchar int vertex_indices\n";
++const ASCII="-0.75 -0.5 0 0 0 1 0.125 0.25 255 0 0\n0.75 -0.5 0 0 0 1 0.75 0.5 0 255 0\n-0.25 0.75 0 0 0 1 0.25 0.875 0 0 255\n3 0 1 2\n";
++const ENCODINGS=["ascii","binary_little_endian","binary_big_endian"], NEWLINES=["\n","\r\n"];
++const FALSE="`end_header` must end its line", MISSING="not a PLY file: expected `ply` at the start and an `end_header` line", CAP="PLY header byte limit exceeded";
++const expected={positions:POS.flat(),normals:[0,0,1,0,0,1,0,0,1],uvs:UV.flatMap(([x,y])=>[x,1-y]),colors:[1,0,0,1,0,1,0,1,0,0,1,1],indices:[0,1,2],topology:"triangles"};
++function wire(enc,nl,early="",late="",terminator="end_header\n"){
++ const head=Buffer.from(`ply\nformat ${enc} 1.0\n${early}${XYZ}${late}${terminator}`.replaceAll("\n",nl));
++ let body;
++ if(enc==="ascii") body=Buffer.from(ASCII.replaceAll("\n",nl));
++ else {
++  body=Buffer.alloc(3*35+13);const le=enc==="binary_little_endian";
++  for(let i=0;i<3;i++){[...POS[i],0,0,1,...UV[i]].forEach((x,j)=>le?body.writeFloatLE(x,35*i+4*j):body.writeFloatBE(x,35*i+4*j));body.set(RGB[i],35*i+32);}
++  body[105]=3;[0,1,2].forEach((x,i)=>le?body.writeInt32LE(x,106+4*i):body.writeInt32BE(x,106+4*i));
++ }
++ return {bytes:Buffer.concat([head,body]),header:head.length};
++}
++function verify(e,id){const a=e.geometries.readAttributes(id);assert.deepEqual({positions:[...a.positions],normals:[...a.normals],uvs:[...a.uvs],colors:[...a.colors],indices:[...a.indices],topology:a.topology},expected);}
++const errorText=e=>String(e?.message??e);
++const match=(e,text)=>assert.ok(errorText(e).includes(text),errorText(e));
++function mark(entry,name,enc,nl,wire,got){console.log("R110_PLY_HEADER "+JSON.stringify({entry,case:name,enc,nl:nl==="\n"?"lf":"crlf",header:wire.header,bytes:wire.bytes.length,sha:createHash("sha256").update(wire.bytes).digest("hex"),got}));}
++function owner(t,Engine){const e=new Engine(32,32);t.after(()=>e.dispose());return e;}
++const plain=wire("ascii","\n");
++// Reserve the expected next geometry ID only after actual successful admissions.
++// An expected denial must leave allocation unchanged, even in the OLD witness.
++function observe(e,w,mode,oldMessage){
++ const before=e.geometries.fromPly(plain.bytes);verify(e,before);
++ let id,error;
++ try{id=e.geometries.fromPly(w.bytes);}catch(e){error=e;}
++ let got;
++ if(mode==="valid"){
++  if(error!==undefined){match(error,oldMessage);got="old-false-marker";}else{verify(e,id);got="mesh";}
++ }else if(mode==="missing"){
++  if(error!==undefined){match(error,MISSING);got="denied";}else{verify(e,id);got="old-admitted";}
++ }else if(mode==="cap"){
++  assert.notEqual(error,undefined);if(errorText(error).includes(CAP))got="denied";else{match(error,FALSE);got="old-false-marker";}
++ }else{
++  assert.notEqual(error,undefined);if(oldMessage)match(error,oldMessage);got="denied";
++ }
++ if(id!==undefined)assert.equal(id,before+1);
++ const after=e.geometries.fromPly(plain.bytes);verify(e,after);assert.equal(after,before+(id===undefined?1:2));
++ return got;
++}
++for(const [entry,Engine] of [["base",Base],["asset",Asset]]){
++ test(`R110 ${entry} real terminators and malformed controls`,t=>{
++  const e=owner(t,Engine);
++  for(const enc of ENCODINGS)for(const nl of NEWLINES){
++   const w=wire(enc,nl,"comment harmless\nobj_info ordinary\n");verify(e,e.geometries.fromPly(w.bytes));mark(entry,"plain",enc,nl,w,"mesh");
++   const missing=wire(enc,nl,"","","");mark(entry,"missing",enc,nl,missing,observe(e,missing,"deny",MISSING));
++   const extra=wire(enc,nl,"","","end_header extra\n");mark(entry,"extra",enc,nl,extra,observe(e,extra,"deny"));
++  }
++  for(const nl of NEWLINES){
++   const h=wire("ascii",nl,"","comment \n").header;
++   for(const size of [65536,65537]){
++    const w=wire("ascii",nl,"",`comment ${"x".repeat(size-h)}\n`);assert.equal(w.header,size);
++    if(size===65536){verify(e,e.geometries.fromPly(w.bytes));mark(entry,"exact-cap","ascii",nl,w,"mesh");}else mark(entry,"oversize","ascii",nl,w,observe(e,w,"deny",CAP));
++   }
++  }
++ });
++ test(`R110 ${entry} literal marker in comment and obj_info`,t=>{
++  const e=owner(t,Engine);let old=0;
++  for(const enc of ENCODINGS)for(const nl of NEWLINES)for(const [name,s] of [["comment","comment literal end_header marker\n"],["obj-info","obj_info literal end_header marker\n"]]){
++   const w=wire(enc,nl,s),got=observe(e,w,"valid",FALSE);old+=Number(got!=="mesh");mark(entry,name,enc,nl,w,got);
++  }
++  for(const nl of NEWLINES){const w=wire("ascii",nl,"","comment end_header\n"),got=observe(e,w,"valid","`end_header` in the PLY data is not a number");old+=Number(got!=="mesh");mark(entry,"comment-tail","ascii",nl,w,got);}
++  assert.equal(old,0,"R110_PLY_HEADER_METADATA_REQUIRED");
++ });
++ test(`R110 ${entry} fake marker cannot admit missing terminator`,t=>{
++  const e=owner(t,Engine);let old=0;
++  for(const enc of ENCODINGS)for(const nl of NEWLINES)for(const [name,s] of [["fake-comment","comment end_header\n"],["fake-obj-info","obj_info end_header\n"]]){
++   const w=wire(enc,nl,"",s,""),got=observe(e,w,"missing");old+=Number(got!=="denied");mark(entry,name,enc,nl,w,got);
++  }
++  assert.equal(old,0,"R110_PLY_HEADER_STANDALONE_REQUIRED");
++ });
++ test(`R110 ${entry} bounded scan counts real terminator`,t=>{
++  const e=owner(t,Engine);let old=0;
++  const early="comment literal end_header marker\n";
++  for(const nl of NEWLINES){
++   const h=wire("ascii",nl,early,"comment \n").header;
++   for(const size of [65536,65537]){
++    const w=wire("ascii",nl,early,`comment ${"x".repeat(size-h)}\n`);assert.equal(w.header,size);
++    const got=observe(e,w,size===65536?"valid":"cap",FALSE);old+=Number(got==="old-false-marker");mark(entry,size===65536?"decoy-exact-cap":"decoy-oversize","ascii",nl,w,got);
++   }
++  }
++  assert.equal(old,0,"R110_PLY_HEADER_CAP_REQUIRED");
++ });
++}
+diff --git a/scripts/check.py b/scripts/check.py
+index d8157ef9860c766fd979235633bcec38d1d9be99..999aa090990e0e8c97fd194d6976fc32713e0ad2 100644
+--- a/scripts/check.py
++++ b/scripts/check.py
+@@ -196,6 +196,11 @@ def main():
+         run(label+'-wasm',['cargo','clippy',*common,'--lib','--target',WASM,'--','-D','warnings'])
+         if label=='core':
+             run('core-release-tests',['cargo','test',*common,'--release'])
++            # Join named R110 tests from the existing report before another
++            # group overwrites it. This is pure evidence checking, not a test rerun.
++            subprocess.run([sys.executable,'scripts/verify-r110-native-ordinary.py',
++                '--report',str(opts.report),'--out',str(opts.report.parent/'r110-native-ordinary-receipt.json')],
++                cwd=ROOT,check=True)
+             run('core-no-default-tests',['cargo','test','--locked','-p','tria','--no-default-features'])
+         if label=='gpu':
+             run('gpu-webgl-wasm',['cargo','clippy',*manifest,'--locked','--features','webgl','--lib','--target',WASM,'--','-D','warnings'])
+@@ -210,10 +215,15 @@ def main():
+                 # retains complete pixels, typed denials and both profiles.
+                 harness+=['--skip','r74_display_capture_legacy_host_copy',
+                           '--skip','r74_display_capture_direct_monitor_and_atomic_rejections']
++                # R110's exact ignored topology fixture has its own retained
++                # software Vulkan proof below; do not execute it twice.
++                harness+=['--skip','r110_visible_raw_custom_shader_topology_requires_typed_denial']
+             run('adapter-tests',['cargo','test',*common,'--tests','--',*harness])
+             if opts.require_vulkan_parity:
+                 run('r74-display-capture-proof',['bash','scripts/r74-display-capture/run-quality.sh',
+                     str(opts.report.parent/'r74-display-capture')])
++                run('r110-raw-custom-topology-proof',['bash','scripts/run-r110-gpu-custom-topology-ordinary.sh',
++                    str(opts.report.parent/'r110-native-custom-topology')])
+         if label=='gpu' and opts.window:
+             run('native-window',['cargo','run',*manifest,'--locked','--features','window','--example','viewer'],{'TRIA_VIEWER_FRAMES':'3'})
+     print('Passed',len(results['checks']),'gates')
+diff --git a/scripts/npm_consumer.py b/scripts/npm_consumer.py
+index c6dbc8e87013d3e7d41e7557551eb06e42195ddd..234a44d2f7df5042aed9a2dd6f2ca9703cf8a978 100644
+--- a/scripts/npm_consumer.py
++++ b/scripts/npm_consumer.py
+@@ -15,6 +15,7 @@ from package import project
+ from web_sources import verify_current
+ from npm_package_inventory import expected_members, verify_tarball
+ from r109_gl2_ordinary import check_packed_gl2_generation, check_genuine_gl2_generation
++from r110_orbit_ordinary import check_packed_orbit
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ PACKAGE = ROOT / "packages/tria-web"
+@@ -4234,6 +4235,27 @@ def check_packed_bmp32_bgrx(stage, consumer):
+                                            result.returncode)
+ 
+ 
++def check_packed_ply_header_terminator(stage, consumer):
++    # One actual installed run from the existing canonical package. The source
++    # aggregate already ran the unchanged fixture once with its spec reporter.
++    import runpy
++
++    guard = runpy.run_path(str(ROOT / "scripts/verify-r110-ply-header-ordinary.py"))
++    name = "r110-ply-header-terminator.test.mjs"
++    original = (stage / "test" / name).read_bytes()
++    installed = guard["installed_fixture"](original)
++    assert not (consumer / name).exists()
++    (consumer / name).write_bytes(installed)
++    result = subprocess.run(["node", "--test", "--test-reporter=tap", name],
++                            cwd=consumer, capture_output=True, text=True)
++    print(result.stdout, end="", flush=True)
++    if result.stderr:
++        print(result.stderr, end="", flush=True)
++    result.check_returncode()
++    return guard["installed_observation"](ROOT, result.stdout, result.stderr,
++                                           result.returncode)
++
++
+ def main():
+     args = argparse.ArgumentParser(description=__doc__)
+     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
+@@ -4439,6 +4461,7 @@ def main():
+         package_report["tgaRgb555Witness"]=check_packed_tga_rgb555(stage,consumer)
+         package_report["escapedDataUriWitness"]=check_packed_escaped_data_uri(stage,consumer)
+         package_report["bmp32BgrxWitness"]=check_packed_bmp32_bgrx(stage,consumer)
++        package_report["plyHeaderTerminatorWitness"]=check_packed_ply_header_terminator(stage,consumer)
+         package_report["lightBindingWitness"]["types"]=packed_types["r100-light-binding.types.ts"]
+         package_report["indexRangeWitness"]=check_packed_index_range(stage,consumer)
+         package_report["indexRangeWitness"]["types"]=packed_types["r101-index-range.types.ts"]
+@@ -4458,6 +4481,8 @@ def main():
+         package_report["batchTransportWitness"]["types"]=packed_types["r107-batch-transport.types.ts"]
+         package_report["gl2GenerationWitness"]=check_packed_gl2_generation(
+             stage, consumer, target.parent / "r109-sdk" / "node")
++        package_report["orbitOptionAdmissionWitness"]=check_packed_orbit(
++            stage, consumer, archive, package_report, target.parent / "r110-sdk" / "orbit")
+         path=ROOT/"scripts/verify-r109-text-ordinary.py"
+         guard_source=path.read_bytes()
+         assert hashlib.sha256(guard_source).hexdigest()=="56ffb8678163d0d31a20171efa0a7e9e616d1a518368cefee0f419cdd4ebe756"
+diff --git a/scripts/r110-studio-tab-modifier-ownership.test.cjs b/scripts/r110-studio-tab-modifier-ownership.test.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..9ab89af99392fa9d2cf291d9024eb578528e257b
+--- /dev/null
++++ b/scripts/r110-studio-tab-modifier-ownership.test.cjs
+@@ -0,0 +1,95 @@
++'use strict';
++// Controlled source-level regression: evaluate the literal Studio tab handler,
++// not a reimplementation. This is not browser navigation or AT evidence.
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const path = require('node:path');
++const vm = require('node:vm');
++const { test } = require('node:test');
++const { createHash } = require('node:crypto');
++const source = fs.readFileSync(process.env.TRIA_R110_STUDIO_SOURCE || path.join(__dirname, '../apps/studio/index.html'));
++const text = source.toString('utf8');
++const start = 'function setActiveTab(paneId) {';
++const end = 'function updateContextPanels() {';
++assert.equal(text.split(start).length, 2);
++assert.equal(text.split(end).length, 2);
++assert(text.indexOf(start) < text.indexOf(end));
++const block = text.slice(text.indexOf(start), text.indexOf(end));
++const ids = [...text.matchAll(/<button role="tab" id="([^"]+)"[^>]*data-pane="([^"]+)">/g)].map(m => [m[1], m[2]]);
++assert.deepEqual(ids, [['tab-scenes', 'pane-scenes'], ['tab-inspector', 'pane-inspector'], ['tab-tree', 'pane-tree']]);
++console.log('R110_STUDIO_TAB_SOURCE ' + JSON.stringify({ sourceSha256: createHash('sha256').update(source).digest('hex'), handlerSha256: createHash('sha256').update(block).digest('hex'), tabs: ids }));
++
++function fixture(initial = 1) {
++  const paneById = new Map(ids.map(([, id]) => [id, { hidden: true }]));
++  let focused = null, focusCount = 0;
++  const buttons = ids.map(([id, pane]) => {
++    const attrs = new Map();
++    const handlers = new Map();
++    return {
++      id, dataset: { pane }, tabIndex: -1, handlers,
++      setAttribute(name, value) { attrs.set(name, value); },
++      getAttribute(name) { return attrs.get(name); },
++      addEventListener(name, fn) { assert(!handlers.has(name)); handlers.set(name, fn); },
++      focus() { focused = id; focusCount++; }
++    };
++  });
++  const ctx = vm.createContext({ tabButtons: buttons, $: id => { assert(paneById.has(id)); return paneById.get(id); } });
++  vm.runInContext(block, ctx, { filename: 'literal-studio-tab-handler.js' });
++  // Establish the selected tab through the actual click route; then focus as a
++  // user would before keyboard interaction. Do not count initialization calls.
++  buttons[initial].onclick(); buttons[initial].focus(); focusCount = 0;
++  const snapshot = () => ({
++    focused, focusCount,
++    tabs: buttons.map(b => [b.id, b.getAttribute('aria-selected'), b.tabIndex]),
++    panes: ids.map(([, id]) => [id, paneById.get(id).hidden])
++  });
++  function key(key, mods = {}) {
++    const btn = buttons.find(b => b.id === focused); assert(btn);
++    const prevented = [], stopped = [];
++    const event = {
++      key, target: btn, currentTarget: btn,
++      altKey: !!mods.alt, ctrlKey: !!mods.ctrl, metaKey: !!mods.meta, shiftKey: !!mods.shift,
++      getModifierState(name) { return name === 'AltGraph' && !!mods.altGraph; },
++      preventDefault() { prevented.push(true); }, stopPropagation() { stopped.push(true); }
++    };
++    btn.handlers.get('keydown')(event);
++    return { prevented: prevented.length, stopped: stopped.length };
++  }
++  return { snapshot, key, click(index) {buttons[index].onclick();}, focus(index) {buttons[index].focus();}, resetFocusCount(){focusCount=0;} };
++}
++function expected(index, focus, focusCount) {
++  return { focused: focus, focusCount, tabs: ids.map(([id], i) => [id, String(i === index), i === index ? 0 : -1]), panes: ids.map(([, id], i) => [id, i !== index]) };
++}
++function preserves(key, mods) {
++  const c = fixture(1), before = c.snapshot();
++  const actual = c.key(key, mods);
++  assert.deepEqual({ event: actual, after: c.snapshot() }, { event: { prevented: 0, stopped: 0 }, after: before });
++}
++// Existing global modifier policy leaves Alt/AltGraph and non-owned Ctrl/Cmd
++// chords to browser/OS. The nested tab handler must not preempt that policy.
++for (const [label, key, mods] of [
++  ['Alt+Left browser-back chord', 'ArrowLeft', { alt: true }],
++  ['Alt+Right browser-forward chord', 'ArrowRight', { alt: true }],
++  ['Ctrl+Home document-navigation chord', 'Home', { ctrl: true }],
++  ['Meta+End document-navigation chord', 'End', { meta: true }],
++  ['AltGraph navigation event', 'ArrowRight', { altGraph: true }],
++  ['mixed Ctrl+Meta navigation chord', 'ArrowLeft', { ctrl: true, meta: true }]
++]) test('R110_REQUIRED ' + label + ' is not owned by Studio tabs', () => preserves(key, mods));
++
++function moves(initial, key, target) {
++  const c = fixture(initial);
++  assert.deepEqual(c.key(key), { prevented: 1, stopped: 0 });
++  assert.deepEqual(c.snapshot(), expected(target, ids[target][0], 1));
++}
++test('R110_POSITIVE plain Left wraps first to last and updates aria/panes/focus', () => moves(0, 'ArrowLeft', 2));
++test('R110_POSITIVE plain Right wraps last to first and updates aria/panes/focus', () => moves(2, 'ArrowRight', 0));
++test('R110_POSITIVE plain Home selects first tab', () => moves(1, 'Home', 0));
++test('R110_POSITIVE plain End selects last tab', () => moves(1, 'End', 2));
++test('R110_POSITIVE plain Left from middle selects previous tab', () => moves(1, 'ArrowLeft', 0));
++test('R110_POSITIVE plain Right from middle selects next tab', () => moves(1, 'ArrowRight', 2));
++test('R110_POSITIVE Enter/Space/non-navigation keys are not consumed', () => {
++  for (const key of ['Enter', ' ', 'Escape', 'a']) preserves(key, {});
++});
++test('R110_POSITIVE click route still updates only selected tab and pane', () => {
++  const c = fixture(1); c.click(2); assert.deepEqual(c.snapshot(), expected(2, ids[1][0], 0));
++});
+diff --git a/scripts/r110-studio-tab-ownership/ORDINARY.md b/scripts/r110-studio-tab-ownership/ORDINARY.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..c2da099c4eb8526736c74ce1d268bef1941003fa
+--- /dev/null
++++ b/scripts/r110-studio-tab-ownership/ORDINARY.md
+@@ -0,0 +1,31 @@
++# R110 Studio tab keyboard ownership
++
++The ordinary Pages job retains the frozen source test at
++`scripts/r110-studio-tab-modifier-ownership.test.cjs` and runs it once with
++Node 24. The six required OLD red cases become green; eight existing healthy
++controls remain unchanged. This VM-controlled source test is not DOM evidence.
++
++The same job's already built standalone Studio, compiler binding, source
++closure and all 37 Pages files are independently checked using the existing
++R109 Pages provenance validator. No second compiler, install or Pages build
++is performed. The current template's exact corrected tab handler is also
++compared with the generated standalone HTML. The browser lane opens this
++exact HTML in the existing pinned headless Chromium/Playwright runtime.
++The recorded browser event must be trusted and carry the expected modifier,
++target and default-prevention state, together with the selected tab, roving
++tab index, visible panel, focus and the real CPU/WASM ready state.
++
++Five modified chords (Alt+Left, Alt+Right, Ctrl+Home, Meta+End and Ctrl+Meta+Left)
++must leave tab UI state unchanged and unconsumed. The page's actual history
++is reset to a single current entry before interaction, so the test cannot
++accidentally move to an earlier or later document. No OS/browser-wide
++Back/Forward or document-scroll result is claimed. AltGraph is tested only
++in the frozen controlled source fixture; the browser runner never synthesizes
++a KeyboardEvent for it. Twelve browser healthy controls cover six plain
++navigation cases, preserved Shift-only navigation, Enter, Space, Escape,
++letter and actual mouse click. Neither accessibility tree/assistive-technology
++conformance nor physical GPU performance is claimed.
++
++Raw per-case JSON records survive failures. The independent verifier binds all
++17 literal records to the current build and exact event/state invariants;
++the wrapper seals every emitted file, including failed commands and exits.
+diff --git a/scripts/r110-studio-tab-ownership/browser.cjs b/scripts/r110-studio-tab-ownership/browser.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f519af1770cfe8894ae992ddc609f70adc3a79a5
+--- /dev/null
++++ b/scripts/r110-studio-tab-ownership/browser.cjs
+@@ -0,0 +1,108 @@
++'use strict';
++// Real Chromium trusted page-delivered keyboard/mouse; not OS shortcut or AT proof.
++const A=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path'), http=require('node:http');
++const {createHash}=require('node:crypto');
++const H=b=>createHash('sha256').update(b).digest('hex'), M=b=>({bytes:b.length,sha256:H(b)});
++const ids=['tab-scenes','tab-inspector','tab-tree'], panes=['pane-scenes','pane-inspector','pane-tree'];
++const cases=[
++ ['alt-left',1,'Alt+ArrowLeft','ArrowLeft',[true,false,false,false],1,false],
++ ['alt-right',1,'Alt+ArrowRight','ArrowRight',[true,false,false,false],1,false],
++ ['ctrl-home',1,'Control+Home','Home',[false,true,false,false],1,false],
++ ['meta-end',1,'Meta+End','End',[false,false,true,false],1,false],
++ ['ctrl-meta-left',1,'Control+Meta+ArrowLeft','ArrowLeft',[false,true,true,false],1,false],
++ ['left-wrap',0,'ArrowLeft','ArrowLeft',[false,false,false,false],2,true],
++ ['right-wrap',2,'ArrowRight','ArrowRight',[false,false,false,false],0,true],
++ ['home',1,'Home','Home',[false,false,false,false],0,true],
++ ['end',1,'End','End',[false,false,false,false],2,true],
++ ['left',1,'ArrowLeft','ArrowLeft',[false,false,false,false],0,true],
++ ['right',1,'ArrowRight','ArrowRight',[false,false,false,false],2,true],
++ ['shift-only',1,'Shift+ArrowRight','ArrowRight',[false,false,false,true],2,true],
++ ['enter',1,'Enter','Enter',[false,false,false,false],1,false],
++ ['space',1,'Space',' ',[false,false,false,false],1,false],
++ ['escape',1,'Escape','Escape',[false,false,false,false],1,false],
++ ['letter',1,'a','a',[false,false,false,false],1,false],
++ ['click',1,null,null,null,2,false],
++];
++const read=p=>{A(fs.statSync(p).isFile()&&fs.realpathSync(p)===p,p);return fs.readFileSync(p)};
++function write(dir,id,value){const b=Buffer.from(JSON.stringify(value,null,2)+'\n');const file=id+'.json';fs.writeFileSync(path.join(dir,file),b,{flag:'wx'});return {file,...M(b)}}
++async function settle(p){await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))))}
++async function install(p){
++ await p.evaluate(()=>{
++  const q={keys:[],clicks:[]};
++  q.snapshot=()=>({focus:document.activeElement.id,tabs:[...document.querySelectorAll('.tabs button')].map(b=>({id:b.id,role:b.getAttribute('role'),controls:b.getAttribute('aria-controls'),selected:b.getAttribute('aria-selected'),tabIndex:b.tabIndex})),
++   panes:[...document.querySelectorAll('.pane[role=tabpanel]')].map(b=>({id:b.id,role:b.getAttribute('role'),labelledBy:b.getAttribute('aria-labelledby'),hidden:b.hidden})),
++   address:{url:location.href,timeOrigin:performance.timeOrigin,historyLength:history.length,navigations:performance.getEntriesByType('navigation').length},
++   runtime:{ready:!!studio,backend:$('backend').textContent,forcedCpu,scene:mode,visible:!$('cpu').hidden&&$('gpu').hidden,serial:Number($('cpu').dataset.renderSerial)}});
++  window.addEventListener('keydown',e=>q.keys.push({key:e.key,id:e.target.id,trusted:e.isTrusted,repeat:e.repeat,prevented:e.defaultPrevented,alt:e.altKey,ctrl:e.ctrlKey,meta:e.metaKey,shift:e.shiftKey,altGraph:e.getModifierState('AltGraph')}));
++  window.addEventListener('click',e=>q.clicks.push({id:e.target.closest('button')?.id??null,trusted:e.isTrusted}));
++  Object.defineProperty(window,'__r110Tabs',{value:q});
++ });
++}
++function expected(s,index){
++ A.equal(s.focus,ids[index]);
++ A.deepEqual(s.tabs,ids.map((id,i)=>({id,role:'tab',controls:panes[i],selected:String(i===index),tabIndex:i===index?0:-1})));
++ A.deepEqual(s.panes,panes.map((id,i)=>({id,role:'tabpanel',labelledBy:ids[i],hidden:i!==index})));
++ A.equal(s.runtime.ready,true);A.equal(s.runtime.forcedCpu,true);A.equal(s.runtime.backend,'CPU · Rust/WASM');A.equal(s.runtime.visible,true);A.equal(s.runtime.scene,0);A(Number.isSafeInteger(s.runtime.serial)&&s.runtime.serial>0);
++ A(Number.isSafeInteger(s.address.historyLength)&&s.address.historyLength>0);A.equal(s.address.navigations,1);
++}
++async function main(){
++ A.equal(process.argv.length,5);const pages=fs.realpathSync(process.argv[2]), prep=fs.realpathSync(process.argv[3]), dir=path.resolve(process.argv[4]);fs.mkdirSync(dir);
++ const bindingRaw=read(prep),source=JSON.parse(bindingRaw),html=read(path.join(pages,'studio/index.html'));
++ A.equal(source.schema,'tria-r109-studio-metallic-ordinary-v1');A.deepEqual(M(html),source.studio);A.equal(source.source.commit,process.env.GITHUB_SHA);A.deepEqual(source.runner,source.compileOrigin);A.equal(source.reusedCurrentPagesBuild,true);
++ const signals={pageErrors:[],consoleErrors:[],external:[],requestFailed:[],http:[],unexpectedNavigation:[]};
++ const prefix='/tria-rs/studio/';
++ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');if(['/favicon.ico','/tria-rs/favicon.ico',prefix+'favicon.ico'].includes(u.pathname)){res.writeHead(204).end();return}if(u.pathname===prefix){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(html);return}res.writeHead(404).end('Not found')});
++ await new Promise((ok,err)=>{server.once('error',err);server.listen(0,'127.0.0.1',ok)});const origin='http://127.0.0.1:'+server.address().port,url=origin+prefix+'?scene=gltf-pbr-gallery&keep=r110-tab-ownership#cpu';
++ let browser;
++ try{
++  const {chromium}=require('playwright');browser=await chromium.launch({headless:true});A.equal(require('playwright/package.json').version,'1.62.1');A.equal(browser.version(),'151.0.7922.34');
++  const context=await browser.newContext({viewport:{width:1280,height:800},reducedMotion:'reduce'});
++  try{
++   await context.route('**/*',r=>/^https?:/.test(r.request().url())&&new URL(r.request().url()).origin!==origin?r.abort():r.continue());
++   const p=await context.newPage();p.setDefaultTimeout(90000);
++   p.on('pageerror',e=>signals.pageErrors.push(e.message));p.on('console',e=>{if(e.type()==='error')signals.consoleErrors.push(e.text())});
++   p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==origin)signals.external.push(r.url())});
++   p.on('requestfailed',r=>signals.requestFailed.push({url:r.url(),error:r.failure()?.errorText??null}));
++   p.on('response',r=>{if(r.status()>=400)signals.http.push({url:r.url(),status:r.status()})});
++   await p.goto(url,{waitUntil:'load'});
++   await p.waitForFunction(()=>{const c=$('cpu');return studio&&!busy&&!dirty&&!playing&&!document.hidden&&!c.hidden&&$('gpu').hidden&&$('backend').textContent==='CPU · Rust/WASM'&&c.dataset.renderedScene===String(mode)&&Number(c.dataset.renderSerial)>0});
++   await settle(p);
++   // One current document with no earlier/later navigation target: demarcate
++   // page-level ownership without letting browser Back/Forward leave the test.
++   const session=await context.newCDPSession(p);await session.send('Page.resetNavigationHistory');
++   const nav=await session.send('Page.getNavigationHistory');A.equal(nav.currentIndex,0);A.equal(nav.entries.length,1);A.equal(nav.entries[0].url,url);
++   p.on('framenavigated',f=>{if(f===p.mainFrame())signals.unexpectedNavigation.push(f.url())});
++   await install(p);const records=[];
++   for(const [id,initial,chord,key,mods,target,prevented] of cases){
++    // Click is real setup, then discard only setup events before the measured action.
++    await p.locator('#'+ids[initial]).click();await settle(p);
++    const before=await p.evaluate(()=>{const q=window.__r110Tabs;q.keys.length=0;q.clicks.length=0;return q.snapshot()});
++    expected(before,initial);A.equal(before.address.url,url);
++    if(chord)await p.keyboard.press(chord);else await p.locator('#'+ids[target]).click();
++    await settle(p);
++    const {after,keys,clicks}=await p.evaluate(()=>{const q=window.__r110Tabs;return {after:q.snapshot(),keys:q.keys,clicks:q.clicks}});
++    const principal=keys.filter(e=>e.key===key);
++    const record={id,initial,chord,key,mods,target,prevented,before,after,keys,clicks,principal};
++    records.push({id,raw:write(dir,id,record)});
++    expected(after,target);A.deepEqual(after.address,before.address);A.equal(after.runtime.scene,before.runtime.scene);
++    if(chord){
++     A.equal(principal.length,1);A.deepEqual(principal[0],{key,id:ids[initial],trusted:true,repeat:false,prevented,alt:mods[0],ctrl:mods[1],meta:mods[2],shift:mods[3],altGraph:false});
++     const modifierNames=['Alt','Control','Meta','Shift'], names=modifierNames.filter((_,i)=>mods[i]);
++     A.deepEqual(keys.map(e=>e.key),[...names,key]);
++     const active=[false,false,false,false];
++     for(const [i,name] of names.entries()){
++      active[modifierNames.indexOf(name)]=true;
++      A.deepEqual(keys[i],{key:name,id:ids[initial],trusted:true,repeat:false,prevented:false,alt:active[0],ctrl:active[1],meta:active[2],shift:active[3],altGraph:false});
++     }
++    }else A.deepEqual(keys,[]);
++    const activation=['enter','space','click'].includes(id);
++    A.deepEqual(clicks,activation?[{id:ids[target],trusted:true}]:[]);
++   }
++   const finalNav=await session.send('Page.getNavigationHistory');A.equal(finalNav.currentIndex,0);
++   A.deepEqual(finalNav.entries.map(x=>[x.id,x.url]),nav.entries.map(x=>[x.id,x.url]));await session.detach();
++   A(Object.values(signals).every(v=>v.length===0),signals);
++   console.log(JSON.stringify({schema:'tria-r110-studio-tab-browser-v1',source:source.source,runner:source.runner,prepared:M(bindingRaw),studio:M(html),browser:browser.version(),playwright:'1.62.1',history:{entries:nav.entries.map(x=>[x.id,x.url]),currentIndex:nav.currentIndex,finalEntries:finalNav.entries.map(x=>[x.id,x.url]),finalCurrentIndex:finalNav.currentIndex},records,signals,modified:5,healthy:12,controlledOnly:['AltGraph'],scope:'trusted page-delivered Chromium keyboard and mouse, real Studio DOM/focus/ARIA, no OS navigation/AT/physical GPU claim'},null,2));
++  }finally{await context.close()}
++ }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
++}
++main().catch(e=>{console.error('R110_STUDIO_TAB_BROWSER_FAILURE',e);process.exitCode=2});
+diff --git a/scripts/r110-studio-tab-ownership/run-ordinary.sh b/scripts/r110-studio-tab-ownership/run-ordinary.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..21b6ceaec981376f531fe0a62e6b4b4328d3cf8f
+--- /dev/null
++++ b/scripts/r110-studio-tab-ownership/run-ordinary.sh
+@@ -0,0 +1,43 @@
++#!/usr/bin/env bash
++# One same-job Pages output, frozen controlled source test and fresh browser.
++set -euo pipefail
++[[ $# = 4 ]]
++R="$(realpath "$1")"; P="$(realpath "$2")"; B="$(realpath "$3")"; E="$(realpath -m "$4")"
++S="$(cd "$(dirname "$0")" && pwd -P)"
++[[ "$S" == "$R/scripts/r110-studio-tab-ownership" && ! -e "$E" ]]
++mkdir -p "$E"
++manifest() {
++  (cd "$E"; find . -type f ! -path './SHA256SUMS' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS || exit 1
++   test -s SHA256SUMS && sha256sum --strict -c SHA256SUMS >/dev/null)
++}
++finish() {
++  local rc=$?; trap - EXIT
++  printf '%s\n' "$rc" > "$E/gate.exit"
++  if ! manifest; then rc=1; printf '%s\n' "$rc" > "$E/gate.exit"; manifest || true; fi
++  exit "$rc"
++}
++trap finish EXIT
++capture() {
++  local tag=$1 rc=0; shift
++  printf '%q ' "$@" > "$E/$tag.command"; printf '\n' >> "$E/$tag.command"
++  "$@" > "$E/$tag.stdout" 2> "$E/$tag.stderr" || rc=$?
++  printf '%s\n' "$rc" > "$E/$tag.exit"
++  cat "$E/$tag.stdout"; cat "$E/$tag.stderr" >&2
++  [[ "$rc" == 0 && ! -s "$E/$tag.stderr" ]]
++}
++cd "$R"
++node --version > "$E/node.txt"
++[[ "$(cat "$E/node.txt")" =~ ^v24\.[0-9]+\.[0-9]+$ ]]
++node --check scripts/r110-studio-tab-modifier-ownership.test.cjs
++node --check "$S/browser.cjs"
++# This is the already-admitted current-source Pages binding verifier, NOT a
++# second compiler/build. Keep the previous R109 gate and its historical raw intact.
++capture prepare python3 -B scripts/r109-studio-authored-metallic/prepare-ordinary.py "$R" "$P" "$B"
++capture current python3 -B "$S/verify.py" current "$R" "$P" "$B" "$E"
++capture pure env TRIA_R110_STUDIO_SOURCE="$R/apps/studio/index.html" node --test --test-reporter=tap scripts/r110-studio-tab-modifier-ownership.test.cjs
++capture browser node "$S/browser.cjs" "$P" "$E/prepare.stdout" "$E/raw"
++capture verify python3 -B "$S/verify.py" verify "$R" "$P" "$B" "$E"
++test "$(find "$E/raw" -type f | wc -l)" = 17
++# 5 captures × command/stdout/stderr/exit, node.txt, 17 raw and final gate.exit.
++test "$(find "$E" -type f | wc -l)" = 38
++echo 'R110_PAGES_STUDIO_TAB_OWNERSHIP_HARD_PASS pure_corrected=6 pure_healthy=8 browser_corrected=5 browser_healthy=12 browser_raw=17 altgraph_controlled_only=1 reused_pages_build=1'
+diff --git a/scripts/r110-studio-tab-ownership/verify.py b/scripts/r110-studio-tab-ownership/verify.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..159498da592491bd250d74539e49cfa74555f383
+--- /dev/null
++++ b/scripts/r110-studio-tab-ownership/verify.py
+@@ -0,0 +1,212 @@
++#!/usr/bin/env python3
++"""Independent exact-current Studio tab witness. No browser invocation."""
++import hashlib
++import json
++import os
++from pathlib import Path
++import re
++import subprocess
++import sys
++
++IDS = ("tab-scenes", "tab-inspector", "tab-tree")
++PANES = ("pane-scenes", "pane-inspector", "pane-tree")
++FIXTURE = "scripts/r110-studio-tab-modifier-ownership.test.cjs"
++FIXTURE_SHA = "2dab90d78cbab807732654af266f42da470fe120a739749bec2195d26795d0da"
++HANDLER_SHA = "3a76e26ac43549e46316bcad988b7003580cd34812bf651bdf1a711ef247e4fe"
++S = "scripts/r110-studio-tab-ownership/"
++SCOPE = "trusted page-delivered Chromium keyboard and mouse, real Studio DOM/focus/ARIA, no OS navigation/AT/physical GPU claim"
++MATRIX = (
++    ("alt-left", 1, "Alt+ArrowLeft", "ArrowLeft", [True, False, False, False], 1, False),
++    ("alt-right", 1, "Alt+ArrowRight", "ArrowRight", [True, False, False, False], 1, False),
++    ("ctrl-home", 1, "Control+Home", "Home", [False, True, False, False], 1, False),
++    ("meta-end", 1, "Meta+End", "End", [False, False, True, False], 1, False),
++    ("ctrl-meta-left", 1, "Control+Meta+ArrowLeft", "ArrowLeft", [False, True, True, False], 1, False),
++    ("left-wrap", 0, "ArrowLeft", "ArrowLeft", [False, False, False, False], 2, True),
++    ("right-wrap", 2, "ArrowRight", "ArrowRight", [False, False, False, False], 0, True),
++    ("home", 1, "Home", "Home", [False, False, False, False], 0, True),
++    ("end", 1, "End", "End", [False, False, False, False], 2, True),
++    ("left", 1, "ArrowLeft", "ArrowLeft", [False, False, False, False], 0, True),
++    ("right", 1, "ArrowRight", "ArrowRight", [False, False, False, False], 2, True),
++    ("shift-only", 1, "Shift+ArrowRight", "ArrowRight", [False, False, False, True], 2, True),
++    ("enter", 1, "Enter", "Enter", [False, False, False, False], 1, False),
++    ("space", 1, "Space", " ", [False, False, False, False], 1, False),
++    ("escape", 1, "Escape", "Escape", [False, False, False, False], 1, False),
++    ("letter", 1, "a", "a", [False, False, False, False], 1, False),
++    ("click", 1, None, None, None, 2, False),
++)
++
++
++def sha(b):
++    return hashlib.sha256(b).hexdigest()
++
++
++def meta(b):
++    return {"bytes": len(b), "sha256": sha(b)}
++
++
++def read(p):
++    assert p.is_file() and p.resolve() == p and not p.is_symlink(), p
++    return p.read_bytes()
++
++
++def load(p):
++    return json.loads(read(p))
++
++
++def handler(b):
++    first, last = b"function setActiveTab(paneId) {", b"function updateContextPanels() {"
++    assert b.count(first) == b.count(last) == 1 and b.index(first) < b.index(last)
++    return b[b.index(first):b.index(last)]
++
++
++def current(root, pages, binding, evidence):
++    git = lambda *a: subprocess.check_output(["git", "-C", str(root), *a])
++    commit, tree = git("rev-parse", "HEAD", "HEAD^{tree}").decode().splitlines()
++    assert commit == os.environ["GITHUB_SHA"] and not git("status", "--porcelain", "--untracked-files=no")
++    runner = {"run": int(os.environ["GITHUB_RUN_ID"]), "attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]), "job": os.environ["GITHUB_JOB"]}
++    assert runner["run"] > 0 and runner["attempt"] > 0 and runner["job"] == "build"
++    files = [FIXTURE, S+"browser.cjs", S+"verify.py", S+"run-ordinary.sh", S+"ORDINARY.md", "apps/studio/index.html"]
++    pins = {}
++    for name in files:
++        b = read(root / name)
++        assert b == git("show", "HEAD:"+name), name
++        pins[name] = meta(b)
++    assert pins[FIXTURE]["sha256"] == FIXTURE_SHA
++    source = read(root / "apps/studio/index.html")
++    html = read(pages / "studio/index.html")
++    assert sha(handler(source)) == HANDLER_SHA and handler(source) == handler(html)
++    prep = load(evidence / "prepare.stdout")
++    assert prep["schema"] == "tria-r109-studio-metallic-ordinary-v1"
++    assert prep["source"] == {"commit": commit, "tree": tree}
++    assert prep["runner"] == prep["compileOrigin"] == runner and prep["reusedCurrentPagesBuild"] is True
++    assert prep["binding"] == meta(read(binding)) and prep["studio"] == meta(html)
++    assert len(prep["pagesFiles"]) == 37
++    assert prep["sourcePins"]["apps/studio/index.html"] == pins["apps/studio/index.html"]
++    for name, h in prep["pagesFiles"].items():
++        assert meta(read(pages / name)) == h, name
++    return {"source": prep["source"], "runner": runner, "studio": meta(html), "fixture": pins[FIXTURE],
++            "handlerSha256": HANDLER_SHA, "sourcePins": pins, "prepared": meta(read(evidence / "prepare.stdout")), "reusedCurrentPagesBuild": True, "pagesFiles": 37}
++
++
++def tabs(index):
++    return [{"id": name, "role": "tab", "controls": PANES[i], "selected": str(i == index).lower(),
++             "tabIndex": 0 if i == index else -1} for i, name in enumerate(IDS)]
++
++
++def panes(index):
++    return [{"id": name, "role": "tabpanel", "labelledBy": IDS[i], "hidden": i != index}
++            for i, name in enumerate(PANES)]
++
++
++def check_state(state, index, url):
++    assert set(state) == {"focus", "tabs", "panes", "address", "runtime"}
++    assert state["focus"] == IDS[index] and state["tabs"] == tabs(index) and state["panes"] == panes(index)
++    a, r = state["address"], state["runtime"]
++    assert set(a) == {"url", "timeOrigin", "historyLength", "navigations"} and a["url"] == url
++    assert type(a["historyLength"]) is int and a["historyLength"] > 0 and a["navigations"] == 1
++    assert isinstance(a["timeOrigin"], (float, int)) and a["timeOrigin"] > 0
++    assert set(r) == {"ready", "backend", "forcedCpu", "scene", "visible", "serial"}
++    assert r["ready"] is r["forcedCpu"] is r["visible"] is True and r["backend"] == "CPU · Rust/WASM" and r["scene"] == 0
++    assert type(r["serial"]) is int and r["serial"] > 0
++
++
++def check_record(row, spec, url):
++    rid, initial, chord, key, mods, target, prevented = spec
++    assert set(row) == {"id", "initial", "chord", "key", "mods", "target", "prevented", "before", "after", "keys", "clicks", "principal"}
++    assert [row[n] for n in ("id", "initial", "chord", "key", "mods", "target", "prevented")] == list(spec)
++    check_state(row["before"], initial, url)
++    check_state(row["after"], target, url)
++    assert row["before"]["address"] == row["after"]["address"]
++    assert row["before"]["runtime"]["scene"] == row["after"]["runtime"]["scene"]
++    keys = row["keys"]
++    principal = [e for e in keys if e["key"] == key]
++    assert principal == row["principal"]
++    assert all(e["trusted"] is True and e["repeat"] is False for e in keys)
++    if chord:
++        principal_expected = {"key": key, "id": IDS[initial], "trusted": True, "repeat": False, "prevented": prevented,
++                              "alt": mods[0], "ctrl": mods[1], "meta": mods[2], "shift": mods[3], "altGraph": False}
++        assert principal == [principal_expected]
++        names = ("Alt", "Control", "Meta", "Shift")
++        active = [False] * 4
++        extra = []
++        for i, name in enumerate(names):
++            if mods[i]:
++                active[i] = True
++                extra.append({"key": name, "id": IDS[initial], "trusted": True, "repeat": False, "prevented": False,
++                              "alt": active[0], "ctrl": active[1], "meta": active[2], "shift": active[3], "altGraph": False})
++        assert keys == extra + [principal_expected]
++    else:
++        assert keys == []
++    assert row["clicks"] == ([{"id": IDS[target], "trusted": True}] if rid in ("enter", "space", "click") else [])
++
++
++def verify_pure(source, e):
++    assert read(e / "pure.exit") == b"0\n" and not read(e / "pure.stderr")
++    text = read(e / "pure.stdout").decode()
++    marker = re.findall(r"^# R110_STUDIO_TAB_SOURCE (.+)$", text, re.M)
++    assert len(marker) == 1 and json.loads(marker[0]) == {"sourceSha256": source["sourcePins"]["apps/studio/index.html"]["sha256"],
++                                                           "handlerSha256": HANDLER_SHA, "tabs": [list(x) for x in zip(IDS, PANES)]}
++    assert text.splitlines().count("TAP version 13") == 1
++    results = re.findall(r"^(ok|not ok) (\d+) - (R110_(REQUIRED|POSITIVE) .+)$", text, re.M)
++    assert len(results) == 14 and [int(x[1]) for x in results] == list(range(1, 15))
++    assert all(x[0] == "ok" for x in results) and len({x[2] for x in results}) == 14
++    labels = (
++        "R110_REQUIRED Alt+Left browser-back chord is not owned by Studio tabs",
++        "R110_REQUIRED Alt+Right browser-forward chord is not owned by Studio tabs",
++        "R110_REQUIRED Ctrl+Home document-navigation chord is not owned by Studio tabs",
++        "R110_REQUIRED Meta+End document-navigation chord is not owned by Studio tabs",
++        "R110_REQUIRED AltGraph navigation event is not owned by Studio tabs",
++        "R110_REQUIRED mixed Ctrl+Meta navigation chord is not owned by Studio tabs",
++        "R110_POSITIVE plain Left wraps first to last and updates aria/panes/focus",
++        "R110_POSITIVE plain Right wraps last to first and updates aria/panes/focus",
++        "R110_POSITIVE plain Home selects first tab",
++        "R110_POSITIVE plain End selects last tab",
++        "R110_POSITIVE plain Left from middle selects previous tab",
++        "R110_POSITIVE plain Right from middle selects next tab",
++        "R110_POSITIVE Enter/Space/non-navigation keys are not consumed",
++        "R110_POSITIVE click route still updates only selected tab and pane",
++    )
++    assert tuple(x[2] for x in results) == labels
++    assert tuple(re.findall(r"^# Subtest: (.+)$", text, re.M)) == labels
++    assert [x[3] for x in results].count("REQUIRED") == 6 and [x[3] for x in results].count("POSITIVE") == 8
++    for n, count in (("tests", 14), ("suites", 0), ("pass", 14), ("fail", 0), ("cancelled", 0), ("skipped", 0), ("todo", 0)):
++        assert re.findall(rf"^# {n} (\d+)$", text, re.M) == [str(count)]
++    assert re.findall(r"^1\.\.(\d+)$", text, re.M) == ["14"]
++    return {"required": 6, "healthy": 8, "raw": meta(read(e / "pure.stdout"))}
++
++
++def verify(root, pages, binding, e):
++    source = current(root, pages, binding, e)
++    assert source == load(e / "current.stdout")
++    pure = verify_pure(source, e)
++    assert read(e / "browser.exit") == b"0\n" and not read(e / "browser.stderr")
++    b = load(e / "browser.stdout")
++    assert b["schema"] == "tria-r110-studio-tab-browser-v1" and b["scope"] == SCOPE
++    for n in ("source", "runner", "studio", "prepared"):
++        assert b[n] == source[n]
++    assert b["browser"] == "151.0.7922.34" and b["playwright"] == "1.62.1"
++    assert b["modified"] == 5 and b["healthy"] == 12 and b["controlledOnly"] == ["AltGraph"]
++    assert b["signals"] == {k: [] for k in ("pageErrors", "consoleErrors", "external", "requestFailed", "http", "unexpectedNavigation")}
++    nav = b["history"]
++    assert nav["currentIndex"] == nav["finalCurrentIndex"] == 0 and nav["entries"] == nav["finalEntries"] and len(nav["entries"]) == 1
++    entry_id, url = nav["entries"][0]
++    assert type(entry_id) is int and entry_id > 0
++    assert re.fullmatch(r"http://127\.0\.0\.1:[1-9]\d*/tria-rs/studio/\?scene=gltf-pbr-gallery&keep=r110-tab-ownership#cpu", url)
++    records = b["records"]
++    assert [x["id"] for x in records] == [x[0] for x in MATRIX]
++    assert {p.name for p in (e / "raw").iterdir()} == {x[0]+".json" for x in MATRIX}
++    for spec, entry in zip(MATRIX, records):
++        filename = spec[0]+".json"
++        raw = read(e / "raw" / filename)
++        assert entry == {"id": spec[0], "raw": {"file": filename, **meta(raw)}}
++        check_record(json.loads(raw), spec, url)
++    return {"schema": "tria-r110-studio-tab-independent-v1", "source": source, "controlled": pure,
++            "browser": {"modified": 5, "healthy": 12, "rawFiles": 17, "controlledOnly": ["AltGraph"], "receipt": meta(read(e / "browser.stdout"))},
++            "scope": SCOPE}
++
++
++if __name__ == "__main__":
++    assert len(sys.argv) == 6 and sys.argv[1] in ("current", "verify")
++    args = tuple(Path(x).resolve() for x in sys.argv[2:])
++    result = current(*args) if sys.argv[1] == "current" else verify(*args)
++    print(json.dumps(result, sort_keys=True, indent=2))
+diff --git a/scripts/r110_orbit_ordinary.py b/scripts/r110_orbit_ordinary.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..8b9dd17f99fa331cd522dd82f618c574c5e96ecf
+--- /dev/null
++++ b/scripts/r110_orbit_ordinary.py
+@@ -0,0 +1,301 @@
++#!/usr/bin/env python3
++"""R110 Orbit source/installed proof: one existing canonical consumer, no build."""
++import argparse
++import hashlib
++import json
++import os
++from pathlib import Path
++import re
++import subprocess
++import tarfile
++
++ROOT = Path(__file__).resolve().parents[1]
++PACKAGE = ROOT / "packages/tria-web"
++SCOPE = "actual SDK and tracked candidate WASM under Node synthetic EventTarget; no browser or physical GPU"
++PINS = {
++    "r110-orbit-option-admission.test.mjs": (
++        "238c53863387fd198abf35d550f3bc1a3bd762e76fe350e232c38f8f9c83267d",
++        "470880fbe2a0fabf371a89a41bdbdda839dba0cb1649591795dfc17c141f045e"),
++    "r110-orbit-option-snapshot.test.mjs": (
++        "c4d187ba3dec0f99622d36b3895de7d5158c6174e555e4346f29ebbefffae70e",
++        "0cbbddebb935a569780df3b1e493c78dbde136dbcb90560360dbda5cbd1ccee0"),
++}
++SHARED = "2a47f948998c2c0eab993068c21dd2b86dac47cfdb089edc58e1f7711049e8df"
++CONTROLS = "9152e3ee62396f8b5f3e81cf9da761c1554e810e0f480f08771b7c9393ad0adf"
++REPLACEMENTS = (
++    (b'"../src/index.ts"', b'"@tria-rs/web"'),
++    (b'"../src/gpu.ts"', b'"@tria-rs/web/gpu"'),
++    (b'new URL(`../wasm/tria_wasm${suffix}_bg.wasm`, import.meta.url)',
++     b'new URL(import.meta.resolve(`@tria-rs/web/wasm/tria_wasm${suffix}_bg.wasm`))'),
++)
++ENTRIES = ("CPU", "GPU module")
++TITLES = {
++    list(PINS)[0]: [
++        f"{entry}: {title}"
++        for entry in ENTRIES
++        for title in (
++            "invalid JS orbit pan=true rejects atomically",
++            'invalid JS orbit pan="groundd" rejects atomically',
++            'invalid JS orbit zoom="false" rejects atomically',
++            "invalid JS orbit rotate=0 rejects atomically",
++            "omitted and valid orbit modes retain real input and ownership behavior",
++        )
++    ],
++    list(PINS)[1]: [
++        f"{entry}: {title}"
++        for entry in ENTRIES
++        for title in (
++            "explicit undefined orbit flags match omitted defaults",
++            "validated flag getters are read once and event guards use admitted values",
++        )
++    ],
++}
++ALL_TITLES = [title for titles in TITLES.values() for title in titles]
++COMMAND = ["node", "--test", "--test-reporter=tap", *PINS]
++assert len(ALL_TITLES) == len(set(ALL_TITLES)) == 14
++
++
++def sha(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def measure(data):
++    return {"bytes": len(data), "sha256": sha(data)}
++
++
++def read(path):
++    assert path.is_file() and not path.is_symlink(), path
++    return path.read_bytes()
++
++
++def strict_json(raw):
++    def unique(items):
++        out = {}
++        for key, value in items:
++            assert key not in out, key
++            out[key] = value
++        return out
++    return json.loads(raw, object_pairs_hook=unique)
++
++
++def write(path, data):
++    with path.open("xb") as f:
++        f.write(data)
++
++
++def emit(path, value):
++    write(path, (json.dumps(value, sort_keys=True, indent=2) + "\n").encode())
++
++
++def transform(raw, name):
++    assert sha(raw) == PINS[name][0]
++    installed = raw
++    for old, new in REPLACEMENTS:
++        assert installed.count(old) == 1 and installed.count(new) == 0
++        installed = installed.replace(old, new, 1)
++    assert sha(installed) == PINS[name][1]
++    back = installed
++    for old, new in reversed(REPLACEMENTS):
++        assert back.count(new) == 1 and back.count(old) == 0
++        back = back.replace(new, old, 1)
++    assert back == raw
++    return installed
++
++
++def selected(lines, pattern):
++    matches = [m[1] for line in lines if (m := pattern.fullmatch(line))]
++    assert len(matches) == 14 and len(set(matches)) == 14 and set(matches) == set(ALL_TITLES)
++    # The aggregate reporter can schedule distinct files independently. Keep
++    # the exact title inventory in each scope without depending on file order.
++    scopes = {name: [title for title in matches if title in titles]
++              for name, titles in TITLES.items()}
++    assert scopes == TITLES
++    return scopes
++
++
++def source_observation(raw):
++    lines = raw.decode("utf8", errors="strict").splitlines()
++    totals = [line for line in lines if line.startswith("ℹ tests ")]
++    assert len(totals) == 1 and re.fullmatch(r"ℹ tests [1-9][0-9]*", totals[0])
++    total = int(totals[0].split()[-1])
++    assert total >= 14
++    for key, value in {"pass": total, "suites": 0, "fail": 0,
++                       "cancelled": 0, "skipped": 0, "todo": 0}.items():
++        assert [line for line in lines if line.startswith("ℹ " + key + " ")] == [f"ℹ {key} {value}"]
++    own = "|".join(re.escape(title) for title in ALL_TITLES)
++    scopes = selected(lines, re.compile(r"✔ (" + own + r") \([0-9]+(?:\.[0-9]+)?ms\)"))
++    return {"reporter": "spec", "aggregateTests": total, "aggregatePasses": total,
++            "tests": 14, "passed": 14, "scopedTitles": scopes}
++
++
++def tap_observation(raw, stderr, exit_code):
++    assert exit_code == 0 and not stderr
++    lines = raw.decode("utf8", errors="strict").splitlines()
++    assert lines.count("TAP version 13") == 1
++    assert [line for line in lines if re.fullmatch(r"1\.\.[0-9]+", line)] == ["1..14"]
++    for key, value in {"tests": 14, "pass": 14, "fail": 0, "suites": 0,
++                       "cancelled": 0, "skipped": 0, "todo": 0}.items():
++        assert [line for line in lines if line.startswith("# " + key + " ")] == [f"# {key} {value}"]
++    rows = [m.groups() for line in lines if (m := re.fullmatch(r"(ok|not ok) ([1-9][0-9]*) - (.+)", line))]
++    assert len(rows) == 14 and [int(n) for _, n, _ in rows] == list(range(1, 15))
++    assert all(status == "ok" for status, _, _ in rows)
++    assert [line.removeprefix("# Subtest: ") for line in lines if line.startswith("# Subtest: ")] == [title for _, _, title in rows]
++    own = "|".join(re.escape(title) for title in ALL_TITLES)
++    scopes = selected(lines, re.compile(r"ok [1-9][0-9]* - (" + own + r")"))
++    return {"reporter": "tap", "tests": 14, "passed": 14, "scopedTitles": scopes}
++
++
++def git(*args):
++    return subprocess.check_output(["git", "-C", str(ROOT), *args],
++                                   env={**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0"})
++
++
++def archive_inventory(archive, report):
++    archive_bytes = read(archive)
++    assert measure(archive_bytes) == {"bytes": report["archiveBytes"], "sha256": report["archiveSha256"]}
++    assert archive.name == report["archive"]
++    expected = {row["path"]: {"bytes": row["bytes"], "sha256": row["sha256"]} for row in report["files"]}
++    assert len(expected) == len(report["files"]) == 70
++    actual = {}
++    with tarfile.open(archive, "r:gz") as tar:
++        for member in tar:
++            assert member.isfile() and not member.linkname and not member.pax_headers
++            assert member.name.startswith("package/")
++            name = member.name.removeprefix("package/")
++            assert name not in actual and "\\" not in name and ":" not in name
++            assert all(part not in ("", ".", "..") for part in name.split("/"))
++            data = tar.extractfile(member).read()
++            assert len(data) == member.size
++            actual[name] = data
++    assert {k: measure(v) for k, v in actual.items()} == expected
++    return actual
++
++
++def current_origin(archive, report, members):
++    # Independent static closure check against the fresh tracked candidate,
++    # never accepts manually rebound or historical OLD WASM bytes.
++    from package import project
++    from web_sources import verify_current
++    assert not git("status", "--porcelain", "--untracked-files=no")
++    binding = verify_current(ROOT, {name for name, _ in project()}, require_tracked=True)
++    assert binding["mode"] == "fresh_build"
++    assert sha(read(PACKAGE / "src/controls.ts")) == CONTROLS
++    source_files = sorted(name for name in members if name.startswith(("src/", "wasm/")))
++    assert len([name for name in source_files if name.startswith("src/")]) == 10
++    assert len([name for name in source_files if name.startswith("wasm/")]) == 10
++    assert all(members[name] == read(PACKAGE / name) for name in source_files)
++    assert {"wasm/tria_wasm_bg.wasm", "wasm/tria_wasm_gpu_bg.wasm",
++            "wasm/BUILD_BINDING.json", "wasm/SOURCES.sha256"} <= set(source_files)
++    assert strict_json(members["wasm/BUILD_BINDING.json"]) == binding
++    compiled = sorted(name for name in members if name.startswith("dist/"))
++    assert len(compiled) == 30
++    assert {"dist/controls.js", "dist/index.js", "dist/gpu.js"} <= set(compiled)
++    inventory = {name: measure(data) for name, data in members.items()}
++    meta = strict_json(members["package.json"])
++    assert meta["name"] == "@tria-rs/web"
++    assert meta["exports"]["."]["import"] == "./dist/index.js"
++    assert meta["exports"]["./gpu"]["import"] == "./dist/gpu.js"
++    assert meta["exports"]["./wasm/*"] == "./wasm/*"
++    return {"sourceCommit": git("rev-parse", "HEAD").decode().strip(),
++            "sourceTree": git("rev-parse", "HEAD^{tree}").decode().strip(),
++            "canonical": measure(read(archive)), "canonicalMembers": len(members),
++            "canonicalInventorySha256": sha(json.dumps(inventory, sort_keys=True, separators=(",", ":")).encode()),
++            "compilerInputCount": len(binding["inputs"]["files"]),
++            "compilerInputSha256": binding["inputs"]["sha256"],
++            "buildBindingSha256": sha(members["wasm/BUILD_BINDING.json"]),
++            "sourceAndWasmMembers": {name: inventory[name] for name in source_files},
++            "compiledMembers": {name: inventory[name] for name in compiled}}
++
++
++def check_packed_orbit(stage, consumer, archive, report, evidence):
++    """Called once in npm_consumer's existing offline installed package."""
++    evidence.mkdir(parents=True)
++    members = archive_inventory(archive, report)
++    origin = current_origin(archive, report, members)
++    installed_package = consumer / "node_modules/@tria-rs/web"
++    assert installed_package.is_dir() and installed_package.resolve() == installed_package
++    actual = {str(path.relative_to(installed_package)): read(path)
++              for path in installed_package.rglob("*") if path.is_file()}
++    assert actual == members
++    assert all(not path.is_symlink() for path in installed_package.rglob("*"))
++    assert all(read(stage / name) == members[name] for name in members)
++    shared = read(stage / "test/shared.mjs")
++    assert sha(shared) == SHARED and shared == read(PACKAGE / "test/shared.mjs")
++    write(consumer / "shared.mjs", shared)
++    write(evidence / "shared.mjs", shared)
++    files = {}
++    for name in PINS:
++        raw = read(stage / "test" / name)
++        assert raw == read(PACKAGE / "test" / name)
++        installed = transform(raw, name)
++        write(consumer / name, installed)
++        write(evidence / ("source-" + name), raw)
++        write(evidence / ("installed-" + name), installed)
++        files[name] = {"source": measure(raw), "installed": measure(installed),
++                       "literalReplacements": 3, "inverseExact": True}
++    emit(evidence / "installed.command.json", COMMAND)
++    try:
++        result = subprocess.run(COMMAND, cwd=consumer, capture_output=True, check=False, timeout=300)
++        code, stdout, stderr = result.returncode, result.stdout, result.stderr
++    except subprocess.TimeoutExpired as exc:
++        code, stdout, stderr = 124, exc.stdout or b"", exc.stderr or b""
++    write(evidence / "installed.stdout", stdout)
++    write(evidence / "installed.stderr", stderr)
++    write(evidence / "installed.exit", f"{code}\n".encode())
++    parsed = tap_observation(stdout, stderr, code)
++    value = {"schema": "tria-r110-orbit-ordinary-installed-v1", "status": "PASS",
++             "scope": SCOPE, "origin": origin, "fixtures": files, "shared": measure(shared),
++             "run": {"exit": code, "stdout": measure(stdout), "stderr": measure(stderr),
++                     "actualTapStdout": stdout.decode("utf8", errors="strict"), **parsed}}
++    emit(evidence / "installed-receipt.json", value)
++    return value
++
++
++def join(source_log, package_report, archive, evidence):
++    report_raw = read(package_report)
++    report = strict_json(report_raw)
++    packed = report["orbitOptionAdmissionWitness"]
++    assert set(packed) == {"schema", "status", "scope", "origin", "fixtures", "shared", "run"}
++    assert packed["schema"] == "tria-r110-orbit-ordinary-installed-v1"
++    assert packed["status"] == "PASS" and packed["scope"] == SCOPE
++    assert strict_json(read(evidence / "installed-receipt.json")) == packed
++    members = archive_inventory(archive, report)
++    assert current_origin(archive, report, members) == packed["origin"]
++    assert set(packed["fixtures"]) == set(PINS)
++    for name in PINS:
++        raw = read(PACKAGE / "test" / name)
++        installed = transform(raw, name)
++        assert read(evidence / ("source-" + name)) == raw
++        assert read(evidence / ("installed-" + name)) == installed
++        assert packed["fixtures"][name] == {"source": measure(raw), "installed": measure(installed),
++                                          "literalReplacements": 3, "inverseExact": True}
++    shared = read(PACKAGE / "test/shared.mjs")
++    assert sha(shared) == SHARED and read(evidence / "shared.mjs") == shared
++    assert packed["shared"] == measure(shared)
++    assert strict_json(read(evidence / "installed.command.json")) == COMMAND
++    stdout, stderr = read(evidence / "installed.stdout"), read(evidence / "installed.stderr")
++    assert read(evidence / "installed.exit") == b"0\n"
++    observed = tap_observation(stdout, stderr, 0)
++    assert packed["run"] == {"exit": 0, "stdout": measure(stdout), "stderr": measure(stderr),
++                             "actualTapStdout": stdout.decode("utf8", errors="strict"), **observed}
++    source_raw = read(source_log)
++    source = source_observation(source_raw)
++    assert source["scopedTitles"] == observed["scopedTitles"]
++    return {"schema": "tria-r110-orbit-ordinary-source-installed-v1", "scope": SCOPE,
++            "status": "PASS", "origin": packed["origin"], "sourceLog": measure(source_raw),
++            "packageReport": measure(report_raw), "source": source,
++            "installed": observed, "installedRaw": {"stdout": measure(stdout), "stderr": measure(stderr)},
++            "exactNamedAssertionParity": True, "noRepeatedRuntime": True}
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    for name in ("source-log", "package-report", "archive", "evidence"):
++        parser.add_argument("--" + name, required=True, type=Path)
++    args = parser.parse_args()
++    print(json.dumps(join(args.source_log, args.package_report, args.archive, args.evidence),
++                     sort_keys=True, separators=(",", ":")))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/run-r110-gpu-custom-topology-ordinary.sh b/scripts/run-r110-gpu-custom-topology-ordinary.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..11d3ae5736de59f7391d56537fa966b4f47a7808
+--- /dev/null
++++ b/scripts/run-r110-gpu-custom-topology-ordinary.sh
+@@ -0,0 +1,71 @@
++#!/usr/bin/env bash
++# Permanent strict Linux software-Vulkan native proof; broad strict adapter
++# tests exclude this exact ignored fixture so it executes only once per job.
++set -euo pipefail
++test "$#" = 1
++E="$(realpath -m "$1")"
++H="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
++ROOT="$(cd -- "$H/.." && pwd -P)"
++cd "$ROOT"
++test ! -e "$E"
++mkdir -p "$E"
++manifest() {
++    (cd "$E" || exit 1; find . -type f ! -path ./SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS || exit 1; sha256sum --strict -c SHA256SUMS >/dev/null)
++}
++finish() {
++    local rc=$?
++    trap - EXIT
++    printf '%s\n' "$rc" > "$E/gate.exit"
++    if ! manifest; then
++        rc=1
++        printf '%s\n' "$rc" > "$E/gate.exit"
++        manifest || true
++    fi
++    exit "$rc"
++}
++trap finish EXIT
++fixture=crates/tria-wgpu/tests/r110_custom_raw_topology.rs
++guard=scripts/verify-r110-gpu-custom-topology.py
++runner=scripts/run-r110-gpu-custom-topology-ordinary.sh
++scene=crates/tria-wgpu/src/scene.rs
++# Preserve the frozen tested fixture and observer. Record the current checkout
++# identity rather than pinning all future releases to the R110 scene blob.
++printf '%s  %s\n%s  %s\n' 3bf0bf7eeafdf685b3252ed323e1856fd39d7fa728e263e3916973817ca53c2f "$fixture" e9faf8d120c724f517be52a8d3e325c6c14ee15166cc2b5f20d90eccf9ed1eb0 "$guard" > "$E/frozen-pins.sha256"
++sha256sum --strict -c "$E/frozen-pins.sha256" > "$E/frozen-pins.log"
++source_snapshot() {
++    git rev-parse HEAD 'HEAD^{tree}'
++    for file in "$scene" "$fixture" "$guard" "$runner"; do
++        local blob
++        blob="$(git rev-parse "HEAD:$file")"
++        test "$(git hash-object "$file")" = "$blob"
++        printf '%s  %s  %s\n' "$blob" "$(sha256sum "$file" | cut -d ' ' -f 1)" "$file"
++    done
++}
++source_snapshot > "$E/source-before.txt"
++{ rustc -Vv; cargo -Vv; } > "$E/toolchain.log"
++mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print)
++test "${#icds[@]}" = 1
++export VK_ICD_FILENAMES="${icds[0]}" VK_DRIVER_FILES="${icds[0]}" WGPU_BACKEND=vulkan CARGO_TERM_COLOR=never
++export XDG_RUNTIME_DIR="$E/xdg"
++mkdir -m 700 "$XDG_RUNTIME_DIR"
++{
++    printf 'WGPU_BACKEND=%s\nVK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\n' "$WGPU_BACKEND" "$VK_ICD_FILENAMES" "$VK_DRIVER_FILES"
++    sha256sum "$VK_ICD_FILENAMES"
++} > "$E/adapter.log"
++# The strict caller has already built the all-feature locked native suite.
++cmd=(cargo test --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r110_custom_raw_topology r110_visible_raw_custom_shader_topology_requires_typed_denial -- --exact --ignored --nocapture --test-threads=1)
++printf '%q ' "${cmd[@]}" > "$E/command.txt"
++printf '\n' >> "$E/command.txt"
++rc=0
++"${cmd[@]}" > "$E/stdout.log" 2> "$E/stderr.log" || rc=$?
++printf '%s\n' "$rc" > "$E/exit.txt"
++cat "$E/stdout.log"; cat "$E/stderr.log" >&2
++verified=0
++python3 -B "$guard" "$E/stdout.log" "$E/stderr.log" "$E/exit.txt" > "$E/independent-receipt.json" 2> "$E/oracle.stderr" || verified=$?
++printf '%s\n' "$verified" > "$E/oracle.exit"
++cat "$E/independent-receipt.json"; cat "$E/oracle.stderr" >&2
++source_snapshot > "$E/source-after.txt"
++cmp -s "$E/source-before.txt" "$E/source-after.txt"
++test "$rc" = 0
++test "$verified" = 0
++test ! -s "$E/oracle.stderr"
+diff --git a/scripts/test_build_pages.py b/scripts/test_build_pages.py
+index 2b75dd096c2dc5d4ac99cce0f33adeb29edc3eaf..17cd1c7e591d88949208028e025fbbdfc79565eb 100644
+--- a/scripts/test_build_pages.py
++++ b/scripts/test_build_pages.py
+@@ -5325,5 +5325,67 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
+ 
+ 
+ 
++    def test_permanent_r110_studio_tab_keyboard_ownership_gate(self):
++        import ast
++        import hashlib
++        from package import ROOT
++        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
++        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
++        prior = '      - name: R109 current Studio authored metallic ownership\n'
++        step = '      - name: R110 current Studio tab keyboard ownership\n'
++        upload = '      - uses: actions/upload-artifact@v4'
++        self.assertEqual(workflow.count(build), 1)
++        self.assertEqual(workflow.count(step), 1)
++        self.assertLess(workflow.index(build), workflow.index(prior))
++        self.assertLess(workflow.index(prior), workflow.index(step))
++        self.assertLess(workflow.index(step), workflow.index(upload))
++        for exact in ("- 'scripts/r110-studio-tab-modifier-ownership.test.cjs'",
++                      "- 'scripts/r110-studio-tab-ownership/**'"):
++            self.assertIn(exact, workflow)
++        body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
++        command = 'bash scripts/r110-studio-tab-ownership/run-ordinary.sh "$ROOT" "$P" "$B" "$E"'
++        self.assertEqual(workflow.count(command), 1)
++        for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-tab-ownership"',
++                      'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', command):
++            self.assertIn(exact, body)
++        pins = {
++            "scripts/r110-studio-tab-modifier-ownership.test.cjs": "2dab90d78cbab807732654af266f42da470fe120a739749bec2195d26795d0da",
++            "scripts/r110-studio-tab-ownership/ORDINARY.md": "3b72325dfcf42982856d27f1fe0ba3822fd0464a0fead5a2d074e32acbbc81d5",
++            "scripts/r110-studio-tab-ownership/browser.cjs": "0711068936689c6621df7dfec94cb7c34b1eceacd1cf9b9bc30b7c51ebe7ee69",
++            "scripts/r110-studio-tab-ownership/run-ordinary.sh": "85b5ecf021e10f1664968a2a0297ea2f5aa939489852fead27376b6cd37f6550",
++            "scripts/r110-studio-tab-ownership/verify.py": "56ee6978b9b78937cc68ceeacfc7b4ae74f83e10fa024252b80e81f8a7577443",
++        }
++        folder = ROOT / "scripts/r110-studio-tab-ownership"
++        self.assertEqual({n for n in pins if n.startswith("scripts/r110-studio-tab-ownership/")},
++                         {p.relative_to(ROOT).as_posix() for p in folder.rglob("*") if p.is_file()})
++        for name, expected in pins.items():
++            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
++        wrapper = (folder / "run-ordinary.sh").read_text(encoding="utf8")
++        verifier = (folder / "verify.py").read_text(encoding="utf8")
++        browser = (folder / "browser.cjs").read_text(encoding="utf8")
++        ast.parse(verifier)
++        for exact in ('trap finish EXIT', 'capture prepare python3 -B scripts/r109-studio-authored-metallic/prepare-ordinary.py',
++                      'capture current python3 -B "$S/verify.py" current',
++                      'capture pure env TRIA_R110_STUDIO_SOURCE="$R/apps/studio/index.html" node --test --test-reporter=tap',
++                      'capture browser node "$S/browser.cjs"', 'capture verify python3 -B "$S/verify.py" verify',
++                      'pure_corrected=6 pure_healthy=8 browser_corrected=5 browser_healthy=12 browser_raw=17 altgraph_controlled_only=1 reused_pages_build=1'):
++            self.assertIn(exact, wrapper)
++        self.assertEqual(wrapper.count('capture browser node "$S/browser.cjs"'), 1)
++        for exact in ("Page.resetNavigationHistory", "Page.getNavigationHistory", "p.keyboard.press(chord)", "trusted:e.isTrusted"):
++            self.assertIn(exact, browser)
++        self.assertNotIn("dispatchEvent(", browser)
++        self.assertNotIn("new KeyboardEvent", browser)
++        for forbidden in ('continue-on-error:', 'cargo build', 'npm install', 'scripts/studio.py --output',
++                          'scripts/build_pages.py --output', 'cp -a "$P"'):
++            self.assertNotIn(forbidden, body)
++            self.assertNotIn(forbidden, wrapper)
++            self.assertNotIn(forbidden, verifier)
++        html = (ROOT / "apps/studio/index.html").read_bytes()
++        block = html[html.index(b"function setActiveTab(paneId) {"):html.index(b"function updateContextPanels() {")]
++        self.assertEqual(hashlib.sha256(block).hexdigest(),
++                         "3a76e26ac43549e46316bcad988b7003580cd34812bf651bdf1a711ef247e4fe")
++
++
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/scripts/test_release_quality.py b/scripts/test_release_quality.py
+index d7453d931d208e46b091c4c5585002f4a49144d6..49ac3b978b39a5dd0c72d03feceef87ed975f69a 100644
+--- a/scripts/test_release_quality.py
++++ b/scripts/test_release_quality.py
+@@ -294,7 +294,15 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
+                 r87_test = "r87_actual_cluster_index_upload_reuse"
+                 self.assertIn(cell_test, skipped)
+                 self.assertEqual(broad.split().count(cell_test), 1)
++                topology_test = "r110_visible_raw_custom_shader_topology_requires_typed_denial"
+                 if strict:
++                    self.assertIn(topology_test, skipped)
++                    self.assertEqual(broad.split().count(topology_test), 1)
++                    self.assertEqual(names.count("r110-raw-custom-topology-proof"), 1)
++                    self.assertLess(names.index("r74-display-capture-proof"), names.index("r110-raw-custom-topology-proof"))
++                    self.assertLess(names.index("r110-raw-custom-topology-proof"), names.index("native-window"))
++                    topology = next(row["command"] for row in checks if row["name"] == "r110-raw-custom-topology-proof")
++                    self.assertEqual(topology, "bash scripts/run-r110-gpu-custom-topology-ordinary.sh " + str(report.parent / "r110-native-custom-topology"))
+                     self.assertIn(r87_test, skipped)
+                     self.assertEqual(broad.split().count(r87_test), 1)
+                     self.assertTrue({"cpu_and_gpu_draw_the_same_picture", *capture_tests} <= skipped)
+@@ -304,6 +312,8 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
+                     selected = next(row["command"] for row in checks if row["name"] == "r74-display-capture-proof")
+                     self.assertEqual(selected, "bash scripts/r74-display-capture/run-quality.sh " + str(report.parent / "r74-display-capture"))
+                 else:
++                    self.assertNotIn(topology_test, skipped)
++                    self.assertNotIn("r110-raw-custom-topology-proof", names)
+                     self.assertNotIn(r87_test, skipped)
+                     self.assertTrue(set(capture_tests).isdisjoint(skipped))
+                     self.assertNotIn("r74-display-capture-proof", names)
+@@ -1156,5 +1166,61 @@ class R109OrdinaryRegistrationTests(unittest.TestCase):
+         self.assertNotIn("--test r109_particle_pixel_api",workflow)
+ 
+ 
++    def test_r110_native_fixtures_join_existing_report_without_rerun(self):
++        import copy
++        import runpy
++        guard=runpy.run_path(str(ROOT/"scripts/verify-r110-native-ordinary.py"))
++        names=[name for group in guard["REQUIRED"].values() for name in group]
++        self.assertEqual(len(names),14)
++        rows=[{"name":name,"command":guard["CORE_COMMAND"]+suffix,
++               "exit":0,"failed":0,"passed":len(names),"ignored":0,"tests":names}
++              for name,suffix in (("core-tests",""),("core-release-tests"," --release"))]
++        report={"checks":rows}
++        self.assertEqual(len(guard["verify_report"](report)),2)
++        for action in ("missing","duplicate","failed","wrong-command","duplicate-row"):
++            with self.subTest(action=action):
++                bad=copy.deepcopy(report)
++                if action=="missing": bad["checks"][0]["tests"].pop()
++                elif action=="duplicate": bad["checks"][1]["tests"].append(names[0])
++                elif action=="failed": bad["checks"][0]["failed"]=1
++                elif action=="wrong-command": bad["checks"][1]["command"]+=" --ignored"
++                else: bad["checks"].append(bad["checks"][0])
++                with self.assertRaises(ValueError): guard["verify_report"](bad)
++        for path in guard["SOURCES"]:
++            self.assertTrue((ROOT/path).is_file(),path)
++        script=(ROOT/"scripts/check.py").read_text()
++        self.assertEqual(script.count("scripts/verify-r110-native-ordinary.py"),1)
++        self.assertLess(script.index("run('core-release-tests'"),script.index("scripts/verify-r110-native-ordinary.py"))
++        self.assertLess(script.index("scripts/verify-r110-native-ordinary.py"),script.index("run('core-no-default-tests'"))
++        self.assertIn("mod r110_raw_point_rest_stream_tests;",(ROOT/"crates/tria-render/src/raster.rs").read_text())
++        for path in ("crates/tria-geometry/tests/r110_aabb_summary.rs",
++                     "crates/tria-geometry/tests/r110_ply_header_terminator.rs"):
++            self.assertTrue((ROOT/path).is_file())
++        workflow=(ROOT/".github/workflows/ci.yml").read_text()
++        for name in ("r110_aabb_summary","r110_ply_header_terminator","r110_raw_point_rest_stream_tests"):
++            self.assertNotIn("--test "+name,workflow)
++
++
++    def test_r110_package_witnesses_join_one_current_aggregate(self):
++        workflow=(ROOT/".github/workflows/ci.yml").read_text()
++        block=workflow.split("Web package is current, typechecks and passes its tests",1)[1].split("Clean-room first local GLB preview",1)[0]
++        aggregate="node --test --test-reporter=spec packages/tria-web/test/*.test.mjs"
++        consumer="python3 scripts/npm_consumer.py --r109-genuine-browser"
++        self.assertEqual(block.count(aggregate),1)
++        self.assertEqual(block.count(consumer),1)
++        self.assertEqual(block.count("mkdir -p dist/r110-sdk"),1)
++        for name in ("verify-r110-ply-header-ordinary.py","r110_orbit_ordinary.py"):
++            command="python3 -B scripts/"+name+' --source-log "$source_tap"'
++            self.assertEqual(block.count(command),1)
++            self.assertLess(block.index(consumer),block.index(command))
++        script=(ROOT/"scripts/npm_consumer.py").read_text()
++        self.assertEqual(script.count('package_report["plyHeaderTerminatorWitness"]=check_packed_ply_header_terminator('),1)
++        self.assertEqual(script.count('package_report["orbitOptionAdmissionWitness"]=check_packed_orbit('),1)
++        for name in ("r110-ply-header-terminator.test.mjs","r110-orbit-option-admission.test.mjs","r110-orbit-option-snapshot.test.mjs"):
++            self.assertTrue((ROOT/"packages/tria-web/test"/name).is_file(),name)
++        self.assertEqual(hashlib.sha256((ROOT/"scripts/r110_orbit_ordinary.py").read_bytes()).hexdigest(),
++                         "8a151cdf50e66911efd701afc3a7b96ae46df24f05589be74f170ed8bcbedc3a")
++
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/scripts/verify-r110-gpu-custom-topology.py b/scripts/verify-r110-gpu-custom-topology.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3d3afb3e03da4a2fdb633a0767ff71fe1b5afa22
+--- /dev/null
++++ b/scripts/verify-r110-gpu-custom-topology.py
+@@ -0,0 +1,71 @@
++#!/usr/bin/env python3
++"""Verify the one actual R110 NEW software Vulkan native rejection witness."""
++import argparse
++import hashlib
++import json
++import re
++from pathlib import Path
++
++NAME = 'r110_visible_raw_custom_shader_topology_requires_typed_denial'
++SENTINEL = 'R110_RAW_CUSTOM_TOPOLOGY_REQUIRES_TYPED_DENIAL'
++TIERS = ('WebGpuFull', 'WebGl2Downlevel')
++TAG = 'R110_CUSTOM_TOPOLOGY_'
++
++
++def h(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def verify(stdout, stderr, exit_bytes):
++    assert exit_bytes == b'0\n', 'NEW must pass the frozen native assertion'
++    out, err = stdout.decode('utf-8'), stderr.decode('utf-8')
++    assert 'NOT RUN:' not in out + err and 'unexpected ' not in err
++    assert not re.search(r'(?m)^error\[E\d+\]|^error: could not compile', err)
++    rows = []
++    for line in out.splitlines():
++        if TAG not in line:
++            continue
++        prefix, marker = line.split(TAG, 1)
++        assert prefix in ('', f'test {NAME} ... '), line
++        rows.append(marker)
++    assert len(rows) == 8, rows
++    adapters, tris, targets = [], [], []
++    for index, tier in enumerate(TIERS):
++        adapter, tri, line, point = rows[index * 4:index * 4 + 4]
++        am = re.fullmatch(r'ADAPTER tier=(\w+) (AdapterInfo \{.*\})', adapter)
++        assert am and am[1] == tier, adapter
++        assert re.search(r'name: "llvmpipe \([^\"]+\)"', am[2]), adapter
++        assert 'device_type: Cpu' in am[2] and 'driver: "llvmpipe"' in am[2] and 'backend: Vulkan' in am[2], adapter
++        adapters.append({'tier': tier, 'adapter': am[2]})
++        tm = re.fullmatch(r'TRI tier=(\w+) red=([1-9][0-9]*)', tri)
++        assert tm and tm[1] == tier and int(tm[2]) == 576, tri
++        tris.append({'tier': tier, 'red': int(tm[2])})
++        for kind, row in [('line', line), ('point', point)]:
++            m = re.fullmatch(r'ROW tier=(\w+) kind=(\w+) ordinary_red=([1-9][0-9]*) typed=true returned_red=None reason=Some\("custom WGSL requires triangle-list topology"\) cached=0 masked=true recovered=true', row)
++            assert m and m[1] == tier and m[2] == kind and int(m[3]) == {'line': 38, 'point': 1}[kind], row
++            targets.append({'tier': tier, 'kind': kind, 'ordinaryRed': int(m[3]), 'typed': True,
++                            'returnedRed': None, 'reason': 'custom WGSL requires triangle-list topology', 'cached': 0, 'maskedHealthy': True, 'recoveredExact': True})
++    assert len(re.findall(r'(?m)^running 1 test$', out)) == 1
++    assert len(re.findall(r'(?m)^test ' + re.escape(NAME) + r' \.\.\. ', out)) == 1
++    assert len(re.findall(r'(?m)^ok$', out)) == 1
++    assert len(re.findall(r'(?m)^test result:', out)) == 1
++    assert re.search(r'(?m)^test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in [0-9.]+s$', out)
++    assert 'FAILED' not in out and SENTINEL not in out + err
++    assert not re.search(r'(?m)^thread .*panicked at |^error:', err)
++    return {'schema': 'tria-r110-raw-custom-topology-new-v1', 'scope': 'actual native software Vulkan; no physical throughput claim',
++            'result': 'expected_new_green', 'exit': 0, 'adapters': adapters, 'triHealthy': tris, 'targets': targets,
++            'observations': len(targets), 'stdoutBytes': len(stdout), 'stdoutSha256': h(stdout),
++            'stderrBytes': len(stderr), 'stderrSha256': h(stderr)}
++
++
++def main():
++    p = argparse.ArgumentParser(description=__doc__)
++    p.add_argument('stdout', type=Path)
++    p.add_argument('stderr', type=Path)
++    p.add_argument('exit', type=Path)
++    a = p.parse_args()
++    print(json.dumps(verify(a.stdout.read_bytes(), a.stderr.read_bytes(), a.exit.read_bytes()), sort_keys=True))
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/scripts/verify-r110-native-ordinary.py b/scripts/verify-r110-native-ordinary.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..a21f02c073eb82ef4f5b3213e41962d50a11794b
+--- /dev/null
++++ b/scripts/verify-r110-native-ordinary.py
+@@ -0,0 +1,129 @@
++#!/usr/bin/env python3
++"""Join R110 native test discovery to the existing broad core report, without rerunning tests."""
++import argparse
++from collections import Counter
++import hashlib
++import json
++import os
++from pathlib import Path
++import subprocess
++
++ROOT = Path(__file__).resolve().parents[1]
++REQUIRED = {
++    'cpu': (
++        'raster::r110_raw_point_rest_stream_tests::healthy_dormant_and_posed_raw_points_retain_legacy_path',
++        'raster::r110_raw_point_rest_stream_tests::dense_raw_points_do_not_allocate_deformation_tuples',
++    ),
++    'aabb': (
++        'singleton_subnormal_midpoint_remains_contained',
++        'represented_subnormal_half_extents',
++        'extreme_finite_line_has_zero_surface_area',
++        'extreme_thin_slab_area_remains_finite',
++        'doubled_underflowing_face_area_remains_representable',
++        'healthy_ordinary_and_negative_bounds',
++        'healthy_signed_zero_and_point_bounds',
++        'healthy_true_area_overflow_and_invalid_bounds',
++    ),
++    'ply': (
++        'healthy_real_terminators_and_malformed_controls',
++        'literal_marker_inside_metadata_is_not_the_terminator',
++        'metadata_marker_cannot_admit_an_unterminated_header',
++        'cap_counts_the_actual_terminator_not_metadata',
++    ),
++}
++SOURCES = (
++    'crates/tria-render/src/raster.rs',
++    'crates/tria-render/src/r110_raw_point_rest_stream_tests.rs',
++    'crates/tria-geometry/src/aabb.rs',
++    'crates/tria-geometry/tests/r110_aabb_summary.rs',
++    'crates/tria-geometry/src/formats.rs',
++    'crates/tria-geometry/tests/r110_ply_header_terminator.rs',
++    'scripts/check.py',
++    'scripts/verify-r110-native-ordinary.py',
++)
++CORE_COMMAND = 'cargo test --manifest-path Cargo.toml --locked --workspace --all-features'
++
++
++def sha(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def verify_report(report):
++    rows = {}
++    for name, command in (
++        ('core-tests', CORE_COMMAND),
++        ('core-release-tests', CORE_COMMAND + ' --release'),
++    ):
++        matching = [row for row in report['checks'] if row['name'] == name]
++        if len(matching) != 1:
++            raise ValueError(f'{name}: expected exactly one existing broad test report')
++        row = matching[0]
++        if row.get('command') != command or row.get('exit') != 0 or row.get('failed') != 0:
++            raise ValueError(f'{name}: broad locked test command or completion mismatch')
++        tests = row.get('tests')
++        if not isinstance(tests, list) or not all(isinstance(test, str) for test in tests):
++            raise ValueError(f'{name}: missing actual named successful test inventory')
++        counts = Counter(tests)
++        for scope, required in REQUIRED.items():
++            for test in required:
++                if counts[test] != 1:
++                    raise ValueError(f'{name}/{scope}: expected exactly one successful {test!r}; got {counts[test]}')
++        if not isinstance(row.get('passed'), int) or row['passed'] < sum(map(len, REQUIRED.values())):
++            raise ValueError(f'{name}: incomplete aggregate pass count')
++        rows[name] = {
++            'command': command,
++            'passedAggregate': row['passed'],
++            'failedAggregate': row['failed'],
++            'ignoredAggregate': row.get('ignored'),
++            'r110NamedSuccesses': {scope: list(required) for scope, required in REQUIRED.items()},
++        }
++    return rows
++
++
++def source_receipt():
++    files = {}
++    for name in SOURCES:
++        data = (ROOT / name).read_bytes()
++        files[name] = {'bytes': len(data), 'sha256': sha(data)}
++    # A gitless distribution still supports local native checks; only claim
++    # provider checkout provenance when a current exact Git identity is available.
++    git = None
++    if (ROOT / '.git').exists():
++        head, tree = subprocess.check_output(
++            ['git', 'rev-parse', 'HEAD', 'HEAD^{tree}'], cwd=ROOT, text=True
++        ).splitlines()
++        git = {'commit': head, 'tree': tree}
++    if os.environ.get('GITHUB_ACTIONS') == 'true':
++        if git is None or git['commit'] != os.environ.get('GITHUB_SHA'):
++            raise ValueError('R110 native source receipt differs from current provider checkout')
++        for name in SOURCES:
++            blob = subprocess.check_output(['git', 'show', f'HEAD:{name}'], cwd=ROOT)
++            if sha(blob) != files[name]['sha256']:
++                raise ValueError(f'R110 native source changed after checkout: {name}')
++    return {'git': git, 'files': files}
++
++
++def main():
++    p = argparse.ArgumentParser(description=__doc__)
++    p.add_argument('--report', type=Path, required=True)
++    p.add_argument('--out', type=Path, required=True)
++    a = p.parse_args()
++    raw = a.report.read_bytes()
++    report = json.loads(raw)
++    receipt = {
++        'schema': 'tria-r110-native-ordinary-broad-discovery-v1',
++        'status': 'PASS',
++        'scope': 'named native source test successes; no targeted rerun, raw output or timing claim',
++        'report': {'bytes': len(raw), 'sha256': sha(raw), 'platform': report['platform'], 'rustc': report['rustc']},
++        'checks': verify_report(report),
++        'source': source_receipt(),
++        'noRepeatedRuntime': True,
++    }
++    a.out.parent.mkdir(parents=True, exist_ok=True)
++    text = json.dumps(receipt, sort_keys=True, separators=(',', ':')) + '\n'
++    a.out.write_text(text, encoding='utf-8')
++    print('R110_NATIVE_ORDINARY ' + text, end='')
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/scripts/verify-r110-ply-header-ordinary.py b/scripts/verify-r110-ply-header-ordinary.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0a64512243f036720138734fb7387f7f42d666d3
+--- /dev/null
++++ b/scripts/verify-r110-ply-header-ordinary.py
+@@ -0,0 +1,234 @@
++#!/usr/bin/env python3
++"""Join actual aggregate source spec and actual installed TAP PLY witnesses without a second runtime."""
++import argparse
++import hashlib
++import json
++import re
++import runpy
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++TAG = "R110_PLY_HEADER "
++FIXTURE = "packages/tria-web/test/r110-ply-header-terminator.test.mjs"
++GUARD = "scripts/verify-r110-ply-header.py"
++NATIVE = "crates/tria-geometry/tests/r110_ply_header_terminator.rs"
++SOURCE_SHA = "2d1d93c65216d689653608bed0e6a96bb3346b1dfbfbee7568a7ec9e6fa81717"
++INSTALLED_SHA = "b694a2fdd9d42757fcae985ef08dcafb0b29c34e131d337bad9bbecaadb303c5"
++GUARD_SHA = "4c17fa8480348ef61ef4812ddd368fad18ca498e7309a1a5222c6cbb24ee9d2a"
++NATIVE_FROZEN_SHA = "eccbaca48a34e07bdcbb3404cb3ac951dd9563a95efb390f33ea174803202c54"
++# If canonical rustfmt normalizes the test source, update only this current-file
++# pin after an independently verified format-only diff. Historical proof stays fixed.
++NATIVE_CURRENT_SHA = "eccbaca48a34e07bdcbb3404cb3ac951dd9563a95efb390f33ea174803202c54"
++REPLACEMENTS = (
++    (b'"../src/index.ts"', b'"@tria-rs/web"'),
++    (b'"../src/gpu.ts"', b'"@tria-rs/web/gpu"'),
++    (b'"../wasm/tria_wasm_bg.wasm"', b'"./node_modules/@tria-rs/web/wasm/tria_wasm_bg.wasm"'),
++    (b'"../wasm/tria_wasm_gpu_bg.wasm"', b'"./node_modules/@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"'),
++)
++OLD_WEB = "62e396fd8139fc53015bffea09b51a5444458d5cff426f77501bf1273ef9cda1"
++OLD_BYTES = 21084
++OLD_WEB_ARCHIVE = "b5c0251a6170e0374c46003e64eb8972370613f783716dea2274229a80954a05"
++OLD_CANONICAL = "4221f49a6d588a4e9884cb7d49b4efda673995c1c5f0d8e966031c78d0612325"
++# Oracle projected solely by the 60 specified status transitions in actual OLD
++# literal rows. This is NOT a prior actual NEW Web execution or a producer claim.
++EXPECTED_WEB = "d29757481ea806f48acb8ff39eb44e8bb24cb3b2cfb8b877f85c38f3fd0c78ea"
++EXPECTED_BYTES = 20516
++RETAINED = "f46c162f8a49da11b74b39594332fffdcdf463453ac17db39cfda0dd3799a96f"
++RETAINED_BYTES = 8582
++TITLES = tuple(f"R110 {entry} {title}" for entry in ("base", "asset") for title in (
++    "real terminators and malformed controls",
++    "literal marker in comment and obj_info",
++    "fake marker cannot admit missing terminator",
++    "bounded scan counts real terminator",
++))
++
++
++def sha(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def unique_json(text):
++    def pairs(entries):
++        result = {}
++        for key, value in entries:
++            assert key not in result, key
++            result[key] = value
++        return result
++    return json.loads(text, object_pairs_hook=pairs)
++
++
++def guard_module(root):
++    guard = root / GUARD
++    assert sha(guard.read_bytes()) == GUARD_SHA
++    return runpy.run_path(str(guard), run_name="r110_ordinary_ply_guard")
++
++
++def native_origin(root):
++    assert sha((root / NATIVE).read_bytes()) == NATIVE_CURRENT_SHA
++    # Historical targeted native proof. Ordinary native core tests discover this
++    # fixture in their existing aggregate. Do not execute a second native job here.
++    return {
++        "frozenFixtureSha256": NATIVE_FROZEN_SHA,
++        "currentFixtureSha256": NATIVE_CURRENT_SHA,
++        "old": {"run": 53173867272, "job": 164661880675, "artifact": 18414842424,
++                "archiveSha256": "e531cbb406cac21a7dbf3331da2074f7290f275689d47b71633a41e16b5bcab3",
++                "tree": "daf0c26478ed52e0acab1c4a0280856b46a30fde", "rows": 112,
++                "divergences": 56, "literalRowsSha256": "2772d7bc5621c31072885527ed78b7b1963af420e86083c9872b249df721a36b"},
++        "new": {"run": 53176151333, "job": 164669114950, "artifact": 18416656656,
++                "archiveSha256": "9a3bbd87fbbeab30ccb2af5971b5f796540bc987d03152582464c1a8304bab82",
++                "tree": "93347bb840a46e81624475724c7790282f8ecd46", "rows": 112,
++                "divergences": 0, "literalRowsSha256": "ad1010347b2b9337d1b5f7ae707bb412b981bf3f2895cb64443cce55f7e81a59",
++                "actualDebugReceiptSha256": "1d1644cec1dd8eb75ce6f786aaa415de9d1f22b237b042fefedecccb706fa539",
++                "actualReleaseReceiptSha256": "1bf632489df2775354670aefb6cc49502b0cfa0012065c8a7631c63b5961f132"},
++    }
++
++
++def installed_fixture(source):
++    assert sha(source) == SOURCE_SHA
++    installed = source
++    for before, after in REPLACEMENTS:
++        assert installed.count(before) == 1 and after not in installed
++        installed = installed.replace(before, after, 1)
++    assert sha(installed) == INSTALLED_SHA
++    inverse = installed
++    for before, after in reversed(REPLACEMENTS):
++        assert inverse.count(after) == 1 and before not in inverse
++        inverse = inverse.replace(after, before, 1)
++    assert inverse == source
++    return installed
++
++
++def stream(literal):
++    # Exact frozen standalone guard convention: prefix each actual marker,
++    # include its newline, never reorder or regenerate the supplied raw row.
++    return "".join(TAG + row + "\n" for row in literal).encode()
++
++
++def raw_rows(guard, literal):
++    assert len(literal) == len(set(literal)) == 104
++    raw = stream(literal)
++    assert len(raw) == EXPECTED_BYTES and sha(raw) == EXPECTED_WEB
++    desired, previous = guard["expected"]("web", False), guard["expected"]("web", True)
++    assert set(desired) == set(previous) and len(desired) == 104
++    seen = set()
++    historical, retained = [], []
++    for line in literal:
++        row = unique_json(line)
++        assert list(row) == ["entry", "case", "enc", "nl", "header", "bytes", "sha", "got"]
++        assert type(row["header"]) is type(row["bytes"]) is int
++        key = (row["entry"], row["case"], row["enc"], row["nl"])
++        assert key in desired and key not in seen, key
++        seen.add(key)
++        actual = (row["header"], row["bytes"], row["got"], row["sha"])
++        assert actual == desired[key], (key, actual, desired[key])
++        old_status = previous[key][2]
++        if old_status == row["got"]:
++            retained.append(line)
++            historical.append(line)
++        else:
++            before = '"got":' + json.dumps(row["got"])
++            after = '"got":' + json.dumps(old_status)
++            assert line.count(before) == 1 and after not in line
++            restored = line.replace(before, after, 1)
++            old = unique_json(restored)
++            assert (old["header"], old["bytes"], old["got"], old["sha"]) == previous[key]
++            assert restored.replace(after, before, 1) == line
++            historical.append(restored)
++    assert seen == set(desired)
++    assert len(retained) == 44 and len(historical) - len(retained) == 60
++    assert len(stream(retained)) == RETAINED_BYTES and sha(stream(retained)) == RETAINED
++    assert len(stream(historical)) == OLD_BYTES and sha(stream(historical)) == OLD_WEB
++    return {"status": "PASS", "phase": "new", "rows": 104, "oldDivergences": 0,
++            "retainedRows": 44, "correctedRows": 60,
++            "literalRowsSha256": sha(raw), "literalRowsBytes": len(raw),
++            "retainedRowsSha256": RETAINED, "inverseActualOldRowsSha256": OLD_WEB,
++            "rawMarkerRows": literal}
++
++
++def marker_rows(stdout, prefix):
++    lines = stdout.splitlines()
++    literal = [line.removeprefix(prefix) for line in lines if line.startswith(prefix)]
++    assert len(literal) == sum(TAG in line for line in lines) == 104
++    return literal
++
++
++def expected_installed(root):
++    assert sha(installed_fixture((root / FIXTURE).read_bytes())) == INSTALLED_SHA
++    return {"schema": "tria-r110-ply-header-installed-v1", "sourceFixtureSha256": SOURCE_SHA,
++            "installedFixtureSha256": INSTALLED_SHA, "frozenGuardSha256": GUARD_SHA,
++            "priorActualOldArchiveSha256": OLD_WEB_ARCHIVE, "priorActualOldCanonicalSha256": OLD_CANONICAL,
++            "priorActualOldRowsSha256": OLD_WEB, "nativeTargetedOrigin": native_origin(root),
++            "reporter": "tap", "tests": 8, "passed": 8, "failed": 0,
++            "exit": 0, "stderrBytes": 0, "stderrSha256": sha(b""), "actualStderrEmpty": True}
++
++
++def installed_observation(root, stdout, stderr, exitcode):
++    guard = guard_module(root)
++    # Consume actual standalone installed TAP with the exact frozen observer.
++    # The aggregate source spec log is never reconstructed into synthetic TAP.
++    receipt = guard["verify"]("web", False, stdout, stderr, exitcode)
++    assert receipt["rows"] == 104 and receipt["oldDivergences"] == 0
++    assert receipt["literalRowsSha256"] == EXPECTED_WEB
++    assert receipt["stdoutSha256"] == sha(stdout.encode()) and receipt["stderrSha256"] == sha(stderr.encode())
++    assert exitcode == 0 and not stderr
++    return {**expected_installed(root), "stdoutBytes": len(stdout.encode()),
++            "stdoutSha256": receipt["stdoutSha256"],
++            **raw_rows(guard, marker_rows(stdout, "# " + TAG))}
++
++
++def source_observation(stdout, guard):
++    lines = stdout.splitlines()
++    # Ordinary CI runs the real source aggregate using Node's spec reporter.
++    # A standalone TAP summary or selected-output transcript is NOT admissible.
++    total_rows = [line for line in lines if line.startswith("ℹ tests ")]
++    assert len(total_rows) == 1 and not any(line.startswith("# tests ") for line in lines)
++    assert re.fullmatch(r"ℹ tests [1-9][0-9]*", total_rows[0])
++    total = int(total_rows[0].split()[-1])
++    # Actual accepted R109 aggregate had 1,218 tests; this unchanged R110
++    # fixture adds eight. A selected successful eight-test spec is not the
++    # ordinary aggregate, and cannot be admitted merely by changing reporter.
++    assert total >= 1218 + len(TITLES)
++    for title, count in (("suites", 0), ("pass", total), ("fail", 0),
++                         ("cancelled", 0), ("skipped", 0), ("todo", 0)):
++        assert [line for line in lines if line.startswith("ℹ " + title + " ")] == [f"ℹ {title} {count}"]
++    pattern = re.compile(r"✔ (" + "|".join(re.escape(title) for title in TITLES) + r") \([0-9]+(?:\.[0-9]+)?ms\)")
++    assert [m[1] for line in lines if (m := pattern.fullmatch(line))] == list(TITLES)
++    assert sum(any(title in line for title in TITLES) for line in lines) == 8
++    assert not any(re.search(r"R110_PLY_HEADER_(?:METADATA|STANDALONE|CAP)_REQUIRED", line) for line in lines)
++    return {"reporter": "spec", "aggregateTests": total, "aggregatePasses": total,
++            "tests": 8, "passed": 8, "sourceFixtureSha256": SOURCE_SHA,
++            **raw_rows(guard, marker_rows(stdout, TAG))}
++
++
++def join(source_log, report, fixture, root=ROOT):
++    guard = guard_module(root)
++    assert fixture.read_bytes() == (root / FIXTURE).read_bytes()
++    assert sha(installed_fixture(fixture.read_bytes())) == INSTALLED_SHA
++    source_bytes, report_bytes = source_log.read_bytes(), report.read_bytes()
++    source = source_observation(source_bytes.decode(), guard)
++    installed = unique_json(report_bytes.decode())["plyHeaderTerminatorWitness"]
++    static = expected_installed(root)
++    assert all(installed.get(key) == value for key, value in static.items())
++    assert type(installed["stdoutBytes"]) is int and installed["stdoutBytes"] > EXPECTED_BYTES
++    assert re.fullmatch(r"[0-9a-f]{64}", installed["stdoutSha256"])
++    actual_rows = raw_rows(guard, installed["rawMarkerRows"])
++    assert installed == {**static, "stdoutBytes": installed["stdoutBytes"],
++                         "stdoutSha256": installed["stdoutSha256"], **actual_rows}
++    assert source["rawMarkerRows"] == installed["rawMarkerRows"]
++    return {"schema": "tria-r110-ply-header-ordinary-source-installed-v1", "status": "PASS",
++            "sourceLogSha256": sha(source_bytes), "packageReportSha256": sha(report_bytes),
++            "source": source, "installed": installed, "literalSourceInstalledEqual": True,
++            "actualNewRows": 104, "actualRetainedRows": 44, "actualCorrectedRows": 60}
++
++
++def main():
++    args = argparse.ArgumentParser(description=__doc__)
++    args.add_argument("--source-log", type=Path, required=True)
++    args.add_argument("--package-report", type=Path, required=True)
++    args.add_argument("--source-fixture", type=Path, required=True)
++    a = args.parse_args()
++    print(json.dumps(join(a.source_log, a.package_report, a.source_fixture), sort_keys=True))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/verify-r110-ply-header.py b/scripts/verify-r110-ply-header.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..59317f3c62f9b99a216748203245889995e12260
+--- /dev/null
++++ b/scripts/verify-r110-ply-header.py
+@@ -0,0 +1,129 @@
++#!/usr/bin/env python3
++"""Strict raw observer for the six deliberately false PLY marker forms; no runtime execution."""
++import argparse
++import hashlib
++import json
++import re
++import struct
++from pathlib import Path
++
++ENC = ('ascii', 'binary_little_endian', 'binary_big_endian')
++NL = ('lf', 'crlf')
++POS = ((-.75, -.5, 0.), (.75, -.5, 0.), (-.25, .75, 0.))
++UV = ((.125, .25), (.75, .5), (.25, .875))
++RGB = ((255, 0, 0), (0, 255, 0), (0, 0, 255))
++DECL = ('element vertex 3\n' + ''.join(f'property float {n}\n' for n in ('x','y','z','nx','ny','nz','u','v'))
++        + ''.join(f'property uchar {n}\n' for n in ('red','green','blue')) + 'element face 1\nproperty list uchar int vertex_indices\n')
++ASCII = b'-0.75 -0.5 0 0 0 1 0.125 0.25 255 0 0\n0.75 -0.5 0 0 0 1 0.75 0.5 0 255 0\n-0.25 0.75 0 0 0 1 0.25 0.875 0 0 255\n3 0 1 2\n'
++META = 'comment literal end_header marker\n'
++META_OBJ = 'obj_info literal end_header marker\n'
++
++def sha(b):
++    return hashlib.sha256(b).hexdigest()
++
++def wire(enc,nl,early='',late='',term='end_header\n',size=None):
++    newline='\n' if nl=='lf' else '\r\n'
++    def header(late):
++        return f'ply\nformat {enc} 1.0\n{early}{DECL}{late}{term}'.replace('\n',newline).encode()
++    if size is not None:
++        late='comment '+'x'*(size-len(header('comment \n')))+'\n'
++    h=header(late)
++    if enc=='ascii':
++        body=ASCII.replace(b'\n',newline.encode())
++    else:
++        order='<' if enc=='binary_little_endian' else '>'
++        body=b''.join(struct.pack(order+'8f3B',*p,0.,0.,1.,*uv,*rgb) for p,uv,rgb in zip(POS,UV,RGB))+struct.pack(order+'B3i',3,0,1,2)
++    return len(h),h+body
++
++def expected(kind,old):
++    rows={}
++    def add(case,enc,nl,route,got,**kw):
++        h,b=wire(enc,nl,**kw)
++        key=(route,case,enc,nl)
++        assert key not in rows
++        rows[key]=(h,len(b),got,sha(b))
++    for enc in ENC:
++        for nl in NL:
++            for route in (('legacy','bounded') if kind=='native' else ('base','asset')):
++                add('plain',enc,nl,route,'mesh',early='comment harmless\nobj_info ordinary\n')
++                add('missing',enc,nl,route,'denied',term='')
++                add('extra',enc,nl,route,'denied',term='end_header extra\n')
++                add('comment',enc,nl,route,'old-false-marker' if old else 'mesh',early=META)
++                add('obj-info',enc,nl,route,'old-false-marker' if old else 'mesh',early=META_OBJ)
++                for case,late in [('fake-comment','comment end_header\n'),('fake-obj-info','obj_info end_header\n')]:
++                    add(case,enc,nl,route,'old-admitted' if old else 'denied',late=late,term='')
++            if kind=='native':
++                for case,got in [('exact-cap','mesh'),('short-cap','denied'),('source-cap','denied')]:
++                    add(case,enc,nl,'bounded',got,early='comment harmless\nobj_info ordinary\n')
++    for nl in NL:
++        for route in (('legacy','bounded') if kind=='native' else ('base','asset')):
++            tail='old-false-marker-body' if kind=='native' else 'old-false-marker'
++            add('comment-tail','ascii',nl,route,tail if old else 'mesh',late='comment end_header\n')
++            if kind=='web':
++                add('exact-cap','ascii',nl,route,'mesh',size=65536)
++                add('oversize','ascii',nl,route,'denied',size=65537)
++                add('decoy-exact-cap','ascii',nl,route,'old-false-marker' if old else 'mesh',early=META,size=65536)
++                add('decoy-oversize','ascii',nl,route,'old-false-marker' if old else 'denied',early=META,size=65537)
++        if kind=='native':
++            for case,got in [('decoy-exact-cap','mesh'),('decoy-short-cap','denied'),('decoy-source-cap','denied')]:
++                add(case,'ascii',nl,'bounded','old-false-marker' if old and case!='decoy-source-cap' else got,early=META,size=65536)
++    return rows
++
++def verify(kind,old,stdout,stderr,code):
++    want=expected(kind,old)
++    got={}
++    raw=[]
++    for line in stdout.splitlines():
++        if 'R110_PLY_HEADER ' not in line:
++            continue
++        rest=line.split('R110_PLY_HEADER ',1)[1]
++        if kind=='native':
++            match=re.fullmatch(r'native (\S+) (\S+) (lf|crlf) (legacy|bounded) (\d+) (\d+) (\S+)',rest)
++            assert match, line
++            case,enc,nl,route,h,n,status=match.groups()
++            key=(route,case,enc,nl)
++            value=(int(h),int(n),status)
++        else:
++            row=json.loads(rest)
++            assert set(row)=={'entry','case','enc','nl','header','bytes','sha','got'}
++            key=(row['entry'],row['case'],row['enc'],row['nl'])
++            value=(row['header'],row['bytes'],row['got'],row['sha'])
++        assert key not in got,key
++        got[key]=value
++        raw.append('R110_PLY_HEADER '+rest)
++    target={k:(v[:3] if kind=='native' else v) for k,v in want.items()}
++    assert got==target, {'missing':sorted(set(target)-set(got)), 'extra':sorted(set(got)-set(target)), 'different':{str(k):[got[k],target[k]] for k in got.keys() & target.keys() if got[k]!=target[k]}}
++    sentinel=('R110_PLY_HEADER_METADATA_REQUIRED','R110_PLY_HEADER_STANDALONE_REQUIRED','R110_PLY_HEADER_CAP_REQUIRED')
++    if kind=='native':
++        titles={'healthy_real_terminators_and_malformed_controls':'ok','literal_marker_inside_metadata_is_not_the_terminator':'FAILED' if old else 'ok','metadata_marker_cannot_admit_an_unterminated_header':'FAILED' if old else 'ok','cap_counts_the_actual_terminator_not_metadata':'FAILED' if old else 'ok'}
++        # With --nocapture, libtest prints the first marker on the title line and result on its own line.
++        # Parse results using title positions, never an aggregate-only pass.
++        observed_titles=re.findall(r'^test (\w+) \.\.\. ',stdout,re.M)
++        assert len(observed_titles)==len(titles) and set(observed_titles)==set(titles),observed_titles
++        for name,status in titles.items():
++            m=re.search(r'^test '+re.escape(name)+r' \.\.\. (.*?)(?=^test |^failures:|\Z)',stdout,re.M|re.S)
++            assert m and m.group(1).strip().endswith(status),(name,status)
++        summary=re.findall(r'^test result: ([^\n]+)$',stdout,re.M)
++        assert len(summary)==1 and summary[0].startswith(('FAILED. 1 passed; 3 failed' if old else 'ok. 4 passed; 0 failed')+'; 0 ignored; 0 measured; 0 filtered out;'),summary
++        assert code==(101 if old else 0)
++        assert stderr.count('panicked at')==(3 if old else 0)
++        for s in sentinel: assert stderr.count(s)==(1 if old else 0),(s,stderr.count(s))
++    else:
++        titles=['real terminators and malformed controls','literal marker in comment and obj_info','fake marker cannot admit missing terminator','bounded scan counts real terminator']
++        results=re.findall(r'^(ok|not ok) (\d+) - ([^\n]+)$',stdout,re.M)
++        assert len(results)==8 and [int(n) for _,n,_ in results]==list(range(1,9)),results
++        actual=dict((name,status=='ok') for status,_,name in results)
++        assert len(actual)==8 and actual=={f'R110 {entry} {name}':not old or i==0 for entry in ('base','asset') for i,name in enumerate(titles)},actual
++        for label,n in [('tests',8),('pass',2 if old else 8),('fail',6 if old else 0),('cancelled',0),('skipped',0),('todo',0)]:
++            assert re.findall(r'^# '+label+r' (\d+)$',stdout,re.M)==[str(n)],label
++        assert re.findall(r'^1\.\.(\d+)$',stdout,re.M)==['8']
++        assert code==(1 if old else 0) and not stderr
++        for s in sentinel: assert stdout.count(s)==(2 if old else 0),(s,stdout.count(s))
++    return {'kind':kind,'expect':'old' if old else 'new','rows':len(got),'oldDivergences':sum(v[2].startswith('old-') for v in got.values()),'literalRowsSha256':sha(('\n'.join(raw)+'\n').encode()),'stdoutSha256':sha(stdout.encode()),'stderrSha256':sha(stderr.encode()),'exit':code}
++
++def main():
++    p=argparse.ArgumentParser()
++    p.add_argument('kind',choices=['native','web']);p.add_argument('expect',choices=['old','new']);p.add_argument('stdout',type=Path);p.add_argument('stderr',type=Path);p.add_argument('exit',type=int)
++    a=p.parse_args(); print(json.dumps(verify(a.kind,a.expect=='old',a.stdout.read_text(),a.stderr.read_text(),a.exit),sort_keys=True))
++
++if __name__=='__main__': main()
