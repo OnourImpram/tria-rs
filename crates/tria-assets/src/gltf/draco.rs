@@ -330,6 +330,9 @@ pub(super) fn decode_primitive(
         .values::<4>("TANGENT", Usage::Tangent)?
         .filter(|_| !flat_normals)
         .map(|v| remap(v, order));
+    if let Some(ref tangents) = tangents {
+        super::geometry::validate_tangent_handedness(tangents)?;
+    }
 
     let colors = if let Some(&index) = p.attributes.get("COLOR_0") {
         let mut vals = if reader.at(index)?.shape == "VEC3" {

@@ -2556,7 +2556,18 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
                 let Some(ndc) = frame.view_projection.transform_point(world) else {
                     continue;
                 };
-                if ndc.x.abs() > 1.3 || ndc.y.abs() > 1.3 || !(0.0..=1.0).contains(&ndc.z) {
+                if !(0.0..=1.0).contains(&ndc.z) {
+                    continue;
+                }
+                // Beyond the legacy guard band, allow only a capped quad
+                // that intersects the viewport. Match the shader offset order.
+                let outside_guard = ndc.x.abs() > 1.3 || ndc.y.abs() > 1.3;
+                let intersects = |radius: f32| {
+                    radius.is_finite()
+                        && ndc.x.abs() - (radius / w) * 2.0 <= 1.0
+                        && ndc.y.abs() - (radius / h) * 2.0 <= 1.0
+                };
+                if outside_guard && !intersects(w.max(h)) {
                     continue;
                 }
                 let max_s = s.scale_or_conic[0]
@@ -2578,6 +2589,14 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
                         let radius = (3.0 * vx.max(vy).sqrt()).clamp(1.0, w.max(h));
                         ([vy / det, 0.0, vx / det], radius)
                     });
+                if outside_guard
+                    && (!intersects(radius)
+                        || !conic.iter().all(|v| v.is_finite())
+                        || conic[0] <= 0.0
+                        || conic[2] <= 0.0)
+                {
+                    continue;
+                }
                 combined.push((
                     ndc.z,
                     SplatInstanceGpu {
@@ -4027,3 +4046,7 @@ mod r80_splat_sort_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r82_raw_splat_quaternion_tests.rs"]
 mod r82_raw_splat_quaternion_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r113_splat_footprint_tests.rs"]
+mod r113_splat_footprint_tests;

@@ -192,6 +192,10 @@ def main():
             run(label+'-format',['cargo','fmt',*manifest,'--all','--','--check'])
         run(label+'-clippy',['cargo','clippy',*common,'--all-targets','--','-D','warnings'])
         run(label+'-tests',['cargo','test',*common])
+        if label=='gpu':
+            subprocess.run([sys.executable,'scripts/verify-r113-native-ordinary.py',
+                '--group','gpu','--report',str(opts.report),'--out',str(opts.report.parent/'r113-gpu-packing-ordinary-receipt.json')],
+                cwd=ROOT,check=True)
         run(label+'-docs',['cargo','doc',*common,'--no-deps'],{'RUSTDOCFLAGS':'-D warnings'})
         run(label+'-wasm',['cargo','clippy',*common,'--lib','--target',WASM,'--','-D','warnings'])
         if label=='core':
@@ -206,6 +210,9 @@ def main():
                 cwd=ROOT,check=True)
             subprocess.run([sys.executable,'scripts/verify-r112-native-ordinary.py',
                 '--report',str(opts.report),'--out',str(opts.report.parent/'r112-native-ordinary-receipt.json')],
+                cwd=ROOT,check=True)
+            subprocess.run([sys.executable,'scripts/verify-r113-native-ordinary.py',
+                '--group','core','--report',str(opts.report),'--out',str(opts.report.parent/'r113-native-ordinary-receipt.json')],
                 cwd=ROOT,check=True)
             run('core-no-default-tests',['cargo','test','--locked','-p','tria','--no-default-features'])
         if label=='gpu':
@@ -228,6 +235,8 @@ def main():
                 harness+=['--skip','r111_cold_decoded_empty_particle_texture_has_no_residency_or_upload']
                 # R112 retains one exact nonpositive billboard render witness.
                 harness+=['--skip','r112_nonpositive_particle_size_must_not_render']
+                # R113 retains one exact additive destination-alpha witness.
+                harness+=['--skip','r113_additive_particle_alpha_preserves_destination']
             run('adapter-tests',['cargo','test',*common,'--tests','--',*harness])
             if opts.require_vulkan_parity:
                 run('r74-display-capture-proof',['bash','scripts/r74-display-capture/run-quality.sh',
@@ -238,6 +247,8 @@ def main():
                     str(opts.report.parent/'r111-native-empty-particle-texture')])
                 run('r112-nonpositive-particle-size-proof',['bash','scripts/r112-nonpositive-particle-size/run.sh',
                     str(opts.report.parent/'r112-native-nonpositive-particle-size')])
+                run('r113-additive-particle-alpha-proof',['bash','scripts/r113-particle-additive-alpha/run.sh',
+                    str(opts.report.parent/'r113-native-particle-additive-alpha')])
         if label=='gpu' and opts.window:
             run('native-window',['cargo','run',*manifest,'--locked','--features','window','--example','viewer'],{'TRIA_VIEWER_FRAMES':'3'})
     print('Passed',len(results['checks']),'gates')

@@ -13,7 +13,9 @@ SCOPE = "actual SDK and candidate WASM under Node controlled EventTarget; no bro
 NAME = "r112-perspective-snapshot.test.mjs"
 SOURCE = "0f13f72d3adde6a4df4bad49d38c325cacec3b8576f6481be4f8ee3d55b29c71"
 INSTALLED = "7429baf9bf860d9ef23e71d8c14fc7f4cd22839c75429f764834ca7deb96bbd6"
-ENGINE = "f94f6f5fbda2b1ee334b57d24339e6a07ad6b6e7ad98ec8e164e95e94dfda03a"
+# Accepted R112 isolated and ordinary receipts retain their exact historical source pin.
+HISTORICAL_ENGINE = "f94f6f5fbda2b1ee334b57d24339e6a07ad6b6e7ad98ec8e164e95e94dfda03a"
+CURRENT_ENGINE = "34cff697551ebbf03bf4d4cc7e5939d3ef247e6b8f7db6b9a02d717b5a3fb65d"
 OLD_MARKERS = "20679f17120cd1efa04333f6852adfd05fdd2ae3a539d7141ba5eef282e22e1f"
 NEW_MARKERS = "501ee4f45fa8a4d7b2c06bdbde692572306092a2082740df86ce2176518ab678"
 TAG = "R112_PERSPECTIVE_SNAPSHOT "
@@ -120,8 +122,8 @@ def tap_observation(raw, stderr, code):
 
 def origin_for(archive, report, members):
     origin = current_origin(archive,report,members)
-    assert sha(read(PACKAGE/"src/engine.ts")) == ENGINE
-    assert origin["sourceAndWasmMembers"]["src/engine.ts"]["sha256"] == ENGINE
+    assert sha(read(PACKAGE/"src/engine.ts")) == CURRENT_ENGINE
+    assert origin["sourceAndWasmMembers"]["src/engine.ts"]["sha256"] == CURRENT_ENGINE
     assert "dist/engine.js" in origin["compiledMembers"]
     return origin
 

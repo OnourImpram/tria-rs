@@ -18,6 +18,7 @@ from r109_gl2_ordinary import check_packed_gl2_generation, check_genuine_gl2_gen
 from r110_orbit_ordinary import check_packed_orbit
 from r111_animation_ordinary import check_packed_animation
 from r112_perspective_ordinary import check_packed_perspective
+from r113_primitive_admission_ordinary import check_packed_primitive_admission
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packages/tria-web"
@@ -4329,6 +4330,52 @@ def check_packed_stl_facet_boundaries(stage, consumer, evidence):
     return receipt
 
 
+def check_packed_tangent_handedness(stage, consumer, archive, report, evidence):
+    # One actual installed execution from the already packed canonical consumer.
+    # Capture raw output, fixture, and package members even before status checks.
+    import runpy
+
+    guard = runpy.run_path(str(ROOT / "scripts/verify-r113-tangent-handedness-ordinary.py"))
+    name = "r113-tangent-handedness.test.mjs"
+    original = (stage / "test" / name).read_bytes()
+    assert original == (ROOT / guard["FIXTURE"]).read_bytes()
+    installed = guard["transformed"](original, ROOT)
+    target = consumer / name
+    corpus = consumer / "r113-tangent-handedness.tsv"
+    assert not target.exists() and not corpus.exists()
+    corpus_data = guard["corpus"](ROOT)
+    corpus.write_bytes(corpus_data)
+    target.write_bytes(installed)
+    evidence.mkdir(parents=True)
+    (evidence / ("source-" + name)).write_bytes(original)
+    (evidence / ("installed-" + name)).write_bytes(installed)
+    (evidence / corpus.name).write_bytes(corpus_data)
+    members, identity = guard["package_origin"](ROOT, archive, report)
+    before = guard["installed_inventory"](consumer, stage, members)
+    (evidence / "installed-package-members-before.json").write_text(json.dumps(before, sort_keys=True, indent=2) + "\n")
+    command = guard["COMMAND"]
+    (evidence / "installed.command.json").write_text(json.dumps(command) + "\n")
+    try:
+        result = subprocess.run(command, cwd=consumer, capture_output=True, timeout=300)
+        code, raw, err = result.returncode, result.stdout, result.stderr
+    except subprocess.TimeoutExpired as exc:
+        code, raw, err = 124, exc.stdout or b"", exc.stderr or b""
+    (evidence / "installed.stdout").write_bytes(raw)
+    (evidence / "installed.stderr").write_bytes(err)
+    (evidence / "installed.exit").write_text(f"{code}\n")
+    after = guard["installed_inventory"](consumer, stage, members)
+    assert before == after
+    (evidence / "installed-package-members-after.json").write_text(json.dumps(after, sort_keys=True, indent=2) + "\n")
+    stdout, stderr = raw.decode("utf8", errors="strict"), err.decode("utf8", errors="strict")
+    print(stdout, end="", flush=True)
+    if stderr:
+        print(stderr, end="", flush=True)
+    receipt = guard["installed_observation"](ROOT, stdout, stderr, code, target)
+    receipt["currentPackageOrigin"] = identity
+    (evidence / "installed-receipt.json").write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n")
+    return receipt
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -4539,6 +4586,8 @@ def main():
             stage, consumer, target.parent / "r111-sdk" / "tga32")
         package_report["stlFacetBoundaryWitness"]=check_packed_stl_facet_boundaries(
             stage, consumer, target.parent / "r112-sdk" / "stl")
+        package_report["tangentHandednessWitness"]=check_packed_tangent_handedness(
+            stage, consumer, archive, package_report, target.parent / "r113-sdk" / "tangent")
         package_report["lightBindingWitness"]["types"]=packed_types["r100-light-binding.types.ts"]
         package_report["indexRangeWitness"]=check_packed_index_range(stage,consumer)
         package_report["indexRangeWitness"]["types"]=packed_types["r101-index-range.types.ts"]
@@ -4564,6 +4613,8 @@ def main():
             stage, consumer, archive, package_report, target.parent / "r111-sdk" / "animation")
         package_report["perspectiveSnapshotWitness"]=check_packed_perspective(
             stage, consumer, archive, package_report, target.parent / "r112-sdk" / "perspective")
+        package_report["primitivePlacementAdmissionWitness"]=check_packed_primitive_admission(
+            stage, consumer, archive, package_report, target.parent / "r113-sdk" / "primitive-admission")
         path=ROOT/"scripts/verify-r109-text-ordinary.py"
         guard_source=path.read_bytes()
         assert hashlib.sha256(guard_source).hexdigest()=="56ffb8678163d0d31a20171efa0a7e9e616d1a518368cefee0f419cdd4ebe756"

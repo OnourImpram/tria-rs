@@ -187,6 +187,15 @@ fn remap<T: Copy>(source: Vec<T>, order: Option<&[u32]>) -> Vec<T> {
     }
 }
 
+// glTF base tangents are VEC4 with an exact signed handedness, unlike
+// the VEC3 morph tangent deltas. Apply this only to retained streams.
+pub(super) fn validate_tangent_handedness(tangents: &[[f32; 4]]) -> Result<()> {
+    if tangents.iter().any(|t| t[3] != 1.0 && t[3] != -1.0) {
+        return Err(AssetError::Invalid("invalid tangent handedness"));
+    }
+    Ok(())
+}
+
 // Morph accessors are always ordinary glTF streams. For compressed base
 // geometry their source count and order are the decoded Draco point order,
 // exactly like other supplemental attributes. Flat-normal expansion duplicates
@@ -369,12 +378,15 @@ fn primitive(
     };
 
     // glTF triangles without authored normals have implicit flat normals.
-    // Validate an authored tangent stream even when it must be ignored.
+    // Validate the accessor even when the tangent stream must be ignored.
     let tangents = attr("TANGENT")
         .map(|id| reader.values::<4>(id, Usage::Tangent, count))
         .transpose()?
         .filter(|_| !flat_normals)
         .map(|data| remap(data, order));
+    if let Some(ref tangents) = tangents {
+        validate_tangent_handedness(tangents)?;
+    }
     let (morph_targets, geo_morphs) =
         morph_targets(p, target_names, reader, limits, count, n, order)?;
     if flat_normals {

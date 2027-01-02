@@ -327,7 +327,18 @@ impl SplatCloud {
             let Some(ndc) = vp.transform_point(s.position) else {
                 continue;
             };
-            if ndc.x.abs() > 1.3 || ndc.y.abs() > 1.3 || ndc.z < 0.0 || ndc.z > 1.0 {
+            if ndc.z < 0.0 || ndc.z > 1.0 {
+                continue;
+            }
+            // Beyond the legacy guard band, allow only a capped quad
+            // that intersects the viewport. Match the shader offset order.
+            let outside_guard = ndc.x.abs() > 1.3 || ndc.y.abs() > 1.3;
+            let intersects = |radius: f32| {
+                radius.is_finite()
+                    && ndc.x.abs() - (radius / w) * 2.0 <= 1.0
+                    && ndc.y.abs() - (radius / h) * 2.0 <= 1.0
+            };
+            if outside_guard && !intersects(w.max(h)) {
                 continue;
             }
 
@@ -370,6 +381,9 @@ impl SplatCloud {
             let disc = (diff * diff + cov_xy * cov_xy).sqrt();
             let lambda1 = (mid + disc).max(0.0);
             let radius_px = (3.0 * lambda1.sqrt()).ceil().min(w.max(h));
+            if outside_guard && !intersects(radius_px) {
+                continue;
+            }
 
             let rgb = if self.sh_degree > 0 {
                 let dir = (s.position - camera_pos)
