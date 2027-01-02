@@ -1,0 +1,31 @@
+name: R114 Studio shader graph pointer ownership aggregate NEW proof
+on:
+  push:
+    branches: [hezarfen/r114-new-proof]
+permissions:
+  contents: read
+jobs:
+  studio-new:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/hezarfen/r114-new-proof'
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    steps:
+      - name: Initialize raw evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/r114-studio-evidence"
+          printf '%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$RUNNER_TEMP/r114-studio-evidence/workflow-origin.txt"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Isolated current source, one fresh Studio, actual NEW witness
+        run: bash r114-studio-new-proof/run.sh "$GITHUB_WORKSPACE/r114-studio-new-proof" "$RUNNER_TEMP/r114-studio-new-lane" "$RUNNER_TEMP/r114-studio-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r114-studio-new-proof
+          path: ${{ runner.temp }}/r114-studio-evidence
+          if-no-files-found: error

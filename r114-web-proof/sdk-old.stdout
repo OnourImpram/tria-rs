@@ -1,0 +1,100 @@
+TAP version 13
+# R114_ORTHOGRAPHIC_FIT {"entry":"CPU","kind":"healthy","legacyOrthographicRejected":true,"independentProjectedCorners":8,"selectedBounds":[[2,-3,5],[6,1,9]],"wholeBounds":[[-7,-3,-3],[6,6,9]],"hiddenIncluded":true,"resizeRetainsBounds":true,"perspectiveFit":true}
+# R114_ORTHOGRAPHIC_FIT {"entry":"CPU","kind":"fit","capability":"absent","wrapper":"undefined","native":"undefined","stateUnchanged":true}
+# R114_ORTHOGRAPHIC_FIT {"entry":"CPU","kind":"atomic","capability":"absent","wrapper":"undefined","native":"undefined","stateUnchanged":true}
+# R114_ORTHOGRAPHIC_FIT {"entry":"GPU module","kind":"healthy","legacyOrthographicRejected":true,"independentProjectedCorners":8,"selectedBounds":[[2,-3,5],[6,1,9]],"wholeBounds":[[-7,-3,-3],[6,6,9]],"hiddenIncluded":true,"resizeRetainsBounds":true,"perspectiveFit":true}
+# R114_ORTHOGRAPHIC_FIT {"entry":"GPU module","kind":"fit","capability":"absent","wrapper":"undefined","native":"undefined","stateUnchanged":true}
+# R114_ORTHOGRAPHIC_FIT {"entry":"GPU module","kind":"atomic","capability":"absent","wrapper":"undefined","native":"undefined","stateUnchanged":true}
+# Subtest: R114 CPU healthy historical fit and independent analytic orthographic projection
+ok 1 - R114 CPU healthy historical fit and independent analytic orthographic projection
+  ---
+  duration_ms: 25.685811
+  type: 'test'
+  ...
+# Subtest: R114 CPU explicit fit keeps symmetric and asymmetric authored projection
+not ok 2 - R114 CPU explicit fit keeps symmetric and asymmetric authored projection
+  ---
+  duration_ms: 3.521575
+  type: 'test'
+  location: '/workspace/scratch/d5abfbe329c6/tria-r114-ortho-fit-test-only/packages/tria-web/test/r114-orthographic-fit.test.mjs:151:3'
+  failureType: 'testCodeFailure'
+  error: 'R114_ORTHOGRAPHIC_FIT_REQUIRED'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  operator: 'fail'
+  stack: |-
+    capability (file:///workspace/scratch/d5abfbe329c6/tria-r114-ortho-fit-test-only/packages/tria-web/test/r114-orthographic-fit.test.mjs:87:12)
+    TestContext.<anonymous> (file:///workspace/scratch/d5abfbe329c6/tria-r114-ortho-fit-test-only/packages/tria-web/test/r114-orthographic-fit.test.mjs:153:31)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: R114 CPU explicit fit rejects invalid requests atomically and emptiness returns false
+not ok 3 - R114 CPU explicit fit rejects invalid requests atomically and emptiness returns false
+  ---
+  duration_ms: 2.123258
+  type: 'test'
+  location: '/workspace/scratch/d5abfbe329c6/tria-r114-ortho-fit-test-only/packages/tria-web/test/r114-orthographic-fit.test.mjs:179:3'
+  failureType: 'testCodeFailure'
+  error: 'R114_ORTHOGRAPHIC_FIT_REQUIRED'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  operator: 'fail'
+  stack: |-
+    capability (file:///workspace/scratch/d5abfbe329c6/tria-r114-ortho-fit-test-only/packages/tria-web/test/r114-orthographic-fit.test.mjs:87:12)
+    TestContext.<anonymous> (file:///workspace/scratch/d5abfbe329c6/tria-r114-ortho-fit-test-only/packages/tria-web/test/r114-orthographic-fit.test.mjs:181:31)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: R114 GPU module healthy historical fit and independent analytic orthographic projection
+ok 4 - R114 GPU module healthy historical fit and independent analytic orthographic projection
+  ---
+  duration_ms: 22.634364
+  type: 'test'
+  ...
+# Subtest: R114 GPU module explicit fit keeps symmetric and asymmetric authored projection
+not ok 5 - R114 GPU module explicit fit keeps symmetric and asymmetric authored projection
+  ---
+  duration_ms: 2.389181
+  type: 'test'
+  location: '/workspace/scratch/d5abfbe329c6/tria-r114-ortho-fit-test-only/packages/tria-web/test/r114-orthographic-fit.test.mjs:151:3'
+  failureType: 'testCodeFailure'
+  error: 'R114_ORTHOGRAPHIC_FIT_REQUIRED'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  operator: 'fail'
+  stack: |-
+    capability (file:///workspace/scratch/d5abfbe329c6/tria-r114-ortho-fit-test-only/packages/tria-web/test/r114-orthographic-fit.test.mjs:87:12)
+    TestContext.<anonymous> (file:///workspace/scratch/d5abfbe329c6/tria-r114-ortho-fit-test-only/packages/tria-web/test/r114-orthographic-fit.test.mjs:153:31)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: R114 GPU module explicit fit rejects invalid requests atomically and emptiness returns false
+not ok 6 - R114 GPU module explicit fit rejects invalid requests atomically and emptiness returns false
+  ---
+  duration_ms: 2.004463
+  type: 'test'
+  location: '/workspace/scratch/d5abfbe329c6/tria-r114-ortho-fit-test-only/packages/tria-web/test/r114-orthographic-fit.test.mjs:179:3'
+  failureType: 'testCodeFailure'
+  error: 'R114_ORTHOGRAPHIC_FIT_REQUIRED'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  operator: 'fail'
+  stack: |-
+    capability (file:///workspace/scratch/d5abfbe329c6/tria-r114-ortho-fit-test-only/packages/tria-web/test/r114-orthographic-fit.test.mjs:87:12)
+    TestContext.<anonymous> (file:///workspace/scratch/d5abfbe329c6/tria-r114-ortho-fit-test-only/packages/tria-web/test/r114-orthographic-fit.test.mjs:181:31)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 2
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 673.193173

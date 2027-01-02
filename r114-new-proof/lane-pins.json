@@ -1,0 +1,101 @@
+{
+  "assets": {
+    "changed": {
+      "crates/tria-assets/src/gltf/material.rs": {
+        "blob": "0ee6321230de0d787685641accfb40de8e17edb0",
+        "bytes": 10118,
+        "sha256": "4a7af9b15e3c778878b4ec2ff4783da8069e7f33c34c29cd35ad36ee382c70ad"
+      },
+      "crates/tria-assets/src/model.rs": {
+        "blob": "ffd454be9dda912ef97dbb29489a6a3d1a532095",
+        "bytes": 17413,
+        "sha256": "e65f52f717b2546bd7557aad74e8cf85ce4d68513b53546ca527a5a1e63cd6df"
+      },
+      "crates/tria-assets/src/obj/mod.rs": {
+        "blob": "3dafc5f5b33f71b57ea50b80961dd74eab85a036",
+        "bytes": 20052,
+        "sha256": "d308f2beeeb7c123bffc3bf3ade4a10f2d44afee4ba2dff72d28cf2b1d434759"
+      },
+      "crates/tria-assets/src/obj/mtl.rs": {
+        "blob": "31b8f668b84f35b3b7813292643bfd1396fa0759",
+        "bytes": 11349,
+        "sha256": "d2f5ebd24064236c6cc504701f3256a4c8c338bd0665f4e0df30fabd948ffa61"
+      },
+      "crates/tria/src/import.rs": {
+        "blob": "1c4496e9a12b521331758c59228b101b4d6a0857",
+        "bytes": 33996,
+        "sha256": "313101f9142a5e7380c13abc0490806dda534d4b2caceb8961b96684f5891222"
+      },
+      "crates/tria/tests/r114-mtl-mapd.tsv": {
+        "blob": "1ba9a4cbe264788ae3a361992ea24131b0f10665",
+        "bytes": 7654,
+        "sha256": "31fc2448caf6d6d9cf68c67c526ad2977ed862ff7a4f16466c4be8053f4346db"
+      },
+      "crates/tria/tests/r114_mtl_mapd.rs": {
+        "blob": "2c9db388162b5a72df30fe3490cf3ad3758d7513",
+        "bytes": 12470,
+        "sha256": "d93baeb2083c390b8fbd5b8ed6bb7a2359baaf96b8b4d2e17edac00456337f6e"
+      },
+      "crates/tria/tests/r114_mtl_mapd_compat.rs": {
+        "blob": "133c53f183f1f5abbf4893d036f847649f15c643",
+        "bytes": 7287,
+        "sha256": "b521999e6aef330724a75a4115a293ea51d48b0e37c457f84871a4132639d14c"
+      },
+      "scripts/verify-r114-mtl-mapd.py": {
+        "blob": "e303422608512171a1d997c3970cd10590a8a22a",
+        "bytes": 13472,
+        "sha256": "aeac2528c9541fac29cb1afe1a1a8ea866c62357fcb4d4b4c76fd867d966812a"
+      }
+    },
+    "patchSHA256": "fa12c8c72ed235f6708b2e07191c433052943439995024e5ce3471ad05b6eaac",
+    "tree": "094ebc6953643b73e60d12125f500e6105a9c2aa"
+  },
+  "cpu": {
+    "changed": {
+      "crates/tria-render/src/r114_raw_point_picker_tests.rs": {
+        "blob": "29c45aa868962b8811eab65d1d28f2c36e37bfcd",
+        "bytes": 8724,
+        "sha256": "52d9b1fbcc724dd69895b593128fde8cc054c4d3b77a60954c1d156509bec994"
+      },
+      "crates/tria-render/src/raster.rs": {
+        "blob": "a1a615789255292df379b7041d74f154c12d6e32",
+        "bytes": 350031,
+        "sha256": "616c9ab2f5efcc9f4c1485b921865b03dbceb0e8e3072c130ab5360e4b3b974e"
+      }
+    },
+    "patchSHA256": "860186d3c692351304ee9d0aeda107527fc012684193e4d2fc28449f65db39c5",
+    "tree": "451ceb870f75188b3bc779ab6681f206b3095af6"
+  },
+  "geometry": {
+    "changed": {
+      "crates/tria-scene/src/query.rs": {
+        "blob": "cf5004c6ee8285cb37042d8eeed743ab3d0ec994",
+        "bytes": 7882,
+        "sha256": "9d8f73f002566bb10cb9ef5b89c42be4effa79169b839e82913e0f135dc2eb1b"
+      },
+      "crates/tria-scene/tests/r114_scene_query_visibility.rs": {
+        "blob": "ffdbfcac67a6097cb7c6a75b4192c6c9f9954f83",
+        "bytes": 4299,
+        "sha256": "c2859dc7f8c5cb8816596abaf8c45aac3a4b5612678adaf0f07e91a177d736b3"
+      }
+    },
+    "patchSHA256": "dc944848a37df4e80963908c6bfe98b48fc093f6e0713c5dc14c41d37bafea70",
+    "tree": "19da2a353b688183ec95cb62a75001cde2d79c05"
+  },
+  "gpu": {
+    "changed": {
+      "crates/tria-wgpu/src/cache.rs": {
+        "blob": "d3f6596853850251b292968af598fcbcd1772e81",
+        "bytes": 143428,
+        "sha256": "df6ac1cd15d4f1daeebc6385f9ef794a72637182710fb9d7ec5d3b4db80e2561"
+      },
+      "crates/tria-wgpu/tests/r114_custom_caster_residency.rs": {
+        "blob": "38cf29f5c57dc2b9e15bba6e6bee77cb0babc0ed",
+        "bytes": 9806,
+        "sha256": "f12a09248a68c616607ba6809aa55e1f137fde6f40debb186e80cf7bff872b1c"
+      }
+    },
+    "patchSHA256": "aaf8176b5bec854f35a90c382c9f2a5c54ff1e6a0dd842375668a17f819577a6",
+    "tree": "714b3b0cd3ca74ce24e336f3df462598e6149206"
+  }
+}

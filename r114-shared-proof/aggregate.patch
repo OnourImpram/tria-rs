@@ -1,0 +1,2997 @@
+diff --git a/crates/tria-render/src/raster.rs b/crates/tria-render/src/raster.rs
+index c6119009206716e71962043518c89707ac042067..a1a615789255292df379b7041d74f154c12d6e32 100644
+--- a/crates/tria-render/src/raster.rs
++++ b/crates/tria-render/src/raster.rs
+@@ -4149,6 +4149,8 @@
+ 
+         let deformed = deform_vertices(frame, draw);
+         #[cfg(test)]
++        r114_raw_point_picker_tests::temporary(draw, deformed.len(), deformed.capacity());
++        #[cfg(test)]
+         r110_raw_point_rest_stream_tests::temporary(draw, deformed.len(), deformed.capacity());
+         #[cfg(test)]
+         r101_static_rest_stream_tests::temporary(
+@@ -4214,6 +4216,8 @@
+                 color: colors.map_or([1.0; 4], |cs| cs[vi]),
+             });
+         }
++        #[cfg(test)]
++        r114_raw_point_picker_tests::projection(draw, corners.len(), corners.capacity(), std::mem::size_of::<Corner>());
+         // Behind the eye the projected range means nothing.
+         let rows = if in_front {
+             rows_between(low, high, height)
+@@ -4945,6 +4949,60 @@
+     ]
+ }
+ 
++// A raw-point geometric query needs only the projected position and world
++// position. The immutable authored UV is fetched by the original vertex
++// index; normals, tangents, secondary UVs and colors are not sampled.
++struct RawPointProjection {
++    world: Vec3,
++    clip: [f32; 4],
++}
++
++impl RawPointProjection {
++    fn prepare(
++        draw: &Draw,
++        vp: Mat4,
++        height: usize,
++    ) -> Result<(Vec<Self>, std::ops::Range<usize>), FrameError> {
++        let vertices = draw.mesh.vertices();
++        let mut projected = Vec::new();
++        projected
++            .try_reserve_exact(vertices.len())
++            .map_err(|_| FrameError::Size)?;
++        let (mut low, mut high) = (f32::INFINITY, f32::NEG_INFINITY);
++        let mut in_front = true;
++        // Preserve ScreenMesh's transform validation and row accounting for
++        // every authored vertex, including vertices absent from the indices.
++        for vertex in vertices {
++            let world = draw
++                .model
++                .transform_point(vertex.position)
++                .ok_or(FrameError::Transform(draw.node))?;
++            let clip = vp.transform_vec4([world.x, world.y, world.z, 1.0]);
++            if clip.iter().any(|x| !x.is_finite()) {
++                return Err(FrameError::Transform(draw.node));
++            }
++            in_front &= clip[3] > 0.0;
++            let y = clip[1] / clip[3];
++            low = low.min(y);
++            high = high.max(y);
++            projected.push(Self { world, clip });
++        }
++        let rows = if in_front {
++            rows_between(low, high, height)
++        } else {
++            0..height
++        };
++        #[cfg(test)]
++        r114_raw_point_picker_tests::projection(
++            draw,
++            projected.len(),
++            projected.capacity(),
++            std::mem::size_of::<Self>(),
++        );
++        Ok((projected, rows))
++    }
++}
++
+ fn pickable_draw(frame: &Frame, draw: &Draw) -> bool {
+     draw.layer_mask & frame.layer_mask != 0
+         && !draw.mesh.indices().is_empty()
+@@ -5098,15 +5156,18 @@
+             {
+                 continue;
+             }
+-            let mesh = ScreenMesh::new(self, draw, vp, size)?;
+-            if !mesh.rows.contains(&(pixel[1] as usize)) {
+-                continue;
+-            }
+-            for (occurrence, &vertex) in draw.mesh.indices().iter().enumerate() {
+-                let corner = mesh.corners[vertex as usize];
+-                let [x, y, z, w] = corner.clip;
+-                if !(w > 0.0 && corner.distances().iter().all(|&d| d >= 0.0)) {
+-                    continue;
++            // Both paths retain original index occurrence order and exactly
++            // the same geometric coverage/depth test. No per-pixel visibility
++            // or material semantics are added to this point-only query.
++            let mut consider = |occurrence: usize,
++                                vertex: u32,
++                                world: Vec3,
++                                clip: [f32; 4],
++                                uv: [f32; 2]| {
++                let [x, y, z, w] = clip;
++                let distances = [w + x, w - x, w + y, w - y, z, w - z];
++                if !(w > 0.0 && distances.iter().all(|&d| d >= 0.0)) {
++                    return;
+                 }
+                 let (x, y, depth) = (x / w, y / w, z / w);
+                 if !x.is_finite()
+@@ -5115,17 +5176,46 @@
+                     || raw_point_raster_pixel(x, y, size) != raster_pixel
+                     || best.as_ref().is_some_and(|current| depth >= current.depth)
+                 {
+-                    continue;
++                    return;
+                 }
+                 best = Some(RawPointPixelPick {
+                     node: draw.node,
+                     draw: draw_index,
+                     occurrence,
+                     vertex,
+-                    position: corner.world,
++                    position: world,
+                     depth,
+-                    uv: corner.uv,
++                    uv,
+                 });
++            };
++            // Like main-color rest-stream admission, require the complete
++            // absence of deformation data; even dormant streams keep the
++            // full legacy projection. Styled or other topology was excluded
++            // above.
++            if draw.skin_index.is_none()
++                && draw.mesh.joints().is_none()
++                && draw.mesh.weights().is_none()
++                && draw.morph_weights.is_empty()
++                && draw.mesh.morph_targets().is_empty()
++            {
++                let (projected, rows) = RawPointProjection::prepare(draw, vp, size[1])?;
++                if !rows.contains(&(pixel[1] as usize)) {
++                    continue;
++                }
++                let vertices = draw.mesh.vertices();
++                for (occurrence, &vertex) in draw.mesh.indices().iter().enumerate() {
++                    let p = &projected[vertex as usize];
++                    consider(occurrence, vertex, p.world, p.clip, vertices[vertex as usize].uv);
++                }
++            } else {
++                let mesh = ScreenMesh::new(self, draw, vp, size)?;
++                if !mesh.rows.contains(&(pixel[1] as usize)) {
++                    continue;
++                }
++                for (occurrence, &vertex) in draw.mesh.indices().iter().enumerate() {
++                    let corner = mesh.corners[vertex as usize];
++                    consider(occurrence, vertex, corner.world, corner.clip, corner.uv);
++                }
+             }
+         }
+         Ok(best)
+@@ -8534,3 +8624,8 @@
+ #[cfg(all(test, not(target_arch = "wasm32")))]
+ #[path = "r113_splat_footprint_tests.rs"]
+ mod r113_splat_footprint_tests;
++
++
++#[cfg(test)]
++#[path = "r114_raw_point_picker_tests.rs"]
++mod r114_raw_point_picker_tests;
+diff --git a/crates/tria-render/src/r114_raw_point_picker_tests.rs b/crates/tria-render/src/r114_raw_point_picker_tests.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..29c45aa868962b8811eab65d1d28f2c36e37bfcd
+--- /dev/null
++++ b/crates/tria-render/src/r114_raw_point_picker_tests.rs
+@@ -0,0 +1,209 @@
++//! Logical temporary storage for the native one-off raw point picker; no timing or RSS claim.
++use crate::{Draw, Frame, FrameError, Material, RawPointPixelPick};
++use std::cell::RefCell;
++use std::sync::Arc;
++use tria_geometry::{MeshData, MorphTarget, Vertex};
++use tria_math::{Mat4, Vec3};
++use tria_scene::{Node, NodeId, Scene};
++
++const SIZE: [u32; 2] = [128, 256];
++const N: usize = 32768;
++const FULL: usize = 88;
++const COMPACT: usize = 28;
++const TUPLE: usize = 40;
++
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++struct Work {
++    tuple_buffers: usize,
++    tuples: usize,
++    tuple_capacity: usize,
++    projection_buffers: usize,
++    projected: usize,
++    projection_capacity: usize,
++    projection_stride: usize,
++}
++
++struct Entry {
++    node: NodeId,
++    mesh: usize,
++    work: Work,
++}
++
++thread_local! {
++    static TRACE: RefCell<Option<Entry>> = const { RefCell::new(None) };
++}
++
++fn record(draw: &Draw, update: impl FnOnce(&mut Work)) {
++    TRACE.with(|trace| {
++        if let Some(entry) = trace.borrow_mut().as_mut()
++            && entry.node == draw.node
++            && entry.mesh == Arc::as_ptr(&draw.mesh) as usize
++        {
++            update(&mut entry.work);
++        }
++    });
++}
++
++pub(super) fn temporary(draw: &Draw, len: usize, capacity: usize) {
++    record(draw, |w| {
++        w.tuple_buffers += 1;
++        w.tuples += len;
++        w.tuple_capacity += capacity;
++    });
++}
++
++pub(super) fn projection(draw: &Draw, len: usize, capacity: usize, stride: usize) {
++    record(draw, |w| {
++        w.projection_buffers += 1;
++        w.projected += len;
++        w.projection_capacity += capacity;
++        w.projection_stride += stride;
++    });
++}
++
++struct Capture;
++impl Capture {
++    fn start(draw: &Draw) -> Self {
++        TRACE.with(|t| {
++            assert!(t.borrow().is_none());
++            *t.borrow_mut() = Some(Entry {
++                node: draw.node,
++                mesh: Arc::as_ptr(&draw.mesh) as usize,
++                work: Work::default(),
++            });
++        });
++        Self
++    }
++
++    fn finish(self) -> Work {
++        TRACE.with(|t| t.borrow_mut().take().unwrap().work)
++    }
++}
++impl Drop for Capture {
++    fn drop(&mut self) {
++        TRACE.with(|t| {
++            let _ = t.borrow_mut().take();
++        });
++    }
++}
++
++fn vertex(x: f32, y: f32, z: f32, uv: [f32; 2]) -> Vertex {
++    Vertex { position: Vec3::new(x, y, z), normal: Vec3::Z, uv }
++}
++
++fn pixel(x: u32, y: u32, z: f32, uv: [f32; 2]) -> Vertex {
++    vertex(2.0 * (x as f32 + 0.5) / SIZE[0] as f32 - 1.0,
++           1.0 - 2.0 * (y as f32 + 0.5) / SIZE[1] as f32, z, uv)
++}
++
++fn draw(mesh: MeshData, model: Mat4) -> Draw {
++    let node = Scene::new().add_root(Node::new("R114 native point query")).unwrap();
++    Draw::new(node, Arc::new(mesh), Arc::new(Material::default()), model).unwrap()
++}
++
++fn frame(draw: Draw) -> Frame {
++    let mut f = Frame::new(Mat4::IDENTITY, Vec3::Z);
++    f.draws.push(draw);
++    f.validate().unwrap();
++    f
++}
++
++fn dense() -> Frame {
++    let mut vertices: Vec<_> = (0..SIZE[1]).flat_map(|y|
++        (0..SIZE[0]).map(move |x| pixel(x,y,0.5,[0.5,0.25]))).collect();
++    assert_eq!(vertices.len(),N);
++    vertices.extend([
++        pixel(0,0,0.5,[-0.0,1.0]),
++        pixel(1,0,0.25,[1.0,0.0]),
++        vertex(1.0,0.0,0.25,[0.0,0.0]),
++        vertex(0.0,-1.0,0.25,[0.0,0.0]),
++        pixel(2,0,1.0,[0.0,0.0]),
++        pixel(2,0,-0.25,[0.0,0.0]),
++        pixel(3,0,0.0,[0.0,0.0]), // unused, would otherwise win at this pixel
++    ]);
++    let mut indices: Vec<u32> = (0..N as u32).collect();
++    indices.insert(0,N as u32);
++    indices.extend((N as u32)..(N as u32 + 6));
++    frame(draw(MeshData::from_points(vertices,indices).unwrap(),Mat4::IDENTITY))
++}
++
++fn hit(f: &Frame, p: [u32; 2], case: &str, expected: Option<(usize,u32,Vertex)>) -> Work {
++    let capture=Capture::start(&f.draws[0]);
++    let value=f.pick_raw_point_pixel(p,SIZE).unwrap();
++    let w=capture.finish();
++    let bits=|v:Vec3| [v.x.to_bits(),v.y.to_bits(),v.z.to_bits()];
++    let expected=expected.map(|(occurrence,vertex,v)| RawPointPixelPick {
++        node:f.draws[0].node,draw:0,occurrence,vertex,position:v.position,depth:v.position.z,uv:v.uv
++    });
++    match (value,expected) {
++        (Some(a),Some(b)) => {
++            assert_eq!(a.node,b.node);
++            assert_eq!((a.draw,a.occurrence,a.vertex),(b.draw,b.occurrence,b.vertex));
++            assert_eq!(bits(a.position),bits(b.position));
++            assert_eq!(a.depth.to_bits(),b.depth.to_bits());
++            assert_eq!(a.uv.map(f32::to_bits),b.uv.map(f32::to_bits));
++            let [x,y,z]=bits(a.position);
++            let [u,v]=a.uv.map(f32::to_bits);
++            println!("R114_PICK_HIT case={case} draw={} occurrence={} vertex={} world={x:08x},{y:08x},{z:08x} depth={:08x} uv={u:08x},{v:08x}",a.draw,a.occurrence,a.vertex,a.depth.to_bits());
++        }
++        (None,None)=>println!("R114_PICK_MISS case={case}"),
++        _=>panic!("R114 unexpected hit or miss: {case}"),
++    }
++    println!("R114_PICK_WORK case={case} tuple_buffers={} tuples={} tuple_capacity={} projection_buffers={} projected={} projection_capacity={} projection_stride={}",w.tuple_buffers,w.tuples,w.tuple_capacity,w.projection_buffers,w.projected,w.projection_capacity,w.projection_stride);
++    w
++}
++
++fn legacy(w: Work,n: usize) {
++    assert_eq!(w,Work{tuple_buffers:1,tuples:n,tuple_capacity:n,projection_buffers:1,projected:n,projection_capacity:n,projection_stride:FULL});
++}
++
++#[test]
++fn r114_raw_point_picker_legacy_and_validation_controls() {
++    // Current represented layouts on each native profile.
++    assert_eq!(std::mem::size_of::<(Vec3,Vec3,[f32;4])>(),TUPLE);
++    assert_eq!(std::mem::size_of::<super::Corner>(),FULL);
++    assert_eq!(std::mem::size_of::<(Vec3,[f32;4])>(),COMPACT);
++    let base=pixel(2,3,0.5,[-0.0,1.0]);
++    let dormant=frame(draw(MeshData::from_points(vec![base],vec![0]).unwrap(),Mat4::IDENTITY).with_morph_weights(vec![-0.0]));
++    legacy(hit(&dormant,[2,3],"dormant-hit",Some((0,0,base))),1);
++    legacy(hit(&dormant,[3,3],"dormant-miss",None),1);
++    let mesh=MeshData::from_points(vec![base],vec![0]).unwrap().with_morph_targets(vec![MorphTarget {
++        position_deltas:vec![[2.0 / SIZE[0] as f32,0.0,0.0]], ..Default::default()
++    }]).unwrap();
++    let posed=frame(draw(mesh,Mat4::IDENTITY).with_morph_weights(vec![1.0]));
++    legacy(hit(&posed,[3,3],"posed-hit",Some((0,0,pixel(3,3,0.5,[-0.0,1.0])))),1);
++    legacy(hit(&posed,[2,3],"posed-miss",None),1);
++    let mut tied=dormant.clone();
++    tied.draws.push(draw(MeshData::from_points(vec![pixel(2,3,0.5,[0.0,0.0])],vec![0]).unwrap(),Mat4::IDENTITY));
++    legacy(hit(&tied,[2,3],"draw-tie",Some((0,0,base))),1);
++    let mut styled=draw(MeshData::from_points(vec![base],vec![0]).unwrap(),Mat4::IDENTITY);
++    styled.material=Arc::new(Material {point:Some(crate::PointStyle::default()), ..Default::default()});
++    assert_eq!(hit(&frame(styled),[2,3],"styled",None),Work::default());
++    let hidden=frame(draw(MeshData::from_points(vec![base],vec![0]).unwrap(),Mat4::IDENTITY).with_layer_mask(0));
++    assert_eq!(hit(&hidden,[2,3],"hidden",None),Work::default());
++    assert_eq!(hit(&dormant,[SIZE[0],3],"outside",None),Work::default());
++    assert!(matches!(dormant.pick_raw_point_pixel([0,0],[0,1]),Err(FrameError::Size)));
++    println!("R114_PICK_CONTROL invalid_size=Size");
++    // The unused vertex is finite authored input but its world transform overflows.
++    // The legacy query checks every source vertex, not only indexed occurrences.
++    let invalid=frame(draw(MeshData::from_points(vec![vertex(0.0,0.0,0.5,[0.0,0.0]),vertex(f32::MAX,0.0,0.5,[0.0,0.0])],vec![0]).unwrap(),Mat4::from_scale(Vec3::new(2.0,1.0,1.0))));
++    assert!(matches!(invalid.pick_raw_point_pixel([64,128],SIZE),Err(FrameError::Transform(node)) if node==invalid.draws[0].node));
++    println!("R114_PICK_CONTROL unindexed_transform=Transform");
++}
++
++#[test]
++fn r114_static_raw_point_picker_uses_compact_projection() {
++    let f=dense();
++    let works=[
++        hit(&f,[0,0],"tie",Some((0,N as u32,pixel(0,0,0.5,[-0.0,1.0])))),
++        hit(&f,[1,0],"nearest",Some((N+2,N as u32+1,pixel(1,0,0.25,[1.0,0.0])))),
++        hit(&f,[2,0],"clip",Some((3,2,pixel(2,0,0.5,[0.5,0.25])))),
++        hit(&f,[3,0],"unused",Some((4,3,pixel(3,0,0.5,[0.5,0.25])))),
++        hit(&f,[127,255],"edge",Some((N,N as u32-1,pixel(127,255,0.5,[0.5,0.25])))),
++    ];
++    // Assert all literal hit fields before the intentional allocation red.
++    println!("R114_PICK_COMPLETE cases=5 vertices={}",N+7);
++    assert!(works.iter().all(|w| *w==(Work { tuple_buffers:0,tuples:0,tuple_capacity:0,
++        projection_buffers:1,projected:N+7,projection_capacity:N+7,projection_stride:COMPACT })),
++        "R114_PICK_TARGET: dense static raw point query requested redundant storage");
++}
+diff --git a/crates/tria-scene/src/query.rs b/crates/tria-scene/src/query.rs
+index 6158622ab27470883f92b1b59d6e6b4b0e26c82e..cf5004c6ee8285cb37042d8eeed743ab3d0ec994 100644
+--- a/crates/tria-scene/src/query.rs
++++ b/crates/tria-scene/src/query.rs
+@@ -126,6 +126,8 @@
+     }
+ 
+     /// Queries all nodes in `scene` that are visible, match `layer_mask`, and contain `required_tag` (if any).
++    /// Authored visibility is inherited from ancestors; metadata visibility,
++    /// layers and tags are filters on each individual node.
+     #[must_use]
+     pub fn query_nodes(
+         &self,
+@@ -137,7 +139,7 @@
+         let _ = scene.visit_world(|wn, _node| {
+             let id = wn.id;
+             let meta = self.get(id);
+-            let visible = meta.is_none_or(|m| m.visible);
++            let visible = wn.visible && meta.is_none_or(|m| m.visible);
+             let layers = meta.map_or(LayerMask::DEFAULT, |m| m.layers);
+             if !visible || !layers.intersects(layer_mask) {
+                 return;
+diff --git a/crates/tria-scene/tests/r114_scene_query_visibility.rs b/crates/tria-scene/tests/r114_scene_query_visibility.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/tria-scene/tests/r114_scene_query_visibility.rs
+@@ -0,0 +1,120 @@
++//! Regression coverage for authored hierarchy visibility in semantic queries.
++
++use tria_scene::{LayerMask, Node, NodeId, Scene, SceneQueryIndex};
++
++const GROUPS: usize = 16;
++const LEAVES: usize = 64;
++
++fn report(label: &str, actual: &[NodeId], expected: &[NodeId], all: &[NodeId]) -> bool {
++    let ordinals = |nodes: &[NodeId]| {
++        nodes
++            .iter()
++            .map(|id| all.iter().position(|candidate| candidate == id).unwrap())
++            .collect::<Vec<_>>()
++    };
++    let actual = ordinals(actual);
++    let expected = ordinals(expected);
++    println!("R114_QUERY {label} actual={actual:?} expected={expected:?}");
++    actual == expected
++}
++
++#[test]
++fn inherited_visibility_and_reparented_large_tagged_scene() {
++    let mut scene = Scene::new();
++    let mut index = SceneQueryIndex::new();
++    let mut groups = Vec::new();
++    let mut all = Vec::new();
++    for g in 0..GROUPS {
++        let mut parent = Node::new(format!("group-{g}"));
++        parent.set_visible(g % 2 == 0);
++        let parent = scene.add_root(parent).unwrap();
++        groups.push(parent);
++        // Sidecar visibility and layer are node-local: neither should
++        // suppress a child whose authored ancestry is visible.
++        index.set_visible(parent, false);
++        index.set_layers(parent, LayerMask::layer(2));
++        for l in 0..LEAVES {
++            let mut node = Node::new(format!("leaf-{g}-{l}"));
++            node.set_visible(l != 0);
++            let id = scene.add_child(parent, node).unwrap();
++            all.push(id);
++            if l != 3 {
++                index.add_tag(id, "pick");
++            }
++            if l == 1 {
++                index.set_visible(id, false);
++            }
++            if l == 2 {
++                index.set_layers(id, LayerMask::layer(2));
++            }
++        }
++    }
++    // Independent ordinal oracle: even groups, authored and sidecar visible,
++    // correct tag and layer; groups precede their children in DFS.
++    let baseline: Vec<_> = (0..GROUPS)
++        .filter(|g| g % 2 == 0)
++        .flat_map(|g| (4..LEAVES).map(move |l| g * LEAVES + l))
++        .map(|i| all[i])
++        .collect();
++    assert_eq!(baseline.len(), 480);
++    let query = |scene: &Scene| index.query_nodes(scene, LayerMask::DEFAULT, Some("pick"));
++    let a = report("baseline", &query(&scene), &baseline, &all);
++
++    scene.node_mut(groups[1]).unwrap().set_visible(true);
++    let moved = all[3 * LEAVES + 4];
++    scene.reparent(moved, Some(groups[0])).unwrap();
++    let mut edited = baseline[..60].to_vec();
++    edited.push(moved);
++    edited.extend_from_slice(&all[LEAVES + 4..2 * LEAVES]);
++    edited.extend_from_slice(&baseline[60..]);
++    assert_eq!(edited.len(), 541);
++    let b = report("edited", &query(&scene), &edited, &all);
++
++    scene.reparent(moved, Some(groups[3])).unwrap();
++    scene.node_mut(groups[1]).unwrap().set_visible(false);
++    let c = report("restored", &query(&scene), &baseline, &all);
++    assert!(a && b && c, "authored ancestor and local visibility");
++}
++
++#[test]
++fn visible_tree_preserves_metadata_layer_tag_and_dfs_controls() {
++    let mut scene = Scene::new();
++    let mut index = SceneQueryIndex::new();
++    let a = scene.add_root(Node::new("a")).unwrap();
++    let b = scene.add_child(a, Node::new("b")).unwrap();
++    let c = scene.add_child(a, Node::new("c")).unwrap();
++    let d = scene.add_root(Node::new("d")).unwrap();
++    let e = scene.add_child(b, Node::new("e")).unwrap();
++    let all = [a, b, c, d, e];
++    index.set_visible(a, false);
++    index.set_layers(a, LayerMask::layer(2));
++    index.set_layers(c, LayerMask::layer(2));
++    for id in [a, b, c, e] {
++        index.add_tag(id, "pick");
++    }
++    assert!(report(
++        "healthy-tag-layer",
++        &index.query_nodes(&scene, LayerMask::DEFAULT, Some("pick")),
++        &[b, e],
++        &all
++    ));
++    assert!(report(
++        "healthy-all-layers",
++        &index.query_nodes(&scene, LayerMask::ALL, None),
++        &[b, e, c, d],
++        &all
++    ));
++    assert!(report(
++        "healthy-no-layer",
++        &index.query_nodes(&scene, LayerMask::NONE, None),
++        &[],
++        &all
++    ));
++    index.set_visible(a, true);
++    assert!(report(
++        "healthy-parent-sidecar",
++        &index.query_nodes(&scene, LayerMask::ALL, Some("pick")),
++        &[a, b, e, c],
++        &all
++    ));
++}
+diff --git a/crates/tria-wgpu/src/cache.rs b/crates/tria-wgpu/src/cache.rs
+index 058fc83b3c588ceac07f004cca0f042887d4c21c..d3f6596853850251b292968af598fcbcd1772e81 100644
+--- a/crates/tria-wgpu/src/cache.rs
++++ b/crates/tria-wgpu/src/cache.rs
+@@ -492,13 +492,13 @@
+ }
+ 
+ impl GpuMesh {
+-    fn upload(
++    // Logical device admission is shared with a cold, unused static caster.
++    // It neither allocates nor inserts any resource in the cache.
++    fn check_upload_limits(
+         device: &wgpu::Device,
+-        queue: &wgpu::Queue,
+         tier: RenderTier,
+-        morph_layout: &wgpu::BindGroupLayout,
+-        source: &Arc<MeshData>,
+-    ) -> Result<Self, GpuError> {
++        source: &MeshData,
++    ) -> Result<(u32, usize), GpuError> {
+         let v_count = source.vertices().len();
+         check_buffer(device, v_count as u64 * size_of::<GpuVertex>() as u64)?;
+         check_buffer(device, size_of_val(source.indices()) as u64)?;
+@@ -525,7 +525,19 @@
+         }
+         let morph_capacity = usize::try_from(morph_texels)
+             .map_err(|_| GpuError::InvalidFrame("morph delta count exceeds usize"))?;
+-
++        Ok((count, morph_capacity))
++    }
++
++    fn upload(
++        device: &wgpu::Device,
++        queue: &wgpu::Queue,
++        tier: RenderTier,
++        morph_layout: &wgpu::BindGroupLayout,
++        source: &Arc<MeshData>,
++    ) -> Result<Self, GpuError> {
++        let (count, morph_capacity) = Self::check_upload_limits(device, tier, source)?;
++        let v_count = source.vertices().len();
++        let targets = source.morph_targets();
+         let data: Vec<GpuVertex> = (0..v_count).map(source_vertex(source)).collect();
+ 
+         let vertices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+@@ -1312,21 +1324,40 @@
+             {
+                 continue;
+             }
++            let m = &draw.material;
++            // Prepared excludes raw custom shaders in the caster-only route:
++            // no custom depth variant, color, or selection pass consumes them.
++            // Limit this optimization to static triangles without morph targets;
++            // visible, styled and morph paths retain their previous behavior.
++            let caster_custom_unused = caster_only
++                && draw.shadows.cast
++                && draw.spread().is_none()
++                && draw.mesh.topology() == Topology::TriangleList
++                && draw.mesh.morph_targets().is_empty()
++                && matches!(m.effective_shading_model(), ShadingModel::CustomShader(_));
+             let mesh_key = Arc::as_ptr(&draw.mesh) as usize;
+             // Wide lines and sized points come as triangles of their own.
+             if draw.spread().is_none()
+                 && let Entry::Vacant(slot) = self.meshes.entry(mesh_key)
+             {
+-                slot.insert(GpuMesh::upload(
+-                    device,
+-                    queue,
+-                    self.tier,
+-                    &pipe.morph_layout,
+-                    &draw.mesh,
+-                )?);
+-                prepared.stats.mesh_uploads += 1;
+-            }
+-            let m = &draw.material;
++                if caster_custom_unused {
++                    GpuMesh::check_upload_limits(device, self.tier, &draw.mesh)?;
++                    // A static downlevel mesh's three dummy morph texels use
++                    // DataTexture2D's initial 16x1 extent without growing it.
++                    if self.tier == RenderTier::WebGl2Downlevel {
++                        check_extent(device, 16, 1)?;
++                    }
++                } else {
++                    slot.insert(GpuMesh::upload(
++                        device,
++                        queue,
++                        self.tier,
++                        &pipe.morph_layout,
++                        &draw.mesh,
++                    )?);
++                    prepared.stats.mesh_uploads += 1;
++                }
++            }
+             // Off-camera ordinary opaque triangle casters are never submitted
+             // to color or selection. CSM reads only base alpha, not their
+             // decoded normal/MR/AO/emissive maps. Preserve other upload paths,
+@@ -1348,6 +1379,15 @@
+             .enumerate()
+             {
+                 let Some(tex) = tex else { continue };
++                // Keep the same cold decoded extent admission; compressed and
++                // resident paths (including baked promotions) are unchanged.
++                if caster_custom_unused
++                    && tex.compressed_data().is_none()
++                    && !self.textures.contains_key(&(Arc::as_ptr(tex) as usize))
++                {
++                    check_extent(device, tex.width(), tex.height())?;
++                    continue;
++                }
+                 if caster_color_unused && slot != 0 && tex.compressed_data().is_none() {
+                     // Match the cold-source extent admission that ensure_texture
+                     // would perform, without allocating/uploading a dead slot.
+diff --git a/crates/tria-wgpu/tests/r114_custom_caster_residency.rs b/crates/tria-wgpu/tests/r114_custom_caster_residency.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/tria-wgpu/tests/r114_custom_caster_residency.rs
+@@ -0,0 +1,117 @@
++//! Off-camera custom shader caster-only resources have no submitted GPU consumer.
++//! Genuine Stage extraction with an active spot shadow, independent omitted-caster
++//! reference, cold/warm/shared/visible transitions. Native software device only.
++#![cfg(not(target_arch = "wasm32"))]
++use std::sync::Arc;
++use tria_geometry::MeshData;
++use tria_math::{Mat4, Vec3};
++use tria_render::{ColorSpace, CustomShaderSource, Frame, LightShadow, Material, ShadingModel, SpotLight, Stage, Texture, TextureFilter, ToneMapMode};
++use tria_scene::Node;
++use tria_wgpu::{GpuError, Options, RenderTier, Renderer, Stats};
++
++const SIZE: u32 = 96;
++const N: usize = 16;
++const MODES: [(&str, bool, u32, RenderTier); 3] = [("full1",false,1,RenderTier::WebGpuFull),("full4",false,4,RenderTier::WebGpuFull),("tier1",true,1,RenderTier::WebGl2Downlevel)];
++fn frame(stage: &Stage) -> Frame {
++    // Exact known local-light culling geometry: source blocker x=4.5,
++    // outside the orthographic [-2,2] image, inside the spot shadow cone.
++    let eye = Vec3::Y * 20.0;
++    let view = Mat4::look_at_rh(eye, Vec3::ZERO, -Vec3::Z).unwrap();
++    let proj = Mat4::orthographic_rh_zo(-2.0,2.0,-2.0,2.0,0.1,40.0).unwrap();
++    let mut f = stage.extract_with_camera(view,proj,eye,true).unwrap();
++    f.clear=[0.,0.,0.,1.]; f.ambient=[0.;3]; f.post_process.tone_map=ToneMapMode::Linear;
++    f.validate().unwrap(); f
++}
++fn authored() -> (Frame,Frame,Frame) {
++    let mut stage=Stage::default(); stage.lights.sun=None;
++    stage.lights.spots.push(SpotLight {position:Vec3::new(9.,5.,0.),direction:Vec3::new(-9.,-5.,0.),color:[1.;3],intensity:200.,range:40.,inner_angle:0.6,outer_angle:0.7});
++    stage.lights.spot_shadows.push(LightShadow {light:0,..Default::default()});
++    let floor=stage.scene.add_root(Node::new("receiver")).unwrap();
++    stage.scene.node_mut(floor).unwrap().transform_mut().set_translation(Vec3::Y * -0.5);
++    let mesh=stage.meshes.insert(MeshData::cuboid(12.,1.,12.).unwrap());
++    let material=stage.materials.insert(Material {roughness:1.,..Default::default()});
++    stage.attach(floor,mesh,material).unwrap();
++    let shader=stage.register_shader(CustomShaderSource::new("R114 textured custom",r#"
++@group(1) @binding(1) var image: texture_2d<f32>;
++@group(1) @binding(2) var samp: sampler;
++@fragment fn fs_main() -> @location(0) vec4<f32> {
++    return textureSampleLevel(image, samp, vec2<f32>(0.5), 0.0);
++}
++"#));
++    let at=Vec3::new(4.5,2.5,0.);
++    let mut first=None;
++    for i in 0..N {
++        let mut node=Node::new(format!("custom-offcamera-{i}"));node.transform_mut().set_translation(at);
++        let node=stage.scene.add_root(node).unwrap();
++        let mesh=stage.meshes.insert(MeshData::cuboid(0.4,2.,2.).unwrap());
++        let texture=Arc::new(Texture::new(64,64,[255-i as u8,0,0,255].repeat(4096)).unwrap().with_color_space(ColorSpace::Linear).with_filter(TextureFilter::Nearest));
++        let material=stage.materials.insert(Material {shading_model:ShadingModel::CustomShader(shader),texture:Some(texture),..Default::default()});
++        stage.attach(node,mesh,material).unwrap();
++        if i==0 {first=Some((node,mesh,material));}
++    }
++    let (first_node,first_mesh,first_material)=first.unwrap();
++    let hidden=frame(&stage);
++    assert_eq!((hidden.draws.len(),hidden.shadow_casters.len()),(1,N));
++    assert_eq!(hidden.draws[0].node,floor);
++    assert!(hidden.shadow_casters.iter().all(|d| matches!(d.material.effective_shading_model(),ShadingModel::CustomShader(h) if h==shader)));
++    assert_eq!(hidden.shadow_casters.iter().map(|d| Arc::as_ptr(&d.mesh)).collect::<std::collections::HashSet<_>>().len(),N);
++    assert_eq!(hidden.shadow_casters.iter().map(|d| Arc::as_ptr(d.material.texture.as_ref().unwrap())).collect::<std::collections::HashSet<_>>().len(),N);
++    stage.scene.node_mut(first_node).unwrap().transform_mut().set_translation(Vec3::new(0.,2.5,0.));
++    let revealed=frame(&stage);
++    assert_eq!((revealed.draws.len(),revealed.shadow_casters.len()),(2,N-1));
++    assert!(revealed.draws.iter().any(|d| d.node==first_node));
++    stage.scene.node_mut(first_node).unwrap().transform_mut().set_translation(at);
++    let mut node=Node::new("visible-shared-peer");node.transform_mut().set_translation(Vec3::new(0.,2.5,0.));
++    let peer=stage.scene.add_root(node).unwrap();stage.attach(peer,first_mesh,first_material).unwrap();
++    let shared=frame(&stage);assert_eq!((shared.draws.len(),shared.shadow_casters.len()),(2,N));
++    let a=shared.draws.iter().find(|d|d.node==peer).unwrap();let b=shared.shadow_casters.iter().find(|d|d.node==first_node).unwrap();
++    assert!(Arc::ptr_eq(&a.mesh,&b.mesh));assert!(Arc::ptr_eq(a.material.texture.as_ref().unwrap(),b.material.texture.as_ref().unwrap()));
++    (hidden,revealed,shared)
++}
++fn omitted(f: &Frame) -> Frame {let mut r=f.clone();r.shadow_casters.clear();r}
++fn metrics(s:Stats)->[usize;4] {[s.mesh_uploads as usize,s.texture_uploads as usize,s.resident_meshes,s.resident_textures]}
++fn draws(s:Stats)->(u32,u64,u32,u32) {(s.instances,s.triangles,s.color_draws,s.shadow_draws)}
++fn fnv(b:&[u8])->u64 {b.iter().fold(0xcbf29ce484222325,|h,x| (h^u64::from(*x)).wrapping_mul(0x100000001b3))}
++fn observe(gpu:&mut Renderer,mode:&str,case:&str,f:&Frame)->(Vec<u8>,Stats,usize) {
++    let image=gpu.render_to_rgba(f,SIZE,SIZE).unwrap();gpu.check_errors().unwrap();
++    assert_eq!(image.rgba.len(),(SIZE*SIZE*4) as usize);
++    if let Some(path)=std::env::var_os("TRIA_R114_RAW") {let path=std::path::Path::new(&path);std::fs::create_dir_all(path).unwrap();std::fs::write(path.join(format!("{mode}-{case}.rgba")),&image.rgba).unwrap();}
++    let count=gpu.custom_pipeline_count();let m=metrics(image.stats);let d=draws(image.stats);
++    println!("R114_CUSTOM_CASTER_ROW mode={mode} case={case} mesh={} texture={} resident_mesh={} resident_texture={} instances={} triangles={} color={} shadow={} pipeline={count} fnv={:016x}",m[0],m[1],m[2],m[3],d.0,d.1,d.2,d.3,fnv(&image.rgba));
++    (image.rgba,image.stats,count)
++}
++#[test]
++#[ignore="requires actual native software Vulkan adapter"]
++fn r114_offcamera_custom_casters_do_not_upload_unused_resources() {
++    let mut observations=Vec::new();
++    for (mode,force_tier1,sample_count,tier) in MODES {
++        let mut gpu=pollster::block_on(Renderer::headless(Options {force_tier1,force_fallback_adapter:true,sample_count,shadow_size:0})).unwrap();
++        assert_eq!(gpu.tier(),tier);assert_eq!(gpu.sample_count(),sample_count);
++        println!("R114_CUSTOM_CASTER_ADAPTER mode={mode} tier={tier:?} samples={sample_count} {:?}",gpu.adapter_info());
++        let (hidden,revealed,shared)=authored();let base=omitted(&hidden);let visible=omitted(&revealed);
++        let (b,bs,bp)=observe(&mut gpu,mode,"base",&base);assert_eq!(metrics(bs),[1,0,1,0]);assert_eq!(bp,0);assert!(b.as_chunks::<4>().0.iter().any(|p|p[0]>32));
++        // A real ordinary off-camera caster of the same geometry must still
++        // cast a visible spot shadow. This is not a no-shadows fixture.
++        let mut ordinary=hidden.clone();ordinary.shadow_casters.truncate(1);ordinary.shadow_casters[0].material=Arc::new(Material::default());
++        gpu.clear_cache();let (o,os,op)=observe(&mut gpu,mode,"ordinary_shadow",&ordinary);assert_ne!(o,b);assert_eq!(metrics(os),[2,0,2,0]);assert_eq!(op,0);
++        gpu.clear_cache();let (v,vs,vp)=observe(&mut gpu,mode,"visible_reference",&visible);assert_ne!(v,b);assert_eq!(metrics(vs),[2,1,2,1]);assert_eq!(vp,1);assert!(v.as_chunks::<4>().0.contains(&[255,0,0,255]));
++        gpu.clear_cache();let (a,as_,ap)=observe(&mut gpu,mode,"hidden_cold",&hidden);assert_eq!(a,b);assert_eq!(draws(as_),draws(bs));assert_eq!(ap,0);
++        let (w,ws,wp)=observe(&mut gpu,mode,"hidden_warm",&hidden);assert_eq!(w,b);assert_eq!(draws(ws),draws(bs));assert_eq!(wp,0);
++        let (r,rs,rp)=observe(&mut gpu,mode,"reveal",&revealed);assert_eq!(r,v);assert_eq!(draws(rs),draws(vs));assert_eq!(rp,1);
++        let (rw,rws,rwp)=observe(&mut gpu,mode,"reveal_warm",&revealed);assert_eq!(rw,v);assert_eq!(draws(rws),draws(vs));assert_eq!(rwp,1);
++        let (h,hs,hp)=observe(&mut gpu,mode,"hidden_again",&hidden);assert_eq!(h,b);assert_eq!(draws(hs),draws(bs));assert_eq!(hp,1); // previously used still-live shader cache
++        gpu.clear_cache();let (s,ss,sp)=observe(&mut gpu,mode,"shared_cold",&shared);assert_eq!(s,v);assert_eq!(draws(ss),draws(vs));assert_eq!(sp,1);
++        let (sw,sws,swp)=observe(&mut gpu,mode,"shared_warm",&shared);assert_eq!(sw,v);assert_eq!(draws(sws),draws(vs));assert_eq!(swp,1);
++        // Retain the existing typed texture extent denial even on this
++        // no-consumer route; no oversized GPU allocation is attempted.
++        gpu.clear_cache();let max=gpu.device().limits().max_texture_dimension_2d;let width=max.checked_add(1).unwrap();let too_wide=Arc::new(Texture::new(width,1,vec![255;width as usize*4]).unwrap());
++        let mut bad=hidden.clone();Arc::make_mut(&mut bad.shadow_casters[0].material).texture=Some(too_wide);
++        match gpu.render_to_rgba(&bad,SIZE,SIZE) {Err(GpuError::Size {width:w,height:h,max:m})=>assert_eq!((w,h,m),(width,1,max)),other=>panic!("unexpected no-consumer texture extent result: {other:?}")};
++        println!("R114_CUSTOM_CASTER_EXTENT mode={mode} width={width} height=1 max={max} typed=true");gpu.check_errors().unwrap();drop(bad);
++        let (recovered,_,_)=observe(&mut gpu,mode,"recovered",&base);assert_eq!(recovered,b);
++        observations.push([metrics(as_),metrics(ws),metrics(rs),metrics(rws),metrics(hs),metrics(ss),metrics(sws)]);
++    }
++    println!("R114_CUSTOM_CASTER_TERMINAL modes={} target_rows={}",observations.len(),observations.len()*7);
++    let expected=[[1,0,1,0],[0,0,1,0],[1,1,2,1],[0,0,2,1],[0,0,2,1],[2,1,2,1],[0,0,2,1]];
++    assert_eq!(observations,vec![expected;3],"R114_CUSTOM_CASTER_UNUSED_RESIDENCY");
++}
+diff --git a/crates/tria-assets/src/gltf/material.rs b/crates/tria-assets/src/gltf/material.rs
+index 9d46fbf7..0ee63212 100644
+--- a/crates/tria-assets/src/gltf/material.rs
++++ b/crates/tria-assets/src/gltf/material.rs
+@@ -188,6 +188,7 @@
+             double_sided: raw.double_sided,
+             unlit: pbr_extensions.unlit,
+             base_color_texture: slot(&pbr.base_color_texture)?,
++            opacity_texture: None,
+             metallic_roughness_texture: slot(&pbr.metallic_roughness_texture)?,
+             normal_texture: slot(&raw.normal_texture)?,
+             occlusion_texture: slot(&raw.occlusion_texture)?,
+diff --git a/crates/tria-assets/src/model.rs b/crates/tria-assets/src/model.rs
+index a65411d4..ffd454be 100644
+--- a/crates/tria-assets/src/model.rs
++++ b/crates/tria-assets/src/model.rs
+@@ -153,6 +153,10 @@
+     pub uv: MaterialUv,
+     /// sRGB base-color texture index.
+     pub base_color_texture: Option<usize>,
++    /// Standalone Wavefront dissolve-map texture index. Its green channel
++    /// supplies linear opacity, with the UV transform of the base-color slot.
++    /// A base-color texture takes precedence if both slots are authored.
++    pub opacity_texture: Option<usize>,
+     /// Linear green-channel roughness and blue-channel metallic texture.
+     pub metallic_roughness_texture: Option<usize>,
+     /// Linear normal texture index.
+@@ -183,6 +187,7 @@
+             unlit: false,
+             uv: MaterialUv::default(),
+             base_color_texture: None,
++            opacity_texture: None,
+             metallic_roughness_texture: None,
+             normal_texture: None,
+             occlusion_texture: None,
+@@ -195,8 +200,8 @@
+ }
+ 
+ impl Material {
+-    /// UV set that [`MeshData::vertices`] carry: the one of the base color texture, or without
+-    /// one that of the first of the normal, metallic-roughness, occlusion and emissive textures.
++    /// UV set that [`MeshData::vertices`] carry: the one of the base-color texture or standalone
++    /// opacity map, or the first of the normal, metallic-roughness, occlusion and emissive textures.
+     #[must_use]
+     pub fn uv_set(&self) -> usize {
+         self.primary_uv().set
+@@ -204,7 +209,10 @@
+     /// Coordinates and transform of the slot selected by [`Self::uv_set`].
+     pub(crate) fn primary_uv(&self) -> UvTransform {
+         let used = [
+-            (self.base_color_texture, self.uv.base_color),
++            (
++                self.base_color_texture.or(self.opacity_texture),
++                self.uv.base_color,
++            ),
+             (self.normal_texture, self.uv.normal),
+             (self.metallic_roughness_texture, self.uv.metallic_roughness),
+             (self.occlusion_texture, self.uv.occlusion),
+@@ -425,7 +433,7 @@
+ /// UV transforms retained for all five glTF metallic-roughness material slots.
+ #[derive(Debug, Clone, Copy, Default, PartialEq)]
+ pub struct MaterialUv {
+-    /// Color and opacity.
++    /// Color and opacity, including a standalone Wavefront dissolve map.
+     pub base_color: UvTransform,
+     /// Packed scalar factors.
+     pub metallic_roughness: UvTransform,
+diff --git a/crates/tria-assets/src/obj/mod.rs b/crates/tria-assets/src/obj/mod.rs
+index 65b040c4..3dafc5f5 100644
+--- a/crates/tria-assets/src/obj/mod.rs
++++ b/crates/tria-assets/src/obj/mod.rs
+@@ -440,8 +440,12 @@
+ }
+ 
+ /// Import OBJ with an application-supplied resolver for material libraries and
+-/// `map_Kd` and `map_Ke` image names, including complete three-component `-s` / `-o` prefixes.
+-/// Emissive maps do not change the authored `Ke` factor (zero if omitted).
++/// `map_Kd`, `map_Ke`, `norm` and standalone `map_d` image names, including complete
++/// three-component `-s` / `-o` prefixes. Emissive maps do not change the authored
++/// `Ke` factor (zero if omitted). Standalone dissolve maps retain their original
++/// source and use the green channel for linear opacity at stage import; the
++/// authored `d` / `Tr` multiplier is preserved. Paired diffuse/dissolve maps
++/// are not supported: `map_Kd` retains its prior behavior and `map_d` is omitted.
+ /// Other map options and shorter triplets are omitted. The accepted image name
+ /// remainder is passed through verbatim without path interpretation. The
+ /// resolver must not trust names as filesystem paths.
+@@ -558,6 +562,7 @@
+     if asset.meshes.is_empty() {
+         return Err(AssetError::Invalid("OBJ contains no faces"));
+     }
++    library.finish(&mut asset, &mut limits, &mut resolve)?;
+     asset.scenes.push(AssetScene {
+         name: "OBJ".to_owned(),
+         roots: (0..asset.nodes.len()).collect(),
+diff --git a/crates/tria-assets/src/obj/mtl.rs b/crates/tria-assets/src/obj/mtl.rs
+index a5a140b5..31b8f668 100644
+--- a/crates/tria-assets/src/obj/mtl.rs
++++ b/crates/tria-assets/src/obj/mtl.rs
+@@ -17,6 +17,7 @@
+     Diffuse,
+     Emissive,
+     Normal,
++    Opacity,
+ }
+ 
+ fn map_texture(mut args: &str, line: usize, slot: MapSlot) -> Result<Option<(&str, UvTransform)>> {
+@@ -40,6 +41,11 @@
+             "missing norm image name",
+             "norm UV offset out of range",
+         ),
++        MapSlot::Opacity => (
++            "duplicate map_d option",
++            "missing map_d image name",
++            "map_d UV offset out of range",
++        ),
+     };
+     let mut scale = None;
+     let mut offset = None;
+@@ -102,18 +108,82 @@
+     )))
+ }
+ 
++fn resolve_map<'a>(
++    textures: &mut Vec<Texture>,
++    images: &mut Vec<Image>,
++    name: &str,
++    limits: &mut Limits,
++    resolve: &mut impl FnMut(&str) -> Option<&'a [u8]>,
++) -> Result<usize> {
++    charge(&mut limits.max_entries, 1, "texture count")?;
++    let source = if let Some(data) = resolve(name) {
++        charge(
++            &mut limits.max_buffer_bytes,
++            data.len(),
++            "external image bytes",
++        )?;
++        Image::Encoded(data.to_vec())
++    } else {
++        Image::External(name.to_owned())
++    };
++    let slot = textures.len();
++    textures.push(Texture {
++        image: images.len(),
++        wrap_s: WrapMode::Repeat,
++        wrap_t: WrapMode::Repeat,
++    });
++    images.push(source);
++    Ok(slot)
++}
++
++fn assign_map(material: &mut Material, slot: usize, transform: UvTransform, map: MapSlot) {
++    match map {
++        MapSlot::Diffuse => {
++            material.base_color_texture = Some(slot);
++            material.uv.base_color = transform;
++        }
++        MapSlot::Emissive => {
++            material.emissive_texture = Some(slot);
++            material.uv.emissive = transform;
++        }
++        MapSlot::Normal => {
++            material.normal_texture = Some(slot);
++            material.uv.normal = transform;
++        }
++        MapSlot::Opacity => {
++            material.opacity_texture = Some(slot);
++            material.uv.base_color = transform;
++            material.alpha_mode = AlphaMode::Blend;
++        }
++    }
++}
++
++// Keep only one candidate (or the first syntax error) per charged material.
++// Borrow the already charged library text and defer resolution: a diffuse map
++// may be declared later, even in another library with the same material name.
+ #[derive(Default)]
+-pub(super) struct Library {
++struct PendingOpacity<'a> {
++    paired: bool,
++    map: Option<Result<(&'a str, UvTransform)>>,
++}
++
++#[derive(Default)]
++pub(super) struct Library<'a> {
+     names: HashMap<String, usize>,
+-}
+-
+-impl Library {
++    opacity: Vec<PendingOpacity<'a>>,
++}
++
++impl<'a> Library<'a> {
+     pub fn id(&mut self, asset: &mut Asset, name: &str, limits: &mut Limits) -> Result<usize> {
+         if let Some(&id) = self.names.get(name) {
+             return Ok(id);
+         }
+         charge(&mut limits.max_entries, 1, "material count")?;
+         let id = asset.materials.len();
++        self.opacity
++            .try_reserve(1)
++            .map_err(|_| AssetError::Limit("material count"))?;
++        self.opacity.push(PendingOpacity::default());
+         asset.materials.push(Material {
+             name: name.to_owned(),
+             metallic: 0.,
+@@ -123,7 +193,7 @@
+         Ok(id)
+     }
+ 
+-    pub fn load<'a>(
++    pub fn load(
+         &mut self,
+         asset: &mut Asset,
+         uri: &str,
+@@ -183,51 +253,68 @@
+                 }
+                 "Pm" => material.metallic = number(Some(args), line)?.clamp(0., 1.),
+                 "Pr" => material.roughness = number(Some(args), line)?.clamp(0., 1.),
++                "map_d" => {
++                    let pending = &mut self.opacity[id];
++                    if !pending.paired && !matches!(&pending.map, Some(Err(_))) {
++                        match map_texture(args, line, MapSlot::Opacity) {
++                            Ok(Some(map)) => pending.map = Some(Ok(map)),
++                            Ok(None) => (),
++                            Err(error) => pending.map = Some(Err(error)),
++                        }
++                    }
++                }
+                 "map_Kd" | "map_Ke" | "norm" => {
+                     let map = match key {
+                         "map_Ke" => MapSlot::Emissive,
+                         "norm" => MapSlot::Normal,
+-                        _ => MapSlot::Diffuse,
++                        _ => {
++                            // Paired diffuse/dissolve maps are outside this
++                            // profile: preserve previous whole-map omission.
++                            self.opacity[id].paired = true;
++                            self.opacity[id].map = None;
++                            MapSlot::Diffuse
++                        }
+                     };
+                     let Some((name, transform)) = map_texture(args, line, map)? else {
+                         continue;
+                     };
+-                    charge(&mut limits.max_entries, 1, "texture count")?;
+-                    let source = if let Some(data) = resolve(name) {
+-                        charge(
+-                            &mut limits.max_buffer_bytes,
+-                            data.len(),
+-                            "external image bytes",
+-                        )?;
+-                        Image::Encoded(data.to_vec())
+-                    } else {
+-                        Image::External(name.to_owned())
+-                    };
+-                    let slot = Some(asset.textures.len());
+-                    match map {
+-                        MapSlot::Diffuse => {
+-                            material.base_color_texture = slot;
+-                            material.uv.base_color = transform;
+-                        }
+-                        MapSlot::Emissive => {
+-                            material.emissive_texture = slot;
+-                            material.uv.emissive = transform;
+-                        }
+-                        MapSlot::Normal => {
+-                            material.normal_texture = slot;
+-                            material.uv.normal = transform;
+-                        }
+-                    }
+-                    asset.textures.push(Texture {
+-                        image: asset.images.len(),
+-                        wrap_s: WrapMode::Repeat,
+-                        wrap_t: WrapMode::Repeat,
+-                    });
+-                    asset.images.push(source);
++                    let slot = resolve_map(
++                        &mut asset.textures,
++                        &mut asset.images,
++                        name,
++                        limits,
++                        resolve,
++                    )?;
++                    assign_map(material, slot, transform, map);
+                 }
+                 _ => (),
+             }
+         }
+         Ok(())
+     }
+-}
++
++    pub fn finish(
++        self,
++        asset: &mut Asset,
++        limits: &mut Limits,
++        resolve: &mut impl FnMut(&str) -> Option<&'a [u8]>,
++    ) -> Result<()> {
++        for (id, pending) in self.opacity.into_iter().enumerate() {
++            let Some(map) = pending.map else {
++                continue;
++            };
++            let (name, transform) = map?;
++            let slot = resolve_map(
++                &mut asset.textures,
++                &mut asset.images,
++                name,
++                limits,
++                resolve,
++            )?;
++            // All d/Tr statements have been parsed, so even d 1 following a
++            // valid standalone map cannot turn its coverage off.
++            assign_map(&mut asset.materials[id], slot, transform, MapSlot::Opacity);
++        }
++        Ok(())
++    }
++}
+diff --git a/crates/tria/src/import.rs b/crates/tria/src/import.rs
+index b0a264bb..1c4496e9 100644
+--- a/crates/tria/src/import.rs
++++ b/crates/tria/src/import.rs
+@@ -197,12 +197,42 @@
+ /// while still rejecting hostile oversized texture sets.
+ pub const DEFAULT_MAX_STAGE_TEXTURE_BYTES: usize = 512 << 20;
+ 
++#[derive(Clone, Copy, PartialEq, Eq, Hash)]
++enum TextureAlphaPolicy {
++    Preserve,
++    Opaque,
++    GreenCoverage,
++}
++
++impl TextureAlphaPolicy {
++    // True only if an opaque request left the original bytes unmodified.
++    fn apply(self, pixels: &mut [u8]) -> bool {
++        match self {
++            Self::Preserve => false,
++            Self::Opaque => {
++                let mut already_opaque = true;
++                for alpha in pixels[3..].iter_mut().step_by(4) {
++                    already_opaque &= *alpha == 255;
++                    *alpha = 255;
++                }
++                already_opaque
++            }
++            Self::GreenCoverage => {
++                for rgba in pixels.as_chunks_mut::<4>().0 {
++                    *rgba = [255, 255, 255, rgba[1]];
++                }
++                false
++            }
++        }
++    }
++}
++
+ type TextureCacheKey = (
+     usize,
+     WrapMode,
+     WrapMode,
+     ColorSpace,
+-    bool,
++    TextureAlphaPolicy,
+     TextureFilter,
+     bool, // explicit level-zero linear
+     bool, // complementary UV
+@@ -214,7 +244,7 @@
+     textures: HashMap<TextureCacheKey, Arc<Texture>>,
+     // Base RGBA storage is separate from each texture view's wrapping,
+     // filter, color-space/UV metadata and resource handle. Opacity may change bytes.
+-    decoded: HashMap<(usize, bool), Texture>,
++    decoded: HashMap<(usize, TextureAlphaPolicy), Texture>,
+     stage: &'b mut Stage,
+     bytes: usize,
+     max_bytes: usize,
+@@ -226,7 +256,7 @@
+         &mut self,
+         slot: Option<usize>,
+         color_space: ColorSpace,
+-        force_opaque: bool,
++        policy: TextureAlphaPolicy,
+         secondary_uv: bool,
+     ) -> Result<Option<Arc<Texture>>, ImportError> {
+         let Some(t) = slot else {
+@@ -255,7 +285,7 @@
+             sampler.wrap_s,
+             sampler.wrap_t,
+             color_space,
+-            force_opaque,
++            policy,
+             filter,
+             linear_level_zero,
+             secondary_uv,
+@@ -263,7 +293,7 @@
+         if let Some(texture) = self.textures.get(&key) {
+             return Ok(Some(texture.clone()));
+         }
+-        let base = self.decode_base(t, sampler.image, force_opaque)?;
++        let base = self.decode_base(t, sampler.image, policy)?;
+         // Preserve the logical per-view budget: backends may still allocate
+         // separate GPU resources, and per-view sampling metadata is independent.
+         self.bytes = self.view_total(base.rgba().len())?;
+@@ -287,30 +317,32 @@
+     }
+ 
+     /// Decode once for a source image and byte-changing alpha policy. A raw
+-    /// cached image can derive an opaque view without another decode. An opaque
+-    /// version cannot restore discarded alpha; if raw was not cached it must
+-    /// be decoded on demand. This avoids retaining unused extra source copies.
++    /// cached image can derive an opaque or standalone coverage view without
++    /// another decode. A derived view cannot restore discarded components;
++    /// if raw was not cached it must be decoded on demand.
+     fn decode_base(
+         &mut self,
+         texture: usize,
+         image: usize,
+-        force_opaque: bool,
++        policy: TextureAlphaPolicy,
+     ) -> Result<Texture, ImportError> {
+-        if let Some(base) = self.decoded.get(&(image, force_opaque)) {
++        if let Some(base) = self.decoded.get(&(image, policy)) {
+             return Ok(base.clone());
+         }
+-        if force_opaque && let Some(raw) = self.decoded.get(&(image, false)) {
++        if policy != TextureAlphaPolicy::Preserve
++            && let Some(raw) = self.decoded.get(&(image, TextureAlphaPolicy::Preserve))
++        {
+             self.view_total(raw.rgba().len())?;
+-            let base = if raw.rgba()[3..].iter().step_by(4).all(|&a| a == 255) {
++            let base = if policy == TextureAlphaPolicy::Opaque
++                && raw.rgba()[3..].iter().step_by(4).all(|&a| a == 255)
++            {
+                 raw.clone()
+             } else {
+                 let mut pixels = raw.rgba().to_vec();
+-                for alpha in pixels[3..].iter_mut().step_by(4) {
+-                    *alpha = 255;
+-                }
++                policy.apply(&mut pixels);
+                 Texture::new(raw.width(), raw.height(), pixels)?
+             };
+-            self.decoded.insert((image, true), base.clone());
++            self.decoded.insert((image, policy), base.clone());
+             return Ok(base);
+         }
+ 
+@@ -320,19 +352,14 @@
+             .asset
+             .decode_texture_with_limits(texture, self.limits)?;
+         self.view_total(data.pixels.len())?;
+-        let mut already_opaque = force_opaque;
+-        if force_opaque {
+-            for alpha in data.pixels[3..].iter_mut().step_by(4) {
+-                already_opaque &= *alpha == 255;
+-                *alpha = 255;
+-            }
+-        }
++        let already_opaque = policy.apply(&mut data.pixels);
+         let base = Texture::new(data.width, data.height, data.pixels)?;
+-        self.decoded.insert((image, force_opaque), base.clone());
++        self.decoded.insert((image, policy), base.clone());
+         if already_opaque {
+             // A fully opaque source did not need alpha modification, so it can
+             // also satisfy later alpha-preserving requests with the same pixels.
+-            self.decoded.insert((image, false), base.clone());
++            self.decoded
++                .insert((image, TextureAlphaPolicy::Preserve), base.clone());
+         }
+         Ok(base)
+     }
+@@ -700,35 +727,42 @@
+                         material.occlusion_uv = uv_transform(m.uv.occlusion);
+                         material.emissive_uv = uv_transform(m.uv.emissive);
+ 
+-                        let force_opaque = m.alpha_mode == AlphaMode::Opaque;
+-                        material.texture = tex_decoder.decode_slot(
+-                            m.base_color_texture,
+-                            ColorSpace::Srgb,
+-                            force_opaque,
+-                            false,
+-                        )?;
++                        let (color_slot, policy) = if m.base_color_texture.is_none()
++                            && m.opacity_texture.is_some()
++                        {
++                            (m.opacity_texture, TextureAlphaPolicy::GreenCoverage)
++                        } else {
++                            let policy = if m.alpha_mode == AlphaMode::Opaque {
++                                TextureAlphaPolicy::Opaque
++                            } else {
++                                TextureAlphaPolicy::Preserve
++                            };
++                            (m.base_color_texture, policy)
++                        };
++                        material.texture =
++                            tex_decoder.decode_slot(color_slot, ColorSpace::Srgb, policy, false)?;
+                         material.normal_texture = tex_decoder.decode_slot(
+                             m.normal_texture,
+                             ColorSpace::Linear,
+-                            false,
++                            TextureAlphaPolicy::Preserve,
+                             dropped.secondary_normal,
+                         )?;
+                         material.metallic_roughness_texture = tex_decoder.decode_slot(
+                             m.metallic_roughness_texture,
+                             ColorSpace::Linear,
+-                            false,
++                            TextureAlphaPolicy::Preserve,
+                             dropped.secondary_metallic_roughness,
+                         )?;
+                         material.occlusion_texture = tex_decoder.decode_slot(
+                             m.occlusion_texture,
+                             ColorSpace::Linear,
+-                            false,
++                            TextureAlphaPolicy::Preserve,
+                             dropped.secondary_occlusion,
+                         )?;
+                         material.emissive_texture = tex_decoder.decode_slot(
+                             m.emissive_texture,
+                             ColorSpace::Srgb,
+-                            false,
++                            TextureAlphaPolicy::Preserve,
+                             dropped.secondary_emissive,
+                         )?;
+                     }
+diff --git a/crates/tria/tests/r114-mtl-mapd.tsv b/crates/tria/tests/r114-mtl-mapd.tsv
+new file mode 100644
+index 0000000..1ba9a4c
+--- /dev/null
++++ b/crates/tria/tests/r114-mtl-mapd.tsv
+@@ -0,0 +1,24 @@
++case	group	old	new	opacity	uv	budget	web	mtl	image
++plain-opaque	healthy	none	none	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a	-
++plain-dissolve	healthy	none	none	0.5	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a	-
++unsupported-option	healthy	none	none	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202d636c616d70206f6e202e2f6d61736b20696d6167652e706e670a	-
++legacy-kd	healthy	base	base	0.5	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f4b64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++legacy-ke	healthy	emissive	emissive	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f4b65202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++legacy-norm	healthy	normal	normal	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6e6f726d202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++prior-missing	deny	missing	missing	0.5	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f4b64202e2f6d61736b20696d6167652e706e670a	-
++prior-encoding	deny	encoding	encoding	0.5	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f4b64202e2f6d61736b20696d6167652e706e670a	6e6f742d616e2d696d616765
++prior-syntax	deny	syntax	syntax	0.5	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f4b64202d73204e614e20312031202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++prior-encoded-short	deny	encoded	encoded	0.5	1,1,0,0	encoded-short	0	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f4b64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++prior-decoded-short	deny	decoded	decoded	0.5	1,1,0,0	stage-short	0	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f4b64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-opaque-factor	target	none	mask	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-dissolve-factor	target	none	mask	0.5	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-transparency-factor	target	none	mask	0.75	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a5472202e32350a6d61705f64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-before-dissolve	target	none	mask	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6d61705f64202e2f6d61736b20696d6167652e706e670a6420310a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-transform	target	none	mask	0.5	2,0.5,0.25,-0.125	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f64202d732032202e352031202d6f202e3235202e3632352030202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-encoded-exact	target	none	mask	1	1,1,0,0	encoded-exact	0	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-decoded-exact	target	none	mask	1	1,1,0,0	stage-exact	0	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-missing	target	none	missing	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202e2f6d61736b20696d6167652e706e670a	-
++mapd-encoding	target	none	encoding	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202e2f6d61736b20696d6167652e706e670a	6e6f742d616e2d696d616765
++mapd-syntax	target	none	syntax	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202d73204e614e20312031202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-encoded-short	target	none	encoded	1	1,1,0,0	encoded-short	0	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-decoded-short	target	none	decoded	1	1,1,0,0	stage-short	0	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
+diff --git a/crates/tria/tests/r114_mtl_mapd.rs b/crates/tria/tests/r114_mtl_mapd.rs
+new file mode 100644
+index 0000000..2c9db38
+--- /dev/null
++++ b/crates/tria/tests/r114_mtl_mapd.rs
+@@ -0,0 +1,278 @@
++//! Bounded standalone MTL map_d coverage, literal green-channel oracle.
++//! No paired diffuse-map, general MTL, or physical renderer claim.
++#![cfg(feature = "assets")]
++
++use std::{fmt::Write as _, sync::Arc};
++use tria::{
++    ImportError,
++    assets::{self, AlphaMode, Asset, AssetError, Image, Limits, WrapMode},
++    export::GlbExport,
++    prelude::*,
++    render::TextureTransform,
++};
++
++const CORPUS: &str = include_str!("r114-mtl-mapd.tsv");
++const OBJ: &str = "mtllib opacity.mtl\no MaskQuad\nv -.8 -.8 .25\nv .8 -.8 .25\nv .8 .8 .25\nv -.8 .8 .25\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nvn 0 0 1\nusemtl Ink\nf 1/1/1 2/2/1 3/3/1\nf 1/1/1 3/3/1 4/4/1\n";
++const LIB: &str = "opacity.mtl";
++const IMG: &str = "./mask image.png";
++const SOURCE: [u8; 16] = [12, 0, 231, 255, 13, 64, 145, 191, 245, 128, 0, 127, 0, 255, 8, 0];
++const MASK: [u8; 16] = [255, 255, 255, 0, 255, 255, 255, 64, 255, 255, 255, 128, 255, 255, 255, 255];
++const ENCODING: &str = "unrecognized image encoding (expected PNG, JPEG, WebP or TGA)";
++
++#[derive(Clone, Copy)]
++struct Case<'a> {
++    name: &'a str,
++    group: &'a str,
++    old: &'a str,
++    new: &'a str,
++    opacity: f32,
++    uv: [f32; 4],
++    budget: &'a str,
++    mtl: &'a str,
++    image: &'a str,
++}
++
++fn rows() -> impl Iterator<Item = Case<'static>> {
++    CORPUS.lines().skip(1).map(|line| {
++        let fields: Vec<_> = line.split('\t').collect();
++        let &[name, group, old, new, opacity, uv, budget, _, mtl, image] = fields.as_slice() else {
++            panic!("R114 invalid frozen corpus");
++        };
++        Case {name, group, old, new, opacity: opacity.parse().unwrap(),
++            uv: uv.split(',').map(|n| n.parse().unwrap()).collect::<Vec<_>>().try_into().unwrap(),
++            budget, mtl, image}
++    })
++}
++
++fn unhex(s: &str) -> Vec<u8> {
++    assert_eq!(s.len() % 2, 0);
++    s.as_bytes().as_chunks::<2>().0.iter()
++        .map(|v| u8::from_str_radix(std::str::from_utf8(v).unwrap(), 16).unwrap()).collect()
++}
++
++fn hex(b: &[u8]) -> String {
++    let mut s = String::with_capacity(2 * b.len());
++    for v in b { write!(&mut s, "{v:02x}").unwrap(); }
++    s
++}
++
++fn transform(c: Case<'_>) -> TextureTransform {
++    TextureTransform {scale: [c.uv[0], c.uv[1]], offset: [c.uv[2], c.uv[3]], rotation: 0.}
++}
++
++fn err_kind(e: AssetError) -> &'static str {
++    match e {
++        AssetError::MissingResource(uri) if uri == IMG => "missing",
++        AssetError::Unsupported(s) if s == ENCODING => "encoding",
++        AssetError::Wavefront {line: 7, reason: "expected finite number"} => "syntax",
++        AssetError::Limit("external image bytes") => "encoded",
++        AssetError::Limit("decoded stage textures") => "decoded",
++        _ => panic!("R114 unexpected typed error: {e:?}"),
++    }
++}
++
++fn classify(c: Case<'_>, actual: &str) -> bool {
++    let old = actual != c.new;
++    assert_eq!(actual, if old { c.old } else { c.new });
++    assert_eq!(old, old && c.group == "target");
++    old
++}
++
++fn raw_asset(c: Case<'_>) -> (Result<Asset, AssetError>, Vec<String>) {
++    let mut mtl = unhex(c.mtl);
++    let mut image = (c.image != "-").then(|| unhex(c.image));
++    let limits = Limits {
++        max_buffer_bytes: match c.budget {
++            "encoded-exact" => mtl.len() + image.as_ref().unwrap().len(),
++            "encoded-short" => mtl.len() + image.as_ref().unwrap().len() - 1,
++            _ => Limits::default().max_buffer_bytes,
++        },
++        ..Limits::default()
++    };
++    let mut calls = Vec::new();
++    let a = assets::load_obj_with(OBJ, limits, |name| {
++        calls.push(name.to_owned());
++        match name {LIB => Some(mtl.as_slice()), IMG => image.as_deref(), _ => panic!("unexpected resolver name")}
++    });
++    assert_eq!(hex(&mtl), c.mtl);
++    if let Some(ref mut image) = image {
++        assert_eq!(hex(image), c.image);
++        image.fill(0xa5);
++    }
++    mtl.fill(0xa5); // the returned Asset must own its source bytes.
++    (a, calls)
++}
++
++fn stage(a: &Asset, c: Case<'_>) -> Result<Imported, ImportError> {
++    match c.budget {
++        "stage-exact" => Imported::from_asset_with_texture_budget(a, 16),
++        "stage-short" => Imported::from_asset_with_texture_budget(a, 15),
++        _ => Imported::from_asset(a),
++    }
++}
++
++fn material(m: &Imported) -> &Material {
++    let mut found = None;
++    for &n in m.nodes.iter().flatten() {
++        for b in m.stage.node_bindings(n) {
++            assert!(found.is_none());
++            found = Some(m.stage.materials.get(b.material).unwrap());
++        }
++    }
++    found.unwrap()
++}
++
++fn raw_shape(a: &Asset) {
++    assert_eq!(a.meshes.len(), 1);
++    let p = &a.meshes[0].primitives[0];
++    assert_eq!(p.mesh.indices(), [0,1,2,0,2,3]);
++    assert_eq!(p.mesh.vertices().len(), 4);
++    assert_eq!(p.mesh.vertices().iter().map(|v|v.uv).collect::<Vec<_>>(), [[0.,1.],[1.,1.],[1.,0.],[0.,0.]]);
++    assert_eq!(a.materials.len(), 1);
++}
++
++fn actual_kind(m: &Material) -> &'static str {
++    assert!(m.metallic_roughness_texture.is_none() && m.occlusion_texture.is_none());
++    let count = [m.texture.is_some(),m.emissive_texture.is_some(),m.normal_texture.is_some()].into_iter().filter(|v|*v).count();
++    assert!(count<=1);
++    if let Some(ref t) = m.texture { if t.rgba()==&MASK[..] { "mask" } else { assert_eq!(t.rgba(),SOURCE); "base" } }
++    else if m.emissive_texture.is_some() {"emissive"} else if m.normal_texture.is_some() {"normal"} else {"none"}
++}
++
++fn check_material(m: &Material, c: Case<'_>, kind: &str) {
++    assert_eq!(m.base_color, [1.,1.,1.,c.opacity]);
++    assert_eq!(m.emissive, [0.25,0.125,0.0625]);
++    assert_eq!(m.blend, kind=="mask" || c.opacity<1.);
++    assert!(m.alpha_cutoff.is_none());
++    assert_eq!(m.metallic, 0.);
++    assert_eq!(m.roughness, 1.);
++    assert_eq!(actual_kind(m),kind);
++    let (t, uv) = match kind {
++        "mask"|"base" => (&m.texture,m.base_color_uv),
++        "emissive" => (&m.emissive_texture,m.emissive_uv),
++        "normal" => (&m.normal_texture,m.normal_uv),
++        "none" => return,
++        _=>panic!("invalid material kind"),
++    };
++    let t=t.as_ref().unwrap();
++    assert_eq!((t.width(),t.height()),(2,2));
++    assert_eq!(t.rgba(), if kind=="mask" {&MASK} else {&SOURCE});
++    assert_eq!(t.color_space(), if kind=="normal" {ColorSpace::Linear} else {ColorSpace::Srgb});
++    assert_eq!(t.address_modes(),[AddressMode::Repeat;2]);
++    assert_eq!(t.filter(),TextureFilter::Linear);
++    assert_eq!(uv,transform(c));
++}
++
++fn raw_metadata(a: &Asset, c: Case<'_>, calls: &[String]) {
++    raw_shape(a);
++    assert_eq!(a.materials[0].base_color,[1.,1.,1.,c.opacity]);
++    assert_eq!(a.images.len(), a.textures.len());
++    if a.images.is_empty() {
++        assert_eq!(calls,[LIB]);
++    } else {
++        assert_eq!(calls,[LIB,IMG]);
++        assert_eq!(a.images.len(),1);
++        assert_eq!(a.textures[0].image,0);
++        assert_eq!((a.textures[0].wrap_s,a.textures[0].wrap_t),(WrapMode::Repeat,WrapMode::Repeat));
++        match &a.images[0] {
++            Image::Encoded(b)=>assert_eq!(hex(b),c.image),
++            Image::External(n)=>{assert_eq!(n,IMG);assert_eq!(c.image,"-");}
++        }
++    }
++}
++
++fn reference(c: Case<'_>, kind: &str) -> Imported {
++    let mtl = format!("newmtl Ink\nKd 1 1 1\nKe .25 .125 .0625\nPm 0\nPr 1\nd {}\n",c.opacity);
++    let a=assets::load_obj_with(OBJ,Limits::default(),|uri| (uri==LIB).then_some(mtl.as_bytes())).unwrap();
++    let mut imported=Imported::from_asset(&a).unwrap();
++    if kind=="none" {return imported;}
++    let mut material=material(&imported).clone();
++    let pixels=if kind=="mask" {MASK} else {SOURCE};
++    let t=Arc::new(Texture::new(2,2,pixels.to_vec()).unwrap()
++        .with_color_space(if kind=="normal" {ColorSpace::Linear} else {ColorSpace::Srgb})
++        .with_address_modes(AddressMode::Repeat,AddressMode::Repeat));
++    match kind {
++        "base"|"mask"=>{material.texture=Some(t);material.base_color_uv=transform(c);if kind=="mask"{material.blend=true;}},
++        "emissive"=>{material.emissive_texture=Some(t);material.emissive_uv=transform(c);},
++        "normal"=>{material.normal_texture=Some(t);material.normal_uv=transform(c);},
++        _=>panic!("invalid reference kind"),
++    }
++    let binding=imported.nodes.iter().flatten().find_map(|&n|imported.stage.node_bindings(n).first().copied()).unwrap();
++    imported.stage.materials.replace(binding.material,material).unwrap();
++    imported
++}
++
++fn frame(m: &Imported) -> Vec<u8> {
++    let mut f=m.stage.extract(Mat4::IDENTITY,Vec3::Z*2.,false).unwrap();
++    f.clear=[0.;4];f.ambient=[0.5;3];f.sun.direction=Vec3::Z;f.sun.color=[0.75;3];
++    f.lights.sun=Some(f.sun);f.lights.hemisphere=None;f.lights.environment=None;
++    f.lights.directionals.clear();f.lights.points.clear();f.lights.spots.clear();
++    f.environment=None;f.csm=None;f.post_process.tone_map=ToneMapMode::Linear;
++    let mut fb=SoftwareFramebuffer::new(24,20).unwrap();fb.render(&f).unwrap();
++    let pixels:Vec<_>=fb.pixels().iter().flatten().copied().collect();
++    assert!(pixels.as_chunks::<4>().0.iter().any(|p|p[3]>0));
++    pixels
++}
++
++// Marker fields are frozen printable ASCII names, exact resolver paths and
++// lowercase hex. Refuse an unsafe JSON string rather than escaping ambiguously.
++fn json_string(s: &str) -> String {
++    assert!(s.bytes().all(|b| (b' '..=b'~').contains(&b) && b != b'"' && b != b'\\'));
++    format!("\"{s}\"")
++}
++
++fn json_calls(calls: &[String]) -> String {
++    format!("[{}]", calls.iter().map(|s| json_string(s)).collect::<Vec<_>>().join(","))
++}
++
++fn mark_error(c:Case<'_>, calls:&[String], error:&str) -> bool {
++    let old=classify(c,error);
++    assert_eq!(calls,if error=="syntax" {vec![LIB]} else {vec![LIB,IMG]});
++    println!("R114_MAPD_NATIVE {{\"calls\":{},\"case\":{},\"group\":{},\"observed\":{},\"typed\":true}}",
++        json_calls(calls), json_string(c.name), json_string(c.group), json_string(error));
++    old
++}
++
++fn run(c:Case<'_>) -> bool {
++    let (a,calls)=raw_asset(c);
++    let a=match a {Ok(a)=>a,Err(e)=>return mark_error(c,&calls,err_kind(e))};
++    raw_metadata(&a,c,&calls);
++    let model=match stage(&a,c) {
++        Ok(m)=>m,
++        Err(ImportError::Asset(e))=>return mark_error(c,&calls,err_kind(e)),
++        Err(e)=>panic!("R114 unexpected import failure {e:?}"),
++    };
++    let kind=actual_kind(material(&model));
++    let old=classify(c,kind);
++    assert_eq!(calls,if kind=="none" {vec![LIB]} else {vec![LIB,IMG]});
++    assert_eq!(a.materials[0].alpha_mode,if kind=="mask"||c.opacity<1. {AlphaMode::Blend} else {AlphaMode::Opaque});
++    if kind!="none" {
++        let original=a.decode_texture(0).unwrap();
++        assert_eq!((original.width,original.height),(2,2));assert_eq!(original.pixels,SOURCE);
++    }
++    check_material(material(&model),c,kind);
++    let reference=reference(c,kind);check_material(material(&reference),c,kind);
++    let pixels=frame(&model);let rp=frame(&reference);assert_eq!(pixels,rp);
++    if kind=="mask" {assert!(pixels.as_chunks::<4>().0.iter().any(|p| p[3]>0&&p[3]<255));}
++    let glb=GlbExport::new(&model.stage).to_bytes().unwrap();
++    let imported=Imported::glb(&glb).unwrap();check_material(material(&imported),c,kind);
++    let reopened=assets::load_glb(&glb).unwrap();
++    assert_eq!(reopened.materials.len(),1);
++    let m=&reopened.materials[0];
++    assert_eq!(m.alpha_mode,if kind=="mask"||c.opacity<1. {AlphaMode::Blend} else {AlphaMode::Opaque});
++    let slot=match kind {"mask"|"base"=>m.base_color_texture,"emissive"=>m.emissive_texture,"normal"=>m.normal_texture,"none"=>None,_=>unreachable!()};
++    if kind=="none" {assert!(reopened.images.is_empty()&&reopened.textures.is_empty());}
++    else {assert_eq!(reopened.decode_texture(slot.unwrap()).unwrap().pixels,if kind=="mask"{MASK}else{SOURCE});}
++    assert_eq!(frame(&imported),pixels);
++    println!("R114_MAPD_NATIVE {{\"calls\":{},\"case\":{},\"frame\":{},\"glb\":{},\"group\":{},\"observed\":{},\"owned\":true,\"reference\":{}}}",
++        json_calls(&calls), json_string(c.name), json_string(&hex(&pixels)), json_string(&hex(&glb)),
++        json_string(c.group), json_string(kind), json_string(&hex(&rp)));
++    old
++}
++
++#[test]
++fn r114_mapd_controls() {let r:Vec<_>=rows().filter(|c|c.group=="healthy").collect();assert_eq!(r.len(),6);for c in r{assert!(!run(c));}}
++#[test]
++fn r114_mapd_prior_denials() {let r:Vec<_>=rows().filter(|c|c.group=="deny").collect();assert_eq!(r.len(),5);for c in r{assert!(!run(c));}}
++#[test]
++fn r114_mapd_required() {let r:Vec<_>=rows().filter(|c|c.group=="target").collect();assert_eq!(r.len(),12);let n:usize=r.into_iter().map(|c|usize::from(run(c))).sum();assert_eq!(n,0,"R114_MAPD_REQUIRED");}
+diff --git a/packages/tria-web/test/r114-mtl-mapd.test.mjs b/packages/tria-web/test/r114-mtl-mapd.test.mjs
+new file mode 100644
+index 0000000..38201f7
+--- /dev/null
++++ b/packages/tria-web/test/r114-mtl-mapd.test.mjs
+@@ -0,0 +1,168 @@
++// R114 standalone MTL dissolve map: literal green channel, no paired-map or GPU claim.
++import assert from "node:assert/strict";
++import {readFileSync} from "node:fs";
++import {test} from "node:test";
++import {TriaEngine as Base, initTriaSync as initBase} from "../src/index.ts";
++import {Model, TriaEngine as Asset, initTriaSync as initAsset} from "../src/gpu.ts";
++initBase(readFileSync(new URL("../wasm/tria_wasm_bg.wasm",import.meta.url)));
++initAsset(readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm",import.meta.url)));
++const corpus=readFileSync(new URL("../../../crates/tria/tests/r114-mtl-mapd.tsv",import.meta.url),"utf8");
++const lines=corpus.trimEnd().split("\n");
++assert.equal(lines.shift(),"case\tgroup\told\tnew\topacity\tuv\tbudget\tweb\tmtl\timage");
++const rows=lines.map(line=>{
++ const [name,group,old,want,opacity,uv,budget,web,mtl,image]=line.split("\t");
++ return {name,group,old,want,opacity:Number(opacity),uv:uv.split(",").map(Number),budget,web,mtl,image};
++}).filter(c=>c.web==="1");
++assert.equal(rows.length,17);
++const W=24,H=20,LIB="opacity.mtl",IMG="./mask image.png";
++const OBJ="mtllib opacity.mtl\no MaskQuad\nv -.8 -.8 .25\nv .8 -.8 .25\nv .8 .8 .25\nv -.8 .8 .25\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nvn 0 0 1\nusemtl Ink\nf 1/1/1 2/2/1 3/3/1\nf 1/1/1 3/3/1 4/4/1\n";
++const SOURCE=Uint8Array.of(12,0,231,255,13,64,145,191,245,128,0,127,0,255,8,0);
++const MASK=Uint8Array.of(255,255,255,0,255,255,255,64,255,255,255,128,255,255,255,255);
++const enc=s=>new TextEncoder().encode(s),hex=b=>Buffer.from(b).toString("hex"),bytes=h=>Uint8Array.from(Buffer.from(h,"hex"));
++const mark=o=>console.log("R114_MAPD_WEB "+JSON.stringify(o));
++const PLAIN=rows.find(c=>c.name==="plain-opaque");
++const expectedError={
++ syntax:"Wavefront line 7: expected finite number",
++ missing:'asset: missing resource "./mask image.png"',
++ encoding:"asset: unsupported asset feature: unrecognized image encoding (expected PNG, JPEG, WebP or TGA)",
++};
++function engine(Engine=Asset) {
++ const e=new Engine(W,H);
++ e.camera.lookAt({eye:[0,0,3],target:[0,0,0],up:[0,1,0],fovY:.9,near:.25,far:32});
++ e.setClearColor([0,0,0,0]);e.postProcess.set({toneMap:"linear"});return e;
++}
++function carrier(b) {
++ const all=new Uint8Array(b.length+9).fill(0xa5),view=all.subarray(3,3+b.length);view.set(b);
++ const before=Buffer.from(all);return {view,end(){assert.deepEqual(Buffer.from(all),before);all.fill(0);}};
++}
++function load(e,c,name="actual",seed=false) {
++ const src=carrier(enc(seed?OBJ.replace("o MaskQuad","o SeedQuad"):OBJ)),mtl=carrier(bytes(c.mtl));
++ const image=c.image==="-"?null:carrier(bytes(c.image)),files=new Map([[LIB,mtl.view]]);
++ if(image)files.set(IMG,image.view);
++ try{
++  const m=e.models.loadObj(src.view,files,{name});assert.ok(m instanceof Model);return m;
++ }finally{src.end();mtl.end();image?.end();files.clear();}
++}
++function frame(e) {
++ const p=Buffer.from(e.renderCpu());assert.equal(p.length,W*H*4);
++ assert.ok(p.some((v,i)=>i%4===3&&v>0));return p;
++}
++function state(e) {
++ const frame=Buffer.from(e.renderCpu());const telemetry=e.telemetry();delete telemetry.frame_count;
++ return {ids:e.scene.ids(),lights:e.lights.ids(),telemetry,scene:e.exportSceneJson(),
++  frame,glb:Buffer.from(e.exportGlb({camera:false}))};
++}
++function material(e,m,initial=true) {
++ const node=m.find("MaskQuad");assert.ok(Number.isInteger(node));
++ const mats=e.scene.getMaterials(node),geos=e.scene.getGeometries(node);
++ assert.equal(mats.length,1);assert.equal(geos.length,1);
++ if(initial)assert.equal(m.material("Ink"),mats[0]);
++ const mesh=e.geometries.readMesh(geos[0]);
++ assert.equal(mesh.topology,"triangles");assert.deepEqual([...mesh.indices],[0,1,2,0,2,3]);
++ return e.materials.get(mats[0]);
++}
++function read(e,id) {
++ const t=e.textures.readPixels(id,16),data=Buffer.from(t.data);
++ assert.deepEqual([t.width,t.height,t.wrapU,t.wrapV,t.filter,t.linearLevelZero],[2,2,"repeat","repeat","linear",false]);
++ t.data.fill(0);assert.deepEqual(Buffer.from(e.textures.readPixels(id,16).data),data);
++ return {data,space:t.colorSpace};
++}
++function kind(e,m) {
++ const ids=[m.texture,m.emissiveTexture,m.normalTexture].filter(Number.isInteger);
++ assert.ok(ids.length<=1);assert.ok(!Number.isInteger(m.metallicRoughnessTexture)&&!Number.isInteger(m.occlusionTexture));
++ if(Number.isInteger(m.texture)){
++  const a=read(e,m.texture).data;
++  if(a.equals(Buffer.from(MASK)))return "mask";
++  assert.deepEqual(a,Buffer.from(SOURCE));return "base";
++ }
++ return Number.isInteger(m.emissiveTexture)?"emissive":Number.isInteger(m.normalTexture)?"normal":"none";
++}
++function uv(c){return {scale:c.uv.slice(0,2),offset:c.uv.slice(2),rotation:0};}
++function check(e,m,c,observed,initial=true) {
++ const x=material(e,m,initial);assert.equal(kind(e,x),observed);
++ assert.deepEqual(x.baseColor,[1,1,1,c.opacity]);assert.deepEqual(x.emissive,[.25,.125,.0625]);
++ assert.equal(x.metallic,0);assert.equal(x.roughness,1);assert.equal(x.blend,observed==="mask"||c.opacity<1);
++ assert.equal(x.alphaCutoff,null);
++ if(observed==="none")return;
++ const [id,actualUv]=observed==="base"||observed==="mask"?[x.texture,x.baseColorUv]:
++  observed==="emissive"?[x.emissiveTexture,x.emissiveUv]:[x.normalTexture,x.normalUv];
++ const t=read(e,id);assert.equal(t.space,observed==="normal"?"linear":"srgb");
++ assert.deepEqual(actualUv,uv(c));assert.deepEqual(t.data,Buffer.from(observed==="mask"?MASK:SOURCE));
++}
++function plain(c) {
++ const mtl=hex(enc("newmtl Ink\nKd 1 1 1\nKe .25 .125 .0625\nPm 0\nPr 1\nd "+c.opacity+"\n"));
++ return {...c,mtl,image:"-"};
++}
++function refModel(e,c,observed) {
++ const m=load(e,plain(c));
++ if(observed!=="none"){
++  const p=(observed==="mask"?MASK:SOURCE).slice(),t=e.textures.create({width:2,height:2,data:p},
++    {colorSpace:observed==="normal"?"linear":"srgb",wrapU:"repeat",wrapV:"repeat",filter:"linear"});
++  p.fill(0);
++  const options=observed==="base"||observed==="mask"?{texture:t,baseColorUv:uv(c),blend:observed==="mask"||c.opacity<1}:
++   observed==="emissive"?{emissiveTexture:t,emissiveUv:uv(c)}:{normalTexture:t,normalUv:uv(c)};
++  e.materials.update(m.material("Ink"),options);
++ }
++ return m;
++}
++function classify(c,x){assert.ok(x===c.want||c.group==="target"&&x===c.old);return x!==c.want;}
++function positive(e,m,r,c,before) {
++ const observed=kind(e,material(e,m));const old=classify(c,observed);
++ if(before!==undefined)assert.notDeepEqual(state(e),before);
++ check(e,m,c,observed);const ref=refModel(r,c,observed);check(r,ref,c,observed);
++ const p=frame(e),rp=frame(r);assert.deepEqual(p,rp);
++ if(observed==="mask")assert.ok(p.some((v,i)=>i%4===3&&v>0&&v<255));
++ const glb=Buffer.from(e.exportGlb({camera:false}));assert.equal(glb.toString("ascii",0,4),"glTF");
++ const re=engine();
++ try{const model=re.models.loadGlb(glb,{name:"roundtrip",lights:false});check(re,model,c,observed,false);assert.deepEqual(frame(re),p);}
++ finally{re.dispose();}
++ mark({case:c.name,group:c.group,observed,owned:true,frame:hex(p),reference:hex(rp),glb:hex(glb)});
++ return old;
++}
++function one(c) {
++ const e=engine(),r=engine();
++ try{
++  const wantError=Object.hasOwn(expectedError,c.want);
++  let before;
++  if(wantError){load(e,PLAIN,"seed",true);load(r,PLAIN,"seed",true);before=state(e);assert.deepEqual(state(r),before);}
++  let m,error;
++  try{m=load(e,c);}catch(ex){error=ex;}
++  if(error!==undefined){
++   assert.ok(wantError);assert.equal(m,undefined);assert.equal(String(error.message??error),expectedError[c.want]);
++   assert.deepEqual(state(e),before);
++   const a=load(e,PLAIN,"recovery"),b=load(r,PLAIN,"recovery");
++   assert.deepEqual([a.root,a.find("MaskQuad"),a.material("Ink")],[b.root,b.find("MaskQuad"),b.material("Ink")]);
++   assert.deepEqual(state(e),state(r));
++   mark({case:c.name,group:c.group,observed:c.want,typed:true,atomic:true,recovered:true});return false;
++  }
++  return positive(e,m,r,c,before);
++ }finally{e.dispose();r.dispose();}
++}
++test("R114 standalone opacity base entry remains model-free",()=>{
++ const e=engine(Base);try{assert.equal(e.models,undefined);const p=MASK.slice();
++ const id=e.textures.create({width:2,height:2,data:p});p.fill(0);
++ assert.equal(hex(e.textures.readPixels(id,16).data),hex(MASK));
++ mark({case:"base-entry",group:"healthy",observed:"base-entry",owned:true,rgba:hex(MASK)});
++ }finally{e.dispose();}
++});
++test("R114 standalone opacity retained map controls",()=>{
++ const cases=rows.filter(c=>c.group==="healthy");assert.equal(cases.length,6);
++ for(const c of cases)assert.equal(one(c),false);
++});
++test("R114 standalone opacity prior denials",()=>{
++ const cases=rows.filter(c=>c.group==="deny");assert.equal(cases.length,3);
++ for(const c of cases)assert.equal(one(c),false);
++ const e=engine(),r=engine();try{
++  load(e,PLAIN,"seed",true);load(r,PLAIN,"seed",true);const before=state(e);
++  const files=new Map(Array.from({length:257},(_,i)=>["unused-"+i,new Uint8Array(0)]));
++  assert.throws(()=>e.models.loadObj(enc(OBJ),files),{name:"RangeError",message:"OBJ sidecar count limit exceeded"});
++  assert.deepEqual(state(e),before);
++  const a=load(e,PLAIN,"recovery"),b=load(r,PLAIN,"recovery");assert.equal(a.root,b.root);assert.deepEqual(state(e),state(r));
++  mark({case:"sidecar-count",group:"deny",observed:"count",typed:true,atomic:true,recovered:true});
++ }finally{e.dispose();r.dispose();}
++});
++test("R114 standalone opacity required",()=>{
++ const cases=rows.filter(c=>c.group==="target");assert.equal(cases.length,8);
++ let count=0;for(const c of cases)count+=Number(one(c));
++ assert.equal(count,0,"R114_MAPD_REQUIRED");
++});
+diff --git a/scripts/verify-r114-mtl-mapd.py b/scripts/verify-r114-mtl-mapd.py
+new file mode 100644
+index 0000000..e303422
+--- /dev/null
++++ b/scripts/verify-r114-mtl-mapd.py
+@@ -0,0 +1,285 @@
++#!/usr/bin/env python3
++"""Replay actual R114 standalone dissolve-map old/new raw, no execution."""
++import argparse
++import hashlib
++import json
++from pathlib import Path
++import re
++import struct
++import zlib
++
++ROOT = Path(__file__).resolve().parents[1]
++CORPUS = "crates/tria/tests/r114-mtl-mapd.tsv"
++NATIVE = "crates/tria/tests/r114_mtl_mapd.rs"
++WEB = "packages/tria-web/test/r114-mtl-mapd.test.mjs"
++CORPUS_SHA = "31fc2448caf6d6d9cf68c67c526ad2977ed862ff7a4f16466c4be8053f4346db"
++NATIVE_SHA = "d93baeb2083c390b8fbd5b8ed6bb7a2359baaf96b8b4d2e17edac00456337f6e"
++SOURCE_SHA = "182a0d2d7059a7f4d6bb9b6427d2938997aa89605246e0f8a197ecc75bf1e0fa"
++INSTALLED_SHA = "f126484060d9b943e9181ffb6b265bea7ebcef94cc65dbe69b803d5243a46bee"
++REPLACE = (
++    (b"../src/index.ts", b"@tria-rs/web"),
++    (b"../src/gpu.ts", b"@tria-rs/web/gpu"),
++    (b"../wasm/tria_wasm_bg.wasm", b"./node_modules/@tria-rs/web/wasm/tria_wasm_bg.wasm"),
++    (b"../wasm/tria_wasm_gpu_bg.wasm", b"./node_modules/@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"),
++    (b"../../../crates/tria/tests/r114-mtl-mapd.tsv", b"./r114-mtl-mapd.tsv"),
++)
++REFERENCE = {
++    "release": "r188",
++    "loader": "https://raw.githubusercontent.com/mrdoob/three.js/r188/examples/jsm/loaders/MTLLoader.js",
++    "shader": "https://raw.githubusercontent.com/mrdoob/three.js/r188/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js",
++    "scope": "source semantics only: standalone map_d selects alphaMap and green coverage; no reference runtime or physical renderer parity",
++}
++SOURCE = bytes([12,0,231,255,13,64,145,191,245,128,0,127,0,255,8,0])
++MASK = bytes(v for g in SOURCE[1::4] for v in (255,255,255,g))
++TESTS = ("r114_mapd_controls", "r114_mapd_prior_denials", "r114_mapd_required")
++TITLES = (
++    "R114 standalone opacity base entry remains model-free",
++    "R114 standalone opacity retained map controls",
++    "R114 standalone opacity prior denials",
++    "R114 standalone opacity required",
++)
++SENTINEL = "R114_MAPD_REQUIRED"
++LIB, IMG = "opacity.mtl", "./mask image.png"
++SUCCESS = {"none","base","emissive","normal","mask"}
++ERROR = {"missing","encoding","syntax","encoded","decoded"}
++
++
++def sha(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def unique_json(text):
++    def object_(pairs):
++        result = {}
++        for k, v in pairs:
++            assert k not in result
++            result[k] = v
++        return result
++    return json.loads(text, object_pairs_hook=object_)
++
++
++def transform(data):
++    assert sha(data) == SOURCE_SHA
++    for old, new in REPLACE:
++        assert data.count(old + b'"') == 1
++        data = data.replace(old + b'"', new + b'"')
++    assert sha(data) == INSTALLED_SHA
++    inverse = data
++    for old, new in reversed(REPLACE):
++        assert inverse.count(new + b'"') == 1
++        inverse = inverse.replace(new + b'"', old + b'"')
++    assert sha(inverse) == SOURCE_SHA
++    return data
++
++
++def png_rgba(raw):
++    assert raw[:8] == b"\x89PNG\r\n\x1a\n"
++    at = 8
++    stream = bytearray()
++    ihdr = end = False
++    while at < len(raw):
++        length = struct.unpack_from(">I", raw, at)[0]
++        typ = raw[at+4:at+8]
++        data = raw[at+8:at+8+length]
++        assert len(data) == length
++        crc = struct.unpack_from(">I",raw,at+8+length)[0]
++        assert zlib.crc32(typ + data) & 0xffffffff == crc
++        at += 12 + length
++        if typ == b"IHDR":
++            assert not ihdr and struct.unpack(">IIBBBBB",data)==(2,2,8,6,0,0,0)
++            ihdr = True
++        elif typ == b"IDAT":
++            assert ihdr and not end
++            stream += data
++        elif typ == b"IEND":
++            assert ihdr and not end and not data and at == len(raw)
++            end = True
++        else:
++            assert False, typ
++    assert end
++    data = zlib.decompress(stream)
++    assert len(data) == 18
++    previous = [0]*8
++    result = []
++    for y in range(2):
++        filt, *row = data[y*9:y*9+9]
++        assert 0 <= filt <= 4
++        decoded = []
++        for x, value in enumerate(row):
++            a, b = decoded[x-4] if x >= 4 else 0, previous[x]
++            c = previous[x-4] if x >= 4 else 0
++            p = a+b-c
++            pa,pb,pc = abs(p-a),abs(p-b),abs(p-c)
++            predictor = (0,a,b,(a+b)//2,a if pa<=pb and pa<=pc else b if pb<=pc else c)[filt]
++            decoded.append((value+predictor)&255)
++        result.extend(decoded)
++        previous=decoded
++    return bytes(result)
++
++
++def fixtures(root):
++    raw=(root/CORPUS).read_bytes(); assert sha(raw)==CORPUS_SHA
++    header, *lines=raw.decode("ascii").splitlines()
++    keys=tuple(header.split("\t"))
++    assert keys==("case","group","old","new","opacity","uv","budget","web","mtl","image")
++    rows=[dict(zip(keys,line.split("\t"),strict=True)) for line in lines]
++    assert len(rows)==len({r["case"] for r in rows})==23
++    assert [r["group"] for r in rows]==["healthy"]*6+["deny"]*5+["target"]*12
++    assert sum(r["web"]=="1" for r in rows)==17
++    for r in rows:
++        assert (r["old"]!=r["new"])==(r["group"]=="target")
++        assert r["old"] in SUCCESS|ERROR and r["new"] in SUCCESS|ERROR
++        mtl=bytes.fromhex(r["mtl"]).decode("ascii")
++        assert mtl.startswith("newmtl Ink\nKd 1 1 1\nKe .25 .125 .0625\nPm 0\nPr 1\n")
++        assert float(r["opacity"]) in (0.5,0.75,1.0)
++        uv=list(map(float,r["uv"].split(",")));assert uv in ([1,1,0,0],[2,0.5,0.25,-0.125])
++        if r["image"]!="-":
++            wire=bytes.fromhex(r["image"])
++            if r["new"]=="encoding":assert wire==b"not-an-image"
++            else:assert png_rgba(wire)==SOURCE
++        if r["new"]=="mask":assert r["old"]=="none" and "map_d " in mtl and "map_Kd " not in mtl
++        if r["new"] in ("encoded","decoded"):assert r["web"]=="0"
++    assert len({SOURCE[i+1] for i in range(0,16,4)})==4
++    assert all(SOURCE[i+3]==255-SOURCE[i+1] for i in range(0,16,4))
++    return rows
++
++
++def check_glb(raw, row, kind):
++    assert raw[:4]==b"glTF"
++    version,total,jlen=struct.unpack_from("<III",raw,4)
++    assert version==2 and total==len(raw) and jlen%4==0 and raw[16:20]==b"JSON"
++    doc=unique_json(raw[20:20+jlen]); blen=struct.unpack_from("<I",raw,20+jlen)[0]
++    assert blen%4==0 and raw[24+jlen:28+jlen]==b"BIN\0" and 28+jlen+blen==len(raw)
++    nodes=[n for n in doc["nodes"] if n.get("name")=="MaskQuad"]
++    assert len(nodes)==1
++    primitive=doc["meshes"][nodes[0]["mesh"]]["primitives"][0]
++    assert primitive.get("mode",4)==4
++    m=doc["materials"][primitive["material"]]
++    p=m["pbrMetallicRoughness"]
++    opacity=float(row["opacity"])
++    assert p["baseColorFactor"]==[1,1,1,opacity] and p["metallicFactor"]==0 and p["roughnessFactor"]==1
++    assert m.get("alphaMode","OPAQUE")==("BLEND" if kind=="mask" or opacity<1 else "OPAQUE")
++    assert "alphaCutoff" not in m
++    assert m["emissiveFactor"]==[0.25,0.125,0.0625]
++    assert "metallicRoughnessTexture" not in p and "occlusionTexture" not in m
++    slots=[p.get("baseColorTexture"),m.get("emissiveTexture"),m.get("normalTexture")]
++    expected={"none":None,"base":0,"mask":0,"emissive":1,"normal":2}[kind]
++    assert [i for i,s in enumerate(slots) if s is not None]==([] if expected is None else [expected])
++    if expected is None:
++        return
++    slot=slots[expected]
++    uv=list(map(float,row["uv"].split(",")))
++    transform=slot.get("extensions",{}).get("KHR_texture_transform")
++    assert transform==({"offset":uv[2:],"scale":uv[:2],"rotation":0} if uv!=[1,1,0,0] else None)
++    assert slot.get("texCoord",0)==0
++    t=doc["textures"][slot["index"]]
++    sampler=doc["samplers"][t["sampler"]]
++    assert sampler=={"magFilter":9729,"minFilter":9987,"wrapS":10497,"wrapT":10497}
++    im=doc["images"][t["source"]];assert im["mimeType"]=="image/png"
++    v=doc["bufferViews"][im["bufferView"]];off=v.get("byteOffset",0);length=v["byteLength"]
++    assert 0<=off<off+length<=blen
++    image=raw[28+jlen+off:28+jlen+off+length]
++    assert png_rgba(image)==(MASK if kind=="mask" else SOURCE)
++
++
++def check_rows(records, rows, old, web):
++    if web:
++        rows=[r for r in rows if r["web"]=="1"]
++        before=records.pop(0)
++        assert before=={"case":"base-entry","group":"healthy","observed":"base-entry","owned":True,"rgba":MASK.hex()}
++        cap=records.pop(9)
++        assert cap=={"case":"sidecar-count","group":"deny","observed":"count","typed":True,"atomic":True,"recovered":True}
++    assert len(records)==len(rows)
++    for record,r in zip(records,rows,strict=True):
++        kind=r["old"] if old else r["new"]
++        assert (record["case"],record["group"],record["observed"])==(r["case"],r["group"],kind)
++        if kind in ERROR:
++            want={"case":r["case"],"group":r["group"],"observed":kind,"typed":True}
++            if web:want.update(atomic=True,recovered=True)
++            else:want["calls"]=[LIB] if kind=="syntax" else [LIB,IMG]
++            assert record==want
++            continue
++        assert kind in SUCCESS
++        keys={"case","group","observed","owned","frame","reference","glb"}
++        if not web:
++            keys.add("calls");assert record["calls"]==([LIB] if kind=="none" else [LIB,IMG])
++        assert set(record)==keys and record["owned"] is True
++        frame=bytes.fromhex(record["frame"]);ref=bytes.fromhex(record["reference"])
++        assert len(frame)==24*20*4 and frame==ref and any(frame[3::4])
++        if kind=="mask":assert any(0<a<255 for a in frame[3::4])
++        check_glb(bytes.fromhex(record["glb"]),r,kind)
++    return sum(r["group"]=="target" for r in rows)
++
++
++def raw_records(stdout,tag,native):
++    literal=[]
++    for line in stdout.splitlines():
++        if tag in line:
++            pre,row=line.split(tag,1)
++            if native:assert not pre or re.fullmatch(r"test [A-Za-z0-9_]+ \.\.\. ",pre)
++            else:assert pre=="# "
++            literal.append(row)
++    return literal,[unique_json(r) for r in literal]
++
++
++def native(root,stdout,stderr,rc,old):
++    assert sha((root/NATIVE).read_bytes())==NATIVE_SHA
++    assert rc==(101 if old else 0)
++    combined=stdout+"\n"+stderr
++    assert re.findall(r"(?m)^test ([A-Za-z0-9_]+) \.\.\. ",stdout)==list(TESTS)
++    summaries=re.findall(r"(?m)^test result: (.*)$",stdout)
++    summary=f"{'FAILED' if old else 'ok'}. {2 if old else 3} passed; {1 if old else 0} failed; 0 ignored; 0 measured; 0 filtered out;"
++    assert len(summaries)==1 and summaries[0].startswith(summary)
++    assert re.findall(r"(?m)^thread '([^']+)'(?: \(\d+\))? panicked at ",combined)==([TESTS[-1]] if old else [])
++    assert combined.count(SENTINEL)==int(old)
++    for name in TESTS:assert len(re.findall(r"(?m)^\s+"+name+r"$",stdout))==int(old and name==TESTS[-1])
++    if old:
++        assert re.findall(r"(?m)^\s*left: (\d+)\s*$",combined)==["12"]
++        assert re.findall(r"(?m)^\s*right: (\d+)\s*$",combined)==["0"]
++    assert not re.search(r"(?m)^error(?:\[[^\]]+\])?: (?!test failed)",stderr)
++    literal,records=raw_records(stdout,"R114_MAPD_NATIVE ",True)
++    assert check_rows(records,fixtures(root),old,False)==12
++    return {"tests":3,"passed":2 if old else 3,"failed":int(old),"rows":23,"divergences":12 if old else 0,"retained":11,
++            "markerSha256":sha("\n".join(literal).encode()),"reference":REFERENCE}
++
++
++def web(root,stdout,stderr,rc,old,route,executed):
++    source=(root/WEB).read_bytes();transformed=transform(source)
++    assert executed.read_bytes()==(source if route=="source" else transformed)
++    assert rc==(1 if old else 0) and stderr==""
++    assert re.findall(r"(?m)^(ok|not ok) (\d+) - (.+)$",stdout)==[("not ok" if old and i==4 else "ok",str(i),title) for i,title in enumerate(TITLES,1)]
++    assert re.findall(r"(?m)^1\.\.(\d+)$",stdout)==["4"]
++    for k,v in {"tests":4,"suites":0,"pass":3 if old else 4,"fail":int(old),"cancelled":0,"skipped":0,"todo":0}.items():
++        assert re.findall(rf"(?m)^# {k} (\d+)$",stdout)==[str(v)]
++    assert stdout.count(SENTINEL)==int(old)
++    if old:
++        assert re.findall(r"(?m)^  expected: (.+)$",stdout)==["0"]
++        assert re.findall(r"(?m)^  actual: (.+)$",stdout)==["8"]
++    literal,records=raw_records(stdout,"R114_MAPD_WEB ",False)
++    assert len(literal)==19 and check_rows(records,fixtures(root),old,True)==8
++    return {"tests":4,"passed":3 if old else 4,"failed":int(old),"rows":19,"divergences":8 if old else 0,"retained":11,
++            "markerSha256":sha("\n".join(literal).encode()),"canonicalMarkerSha256":sha("\n".join(literal).encode()),
++            "sourceFixtureSha256":SOURCE_SHA,"executedFixtureSha256":sha(executed.read_bytes()),"literalReplacements":5 if route=="installed" else 0,"route":route,"reference":REFERENCE}
++
++
++def main():
++    p=argparse.ArgumentParser(description=__doc__)
++    p.add_argument("--root",type=Path,default=ROOT)
++    p.add_argument("--mode",choices=("old","new"),required=True)
++    p.add_argument("--route",choices=("native","source","installed"),required=True)
++    for name in ("stdout","stderr","exit","executed-fixture"):
++        p.add_argument("--"+name,type=Path,required=name!="executed-fixture")
++    a=p.parse_args()
++    stdout=a.stdout.read_bytes().decode("utf8",errors="strict");stderr=a.stderr.read_bytes().decode("utf8",errors="strict")
++    code=a.exit.read_text(encoding="ascii");assert re.fullmatch(r"(?:0|1|101)\n",code)
++    if a.route=="native":
++        assert a.executed_fixture is None
++        out=native(a.root,stdout,stderr,int(code),a.mode=="old")
++    else:
++        assert a.executed_fixture is not None
++        out=web(a.root,stdout,stderr,int(code),a.mode=="old",a.route,a.executed_fixture)
++    print(json.dumps(out,sort_keys=True))
++
++
++if __name__=="__main__":
++    main()
+diff --git a/crates/tria/tests/r114_mtl_mapd_compat.rs b/crates/tria/tests/r114_mtl_mapd_compat.rs
+new file mode 100644
+index 00000000..133c53f1
+--- /dev/null
++++ b/crates/tria/tests/r114_mtl_mapd_compat.rs
+@@ -0,0 +1,145 @@
++//! Supplemental R114 compatibility checks, separate from the frozen 23-case corpus.
++#![cfg(feature = "assets")]
++
++use std::sync::Arc;
++use tria::{
++    ImportError,
++    assets::{self, AlphaMode, Asset, AssetError, Image, Limits},
++    prelude::*,
++};
++
++const PNG: &[u8] = b"\x89\x50\x4e\x47\x0d\x0a\x1a\x0a\x00\x00\x00\x0d\x49\x48\x44\x52\x00\x00\x00\x02\x00\x00\x00\x02\x08\x06\x00\x00\x00\x72\xb6\x0d\x24\x00\x00\x00\x1a\x49\x44\x41\x54\x78\xda\x63\xe0\x61\x78\xfe\x9f\xd7\x61\xe2\x7e\x86\xaf\x0d\x0c\xf5\x0c\xff\x39\x18\x00\x3e\x63\x06\x8b\x46\x7d\xaa\xa2\x00\x00\x00\x00\x49\x45\x4e\x44\xae\x42\x60\x82";
++const SOURCE: [u8; 16] = [12, 0, 231, 255, 13, 64, 145, 191, 245, 128, 0, 127, 0, 255, 8, 0];
++const OPAQUE: [u8; 16] = [12, 0, 231, 255, 13, 64, 145, 255, 245, 128, 0, 255, 0, 255, 8, 255];
++const MASK: [u8; 16] = [255, 255, 255, 0, 255, 255, 255, 64, 255, 255, 255, 128, 255, 255, 255, 255];
++const GEOM: &str = "o Shared\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nvn 0 0 1\n";
++const FACE: &str = "f 1/1/1 2/2/1 3/3/1\n";
++const DIFFUSE: &str = "diffuse.png";
++
++fn materials(model: &Imported) -> Vec<&Material> {
++    let mut result = Vec::new();
++    for &node in model.nodes.iter().flatten() {
++        for binding in model.stage.node_bindings(node) {
++            result.push(model.stage.materials.get(binding.material).unwrap());
++        }
++    }
++    result
++}
++
++fn paired(libraries: &[(&str, &str)], calls_expected: &[&str], has_diffuse: bool) {
++    let names: Vec<_> = libraries.iter().map(|(name, _)| *name).collect();
++    let src = format!("mtllib {}\n{GEOM}usemtl Ink\n{FACE}", names.join(" "));
++    let mut calls = Vec::new();
++    let asset = assets::load_obj_with(&src, Limits::default(), |name| {
++        calls.push(name.to_owned());
++        if name == DIFFUSE {
++            Some(PNG)
++        } else {
++            // In particular, no ignored dissolve-map image is ever requested.
++            Some(libraries.iter().find(|(candidate, _)| *candidate == name).unwrap().1.as_bytes())
++        }
++    }).unwrap();
++    assert!(calls.iter().map(String::as_str).eq(calls_expected.iter().copied()));
++    assert_eq!(asset.materials.len(), 1);
++    let raw = &asset.materials[0];
++    assert_eq!(raw.alpha_mode, AlphaMode::Blend);
++    assert_eq!(raw.base_color, [1., 1., 1., 0.5]);
++    assert_eq!(raw.base_color_texture, has_diffuse.then_some(0));
++    assert_eq!(raw.opacity_texture, None);
++    assert_eq!(asset.images.len(), usize::from(has_diffuse));
++    assert_eq!(asset.textures.len(), usize::from(has_diffuse));
++    if has_diffuse {
++        assert!(matches!(&asset.images[0], Image::Encoded(bytes) if bytes.as_slice() == PNG));
++        assert_eq!(asset.decode_texture(0).unwrap().pixels, SOURCE);
++    }
++    let imported = Imported::from_asset(&asset).unwrap();
++    let bound = materials(&imported);
++    assert_eq!(bound.len(), 1);
++    assert!(bound[0].blend);
++    assert_eq!(bound[0].base_color, [1., 1., 1., 0.5]);
++    assert_eq!(bound[0].texture.is_some(), has_diffuse);
++    if let Some(texture) = &bound[0].texture {
++        assert_eq!(texture.rgba(), SOURCE);
++    }
++}
++
++#[test]
++fn r114_mapd_paired_legacy_resolution() {
++    paired(&[("a.mtl", "newmtl Ink\nd .5\nmap_d -s NaN 1 1 unused.png\nmap_Kd diffuse.png\n")], &["a.mtl", DIFFUSE], true);
++    paired(&[("a.mtl", "newmtl Ink\nd .5\nmap_Kd diffuse.png\nmap_d -s NaN 1 1 unused.png\n")], &["a.mtl", DIFFUSE], true);
++    paired(&[("a.mtl", "newmtl Ink\nd .5\nmap_d unused.png\n"),("b.mtl","newmtl Ink\nmap_Kd diffuse.png\n")], &["a.mtl", "b.mtl", DIFFUSE], true);
++    paired(&[("a.mtl", "newmtl Ink\nd .5\nmap_Kd diffuse.png\n"),("b.mtl","newmtl Ink\nmap_d unused.png\n")], &["a.mtl", DIFFUSE, "b.mtl"], true);
++    paired(&[("a.mtl", "newmtl Ink\nd .5\nmap_d unused.png\nmap_Kd -clamp on ignored.png\n")], &["a.mtl"], false);
++    println!("R114_MAPD_COMPAT paired=5 exact_calls=true raw_slots=true prior_diffuse=true");
++}
++
++fn shared_asset(order: [&str; 4]) -> Asset {
++    let mut src = format!("mtllib maps.mtl\n{GEOM}");
++    for name in order {
++        src.push_str(&format!("usemtl {name}\n{FACE}"));
++    }
++    let mtl = "newmtl Preserve\nd .5\nmap_Kd shared.png\nnewmtl Opaque\nd 1\nmap_Kd shared.png\nnewmtl Dissolve\nd 1\nmap_d shared.png\n";
++    let mut calls = Vec::new();
++    let mut asset = assets::load_obj_with(&src, Limits::default(), |name| {
++        calls.push(name.to_owned());
++        match name {
++            "maps.mtl" => Some(mtl.as_bytes()),
++            "shared.png" => Some(PNG),
++            _ => panic!("unexpected image"),
++        }
++    }).unwrap();
++    assert_eq!(calls, ["maps.mtl","shared.png","shared.png","shared.png"]);
++    assert_eq!(asset.images.len(), 3);
++    assert_eq!(asset.textures.len(), 3);
++    assert!(asset.images.iter().all(|image| matches!(image, Image::Encoded(bytes) if bytes.as_slice() == PNG)));
++    // Real public raw Asset, deliberately share the same source image and
++    // sampler/UV metadata across preserve, opaque and green-coverage views.
++    asset.images.truncate(1);
++    asset.textures.truncate(1);
++    for mat in &mut asset.materials {
++        if mat.name == "Dissolve" {
++            assert_eq!(mat.alpha_mode, AlphaMode::Blend);
++            assert!(mat.base_color_texture.is_none() && mat.opacity_texture.is_some());
++            mat.opacity_texture = Some(0);
++        } else {
++            assert!(mat.base_color_texture.is_some() && mat.opacity_texture.is_none());
++            mat.base_color_texture = Some(0);
++        }
++    }
++    assert_eq!(asset.decode_texture(0).unwrap().pixels, SOURCE);
++    asset
++}
++
++#[test]
++fn r114_mapd_shared_image_cache_roles() {
++    for order in [["Preserve", "Opaque", "Dissolve", "Preserve"], ["Dissolve", "Opaque", "Preserve", "Dissolve"]] {
++        let asset = shared_asset(order);
++        assert!(matches!(Imported::from_asset_with_texture_budget(&asset, 47),
++            Err(ImportError::Asset(AssetError::Limit("decoded stage textures")))));
++        let imported = Imported::from_asset_with_texture_budget(&asset, 48).unwrap();
++        let bound = materials(&imported);
++        assert_eq!(bound.len(), 4);
++        for (m, name) in bound.iter().zip(order) {
++            let (pixels, alpha, blend) = match name {
++                "Preserve" => (&SOURCE, 0.5, true),
++                "Opaque" => (&OPAQUE, 1., false),
++                "Dissolve" => (&MASK, 1., true),
++                _ => unreachable!(),
++            };
++            assert_eq!(m.base_color, [1., 1., 1., alpha]);
++            assert_eq!(m.blend, blend);
++            let tex = m.texture.as_ref().unwrap();
++            assert_eq!(tex.rgba(), pixels);
++            assert_eq!(tex.color_space(), ColorSpace::Srgb);
++            assert_eq!(tex.address_modes(), [AddressMode::Repeat; 2]);
++            assert_eq!(tex.filter(), TextureFilter::Linear);
++        }
++        let textures: Vec<_> = bound.iter().map(|m| m.texture.as_ref().unwrap()).collect();
++        assert!(!Arc::ptr_eq(textures[0], textures[1]));
++        assert!(!Arc::ptr_eq(textures[0], textures[2]));
++        assert!(!Arc::ptr_eq(textures[1], textures[2]));
++        assert!(Arc::ptr_eq(textures[0], textures[3]));
++        assert_eq!(asset.decode_texture(0).unwrap().pixels, SOURCE);
++    }
++    println!("R114_MAPD_COMPAT cache_orders=2 policy_views=3 repeated_reuse=true exact_cap=48 short_cap=47 raw_preserved=true");
++}
+diff --git a/crates/tria-wasm/src/controls.rs b/crates/tria-wasm/src/controls.rs
+index 4339cd1..78bc6e5 100644
+--- a/crates/tria-wasm/src/controls.rs
++++ b/crates/tria-wasm/src/controls.rs
+@@ -1,6 +1,6 @@
+ //! Camera pose, framing and the orbit controls that the page drives with pointer events.
+ use tria::camera::{CameraError, OrthographicCamera, PanMode, PerspectiveCamera, PointerControls};
+-use tria::geometry::Ray;
++use tria::geometry::{Aabb, Ray};
+ use tria::math::{Mat4, Vec3};
+ use wasm_bindgen::prelude::*;
+ 
+@@ -49,6 +49,122 @@ fn start(settings: Settings, camera: &PerspectiveCamera) -> Result<Controls> {
+     Ok(Controls { settings, pointer })
+ }
+ 
++/// Frame a conservative world AABB in the authored orthographic projection.
++/// Use widened arithmetic for the fit and certify the represented camera,
++/// since a finite f64 construction is not necessarily an admissible f32 view.
++fn fitted_orthographic(
++    camera: OrthographicCamera,
++    bounds: Aabb,
++    margin: f32,
++) -> Result<OrthographicCamera> {
++    let failure = || Failure("orthographic fit is not representable".into());
++    let old_view = camera.view_matrix()?.elements.map(f64::from);
++    let basis: [[f64; 3]; 3] =
++        std::array::from_fn(|i| [old_view[i], old_view[i + 4], old_view[i + 8]]);
++    let min = bounds.min().to_array();
++    let max = bounds.max().to_array();
++    let center: [f64; 3] =
++        std::array::from_fn(|i| (f64::from(min[i]) + f64::from(max[i])) * 0.5);
++    let half: [f64; 3] =
++        std::array::from_fn(|i| (f64::from(max[i]) - f64::from(min[i])) * 0.5);
++    let [hx, hy, hz] = basis.map(|axis| {
++        axis.into_iter()
++            .zip(half)
++            .map(|(a, h)| a.abs() * h)
++            .sum::<f64>()
++    });
++    let [left, right, bottom, top] = camera.bounds().map(f64::from);
++    // Scale the whole rectangle about its authored view-space origin. This
++    // retains its aspect and relative optical offset, even for an asymmetric
++    // or wholly off-axis box. Point/line bounds get a positive minimum span.
++    let margin = f64::from(margin);
++    let mut zoom = (2.0 * hx.max(1e-4) / (right - left))
++        .max(2.0 * hy.max(1e-4) / (top - bottom))
++        * margin;
++    // A mathematically tight fit must survive the f32 edge rounding too.
++    if margin == 1.0 {
++        zoom *= 1.0 + 8.0 * f64::from(f32::EPSILON);
++    }
++    let scaled = [left * zoom, right * zoom, bottom * zoom, top * zoom];
++    let off_x = (scaled[0] + scaled[1]) * 0.5;
++    let off_y = (scaled[2] + scaled[3]) * 0.5;
++    let padding = (hx.max(hy).max(hz) * 0.05).max(1e-3);
++    let distance = hz + 2.0 * padding;
++    let [side, up, back] = basis;
++    let eye: [f64; 3] = std::array::from_fn(|i| {
++        center[i] - side[i] * off_x - up[i] * off_y + back[i] * distance
++    });
++    // Move the eye and target together, preserving the authored view
++    // displacement and up, rather than resetting to world +Y or a new angle.
++    let previous_eye = camera.eye().to_array().map(f64::from);
++    let previous_target = camera.target().to_array().map(f64::from);
++    let target: [f64; 3] =
++        std::array::from_fn(|i| eye[i] + (previous_target[i] - previous_eye[i]));
++    let narrow = |v: f64| {
++        let n = v as f32;
++        if !n.is_finite() || (v != 0.0 && n == 0.0) {
++            Err(failure())
++        } else {
++            Ok(n)
++        }
++    };
++    let vector = |v: [f64; 3]| -> Result<Vec3> {
++        Ok(Vec3::new(narrow(v[0])?, narrow(v[1])?, narrow(v[2])?))
++    };
++    let candidate = OrthographicCamera::new(
++        vector(eye)?,
++        vector(target)?,
++        camera.up(),
++        narrow(scaled[0])?,
++        narrow(scaled[1])?,
++        narrow(scaled[2])?,
++        narrow(scaled[3])?,
++        narrow(padding)?,
++        narrow(2.0 * hz + 3.0 * padding)?,
++    )?;
++    let view = candidate.snapshot()?;
++    let current_view = view.view_matrix().elements.map(f64::from);
++    // The narrowed eye/target may collapse or skew the intended basis. Do
++    // not publish an off-axis substitute just because its matrix is finite.
++    const TOLERANCE: f64 = 2e-5;
++    for i in [0, 1, 2, 4, 5, 6, 8, 9, 10] {
++        if (current_view[i] - old_view[i]).abs() > TOLERANCE {
++            return Err(failure());
++        }
++    }
++    // Certify the actual f32 projection and viewport rays before commit,
++    // rather than trusting widened geometry when the result loses precision.
++    for (x, y) in [
++        (0.0, 0.0),
++        (-1.0, -1.0),
++        (-1.0, 1.0),
++        (1.0, -1.0),
++        (1.0, 1.0),
++    ] {
++        view.ray_from_ndc(x, y)?;
++    }
++    let clip = view.view_projection_matrix();
++    let limit = (1.0 / margin + TOLERANCE).min(1.0);
++    for x in [min[0], max[0]] {
++        for y in [min[1], max[1]] {
++            for z in [min[2], max[2]] {
++                let [cx, cy, cz, cw] = clip.transform_vec4([x, y, z, 1.0]);
++                if !cx.is_finite()
++                    || !cy.is_finite()
++                    || !cz.is_finite()
++                    || cw != 1.0
++                    || f64::from(cx).abs() > limit
++                    || f64::from(cy).abs() > limit
++                    || !(0.0..=1.0).contains(&cz)
++                {
++                    return Err(failure());
++                }
++            }
++        }
++    }
++    Ok(candidate)
++}
++
+ impl TriaEngine {
+     /// Render/pick matrices of the active projection. The old perspective path
+     /// keeps exactly its previous matrix construction and error behavior.
+@@ -369,6 +485,30 @@ impl TriaEngine {
+         Ok(true)
+     }
+ 
++    /// Frames a node or the whole scene using the active orthographic
++    /// camera and the same conservative bounds policy as world_bounds.
++    /// Preserves orientation, authored rectangle aspect and relative offset.
++    /// The finite margin must be >= 1. Empty bounds return false; invalid or
++    /// unrepresentable requests leave the active camera unchanged.
++    pub fn fit_orthographic_camera(&mut self, id: Option<u32>, margin: f32) -> Result<bool> {
++        let camera = self
++            .orthographic_camera
++            .ok_or("orthographic fit requires an orthographic camera")?;
++        if !margin.is_finite() || margin < 1.0 {
++            return Err("orthographic fit margin must be finite and >= 1".into());
++        }
++        if let Some(id) = id {
++            self.nodes.get(id)?;
++        }
++        self.pose_skins()?;
++        let Some(bounds) = self.bounds(id)? else {
++            return Ok(false);
++        };
++        let fitted = fitted_orthographic(camera, bounds, margin)?;
++        self.orthographic_camera = Some(fitted);
++        Ok(true)
++    }
++
+     /// Starts orbit controls at the current view. Angles are radians.
+     #[allow(clippy::too_many_arguments)]
+     pub fn start_controls(
+diff --git a/packages/tria-web/src/engine.ts b/packages/tria-web/src/engine.ts
+index 4e3248f..ac02f45 100644
+--- a/packages/tria-web/src/engine.ts
++++ b/packages/tria-web/src/engine.ts
+@@ -217,7 +217,7 @@ export class Camera {
+   /**
+    * Activates a symmetric orthographic camera with explicit authored half-extents,
+    * near/far clipping distances and pose. Resize preserves the half-extents.
+-   * End orbit first; fit, orbit, scene JSON export and Gaussian splat projection
++   * End orbit first; legacy fit(), orbit, scene JSON export and Gaussian splat projection
+    * are not supported in orthographic mode. Failed adoption is atomic.
+    */
+   setOrthographic(options: OrthographicCameraOptions): this {
+@@ -364,6 +364,24 @@ export class Camera {
+     return this.raw.fit_camera(nodeId === undefined ? undefined : checkId("nodeId", nodeId), margin);
+   }
+ 
++  /**
++   * Fits a node's subtree, or the whole scene, in the active orthographic
++   * camera. Uses the conservative world bounds (hidden nodes count), retains
++   * authored view orientation, rectangle aspect and relative optical offset,
++   * and fits the depth planes. Margin must be a finite Float32-representable
++   * number >= 1; default 1.1. Empty bounds return false. Invalid or
++   * unrepresentable requests leave the active camera unchanged.
++   * Does not render or edit the authored scene. Legacy fit() remains perspective-only.
++   */
++  fitOrthographic(nodeId?: NodeId, margin = 1.1): boolean {
++    assertEngineLive(this.raw);
++    const id = nodeId === undefined ? undefined : checkId("nodeId", nodeId);
++    if (!Number.isFinite(margin) || !Number.isFinite(Math.fround(margin)) || margin < 1) {
++      throw new RangeError("orthographic fit margin must be finite and >= 1");
++    }
++    return this.raw.fit_orthographic_camera(id, margin);
++  }
++
+   /**
+    * Lets mouse, pen and touch on `element` move a nonvertical +Y-up camera,
+    * until `dispose()`. A rolled or overhead view is not an orbit camera.
+diff --git a/packages/tria-web/test/r114-orthographic-fit.test.mjs b/packages/tria-web/test/r114-orthographic-fit.test.mjs
+new file mode 100644
+index 0000000..e76ea42
+--- /dev/null
++++ b/packages/tria-web/test/r114-orthographic-fit.test.mjs
+@@ -0,0 +1,209 @@
++// R114 explicit additive orthographic fit, not a change to legacy fit().
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { before, test } from "node:test";
++import { initTriaSync as initBase, TriaEngine as Base } from "../src/index.ts";
++import { initTriaSync as initGpu, TriaEngine as Gpu } from "../src/gpu.ts";
++import { TriaEngine as BaseRaw } from "../wasm/tria_wasm.js";
++import { TriaEngine as GpuRaw } from "../wasm/tria_wasm_gpu.js";
++
++before(() => {
++  initBase(readFileSync(new URL("../wasm/tria_wasm_bg.wasm", import.meta.url)));
++  initGpu(readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm", import.meta.url)));
++});
++
++const API = "fitOrthographic", RAW = "fit_orthographic_camera";
++const W = 96, H = 48, MARGIN = 1.25;
++const SELECTED = [[2,-3,5],[6,1,9]];
++const WHOLE = [[-7,-3,-3],[6,6,9]];
++const UP = [1,0,0];
++const projection = asym => ({
++  eye:[0,0,4],target:[0,0,0],up:UP,
++  left:asym?-1:-2,right:asym?3:2,bottom:asym?-.5:-1,top:asym?1.5:1,
++  near:.5,far:20,
++});
++const mark = row => console.log("R114_ORTHOGRAPHIC_FIT " + JSON.stringify(row));
++const corners = ([lo,hi]) => lo.flatMap((_,i) => i===0 ?
++  [lo[0],hi[0]].flatMap(x=>[lo[1],hi[1]].flatMap(y=>[lo[2],hi[2]].map(z=>[x,y,z]))) : []);
++const packet = o => [...o.eye,...o.target,...o.up,o.left,o.right,o.bottom,o.top,o.near,o.far];
++const f32 = Float32Array.from.bind(Float32Array);
++const near = (a,b,eps=3e-5) => assert.ok(Number.isFinite(a) && Math.abs(a-b)<=eps,
++  "expected " + b + ", got " + a);
++const close = (a,b,eps=3e-5) => {assert.equal(a.length,b.length);a.forEach((x,i)=>near(x,b[i],eps));};
++const basis = m => [m[0],m[4],m[8],m[1],m[5],m[9],m[2],m[6],m[10]];
++const GOLD_BASIS = [0,-1,0,1,0,0,0,0,1];
++
++function fixture(t, Engine, Raw) {
++  const e = new Engine(W,H), r = new Raw(W,H);
++  t.after(()=>{e.dispose();r.free();});
++  const g = e.geometries.primitive("box"), m = e.materials.create({unlit:true});
++  const rg = r.primitive_geometry("box"), rm = r.set_material(undefined,"unlit",Float64Array.of(1));
++  const add = (name,parent,pos,scale,visible,mesh) => {
++    const opts = {parent,position:pos,scale,visible};
++    const id = mesh?e.scene.addMesh(name,g,m,opts):e.scene.addGroup(name,opts);
++    const rid = r.add_node(name,parent??undefined,mesh?rg:undefined,mesh?rm:undefined,
++      f32([...pos,0,0,0,1,...scale]),visible);
++    assert.equal(id,rid);return id;
++  };
++  const selected = add("selected",null,[0,0,0],[1,1,1],true,false);
++  add("visible",selected,[3,-2,6],[2,2,2],true,true);
++  const hidden = add("hidden",selected,[5,0,8],[2,2,2],false,true);
++  add("unselected",null,[-6,5,-2],[2,2,2],true,true);
++  const empty = add("empty",null,[100,100,100],[1,1,1],true,false);
++  assert.equal(e.scene.isVisible(hidden),false);
++  for(const [id,expected] of [[selected,SELECTED],[undefined,WHOLE]]) {
++    const a=e.scene.worldBounds(id);assert.deepEqual([a.min,a.max],expected);
++    assert.deepEqual([...r.world_bounds(id)],expected.flat());
++  }
++  assert.equal(e.scene.worldBounds(empty),null);
++  assert.deepEqual([...r.world_bounds(empty)],[]);
++  return {e,r,selected,empty};
++}
++function adopt(f,o) {
++  f.e.camera.setOrthographicBounds(o);
++  f.r.set_orthographic_camera_bounds(f32(o.eye),f32(o.target),f32(o.up),
++    o.left,o.right,o.bottom,o.top,o.near,o.far);
++}
++function state(f) {
++  const {e,r}=f;
++  return {
++    camera:e.camera.getOrthographicBounds(),raw:[...r.orthographic_camera_bounds_values()],
++    matrices:[...e.camera.getViewMatrices().viewProjection],
++    rawMatrices:[...r.camera_view_matrices(new Uint32Array(0))],
++    nodes:e.scene.ids().map(id=>e.scene.get(id)),
++    scene:Buffer.from(e.exportGlb({camera:false})),
++    rawScene:Buffer.from(r.export_scene_glb(false)),
++    telemetry:e.telemetry(),rawTelemetry:JSON.parse(r.telemetry_json()),
++  };
++}
++function capability(f,entry,kind) {
++  const types=[typeof f.e.camera[API],typeof f.r[RAW]];
++  if(types[0]==="undefined" && types[1]==="undefined") {
++    const before=state(f);
++    assert.throws(()=>f.e.camera[API](f.selected,MARGIN),TypeError);
++    assert.throws(()=>f.r[RAW](f.selected,MARGIN),TypeError);
++    assert.deepEqual(state(f),before);
++    mark({entry,kind,capability:"absent",wrapper:"undefined",native:"undefined",stateUnchanged:true});
++    assert.fail("R114_ORTHOGRAPHIC_FIT_REQUIRED");
++  }
++  assert.deepEqual(types,["function","function"],"SDK and native capability must agree");
++}
++// Pure mathematical oracle independent of the new method. The rolled camera
++// view's x=-worldY, y=worldX, z=worldZ. Fit preserves authored width:height
++// and normalized off-axis optical center, so the limiting axis has 1/margin
++// half-coverage and the other axis follows the same uniform zoom.
++function oracle(bounds) {
++  const [lo,hi]=bounds;
++  const cx=(lo[0]+hi[0])/2,cy=(lo[1]+hi[1])/2;
++  const width=hi[1]-lo[1],height=hi[0]-lo[0];
++  const zoom=Math.max(width/4,height/2)*MARGIN;
++  return {zoom,ndc:([x,y])=>[-(y-cy)*2/(4*zoom),(x-cx)*2/(2*zoom)]};
++}
++function projectionOracle(f,bounds,initial,expectNative=true) {
++  const {e,r}=f,actual=e.camera.getOrthographicBounds(),want=oracle(bounds);
++  assert.ok(actual.near>0 && actual.far>actual.near && Number.isFinite(actual.far));
++  close(actual.up,UP);close(basis(e.camera.getViewMatrices().view),GOLD_BASIS);
++  close([actual.left,actual.right,actual.bottom,actual.top],
++    [initial.left,initial.right,initial.bottom,initial.top].map(x=>x*want.zoom));
++  if(expectNative) close([...r.orthographic_camera_bounds_values()],packet(actual));
++  for(const c of corners(bounds)) {
++    const s=e.camera.toScreen(c);assert.ok(s?.visible,"all fitted AABB corners visible");
++    close([2*s.x/e.width-1,1-2*s.y/e.height],want.ndc(c));
++    assert.ok(s.depth>=0 && s.depth<=1 && Number.isFinite(s.depth));
++    if(expectNative) close([...r.project_point(...c)],[s.x,s.y,s.depth]);
++  }
++  const ray=e.camera.ray(0,0);close(ray.direction,[0,0,-1]);
++  return actual;
++}
++function noSceneEdit(before,after) {
++  assert.deepEqual(after.nodes,before.nodes);
++  assert.deepEqual(after.scene,before.scene);
++  assert.deepEqual(after.rawScene,before.rawScene);
++  assert.deepEqual(after.telemetry,before.telemetry);
++  assert.deepEqual(after.rawTelemetry,before.rawTelemetry);
++}
++
++for (const [entry,Engine,Raw] of [["CPU",Base,BaseRaw],["GPU module",Gpu,GpuRaw]]) {
++  test("R114 "+entry+" healthy historical fit and independent analytic orthographic projection",t=>{
++    const f=fixture(t,Engine,Raw),{e,r}=f;
++    const initial=projection(true);adopt(f,initial);
++    const before=state(f);
++    assert.throws(()=>e.camera.fit(f.selected,MARGIN),/orthographic/i);
++    assert.throws(()=>r.fit_camera(f.selected,MARGIN),/orthographic/i);
++    assert.deepEqual(state(f),before);
++    // Manually author the independent solution: selected AABB lies behind
++    // initial eye. Uniform zoom 2.5 and normalized asymmetry .5 give bounds
++    // [-2.5,7.5]x[-1.25,3.75]. Move view center to [2.5,1.25].
++    const manual={...initial,eye:[2.75,1.5,15],target:[2.75,1.5,11],
++      left:-2.5,right:7.5,bottom:-1.25,top:3.75,near:1,far:20};
++    adopt(f,manual);projectionOracle(f,SELECTED,initial);
++    e.resize(144,72);r.resize(144,72);
++    assert.deepEqual(e.camera.getOrthographicBounds(),manual);
++    projectionOracle(f,SELECTED,initial);
++    e.camera.lookAt({eye:[0,0,20],target:[0,0,0],up:[0,1,0]});
++    assert.equal(e.camera.getOrthographicBounds(),null);
++    assert.equal(e.camera.fit(f.selected,MARGIN),true);
++    assert.ok(e.camera.get().near>0);
++    assert.equal(e.camera.fit(f.empty,MARGIN),false);
++    mark({entry,kind:"healthy",legacyOrthographicRejected:true,independentProjectedCorners:8,
++      selectedBounds:SELECTED,wholeBounds:WHOLE,hiddenIncluded:true,resizeRetainsBounds:true,perspectiveFit:true});
++  });
++  test("R114 "+entry+" explicit fit keeps symmetric and asymmetric authored projection",t=>{
++    const f=fixture(t,Engine,Raw),{e,r}=f;
++    adopt(f,projection(true));capability(f,entry,"fit");
++    for(const asym of [false,true]) {
++      const initial=projection(asym);adopt(f,initial);
++      const before=state(f);
++      assert.equal(e.camera[API](f.selected,MARGIN),true);
++      assert.equal(r[RAW](f.selected,MARGIN),true);
++      const fitted=projectionOracle(f,SELECTED,initial);
++      noSceneEdit(before,state(f));
++      if(asym) assert.throws(()=>e.camera.getOrthographic(),/asymmetr/i);
++      else {
++        const symmetric=e.camera.getOrthographic();
++        near(symmetric.xMag,5);near(symmetric.yMag,2.5);
++      }
++      e.resize(144,72);r.resize(144,72);
++      assert.deepEqual(e.camera.getOrthographicBounds(),fitted);
++      projectionOracle(f,SELECTED,initial);
++      e.resize(W,H);r.resize(W,H);
++      adopt(f,initial);
++      assert.equal(e.camera[API](undefined,MARGIN),true);
++      assert.equal(r[RAW](undefined,MARGIN),true);
++      projectionOracle(f,WHOLE,initial);
++      noSceneEdit(before,state(f));
++    }
++    mark({entry,kind:"fit",capability:"present",selectedAndWhole:true,symmetricAndAsymmetric:true,
++      projectedCorners:48,orientation:true,hiddenIncluded:true,rawParity:true,noSceneEdit:true});
++  });
++  test("R114 "+entry+" explicit fit rejects invalid requests atomically and emptiness returns false",t=>{
++    const f=fixture(t,Engine,Raw),{e,r}=f;
++    adopt(f,projection(true));capability(f,entry,"atomic");
++    const before=state(f);
++    assert.equal(e.camera[API](f.empty,MARGIN),false);
++    assert.equal(r[RAW](f.empty,MARGIN),false);
++    assert.deepEqual(state(f),before);
++    for(const margin of [0,.5,-1,NaN,Infinity]) {
++      assert.throws(()=>e.camera[API](f.selected,margin));
++      assert.throws(()=>r[RAW](f.selected,margin));
++      assert.deepEqual(state(f),before);
++    }
++    assert.throws(()=>e.camera[API](0xffffffff,MARGIN));
++    assert.throws(()=>r[RAW](0xffffffff,MARGIN));
++    assert.deepEqual(state(f),before);
++    // Default and explicit 1.1 are the same authored operation.
++    assert.equal(e.camera[API](f.selected),true);
++    assert.equal(r[RAW](f.selected,1.1),true);
++    close([...r.orthographic_camera_bounds_values()],packet(e.camera.getOrthographicBounds()));
++    const perspective={eye:[0,0,20],target:[0,0,0],up:[0,1,0],fovY:.9,near:.5,far:40};
++    e.camera.lookAt(perspective);
++    r.set_camera_with_up(f32(perspective.eye),f32(perspective.target),f32(perspective.up),.9,.5,40);
++    const p=e.camera.get(),pr=[...r.camera_values()];
++    assert.throws(()=>e.camera[API](f.selected,MARGIN),/orthographic/i);
++    assert.throws(()=>r[RAW](f.selected,MARGIN),/orthographic/i);
++    assert.deepEqual(e.camera.get(),p);assert.deepEqual([...r.camera_values()],pr);
++    assert.equal(e.camera.getOrthographicBounds(),null);
++    mark({entry,kind:"atomic",capability:"present",emptyFalse:true,malformedMargins:5,
++      staleDenied:true,defaultParity:true,perspectiveDenied:true,stateUnchanged:true});
++  });
++}
+diff --git a/apps/studio/node_editor.js b/apps/studio/node_editor.js
+index d1721ff79bf2712e4ea0755fa372749207fb522d..0602e32dbe1de00cbc9aae32021f8533b5307592 100644
+--- a/apps/studio/node_editor.js
++++ b/apps/studio/node_editor.js
+@@ -126,6 +126,7 @@
+     let selectedId = null;
+     let viewW = 360;
+     let viewH = 200;
++    let dragOwner = null;
+ 
+     mountEl.replaceChildren();
+ 
+@@ -166,6 +167,22 @@
+     }, '');
+ 
+     mountEl.append(bar, wrap, pickerRow, propsBox, statusLine);
++
++    // One physical pointer owns the graph layout drag. The SVG is stable
++    // across renderSvg(), which replaces the per-node SVG groups.
++    function retireGraphDrag() {
++      const drag = dragOwner;
++      if (!drag) return;
++      dragOwner = null;
++      window.removeEventListener('pointermove', drag.onMove);
++      window.removeEventListener('pointerup', drag.onEnd);
++      window.removeEventListener('pointercancel', drag.onEnd);
++      window.removeEventListener('blur', drag.onBlur);
++      svg.removeEventListener('lostpointercapture', drag.onLost);
++      if (svg.hasPointerCapture(drag.id)) {
++        try { svg.releasePointerCapture(drag.id); } catch (_) {}
++      }
++    }
+ 
+     function setStatus(msg, isErr) {
+       statusLine.textContent = msg || '';
+@@ -359,24 +376,40 @@
+ 
+         // Pointer drag + click selection
+         g.addEventListener('pointerdown', ev => {
++          if (dragOwner || ev.button !== 0 || !(ev.buttons & 1) ||
++              !Number.isInteger(ev.pointerId) || ev.pointerId < 0) return;
+           ev.stopPropagation();
+           selectNode(id);
+           const startX = ev.clientX;
+           const startY = ev.clientY;
+           const orig = { x: pos.x, y: pos.y };
+-          const onMove = mv => {
++          const drag = { id: ev.pointerId };
++          drag.onMove = mv => {
++            if (dragOwner !== drag || mv.pointerId !== drag.id) return;
++            if (!(mv.buttons & 1)) { retireGraphDrag(); return; }
+             pos.x = Math.max(8, orig.x + (mv.clientX - startX));
+             pos.y = Math.max(8, orig.y + (mv.clientY - startY));
+             viewW = Math.max(viewW, pos.x + NODE_W + 24);
+             viewH = Math.max(viewH, pos.y + NODE_H + 24);
+             renderSvg();
+           };
+-          const onUp = () => {
+-            window.removeEventListener('pointermove', onMove);
+-            window.removeEventListener('pointerup', onUp);
++          drag.onEnd = e => {
++            if (dragOwner === drag && e.pointerId === drag.id) retireGraphDrag();
+           };
+-          window.addEventListener('pointermove', onMove);
+-          window.addEventListener('pointerup', onUp);
++          drag.onBlur = () => {
++            if (dragOwner === drag) retireGraphDrag();
++          };
++          drag.onLost = e => {
++            if (e.target === svg) drag.onEnd(e);
++          };
++          dragOwner = drag;
++          window.addEventListener('pointermove', drag.onMove);
++          window.addEventListener('pointerup', drag.onEnd);
++          window.addEventListener('pointercancel', drag.onEnd);
++          window.addEventListener('blur', drag.onBlur);
++          svg.addEventListener('lostpointercapture', drag.onLost);
++          // Window listeners still own the same pointer if capture is unavailable.
++          try { svg.setPointerCapture(drag.id); } catch (_) {}
+         });
+ 
+         nodeGroup.append(g);
+@@ -389,6 +422,7 @@
+     resetBtn.onclick = () => {
+       if (!currentDoc) return;
+       const layout = computeLayout(currentDoc);
++      retireGraphDrag();
+       positions = layout.positions;
+       viewW = layout.width;
+       viewH = layout.height;
+@@ -398,6 +432,7 @@
+     return {
+       loadJson(jsonText) {
+         if (!jsonText) {
++          retireGraphDrag();
+           currentDoc = null;
+           selectedId = null;
+           svg.replaceChildren();
+@@ -413,6 +448,7 @@
+             throw new Error('Expected canonical shader graph schema v1');
+           }
+           const layout = computeLayout(next);
++          retireGraphDrag();
+           currentDoc = next;
+           positions = layout.positions;
+           viewW = layout.width;
+diff --git a/scripts/r114-studio-shader-graph-pointer.test.cjs b/scripts/r114-studio-shader-graph-pointer.test.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..fb0e7850c922036e4ea4f2ca011cb7e3c2e989f7
+--- /dev/null
++++ b/scripts/r114-studio-shader-graph-pointer.test.cjs
+@@ -0,0 +1,60 @@
++'use strict';
++const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
++const {test}=require('node:test'),{createHash}=require('node:crypto');
++const source=fs.readFileSync(process.env.TRIA_R114_STUDIO_NODE_EDITOR||path.join(__dirname,'../apps/studio/node_editor.js'));
++const H=b=>createHash('sha256').update(b).digest('hex');
++console.log('R114_GRAPH_SOURCE '+JSON.stringify({sha256:H(source),bytes:source.length}));
++class Target {
++ constructor(){this.listeners=new Map()}
++ addEventListener(type,fn){let set=this.listeners.get(type);if(!set)this.listeners.set(type,set=new Set());set.add(fn)}
++ removeEventListener(type,fn){this.listeners.get(type)?.delete(fn)}
++ send(type,ev={}){for(const fn of [...(this.listeners.get(type)||[])])fn({type,...ev})}
++ count(){return [...this.listeners.values()].reduce((n,s)=>n+s.size,0)}
++}
++class Element extends Target {
++ constructor(tag){super();this.tagName=tag;this.children=[];this.attrs=new Map();this.style={};this.textContent='';this.parentElement=null;this.value='';this.clientWidth=360;this.clientHeight=220;this.scrollLeft=0;this.scrollTop=0;this.captures=new Set()}
++ setAttribute(k,v){this.attrs.set(k,String(v));if(k==='value')this.value=String(v)}
++ getAttribute(k){return this.attrs.get(k)??null}
++ append(...nodes){for(const n of nodes){n.parentElement=this;this.children.push(n)}}
++ replaceChildren(...nodes){for(const n of this.children)n.parentElement=null;this.children=[];this.append(...nodes)}
++ setPointerCapture(id){this.captures.add(id)}
++ hasPointerCapture(id){return this.captures.has(id)}
++ releasePointerCapture(id){this.captures.delete(id)}
++}
++const graph={schema_version:1,nodes:[{op:'ConstFloat',value:1},{op:'ConstFloat',value:2},{op:'Add',a:0,b:1}],output:{color:2},displacement:null};
++const graph2={schema_version:1,nodes:[{op:'ConstFloat',value:5},{op:'ConstFloat',value:8},{op:'Mul',a:0,b:1}],output:{color:2},displacement:null};
++function harness(){
++ const W=new Target(),mount=new Element('mount'),doc={createElement:t=>new Element(t),createElementNS:(_,t)=>new Element(t)};
++ const applied=[];const c=vm.createContext({window:W,document:doc});vm.runInContext(source.toString('utf8'),c,{filename:'literal-node-editor.js'});
++ const editor=W.TriaNodeEditor.create(mount,{onApplyJson:x=>{applied.push(x);return null}});editor.loadJson(JSON.stringify(graph));
++ const all=n=>[n,...n.children.flatMap(all)],svg=()=>all(mount).find(n=>n.tagName==='svg'),node=id=>all(svg()).find(n=>n.getAttribute('data-node-index')===String(id));
++ const snap=()=>({positions:all(svg()).filter(n=>n.getAttribute('data-node-index')!==null).map(n=>[n.getAttribute('data-node-index'),n.getAttribute('transform')]),viewBox:svg().getAttribute('viewBox'),listeners:W.count(),applied:[...applied]});
++ const event=(id,x,y,buttons=1)=>({pointerId:id,pointerType:'mouse',isPrimary:id===1,button:0,buttons,clientX:x,clientY:y,stopPropagation(){},preventDefault(){}});
++ return {snap,down(id=1,n=0,x=100,y=100){node(n).send('pointerdown',event(id,x,y))},move(id,x,y,buttons=1){W.send('pointermove',event(id,x,y,buttons))},up(id,x=100,y=100){W.send('pointerup',event(id,x,y,0))},cancel(id){W.send('pointercancel',event(id,100,100,0))},reset(){all(mount).find(n=>n.tagName==='button'&&n.textContent==='Reset Layout').onclick()},load(){editor.loadJson(JSON.stringify(graph2))}};
++}
++const log=(label,row)=>console.log('R114_GRAPH_ROW '+JSON.stringify({label,...row}));
++const xy=(s,n=0)=>s.positions.find(x=>x[0]===String(n))[1];
++test('R114_REQUIRED foreign pointer motion and release never own a graph drag',()=>{
++ const h=harness(),initial=h.snap();h.down();h.move(1,125,115);const owner=h.snap();h.move(2,270,240);const foreignMove=h.snap();h.up(2);h.move(1,150,130);const ownerAgain=h.snap();h.up(1);const released=h.snap();
++ log('foreign',{initial,owner,foreignMove,ownerAgain,released});A.notEqual(xy(owner),xy(initial));A.equal(xy(foreignMove),xy(owner));A.notEqual(xy(ownerAgain),xy(owner));A.deepEqual(released.positions,ownerAgain.positions);A.equal(released.listeners,0);
++});
++test('R114_REQUIRED pointer cancellation retires drag and later independent movement is inert',()=>{
++ const h=harness();h.down();h.move(1,125,115);const before=h.snap();h.cancel(1);const cancelled=h.snap();h.move(2,400,350,0);const later=h.snap();h.up(2);
++ log('cancel',{before,cancelled,later});A.deepEqual(cancelled.positions,before.positions);A.equal(cancelled.listeners,0);A.deepEqual(later,cancelled);
++});
++test('R114_REQUIRED reset layout retires an active graph drag',()=>{
++ const h=harness(),initial=h.snap();h.down(1,2);h.move(1,125,115);h.reset();const reset=h.snap();h.move(1,2000,1800);const later=h.snap();h.up(1);
++ log('reset-active',{initial,reset,later});A.deepEqual(reset.positions,initial.positions);A.equal(reset.viewBox,initial.viewBox);A.equal(reset.listeners,0);A.deepEqual(later,reset);
++});
++test('R114_REQUIRED replacing graph document retires an active drag',()=>{
++ const h=harness();h.down(1,2);h.move(1,125,115);h.load();const loaded=h.snap();h.move(1,2000,1800);const later=h.snap();h.up(1);
++ log('load-active',{loaded,later});A.equal(loaded.listeners,0);A.deepEqual(later,loaded);
++});
++test('R114_POSITIVE ordinary owner movement and release update only its node',()=>{
++ const h=harness(),initial=h.snap();h.down();h.move(1,125,115);const moved=h.snap();h.up(1);const released=h.snap();h.move(2,400,350,0);const later=h.snap();
++ log('ordinary',{initial,moved,released,later});A.notEqual(xy(initial),xy(moved));A.deepEqual(initial.positions.slice(1),moved.positions.slice(1));A.deepEqual(moved.positions,released.positions);A.equal(released.listeners,0);A.deepEqual(later,released);A.deepEqual(later.applied,[]);
++});
++test('R114_POSITIVE idle reset and replacement restore baseline layout without graph edits',()=>{
++ const h=harness(),initial=h.snap();h.down();h.move(1,125,115);h.up(1);h.reset();const reset=h.snap();h.load();const loaded=h.snap();
++ log('idle-reset-load',{initial,reset,loaded});A.deepEqual(reset,initial);A.equal(loaded.listeners,0);A.deepEqual(loaded.applied,[]);
++});
+diff --git a/scripts/r114-studio-shader-graph-pointer/browser.cjs b/scripts/r114-studio-shader-graph-pointer/browser.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..244887a06a1190bc77ebd9fd460c1f88b212247e
+--- /dev/null
++++ b/scripts/r114-studio-shader-graph-pointer/browser.cjs
+@@ -0,0 +1,81 @@
++'use strict';
++const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{createHash}=require('node:crypto'),{createRequire}=require('node:module'),{gunzipSync}=require('node:zlib');
++const H=b=>createHash('sha256').update(b).digest('hex'),P=b=>({bytes:b.length,sha256:H(b)});
++const [phase,rootArg,htmlArg,bindingArg,outArg]=process.argv.slice(2);A(['old','new'].includes(phase));A.equal(process.argv.length,7);
++const root=fs.realpathSync(rootArg),htmlPath=fs.realpathSync(htmlArg),bindingPath=fs.realpathSync(bindingArg),out=path.resolve(outArg);A(!fs.existsSync(out));fs.mkdirSync(out);
++const helper=path.join(root,'scripts/r77-studio-shader-editor/shader-editor-browser.cjs'),original=fs.readFileSync(helper);
++A.equal(H(original),'6afc66a5f0ee118e2dd561dbb4056c2fbf1fdfc7ea62f052ef8b9ca6aaebbbc7');
++const source=original.toString('utf8'),endMarker='main().catch(e=>{console.error(e);process.exitCode=2});';
++A.equal(source.split(endMarker).length,2);A.equal(source.slice(source.indexOf(endMarker)+endMarker.length).trim(),'');
++const req=createRequire(helper);
++const {state,capture,tick,waitFrame,equalSource,sameStable}=new Function('require','Buffer','process','console',source.slice(0,source.indexOf(endMarker))+'\nreturn {state,capture,tick,waitFrame,equalSource,sameStable};')(req,Buffer,process,console);
++const template=fs.readFileSync(path.join(root,'apps/studio/index.html')),editor=fs.readFileSync(path.join(root,'apps/studio/node_editor.js')),html=fs.readFileSync(htmlPath),bindingBytes=fs.readFileSync(bindingPath),binding=JSON.parse(bindingBytes);
++A.deepEqual([binding.schema,binding.kind,binding.mode],['tria-build-input-binding-v1','studio','fresh_build']);
++A.equal(binding.inputs.files['apps/studio/index.html'],H(template));A.equal(binding.inputs.files['apps/studio/node_editor.js'],H(editor));A.equal(binding.outputs['dist/Tria-Studio.html'],H(html));A(html.includes(Buffer.from(editor.toString('utf8').replaceAll('</script','<\\/script'))));
++const m=html.toString('utf8').match(/const wasmGz = Uint8Array\.from\(atob\('([A-Za-z0-9+/=]+)'\)/);A(m);const wasm=gunzipSync(Buffer.from(m[1],'base64'),{maxOutputLength:64*1024*1024});A.equal(H(wasm),binding.embedded_wasm_sha256);
++A.equal(H(editor)==='69e6dba521fe67ee496794d31a9802f1884ec473dac087cb315aa3cfaa71adf9',phase==='old');
++const scope='Actual trusted browser graph layout pointer ownership; native CPU/WASM graph/WGSL/frame invariant; no GPU shader execution or physical device claim';
++const shapes=s=>s.boxes.map(b=>[b.nodeIndex,b.transform]);const shape=(s,id)=>shapes(s).find(x=>x[0]===String(id))[1];
++const view=async p=>p.locator('#node-editor-mount svg').getAttribute('viewBox');
++async function snap(p,stem){const c=await capture(p,out,stem);c.viewBox=await view(p);A.equal(c.state.scene,7);A.equal(c.state.playing,false);A.equal(c.state.engine,'cpu');A.equal(c.state.backend,'CPU · Rust/WASM');A.equal(c.state.boxes.length,21);A.equal(c.state.serial,c.pixels.serial);return c}
++function sameNative(a,b){equalSource(a.state,b.state);sameStable(a.state,b.state);A.equal(a.files.rgba.sha256,b.files.rgba.sha256);A.equal(a.state.serial,b.state.serial)}
++async function events(p){return p.evaluate(()=>window.__r114GraphEvents.slice())}
++async function point(p,id){
++ const box=p.locator('#node-editor-mount svg g[data-node-index="'+id+'"] rect');await box.scrollIntoViewIfNeeded();const r=await box.boundingBox();A(r&&r.width>0&&r.height>0);const x=r.x+r.width/2,y=r.y+r.height/2;
++ const hit=await p.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('g[data-node-index]')?.getAttribute('data-node-index'),[x,y]);A.equal(hit,String(id),'actual visible hit target');
++ return {id:String(id),x,y,rect:r};
++}
++async function setup(browser,origin,url,signals){
++ const c=await browser.newContext({viewport:{width:1440,height:900},hasTouch:true,reducedMotion:'reduce'});
++ await c.route('**/*',r=>/^https?:/.test(r.request().url())&&new URL(r.request().url()).origin!==origin?r.abort():r.continue());
++ const p=await c.newPage();p.setDefaultTimeout(15000);
++ p.on('pageerror',e=>signals.errors.push(e.message));p.on('console',m=>{if(m.type()==='error')signals.errors.push(m.text())});
++ p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==origin)signals.external.push(r.url())});p.on('response',r=>{if(r.status()>=400)signals.http.push(r.status())});p.on('requestfailed',r=>{if(r.failure()?.errorText!=='net::ERR_ABORTED')signals.http.push(r.failure()?.errorText)});
++ await p.goto(url,{waitUntil:'load'});await waitFrame(p);await tick(p);
++ A.equal(await p.locator('#node-editor-mount svg g[data-node-index]').count(),21);
++ await p.evaluate(()=>{window.__r114GraphEvents=[];for(const type of ['pointerdown','pointermove','pointerup','pointercancel','keydown','click','change'])document.addEventListener(type,e=>{window.__r114GraphEvents.push({type,trusted:e.isTrusted,pointer:e.pointerId??null,pointerType:e.pointerType??null,buttons:e.buttons??null,x:e.clientX??null,y:e.clientY??null,key:e.key??null,node:e.target.closest?.('g[data-node-index]')?.getAttribute('data-node-index')??null,tag:e.target.tagName,id:e.target.id||null,text:e.target.textContent?.trim().slice(0,40)??null})},true)});
++ return {p,c};
++}
++async function cancellation(browser,origin,url,signals){
++ const {p,c}=await setup(browser,origin,url,signals);try{
++  const hit=await point(p,0),before=await snap(p,'cancel-before'),cdp=await c.newCDPSession(p);
++  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:hit.x,y:hit.y,id:1}]});
++  await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await tick(p);
++  const cancelled=await snap(p,'cancel-cancelled');sameNative(before,cancelled);A.deepEqual(shapes(before.state),shapes(cancelled.state));
++  await p.mouse.move(hit.x+26,hit.y+12);await tick(p);
++  const later=await snap(p,'cancel-later');sameNative(before,later);
++  const ev=await events(p),down=ev.find(x=>x.type==='pointerdown'&&x.pointerType==='touch'&&x.node===hit.id);A(down?.trusted&&Number.isInteger(down.pointer)&&down.pointer>0);
++  const cancel=ev.find(x=>x.type==='pointercancel'&&x.pointer===down.pointer&&x.pointerType==='touch');A(cancel?.trusted);
++  const motion=ev.find((x,i)=>i>ev.indexOf(cancel)&&x.type==='pointermove'&&x.pointerType==='mouse'&&x.pointer!==down.pointer&&x.buttons===0);A(motion?.trusted&&Math.abs(motion.x-(hit.x+26))<=2&&Math.abs(motion.y-(hit.y+12))<=2);
++  A.deepEqual(shapes(later.state).slice(1),shapes(before.state).slice(1));
++  const passed=shape(later.state,0)===shape(before.state,0)&&later.viewBox===before.viewBox;
++  if(!passed)A.notEqual(shape(later.state,0),shape(before.state,0),'actual unrelated pointer changed cancelled node');
++  return {kind:'cancel',hit,events:ev,owner:down.pointer,independent:motion.pointer,passed,caps:{before,cancelled,later}};
++ }finally{await c.close()}
++}
++async function healthy(browser,origin,url,signals){
++ const {p,c}=await setup(browser,origin,url,signals);try{
++  const hit=await point(p,0),before=await snap(p,'ordinary-before');
++  await p.mouse.move(hit.x,hit.y);await p.mouse.down();await p.mouse.move(hit.x+26,hit.y+12);await tick(p);
++  const moved=await snap(p,'ordinary-moved');sameNative(before,moved);A.notEqual(shape(moved.state,0),shape(before.state,0));A.deepEqual(shapes(moved.state).slice(1),shapes(before.state).slice(1));
++  await p.mouse.up();await tick(p);const released=await snap(p,'ordinary-released');sameNative(before,released);A.deepEqual(shapes(released.state),shapes(moved.state));
++  await p.mouse.move(hit.x+48,hit.y+24);await tick(p);const later=await snap(p,'ordinary-later');sameNative(before,later);A.deepEqual(shapes(later.state),shapes(released.state));A.equal(later.viewBox,released.viewBox);
++  await p.locator('#node-editor-mount').getByRole('button',{name:'Reset Layout',exact:true}).press('Enter');await tick(p);const reset=await snap(p,'ordinary-reset');sameNative(before,reset);A.deepEqual(shapes(reset.state),shapes(before.state));A.equal(reset.viewBox,before.viewBox);
++  const preset=p.locator('#shader-preset');await preset.focus();await preset.press('ArrowDown');await waitFrame(p,reset.state.serial);await tick(p);const changed=await capture(p,out,'ordinary-changed');changed.viewBox=await view(p);
++  A.equal(changed.state.preset,'1');A.notEqual(changed.state.graph,before.state.graph);A.notEqual(changed.state.wgsl,before.state.wgsl);
++  await preset.press('Home');await waitFrame(p,changed.state.serial);await tick(p);const restored=await snap(p,'ordinary-restored');equalSource(before.state,restored.state);sameStable(before.state,restored.state);A.equal(before.files.rgba.sha256,restored.files.rgba.sha256);A.deepEqual(shapes(restored.state),shapes(before.state));A.equal(restored.viewBox,before.viewBox);
++  const ev=await events(p),down=ev.find(x=>x.type==='pointerdown'&&x.node===hit.id&&x.pointerType==='mouse');A(down?.trusted&&down.pointer>0);A(ev.some(x=>x.type==='pointermove'&&x.pointer===down.pointer&&x.trusted&&x.buttons===1));A(ev.some(x=>x.type==='pointerup'&&x.pointer===down.pointer&&x.trusted));
++  A(ev.some(x=>x.type==='keydown'&&x.key==='Enter'&&x.trusted&&x.text==='Reset Layout'));A(ev.some(x=>x.type==='change'&&x.id==='shader-preset'&&x.trusted));
++  return {kind:'ordinary',hit,events:ev,owner:down.pointer,passed:true,caps:{before,moved,released,later,reset,changed,restored}};
++ }finally{await c.close()}
++}
++(async()=>{
++ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');if(u.pathname==='/tria-rs/studio/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html);return}if(u.pathname.endsWith('/favicon.ico')){res.writeHead(204).end();return}res.writeHead(404).end('not found')});
++ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,url=origin+'/tria-rs/studio/?scene=live-shader-graph&keep=opaque%20value#cpu',signals={errors:[],external:[],http:[]};
++ let browser;try{browser=await req('playwright').chromium.launch({headless:true,args:['--no-sandbox']});
++ const cases=[await cancellation(browser,origin,url,signals),await healthy(browser,origin,url,signals)];A.deepEqual(signals,{errors:[],external:[],http:[]});
++ const passed=cases[0].passed;const report={schema:'tria-r114-graph-pointer-browser-v1',phase,scope,source:{template:P(template),editor:P(editor),studio:P(html),binding:P(bindingBytes),compilerCount:Object.keys(binding.inputs.files).length,compilerSHA256:binding.inputs.sha256,embeddedWasm:P(wasm),helper:P(original)},browser:browser.version(),playwright:req('playwright/package.json').version,cases,signals,passed};
++ fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify(report,null,2),{flag:'wx'});A.equal(fs.readdirSync(out).length,31);
++ console.log(JSON.stringify({schema:report.schema,phase,passed,rawFiles:31,cancelledNodeChanged:!passed}));if(!passed)process.exitCode=1;
++ }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
++})().catch(e=>{console.error('R114_GRAPH_SETUP_FAILURE',e);process.exitCode=2});
+diff --git a/scripts/r114-studio-shader-graph-pointer/verify.py b/scripts/r114-studio-shader-graph-pointer/verify.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ed9825bc2eda7a4f558a6a256f9f17631f1ea241
+--- /dev/null
++++ b/scripts/r114-studio-shader-graph-pointer/verify.py
+@@ -0,0 +1,95 @@
++#!/usr/bin/env python3
++"""Strict actual R114 source + genuine browser raw guard. No browser execution."""
++import argparse,hashlib,json,pathlib,re,gzip,base64
++p=argparse.ArgumentParser()
++for n in ('phase','root','html','binding','raw','source_stdout','source_stderr','source_exit','browser_stdout','browser_stderr','browser_exit'):
++    p.add_argument(n,choices=['old','new'] if n=='phase' else None,type=str if n=='phase' else pathlib.Path)
++p.add_argument('--expected-editor-sha256',required=True)
++p.add_argument('--expected-compiler-count',type=int,required=True)
++p.add_argument('--chromium-version',required=True)
++a=p.parse_args();old=a.phase=='old'
++H=lambda b:hashlib.sha256(b).hexdigest()
++P=lambda b:{'bytes':len(b),'sha256':H(b)}
++read=lambda p:p.read_bytes()
++J=lambda p:json.loads(read(p))
++def need(v,m):
++    if not v:raise AssertionError(m)
++for q in (a.source_stderr,a.browser_stderr):need(read(q)==b'',q)
++for q in (a.source_exit,a.browser_exit):need(int(read(q))==(1 if old else 0),q)
++editor=read(a.root/'apps/studio/node_editor.js');template=read(a.root/'apps/studio/index.html');html=read(a.html);binding=J(a.binding)
++oldsha='69e6dba521fe67ee496794d31a9802f1884ec473dac087cb315aa3cfaa71adf9'
++need(H(editor)==a.expected_editor_sha256 and (H(editor)==oldsha)==old,'exact phase editor')
++need(binding['schema']=='tria-build-input-binding-v1' and binding['kind']=='studio' and binding['mode']=='fresh_build','actual fresh compiler mode')
++inputs=binding['inputs']['files'];need(len(inputs)==a.expected_compiler_count and a.expected_compiler_count>0 and H(json.dumps(inputs,sort_keys=True,separators=(',',':')).encode())==binding['inputs']['sha256'],'exact compiler inventory')
++for n,h in inputs.items():need(H(read(a.root/n))==h,n)
++need(inputs['apps/studio/node_editor.js']==H(editor) and inputs['apps/studio/index.html']==H(template) and binding['outputs']=={'dist/Tria-Studio.html':H(html)},'exact editor/template/output compiler binding')
++need(editor.replace(b'</script',b'<\\/script') in html,'literal emitted editor')
++m=re.search(rb"const wasmGz = Uint8Array\.from\(atob\('([A-Za-z0-9+/=]+)'\)",html);need(m is not None,'actual embedded wasm');wasm=gzip.decompress(base64.b64decode(m[1],validate=True))
++need(wasm[:8]==b'\0asm\1\0\0\0' and len(wasm)<=64*1024*1024 and H(wasm)==binding['embedded_wasm_sha256'],'native embedded WASM exact')
++helper=read(a.root/'scripts/r77-studio-shader-editor/shader-editor-browser.cjs');need(H(helper)=='6afc66a5f0ee118e2dd561dbb4056c2fbf1fdfc7ea62f052ef8b9ca6aaebbbc7','immutable R77 observer')
++tap=read(a.source_stdout).decode()
++def marker(prefix):return [json.loads(l.split(prefix,1)[1]) for l in tap.splitlines() if l.startswith('# '+prefix)]
++need(marker('R114_GRAPH_SOURCE ')==[{'sha256':H(editor),'bytes':len(editor)}],'actual controlled marker')
++rows=marker('R114_GRAPH_ROW ');need([r['label'] for r in rows]==['foreign','cancel','reset-active','load-active','ordinary','idle-reset-load'],'controlled exact labels')
++titles=['R114_REQUIRED foreign pointer motion and release never own a graph drag','R114_REQUIRED pointer cancellation retires drag and later independent movement is inert','R114_REQUIRED reset layout retires an active graph drag','R114_REQUIRED replacing graph document retires an active drag','R114_POSITIVE ordinary owner movement and release update only its node','R114_POSITIVE idle reset and replacement restore baseline layout without graph edits']
++out=re.findall(r'^(not ok|ok) (\d+) - (R114_[^\n]+)$',tap,re.M)
++need([x[0] for x in out]==(['not ok']*4+['ok']*2 if old else ['ok']*6) and [x[1] for x in out]==list('123456') and [x[2] for x in out]==titles,'exact controlled per-test outcomes')
++for label,v in [('tests',6),('pass',2 if old else 6),('fail',4 if old else 0),('cancelled',0),('skipped',0),('todo',0),('suites',0)]:need(re.findall(r'^# '+label+r' (\d+)$',tap,re.M)==[str(v)],'exact TAP '+label)
++need(not re.search(r'^\s*(?:not )?ok \d+[^\n]*#\s*(?:SKIP|TODO)\b',tap,re.M|re.I),'no test skip')
++def shape(s,i=0):return dict(s['positions'])[str(i)]
++r=rows[0];need(shape(r['owner'])!=shape(r['initial']) and (shape(r['foreignMove'])!=shape(r['owner']))==old and (shape(r['ownerAgain'])==shape(r['foreignMove']))==old and r['released']['listeners']==0,'foreign move/up actual evidence')
++r=rows[1];need(r['before']['positions']==r['cancelled']['positions'] and (r['cancelled']['listeners']>0)==old and (r['later']!=r['cancelled'])==old,'cancel actual evidence')
++r=rows[2];need(r['reset']['positions']==r['initial']['positions'] and r['reset']['viewBox']==r['initial']['viewBox'] and (r['reset']['listeners']>0)==old and (r['later']['viewBox']!=r['reset']['viewBox'])==old,'active reset actual stale viewport')
++r=rows[3];need((r['loaded']['listeners']>0)==old and (r['later']['viewBox']!=r['loaded']['viewBox'])==old,'active replacement actual stale viewport')
++r=rows[4];need(shape(r['initial'])!=shape(r['moved']) and r['initial']['positions'][1:]==r['moved']['positions'][1:] and r['released']==r['later'] and r['released']['positions']==r['moved']['positions'] and r['released']['listeners']==0,'healthy ordinary owner motion/release')
++r=rows[5];need(r['initial']==r['reset'] and r['loaded']['listeners']==0,'healthy idle reset/load')
++for r in rows:
++    for k,v in r.items():
++        if k!='label':need(v['applied']==[],'no controlled graph mutation')
++report=J(a.raw/'receipt.json');brief=J(a.browser_stdout)
++need(report['schema']==brief['schema']=='tria-r114-graph-pointer-browser-v1' and report['phase']==brief['phase']==a.phase and report['passed']==brief['passed']==(not old) and brief['cancelledNodeChanged']==old,'actual phase browser')
++need(report['playwright']=='1.62.1' and report['browser']==a.chromium_version and report['signals']=={'errors':[],'external':[],'http':[]},'actual browser/version/error envelope')
++need(report['source']=={'template':P(template),'editor':P(editor),'studio':P(html),'binding':P(read(a.binding)),'compilerCount':len(inputs),'compilerSHA256':binding['inputs']['sha256'],'embeddedWasm':P(wasm),'helper':P(helper)},'actual exact source provenance')
++cases=report['cases'];need([c['kind'] for c in cases]==['cancel','ordinary'],'exact browser case inventory')
++files={'receipt.json'}
++def cap(c,k):
++    q=c['caps'][k];s=q['state'];name=c['kind']+'-'+k
++    for ext in ('rgba','json','wgsl'):
++        v=q['files'][ext];n=name+'.'+ext;need(v['file']==n and n not in files,'unique '+n);files.add(n)
++        b=read(a.raw/n);need(P(b)=={x:v[x] for x in ('bytes','sha256')},n)
++        if ext=='rgba':
++            w,h=q['pixels']['w'],q['pixels']['h'];need(len(b)==w*h*4 and all(x==255 for x in b[3::4]) and any(b[i:i+4]!=b[:4] for i in range(0,len(b),4)),'actual opaque nonflat RGBA')
++        if ext=='json':need(b.decode()==s['graph'] and json.loads(b)['schema_version']==1,'actual canonical native graph')
++        if ext=='wgsl':need(b.decode()==s['wgsl']==s['display'] and len(b)>0,'actual native WGSL displayed')
++    need(s['scene']==7 and not s['playing'] and s['engine']=='cpu' and s['backend']=='CPU · Rust/WASM' and s['serial']==q['pixels']['serial'],'actual CPU fenced shader scene')
++    return q
++def shapes(q):return [(x['nodeIndex'],x['transform']) for x in q['state']['boxes']]
++def native(a,b,same_frame=True):
++    for k in ('graph','wgsl','display','scene','playing','t','yaw','pitch','zoom','engine','backend','tree','nativeName','undo','redo','address'):need(a['state'][k]==b['state'][k],'native unchanged '+k)
++    need(a['files']['rgba']['sha256']==b['files']['rgba']['sha256'],'literal actual rendered frame invariant')
++    if same_frame:need(a['state']['serial']==b['state']['serial'],'native frame fence unchanged')
++def xy(s):
++    m=re.fullmatch(r'translate\((-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)\)',s);need(m is not None,'actual node transform');return tuple(map(float,m.groups()))
++def motion(a,b):
++    u,v=xy(shapes(a)[0][1]),xy(shapes(b)[0][1]);need(abs(v[0]-u[0]-26)<=2 and abs(v[1]-u[1]-12)<=2,'actual requested endpoint layout delta')
++    need(shapes(a)[1:]==shapes(b)[1:],'only admitted node moved')
++def event(es,**want):return any(all(x.get(k)==v for k,v in want.items()) for x in es)
++c=cases[0];need(list(c['caps'])==['before','cancelled','later'] and c['passed']==(not old),'cancel actual capture inventory')
++b,q,l=(cap(c,k) for k in ('before','cancelled','later'));native(b,q);native(b,l)
++need(len(shapes(b))==21 and shapes(b)==shapes(q) and b['viewBox']==q['viewBox'] and shapes(b)[1:]==shapes(l)[1:],'cancel before unrelated motion')
++need((shapes(b)==shapes(l) and b['viewBox']==l['viewBox'])==(not old),'actual post-cancel node ownership')
++if old:motion(b,l)
++es=c['events'];owner=c['owner'];ind=c['independent'];need(owner!=ind and owner>0 and ind>0,'independent pointer identity')
++down=next(i for i,x in enumerate(es) if x['type']=='pointerdown' and x['pointer']==owner and x['pointerType']=='touch' and x['trusted'] and x['node']==c['hit']['id'])
++cancel=next(i for i,x in enumerate(es) if i>down and x['type']=='pointercancel' and x['pointer']==owner and x['pointerType']=='touch' and x['trusted'])
++need(any(i>cancel and x['type']=='pointermove' and x['pointer']==ind and x['pointerType']=='mouse' and x['buttons']==0 and x['trusted'] and abs(x['x']-c['hit']['x']-26)<=2 and abs(x['y']-c['hit']['y']-12)<=2 for i,x in enumerate(es)),'actual trusted unrelated post-cancel pointer')
++c=cases[1];need(c['passed'] is True and list(c['caps'])==['before','moved','released','later','reset','changed','restored'],'healthy exact inventory')
++b,m,u,l,r,x,y=(cap(c,k) for k in ('before','moved','released','later','reset','changed','restored'))
++for q in (m,u,l,r):native(b,q)
++native(b,y,False);motion(b,m);need(shapes(m)==shapes(u)==shapes(l) and u['viewBox']==l['viewBox'],'ordinary release later inert')
++need(shapes(b)==shapes(r)==shapes(y) and b['viewBox']==r['viewBox']==y['viewBox'],'idle reset/reload exact layout')
++need(x['state']['preset']=='1' and x['state']['graph']!=b['state']['graph'] and x['state']['wgsl']!=b['state']['wgsl'] and x['state']['serial']>r['state']['serial'] and y['state']['serial']>x['state']['serial'],'healthy native graph replacement/fresh actual fence')
++es=c['events'];owner=c['owner'];need(event(es,type='pointerdown',pointer=owner,pointerType='mouse',node=c['hit']['id'],trusted=True) and event(es,type='pointermove',pointer=owner,buttons=1,trusted=True) and event(es,type='pointerup',pointer=owner,trusted=True),'ordinary actual owner movement/release')
++need(event(es,type='keydown',key='Enter',text='Reset Layout',trusted=True) and event(es,type='change',id='shader-preset',trusted=True),'healthy actual reset/preset event')
++need(set(x.name for x in a.raw.iterdir())==files and len(files)==brief['rawFiles']==31,'exact raw10 frames +10 graphs+10 WGSL +receipt')
++print(json.dumps({'schema':'tria-r114-graph-pointer-independent-v1','phase':a.phase,'controlledTargets':4,'controlledHealthy':2,'browserTargets':1,'browserHealthy':1,'rawFiles':31,'receipt':P(read(a.raw/'receipt.json')),'compilerInputs':len(inputs),'cancelledNodeChanged':old,'scope':'trusted actual page pointer and graph layout; native CPU/WASM invariant'},sort_keys=True))

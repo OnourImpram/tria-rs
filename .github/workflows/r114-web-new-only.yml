@@ -1,0 +1,35 @@
+name: R114 Web NEW isolated proof
+on:
+  push:
+    branches:
+      - hezarfen/r114-new-proof
+permissions:
+  contents: read
+jobs:
+  web-new:
+    name: R114 fresh canonical dual Web and SDK/asset target
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: R114 one fresh canonical Web compile and targeted consumer
+        run: |
+          mkdir -p "$RUNNER_TEMP/r114-web-new"
+          bash r114-web-proof/run.sh "$RUNNER_TEMP/r114-web-new"
+      - name: Preserve actual R114 Web proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r114-web-new
+          path: ${{ runner.temp }}/r114-web-new
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,1501 @@
+{
+  "schema": "tria-r114-studio-graph-pointer-old-pair-v1",
+  "oldOriginal": {
+    "bytes": 3814800,
+    "sha256": "4743bf8ae5bb1146055329891aefc6681e0acedfce66a0e28980467b72bfc9c7"
+  },
+  "oldBrowserReceipt": {
+    "bytes": 181763,
+    "sha256": "a6d5b019832272efae5a922577bfe1290438bddfefc58a60933efb7bec062553"
+  },
+  "oldSourceStdout": {
+    "bytes": 8536,
+    "sha256": "c95ae70cf0dae7072786fc0e3ea0bd5bf21377c6a8d0907e8321f24c7d8a87f2"
+  },
+  "sourceRows": [
+    {
+      "label": "foreign",
+      "initial": {
+        "positions": [
+          [
+            "0",
+            "translate(16,16)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 180",
+        "listeners": 0,
+        "applied": []
+      },
+      "owner": {
+        "positions": [
+          [
+            "0",
+            "translate(41,31)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 180",
+        "listeners": 2,
+        "applied": []
+      },
+      "foreignMove": {
+        "positions": [
+          [
+            "0",
+            "translate(186,156)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 224",
+        "listeners": 2,
+        "applied": []
+      },
+      "ownerAgain": {
+        "positions": [
+          [
+            "0",
+            "translate(186,156)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 224",
+        "listeners": 0,
+        "applied": []
+      },
+      "released": {
+        "positions": [
+          [
+            "0",
+            "translate(186,156)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 224",
+        "listeners": 0,
+        "applied": []
+      }
+    },
+    {
+      "label": "cancel",
+      "before": {
+        "positions": [
+          [
+            "0",
+            "translate(41,31)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 180",
+        "listeners": 2,
+        "applied": []
+      },
+      "cancelled": {
+        "positions": [
+          [
+            "0",
+            "translate(41,31)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 180",
+        "listeners": 2,
+        "applied": []
+      },
+      "later": {
+        "positions": [
+          [
+            "0",
+            "translate(316,266)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 488 334",
+        "listeners": 2,
+        "applied": []
+      }
+    },
+    {
+      "label": "reset-active",
+      "initial": {
+        "positions": [
+          [
+            "0",
+            "translate(16,16)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 180",
+        "listeners": 0,
+        "applied": []
+      },
+      "reset": {
+        "positions": [
+          [
+            "0",
+            "translate(16,16)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 180",
+        "listeners": 2,
+        "applied": []
+      },
+      "later": {
+        "positions": [
+          [
+            "0",
+            "translate(16,16)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 2274 1784",
+        "listeners": 2,
+        "applied": []
+      }
+    },
+    {
+      "label": "load-active",
+      "loaded": {
+        "positions": [
+          [
+            "0",
+            "translate(16,16)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 180",
+        "listeners": 2,
+        "applied": []
+      },
+      "later": {
+        "positions": [
+          [
+            "0",
+            "translate(16,16)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 2274 1784",
+        "listeners": 2,
+        "applied": []
+      }
+    },
+    {
+      "label": "ordinary",
+      "initial": {
+        "positions": [
+          [
+            "0",
+            "translate(16,16)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 180",
+        "listeners": 0,
+        "applied": []
+      },
+      "moved": {
+        "positions": [
+          [
+            "0",
+            "translate(41,31)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 180",
+        "listeners": 2,
+        "applied": []
+      },
+      "released": {
+        "positions": [
+          [
+            "0",
+            "translate(41,31)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 180",
+        "listeners": 0,
+        "applied": []
+      },
+      "later": {
+        "positions": [
+          [
+            "0",
+            "translate(41,31)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 180",
+        "listeners": 0,
+        "applied": []
+      }
+    },
+    {
+      "label": "idle-reset-load",
+      "initial": {
+        "positions": [
+          [
+            "0",
+            "translate(16,16)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 180",
+        "listeners": 0,
+        "applied": []
+      },
+      "reset": {
+        "positions": [
+          [
+            "0",
+            "translate(16,16)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 180",
+        "listeners": 0,
+        "applied": []
+      },
+      "loaded": {
+        "positions": [
+          [
+            "0",
+            "translate(16,16)"
+          ],
+          [
+            "1",
+            "translate(16,78)"
+          ],
+          [
+            "2",
+            "translate(202,16)"
+          ]
+        ],
+        "viewBox": "0 0 404 180",
+        "listeners": 0,
+        "applied": []
+      }
+    }
+  ],
+  "cases": [
+    {
+      "kind": "cancel",
+      "hit": {
+        "id": "0",
+        "x": 1127.40625,
+        "y": 484.921875,
+        "rect": {
+          "x": 1052.78125,
+          "y": 462.296875,
+          "width": 149.25,
+          "height": 45.25
+        }
+      },
+      "caps": {
+        "before": {
+          "shapes": [
+            [
+              "0",
+              "translate(16,16)"
+            ],
+            [
+              "1",
+              "translate(202,16)"
+            ],
+            [
+              "2",
+              "translate(16,78)"
+            ],
+            [
+              "3",
+              "translate(16,140)"
+            ],
+            [
+              "4",
+              "translate(16,202)"
+            ],
+            [
+              "5",
+              "translate(202,78)"
+            ],
+            [
+              "6",
+              "translate(388,16)"
+            ],
+            [
+              "7",
+              "translate(574,16)"
+            ],
+            [
+              "8",
+              "translate(760,16)"
+            ],
+            [
+              "9",
+              "translate(16,264)"
+            ],
+            [
+              "10",
+              "translate(946,16)"
+            ],
+            [
+              "11",
+              "translate(1132,16)"
+            ],
+            [
+              "12",
+              "translate(16,326)"
+            ],
+            [
+              "13",
+              "translate(202,140)"
+            ],
+            [
+              "14",
+              "translate(1318,16)"
+            ],
+            [
+              "15",
+              "translate(16,388)"
+            ],
+            [
+              "16",
+              "translate(1504,16)"
+            ],
+            [
+              "17",
+              "translate(16,450)"
+            ],
+            [
+              "18",
+              "translate(16,512)"
+            ],
+            [
+              "19",
+              "translate(16,574)"
+            ],
+            [
+              "20",
+              "translate(388,78)"
+            ]
+          ],
+          "viewBox": "0 0 1706 652",
+          "files": {
+            "rgba": {
+              "file": "cancel-before.rgba",
+              "bytes": 1696320,
+              "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+            },
+            "json": {
+              "file": "cancel-before.json",
+              "bytes": 754,
+              "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+            },
+            "wgsl": {
+              "file": "cancel-before.wgsl",
+              "bytes": 2401,
+              "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+            }
+          }
+        },
+        "cancelled": {
+          "shapes": [
+            [
+              "0",
+              "translate(16,16)"
+            ],
+            [
+              "1",
+              "translate(202,16)"
+            ],
+            [
+              "2",
+              "translate(16,78)"
+            ],
+            [
+              "3",
+              "translate(16,140)"
+            ],
+            [
+              "4",
+              "translate(16,202)"
+            ],
+            [
+              "5",
+              "translate(202,78)"
+            ],
+            [
+              "6",
+              "translate(388,16)"
+            ],
+            [
+              "7",
+              "translate(574,16)"
+            ],
+            [
+              "8",
+              "translate(760,16)"
+            ],
+            [
+              "9",
+              "translate(16,264)"
+            ],
+            [
+              "10",
+              "translate(946,16)"
+            ],
+            [
+              "11",
+              "translate(1132,16)"
+            ],
+            [
+              "12",
+              "translate(16,326)"
+            ],
+            [
+              "13",
+              "translate(202,140)"
+            ],
+            [
+              "14",
+              "translate(1318,16)"
+            ],
+            [
+              "15",
+              "translate(16,388)"
+            ],
+            [
+              "16",
+              "translate(1504,16)"
+            ],
+            [
+              "17",
+              "translate(16,450)"
+            ],
+            [
+              "18",
+              "translate(16,512)"
+            ],
+            [
+              "19",
+              "translate(16,574)"
+            ],
+            [
+              "20",
+              "translate(388,78)"
+            ]
+          ],
+          "viewBox": "0 0 1706 652",
+          "files": {
+            "rgba": {
+              "file": "cancel-cancelled.rgba",
+              "bytes": 1696320,
+              "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+            },
+            "json": {
+              "file": "cancel-cancelled.json",
+              "bytes": 754,
+              "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+            },
+            "wgsl": {
+              "file": "cancel-cancelled.wgsl",
+              "bytes": 2401,
+              "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+            }
+          }
+        },
+        "later": {
+          "shapes": [
+            [
+              "0",
+              "translate(42,28)"
+            ],
+            [
+              "1",
+              "translate(202,16)"
+            ],
+            [
+              "2",
+              "translate(16,78)"
+            ],
+            [
+              "3",
+              "translate(16,140)"
+            ],
+            [
+              "4",
+              "translate(16,202)"
+            ],
+            [
+              "5",
+              "translate(202,78)"
+            ],
+            [
+              "6",
+              "translate(388,16)"
+            ],
+            [
+              "7",
+              "translate(574,16)"
+            ],
+            [
+              "8",
+              "translate(760,16)"
+            ],
+            [
+              "9",
+              "translate(16,264)"
+            ],
+            [
+              "10",
+              "translate(946,16)"
+            ],
+            [
+              "11",
+              "translate(1132,16)"
+            ],
+            [
+              "12",
+              "translate(16,326)"
+            ],
+            [
+              "13",
+              "translate(202,140)"
+            ],
+            [
+              "14",
+              "translate(1318,16)"
+            ],
+            [
+              "15",
+              "translate(16,388)"
+            ],
+            [
+              "16",
+              "translate(1504,16)"
+            ],
+            [
+              "17",
+              "translate(16,450)"
+            ],
+            [
+              "18",
+              "translate(16,512)"
+            ],
+            [
+              "19",
+              "translate(16,574)"
+            ],
+            [
+              "20",
+              "translate(388,78)"
+            ]
+          ],
+          "viewBox": "0 0 1706 652",
+          "files": {
+            "rgba": {
+              "file": "cancel-later.rgba",
+              "bytes": 1696320,
+              "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+            },
+            "json": {
+              "file": "cancel-later.json",
+              "bytes": 754,
+              "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+            },
+            "wgsl": {
+              "file": "cancel-later.wgsl",
+              "bytes": 2401,
+              "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "ordinary",
+      "hit": {
+        "id": "0",
+        "x": 1127.40625,
+        "y": 484.921875,
+        "rect": {
+          "x": 1052.78125,
+          "y": 462.296875,
+          "width": 149.25,
+          "height": 45.25
+        }
+      },
+      "caps": {
+        "before": {
+          "shapes": [
+            [
+              "0",
+              "translate(16,16)"
+            ],
+            [
+              "1",
+              "translate(202,16)"
+            ],
+            [
+              "2",
+              "translate(16,78)"
+            ],
+            [
+              "3",
+              "translate(16,140)"
+            ],
+            [
+              "4",
+              "translate(16,202)"
+            ],
+            [
+              "5",
+              "translate(202,78)"
+            ],
+            [
+              "6",
+              "translate(388,16)"
+            ],
+            [
+              "7",
+              "translate(574,16)"
+            ],
+            [
+              "8",
+              "translate(760,16)"
+            ],
+            [
+              "9",
+              "translate(16,264)"
+            ],
+            [
+              "10",
+              "translate(946,16)"
+            ],
+            [
+              "11",
+              "translate(1132,16)"
+            ],
+            [
+              "12",
+              "translate(16,326)"
+            ],
+            [
+              "13",
+              "translate(202,140)"
+            ],
+            [
+              "14",
+              "translate(1318,16)"
+            ],
+            [
+              "15",
+              "translate(16,388)"
+            ],
+            [
+              "16",
+              "translate(1504,16)"
+            ],
+            [
+              "17",
+              "translate(16,450)"
+            ],
+            [
+              "18",
+              "translate(16,512)"
+            ],
+            [
+              "19",
+              "translate(16,574)"
+            ],
+            [
+              "20",
+              "translate(388,78)"
+            ]
+          ],
+          "viewBox": "0 0 1706 652",
+          "files": {
+            "rgba": {
+              "file": "ordinary-before.rgba",
+              "bytes": 1696320,
+              "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+            },
+            "json": {
+              "file": "ordinary-before.json",
+              "bytes": 754,
+              "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+            },
+            "wgsl": {
+              "file": "ordinary-before.wgsl",
+              "bytes": 2401,
+              "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+            }
+          }
+        },
+        "moved": {
+          "shapes": [
+            [
+              "0",
+              "translate(42,28)"
+            ],
+            [
+              "1",
+              "translate(202,16)"
+            ],
+            [
+              "2",
+              "translate(16,78)"
+            ],
+            [
+              "3",
+              "translate(16,140)"
+            ],
+            [
+              "4",
+              "translate(16,202)"
+            ],
+            [
+              "5",
+              "translate(202,78)"
+            ],
+            [
+              "6",
+              "translate(388,16)"
+            ],
+            [
+              "7",
+              "translate(574,16)"
+            ],
+            [
+              "8",
+              "translate(760,16)"
+            ],
+            [
+              "9",
+              "translate(16,264)"
+            ],
+            [
+              "10",
+              "translate(946,16)"
+            ],
+            [
+              "11",
+              "translate(1132,16)"
+            ],
+            [
+              "12",
+              "translate(16,326)"
+            ],
+            [
+              "13",
+              "translate(202,140)"
+            ],
+            [
+              "14",
+              "translate(1318,16)"
+            ],
+            [
+              "15",
+              "translate(16,388)"
+            ],
+            [
+              "16",
+              "translate(1504,16)"
+            ],
+            [
+              "17",
+              "translate(16,450)"
+            ],
+            [
+              "18",
+              "translate(16,512)"
+            ],
+            [
+              "19",
+              "translate(16,574)"
+            ],
+            [
+              "20",
+              "translate(388,78)"
+            ]
+          ],
+          "viewBox": "0 0 1706 652",
+          "files": {
+            "rgba": {
+              "file": "ordinary-moved.rgba",
+              "bytes": 1696320,
+              "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+            },
+            "json": {
+              "file": "ordinary-moved.json",
+              "bytes": 754,
+              "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+            },
+            "wgsl": {
+              "file": "ordinary-moved.wgsl",
+              "bytes": 2401,
+              "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+            }
+          }
+        },
+        "released": {
+          "shapes": [
+            [
+              "0",
+              "translate(42,28)"
+            ],
+            [
+              "1",
+              "translate(202,16)"
+            ],
+            [
+              "2",
+              "translate(16,78)"
+            ],
+            [
+              "3",
+              "translate(16,140)"
+            ],
+            [
+              "4",
+              "translate(16,202)"
+            ],
+            [
+              "5",
+              "translate(202,78)"
+            ],
+            [
+              "6",
+              "translate(388,16)"
+            ],
+            [
+              "7",
+              "translate(574,16)"
+            ],
+            [
+              "8",
+              "translate(760,16)"
+            ],
+            [
+              "9",
+              "translate(16,264)"
+            ],
+            [
+              "10",
+              "translate(946,16)"
+            ],
+            [
+              "11",
+              "translate(1132,16)"
+            ],
+            [
+              "12",
+              "translate(16,326)"
+            ],
+            [
+              "13",
+              "translate(202,140)"
+            ],
+            [
+              "14",
+              "translate(1318,16)"
+            ],
+            [
+              "15",
+              "translate(16,388)"
+            ],
+            [
+              "16",
+              "translate(1504,16)"
+            ],
+            [
+              "17",
+              "translate(16,450)"
+            ],
+            [
+              "18",
+              "translate(16,512)"
+            ],
+            [
+              "19",
+              "translate(16,574)"
+            ],
+            [
+              "20",
+              "translate(388,78)"
+            ]
+          ],
+          "viewBox": "0 0 1706 652",
+          "files": {
+            "rgba": {
+              "file": "ordinary-released.rgba",
+              "bytes": 1696320,
+              "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+            },
+            "json": {
+              "file": "ordinary-released.json",
+              "bytes": 754,
+              "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+            },
+            "wgsl": {
+              "file": "ordinary-released.wgsl",
+              "bytes": 2401,
+              "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+            }
+          }
+        },
+        "later": {
+          "shapes": [
+            [
+              "0",
+              "translate(42,28)"
+            ],
+            [
+              "1",
+              "translate(202,16)"
+            ],
+            [
+              "2",
+              "translate(16,78)"
+            ],
+            [
+              "3",
+              "translate(16,140)"
+            ],
+            [
+              "4",
+              "translate(16,202)"
+            ],
+            [
+              "5",
+              "translate(202,78)"
+            ],
+            [
+              "6",
+              "translate(388,16)"
+            ],
+            [
+              "7",
+              "translate(574,16)"
+            ],
+            [
+              "8",
+              "translate(760,16)"
+            ],
+            [
+              "9",
+              "translate(16,264)"
+            ],
+            [
+              "10",
+              "translate(946,16)"
+            ],
+            [
+              "11",
+              "translate(1132,16)"
+            ],
+            [
+              "12",
+              "translate(16,326)"
+            ],
+            [
+              "13",
+              "translate(202,140)"
+            ],
+            [
+              "14",
+              "translate(1318,16)"
+            ],
+            [
+              "15",
+              "translate(16,388)"
+            ],
+            [
+              "16",
+              "translate(1504,16)"
+            ],
+            [
+              "17",
+              "translate(16,450)"
+            ],
+            [
+              "18",
+              "translate(16,512)"
+            ],
+            [
+              "19",
+              "translate(16,574)"
+            ],
+            [
+              "20",
+              "translate(388,78)"
+            ]
+          ],
+          "viewBox": "0 0 1706 652",
+          "files": {
+            "rgba": {
+              "file": "ordinary-later.rgba",
+              "bytes": 1696320,
+              "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+            },
+            "json": {
+              "file": "ordinary-later.json",
+              "bytes": 754,
+              "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+            },
+            "wgsl": {
+              "file": "ordinary-later.wgsl",
+              "bytes": 2401,
+              "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+            }
+          }
+        },
+        "reset": {
+          "shapes": [
+            [
+              "0",
+              "translate(16,16)"
+            ],
+            [
+              "1",
+              "translate(202,16)"
+            ],
+            [
+              "2",
+              "translate(16,78)"
+            ],
+            [
+              "3",
+              "translate(16,140)"
+            ],
+            [
+              "4",
+              "translate(16,202)"
+            ],
+            [
+              "5",
+              "translate(202,78)"
+            ],
+            [
+              "6",
+              "translate(388,16)"
+            ],
+            [
+              "7",
+              "translate(574,16)"
+            ],
+            [
+              "8",
+              "translate(760,16)"
+            ],
+            [
+              "9",
+              "translate(16,264)"
+            ],
+            [
+              "10",
+              "translate(946,16)"
+            ],
+            [
+              "11",
+              "translate(1132,16)"
+            ],
+            [
+              "12",
+              "translate(16,326)"
+            ],
+            [
+              "13",
+              "translate(202,140)"
+            ],
+            [
+              "14",
+              "translate(1318,16)"
+            ],
+            [
+              "15",
+              "translate(16,388)"
+            ],
+            [
+              "16",
+              "translate(1504,16)"
+            ],
+            [
+              "17",
+              "translate(16,450)"
+            ],
+            [
+              "18",
+              "translate(16,512)"
+            ],
+            [
+              "19",
+              "translate(16,574)"
+            ],
+            [
+              "20",
+              "translate(388,78)"
+            ]
+          ],
+          "viewBox": "0 0 1706 652",
+          "files": {
+            "rgba": {
+              "file": "ordinary-reset.rgba",
+              "bytes": 1696320,
+              "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+            },
+            "json": {
+              "file": "ordinary-reset.json",
+              "bytes": 754,
+              "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+            },
+            "wgsl": {
+              "file": "ordinary-reset.wgsl",
+              "bytes": 2401,
+              "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+            }
+          }
+        },
+        "changed": {
+          "shapes": [
+            [
+              "0",
+              "translate(16,16)"
+            ],
+            [
+              "1",
+              "translate(16,78)"
+            ],
+            [
+              "2",
+              "translate(202,16)"
+            ],
+            [
+              "3",
+              "translate(388,16)"
+            ],
+            [
+              "4",
+              "translate(202,78)"
+            ],
+            [
+              "5",
+              "translate(16,140)"
+            ],
+            [
+              "6",
+              "translate(574,16)"
+            ],
+            [
+              "7",
+              "translate(760,16)"
+            ],
+            [
+              "8",
+              "translate(946,16)"
+            ],
+            [
+              "9",
+              "translate(16,202)"
+            ],
+            [
+              "10",
+              "translate(16,264)"
+            ],
+            [
+              "11",
+              "translate(1132,16)"
+            ],
+            [
+              "12",
+              "translate(16,326)"
+            ],
+            [
+              "13",
+              "translate(16,388)"
+            ],
+            [
+              "14",
+              "translate(1318,16)"
+            ],
+            [
+              "15",
+              "translate(16,450)"
+            ],
+            [
+              "16",
+              "translate(16,512)"
+            ],
+            [
+              "17",
+              "translate(16,574)"
+            ],
+            [
+              "18",
+              "translate(16,636)"
+            ]
+          ],
+          "viewBox": "0 0 1520 714",
+          "files": {
+            "rgba": {
+              "file": "ordinary-changed.rgba",
+              "bytes": 1696320,
+              "sha256": "9ecbc9fbc9b72cf5e41e112108fd428d23e1f5ea364afdfcf3cb5f787b5bdf17"
+            },
+            "json": {
+              "file": "ordinary-changed.json",
+              "bytes": 751,
+              "sha256": "6748254bbcaa57acd9f274d139baf1bcf442970843bc3fb80d8596903cc09c5a"
+            },
+            "wgsl": {
+              "file": "ordinary-changed.wgsl",
+              "bytes": 3343,
+              "sha256": "16049fbaf1341445d8d09c30f60311f7eba70a821b8b15a4c08fe552f3eddacf"
+            }
+          }
+        },
+        "restored": {
+          "shapes": [
+            [
+              "0",
+              "translate(16,16)"
+            ],
+            [
+              "1",
+              "translate(202,16)"
+            ],
+            [
+              "2",
+              "translate(16,78)"
+            ],
+            [
+              "3",
+              "translate(16,140)"
+            ],
+            [
+              "4",
+              "translate(16,202)"
+            ],
+            [
+              "5",
+              "translate(202,78)"
+            ],
+            [
+              "6",
+              "translate(388,16)"
+            ],
+            [
+              "7",
+              "translate(574,16)"
+            ],
+            [
+              "8",
+              "translate(760,16)"
+            ],
+            [
+              "9",
+              "translate(16,264)"
+            ],
+            [
+              "10",
+              "translate(946,16)"
+            ],
+            [
+              "11",
+              "translate(1132,16)"
+            ],
+            [
+              "12",
+              "translate(16,326)"
+            ],
+            [
+              "13",
+              "translate(202,140)"
+            ],
+            [
+              "14",
+              "translate(1318,16)"
+            ],
+            [
+              "15",
+              "translate(16,388)"
+            ],
+            [
+              "16",
+              "translate(1504,16)"
+            ],
+            [
+              "17",
+              "translate(16,450)"
+            ],
+            [
+              "18",
+              "translate(16,512)"
+            ],
+            [
+              "19",
+              "translate(16,574)"
+            ],
+            [
+              "20",
+              "translate(388,78)"
+            ]
+          ],
+          "viewBox": "0 0 1706 652",
+          "files": {
+            "rgba": {
+              "file": "ordinary-restored.rgba",
+              "bytes": 1696320,
+              "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+            },
+            "json": {
+              "file": "ordinary-restored.json",
+              "bytes": 754,
+              "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+            },
+            "wgsl": {
+              "file": "ordinary-restored.wgsl",
+              "bytes": 2401,
+              "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
