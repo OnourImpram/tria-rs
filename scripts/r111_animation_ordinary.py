@@ -13,7 +13,10 @@ SCOPE = "actual SDK and tracked candidate WASM under Node synthetic EventTarget/
 NAME = "r111-animation-self-stop.test.mjs"
 SOURCE = "fde0840cd503e6d2542bbf340de9a5d1a5bb084f41e5e2b4fb80302e524ea0c9"
 INSTALLED = "31a30b16a711f55f63bc01bf04c7807cdb66af2cc0529f8560e53597fae3db3b"
-ENGINE = "9930e645609074575e8bca18e59ff612a83bcc8ba81bb09c96a12bb9623d08c7"
+# Historical R111 isolated and ordinary receipts retain this exact source pin.
+HISTORICAL_ENGINE = "9930e645609074575e8bca18e59ff612a83bcc8ba81bb09c96a12bb9623d08c7"
+# Current candidate adds the independently verified R112 perspective snapshot.
+CURRENT_ENGINE = "f94f6f5fbda2b1ee334b57d24339e6a07ad6b6e7ad98ec8e164e95e94dfda03a"
 OLD_MARKERS = "7108bf2327d5ee2857c3291909bbf1e3958fa91fa0196a17f8f725c6bc1cb311"
 NEW_MARKERS = "c8adf0b8b90106865230faaa03c2a5b37e46167d841300ba04a54b4aa1392a1d"
 TAG = "R111_ANIMATION_SELF_STOP "
@@ -116,8 +119,8 @@ def origin_for(archive, report, members):
     # Reuse the audited canonical origin verifier on the same existing package;
     # current candidate source+WASM and all compiled output inventory must match.
     origin = current_origin(archive,report,members)
-    assert sha(read(PACKAGE/"src/engine.ts")) == ENGINE
-    assert origin["sourceAndWasmMembers"]["src/engine.ts"]["sha256"] == ENGINE
+    assert sha(read(PACKAGE/"src/engine.ts")) == CURRENT_ENGINE
+    assert origin["sourceAndWasmMembers"]["src/engine.ts"]["sha256"] == CURRENT_ENGINE
     assert "dist/engine.js" in origin["compiledMembers"]
     return origin
 

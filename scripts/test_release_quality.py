@@ -296,7 +296,15 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                 self.assertEqual(broad.split().count(cell_test), 1)
                 topology_test = "r110_visible_raw_custom_shader_topology_requires_typed_denial"
                 sprite_test = "r111_cold_decoded_empty_particle_texture_has_no_residency_or_upload"
+                size_test = "r112_nonpositive_particle_size_must_not_render"
                 if strict:
+                    self.assertIn(size_test, skipped)
+                    self.assertEqual(broad.split().count(size_test), 1)
+                    self.assertEqual(names.count("r112-nonpositive-particle-size-proof"), 1)
+                    self.assertLess(names.index("r111-empty-particle-texture-proof"), names.index("r112-nonpositive-particle-size-proof"))
+                    self.assertLess(names.index("r112-nonpositive-particle-size-proof"), names.index("native-window"))
+                    size = next(row["command"] for row in checks if row["name"] == "r112-nonpositive-particle-size-proof")
+                    self.assertEqual(size, "bash scripts/r112-nonpositive-particle-size/run.sh " + str(report.parent / "r112-native-nonpositive-particle-size"))
                     self.assertIn(sprite_test, skipped)
                     self.assertEqual(broad.split().count(sprite_test), 1)
                     self.assertEqual(names.count("r111-empty-particle-texture-proof"), 1)
@@ -320,6 +328,9 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                     selected = next(row["command"] for row in checks if row["name"] == "r74-display-capture-proof")
                     self.assertEqual(selected, "bash scripts/r74-display-capture/run-quality.sh " + str(report.parent / "r74-display-capture"))
                 else:
+                    self.assertNotIn(size_test, skipped)
+                    self.assertEqual(broad.split().count(size_test), 0)
+                    self.assertNotIn("r112-nonpositive-particle-size-proof", names)
                     self.assertNotIn(topology_test, skipped)
                     self.assertNotIn("r110-raw-custom-topology-proof", names)
                     self.assertNotIn(sprite_test, skipped)
@@ -1285,7 +1296,62 @@ class R109OrdinaryRegistrationTests(unittest.TestCase):
         for name in ("r111-tga32-alpha.test.mjs","r111-animation-self-stop.test.mjs"):
             self.assertTrue((ROOT/"packages/tria-web/test"/name).is_file(),name)
         self.assertEqual(hashlib.sha256((ROOT/"scripts/r111_animation_ordinary.py").read_bytes()).hexdigest(),
-                         "5983415e7103c98a6a663c22d64fa412c3e18647645d3e19bea18d59c28e3c28")
+                         "a72a4d8f37662e0ec807cfbe70b67af74d9c9d61fc5e388c71b669898405fad9")
+
+
+    def test_r112_native_fixtures_join_existing_report_without_rerun(self):
+        import copy
+        import runpy
+        guard=runpy.run_path(str(ROOT/"scripts/verify-r112-native-ordinary.py"))
+        names=[name for group in guard["REQUIRED"].values() for name in group]
+        self.assertEqual(len(names),11)
+        rows=[{"name":name,"command":guard["CORE_COMMAND"]+suffix,
+               "exit":0,"failed":0,"passed":guard["MIN_AGGREGATE"],"ignored":0,"tests":names}
+              for name,suffix in (("core-tests",""),("core-release-tests"," --release"))]
+        report={"checks":rows}
+        self.assertEqual(len(guard["verify_report"](report)),2)
+        for action in ("missing","duplicate","failed","wrong-command","duplicate-row","selected-only"):
+            with self.subTest(action=action):
+                bad=copy.deepcopy(report)
+                if action=="missing": bad["checks"][0]["tests"].pop()
+                elif action=="duplicate": bad["checks"][1]["tests"].append(names[0])
+                elif action=="failed": bad["checks"][0]["failed"]=1
+                elif action=="wrong-command": bad["checks"][1]["command"]+=" --ignored"
+                elif action=="duplicate-row": bad["checks"].append(bad["checks"][0])
+                else: bad["checks"][0]["passed"]=len(names)
+                with self.assertRaises(ValueError): guard["verify_report"](bad)
+        for path in guard["SOURCES"]:
+            self.assertTrue((ROOT/path).is_file(),path)
+        script=(ROOT/"scripts/check.py").read_text()
+        self.assertEqual(script.count("scripts/verify-r112-native-ordinary.py"),1)
+        self.assertLess(script.index("scripts/verify-r111-native-ordinary.py"),script.index("scripts/verify-r112-native-ordinary.py"))
+        self.assertLess(script.index("scripts/verify-r112-native-ordinary.py"),script.index("run('core-no-default-tests'"))
+        self.assertIn("mod r112_line_clip_tests;",(ROOT/"crates/tria-render/src/raster.rs").read_text())
+        workflow=(ROOT/".github/workflows/ci.yml").read_text()
+        for name in ("r112_terrain_boundary_normals","r112_stl_facet_boundaries","r112_line_clip_tests"):
+            self.assertNotIn("--test "+name,workflow)
+
+
+    def test_r112_package_witnesses_join_one_current_aggregate(self):
+        workflow=(ROOT/".github/workflows/ci.yml").read_text()
+        block=workflow.split("Web package is current, typechecks and passes its tests",1)[1].split("Clean-room first local GLB preview",1)[0]
+        aggregate="node --test --test-reporter=spec packages/tria-web/test/*.test.mjs"
+        consumer="python3 scripts/npm_consumer.py --r109-genuine-browser"
+        self.assertEqual(block.count(aggregate),1)
+        self.assertEqual(block.count(consumer),1)
+        self.assertEqual(block.count("mkdir -p dist/r112-sdk"),1)
+        for name in ("verify-r112-stl-facet-boundaries-ordinary.py","r112_perspective_ordinary.py"):
+            command="python3 -B scripts/"+name+' --source-log "$source_tap"'
+            self.assertEqual(block.count(command),1)
+            self.assertLess(block.index(consumer),block.index(command))
+            self.assertLess(block.index("mkdir -p dist/r112-sdk"),block.index(command))
+        script=(ROOT/"scripts/npm_consumer.py").read_text()
+        self.assertEqual(script.count('package_report["stlFacetBoundaryWitness"]=check_packed_stl_facet_boundaries('),1)
+        self.assertEqual(script.count('package_report["perspectiveSnapshotWitness"]=check_packed_perspective('),1)
+        for name in ("r112-stl-facet-boundaries.test.mjs","r112-perspective-snapshot.test.mjs"):
+            self.assertTrue((ROOT/"packages/tria-web/test"/name).is_file(),name)
+        self.assertEqual(hashlib.sha256((ROOT/"scripts/r112_perspective_ordinary.py").read_bytes()).hexdigest(),
+                         "29d1d64b3f0d212a0d0ac1ffdba20d33bb1a8b30daa0224352d9cf6849009872")
 
 
 if __name__ == "__main__":

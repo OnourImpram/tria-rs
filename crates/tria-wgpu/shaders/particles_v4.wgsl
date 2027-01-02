@@ -26,7 +26,8 @@ struct ParticleOut {
 
 @vertex
 fn vs_main(inp: InstanceIn) -> ParticleOut {
-    let size = inp.world_pos_size.w;
+    // Match CPU projection: nonpositive finite sizes have no coverage.
+    let size = max(inp.world_pos_size.w, 0.0);
     let world = inp.world_pos_size.xyz
         + u_cam.camera_right * (inp.corner.x * size)
         + u_cam.camera_up * (inp.corner.y * size);

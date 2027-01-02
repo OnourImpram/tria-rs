@@ -815,6 +815,15 @@ or consume a geometry ID. This is explicit static geometry adoption, not a
 browser OBJ/MTL geometry-only loader, a STL writer or a promise of visual
 parity with other renderers.
 
+For ASCII STL, vertex records must belong to an explicitly opened `facet`
+that ends with `endfacet`. A nested facet start, orphan vertex, or unfinished
+facet (including a final facet with zero vertices) is rejected instead of
+silently dropping or splicing geometry. LF/CRLF, case-insensitive keywords,
+tolerant nonfacet records and the existing missing-normal fallback are
+unchanged. Binary STL, including the existing trailing-byte and explicit
+Magics color policies, is unchanged. This is not a general ASCII grammar
+or watertightness validator.
+
 ### Web ordinary PLY geometry from explicit file bytes
 
 Both CPU-capable Web entries expose `engine.geometries.fromPly(bytes)` using

@@ -80,6 +80,8 @@ on:
       - 'scripts/r110-studio-tab-ownership/**'
       - 'scripts/r111-studio-scene-pointer-ownership.test.cjs'
       - 'scripts/r111-studio-scene-pointer-ownership/**'
+      - 'scripts/r112-studio-png-request-ownership.test.cjs'
+      - 'scripts/r112-studio-png-request-ownership/**'
       - 'scripts/r101-gpu-acquire/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
@@ -3823,7 +3825,14 @@ jobs:
           ROOT="$GITHUB_WORKSPACE"
           E="$RUNNER_TEMP/pages-browser-evidence/studio-scene-pointer-ownership"
           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
-          bash scripts/r111-studio-scene-pointer-ownership/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
+          bash scripts/r111-studio-scene-pointer-ownership/run-r112-current.sh "$ROOT" "$P" "$B" "$E"
+      - name: R112 current Studio PNG request ownership
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-png-request-ownership"
+          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          bash scripts/r112-studio-png-request-ownership/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
