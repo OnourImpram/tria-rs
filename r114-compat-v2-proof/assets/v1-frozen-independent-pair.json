@@ -1,0 +1,49 @@
+{
+  "actualNativeOriginalSha256": "fa4f187d56e18c2ffb28ecd3014758acf315319db539f4dec8184e9083ebef88",
+  "actualSourceCommit": "4afdb53955c317cca8afd372fac4f98ded01f51f",
+  "actualSourceTree": "094ebc6953643b73e60d12125f500e6105a9c2aa",
+  "base": "216041ab156f258a369b1abb935aad893f6b170b",
+  "frozenGuardSha256": "aeac2528c9541fac29cb1afe1a1a8ea866c62357fcb4d4b4c76fd867d966812a",
+  "literalCurrentDebugReleaseEqual": true,
+  "oldNativeControlsSha256": "2bee17e45a618b4d7a6529911d05b351e7773dbac4aae3f795b158dabc1d72aa",
+  "oldNativeMarkerSha256": "0dc09c4f2b641e1bde6be4493c5ecd3c67aa3e3e5b9515618c6c62903c71bfbf",
+  "oldNativeReceiptSha256": "f6cffe778ae7f90bb4a6283a2261a6d735a8017aba7f145c19165852891dabf6",
+  "profiles": [
+    {
+      "compatExit": 101,
+      "compatStderrSha256": "3544c3fc38a2f37f221b3bbb147b44a279ab6729260e5e281e96acd011ea0a9e",
+      "compatStdoutBytes": 0,
+      "corrected": 12,
+      "exit": 0,
+      "guardExit": 0,
+      "markerSha256": "8eb813651c1078c9724a404c0b8252dcd83da8cad127b810b13e9123aeebe57c",
+      "profile": "debug",
+      "receiptSha256": "3db1fd8fc2f98331596a62da1ed38e71d4ac16363492ea176ff106210dcc6872",
+      "retainedLiteral": 11,
+      "stderrBytes": 3896,
+      "stderrSha256": "895c4a929c4e1d1136fac8d26d0dd47c2a91ba74113c57da08d400b2fe1307d1",
+      "stdoutBytes": 148613,
+      "stdoutSha256": "5b394d0f6b52f56c95e29deef3a65c04b55d9bc7256efb1d88fb263aa0eae9fc"
+    },
+    {
+      "compatExit": 101,
+      "compatStderrSha256": "3544c3fc38a2f37f221b3bbb147b44a279ab6729260e5e281e96acd011ea0a9e",
+      "compatStdoutBytes": 0,
+      "corrected": 12,
+      "exit": 0,
+      "guardExit": 0,
+      "markerSha256": "8eb813651c1078c9724a404c0b8252dcd83da8cad127b810b13e9123aeebe57c",
+      "profile": "release",
+      "receiptSha256": "3db1fd8fc2f98331596a62da1ed38e71d4ac16363492ea176ff106210dcc6872",
+      "retainedLiteral": 11,
+      "stderrBytes": 3887,
+      "stderrSha256": "75b5a67b7197c1214db606d30294cf4f06188dac2d41c10fa02c9a9cebb7ea8b",
+      "stdoutBytes": 148613,
+      "stdoutSha256": "b29bc71090660f92b69cb3c1993a4c76e4169f1091f79feb24001e0e33c5674a"
+    }
+  ],
+  "providerAssetRunExit": 1,
+  "providerPairExit": "not-run",
+  "schema": "tria-r114-native-frozen-new-v1-independent-scoped-pair",
+  "scope": "Independent pure replay of actual frozen native NEW V1 only; actual supplemental V1 failed compilation; no actual provider pair executed."
+}

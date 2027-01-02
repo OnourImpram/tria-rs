@@ -1,0 +1,52 @@
+name: R114 failed compatibility only V2 actual NEW evidence
+on:
+  push:
+    branches: [hezarfen/r114-new-compat-v2]
+permissions:
+  contents: read
+jobs:
+  native-new:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact locked toolchain
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r114-compat-v2-evidence"
+          mkdir "$E"
+          rc=0; rustup toolchain install 1.101.0 --profile minimal > "$E/toolchain.stdout" 2> "$E/toolchain.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$E/toolchain.exit"
+          test "$rc" = 0
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: r112-proof-locked-registry-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'crates/tria-wgpu/Cargo.lock') }}
+      - name: Isolated MTL map_d compatibility supplement only V2
+        timeout-minutes: 24
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/r114-compat-v2-target
+        run: bash "$GITHUB_WORKSPACE/r114-compat-v2-proof/run-job.sh" "$GITHUB_WORKSPACE/r114-compat-v2-proof" native "$RUNNER_TEMP/r114-compat-v2-evidence/proof"
+      - name: Seal actual original evidence including failures
+        if: always()
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r114-compat-v2-evidence"
+          mkdir -p "$E"
+          cd "$E"
+          find . -type f ! -path ./SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r114-new-compat-v2
+          path: ${{ runner.temp }}/r114-compat-v2-evidence
+          if-no-files-found: error

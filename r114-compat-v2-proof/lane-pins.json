@@ -1,0 +1,53 @@
+{
+  "assets": {
+    "changed": {
+      "crates/tria-assets/src/gltf/material.rs": {
+        "blob": "0ee6321230de0d787685641accfb40de8e17edb0",
+        "bytes": 10118,
+        "sha256": "4a7af9b15e3c778878b4ec2ff4783da8069e7f33c34c29cd35ad36ee382c70ad"
+      },
+      "crates/tria-assets/src/model.rs": {
+        "blob": "ffd454be9dda912ef97dbb29489a6a3d1a532095",
+        "bytes": 17413,
+        "sha256": "e65f52f717b2546bd7557aad74e8cf85ce4d68513b53546ca527a5a1e63cd6df"
+      },
+      "crates/tria-assets/src/obj/mod.rs": {
+        "blob": "3dafc5f5b33f71b57ea50b80961dd74eab85a036",
+        "bytes": 20052,
+        "sha256": "d308f2beeeb7c123bffc3bf3ade4a10f2d44afee4ba2dff72d28cf2b1d434759"
+      },
+      "crates/tria-assets/src/obj/mtl.rs": {
+        "blob": "31b8f668b84f35b3b7813292643bfd1396fa0759",
+        "bytes": 11349,
+        "sha256": "d2f5ebd24064236c6cc504701f3256a4c8c338bd0665f4e0df30fabd948ffa61"
+      },
+      "crates/tria/src/import.rs": {
+        "blob": "1c4496e9a12b521331758c59228b101b4d6a0857",
+        "bytes": 33996,
+        "sha256": "313101f9142a5e7380c13abc0490806dda534d4b2caceb8961b96684f5891222"
+      },
+      "crates/tria/tests/r114-mtl-mapd.tsv": {
+        "blob": "1ba9a4cbe264788ae3a361992ea24131b0f10665",
+        "bytes": 7654,
+        "sha256": "31fc2448caf6d6d9cf68c67c526ad2977ed862ff7a4f16466c4be8053f4346db"
+      },
+      "crates/tria/tests/r114_mtl_mapd.rs": {
+        "blob": "2c9db388162b5a72df30fe3490cf3ad3758d7513",
+        "bytes": 12470,
+        "sha256": "d93baeb2083c390b8fbd5b8ed6bb7a2359baaf96b8b4d2e17edac00456337f6e"
+      },
+      "crates/tria/tests/r114_mtl_mapd_compat.rs": {
+        "blob": "bc17c4a7360a378a93b7583bfaea6040abe0be30",
+        "bytes": 7296,
+        "sha256": "6be3bdcb53cc4b52deb7551b3602b4695edfd70fe7ab8821132405363051832b"
+      },
+      "scripts/verify-r114-mtl-mapd.py": {
+        "blob": "e303422608512171a1d997c3970cd10590a8a22a",
+        "bytes": 13472,
+        "sha256": "aeac2528c9541fac29cb1afe1a1a8ea866c62357fcb4d4b4c76fd867d966812a"
+      }
+    },
+    "patchSHA256": "65e6d7e8af2ba0ca9346195af4e5314f17f19e4d08154aa4b6acaf37d928e5fd",
+    "tree": "da21999ea17d5eec561ab2252282a62fa789aef2"
+  }
+}
