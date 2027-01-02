@@ -4149,6 +4149,8 @@ impl ScreenMesh {
 
         let deformed = deform_vertices(frame, draw);
         #[cfg(test)]
+        r114_raw_point_picker_tests::temporary(draw, deformed.len(), deformed.capacity());
+        #[cfg(test)]
         r110_raw_point_rest_stream_tests::temporary(draw, deformed.len(), deformed.capacity());
         #[cfg(test)]
         r101_static_rest_stream_tests::temporary(
@@ -4214,6 +4216,13 @@ impl ScreenMesh {
                 color: colors.map_or([1.0; 4], |cs| cs[vi]),
             });
         }
+        #[cfg(test)]
+        r114_raw_point_picker_tests::projection(
+            draw,
+            corners.len(),
+            corners.capacity(),
+            std::mem::size_of::<Corner>(),
+        );
         // Behind the eye the projected range means nothing.
         let rows = if in_front {
             rows_between(low, high, height)
@@ -4945,6 +4954,60 @@ fn raw_point_raster_pixel(x: f32, y: f32, [width, height]: [usize; 2]) -> [isize
     ]
 }
 
+// A raw-point geometric query needs only the projected position and world
+// position. The immutable authored UV is fetched by the original vertex
+// index; normals, tangents, secondary UVs and colors are not sampled.
+struct RawPointProjection {
+    world: Vec3,
+    clip: [f32; 4],
+}
+
+impl RawPointProjection {
+    fn prepare(
+        draw: &Draw,
+        vp: Mat4,
+        height: usize,
+    ) -> Result<(Vec<Self>, std::ops::Range<usize>), FrameError> {
+        let vertices = draw.mesh.vertices();
+        let mut projected = Vec::new();
+        projected
+            .try_reserve_exact(vertices.len())
+            .map_err(|_| FrameError::Size)?;
+        let (mut low, mut high) = (f32::INFINITY, f32::NEG_INFINITY);
+        let mut in_front = true;
+        // Preserve ScreenMesh's transform validation and row accounting for
+        // every authored vertex, including vertices absent from the indices.
+        for vertex in vertices {
+            let world = draw
+                .model
+                .transform_point(vertex.position)
+                .ok_or(FrameError::Transform(draw.node))?;
+            let clip = vp.transform_vec4([world.x, world.y, world.z, 1.0]);
+            if clip.iter().any(|x| !x.is_finite()) {
+                return Err(FrameError::Transform(draw.node));
+            }
+            in_front &= clip[3] > 0.0;
+            let y = clip[1] / clip[3];
+            low = low.min(y);
+            high = high.max(y);
+            projected.push(Self { world, clip });
+        }
+        let rows = if in_front {
+            rows_between(low, high, height)
+        } else {
+            0..height
+        };
+        #[cfg(test)]
+        r114_raw_point_picker_tests::projection(
+            draw,
+            projected.len(),
+            projected.capacity(),
+            std::mem::size_of::<Self>(),
+        );
+        Ok((projected, rows))
+    }
+}
+
 fn pickable_draw(frame: &Frame, draw: &Draw) -> bool {
     draw.layer_mask & frame.layer_mask != 0
         && !draw.mesh.indices().is_empty()
@@ -5098,34 +5161,69 @@ impl Frame {
             {
                 continue;
             }
-            let mesh = ScreenMesh::new(self, draw, vp, size)?;
-            if !mesh.rows.contains(&(pixel[1] as usize)) {
-                continue;
-            }
-            for (occurrence, &vertex) in draw.mesh.indices().iter().enumerate() {
-                let corner = mesh.corners[vertex as usize];
-                let [x, y, z, w] = corner.clip;
-                if !(w > 0.0 && corner.distances().iter().all(|&d| d >= 0.0)) {
+            // Both paths retain original index occurrence order and exactly
+            // the same geometric coverage/depth test. No per-pixel visibility
+            // or material semantics are added to this point-only query.
+            let mut consider =
+                |occurrence: usize, vertex: u32, world: Vec3, clip: [f32; 4], uv: [f32; 2]| {
+                    let [x, y, z, w] = clip;
+                    let distances = [w + x, w - x, w + y, w - y, z, w - z];
+                    if !(w > 0.0 && distances.iter().all(|&d| d >= 0.0)) {
+                        return;
+                    }
+                    let (x, y, depth) = (x / w, y / w, z / w);
+                    if !x.is_finite()
+                        || !y.is_finite()
+                        || !(0.0..1.0).contains(&depth)
+                        || raw_point_raster_pixel(x, y, size) != raster_pixel
+                        || best.as_ref().is_some_and(|current| depth >= current.depth)
+                    {
+                        return;
+                    }
+                    best = Some(RawPointPixelPick {
+                        node: draw.node,
+                        draw: draw_index,
+                        occurrence,
+                        vertex,
+                        position: world,
+                        depth,
+                        uv,
+                    });
+                };
+            // Like main-color rest-stream admission, require the complete
+            // absence of deformation data; even dormant streams keep the
+            // full legacy projection. Styled or other topology was excluded
+            // above.
+            if draw.skin_index.is_none()
+                && draw.mesh.joints().is_none()
+                && draw.mesh.weights().is_none()
+                && draw.morph_weights.is_empty()
+                && draw.mesh.morph_targets().is_empty()
+            {
+                let (projected, rows) = RawPointProjection::prepare(draw, vp, size[1])?;
+                if !rows.contains(&(pixel[1] as usize)) {
                     continue;
                 }
-                let (x, y, depth) = (x / w, y / w, z / w);
-                if !x.is_finite()
-                    || !y.is_finite()
-                    || !(0.0..1.0).contains(&depth)
-                    || raw_point_raster_pixel(x, y, size) != raster_pixel
-                    || best.as_ref().is_some_and(|current| depth >= current.depth)
-                {
+                let vertices = draw.mesh.vertices();
+                for (occurrence, &vertex) in draw.mesh.indices().iter().enumerate() {
+                    let p = &projected[vertex as usize];
+                    consider(
+                        occurrence,
+                        vertex,
+                        p.world,
+                        p.clip,
+                        vertices[vertex as usize].uv,
+                    );
+                }
+            } else {
+                let mesh = ScreenMesh::new(self, draw, vp, size)?;
+                if !mesh.rows.contains(&(pixel[1] as usize)) {
                     continue;
                 }
-                best = Some(RawPointPixelPick {
-                    node: draw.node,
-                    draw: draw_index,
-                    occurrence,
-                    vertex,
-                    position: corner.world,
-                    depth,
-                    uv: corner.uv,
-                });
+                for (occurrence, &vertex) in draw.mesh.indices().iter().enumerate() {
+                    let corner = mesh.corners[vertex as usize];
+                    consider(occurrence, vertex, corner.world, corner.clip, corner.uv);
+                }
             }
         }
         Ok(best)
@@ -8534,3 +8632,7 @@ mod r112_line_clip_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r113_splat_footprint_tests.rs"]
 mod r113_splat_footprint_tests;
+
+#[cfg(test)]
+#[path = "r114_raw_point_picker_tests.rs"]
+mod r114_raw_point_picker_tests;

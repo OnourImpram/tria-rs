@@ -126,6 +126,8 @@ impl SceneQueryIndex {
     }
 
     /// Queries all nodes in `scene` that are visible, match `layer_mask`, and contain `required_tag` (if any).
+    /// Authored visibility is inherited from ancestors; metadata visibility,
+    /// layers and tags are filters on each individual node.
     #[must_use]
     pub fn query_nodes(
         &self,
@@ -137,7 +139,7 @@ impl SceneQueryIndex {
         let _ = scene.visit_world(|wn, _node| {
             let id = wn.id;
             let meta = self.get(id);
-            let visible = meta.is_none_or(|m| m.visible);
+            let visible = wn.visible && meta.is_none_or(|m| m.visible);
             let layers = meta.map_or(LayerMask::DEFAULT, |m| m.layers);
             if !visible || !layers.intersects(layer_mask) {
                 return;

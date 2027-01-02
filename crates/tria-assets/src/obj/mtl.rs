@@ -17,6 +17,7 @@ enum MapSlot {
     Diffuse,
     Emissive,
     Normal,
+    Opacity,
 }
 
 fn map_texture(mut args: &str, line: usize, slot: MapSlot) -> Result<Option<(&str, UvTransform)>> {
@@ -39,6 +40,11 @@ fn map_texture(mut args: &str, line: usize, slot: MapSlot) -> Result<Option<(&st
             "duplicate norm option",
             "missing norm image name",
             "norm UV offset out of range",
+        ),
+        MapSlot::Opacity => (
+            "duplicate map_d option",
+            "missing map_d image name",
+            "map_d UV offset out of range",
         ),
     };
     let mut scale = None;
@@ -102,18 +108,82 @@ fn map_texture(mut args: &str, line: usize, slot: MapSlot) -> Result<Option<(&st
     )))
 }
 
-#[derive(Default)]
-pub(super) struct Library {
-    names: HashMap<String, usize>,
+fn resolve_map<'a>(
+    textures: &mut Vec<Texture>,
+    images: &mut Vec<Image>,
+    name: &str,
+    limits: &mut Limits,
+    resolve: &mut impl FnMut(&str) -> Option<&'a [u8]>,
+) -> Result<usize> {
+    charge(&mut limits.max_entries, 1, "texture count")?;
+    let source = if let Some(data) = resolve(name) {
+        charge(
+            &mut limits.max_buffer_bytes,
+            data.len(),
+            "external image bytes",
+        )?;
+        Image::Encoded(data.to_vec())
+    } else {
+        Image::External(name.to_owned())
+    };
+    let slot = textures.len();
+    textures.push(Texture {
+        image: images.len(),
+        wrap_s: WrapMode::Repeat,
+        wrap_t: WrapMode::Repeat,
+    });
+    images.push(source);
+    Ok(slot)
 }
 
-impl Library {
+fn assign_map(material: &mut Material, slot: usize, transform: UvTransform, map: MapSlot) {
+    match map {
+        MapSlot::Diffuse => {
+            material.base_color_texture = Some(slot);
+            material.uv.base_color = transform;
+        }
+        MapSlot::Emissive => {
+            material.emissive_texture = Some(slot);
+            material.uv.emissive = transform;
+        }
+        MapSlot::Normal => {
+            material.normal_texture = Some(slot);
+            material.uv.normal = transform;
+        }
+        MapSlot::Opacity => {
+            material.opacity_texture = Some(slot);
+            material.uv.base_color = transform;
+            material.alpha_mode = AlphaMode::Blend;
+        }
+    }
+}
+
+// Keep only one candidate (or the first syntax error) per charged material.
+// Borrow the already charged library text and defer resolution: a diffuse map
+// may be declared later, even in another library with the same material name.
+#[derive(Default)]
+struct PendingOpacity<'a> {
+    paired: bool,
+    map: Option<Result<(&'a str, UvTransform)>>,
+}
+
+#[derive(Default)]
+pub(super) struct Library<'a> {
+    names: HashMap<String, usize>,
+    opacity: Vec<PendingOpacity<'a>>,
+}
+
+impl<'a> Library<'a> {
     pub fn id(&mut self, asset: &mut Asset, name: &str, limits: &mut Limits) -> Result<usize> {
         if let Some(&id) = self.names.get(name) {
             return Ok(id);
         }
         charge(&mut limits.max_entries, 1, "material count")?;
         let id = asset.materials.len();
+        self.opacity
+            .try_reserve(1)
+            .map_err(|_| AssetError::Limit("material count"))?;
+        self.opacity.push(PendingOpacity::default());
         asset.materials.push(Material {
             name: name.to_owned(),
             metallic: 0.,
@@ -123,7 +193,7 @@ impl Library {
         Ok(id)
     }
 
-    pub fn load<'a>(
+    pub fn load(
         &mut self,
         asset: &mut Asset,
         uri: &str,
@@ -183,50 +253,67 @@ impl Library {
                 }
                 "Pm" => material.metallic = number(Some(args), line)?.clamp(0., 1.),
                 "Pr" => material.roughness = number(Some(args), line)?.clamp(0., 1.),
+                "map_d" => {
+                    let pending = &mut self.opacity[id];
+                    if !pending.paired && !matches!(&pending.map, Some(Err(_))) {
+                        match map_texture(args, line, MapSlot::Opacity) {
+                            Ok(Some(map)) => pending.map = Some(Ok(map)),
+                            Ok(None) => (),
+                            Err(error) => pending.map = Some(Err(error)),
+                        }
+                    }
+                }
                 "map_Kd" | "map_Ke" | "norm" => {
                     let map = match key {
                         "map_Ke" => MapSlot::Emissive,
                         "norm" => MapSlot::Normal,
-                        _ => MapSlot::Diffuse,
+                        _ => {
+                            // Paired diffuse/dissolve maps are outside this
+                            // profile: preserve previous whole-map omission.
+                            self.opacity[id].paired = true;
+                            self.opacity[id].map = None;
+                            MapSlot::Diffuse
+                        }
                     };
                     let Some((name, transform)) = map_texture(args, line, map)? else {
                         continue;
                     };
-                    charge(&mut limits.max_entries, 1, "texture count")?;
-                    let source = if let Some(data) = resolve(name) {
-                        charge(
-                            &mut limits.max_buffer_bytes,
-                            data.len(),
-                            "external image bytes",
-                        )?;
-                        Image::Encoded(data.to_vec())
-                    } else {
-                        Image::External(name.to_owned())
-                    };
-                    let slot = Some(asset.textures.len());
-                    match map {
-                        MapSlot::Diffuse => {
-                            material.base_color_texture = slot;
-                            material.uv.base_color = transform;
-                        }
-                        MapSlot::Emissive => {
-                            material.emissive_texture = slot;
-                            material.uv.emissive = transform;
-                        }
-                        MapSlot::Normal => {
-                            material.normal_texture = slot;
-                            material.uv.normal = transform;
-                        }
-                    }
-                    asset.textures.push(Texture {
-                        image: asset.images.len(),
-                        wrap_s: WrapMode::Repeat,
-                        wrap_t: WrapMode::Repeat,
-                    });
-                    asset.images.push(source);
+                    let slot = resolve_map(
+                        &mut asset.textures,
+                        &mut asset.images,
+                        name,
+                        limits,
+                        resolve,
+                    )?;
+                    assign_map(material, slot, transform, map);
                 }
                 _ => (),
             }
+        }
+        Ok(())
+    }
+
+    pub fn finish(
+        self,
+        asset: &mut Asset,
+        limits: &mut Limits,
+        resolve: &mut impl FnMut(&str) -> Option<&'a [u8]>,
+    ) -> Result<()> {
+        for (id, pending) in self.opacity.into_iter().enumerate() {
+            let Some(map) = pending.map else {
+                continue;
+            };
+            let (name, transform) = map?;
+            let slot = resolve_map(
+                &mut asset.textures,
+                &mut asset.images,
+                name,
+                limits,
+                resolve,
+            )?;
+            // All d/Tr statements have been parsed, so even d 1 following a
+            // valid standalone map cannot turn its coverage off.
+            assign_map(&mut asset.materials[id], slot, transform, MapSlot::Opacity);
         }
         Ok(())
     }

@@ -798,6 +798,14 @@ export class TriaEngine {
    */
   camera_controls_active(): boolean;
   /**
+   * Frames a node or the whole scene using the active orthographic
+   * camera and the same conservative bounds policy as world_bounds.
+   * Preserves orientation, authored rectangle aspect and relative offset.
+   * The finite margin must be >= 1. Empty bounds return false; invalid or
+   * unrepresentable requests leave the active camera unchanged.
+   */
+  fit_orthographic_camera(id: number | null | undefined, margin: number): boolean;
+  /**
    * Activates an explicitly authored symmetric orthographic camera.
    * Magnifications are positive half-extents; resize does not change them.
    * End orbit first. Projected Gaussian splat batches require perspective.
@@ -1464,6 +1472,7 @@ export interface InitOutput {
   readonly triaengine_export_scene_json: (a: number, b: number) => void;
   readonly triaengine_find_nodes: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_fit_camera: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_fit_orthographic_camera: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_geometry_attribute_range: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_geometry_attributes_snapshot: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_geometry_closest_surface_point: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
@@ -1641,15 +1650,15 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_997: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_828: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3484: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3475: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2172: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2050: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2573: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2485: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9031: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2181: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2059: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2583: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2495: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3494: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3485: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1000: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_831: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9041: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

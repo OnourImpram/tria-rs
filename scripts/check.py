@@ -214,6 +214,9 @@ def main():
             subprocess.run([sys.executable,'scripts/verify-r113-native-ordinary.py',
                 '--group','core','--report',str(opts.report),'--out',str(opts.report.parent/'r113-native-ordinary-receipt.json')],
                 cwd=ROOT,check=True)
+            subprocess.run([sys.executable,'scripts/verify-r114-native-ordinary.py',
+                '--group','core','--report',str(opts.report),'--out',str(opts.report.parent/'r114-native-ordinary-receipt.json')],
+                cwd=ROOT,check=True)
             run('core-no-default-tests',['cargo','test','--locked','-p','tria','--no-default-features'])
         if label=='gpu':
             run('gpu-webgl-wasm',['cargo','clippy',*manifest,'--locked','--features','webgl','--lib','--target',WASM,'--','-D','warnings'])
@@ -237,6 +240,8 @@ def main():
                 harness+=['--skip','r112_nonpositive_particle_size_must_not_render']
                 # R113 retains one exact additive destination-alpha witness.
                 harness+=['--skip','r113_additive_particle_alpha_preserves_destination']
+                # R114 retains one exact unused custom-caster residency witness.
+                harness+=['--skip','r114_offcamera_custom_casters_do_not_upload_unused_resources']
             run('adapter-tests',['cargo','test',*common,'--tests','--',*harness])
             if opts.require_vulkan_parity:
                 run('r74-display-capture-proof',['bash','scripts/r74-display-capture/run-quality.sh',
@@ -249,6 +254,8 @@ def main():
                     str(opts.report.parent/'r112-native-nonpositive-particle-size')])
                 run('r113-additive-particle-alpha-proof',['bash','scripts/r113-particle-additive-alpha/run.sh',
                     str(opts.report.parent/'r113-native-particle-additive-alpha')])
+                run('r114-custom-caster-residency-proof',['bash','scripts/r114-custom-caster-residency/run.sh',
+                    str(opts.report.parent/'r114-native-custom-caster-residency')])
         if label=='gpu' and opts.window:
             run('native-window',['cargo','run',*manifest,'--locked','--features','window','--example','viewer'],{'TRIA_VIEWER_FRAMES':'3'})
     print('Passed',len(results['checks']),'gates')

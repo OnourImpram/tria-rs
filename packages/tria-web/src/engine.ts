@@ -217,7 +217,7 @@ export class Camera {
   /**
    * Activates a symmetric orthographic camera with explicit authored half-extents,
    * near/far clipping distances and pose. Resize preserves the half-extents.
-   * End orbit first; fit, orbit, scene JSON export and Gaussian splat projection
+   * End orbit first; legacy fit(), orbit, scene JSON export and Gaussian splat projection
    * are not supported in orthographic mode. Failed adoption is atomic.
    */
   setOrthographic(options: OrthographicCameraOptions): this {
@@ -362,6 +362,24 @@ export class Camera {
    */
   fit(nodeId?: NodeId, margin = 1.1): boolean {
     return this.raw.fit_camera(nodeId === undefined ? undefined : checkId("nodeId", nodeId), margin);
+  }
+
+  /**
+   * Fits a node's subtree, or the whole scene, in the active orthographic
+   * camera. Uses the conservative world bounds (hidden nodes count), retains
+   * authored view orientation, rectangle aspect and relative optical offset,
+   * and fits the depth planes. Margin must be a finite Float32-representable
+   * number >= 1; default 1.1. Empty bounds return false. Invalid or
+   * unrepresentable requests leave the active camera unchanged.
+   * Does not render or edit the authored scene. Legacy fit() remains perspective-only.
+   */
+  fitOrthographic(nodeId?: NodeId, margin = 1.1): boolean {
+    assertEngineLive(this.raw);
+    const id = nodeId === undefined ? undefined : checkId("nodeId", nodeId);
+    if (!Number.isFinite(margin) || !Number.isFinite(Math.fround(margin)) || margin < 1) {
+      throw new RangeError("orthographic fit margin must be finite and >= 1");
+    }
+    return this.raw.fit_orthographic_camera(id, margin);
   }
 
   /**

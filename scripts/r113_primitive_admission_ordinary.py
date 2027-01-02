@@ -13,7 +13,8 @@ SCOPE = "actual SDK and candidate WASM under Node controlled EventTarget; no bro
 NAME = "r113-primitive-admission.test.mjs"
 SOURCE = "f5a779bb2e5bbe5bb5f1648f6fdab33633a2f5f526f94028002c6bcf9be41db2"
 INSTALLED = "4547cd72386153a5c8ab697146186b12b6b6450f4c6b893694b6861ddcd28e49"
-ENGINE = "34cff697551ebbf03bf4d4cc7e5939d3ef247e6b8f7db6b9a02d717b5a3fb65d"
+HISTORICAL_ENGINE = "34cff697551ebbf03bf4d4cc7e5939d3ef247e6b8f7db6b9a02d717b5a3fb65d"
+CURRENT_ENGINE = "f3982020999d142010d18ed65e73418527566a9205be783bba3f29894538349c"
 OLD_MARKERS = "fb365925ccb3edabbebb71e4ccfde7e78f3ce6c245a4bb032bdd833c47e827da"
 NEW_MARKERS = "c31e848c86dd6c02a220f6dc5066e59e16e23e739bee70a36b0ebe76955ff0d7"
 TAG = "R113_PRIMITIVE_ADMISSION "
@@ -125,8 +126,8 @@ def tap_observation(raw, stderr, code):
 
 def origin_for(archive, report, members):
     origin = current_origin(archive,report,members)
-    assert sha(read(PACKAGE/"src/engine.ts")) == ENGINE
-    assert origin["sourceAndWasmMembers"]["src/engine.ts"]["sha256"] == ENGINE
+    assert sha(read(PACKAGE/"src/engine.ts")) == CURRENT_ENGINE
+    assert origin["sourceAndWasmMembers"]["src/engine.ts"]["sha256"] == CURRENT_ENGINE
     assert "dist/engine.js" in origin["compiledMembers"]
     return origin
 
