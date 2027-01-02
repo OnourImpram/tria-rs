@@ -1,0 +1,80 @@
+{
+  "actualV1LintCorrection": {
+    "actualV1ArtifactSha256": "780b6d244d5d7a70c9baed0f13ec6c69919433ec60539e21396b9d6b0f4d5928",
+    "actualV1FormattedSha256": "b4b6604cb59c7e2ed0bc2546d5df39c64a2d96865c149745c62305cbce0553b0",
+    "correctedPreformatSha256": "5a01b3c350e02b2e1de6fff219710d46c0b2f67d09763499aa7b1bdb970068d7",
+    "expectedV2FormattedSha256": "44b864c47356990496fcb681d0b40dc1a3750084368b15108e4a5cf89d22f04d",
+    "fixture": "crates/tria-render/src/r112_line_clip_tests.rs",
+    "historicalFrozenSha256": "160f6cf8718216851b6bdf1a3de2393b40f1b76b4f1724ebc77a012b307e0237",
+    "job": "164817000301",
+    "lint": "clippy::chunks_exact_to_as_chunks",
+    "run": "53222720273",
+    "scope": "constant complete four-byte mutable chunks; identical iteration and body, no expectation change; Rust 1.88 stable; projected postformat pin not actual until V2 producer"
+  },
+  "base": "a1798a619b5c45fdc63608cd39a7bdc0e00757b9",
+  "baseTree": "cd84db6f966eb2054f1983cbd05b91e4affdc9f2",
+  "compilerInputs": {
+    "studio": {
+      "count": 363,
+      "sha256": "616c35e455ec932b9fd84ad6c2eb3951b492768897bf5d29a039fd560bba1f04"
+    },
+    "web": {
+      "count": 476,
+      "sha256": "e3182fa75c82da47d083ebf70626122c5c75857c85a5a6bce1d101fe8f93647c"
+    }
+  },
+  "runtimeClaim": false,
+  "rustSourceSHA256": {
+    "crates/tria-geometry/src/formats.rs": "58a2ecce975c75a7b4245304c5500f85aca39064fbc136e797b5313ac0b8cc3b",
+    "crates/tria-geometry/src/procedural_v5.rs": "3982b993ad9d36c9193b378cdf7c5f8f975cfd5648f60f008947d252348b2954",
+    "crates/tria-geometry/tests/r112_stl_facet_boundaries.rs": "67f72a970f7c992156955c536382619a658c375834babfd435e8901b16633a01",
+    "crates/tria-geometry/tests/r112_terrain_boundary_normals.rs": "07db54fa81f006ffc4612fd98bbf06722fbec6376d4f8dce1e7d32d2a9950c60",
+    "crates/tria-render/src/r112_line_clip_tests.rs": "5a01b3c350e02b2e1de6fff219710d46c0b2f67d09763499aa7b1bdb970068d7",
+    "crates/tria-render/src/raster.rs": "c291b340400502b5040d6afae3d55ce91e0e9c4b416ce48128e8f5df15d9350a",
+    "crates/tria-wgpu/tests/r112_nonpositive_particle_size.rs": "ee839efd065d9c6d1c53f89d54144b53af8c3bf2b037589f693f04cf0ed00db0"
+  },
+  "sourceSHA256": {
+    ".github/workflows/ci.yml": "846d9a7dac17cf66aefc878d591d61a72f8da31a39527a6774a6a43e382244a3",
+    ".github/workflows/pages.yml": "2614c462bef2c32d486031f5223a9289cb07609f1ec2b3b997a559a2a24050d1",
+    "apps/studio/index.html": "c71d3af966a397e856081234b7c3c72243bc34149bfc8135232e6d7143d41cda",
+    "crates/tria-geometry/src/formats.rs": "58a2ecce975c75a7b4245304c5500f85aca39064fbc136e797b5313ac0b8cc3b",
+    "crates/tria-geometry/src/procedural_v5.rs": "3982b993ad9d36c9193b378cdf7c5f8f975cfd5648f60f008947d252348b2954",
+    "crates/tria-geometry/tests/r112-stl-facet-boundaries.tsv": "0066a76d5d6ae8ea857f8af26dc884afa93ed3d1a4a4a2206618989f998939e6",
+    "crates/tria-geometry/tests/r112_stl_facet_boundaries.rs": "67f72a970f7c992156955c536382619a658c375834babfd435e8901b16633a01",
+    "crates/tria-geometry/tests/r112_terrain_boundary_normals.rs": "07db54fa81f006ffc4612fd98bbf06722fbec6376d4f8dce1e7d32d2a9950c60",
+    "crates/tria-render/src/r112_line_clip_tests.rs": "5a01b3c350e02b2e1de6fff219710d46c0b2f67d09763499aa7b1bdb970068d7",
+    "crates/tria-render/src/raster.rs": "c291b340400502b5040d6afae3d55ce91e0e9c4b416ce48128e8f5df15d9350a",
+    "crates/tria-wgpu/shaders/particles_v4.wgsl": "35d85a917deec091daff91591469fe02c75bc5b77dc640432d70378ecdaadef7",
+    "crates/tria-wgpu/tests/r112_nonpositive_particle_size.rs": "ee839efd065d9c6d1c53f89d54144b53af8c3bf2b037589f693f04cf0ed00db0",
+    "docs/ASSETS.md": "3a568f16e60acb50e4724e6413b82911a055a82e3a84bd8c6d73c2143cf9ec53",
+    "docs/R112_TARGETED_REGRESSIONS.md": "b81f01e1309a90dd2bd52a5ffdace136403fa56bba0a06f06ccc130808777e41",
+    "packages/tria-web/src/engine.ts": "f94f6f5fbda2b1ee334b57d24339e6a07ad6b6e7ad98ec8e164e95e94dfda03a",
+    "packages/tria-web/test/r112-perspective-snapshot.test.mjs": "0f13f72d3adde6a4df4bad49d38c325cacec3b8576f6481be4f8ee3d55b29c71",
+    "packages/tria-web/test/r112-stl-facet-boundaries.test.mjs": "96d1f4aa37f3bda12f3a346e0403ffd7c3823ba10ee21667ca8a40979590fd57",
+    "scripts/check.py": "064fbc0afce5005045faf5a7fa4716bf21d6a955cb1060e246234f8774c6b990",
+    "scripts/npm_consumer.py": "7c0cbc36969fd40ccc5bac8ab844e30f3843fdb797bf23dd7d3e9d25b069443e",
+    "scripts/r111-studio-scene-pointer-ownership/prepare-r112.py": "d3e70b7174ed086d061efdbf161e07980af434dd50814811e3ac7681adf0e0ac",
+    "scripts/r111-studio-scene-pointer-ownership/run-r112-current.sh": "7f5ece48f56304a80616b5b5a998ac10a2aa8a80d00aeb4999efc45d521fe387",
+    "scripts/r111_animation_ordinary.py": "a72a4d8f37662e0ec807cfbe70b67af74d9c9d61fc5e388c71b669898405fad9",
+    "scripts/r112-nonpositive-particle-size/actual-old-receipt.json": "52db9442176d1df8a7232ea763a69688c294e2208add8b626af5dae70921df19",
+    "scripts/r112-nonpositive-particle-size/run.sh": "cbb7b2f7e5b8dcbe5c03809f0576132f2d56d657d26bb879df60521cc168755c",
+    "scripts/r112-nonpositive-particle-size/verify-pair.py": "ffe3c474d3cb6f00d42cd6925665959a10607bef631ab48c64da64b19fe98b09",
+    "scripts/r112-nonpositive-particle-size/verify.py": "1edd6a1cae61ff25a258e3632ec1e4ef6a3385320947b5423638ff3338d749bc",
+    "scripts/r112-studio-png-request-ownership.test.cjs": "03f4300e750c0453449567b62af9f6b786084886da37c7efbcb910b31770333c",
+    "scripts/r112-studio-png-request-ownership/browser.cjs": "20d0c29f9169e5d15b71e3a063ba5f421199521ca26d26bdea845978199d6d97",
+    "scripts/r112-studio-png-request-ownership/old-pair-pin.json": "0a1cfdf82f6f7b7c74d0ce26e12c3018df1b557a6dc116d3fb7f39525b762ad1",
+    "scripts/r112-studio-png-request-ownership/prepare-ordinary.py": "e41f204152254eeb2532ddcdf23efd5817be0d4f418168d0d50f6eb53a93e41c",
+    "scripts/r112-studio-png-request-ownership/run-ordinary.sh": "52b05bae173cd2dcefe762e98ee5774a4a8ee208b42c45da2e608943853a2fb5",
+    "scripts/r112-studio-png-request-ownership/verify-browser.py": "69b1ae89589efec4295dbef9166a7dc1537f2bfee66f49c9d6b1f58d9e72910e",
+    "scripts/r112-studio-png-request-ownership/verify-pair.py": "44682535eeb211654157cace7b4ef420429813eaab9a1e9403b403bf27b5e747",
+    "scripts/r112-studio-png-request-ownership/verify-source.py": "6f7b8519adcb9fa64bcef6e1c29521bb1df92a8d9d169fd6c18e699c9ccfd3b9",
+    "scripts/r112_perspective_ordinary.py": "29d1d64b3f0d212a0d0ac1ffdba20d33bb1a8b30daa0224352d9cf6849009872",
+    "scripts/test_build_pages.py": "8f551b360d2f797546c26c520e98f0fd23c697113094412e2ce86bb1df4aecc9",
+    "scripts/test_release_quality.py": "2fb8076ee0ed1c148a33f3ccf6e6b65e93e30a73562db1072e1a056f8abec480",
+    "scripts/verify-r112-native-ordinary.py": "77bbcf75f00cac570b92af932c6d22236cf60fb05fae83addda27fbc043816d6",
+    "scripts/verify-r112-stl-facet-boundaries-ordinary.py": "2e083501fb95e00f019662beedcf797c2318e5b64269c9da8e3b99e70edb36ba",
+    "scripts/verify-r112-stl-facet-boundaries.py": "901ebfeb3e835577870b8ac2346a35fbf6c7a7b2a12c6a1e778a5da99694a421"
+  },
+  "trackedCount": 6348,
+  "tree": "578ce7c58fa06b5494b6fa489f56f483e96c90fc"
+}

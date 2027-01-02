@@ -1,0 +1,26 @@
+name: R112 ordinary canonical formatting, strict lint and tracked Web binding
+on:
+  push:
+    branches: [hezarfen/r112-format-producer-v2]
+permissions:
+  contents: read
+jobs:
+  format-and-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact isolated ordinary source producer
+        run: bash "$GITHUB_WORKSPACE/r112-format-proof/run.sh" "$GITHUB_WORKSPACE/r112-format-proof" "$RUNNER_TEMP/lane" "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r112-format-producer-v2
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
