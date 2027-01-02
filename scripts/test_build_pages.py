@@ -5129,13 +5129,33 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
             "scripts/r106-studio-gizmo-config/verify-ordinary.py": "c87380d212025123f818d7f9eca14e9fe79c9faffcd1f7bc3d3604e707a91d02",
             "scripts/r106-studio-gizmo-config/verify-r109.py": "1ceff8a849fe255d14a6c65d7927af8c19e762e0287f6127fe176ed5a6670af6",
         }
-        pins.update({'scripts/r106-studio-gizmo-config/prepare-r113.py': '36ce94c94cddbe84dc13099fd7a9b6c3945c40d418dafa4c3ae960fa779883e3', 'scripts/r106-studio-gizmo-config/run-r113-current.sh': 'fcb49af2a51f997e3f100d8124ac21aad2bcf7b44d99b72d9c7db524a08158bd', 'scripts/r106-studio-gizmo-config/verify-r113.py': '28b0b9b85ca273cfc245c1eaeded45329d14eeffed9c650d72e87fc759d82f92'})
+        pins.update({'scripts/r106-studio-gizmo-config/prepare-r113.py': '36ce94c94cddbe84dc13099fd7a9b6c3945c40d418dafa4c3ae960fa779883e3', 'scripts/r106-studio-gizmo-config/run-r113-current.sh': 'fcb49af2a51f997e3f100d8124ac21aad2bcf7b44d99b72d9c7db524a08158bd', 'scripts/r106-studio-gizmo-config/verify-r113.py': '9667e8f88fb7c6a0171873bb8a32cd65ff13cf1ccf4097cd41f85f22c81cbf2f'})
         for name, expected in pins.items():
             self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
         folder = ROOT / "scripts/r106-studio-gizmo-config"
         wrapper = (folder / "run-r113-current.sh").read_text(encoding="utf8")
         prepare = (folder / "prepare-r113.py").read_text(encoding="utf8")
         guard = (folder / "verify-r113.py").read_text(encoding="utf8")
+        identity = "need(read(s/'verify-r113.py')==git(t,'show','HEAD:'+BASE+'verify-r113.py')==read(Path(__file__).resolve()),'exact current R113 observer')"
+        self.assertIn(identity, guard)
+        self.assertNotIn("need(read(s/'verify-r109.py')==git(t,'show','HEAD:'+BASE+'verify-r109.py')==read(Path(__file__).resolve()),'exact current R109 observer')", guard)
+        # Execute only the literal self-identity expression, not the browser verifier.
+        current_guard = folder / "verify-r113.py"
+        base = folder.relative_to(ROOT).as_posix() + "/"
+        def tracked(root, operation, spec):
+            self.assertEqual((root, operation, spec), (ROOT, "show", "HEAD:" + base + "verify-r113.py"))
+            return current_guard.read_bytes()
+        identity_env = dict(s=folder, t=ROOT, BASE=base, Path=type(folder),
+                            read=lambda p: p.read_bytes(), git=tracked,
+                            need=lambda value, label: self.assertTrue(value, label),
+                            __file__=str(current_guard))
+        exec(compile(identity, "<current-observer-identity>", "exec"), identity_env)
+        with self.assertRaises(AssertionError):
+            exec(compile(identity, "<historical-observer-rejected>", "exec"),
+                 dict(identity_env, __file__=str(folder / "verify-r109.py")))
+        with self.assertRaises(AssertionError):
+            exec(compile(identity, "<changed-tracked-observer-rejected>", "exec"),
+                 dict(identity_env, git=lambda *_: b"changed current tracked bytes"))
         for exact in ('trap finish EXIT', 'capture browser browser.json node "$S/ordinary-browser.cjs"',
                       'capture verify verify.json python3 -B "$S/verify-r113.py"',
                       'R106_PAGES_STUDIO_GIZMO_CONFIG_HARD_PASS fixed=3 old_red=0 healthy=4 rgba=57 documents=57 traces=7 raw=121 pixel_same_name=39 pixel_corrected_old_baseline=18 document_same_name=54 document_corrected_old_baseline=3 manifest=132 archive=133 reused_pages_build=1'):
@@ -5209,7 +5229,7 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
             "scripts/r107-studio-gizmo-camera/verify-ordinary.py": "33bc967e690f3e382b887689b5b8a55d32ba5231eda1365a947cba1b4befea73",
             "scripts/r107-studio-gizmo-camera/verify-r109.py": "6f4bd041c052cf29e65c409ca22efd87f2152441ed5599cfd0275809bc4ea1e5",
         }
-        pins.update({'scripts/r107-studio-gizmo-camera/prepare-r113.py': '0d468eebeb4cae04edf1788fdd9fec911c453e27fe626f375ebdd1d87e457fa6', 'scripts/r107-studio-gizmo-camera/run-r113-current.sh': '4cd73eda3f706de69d6d6ea77406fe74d12ece2782ccd912f7f0002005506e9c', 'scripts/r107-studio-gizmo-camera/verify-r113.py': '53fcd68d9fa9bec1d3f68405522c36cb91f153a6d23cb7732cc7c822c984721a'})
+        pins.update({'scripts/r107-studio-gizmo-camera/prepare-r113.py': '0d468eebeb4cae04edf1788fdd9fec911c453e27fe626f375ebdd1d87e457fa6', 'scripts/r107-studio-gizmo-camera/run-r113-current.sh': '4cd73eda3f706de69d6d6ea77406fe74d12ece2782ccd912f7f0002005506e9c', 'scripts/r107-studio-gizmo-camera/verify-r113.py': 'b7f6a466b6afeef0552714e8ee45b2f2ee102d665ff60928c7f9bcb76427f921'})
         folder = ROOT / "scripts/r107-studio-gizmo-camera"
         self.assertEqual(set(pins), {p.relative_to(ROOT).as_posix() for p in folder.rglob("*") if p.is_file()})
         for name, expected in pins.items():
@@ -5217,6 +5237,26 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
         wrapper = (folder / "run-r113-current.sh").read_text(encoding="utf8")
         prepare = (folder / "prepare-r113.py").read_text(encoding="utf8")
         guard = (folder / "verify-r113.py").read_text(encoding="utf8")
+        identity = "need(read(s/'verify-r113.py')==git(t,'show','HEAD:'+BASE+'verify-r113.py')==read(Path(__file__).resolve()),'exact current R113 observer')"
+        self.assertIn(identity, guard)
+        self.assertNotIn("need(read(s/'verify-r109.py')==git(t,'show','HEAD:'+BASE+'verify-r109.py')==read(Path(__file__).resolve()),'exact current R109 observer')", guard)
+        # Execute only the literal self-identity expression, not the browser verifier.
+        current_guard = folder / "verify-r113.py"
+        base = folder.relative_to(ROOT).as_posix() + "/"
+        def tracked(root, operation, spec):
+            self.assertEqual((root, operation, spec), (ROOT, "show", "HEAD:" + base + "verify-r113.py"))
+            return current_guard.read_bytes()
+        identity_env = dict(s=folder, t=ROOT, BASE=base, Path=type(folder),
+                            read=lambda p: p.read_bytes(), git=tracked,
+                            need=lambda value, label: self.assertTrue(value, label),
+                            __file__=str(current_guard))
+        exec(compile(identity, "<current-observer-identity>", "exec"), identity_env)
+        with self.assertRaises(AssertionError):
+            exec(compile(identity, "<historical-observer-rejected>", "exec"),
+                 dict(identity_env, __file__=str(folder / "verify-r109.py")))
+        with self.assertRaises(AssertionError):
+            exec(compile(identity, "<changed-tracked-observer-rejected>", "exec"),
+                 dict(identity_env, git=lambda *_: b"changed current tracked bytes"))
         for exact in ('trap finish EXIT', 'capture browser browser.json node "$S/ordinary-browser.cjs"',
                       'capture verify verify.json python3 -B "$S/verify-r113.py"',
                       'R107_PAGES_STUDIO_GIZMO_CAMERA_HARD_PASS fixed=4 old_red=0 healthy=4 rgba=70 documents=70 traces=8 raw=148 pixel_same=41 pixel_corrected_old_baseline=29 document_same=41 document_corrected_old_baseline=29 manifest=159 archive=160 actual_pages=37 reused_pages_build=1 direct_camera_inert=1'):

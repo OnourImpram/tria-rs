@@ -136,7 +136,7 @@ def main():
     runner=dict(runId=int(os.environ['GITHUB_RUN_ID']),attempt=int(os.environ['GITHUB_RUN_ATTEMPT']),job=os.environ['GITHUB_JOB'])
     need(host['commit']==os.environ['GITHUB_SHA'] and source==host and t==b and source['commit']!=B and runner['job']=='build' and runner['runId'] not in (53081204523,53086399598,53087668724,53089081155),'exact same ordinary current source/host, not historical or isolated run')
     for n,h in PINS.items():need(read(s/n)==git(t,'show','HEAD:'+BASE+n) and H(read(s/n))==h,'frozen source '+n)
-    need(read(s/'verify-r109.py')==git(t,'show','HEAD:'+BASE+'verify-r109.py')==read(Path(__file__).resolve()),'exact current R109 observer')
+    need(read(s/'verify-r113.py')==git(t,'show','HEAD:'+BASE+'verify-r113.py')==read(Path(__file__).resolve()),'exact current R113 observer')
     old=J(read(s/'current/accepted-old.json'))
     need(old['schema']=='tria-r107-studio-gizmo-camera-accepted-old-actual-v1' and old['source']==dict(commit=B,tree=BT) and old['host']['commit']=='954d4b3fec2174e0a813c2ff24a87f531aa7adb2' and old['artifact']=={'id':18381500300,'digest':'sha256:0a142ca27c8ed13bd7f08ea5798438389a4018b20cc853ea34ad662340eb85d2','bytes':919153,'runId':53087668724,'jobId':164391714415} and old['guardReplay']==dict(bytes=22985,sha256='2ce03386b0d4a1c6f54df86793d7c988e5ac714bcb52a362b64e3edbf30cc0d4') and old['strictReceipt']==dict(bytes=3153,sha256='96b5e2672fe45ee7391c68aa7280cde2082265308a0590640dac5997c5c1ef3e') and len(old['rows'])==70,'actual independently admitted immutable OLD V2, not V1 setup')
     prior_browser,current_browser,ordinary_browser=read(s/'browser.cjs'),read(s/'current/browser.cjs'),read(s/'ordinary-browser.cjs')

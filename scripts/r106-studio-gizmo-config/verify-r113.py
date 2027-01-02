@@ -60,7 +60,7 @@ def main():
     runner=dict(runId=int(os.environ['GITHUB_RUN_ID']),attempt=int(os.environ['GITHUB_RUN_ATTEMPT']),job=os.environ['GITHUB_JOB'])
     need(host['commit']==os.environ['GITHUB_SHA'] and source==host and t==b and source['commit']!=B and runner['job']=='build' and runner['runId'] not in (53061508659,53068800268,53070617449),'exact same ordinary current source/host, not historical or isolated run')
     for n,h in PINS.items():need(read(s/n)==git(t,'show','HEAD:'+BASE+n) and H(read(s/n))==h,'frozen source '+n)
-    need(read(s/'verify-r109.py')==git(t,'show','HEAD:'+BASE+'verify-r109.py')==read(Path(__file__).resolve()),'exact current R109 observer')
+    need(read(s/'verify-r113.py')==git(t,'show','HEAD:'+BASE+'verify-r113.py')==read(Path(__file__).resolve()),'exact current R113 observer')
     old=J(read(s/'current/accepted-old.json'));need(old['schema']=='tria-r106-studio-gizmo-config-accepted-old-actual-v1' and old['source']==dict(commit=B,tree=BT) and old['host']['commit']=='bed186823ea8162343aa7a5730031e87d8acde48' and old['artifact']['id']==18373051222 and old['artifact']['digest']=='sha256:4dba9a017a94c492dcd161cdbecf87e5baa78391e5e99a519d8b907a3c43f4d5' and old['guardReplay']==dict(bytes=14475,sha256='a22b301cdc9721620c1059bf1d43fec4fa00810fc9143505b99d1413ed106508') and len(old['rows'])==57,'actual independently accepted immutable OLD reference')
     # All actual browser scenario code after provenance remains byte identical.
     x=read(s/'browser.cjs');y=read(s/'current/browser.cjs');z=read(s/'ordinary-browser.cjs');tag=b'const settle=';need(x.count(tag)==y.count(tag)==z.count(tag)==1 and x[x.index(tag):]==y[y.index(tag):]==z[z.index(tag):],'frozen old and isolated current actual browser scenarios unchanged')
