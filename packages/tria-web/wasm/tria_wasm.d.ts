@@ -762,6 +762,14 @@ export class TriaEngine {
    */
   camera_controls_active(): boolean;
   /**
+   * Frames a node or the whole scene using the active orthographic
+   * camera and the same conservative bounds policy as world_bounds.
+   * Preserves orientation, authored rectangle aspect and relative offset.
+   * The finite margin must be >= 1. Empty bounds return false; invalid or
+   * unrepresentable requests leave the active camera unchanged.
+   */
+  fit_orthographic_camera(id: number | null | undefined, margin: number): boolean;
+  /**
    * Activates an explicitly authored symmetric orthographic camera.
    * Magnifications are positive half-extents; resize does not change them.
    * End orbit first. Projected Gaussian splat batches require perspective.
@@ -1279,6 +1287,7 @@ export interface InitOutput {
   readonly triaengine_export_scene_json: (a: number) => [number, number, number, number];
   readonly triaengine_find_nodes: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_fit_camera: (a: number, b: number, c: number) => [number, number, number];
+  readonly triaengine_fit_orthographic_camera: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_geometry_attribute_range: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
   readonly triaengine_geometry_attributes_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_geometry_closest_surface_point: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];

@@ -126,6 +126,7 @@
     let selectedId = null;
     let viewW = 360;
     let viewH = 200;
+    let dragOwner = null;
 
     mountEl.replaceChildren();
 
@@ -166,6 +167,22 @@
     }, '');
 
     mountEl.append(bar, wrap, pickerRow, propsBox, statusLine);
+
+    // One physical pointer owns the graph layout drag. The SVG is stable
+    // across renderSvg(), which replaces the per-node SVG groups.
+    function retireGraphDrag() {
+      const drag = dragOwner;
+      if (!drag) return;
+      dragOwner = null;
+      window.removeEventListener('pointermove', drag.onMove);
+      window.removeEventListener('pointerup', drag.onEnd);
+      window.removeEventListener('pointercancel', drag.onEnd);
+      window.removeEventListener('blur', drag.onBlur);
+      svg.removeEventListener('lostpointercapture', drag.onLost);
+      if (svg.hasPointerCapture(drag.id)) {
+        try { svg.releasePointerCapture(drag.id); } catch (_) {}
+      }
+    }
 
     function setStatus(msg, isErr) {
       statusLine.textContent = msg || '';
@@ -359,24 +376,40 @@
 
         // Pointer drag + click selection
         g.addEventListener('pointerdown', ev => {
+          if (dragOwner || ev.button !== 0 || !(ev.buttons & 1) ||
+              !Number.isInteger(ev.pointerId) || ev.pointerId < 0) return;
           ev.stopPropagation();
           selectNode(id);
           const startX = ev.clientX;
           const startY = ev.clientY;
           const orig = { x: pos.x, y: pos.y };
-          const onMove = mv => {
+          const drag = { id: ev.pointerId };
+          drag.onMove = mv => {
+            if (dragOwner !== drag || mv.pointerId !== drag.id) return;
+            if (!(mv.buttons & 1)) { retireGraphDrag(); return; }
             pos.x = Math.max(8, orig.x + (mv.clientX - startX));
             pos.y = Math.max(8, orig.y + (mv.clientY - startY));
             viewW = Math.max(viewW, pos.x + NODE_W + 24);
             viewH = Math.max(viewH, pos.y + NODE_H + 24);
             renderSvg();
           };
-          const onUp = () => {
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
+          drag.onEnd = e => {
+            if (dragOwner === drag && e.pointerId === drag.id) retireGraphDrag();
           };
-          window.addEventListener('pointermove', onMove);
-          window.addEventListener('pointerup', onUp);
+          drag.onBlur = () => {
+            if (dragOwner === drag) retireGraphDrag();
+          };
+          drag.onLost = e => {
+            if (e.target === svg) drag.onEnd(e);
+          };
+          dragOwner = drag;
+          window.addEventListener('pointermove', drag.onMove);
+          window.addEventListener('pointerup', drag.onEnd);
+          window.addEventListener('pointercancel', drag.onEnd);
+          window.addEventListener('blur', drag.onBlur);
+          svg.addEventListener('lostpointercapture', drag.onLost);
+          // Window listeners still own the same pointer if capture is unavailable.
+          try { svg.setPointerCapture(drag.id); } catch (_) {}
         });
 
         nodeGroup.append(g);
@@ -389,6 +422,7 @@
     resetBtn.onclick = () => {
       if (!currentDoc) return;
       const layout = computeLayout(currentDoc);
+      retireGraphDrag();
       positions = layout.positions;
       viewW = layout.width;
       viewH = layout.height;
@@ -398,6 +432,7 @@
     return {
       loadJson(jsonText) {
         if (!jsonText) {
+          retireGraphDrag();
           currentDoc = null;
           selectedId = null;
           svg.replaceChildren();
@@ -413,6 +448,7 @@
             throw new Error('Expected canonical shader graph schema v1');
           }
           const layout = computeLayout(next);
+          retireGraphDrag();
           currentDoc = next;
           positions = layout.positions;
           viewW = layout.width;

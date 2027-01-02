@@ -398,6 +398,8 @@ jobs:
           python3 -B scripts/verify-r112-stl-facet-boundaries-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r112-stl-facet-boundaries.test.mjs --evidence dist/r112-sdk/stl | tee dist/r112-sdk/stl-facet-boundaries-joined-receipt.json
           mkdir -p dist/r113-sdk
           python3 -B scripts/verify-r113-tangent-handedness-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --archive dist/npm/tria-rs-web-1.0.0.tgz --source-fixture packages/tria-web/test/r113-tangent-handedness.test.mjs --evidence dist/r113-sdk/tangent | tee dist/r113-sdk/tangent-handedness-joined-receipt.json
+          mkdir -p dist/r114-sdk
+          python3 -B scripts/verify-r114-mtl-mapd-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --archive dist/npm/tria-rs-web-1.0.0.tgz --source-fixture packages/tria-web/test/r114-mtl-mapd.test.mjs --evidence dist/r114-sdk/mapd | tee dist/r114-sdk/mtl-mapd-joined-receipt.json
           python3 -B scripts/verify-r104-uv-range-update-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r104-uv-range-update.test.mjs | tee dist/r104-sdk/uv-range-update-joined-receipt.json
           python3 -B scripts/verify-r105-node-direction-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r105-node-direction.test.mjs | tee dist/r105-sdk/node-direction-joined-receipt.json
           python3 -B scripts/verify-r106-transform-batch-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r106-transform-batch.test.mjs | tee dist/r106-sdk/transform-batch-joined-receipt.json
@@ -408,6 +410,7 @@ jobs:
           python3 -B scripts/r111_animation_ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --archive dist/npm/tria-rs-web-1.0.0.tgz --evidence dist/r111-sdk/animation | tee dist/r111-sdk/animation-joined-receipt.json
           python3 -B scripts/r112_perspective_ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --archive dist/npm/tria-rs-web-1.0.0.tgz --evidence dist/r112-sdk/perspective | tee dist/r112-sdk/perspective-joined-receipt.json
           python3 -B scripts/r113_primitive_admission_ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --archive dist/npm/tria-rs-web-1.0.0.tgz --evidence dist/r113-sdk/primitive-admission | tee dist/r113-sdk/primitive-admission-joined-receipt.json
+          python3 -B scripts/r114_orthographic_fit_ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --archive dist/npm/tria-rs-web-1.0.0.tgz --evidence dist/r114-sdk/orthographic-fit | tee dist/r114-sdk/orthographic-fit-joined-receipt.json
           node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
       - name: Clean-room first local GLB preview from the canonical Web package
         run: |

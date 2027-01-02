@@ -152,7 +152,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.getAuthoredCameras`, `model.getAnimationActions`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
-| `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `toScreen`, `fromScreen`, `getViewMatrices`, `get`, `getUp`, `ray`, `rayAt` |
+| `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `fitOrthographic`, `toScreen`, `fromScreen`, `getViewMatrices`, `get`, `getUp`, `ray`, `rayAt` |
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickDrawSurfaceHits`, `pickRawRay`, `pickRawPointPixel`, `exportSceneJson`, `exportGlb`, `exportGlbBranch`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
@@ -1591,9 +1591,20 @@ orthographic view, start on the near plane, and work with `toScreen`,
 explicitly returns to perspective, retaining the earlier perspective
 projection defaults and the active up when omitted.
 
-End orbit before adopting an orthographic camera. Orbit, fit and scene JSON
-export remain perspective-only and reject in orthographic mode without
-changing the scene or camera. Likewise, adopting orthographic mode while
+End orbit before adopting an orthographic camera. Orbit, legacy `fit()` and
+scene JSON export remain perspective-only and reject in orthographic mode
+without changing the scene or camera. The separate explicit
+`camera.fitOrthographic(nodeId?, margin = 1.1)` frames the selected subtree
+or whole scene in an existing orthographic view. It preserves the current
+rolled orientation, authored aspect ratio and normalized asymmetric offset
+while uniformly scaling the view rectangle and fitting positive depth.
+Bounds follow the existing world-bounds policy, including hidden nodes.
+An empty selection returns false; an invalid or stale ID, nonfinite margin,
+margin below one, or perspective camera is rejected without changing the
+authored camera or scene. Inadmissible finite projections are also rejected.
+This does not change legacy perspective fitting or imply orbit support.
+
+Likewise, adopting orthographic mode while
 projected Gaussian splat batches are resident, or projecting a loaded
 Gaussian cloud while orthographic is active, is rejected. GLB snapshot
 export supports the active symmetric orthographic camera.

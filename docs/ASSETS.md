@@ -153,7 +153,7 @@ renderer or export-byte parity.
 | Bounded ordinary local binary PLY export | Native `to_ply_bounded(mesh, max_bytes)` and both CPU-capable Web entries' `engine.geometries.exportPly(id, maxBytes)` return owned little-endian file bytes with stored positions, normals, file-oriented primary UV, optional float sRGB RGB/linear alpha, ordered nonempty triangle faces or exact identity-indexed nonempty points | Entire file up to 8 MiB, 250,000 stored vertices and 750,000 index items; checked/fallible file allocation. Reject lines, empty triangles, nonidentity point indices, tangent/extra UV/skin/morph streams and out-of-[0,1] linear RGBA rather than silently dropping/clamping. Historical native `to_ply` behavior stays unchanged. Local geometry only, no scene/material/pose, URL/download or arbitrary PLY round-trip parity. |
 | Bounded explicit edge-only local binary PLY export | Native `to_ply_edges_bounded(mesh, max_bytes)` and both CPU-capable Web entries' `engine.geometries.exportPlyEdges(id, maxBytes)` return owned little-endian PLY with all stored positions, normals, file-oriented primary UV, optional float sRGB RGB/linear alpha and ordered uint `vertex1` / `vertex2` pairs including unused vertices, repeated/reversed pairs and self pairs. | Required complete file cap 0–8 MiB, at most 250,000 stored vertices and 750,000 index items, checked extent and fallible output reserve. Only nonempty LineList; no extra vertex streams, out-of-range linear RGBA, per-edge attributes, mixed topology, scene/material/pose or network/download. The existing ordinary PLY and STL writers still reject lines. |
 | OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Proper crossings between nonadjacent boundary edges in the dominant-plane projection are rejected before ear clipping. At most 256 corners, separate cumulative pair and triangulation work budgets. Degenerate triangles can have a zero normal. Author planar, non-self-intersecting faces. |
-| MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm`, and `map_Kd` / `map_Ke` / `norm` with unadorned names or complete three-component `-s` / `-o` prefixes | Whitespace separates library names. Other map options, shorter option forms, scalar height bump maps, spectral colors and alternate lighting models are ignored. Accepted map-name remainders are resolved verbatim. |
+| MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm`, and `map_Kd` / `map_Ke` / `norm` and standalone `map_d` with unadorned names or complete three-component `-s` / `-o` prefixes | Whitespace separates library names. Other map options, shorter option forms, scalar height bump maps, spectral colors and alternate lighting models are ignored. Accepted map-name remainders are resolved verbatim. Paired diffuse/dissolve maps retain prior diffuse behavior with the dissolve map omitted. |
 | glTF 2.0 / GLB 2 | JSON, BIN chunks, standard Base64 data URIs (including once-percent-escaped bodies) and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
 | Nodes | TRS, decomposable column-major matrices, scene selection, shared mesh resources, instance TRS expansion | Sheared and projective matrices, and singular matrices without a valid surviving orthonormal basis, fail. Affine matrices with exact zero-scale columns are accepted when the remaining columns form a representable TRS; the missing directions have a deterministic rotation completion, since their original rotation/signs cannot be recovered. This preserves the local matrix within float tolerance, not new rendering of singular draws or singular camera/skin activation. Instanced nodes generate child nodes sharing one mesh; an explicit authored node-wide initial morph-weight override is retained on those children, and a shared authored morph animation is sampled without duplicating key data. Instanced skinning, independent per-instance weights and independent per-instance animation are not added. Renderer-aware glTF import retains the bounded FLOAT VEC3 linear RGB `_COLOR_0` convention for triangle groups; other custom instance attributes are ignored. This is import/playback support, not automatic EXT animation re-export. No draw-call batching guarantee. |
 | Authored cameras | Native filter-aware glTF/GLB parse retains perspective and orthographic projection definitions, names and original node references (including shared/unbound resources) | Explicit finite native activation from a live selected scene node. Explicit native authored resource/binding GLB re-export; no automatic camera selection, Web camera API, infinite native perspective or sheared/singular pose activation. |
@@ -678,6 +678,38 @@ existing normal texture and supported UV-transform paths. This convention
 does not add scalar height or bump maps (`bump`, `map_bump`, `map_Bump`),
 `-bm` or other unsupported options, object-space normal data, an MTL writer,
 implicit OBJ URL loading or general Three.js rendering parity.
+
+### Native OBJ/MTL standalone dissolve maps
+
+When no `map_Kd` is authored for a material, `map_d` accepts the same
+unadorned image name and complete `-s` / `-o` triplets, with the same
+literal resolver path, top-left UV conversion and existing byte/pixel caps.
+It retains the encoded or unresolved source as an ordinary raw image,
+without decoding or modifying caller bytes. The raw source material exposes
+`opacity_texture` and uses `uv.base_color` for its transform.
+The standalone path selects the last supported dissolve declaration;
+malformed recognized standalone options remain a typed error.
+
+A renderer-aware `Imported` stage projects the decoded image to white RGB
+with straight alpha equal to each original green byte, independent of the
+original R, B or alpha. It uses the existing blended base-color texture path
+and keeps the authored `d` / `Tr` multiplier, even if an explicit `d 1`
+follows the map. This yields the same green-channel opacity convention as
+the Three.js r188 alpha-map shader (source comparison, not visual parity).
+The resulting stage can be exported as ordinary glTF/GLB base-color alpha
+using the existing image exporter. The raw image decoder still returns
+the original decoded RGBA pixels. Missing/malformed resources and encoded
+and decoded caps retain their typed failure paths.
+
+This deliberately does not combine independently sampled diffuse and
+dissolve maps. Any authored `map_Kd` for the same material, even across
+material libraries, retains its previous handling and omits `map_d` without
+resolving its sidecar. The raw Rust source material has one new public field:
+exhaustive `tria_assets::Material` struct literals must supply
+`opacity_texture: None` unless authoring this role; default-based
+construction needs no change. The renderer material and Web API shapes
+are unchanged. No MTL writer, additional map options, full paired-map
+support, or general cross-renderer/physical GPU parity is implied.
 
 ### Web static OBJ/MTL models from caller-owned bytes
 

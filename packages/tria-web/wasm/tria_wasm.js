@@ -2136,6 +2136,23 @@ export class TriaEngine {
         return ret !== 0;
     }
     /**
+     * Frames a node or the whole scene using the active orthographic
+     * camera and the same conservative bounds policy as world_bounds.
+     * Preserves orientation, authored rectangle aspect and relative offset.
+     * The finite margin must be >= 1. Empty bounds return false; invalid or
+     * unrepresentable requests leave the active camera unchanged.
+     * @param {number | null | undefined} id
+     * @param {number} margin
+     * @returns {boolean}
+     */
+    fit_orthographic_camera(id, margin) {
+        const ret = wasm.triaengine_fit_orthographic_camera(this.__wbg_ptr, isLikeNone(id) ? 0x100000001 : (id) >>> 0, margin);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] !== 0;
+    }
+    /**
      * Activates an explicitly authored symmetric orthographic camera.
      * Magnifications are positive half-extents; resize does not change them.
      * End orbit first. Projected Gaussian splat batches require perspective.

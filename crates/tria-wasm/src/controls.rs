@@ -1,6 +1,6 @@
 //! Camera pose, framing and the orbit controls that the page drives with pointer events.
 use tria::camera::{CameraError, OrthographicCamera, PanMode, PerspectiveCamera, PointerControls};
-use tria::geometry::Ray;
+use tria::geometry::{Aabb, Ray};
 use tria::math::{Mat4, Vec3};
 use wasm_bindgen::prelude::*;
 
@@ -47,6 +47,117 @@ fn start(settings: Settings, camera: &PerspectiveCamera) -> Result<Controls> {
         PanMode::Screen
     };
     Ok(Controls { settings, pointer })
+}
+
+/// Frame a conservative world AABB in the authored orthographic projection.
+/// Use widened arithmetic for the fit and certify the represented camera,
+/// since a finite f64 construction is not necessarily an admissible f32 view.
+fn fitted_orthographic(
+    camera: OrthographicCamera,
+    bounds: Aabb,
+    margin: f32,
+) -> Result<OrthographicCamera> {
+    let failure = || Failure("orthographic fit is not representable".into());
+    let old_view = camera.view_matrix()?.elements.map(f64::from);
+    let basis: [[f64; 3]; 3] =
+        std::array::from_fn(|i| [old_view[i], old_view[i + 4], old_view[i + 8]]);
+    let min = bounds.min().to_array();
+    let max = bounds.max().to_array();
+    let center: [f64; 3] = std::array::from_fn(|i| (f64::from(min[i]) + f64::from(max[i])) * 0.5);
+    let half: [f64; 3] = std::array::from_fn(|i| (f64::from(max[i]) - f64::from(min[i])) * 0.5);
+    let [hx, hy, hz] = basis.map(|axis| {
+        axis.into_iter()
+            .zip(half)
+            .map(|(a, h)| a.abs() * h)
+            .sum::<f64>()
+    });
+    let [left, right, bottom, top] = camera.bounds().map(f64::from);
+    // Scale the whole rectangle about its authored view-space origin. This
+    // retains its aspect and relative optical offset, even for an asymmetric
+    // or wholly off-axis box. Point/line bounds get a positive minimum span.
+    let margin = f64::from(margin);
+    let mut zoom =
+        (2.0 * hx.max(1e-4) / (right - left)).max(2.0 * hy.max(1e-4) / (top - bottom)) * margin;
+    // A mathematically tight fit must survive the f32 edge rounding too.
+    if margin == 1.0 {
+        zoom *= 1.0 + 8.0 * f64::from(f32::EPSILON);
+    }
+    let scaled = [left * zoom, right * zoom, bottom * zoom, top * zoom];
+    let off_x = (scaled[0] + scaled[1]) * 0.5;
+    let off_y = (scaled[2] + scaled[3]) * 0.5;
+    let padding = (hx.max(hy).max(hz) * 0.05).max(1e-3);
+    let distance = hz + 2.0 * padding;
+    let [side, up, back] = basis;
+    let eye: [f64; 3] =
+        std::array::from_fn(|i| center[i] - side[i] * off_x - up[i] * off_y + back[i] * distance);
+    // Move the eye and target together, preserving the authored view
+    // displacement and up, rather than resetting to world +Y or a new angle.
+    let previous_eye = camera.eye().to_array().map(f64::from);
+    let previous_target = camera.target().to_array().map(f64::from);
+    let target: [f64; 3] = std::array::from_fn(|i| eye[i] + (previous_target[i] - previous_eye[i]));
+    let narrow = |v: f64| {
+        let n = v as f32;
+        if !n.is_finite() || (v != 0.0 && n == 0.0) {
+            Err(failure())
+        } else {
+            Ok(n)
+        }
+    };
+    let vector = |v: [f64; 3]| -> Result<Vec3> {
+        Ok(Vec3::new(narrow(v[0])?, narrow(v[1])?, narrow(v[2])?))
+    };
+    let candidate = OrthographicCamera::new(
+        vector(eye)?,
+        vector(target)?,
+        camera.up(),
+        narrow(scaled[0])?,
+        narrow(scaled[1])?,
+        narrow(scaled[2])?,
+        narrow(scaled[3])?,
+        narrow(padding)?,
+        narrow(2.0 * hz + 3.0 * padding)?,
+    )?;
+    let view = candidate.snapshot()?;
+    let current_view = view.view_matrix().elements.map(f64::from);
+    // The narrowed eye/target may collapse or skew the intended basis. Do
+    // not publish an off-axis substitute just because its matrix is finite.
+    const TOLERANCE: f64 = 2e-5;
+    for i in [0, 1, 2, 4, 5, 6, 8, 9, 10] {
+        if (current_view[i] - old_view[i]).abs() > TOLERANCE {
+            return Err(failure());
+        }
+    }
+    // Certify the actual f32 projection and viewport rays before commit,
+    // rather than trusting widened geometry when the result loses precision.
+    for (x, y) in [
+        (0.0, 0.0),
+        (-1.0, -1.0),
+        (-1.0, 1.0),
+        (1.0, -1.0),
+        (1.0, 1.0),
+    ] {
+        view.ray_from_ndc(x, y)?;
+    }
+    let clip = view.view_projection_matrix();
+    let limit = (1.0 / margin + TOLERANCE).min(1.0);
+    for x in [min[0], max[0]] {
+        for y in [min[1], max[1]] {
+            for z in [min[2], max[2]] {
+                let [cx, cy, cz, cw] = clip.transform_vec4([x, y, z, 1.0]);
+                if !cx.is_finite()
+                    || !cy.is_finite()
+                    || !cz.is_finite()
+                    || cw != 1.0
+                    || f64::from(cx).abs() > limit
+                    || f64::from(cy).abs() > limit
+                    || !(0.0..=1.0).contains(&cz)
+                {
+                    return Err(failure());
+                }
+            }
+        }
+    }
+    Ok(candidate)
 }
 
 impl TriaEngine {
@@ -366,6 +477,30 @@ impl TriaEngine {
         )?;
         let old = std::mem::replace(&mut self.camera, next);
         self.restart_controls().inspect_err(|_| self.camera = old)?;
+        Ok(true)
+    }
+
+    /// Frames a node or the whole scene using the active orthographic
+    /// camera and the same conservative bounds policy as world_bounds.
+    /// Preserves orientation, authored rectangle aspect and relative offset.
+    /// The finite margin must be >= 1. Empty bounds return false; invalid or
+    /// unrepresentable requests leave the active camera unchanged.
+    pub fn fit_orthographic_camera(&mut self, id: Option<u32>, margin: f32) -> Result<bool> {
+        let camera = self
+            .orthographic_camera
+            .ok_or("orthographic fit requires an orthographic camera")?;
+        if !margin.is_finite() || margin < 1.0 {
+            return Err("orthographic fit margin must be finite and >= 1".into());
+        }
+        if let Some(id) = id {
+            self.nodes.get(id)?;
+        }
+        self.pose_skins()?;
+        let Some(bounds) = self.bounds(id)? else {
+            return Ok(false);
+        };
+        let fitted = fitted_orthographic(camera, bounds, margin)?;
+        self.orthographic_camera = Some(fitted);
         Ok(true)
     }
 

@@ -197,12 +197,42 @@ impl DroppedMaps {
 /// while still rejecting hostile oversized texture sets.
 pub const DEFAULT_MAX_STAGE_TEXTURE_BYTES: usize = 512 << 20;
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum TextureAlphaPolicy {
+    Preserve,
+    Opaque,
+    GreenCoverage,
+}
+
+impl TextureAlphaPolicy {
+    // True only if an opaque request left the original bytes unmodified.
+    fn apply(self, pixels: &mut [u8]) -> bool {
+        match self {
+            Self::Preserve => false,
+            Self::Opaque => {
+                let mut already_opaque = true;
+                for alpha in pixels[3..].iter_mut().step_by(4) {
+                    already_opaque &= *alpha == 255;
+                    *alpha = 255;
+                }
+                already_opaque
+            }
+            Self::GreenCoverage => {
+                for rgba in pixels.as_chunks_mut::<4>().0 {
+                    *rgba = [255, 255, 255, rgba[1]];
+                }
+                false
+            }
+        }
+    }
+}
+
 type TextureCacheKey = (
     usize,
     WrapMode,
     WrapMode,
     ColorSpace,
-    bool,
+    TextureAlphaPolicy,
     TextureFilter,
     bool, // explicit level-zero linear
     bool, // complementary UV
@@ -214,7 +244,7 @@ struct TextureDecoder<'a, 'b> {
     textures: HashMap<TextureCacheKey, Arc<Texture>>,
     // Base RGBA storage is separate from each texture view's wrapping,
     // filter, color-space/UV metadata and resource handle. Opacity may change bytes.
-    decoded: HashMap<(usize, bool), Texture>,
+    decoded: HashMap<(usize, TextureAlphaPolicy), Texture>,
     stage: &'b mut Stage,
     bytes: usize,
     max_bytes: usize,
@@ -226,7 +256,7 @@ impl TextureDecoder<'_, '_> {
         &mut self,
         slot: Option<usize>,
         color_space: ColorSpace,
-        force_opaque: bool,
+        policy: TextureAlphaPolicy,
         secondary_uv: bool,
     ) -> Result<Option<Arc<Texture>>, ImportError> {
         let Some(t) = slot else {
@@ -255,7 +285,7 @@ impl TextureDecoder<'_, '_> {
             sampler.wrap_s,
             sampler.wrap_t,
             color_space,
-            force_opaque,
+            policy,
             filter,
             linear_level_zero,
             secondary_uv,
@@ -263,7 +293,7 @@ impl TextureDecoder<'_, '_> {
         if let Some(texture) = self.textures.get(&key) {
             return Ok(Some(texture.clone()));
         }
-        let base = self.decode_base(t, sampler.image, force_opaque)?;
+        let base = self.decode_base(t, sampler.image, policy)?;
         // Preserve the logical per-view budget: backends may still allocate
         // separate GPU resources, and per-view sampling metadata is independent.
         self.bytes = self.view_total(base.rgba().len())?;
@@ -287,30 +317,32 @@ impl TextureDecoder<'_, '_> {
     }
 
     /// Decode once for a source image and byte-changing alpha policy. A raw
-    /// cached image can derive an opaque view without another decode. An opaque
-    /// version cannot restore discarded alpha; if raw was not cached it must
-    /// be decoded on demand. This avoids retaining unused extra source copies.
+    /// cached image can derive an opaque or standalone coverage view without
+    /// another decode. A derived view cannot restore discarded components;
+    /// if raw was not cached it must be decoded on demand.
     fn decode_base(
         &mut self,
         texture: usize,
         image: usize,
-        force_opaque: bool,
+        policy: TextureAlphaPolicy,
     ) -> Result<Texture, ImportError> {
-        if let Some(base) = self.decoded.get(&(image, force_opaque)) {
+        if let Some(base) = self.decoded.get(&(image, policy)) {
             return Ok(base.clone());
         }
-        if force_opaque && let Some(raw) = self.decoded.get(&(image, false)) {
+        if policy != TextureAlphaPolicy::Preserve
+            && let Some(raw) = self.decoded.get(&(image, TextureAlphaPolicy::Preserve))
+        {
             self.view_total(raw.rgba().len())?;
-            let base = if raw.rgba()[3..].iter().step_by(4).all(|&a| a == 255) {
+            let base = if policy == TextureAlphaPolicy::Opaque
+                && raw.rgba()[3..].iter().step_by(4).all(|&a| a == 255)
+            {
                 raw.clone()
             } else {
                 let mut pixels = raw.rgba().to_vec();
-                for alpha in pixels[3..].iter_mut().step_by(4) {
-                    *alpha = 255;
-                }
+                policy.apply(&mut pixels);
                 Texture::new(raw.width(), raw.height(), pixels)?
             };
-            self.decoded.insert((image, true), base.clone());
+            self.decoded.insert((image, policy), base.clone());
             return Ok(base);
         }
 
@@ -320,19 +352,14 @@ impl TextureDecoder<'_, '_> {
             .asset
             .decode_texture_with_limits(texture, self.limits)?;
         self.view_total(data.pixels.len())?;
-        let mut already_opaque = force_opaque;
-        if force_opaque {
-            for alpha in data.pixels[3..].iter_mut().step_by(4) {
-                already_opaque &= *alpha == 255;
-                *alpha = 255;
-            }
-        }
+        let already_opaque = policy.apply(&mut data.pixels);
         let base = Texture::new(data.width, data.height, data.pixels)?;
-        self.decoded.insert((image, force_opaque), base.clone());
+        self.decoded.insert((image, policy), base.clone());
         if already_opaque {
             // A fully opaque source did not need alpha modification, so it can
             // also satisfy later alpha-preserving requests with the same pixels.
-            self.decoded.insert((image, false), base.clone());
+            self.decoded
+                .insert((image, TextureAlphaPolicy::Preserve), base.clone());
         }
         Ok(base)
     }
@@ -700,35 +727,41 @@ impl Imported {
                         material.occlusion_uv = uv_transform(m.uv.occlusion);
                         material.emissive_uv = uv_transform(m.uv.emissive);
 
-                        let force_opaque = m.alpha_mode == AlphaMode::Opaque;
-                        material.texture = tex_decoder.decode_slot(
-                            m.base_color_texture,
-                            ColorSpace::Srgb,
-                            force_opaque,
-                            false,
-                        )?;
+                        let (color_slot, policy) =
+                            if m.base_color_texture.is_none() && m.opacity_texture.is_some() {
+                                (m.opacity_texture, TextureAlphaPolicy::GreenCoverage)
+                            } else {
+                                let policy = if m.alpha_mode == AlphaMode::Opaque {
+                                    TextureAlphaPolicy::Opaque
+                                } else {
+                                    TextureAlphaPolicy::Preserve
+                                };
+                                (m.base_color_texture, policy)
+                            };
+                        material.texture =
+                            tex_decoder.decode_slot(color_slot, ColorSpace::Srgb, policy, false)?;
                         material.normal_texture = tex_decoder.decode_slot(
                             m.normal_texture,
                             ColorSpace::Linear,
-                            false,
+                            TextureAlphaPolicy::Preserve,
                             dropped.secondary_normal,
                         )?;
                         material.metallic_roughness_texture = tex_decoder.decode_slot(
                             m.metallic_roughness_texture,
                             ColorSpace::Linear,
-                            false,
+                            TextureAlphaPolicy::Preserve,
                             dropped.secondary_metallic_roughness,
                         )?;
                         material.occlusion_texture = tex_decoder.decode_slot(
                             m.occlusion_texture,
                             ColorSpace::Linear,
-                            false,
+                            TextureAlphaPolicy::Preserve,
                             dropped.secondary_occlusion,
                         )?;
                         material.emissive_texture = tex_decoder.decode_slot(
                             m.emissive_texture,
                             ColorSpace::Srgb,
-                            false,
+                            TextureAlphaPolicy::Preserve,
                             dropped.secondary_emissive,
                         )?;
                     }

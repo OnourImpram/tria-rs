@@ -440,8 +440,12 @@ pub fn load_obj(text: &str) -> Result<Asset> {
 }
 
 /// Import OBJ with an application-supplied resolver for material libraries and
-/// `map_Kd` and `map_Ke` image names, including complete three-component `-s` / `-o` prefixes.
-/// Emissive maps do not change the authored `Ke` factor (zero if omitted).
+/// `map_Kd`, `map_Ke`, `norm` and standalone `map_d` image names, including complete
+/// three-component `-s` / `-o` prefixes. Emissive maps do not change the authored
+/// `Ke` factor (zero if omitted). Standalone dissolve maps retain their original
+/// source and use the green channel for linear opacity at stage import; the
+/// authored `d` / `Tr` multiplier is preserved. Paired diffuse/dissolve maps
+/// are not supported: `map_Kd` retains its prior behavior and `map_d` is omitted.
 /// Other map options and shorter triplets are omitted. The accepted image name
 /// remainder is passed through verbatim without path interpretation. The
 /// resolver must not trust names as filesystem paths.
@@ -558,6 +562,7 @@ pub fn load_obj_with<'a>(
     if asset.meshes.is_empty() {
         return Err(AssetError::Invalid("OBJ contains no faces"));
     }
+    library.finish(&mut asset, &mut limits, &mut resolve)?;
     asset.scenes.push(AssetScene {
         name: "OBJ".to_owned(),
         roots: (0..asset.nodes.len()).collect(),

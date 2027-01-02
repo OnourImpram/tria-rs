@@ -492,13 +492,13 @@ pub(crate) struct GpuMesh {
 }
 
 impl GpuMesh {
-    fn upload(
+    // Logical device admission is shared with a cold, unused static caster.
+    // It neither allocates nor inserts any resource in the cache.
+    fn check_upload_limits(
         device: &wgpu::Device,
-        queue: &wgpu::Queue,
         tier: RenderTier,
-        morph_layout: &wgpu::BindGroupLayout,
-        source: &Arc<MeshData>,
-    ) -> Result<Self, GpuError> {
+        source: &MeshData,
+    ) -> Result<(u32, usize), GpuError> {
         let v_count = source.vertices().len();
         check_buffer(device, v_count as u64 * size_of::<GpuVertex>() as u64)?;
         check_buffer(device, size_of_val(source.indices()) as u64)?;
@@ -525,7 +525,19 @@ impl GpuMesh {
         }
         let morph_capacity = usize::try_from(morph_texels)
             .map_err(|_| GpuError::InvalidFrame("morph delta count exceeds usize"))?;
+        Ok((count, morph_capacity))
+    }
 
+    fn upload(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        tier: RenderTier,
+        morph_layout: &wgpu::BindGroupLayout,
+        source: &Arc<MeshData>,
+    ) -> Result<Self, GpuError> {
+        let (count, morph_capacity) = Self::check_upload_limits(device, tier, source)?;
+        let v_count = source.vertices().len();
+        let targets = source.morph_targets();
         let data: Vec<GpuVertex> = (0..v_count).map(source_vertex(source)).collect();
 
         let vertices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -1312,21 +1324,40 @@ impl Cache {
             {
                 continue;
             }
+            let m = &draw.material;
+            // Prepared excludes raw custom shaders in the caster-only route:
+            // no custom depth variant, color, or selection pass consumes them.
+            // Limit this optimization to static triangles without morph targets;
+            // visible, styled and morph paths retain their previous behavior.
+            let caster_custom_unused = caster_only
+                && draw.shadows.cast
+                && draw.spread().is_none()
+                && draw.mesh.topology() == Topology::TriangleList
+                && draw.mesh.morph_targets().is_empty()
+                && matches!(m.effective_shading_model(), ShadingModel::CustomShader(_));
             let mesh_key = Arc::as_ptr(&draw.mesh) as usize;
             // Wide lines and sized points come as triangles of their own.
             if draw.spread().is_none()
                 && let Entry::Vacant(slot) = self.meshes.entry(mesh_key)
             {
-                slot.insert(GpuMesh::upload(
-                    device,
-                    queue,
-                    self.tier,
-                    &pipe.morph_layout,
-                    &draw.mesh,
-                )?);
-                prepared.stats.mesh_uploads += 1;
+                if caster_custom_unused {
+                    GpuMesh::check_upload_limits(device, self.tier, &draw.mesh)?;
+                    // A static downlevel mesh's three dummy morph texels use
+                    // DataTexture2D's initial 16x1 extent without growing it.
+                    if self.tier == RenderTier::WebGl2Downlevel {
+                        check_extent(device, 16, 1)?;
+                    }
+                } else {
+                    slot.insert(GpuMesh::upload(
+                        device,
+                        queue,
+                        self.tier,
+                        &pipe.morph_layout,
+                        &draw.mesh,
+                    )?);
+                    prepared.stats.mesh_uploads += 1;
+                }
             }
-            let m = &draw.material;
             // Off-camera ordinary opaque triangle casters are never submitted
             // to color or selection. CSM reads only base alpha, not their
             // decoded normal/MR/AO/emissive maps. Preserve other upload paths,
@@ -1348,6 +1379,15 @@ impl Cache {
             .enumerate()
             {
                 let Some(tex) = tex else { continue };
+                // Keep the same cold decoded extent admission; compressed and
+                // resident paths (including baked promotions) are unchanged.
+                if caster_custom_unused
+                    && tex.compressed_data().is_none()
+                    && !self.textures.contains_key(&(Arc::as_ptr(tex) as usize))
+                {
+                    check_extent(device, tex.width(), tex.height())?;
+                    continue;
+                }
                 if caster_color_unused && slot != 0 && tex.compressed_data().is_none() {
                     // Match the cold-source extent admission that ensure_texture
                     // would perform, without allocating/uploading a dead slot.

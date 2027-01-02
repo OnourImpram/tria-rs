@@ -188,6 +188,7 @@ pub(super) fn load<'a>(
             double_sided: raw.double_sided,
             unlit: pbr_extensions.unlit,
             base_color_texture: slot(&pbr.base_color_texture)?,
+            opacity_texture: None,
             metallic_roughness_texture: slot(&pbr.metallic_roughness_texture)?,
             normal_texture: slot(&raw.normal_texture)?,
             occlusion_texture: slot(&raw.occlusion_texture)?,

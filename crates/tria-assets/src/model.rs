@@ -153,6 +153,10 @@ pub struct Material {
     pub uv: MaterialUv,
     /// sRGB base-color texture index.
     pub base_color_texture: Option<usize>,
+    /// Standalone Wavefront dissolve-map texture index. Its green channel
+    /// supplies linear opacity, with the UV transform of the base-color slot.
+    /// A base-color texture takes precedence if both slots are authored.
+    pub opacity_texture: Option<usize>,
     /// Linear green-channel roughness and blue-channel metallic texture.
     pub metallic_roughness_texture: Option<usize>,
     /// Linear normal texture index.
@@ -183,6 +187,7 @@ impl Default for Material {
             unlit: false,
             uv: MaterialUv::default(),
             base_color_texture: None,
+            opacity_texture: None,
             metallic_roughness_texture: None,
             normal_texture: None,
             occlusion_texture: None,
@@ -195,8 +200,8 @@ impl Default for Material {
 }
 
 impl Material {
-    /// UV set that [`MeshData::vertices`] carry: the one of the base color texture, or without
-    /// one that of the first of the normal, metallic-roughness, occlusion and emissive textures.
+    /// UV set that [`MeshData::vertices`] carry: the one of the base-color texture or standalone
+    /// opacity map, or the first of the normal, metallic-roughness, occlusion and emissive textures.
     #[must_use]
     pub fn uv_set(&self) -> usize {
         self.primary_uv().set
@@ -204,7 +209,10 @@ impl Material {
     /// Coordinates and transform of the slot selected by [`Self::uv_set`].
     pub(crate) fn primary_uv(&self) -> UvTransform {
         let used = [
-            (self.base_color_texture, self.uv.base_color),
+            (
+                self.base_color_texture.or(self.opacity_texture),
+                self.uv.base_color,
+            ),
             (self.normal_texture, self.uv.normal),
             (self.metallic_roughness_texture, self.uv.metallic_roughness),
             (self.occlusion_texture, self.uv.occlusion),
@@ -425,7 +433,7 @@ fn decode_error(error: image::ImageError) -> AssetError {
 /// UV transforms retained for all five glTF metallic-roughness material slots.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct MaterialUv {
-    /// Color and opacity.
+    /// Color and opacity, including a standalone Wavefront dissolve map.
     pub base_color: UvTransform,
     /// Packed scalar factors.
     pub metallic_roughness: UvTransform,

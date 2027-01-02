@@ -84,6 +84,8 @@ on:
       - 'scripts/r112-studio-png-request-ownership/**'
       - 'scripts/r113-studio-timeline-gizmo.test.cjs'
       - 'scripts/r113-studio-timeline-gizmo/**'
+      - 'scripts/r114-studio-shader-graph-pointer.test.cjs'
+      - 'scripts/r114-studio-shader-graph-pointer/**'
       - 'scripts/r101-gpu-acquire/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
@@ -3842,6 +3844,13 @@ jobs:
           E="$RUNNER_TEMP/pages-browser-evidence/studio-timeline-gizmo"
           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
           bash scripts/r113-studio-timeline-gizmo/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
+      - name: R114 current Studio Shader Graph pointer ownership
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-graph-pointer"
+          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          bash scripts/r114-studio-shader-graph-pointer/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

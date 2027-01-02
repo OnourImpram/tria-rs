@@ -5607,5 +5607,50 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256((ROOT/"apps/studio/index.html").read_bytes()).hexdigest(),"a9833d4e48fb903188ca649fb4c84b0db4d52f7b9845faa0a6b447acd7703246")
 
 
+    def test_permanent_r114_studio_graph_pointer_ownership(self):
+        import ast, hashlib
+        from package import ROOT
+        workflow=(ROOT/".github/workflows/pages.yml").read_text(encoding="utf8")
+        build='python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior='      - name: R113 current Studio captured timeline camera\n'
+        step='      - name: R114 current Studio Shader Graph pointer ownership\n'
+        upload='      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build),1)
+        self.assertEqual(workflow.count(step),1)
+        self.assertLess(workflow.index(build),workflow.index(prior))
+        self.assertLess(workflow.index(prior),workflow.index(step))
+        self.assertLess(workflow.index(step),workflow.index(upload))
+        for exact in ("- 'scripts/r114-studio-shader-graph-pointer.test.cjs'","- 'scripts/r114-studio-shader-graph-pointer/**'"):
+            self.assertIn(exact,workflow)
+        body=workflow.split(step,1)[1].split('\n      - ',1)[0]
+        command='bash scripts/r114-studio-shader-graph-pointer/run-ordinary.sh "$ROOT" "$P" "$B" "$E"'
+        self.assertEqual(workflow.count(command),1)
+        for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-graph-pointer"','P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',command):
+            self.assertIn(exact,body)
+        pins={"scripts/r114-studio-shader-graph-pointer.test.cjs":"3acfcdbdb0056f46c45b6decf1617f8acd09e149bc8139727c7a7d52ac110113","scripts/r114-studio-shader-graph-pointer/browser.cjs":"46fff846555b0e12f293e47554543df6348514457f6c24ddeb947324cef9c6e9","scripts/r114-studio-shader-graph-pointer/verify.py":"0560f7d3ccc96b29b51ccc1dcc73122398b23696cadb42414da93236532d56c3","scripts/r114-studio-shader-graph-pointer/verify-pair.py":"f9b2b594ed9e968debba8a77f93eb2f2fa5f7f0eaae5a7d6fe45106f8f03dfc3","scripts/r114-studio-shader-graph-pointer/old-pair-pin.json":"ea39404240bd7441f0fc309352ba157a22f5ea996f60b03aef0d323e88656923","scripts/r114-studio-shader-graph-pointer/prepare-ordinary.py":"9b43e3993993f7948d2db90d76249352c5b41b9e575d92c5da8de5808f164f2f","scripts/r114-studio-shader-graph-pointer/run-ordinary.sh":"d91f480504571a76fcc68e0d957919ee542f641943de26f3b40733fb032d5e83"}
+        folder=ROOT/"scripts/r114-studio-shader-graph-pointer"
+        self.assertEqual({n for n in pins if n.startswith("scripts/r114-studio-shader-graph-pointer/")},{p.relative_to(ROOT).as_posix() for p in folder.rglob("*") if p.is_file()})
+        for name,expected in pins.items():
+            self.assertEqual(hashlib.sha256((ROOT/name).read_bytes()).hexdigest(),expected,name)
+        for name in ("prepare-ordinary.py","verify.py","verify-pair.py"):
+            ast.parse((folder/name).read_text(encoding="utf8"))
+        wrapper=(folder/"run-ordinary.sh").read_text(encoding="utf8")
+        prepare=(folder/"prepare-ordinary.py").read_text(encoding="utf8")
+        for exact in ('trap finish EXIT','capture prepare python3 -B scripts/r109-studio-authored-metallic/prepare-ordinary.py',
+                      'capture source env TRIA_R114_STUDIO_NODE_EDITOR="$R/apps/studio/node_editor.js" node --test --test-reporter=tap',
+                      'capture browser timeout 8m node "$S/browser.cjs" new "$R" "$P/studio/index.html" "$B" "$E/raw"',
+                      'capture verify python3 -B "$S/verify.py" new',
+                      'capture pair python3 -B "$S/verify-pair.py" "$S/old-pair-pin.json"',
+                      'controlled_fixed=4 controlled_healthy=2 browser_fixed=1 browser_healthy=1 raw_browser=31 paired_native=30 paired_layout=10 reused_pages_build=1'):
+            self.assertIn(exact,wrapper)
+        self.assertEqual(wrapper.count('capture browser timeout 8m node "$S/browser.cjs"'),1)
+        self.assertEqual(wrapper.count('capture source env TRIA_R114_STUDIO_NODE_EDITOR='),1)
+        for forbidden in ('continue-on-error:','cargo build','npm install','scripts/studio.py --output','scripts/build_pages.py --output','cp -a "$P"'):
+            for content in (body,wrapper,prepare):
+                self.assertNotIn(forbidden,content)
+        self.assertEqual(hashlib.sha256((ROOT/"apps/studio/index.html").read_bytes()).hexdigest(),"a9833d4e48fb903188ca649fb4c84b0db4d52f7b9845faa0a6b447acd7703246")
+        self.assertEqual(hashlib.sha256((ROOT/"apps/studio/node_editor.js").read_bytes()).hexdigest(),"b3ed79fb759c3e3f68b08a3ec5627934453548e0fcff38bdf119e3f76e5f185e")
+
+
 if __name__ == "__main__":
     unittest.main()
