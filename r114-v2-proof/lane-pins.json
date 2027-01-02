@@ -1,0 +1,39 @@
+{
+  "assets": {
+    "changed": {
+      "crates/tria/tests/r114-mtl-mapd.tsv": {
+        "blob": "1ba9a4cbe264788ae3a361992ea24131b0f10665",
+        "bytes": 7654,
+        "sha256": "31fc2448caf6d6d9cf68c67c526ad2977ed862ff7a4f16466c4be8053f4346db"
+      },
+      "crates/tria/tests/r114_mtl_mapd.rs": {
+        "blob": "2c9db388162b5a72df30fe3490cf3ad3758d7513",
+        "bytes": 12470,
+        "sha256": "d93baeb2083c390b8fbd5b8ed6bb7a2359baaf96b8b4d2e17edac00456337f6e"
+      },
+      "scripts/verify-r114-mtl-mapd.py": {
+        "blob": "e303422608512171a1d997c3970cd10590a8a22a",
+        "bytes": 13472,
+        "sha256": "aeac2528c9541fac29cb1afe1a1a8ea866c62357fcb4d4b4c76fd867d966812a"
+      }
+    },
+    "patchSHA256": "2a1f8eea138b1a466bb47c67aee2344de2e515b27a00595bd6798b47de9c422b",
+    "tree": "e0f6fdcfe93c2c90602171a93bdb984b0700bc26"
+  },
+  "cpu": {
+    "changed": {
+      "crates/tria-render/src/r114_raw_point_picker_tests.rs": {
+        "blob": "29c45aa868962b8811eab65d1d28f2c36e37bfcd",
+        "bytes": 8724,
+        "sha256": "52d9b1fbcc724dd69895b593128fde8cc054c4d3b77a60954c1d156509bec994"
+      },
+      "crates/tria-render/src/raster.rs": {
+        "blob": "fba3b5e238d349480115a866a0a16d817f52be8b",
+        "bytes": 346475,
+        "sha256": "4761cda925b6ed4d46ebdefc19eb20e66465d660fe8b4b40d45182186d45c646"
+      }
+    },
+    "patchSHA256": "4d8a64a1f4fcf456628cc524259c0f358745d8f9c762bcda76aff42c1382af7a",
+    "tree": "1f13ea133af199e34217b46c7683c338fa273b35"
+  }
+}

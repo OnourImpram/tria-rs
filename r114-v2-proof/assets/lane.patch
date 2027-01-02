@@ -1,0 +1,605 @@
+diff --git a/crates/tria/tests/r114-mtl-mapd.tsv b/crates/tria/tests/r114-mtl-mapd.tsv
+new file mode 100644
+index 0000000..1ba9a4c
+--- /dev/null
++++ b/crates/tria/tests/r114-mtl-mapd.tsv
+@@ -0,0 +1,24 @@
++case	group	old	new	opacity	uv	budget	web	mtl	image
++plain-opaque	healthy	none	none	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a	-
++plain-dissolve	healthy	none	none	0.5	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a	-
++unsupported-option	healthy	none	none	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202d636c616d70206f6e202e2f6d61736b20696d6167652e706e670a	-
++legacy-kd	healthy	base	base	0.5	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f4b64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++legacy-ke	healthy	emissive	emissive	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f4b65202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++legacy-norm	healthy	normal	normal	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6e6f726d202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++prior-missing	deny	missing	missing	0.5	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f4b64202e2f6d61736b20696d6167652e706e670a	-
++prior-encoding	deny	encoding	encoding	0.5	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f4b64202e2f6d61736b20696d6167652e706e670a	6e6f742d616e2d696d616765
++prior-syntax	deny	syntax	syntax	0.5	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f4b64202d73204e614e20312031202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++prior-encoded-short	deny	encoded	encoded	0.5	1,1,0,0	encoded-short	0	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f4b64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++prior-decoded-short	deny	decoded	decoded	0.5	1,1,0,0	stage-short	0	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f4b64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-opaque-factor	target	none	mask	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-dissolve-factor	target	none	mask	0.5	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-transparency-factor	target	none	mask	0.75	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a5472202e32350a6d61705f64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-before-dissolve	target	none	mask	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6d61705f64202e2f6d61736b20696d6167652e706e670a6420310a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-transform	target	none	mask	0.5	2,0.5,0.25,-0.125	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a64202e350a6d61705f64202d732032202e352031202d6f202e3235202e3632352030202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-encoded-exact	target	none	mask	1	1,1,0,0	encoded-exact	0	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-decoded-exact	target	none	mask	1	1,1,0,0	stage-exact	0	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-missing	target	none	missing	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202e2f6d61736b20696d6167652e706e670a	-
++mapd-encoding	target	none	encoding	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202e2f6d61736b20696d6167652e706e670a	6e6f742d616e2d696d616765
++mapd-syntax	target	none	syntax	1	1,1,0,0	default	1	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202d73204e614e20312031202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-encoded-short	target	none	encoded	1	1,1,0,0	encoded-short	0	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
++mapd-decoded-short	target	none	decoded	1	1,1,0,0	stage-short	0	6e65776d746c20496e6b0a4b642031203120310a4b65202e3235202e313235202e303632350a506d20300a507220310a6420310a6d61705f64202e2f6d61736b20696d6167652e706e670a	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000001a4944415478da63e06178fe9fd761e27e86af0d0cf50cff3918003e63068b467daaa20000000049454e44ae426082
+diff --git a/crates/tria/tests/r114_mtl_mapd.rs b/crates/tria/tests/r114_mtl_mapd.rs
+new file mode 100644
+index 0000000..2c9db38
+--- /dev/null
++++ b/crates/tria/tests/r114_mtl_mapd.rs
+@@ -0,0 +1,278 @@
++//! Bounded standalone MTL map_d coverage, literal green-channel oracle.
++//! No paired diffuse-map, general MTL, or physical renderer claim.
++#![cfg(feature = "assets")]
++
++use std::{fmt::Write as _, sync::Arc};
++use tria::{
++    ImportError,
++    assets::{self, AlphaMode, Asset, AssetError, Image, Limits, WrapMode},
++    export::GlbExport,
++    prelude::*,
++    render::TextureTransform,
++};
++
++const CORPUS: &str = include_str!("r114-mtl-mapd.tsv");
++const OBJ: &str = "mtllib opacity.mtl\no MaskQuad\nv -.8 -.8 .25\nv .8 -.8 .25\nv .8 .8 .25\nv -.8 .8 .25\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nvn 0 0 1\nusemtl Ink\nf 1/1/1 2/2/1 3/3/1\nf 1/1/1 3/3/1 4/4/1\n";
++const LIB: &str = "opacity.mtl";
++const IMG: &str = "./mask image.png";
++const SOURCE: [u8; 16] = [12, 0, 231, 255, 13, 64, 145, 191, 245, 128, 0, 127, 0, 255, 8, 0];
++const MASK: [u8; 16] = [255, 255, 255, 0, 255, 255, 255, 64, 255, 255, 255, 128, 255, 255, 255, 255];
++const ENCODING: &str = "unrecognized image encoding (expected PNG, JPEG, WebP or TGA)";
++
++#[derive(Clone, Copy)]
++struct Case<'a> {
++    name: &'a str,
++    group: &'a str,
++    old: &'a str,
++    new: &'a str,
++    opacity: f32,
++    uv: [f32; 4],
++    budget: &'a str,
++    mtl: &'a str,
++    image: &'a str,
++}
++
++fn rows() -> impl Iterator<Item = Case<'static>> {
++    CORPUS.lines().skip(1).map(|line| {
++        let fields: Vec<_> = line.split('\t').collect();
++        let &[name, group, old, new, opacity, uv, budget, _, mtl, image] = fields.as_slice() else {
++            panic!("R114 invalid frozen corpus");
++        };
++        Case {name, group, old, new, opacity: opacity.parse().unwrap(),
++            uv: uv.split(',').map(|n| n.parse().unwrap()).collect::<Vec<_>>().try_into().unwrap(),
++            budget, mtl, image}
++    })
++}
++
++fn unhex(s: &str) -> Vec<u8> {
++    assert_eq!(s.len() % 2, 0);
++    s.as_bytes().as_chunks::<2>().0.iter()
++        .map(|v| u8::from_str_radix(std::str::from_utf8(v).unwrap(), 16).unwrap()).collect()
++}
++
++fn hex(b: &[u8]) -> String {
++    let mut s = String::with_capacity(2 * b.len());
++    for v in b { write!(&mut s, "{v:02x}").unwrap(); }
++    s
++}
++
++fn transform(c: Case<'_>) -> TextureTransform {
++    TextureTransform {scale: [c.uv[0], c.uv[1]], offset: [c.uv[2], c.uv[3]], rotation: 0.}
++}
++
++fn err_kind(e: AssetError) -> &'static str {
++    match e {
++        AssetError::MissingResource(uri) if uri == IMG => "missing",
++        AssetError::Unsupported(s) if s == ENCODING => "encoding",
++        AssetError::Wavefront {line: 7, reason: "expected finite number"} => "syntax",
++        AssetError::Limit("external image bytes") => "encoded",
++        AssetError::Limit("decoded stage textures") => "decoded",
++        _ => panic!("R114 unexpected typed error: {e:?}"),
++    }
++}
++
++fn classify(c: Case<'_>, actual: &str) -> bool {
++    let old = actual != c.new;
++    assert_eq!(actual, if old { c.old } else { c.new });
++    assert_eq!(old, old && c.group == "target");
++    old
++}
++
++fn raw_asset(c: Case<'_>) -> (Result<Asset, AssetError>, Vec<String>) {
++    let mut mtl = unhex(c.mtl);
++    let mut image = (c.image != "-").then(|| unhex(c.image));
++    let limits = Limits {
++        max_buffer_bytes: match c.budget {
++            "encoded-exact" => mtl.len() + image.as_ref().unwrap().len(),
++            "encoded-short" => mtl.len() + image.as_ref().unwrap().len() - 1,
++            _ => Limits::default().max_buffer_bytes,
++        },
++        ..Limits::default()
++    };
++    let mut calls = Vec::new();
++    let a = assets::load_obj_with(OBJ, limits, |name| {
++        calls.push(name.to_owned());
++        match name {LIB => Some(mtl.as_slice()), IMG => image.as_deref(), _ => panic!("unexpected resolver name")}
++    });
++    assert_eq!(hex(&mtl), c.mtl);
++    if let Some(ref mut image) = image {
++        assert_eq!(hex(image), c.image);
++        image.fill(0xa5);
++    }
++    mtl.fill(0xa5); // the returned Asset must own its source bytes.
++    (a, calls)
++}
++
++fn stage(a: &Asset, c: Case<'_>) -> Result<Imported, ImportError> {
++    match c.budget {
++        "stage-exact" => Imported::from_asset_with_texture_budget(a, 16),
++        "stage-short" => Imported::from_asset_with_texture_budget(a, 15),
++        _ => Imported::from_asset(a),
++    }
++}
++
++fn material(m: &Imported) -> &Material {
++    let mut found = None;
++    for &n in m.nodes.iter().flatten() {
++        for b in m.stage.node_bindings(n) {
++            assert!(found.is_none());
++            found = Some(m.stage.materials.get(b.material).unwrap());
++        }
++    }
++    found.unwrap()
++}
++
++fn raw_shape(a: &Asset) {
++    assert_eq!(a.meshes.len(), 1);
++    let p = &a.meshes[0].primitives[0];
++    assert_eq!(p.mesh.indices(), [0,1,2,0,2,3]);
++    assert_eq!(p.mesh.vertices().len(), 4);
++    assert_eq!(p.mesh.vertices().iter().map(|v|v.uv).collect::<Vec<_>>(), [[0.,1.],[1.,1.],[1.,0.],[0.,0.]]);
++    assert_eq!(a.materials.len(), 1);
++}
++
++fn actual_kind(m: &Material) -> &'static str {
++    assert!(m.metallic_roughness_texture.is_none() && m.occlusion_texture.is_none());
++    let count = [m.texture.is_some(),m.emissive_texture.is_some(),m.normal_texture.is_some()].into_iter().filter(|v|*v).count();
++    assert!(count<=1);
++    if let Some(ref t) = m.texture { if t.rgba()==&MASK[..] { "mask" } else { assert_eq!(t.rgba(),SOURCE); "base" } }
++    else if m.emissive_texture.is_some() {"emissive"} else if m.normal_texture.is_some() {"normal"} else {"none"}
++}
++
++fn check_material(m: &Material, c: Case<'_>, kind: &str) {
++    assert_eq!(m.base_color, [1.,1.,1.,c.opacity]);
++    assert_eq!(m.emissive, [0.25,0.125,0.0625]);
++    assert_eq!(m.blend, kind=="mask" || c.opacity<1.);
++    assert!(m.alpha_cutoff.is_none());
++    assert_eq!(m.metallic, 0.);
++    assert_eq!(m.roughness, 1.);
++    assert_eq!(actual_kind(m),kind);
++    let (t, uv) = match kind {
++        "mask"|"base" => (&m.texture,m.base_color_uv),
++        "emissive" => (&m.emissive_texture,m.emissive_uv),
++        "normal" => (&m.normal_texture,m.normal_uv),
++        "none" => return,
++        _=>panic!("invalid material kind"),
++    };
++    let t=t.as_ref().unwrap();
++    assert_eq!((t.width(),t.height()),(2,2));
++    assert_eq!(t.rgba(), if kind=="mask" {&MASK} else {&SOURCE});
++    assert_eq!(t.color_space(), if kind=="normal" {ColorSpace::Linear} else {ColorSpace::Srgb});
++    assert_eq!(t.address_modes(),[AddressMode::Repeat;2]);
++    assert_eq!(t.filter(),TextureFilter::Linear);
++    assert_eq!(uv,transform(c));
++}
++
++fn raw_metadata(a: &Asset, c: Case<'_>, calls: &[String]) {
++    raw_shape(a);
++    assert_eq!(a.materials[0].base_color,[1.,1.,1.,c.opacity]);
++    assert_eq!(a.images.len(), a.textures.len());
++    if a.images.is_empty() {
++        assert_eq!(calls,[LIB]);
++    } else {
++        assert_eq!(calls,[LIB,IMG]);
++        assert_eq!(a.images.len(),1);
++        assert_eq!(a.textures[0].image,0);
++        assert_eq!((a.textures[0].wrap_s,a.textures[0].wrap_t),(WrapMode::Repeat,WrapMode::Repeat));
++        match &a.images[0] {
++            Image::Encoded(b)=>assert_eq!(hex(b),c.image),
++            Image::External(n)=>{assert_eq!(n,IMG);assert_eq!(c.image,"-");}
++        }
++    }
++}
++
++fn reference(c: Case<'_>, kind: &str) -> Imported {
++    let mtl = format!("newmtl Ink\nKd 1 1 1\nKe .25 .125 .0625\nPm 0\nPr 1\nd {}\n",c.opacity);
++    let a=assets::load_obj_with(OBJ,Limits::default(),|uri| (uri==LIB).then_some(mtl.as_bytes())).unwrap();
++    let mut imported=Imported::from_asset(&a).unwrap();
++    if kind=="none" {return imported;}
++    let mut material=material(&imported).clone();
++    let pixels=if kind=="mask" {MASK} else {SOURCE};
++    let t=Arc::new(Texture::new(2,2,pixels.to_vec()).unwrap()
++        .with_color_space(if kind=="normal" {ColorSpace::Linear} else {ColorSpace::Srgb})
++        .with_address_modes(AddressMode::Repeat,AddressMode::Repeat));
++    match kind {
++        "base"|"mask"=>{material.texture=Some(t);material.base_color_uv=transform(c);if kind=="mask"{material.blend=true;}},
++        "emissive"=>{material.emissive_texture=Some(t);material.emissive_uv=transform(c);},
++        "normal"=>{material.normal_texture=Some(t);material.normal_uv=transform(c);},
++        _=>panic!("invalid reference kind"),
++    }
++    let binding=imported.nodes.iter().flatten().find_map(|&n|imported.stage.node_bindings(n).first().copied()).unwrap();
++    imported.stage.materials.replace(binding.material,material).unwrap();
++    imported
++}
++
++fn frame(m: &Imported) -> Vec<u8> {
++    let mut f=m.stage.extract(Mat4::IDENTITY,Vec3::Z*2.,false).unwrap();
++    f.clear=[0.;4];f.ambient=[0.5;3];f.sun.direction=Vec3::Z;f.sun.color=[0.75;3];
++    f.lights.sun=Some(f.sun);f.lights.hemisphere=None;f.lights.environment=None;
++    f.lights.directionals.clear();f.lights.points.clear();f.lights.spots.clear();
++    f.environment=None;f.csm=None;f.post_process.tone_map=ToneMapMode::Linear;
++    let mut fb=SoftwareFramebuffer::new(24,20).unwrap();fb.render(&f).unwrap();
++    let pixels:Vec<_>=fb.pixels().iter().flatten().copied().collect();
++    assert!(pixels.as_chunks::<4>().0.iter().any(|p|p[3]>0));
++    pixels
++}
++
++// Marker fields are frozen printable ASCII names, exact resolver paths and
++// lowercase hex. Refuse an unsafe JSON string rather than escaping ambiguously.
++fn json_string(s: &str) -> String {
++    assert!(s.bytes().all(|b| (b' '..=b'~').contains(&b) && b != b'"' && b != b'\\'));
++    format!("\"{s}\"")
++}
++
++fn json_calls(calls: &[String]) -> String {
++    format!("[{}]", calls.iter().map(|s| json_string(s)).collect::<Vec<_>>().join(","))
++}
++
++fn mark_error(c:Case<'_>, calls:&[String], error:&str) -> bool {
++    let old=classify(c,error);
++    assert_eq!(calls,if error=="syntax" {vec![LIB]} else {vec![LIB,IMG]});
++    println!("R114_MAPD_NATIVE {{\"calls\":{},\"case\":{},\"group\":{},\"observed\":{},\"typed\":true}}",
++        json_calls(calls), json_string(c.name), json_string(c.group), json_string(error));
++    old
++}
++
++fn run(c:Case<'_>) -> bool {
++    let (a,calls)=raw_asset(c);
++    let a=match a {Ok(a)=>a,Err(e)=>return mark_error(c,&calls,err_kind(e))};
++    raw_metadata(&a,c,&calls);
++    let model=match stage(&a,c) {
++        Ok(m)=>m,
++        Err(ImportError::Asset(e))=>return mark_error(c,&calls,err_kind(e)),
++        Err(e)=>panic!("R114 unexpected import failure {e:?}"),
++    };
++    let kind=actual_kind(material(&model));
++    let old=classify(c,kind);
++    assert_eq!(calls,if kind=="none" {vec![LIB]} else {vec![LIB,IMG]});
++    assert_eq!(a.materials[0].alpha_mode,if kind=="mask"||c.opacity<1. {AlphaMode::Blend} else {AlphaMode::Opaque});
++    if kind!="none" {
++        let original=a.decode_texture(0).unwrap();
++        assert_eq!((original.width,original.height),(2,2));assert_eq!(original.pixels,SOURCE);
++    }
++    check_material(material(&model),c,kind);
++    let reference=reference(c,kind);check_material(material(&reference),c,kind);
++    let pixels=frame(&model);let rp=frame(&reference);assert_eq!(pixels,rp);
++    if kind=="mask" {assert!(pixels.as_chunks::<4>().0.iter().any(|p| p[3]>0&&p[3]<255));}
++    let glb=GlbExport::new(&model.stage).to_bytes().unwrap();
++    let imported=Imported::glb(&glb).unwrap();check_material(material(&imported),c,kind);
++    let reopened=assets::load_glb(&glb).unwrap();
++    assert_eq!(reopened.materials.len(),1);
++    let m=&reopened.materials[0];
++    assert_eq!(m.alpha_mode,if kind=="mask"||c.opacity<1. {AlphaMode::Blend} else {AlphaMode::Opaque});
++    let slot=match kind {"mask"|"base"=>m.base_color_texture,"emissive"=>m.emissive_texture,"normal"=>m.normal_texture,"none"=>None,_=>unreachable!()};
++    if kind=="none" {assert!(reopened.images.is_empty()&&reopened.textures.is_empty());}
++    else {assert_eq!(reopened.decode_texture(slot.unwrap()).unwrap().pixels,if kind=="mask"{MASK}else{SOURCE});}
++    assert_eq!(frame(&imported),pixels);
++    println!("R114_MAPD_NATIVE {{\"calls\":{},\"case\":{},\"frame\":{},\"glb\":{},\"group\":{},\"observed\":{},\"owned\":true,\"reference\":{}}}",
++        json_calls(&calls), json_string(c.name), json_string(&hex(&pixels)), json_string(&hex(&glb)),
++        json_string(c.group), json_string(kind), json_string(&hex(&rp)));
++    old
++}
++
++#[test]
++fn r114_mapd_controls() {let r:Vec<_>=rows().filter(|c|c.group=="healthy").collect();assert_eq!(r.len(),6);for c in r{assert!(!run(c));}}
++#[test]
++fn r114_mapd_prior_denials() {let r:Vec<_>=rows().filter(|c|c.group=="deny").collect();assert_eq!(r.len(),5);for c in r{assert!(!run(c));}}
++#[test]
++fn r114_mapd_required() {let r:Vec<_>=rows().filter(|c|c.group=="target").collect();assert_eq!(r.len(),12);let n:usize=r.into_iter().map(|c|usize::from(run(c))).sum();assert_eq!(n,0,"R114_MAPD_REQUIRED");}
+diff --git a/scripts/verify-r114-mtl-mapd.py b/scripts/verify-r114-mtl-mapd.py
+new file mode 100644
+index 0000000..e303422
+--- /dev/null
++++ b/scripts/verify-r114-mtl-mapd.py
+@@ -0,0 +1,285 @@
++#!/usr/bin/env python3
++"""Replay actual R114 standalone dissolve-map old/new raw, no execution."""
++import argparse
++import hashlib
++import json
++from pathlib import Path
++import re
++import struct
++import zlib
++
++ROOT = Path(__file__).resolve().parents[1]
++CORPUS = "crates/tria/tests/r114-mtl-mapd.tsv"
++NATIVE = "crates/tria/tests/r114_mtl_mapd.rs"
++WEB = "packages/tria-web/test/r114-mtl-mapd.test.mjs"
++CORPUS_SHA = "31fc2448caf6d6d9cf68c67c526ad2977ed862ff7a4f16466c4be8053f4346db"
++NATIVE_SHA = "d93baeb2083c390b8fbd5b8ed6bb7a2359baaf96b8b4d2e17edac00456337f6e"
++SOURCE_SHA = "182a0d2d7059a7f4d6bb9b6427d2938997aa89605246e0f8a197ecc75bf1e0fa"
++INSTALLED_SHA = "f126484060d9b943e9181ffb6b265bea7ebcef94cc65dbe69b803d5243a46bee"
++REPLACE = (
++    (b"../src/index.ts", b"@tria-rs/web"),
++    (b"../src/gpu.ts", b"@tria-rs/web/gpu"),
++    (b"../wasm/tria_wasm_bg.wasm", b"./node_modules/@tria-rs/web/wasm/tria_wasm_bg.wasm"),
++    (b"../wasm/tria_wasm_gpu_bg.wasm", b"./node_modules/@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"),
++    (b"../../../crates/tria/tests/r114-mtl-mapd.tsv", b"./r114-mtl-mapd.tsv"),
++)
++REFERENCE = {
++    "release": "r188",
++    "loader": "https://raw.githubusercontent.com/mrdoob/three.js/r188/examples/jsm/loaders/MTLLoader.js",
++    "shader": "https://raw.githubusercontent.com/mrdoob/three.js/r188/src/renderers/shaders/ShaderChunk/alphamap_fragment.glsl.js",
++    "scope": "source semantics only: standalone map_d selects alphaMap and green coverage; no reference runtime or physical renderer parity",
++}
++SOURCE = bytes([12,0,231,255,13,64,145,191,245,128,0,127,0,255,8,0])
++MASK = bytes(v for g in SOURCE[1::4] for v in (255,255,255,g))
++TESTS = ("r114_mapd_controls", "r114_mapd_prior_denials", "r114_mapd_required")
++TITLES = (
++    "R114 standalone opacity base entry remains model-free",
++    "R114 standalone opacity retained map controls",
++    "R114 standalone opacity prior denials",
++    "R114 standalone opacity required",
++)
++SENTINEL = "R114_MAPD_REQUIRED"
++LIB, IMG = "opacity.mtl", "./mask image.png"
++SUCCESS = {"none","base","emissive","normal","mask"}
++ERROR = {"missing","encoding","syntax","encoded","decoded"}
++
++
++def sha(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def unique_json(text):
++    def object_(pairs):
++        result = {}
++        for k, v in pairs:
++            assert k not in result
++            result[k] = v
++        return result
++    return json.loads(text, object_pairs_hook=object_)
++
++
++def transform(data):
++    assert sha(data) == SOURCE_SHA
++    for old, new in REPLACE:
++        assert data.count(old + b'"') == 1
++        data = data.replace(old + b'"', new + b'"')
++    assert sha(data) == INSTALLED_SHA
++    inverse = data
++    for old, new in reversed(REPLACE):
++        assert inverse.count(new + b'"') == 1
++        inverse = inverse.replace(new + b'"', old + b'"')
++    assert sha(inverse) == SOURCE_SHA
++    return data
++
++
++def png_rgba(raw):
++    assert raw[:8] == b"\x89PNG\r\n\x1a\n"
++    at = 8
++    stream = bytearray()
++    ihdr = end = False
++    while at < len(raw):
++        length = struct.unpack_from(">I", raw, at)[0]
++        typ = raw[at+4:at+8]
++        data = raw[at+8:at+8+length]
++        assert len(data) == length
++        crc = struct.unpack_from(">I",raw,at+8+length)[0]
++        assert zlib.crc32(typ + data) & 0xffffffff == crc
++        at += 12 + length
++        if typ == b"IHDR":
++            assert not ihdr and struct.unpack(">IIBBBBB",data)==(2,2,8,6,0,0,0)
++            ihdr = True
++        elif typ == b"IDAT":
++            assert ihdr and not end
++            stream += data
++        elif typ == b"IEND":
++            assert ihdr and not end and not data and at == len(raw)
++            end = True
++        else:
++            assert False, typ
++    assert end
++    data = zlib.decompress(stream)
++    assert len(data) == 18
++    previous = [0]*8
++    result = []
++    for y in range(2):
++        filt, *row = data[y*9:y*9+9]
++        assert 0 <= filt <= 4
++        decoded = []
++        for x, value in enumerate(row):
++            a, b = decoded[x-4] if x >= 4 else 0, previous[x]
++            c = previous[x-4] if x >= 4 else 0
++            p = a+b-c
++            pa,pb,pc = abs(p-a),abs(p-b),abs(p-c)
++            predictor = (0,a,b,(a+b)//2,a if pa<=pb and pa<=pc else b if pb<=pc else c)[filt]
++            decoded.append((value+predictor)&255)
++        result.extend(decoded)
++        previous=decoded
++    return bytes(result)
++
++
++def fixtures(root):
++    raw=(root/CORPUS).read_bytes(); assert sha(raw)==CORPUS_SHA
++    header, *lines=raw.decode("ascii").splitlines()
++    keys=tuple(header.split("\t"))
++    assert keys==("case","group","old","new","opacity","uv","budget","web","mtl","image")
++    rows=[dict(zip(keys,line.split("\t"),strict=True)) for line in lines]
++    assert len(rows)==len({r["case"] for r in rows})==23
++    assert [r["group"] for r in rows]==["healthy"]*6+["deny"]*5+["target"]*12
++    assert sum(r["web"]=="1" for r in rows)==17
++    for r in rows:
++        assert (r["old"]!=r["new"])==(r["group"]=="target")
++        assert r["old"] in SUCCESS|ERROR and r["new"] in SUCCESS|ERROR
++        mtl=bytes.fromhex(r["mtl"]).decode("ascii")
++        assert mtl.startswith("newmtl Ink\nKd 1 1 1\nKe .25 .125 .0625\nPm 0\nPr 1\n")
++        assert float(r["opacity"]) in (0.5,0.75,1.0)
++        uv=list(map(float,r["uv"].split(",")));assert uv in ([1,1,0,0],[2,0.5,0.25,-0.125])
++        if r["image"]!="-":
++            wire=bytes.fromhex(r["image"])
++            if r["new"]=="encoding":assert wire==b"not-an-image"
++            else:assert png_rgba(wire)==SOURCE
++        if r["new"]=="mask":assert r["old"]=="none" and "map_d " in mtl and "map_Kd " not in mtl
++        if r["new"] in ("encoded","decoded"):assert r["web"]=="0"
++    assert len({SOURCE[i+1] for i in range(0,16,4)})==4
++    assert all(SOURCE[i+3]==255-SOURCE[i+1] for i in range(0,16,4))
++    return rows
++
++
++def check_glb(raw, row, kind):
++    assert raw[:4]==b"glTF"
++    version,total,jlen=struct.unpack_from("<III",raw,4)
++    assert version==2 and total==len(raw) and jlen%4==0 and raw[16:20]==b"JSON"
++    doc=unique_json(raw[20:20+jlen]); blen=struct.unpack_from("<I",raw,20+jlen)[0]
++    assert blen%4==0 and raw[24+jlen:28+jlen]==b"BIN\0" and 28+jlen+blen==len(raw)
++    nodes=[n for n in doc["nodes"] if n.get("name")=="MaskQuad"]
++    assert len(nodes)==1
++    primitive=doc["meshes"][nodes[0]["mesh"]]["primitives"][0]
++    assert primitive.get("mode",4)==4
++    m=doc["materials"][primitive["material"]]
++    p=m["pbrMetallicRoughness"]
++    opacity=float(row["opacity"])
++    assert p["baseColorFactor"]==[1,1,1,opacity] and p["metallicFactor"]==0 and p["roughnessFactor"]==1
++    assert m.get("alphaMode","OPAQUE")==("BLEND" if kind=="mask" or opacity<1 else "OPAQUE")
++    assert "alphaCutoff" not in m
++    assert m["emissiveFactor"]==[0.25,0.125,0.0625]
++    assert "metallicRoughnessTexture" not in p and "occlusionTexture" not in m
++    slots=[p.get("baseColorTexture"),m.get("emissiveTexture"),m.get("normalTexture")]
++    expected={"none":None,"base":0,"mask":0,"emissive":1,"normal":2}[kind]
++    assert [i for i,s in enumerate(slots) if s is not None]==([] if expected is None else [expected])
++    if expected is None:
++        return
++    slot=slots[expected]
++    uv=list(map(float,row["uv"].split(",")))
++    transform=slot.get("extensions",{}).get("KHR_texture_transform")
++    assert transform==({"offset":uv[2:],"scale":uv[:2],"rotation":0} if uv!=[1,1,0,0] else None)
++    assert slot.get("texCoord",0)==0
++    t=doc["textures"][slot["index"]]
++    sampler=doc["samplers"][t["sampler"]]
++    assert sampler=={"magFilter":9729,"minFilter":9987,"wrapS":10497,"wrapT":10497}
++    im=doc["images"][t["source"]];assert im["mimeType"]=="image/png"
++    v=doc["bufferViews"][im["bufferView"]];off=v.get("byteOffset",0);length=v["byteLength"]
++    assert 0<=off<off+length<=blen
++    image=raw[28+jlen+off:28+jlen+off+length]
++    assert png_rgba(image)==(MASK if kind=="mask" else SOURCE)
++
++
++def check_rows(records, rows, old, web):
++    if web:
++        rows=[r for r in rows if r["web"]=="1"]
++        before=records.pop(0)
++        assert before=={"case":"base-entry","group":"healthy","observed":"base-entry","owned":True,"rgba":MASK.hex()}
++        cap=records.pop(9)
++        assert cap=={"case":"sidecar-count","group":"deny","observed":"count","typed":True,"atomic":True,"recovered":True}
++    assert len(records)==len(rows)
++    for record,r in zip(records,rows,strict=True):
++        kind=r["old"] if old else r["new"]
++        assert (record["case"],record["group"],record["observed"])==(r["case"],r["group"],kind)
++        if kind in ERROR:
++            want={"case":r["case"],"group":r["group"],"observed":kind,"typed":True}
++            if web:want.update(atomic=True,recovered=True)
++            else:want["calls"]=[LIB] if kind=="syntax" else [LIB,IMG]
++            assert record==want
++            continue
++        assert kind in SUCCESS
++        keys={"case","group","observed","owned","frame","reference","glb"}
++        if not web:
++            keys.add("calls");assert record["calls"]==([LIB] if kind=="none" else [LIB,IMG])
++        assert set(record)==keys and record["owned"] is True
++        frame=bytes.fromhex(record["frame"]);ref=bytes.fromhex(record["reference"])
++        assert len(frame)==24*20*4 and frame==ref and any(frame[3::4])
++        if kind=="mask":assert any(0<a<255 for a in frame[3::4])
++        check_glb(bytes.fromhex(record["glb"]),r,kind)
++    return sum(r["group"]=="target" for r in rows)
++
++
++def raw_records(stdout,tag,native):
++    literal=[]
++    for line in stdout.splitlines():
++        if tag in line:
++            pre,row=line.split(tag,1)
++            if native:assert not pre or re.fullmatch(r"test [A-Za-z0-9_]+ \.\.\. ",pre)
++            else:assert pre=="# "
++            literal.append(row)
++    return literal,[unique_json(r) for r in literal]
++
++
++def native(root,stdout,stderr,rc,old):
++    assert sha((root/NATIVE).read_bytes())==NATIVE_SHA
++    assert rc==(101 if old else 0)
++    combined=stdout+"\n"+stderr
++    assert re.findall(r"(?m)^test ([A-Za-z0-9_]+) \.\.\. ",stdout)==list(TESTS)
++    summaries=re.findall(r"(?m)^test result: (.*)$",stdout)
++    summary=f"{'FAILED' if old else 'ok'}. {2 if old else 3} passed; {1 if old else 0} failed; 0 ignored; 0 measured; 0 filtered out;"
++    assert len(summaries)==1 and summaries[0].startswith(summary)
++    assert re.findall(r"(?m)^thread '([^']+)'(?: \(\d+\))? panicked at ",combined)==([TESTS[-1]] if old else [])
++    assert combined.count(SENTINEL)==int(old)
++    for name in TESTS:assert len(re.findall(r"(?m)^\s+"+name+r"$",stdout))==int(old and name==TESTS[-1])
++    if old:
++        assert re.findall(r"(?m)^\s*left: (\d+)\s*$",combined)==["12"]
++        assert re.findall(r"(?m)^\s*right: (\d+)\s*$",combined)==["0"]
++    assert not re.search(r"(?m)^error(?:\[[^\]]+\])?: (?!test failed)",stderr)
++    literal,records=raw_records(stdout,"R114_MAPD_NATIVE ",True)
++    assert check_rows(records,fixtures(root),old,False)==12
++    return {"tests":3,"passed":2 if old else 3,"failed":int(old),"rows":23,"divergences":12 if old else 0,"retained":11,
++            "markerSha256":sha("\n".join(literal).encode()),"reference":REFERENCE}
++
++
++def web(root,stdout,stderr,rc,old,route,executed):
++    source=(root/WEB).read_bytes();transformed=transform(source)
++    assert executed.read_bytes()==(source if route=="source" else transformed)
++    assert rc==(1 if old else 0) and stderr==""
++    assert re.findall(r"(?m)^(ok|not ok) (\d+) - (.+)$",stdout)==[("not ok" if old and i==4 else "ok",str(i),title) for i,title in enumerate(TITLES,1)]
++    assert re.findall(r"(?m)^1\.\.(\d+)$",stdout)==["4"]
++    for k,v in {"tests":4,"suites":0,"pass":3 if old else 4,"fail":int(old),"cancelled":0,"skipped":0,"todo":0}.items():
++        assert re.findall(rf"(?m)^# {k} (\d+)$",stdout)==[str(v)]
++    assert stdout.count(SENTINEL)==int(old)
++    if old:
++        assert re.findall(r"(?m)^  expected: (.+)$",stdout)==["0"]
++        assert re.findall(r"(?m)^  actual: (.+)$",stdout)==["8"]
++    literal,records=raw_records(stdout,"R114_MAPD_WEB ",False)
++    assert len(literal)==19 and check_rows(records,fixtures(root),old,True)==8
++    return {"tests":4,"passed":3 if old else 4,"failed":int(old),"rows":19,"divergences":8 if old else 0,"retained":11,
++            "markerSha256":sha("\n".join(literal).encode()),"canonicalMarkerSha256":sha("\n".join(literal).encode()),
++            "sourceFixtureSha256":SOURCE_SHA,"executedFixtureSha256":sha(executed.read_bytes()),"literalReplacements":5 if route=="installed" else 0,"route":route,"reference":REFERENCE}
++
++
++def main():
++    p=argparse.ArgumentParser(description=__doc__)
++    p.add_argument("--root",type=Path,default=ROOT)
++    p.add_argument("--mode",choices=("old","new"),required=True)
++    p.add_argument("--route",choices=("native","source","installed"),required=True)
++    for name in ("stdout","stderr","exit","executed-fixture"):
++        p.add_argument("--"+name,type=Path,required=name!="executed-fixture")
++    a=p.parse_args()
++    stdout=a.stdout.read_bytes().decode("utf8",errors="strict");stderr=a.stderr.read_bytes().decode("utf8",errors="strict")
++    code=a.exit.read_text(encoding="ascii");assert re.fullmatch(r"(?:0|1|101)\n",code)
++    if a.route=="native":
++        assert a.executed_fixture is None
++        out=native(a.root,stdout,stderr,int(code),a.mode=="old")
++    else:
++        assert a.executed_fixture is not None
++        out=web(a.root,stdout,stderr,int(code),a.mode=="old",a.route,a.executed_fixture)
++    print(json.dumps(out,sort_keys=True))
++
++
++if __name__=="__main__":
++    main()
