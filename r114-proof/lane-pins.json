@@ -1,0 +1,61 @@
+{
+  "assets": {
+    "changed": {
+      "crates/tria/tests/r114-mtl-mapd.tsv": {
+        "blob": "1ba9a4cbe264788ae3a361992ea24131b0f10665",
+        "bytes": 7654,
+        "sha256": "31fc2448caf6d6d9cf68c67c526ad2977ed862ff7a4f16466c4be8053f4346db"
+      },
+      "crates/tria/tests/r114_mtl_mapd.rs": {
+        "blob": "0d81976e430d5ee9a47296d2ba9d87aa2baa8340",
+        "bytes": 11830,
+        "sha256": "68c747a0180eb33f3a5110199496dfdde1fc7e7b332f9bde58ddf79200b7960e"
+      },
+      "scripts/verify-r114-mtl-mapd.py": {
+        "blob": "b7d8c582899c812ed0bf73ed3cd83a5da8be3db1",
+        "bytes": 13472,
+        "sha256": "1df6e676dce8bee3c06cc3708a9b5725ce928328e562838678a1d7b728c46621"
+      }
+    },
+    "patchSHA256": "2909f06a045b78319c5191939a3008d1ee8bc23bb890008bdfc860bb136536ee",
+    "tree": "bd8e0ba6396ad60b499b5e647bc3ccc52d9bdd19"
+  },
+  "cpu": {
+    "changed": {
+      "crates/tria-render/src/r114_raw_point_picker_tests.rs": {
+        "blob": "ac3a334973f3ada219b8ccb1fd47997d664b2df2",
+        "bytes": 8724,
+        "sha256": "35be09c9204a4ff1f88bdddf3ec27ef507adb1cddbefb14a23076a03a04e131b"
+      },
+      "crates/tria-render/src/raster.rs": {
+        "blob": "fba3b5e238d349480115a866a0a16d817f52be8b",
+        "bytes": 346475,
+        "sha256": "4761cda925b6ed4d46ebdefc19eb20e66465d660fe8b4b40d45182186d45c646"
+      }
+    },
+    "patchSHA256": "a534287bd9952b75402ee4513de1922a08f4dd0a921fe0a8a69fbae550f24fe2",
+    "tree": "dc72cbf4f1fa27fac9b4d35a42ce6a3611fb32e2"
+  },
+  "geometry": {
+    "changed": {
+      "crates/tria-scene/tests/r114_scene_query_visibility.rs": {
+        "blob": "ffdbfcac67a6097cb7c6a75b4192c6c9f9954f83",
+        "bytes": 4299,
+        "sha256": "c2859dc7f8c5cb8816596abaf8c45aac3a4b5612678adaf0f07e91a177d736b3"
+      }
+    },
+    "patchSHA256": "c0839b0870fb2e8ccc8a16cc2abbd5aad8e2df7932d835171466edfded614bd5",
+    "tree": "264fd9a8ca16dd4e157dc3430d8544e1526ef1ba"
+  },
+  "gpu": {
+    "changed": {
+      "crates/tria-wgpu/tests/r114_custom_caster_residency.rs": {
+        "blob": "38cf29f5c57dc2b9e15bba6e6bee77cb0babc0ed",
+        "bytes": 9806,
+        "sha256": "f12a09248a68c616607ba6809aa55e1f137fde6f40debb186e80cf7bff872b1c"
+      }
+    },
+    "patchSHA256": "84d6ffd721662770e2bbd625ec2594e728dfeac3b83bbcda9a5bf29b12cbcb67",
+    "tree": "a1f703bb91c3b744545cdf10e87670a500a90488"
+  }
+}
