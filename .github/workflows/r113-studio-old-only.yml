@@ -1,0 +1,31 @@
+name: R113 Studio timeline-gizmo isolated OLD proof
+on:
+  push:
+    branches: [hezarfen/r113-old-proof]
+permissions:
+  contents: read
+jobs:
+  studio-old:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/hezarfen/r113-old-proof'
+    runs-on: ubuntu-latest
+    timeout-minutes: 34
+    steps:
+      - name: Initialize raw evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/r113-studio-evidence"
+          printf '%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$RUNNER_TEMP/r113-studio-evidence/workflow-origin.txt"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Isolated current source, one fresh Studio, actual OLD witness
+        run: bash r113-studio-proof/run.sh "$GITHUB_WORKSPACE/r113-studio-proof" "$RUNNER_TEMP/r113-studio-old-lane" "$RUNNER_TEMP/r113-studio-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r113-studio-old-proof
+          path: ${{ runner.temp }}/r113-studio-evidence
+          if-no-files-found: error

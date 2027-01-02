@@ -1,0 +1,211 @@
+diff --git a/scripts/r113-studio-timeline-gizmo.test.cjs b/scripts/r113-studio-timeline-gizmo.test.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ef7227facedee5be634654bff5b95014ae457f43
+--- /dev/null
++++ b/scripts/r113-studio-timeline-gizmo.test.cjs
+@@ -0,0 +1,28 @@
++'use strict';
++const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
++const {test}=require('node:test'),{createHash}=require('node:crypto');
++const src=fs.readFileSync(process.env.TRIA_R113_STUDIO_SOURCE||path.join(__dirname,'../apps/studio/index.html')),text=src.toString('utf8'),H=b=>createHash('sha256').update(b).digest('hex');
++const marks=[['scenes','const SCENES = [','// Exact scene-builder file'],['state','let t = 0, yaw =','const forcedCpu ='],['timeline','function syncTimelinePosition() {','function syncSelectedClipRange() {'],['render','function renderFrame() {','// Orbit, zoom, gizmo manipulation'],['pointer','// Orbit, zoom, gizmo manipulation','// Wire controls'],['transport', "$('play').onclick =", "$('engine').onchange ="]];
++const blocks=marks.map(([id,a,b])=>{A.equal(text.split(a).length,2,id);A.equal(text.split(b).length,2,id);A(text.indexOf(a)<text.indexOf(b));return[id,text.slice(text.indexOf(a),text.indexOf(b))]});
++console.log('R113_TIMELINE_SOURCE '+JSON.stringify({sourceSHA256:H(src),segments:Object.fromEntries(blocks.map(([i,b])=>[i,H(b)]))}));
++function harness(mode=10){
++ const updates=[],moves=[],captures=new Set(),controls=new Map(),signals=[];let ctx;
++ const $=id=>{if(!controls.has(id))controls.set(id,{id,value:'',textContent:'',hidden:false,dataset:{},width:4,height:3,setAttribute(){}});return controls.get(id)};
++ $('speed').value='1';$('light').value='-16';$('engine').value='cpu';$('scrub').max='10';
++ const vp={getBoundingClientRect:()=>({width:4,height:3,left:0,top:0}),focus(){},setPointerCapture:id=>captures.add(id),hasPointerCapture:id=>captures.has(id),releasePointerCapture:id=>captures.delete(id),addEventListener(){}};
++ const native={update(w,h,t,yaw,pitch,zoom){updates.push({w,h,t,yaw,pitch,zoom})},cpu(w,h){return new Uint8Array(w*h*4)},gizmo_pointer_down(){return true},gizmo_pointer_move(){moves.push({...updates.at(-1)});return true},gizmo_pointer_up(){return true},gizmo_pointer_cancel(){return true}};
++ const noops=['updateAdvancedPostStatus','updateTelemetryUI','updatePlayIcon','invalidatePendingLegacyImport','syncGizmoControls','syncStaticGlbExport','syncSceneEditActions','syncLocalTranslationControls','syncLocalScaleControls','syncLocalRotationControls','syncImportedTransformControls','syncFrameSelectionControls','syncLocalNameControls','syncLocalVisibilityControls','syncAuthoredRoughnessControls','syncAuthoredBaseColorControls','syncAuthoredMetallicControls','syncClipPreviewControls'];
++ ctx=vm.createContext({$,vp,__native:native,matchMedia:()=>({matches:true}),devicePixelRatio:1,performance:{now:()=>1},document:{hidden:false},requestAnimationFrame(){},cpuCtx:{putImageData(){}},ImageData:class{},clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),signal:(...a)=>signals.push(a),fmtErr:e=>e.message,...Object.fromEntries(noops.map(k=>[k,()=>{}]))});
++ const run=s=>vm.runInContext(s,ctx);for(const [id,b] of blocks)vm.runInContext(b,ctx,{filename:'literal-studio-'+id+'.js'});
++ run('studio=__native;mode='+mode+';gpu=null;renderFrame()');
++ const event={target:{tagName:'CANVAS'},button:0,buttons:1,pointerId:7,x:2,y:1.5};
++ const snap=()=>({t:run('t'),playing:run('playing'),owner:run('gizmoDragOwner'),serial:run('renderSerial'),last:{...updates.at(-1)},moves:moves.map(x=>({...x})),signals:[...signals]});
++ return {snap,down(){vp.onpointerdown(event);run('renderFrame()')},move(){vp.onpointermove({...event,y:1.1});run('renderFrame()')},up(){vp.onpointerup(event);run('renderFrame()')},cancel(){vp.onpointercancel(event);run('renderFrame()')},scrub(t){$('scrub').value=String(t);$('scrub').oninput();run('renderFrame()')},play(){ $('play').onclick() },tick(n){run('tick('+n+')')}};
++}
++const log=(label,row)=>console.log('R113_TIMELINE_ROW '+JSON.stringify({label,...row}));
++function heldRoute(route){const f=harness();f.down();f.move();const before=f.snap();A.equal(before.owner,7);if(route==='scrub')f.scrub(2);else{f.play();f.tick(1000);f.tick(1100);f.tick(1200);A.equal(f.snap().playing,true);f.play()}const at=f.snap();A(at.t>before.t);A.equal(at.owner,7);A.equal(at.last.t,at.t);f.move();const moved=f.snap();f.up();const released=f.snap();A.equal(released.owner,null);A.equal(released.last.yaw,.65+released.t*.22);log('held-'+route,{before,at,moved,released});A.equal(at.last.yaw,before.last.yaw);A.equal(moved.moves.at(-1).yaw,before.last.yaw);A.deepEqual(at.signals,[]);}
++test('R113_REQUIRED held scrub advances time without changing captured camera basis',()=>heldRoute('scrub'));
++test('R113_REQUIRED live playback advances time without changing captured camera basis',()=>heldRoute('playback'));
++test('R113_POSITIVE idle local timeline still orbits and scrubs',()=>{const f=harness(),before=f.snap();f.scrub(2);const after=f.snap();A.equal(after.last.yaw,.65+.44);A.equal(after.t,2);A.equal(after.owner,null);log('idle-local',{before,after})});
++test('R113_POSITIVE nonlocal timeline preserves camera yaw',()=>{const f=harness(0),before=f.snap();f.scrub(2);const after=f.snap();A.equal(after.last.yaw,before.last.yaw);A.equal(after.t,2);log('nonlocal',{before,after})});
++test('R113_POSITIVE cancel clears ownership and resumes normal local timeline camera',()=>{const f=harness();f.down();f.scrub(2);f.cancel();const after=f.snap();A.equal(after.owner,null);A.equal(after.last.yaw,.65+.44);f.scrub(3);const fresh=f.snap();A.equal(fresh.last.yaw,.65+.66);log('cancel',{after,fresh})});
+diff --git a/scripts/r113-studio-timeline-gizmo/browser.cjs b/scripts/r113-studio-timeline-gizmo/browser.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a0b9330f0d09ec9ea4c6c063199639ed6afebf80
+--- /dev/null
++++ b/scripts/r113-studio-timeline-gizmo/browser.cjs
+@@ -0,0 +1,45 @@
++'use strict';
++const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),os=require('node:os');
++const {createHash}=require('node:crypto'),{createRequire}=require('node:module');
++const H=b=>createHash('sha256').update(b).digest('hex'),P=b=>({bytes:b.length,sha256:H(b)});
++const [phase,rootArg,htmlArg,bindingArg,outArg]=process.argv.slice(2);A(['old','new'].includes(phase));A.equal(process.argv.length,7);const root=fs.realpathSync(rootArg),htmlPath=fs.realpathSync(htmlArg),bindingPath=fs.realpathSync(bindingArg),out=path.resolve(outArg);A(!fs.existsSync(out));fs.mkdirSync(out);
++const helper=path.join(root,'scripts/r107-studio-gizmo-camera/ordinary-browser.cjs'),original=fs.readFileSync(helper);A.equal(H(original),'a98e06743a88a14b0c01dd61f80264590b04361a5c4213a2bdcd5943fb1ed2e6');
++const source=original.toString('utf8'),endMarker="main().catch(e=>{console.error('R107_GIZMO_CAMERA_SETUP_FAILURE',e);process.exitCode=2});";A.equal(source.split(endMarker).length,2);A.equal(source.slice(source.indexOf(endMarker)+endMarker.length).trim(),'');
++// Extract only existing observer helpers by evaluating byte-pinned historical declarations, never its main.
++const api=new Function('require','Buffer','process','console',source.slice(0,source.indexOf(endMarker))+'\nreturn {wait,install,snap,setup,preCamera,begin,end,capture,tabTo,viewport,settle,events,mark,hist,config,doc,rb,activate,save};')(createRequire(helper),Buffer,process,console);
++const {wait,install,snap,setup,preCamera,begin,end,capture,tabTo,viewport,settle,events,mark,hist,config,doc,rb,activate,save}=api;
++const html=fs.readFileSync(htmlPath),bindingBytes=fs.readFileSync(bindingPath),binding=JSON.parse(bindingBytes),template=fs.readFileSync(path.join(root,'apps/studio/index.html'));
++A.equal(binding.mode,'fresh_build');A.equal(binding.inputs.files['apps/studio/index.html'],H(template));A(Object.values(binding.outputs).includes(H(html)));A.equal(H(JSON.stringify(Object.fromEntries(Object.entries(binding.inputs.files).sort(([a],[b])=>a<b?-1:a>b?1:0)))),binding.inputs.sha256);
++const wire=fs.readFileSync(path.join(root,'scripts/r107-studio-gizmo-camera/fixture.glb'));A.equal(H(wire),'c29453cdf018667aaddb74425403d78d2781b568a349fefad19313e14aa0036f');const tmp=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),'r113-timeline-')),upload=path.join(tmp,'r107-gizmo-camera.glb');fs.writeFileSync(upload,wire,{flag:'wx'});
++const cam=r=>doc(r,out).camera,nodes=r=>doc(r,out).nodes,translation=r=>nodes(r)[0].translation;
++const sameNodes=(a,b)=>A.deepEqual(nodes(a),nodes(b));const signals={errors:[],external:[],http:[]};
++const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');if(['/favicon.ico','/tria-rs/favicon.ico','/tria-rs/studio/favicon.ico'].includes(u.pathname)){res.writeHead(204).end();return}if(u.pathname==='/tria-rs/studio/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html);return}res.writeHead(404).end('not found')});
++async function action(p,g,kind,previous,put){
++ const start=await mark(p);let playingWitness=null;
++ if(kind==='scrub'||kind==='cancel'){
++  await tabTo(p,'scrub');await p.keyboard.press('End');await wait(p,10,previous.state.serial);
++ } else if(kind==='playback'){
++  await tabTo(p,'play');await p.keyboard.press('Enter');
++  await p.waitForFunction(({startT,serial,owner})=>playing&&gizmoDragOwner===owner&&t>=startT+.65&&Number($('cpu').dataset.renderSerial)>serial,{startT:previous.state.t,serial:previous.state.serial,owner:g.owner});
++  playingWitness=await p.evaluate(()=>({state:window.__r107.snapshot(),document:JSON.parse(studio.export_scene_json())}));A(playingWitness.state.playing&&playingWitness.state.t>previous.state.t+.6&&playingWitness.state.captured);
++  await p.keyboard.press('Enter');await p.waitForFunction(()=>!playing&&!dirty);await settle(p);
++ } else A.fail(kind);
++ const after=await put('timeline');const ev=await events(p,start);A(after.state.t>previous.state.t+.5);A.equal(after.state.owner,g.owner);A(after.state.captured&&!after.state.playing);hist(after.state,0);sameNodes(previous,after);
++ if(kind==='playback'){A(ev.filter(e=>e.type==='click'&&e.id==='play'&&e.trusted&&e.owner===g.owner&&e.captured).length===2);A.deepEqual(playingWitness.document.nodes,nodes(previous));}
++ else {A(ev.some(e=>e.type==='keydown'&&e.id==='scrub'&&e.key==='End'&&e.trusted&&e.owner===g.owner&&e.captured));A(ev.some(e=>e.type==='input'&&e.id==='scrub'&&e.trusted&&e.owner===g.owner&&e.captured));}
++ const frozen=JSON.stringify(cam(previous))===JSON.stringify(cam(after));if(playingWitness)A.equal(JSON.stringify(playingWitness.document.camera)===JSON.stringify(cam(previous)),frozen,'same observed camera policy while playback genuinely active');return {after,frozen,events:ev,playingWitness};
++}
++async function lane(browser,origin,url,kind){const c=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});await c.route('**/*',r=>/^https?:/.test(r.request().url())&&new URL(r.request().url()).origin!==origin?r.abort():r.continue());const p=await c.newPage();p.setDefaultTimeout(90000);p.on('pageerror',e=>signals.errors.push(String(e)));p.on('console',m=>{if(m.type()==='error')signals.errors.push(m.text())});p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==origin)signals.external.push(r.url())});p.on('response',r=>{if(r.status()>=400)signals.http.push(r.url())});
++ const caps={};const put=async n=>{A(!(n in caps));return caps[n]=await capture(p,out,kind+'-'+n)};
++ try{await p.goto(url);await wait(p,0);await install(p);const init=await setup(p,'desktop',upload,wire);await preCamera(p,put,init.visible);const ready=await put('ready');hist(ready.state,0);config(ready.state);const g=await begin(p,c,'desktop',out,ready,put);const held1=g.held;let act=null,held2=null;
++ if(kind!=='control')act=await action(p,g,kind,held1,put);
++ if(kind!=='cancel'){await g.move(2);held2=await put('held2');hist(held2.state,0);A.equal(held2.state.owner,g.owner);}
++ const released=await end(p,g,kind==='cancel'?'escape':'commit',put);const r=released.row;
++ if(kind==='cancel'){hist(r.state,0);sameNodes(ready,r);}else{hist(r.state,1);sameNodes(held2,r);await activate(p,'desktop','tab-tree');const before=(await snap(p)).serial;await activate(p,'desktop','undo-edit');await wait(p,10,before);const undone=await put('undone');hist(undone.state,0,1);sameNodes(ready,undone);}
++ // Healthy idle timeline must still change the camera and keep authored nodes.
++ const before=await put('idle-before');await tabTo(p,'scrub');await p.keyboard.press(before.state.t>0?'Home':'End');await wait(p,10,before.state.serial);const idle=await put('idle-after');A.notEqual(idle.state.t,before.state.t);A.notDeepEqual(cam(idle),cam(before));sameNodes(idle,before);A.equal(idle.state.owner,null);
++ return {kind,caps,action:act?{frozen:act.frozen,events:act.events,playingWitness:act.playingWitness}:null,pointer:released.proof};
++ }finally{await c.close()}}
++(async()=>{await new Promise((ok,err)=>{server.once('error',err);server.listen(0,'127.0.0.1',ok)});const origin='http://127.0.0.1:'+server.address().port,url=origin+'/tria-rs/studio/?scene=gltf-pbr-gallery#cpu';const {chromium}=createRequire(helper)('playwright');let browser;try{browser=await chromium.launch({headless:true,args:['--no-sandbox']});const cases=[];for(const kind of ['control','scrub','playback','cancel'])cases.push(await lane(browser,origin,url,kind));A.deepEqual(signals,{errors:[],external:[],http:[]});const control=cases[0],comparisons=[];for(const r of cases.slice(1,3)){A.deepEqual(r.pointer.points,control.pointer.points);A.deepEqual(r.pointer.rect,control.pointer.rect);sameNodes(r.caps.ready,control.caps.ready);sameNodes(r.caps.held1,control.caps.held1);const dy=translation(r.caps.held2)[1]-translation(control.caps.held2)[1];const same=JSON.stringify(nodes(r.caps.held2))===JSON.stringify(nodes(control.caps.held2));if(r.action.frozen){A(same&&Math.abs(dy)<1e-6);A.deepEqual(cam(r.caps.held2),cam(control.caps.held2))}else A(!same&&Math.abs(dy)>1e-4,'actual divergent authored pose');comparisons.push({kind:r.kind,frozen:r.action.frozen,dy,same});}
++ const passed=comparisons.every(x=>x.frozen);A(comparisons.every(x=>x.frozen===passed));const cancel=cases[3];A.equal(cancel.action.frozen,passed);const report={schema:'tria-r113-studio-timeline-gizmo-browser-v1',phase,scope:'genuine trusted page events, actual CPU/WASM native camera and transform, no physical GPU',source:{template:P(template),studio:P(html),binding:P(bindingBytes),compilerCount:Object.keys(binding.inputs.files).length,compilerSHA256:binding.inputs.sha256,helper:P(original),fixture:P(wire)},browser:browser.version(),playwright:createRequire(helper)('playwright/package.json').version,cases,comparisons,signals,passed};save(out,'receipt.json',Buffer.from(JSON.stringify(report,null,2)));console.log(JSON.stringify({schema:report.schema,phase,passed,comparisons,rawFiles:fs.readdirSync(out).length}));if(!passed)process.exitCode=1;
++ }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));fs.rmSync(tmp,{recursive:true,force:true})}})().catch(e=>{console.error('R113_STUDIO_TIMELINE_SETUP_FAILURE',e);process.exitCode=2});
+diff --git a/scripts/r113-studio-timeline-gizmo/verify.py b/scripts/r113-studio-timeline-gizmo/verify.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ff536b734aaa6024331377e21f8c13d41efe84c5
+--- /dev/null
++++ b/scripts/r113-studio-timeline-gizmo/verify.py
+@@ -0,0 +1,120 @@
++#!/usr/bin/env python3
++"""Independent strict R113 captured timeline camera observer. No browser runtime."""
++import argparse,hashlib,json,pathlib,re
++p=argparse.ArgumentParser()
++p.add_argument('phase',choices=['old','new'])
++p.add_argument('root',type=pathlib.Path)
++p.add_argument('html',type=pathlib.Path)
++p.add_argument('binding',type=pathlib.Path)
++p.add_argument('raw',type=pathlib.Path)
++p.add_argument('source_stdout',type=pathlib.Path)
++p.add_argument('source_stderr',type=pathlib.Path)
++p.add_argument('source_exit',type=pathlib.Path)
++p.add_argument('browser_stdout',type=pathlib.Path)
++p.add_argument('browser_stderr',type=pathlib.Path)
++p.add_argument('browser_exit',type=pathlib.Path)
++p.add_argument('--chromium-version')
++p.add_argument('--expected-template-sha256',required=True)
++a=p.parse_args()
++H=lambda b:hashlib.sha256(b).hexdigest()
++P=lambda b:{'bytes':len(b),'sha256':H(b)}
++read=lambda p:p.read_bytes()
++J=lambda p:json.loads(read(p))
++def need(v,m):
++    if not v: raise AssertionError(m)
++old=a.phase=='old'; want=1 if old else 0
++for q in [a.source_stderr,a.browser_stderr]:need(read(q)==b'',q)
++for q in [a.source_exit,a.browser_exit]:need(int(read(q))==want,q)
++source=read(a.root/'apps/studio/index.html');text=source.decode()
++need(H(source)==a.expected_template_sha256 and (H(source)=='c71d3af966a397e856081234b7c3c72243bc34149bfc8135232e6d7143d41cda')==old,'exact phase source identity')
++marks=[('scenes','const SCENES = [','// Exact scene-builder file'),('state','let t = 0, yaw =','const forcedCpu ='),('timeline','function syncTimelinePosition() {','function syncSelectedClipRange() {'),('render','function renderFrame() {','// Orbit, zoom, gizmo manipulation'),('pointer','// Orbit, zoom, gizmo manipulation','// Wire controls'),('transport', "$('play').onclick =", "$('engine').onchange =")]
++segments={}
++for n,x,y in marks:
++    need(text.count(x)==text.count(y)==1 and text.index(x)<text.index(y),n)
++    segments[n]=H(text[text.index(x):text.index(y)].encode())
++tap=read(a.source_stdout).decode()
++def marker(prefix):
++    return [json.loads(l.split(prefix,1)[1]) for l in tap.splitlines() if l.startswith('# '+prefix)]
++need(marker('R113_TIMELINE_SOURCE ')==[{'sourceSHA256':H(source),'segments':segments}],'literal source marker')
++rows=marker('R113_TIMELINE_ROW ')
++need([r['label'] for r in rows]==['held-scrub','held-playback','idle-local','nonlocal','cancel'],'all exact controlled labels')
++need(re.findall(r'^# pass (\d+)$',tap,re.M)==[str(3 if old else 5)] and re.findall(r'^# fail (\d+)$',tap,re.M)==[str(2 if old else 0)] and re.findall(r'^# tests (\d+)$',tap,re.M)==['5'],'exact TAP counts')
++outcomes=re.findall(r'^(not ok|ok) (\d+) - (R113_[^\n]+)$',tap,re.M)
++need([x[0] for x in outcomes]==(['not ok','not ok','ok','ok','ok'] if old else ['ok']*5) and [x[1] for x in outcomes]==list('12345'),'ordered exact per-test outcome')
++for counter in ('cancelled','skipped','todo','suites'):
++    need(re.findall(r'^# '+counter+r' (\d+)$',tap,re.M)==['0'],'no '+counter)
++need(not re.search(r'^\s*(?:not )?ok \d+[^\n]*#\s*(?:SKIP|TODO)\b',tap,re.M|re.I),'no skipped/todo test directives')
++titles=[x[2] for x in outcomes]
++need(titles==['R113_REQUIRED held scrub advances time without changing captured camera basis','R113_REQUIRED live playback advances time without changing captured camera basis','R113_POSITIVE idle local timeline still orbits and scrubs','R113_POSITIVE nonlocal timeline preserves camera yaw','R113_POSITIVE cancel clears ownership and resumes normal local timeline camera'],'exact controlled test title inventory')
++for r in rows[:2]:
++    before,at,move,released=(r[k] for k in ('before','at','moved','released'))
++    need(before['owner']==at['owner']==move['owner']==7 and released['owner'] is None and at['t']>before['t'] and at['last']['t']==at['t'] and not at['signals'],'controlled held actual time')
++    need((at['last']['yaw']==before['last']['yaw'])!=old and (move['moves'][-1]['yaw']==before['last']['yaw'])!=old,'controlled phase yaw')
++    need(abs(released['last']['yaw']-(.65+released['t']*.22))<1e-12,'released orbit basis')
++need(rows[2]['after']['last']['yaw']!=rows[2]['before']['last']['yaw'] and rows[2]['after']['t']==2 and rows[3]['after']['last']['yaw']==rows[3]['before']['last']['yaw'] and rows[3]['after']['t']==2 and rows[4]['after']['owner'] is None and rows[4]['fresh']['t']==3,'healthy source controls')
++receipt=J(a.raw/'receipt.json');brief=J(a.browser_stdout)
++need(receipt['schema']==brief['schema']=='tria-r113-studio-timeline-gizmo-browser-v1' and receipt['phase']==brief['phase']==a.phase and receipt['passed']==brief['passed']==(not old),'phase browser')
++need(receipt['playwright']=='1.62.1' and re.fullmatch(r'[0-9]+(?:\.[0-9]+){3}',receipt['browser']) and receipt['signals']=={'errors':[],'external':[],'http':[]},'browser tool and error envelope')
++# Exact browser version becomes mandatory when the isolated runner supplies its independently pinned value.
++if a.chromium_version is not None:need(receipt['browser']==a.chromium_version,'exact runner-pinned Chromium build')
++binding=J(a.binding);html=read(a.html)
++need(binding['mode']=='fresh_build' and binding['inputs']['files']['apps/studio/index.html']==H(source) and H(html) in binding['outputs'].values(),'actual compiler binding')
++inputs=binding['inputs']['files']
++need(len(inputs)==receipt['source']['compilerCount']==363 and H(json.dumps(inputs,sort_keys=True,separators=(',',':')).encode())==binding['inputs']['sha256']==receipt['source']['compilerSHA256'],'compiler inventory')
++for n,h in inputs.items():need(H(read(a.root/n))==h,n)
++helper=read(a.root/'scripts/r107-studio-gizmo-camera/ordinary-browser.cjs');fixture=read(a.root/'scripts/r107-studio-gizmo-camera/fixture.glb')
++need(H(helper)=='a98e06743a88a14b0c01dd61f80264590b04361a5c4213a2bdcd5943fb1ed2e6' and H(fixture)=='c29453cdf018667aaddb74425403d78d2781b568a349fefad19313e14aa0036f','historical actual fixture')
++need(receipt['source']=={'template':P(source),'studio':P(html),'binding':P(read(a.binding)),'compilerCount':363,'compilerSHA256':binding['inputs']['sha256'],'helper':P(helper),'fixture':P(fixture)},'exact browser source')
++cases=receipt['cases'];need([c['kind'] for c in cases]==['control','scrub','playback','cancel'],'exact case inventory')
++files={'receipt.json'};documents={}
++def hist(s,u,r=0):
++    need(s['history']=={'undoCount':u,'redoCount':r,'nextUndo':'transform' if u else None,'nextRedo':'transform' if r else None} and [s['undo'],s['redo']]==[u>0,r>0],'native history')
++def capture(c,name):
++    row=c['caps'][name];s=row['state']
++    for typ,suffix in [('pixel','rgba'),('document','json')]:
++        v=row[typ];n=c['kind']+'-'+name+'.'+suffix
++        need(v['file']==n and n not in files,'raw inventory');files.add(n)
++        raw=read(a.raw/n);need(P(raw)=={k:v[k] for k in ('bytes','sha256')},n)
++        if typ=='pixel':
++            w,h=s['frame']['physical'];need(len(raw)==w*h*4 and all(v==255 for v in raw[3::4]) and any(raw[i]!=raw[i%4] for i in range(0,len(raw),4)),'actual nonflat RGBA')
++        else:documents[c['kind'],name]=json.loads(raw)
++    need(s['scene']==10 and s['backend']=='CPU · Rust/WASM' and s['frame']['scene']=='10' and not s['frame']['hidden'] and s['frame']['gpuHidden'] and not s['dirty'] and not s['busy'] and not s['playing'],'actual settled frame')
++    return s
++def D(c,n):return documents[c['kind'],n]
++def nodes(c,n):return D(c,n)['nodes']
++def camera(c,n):return D(c,n)['camera']
++def held(s,owner):
++    need(s['dragging'] and s['captured'] and s['owner']==owner,'capture ownership');hist(s,0)
++for c in cases:
++    k=c['kind']; names=['ready','held1']+(['timeline'] if k!='control' else [])+(['held2'] if k!='cancel' else [])+['released']+(['undone'] if k!='cancel' else [])+['idle-before','idle-after']
++    need(list(c['caps'])==names,k+' case frame inventory');s={n:capture(c,n) for n in names};pointer=c['pointer'];owner=pointer['owner'];need(pointer['pointerType']=='mouse' and pointer['down']['trusted'] and pointer['down']['pointer']==owner,'trusted down')
++    need(any(e['type']=='gotpointercapture' and e['trusted'] and e['pointer']==owner for e in pointer['events']) and any(e['type']=='lostpointercapture' and e['trusted'] and e['pointer']==owner for e in pointer['events']),'actual capture lifecycle')
++    hist(s['ready'],0);held(s['held1'],owner);need(camera(c,'ready')==camera(c,'held1') and nodes(c,'ready')!=nodes(c,'held1'),'healthy initial drag')
++    if k!='control':
++        x=c['action'];held(s['timeline'],owner);need(s['timeline']['t']>s['held1']['t']+.5 and nodes(c,'timeline')==nodes(c,'held1'),'time progresses but authored pose unchanged')
++        need((camera(c,'timeline')==camera(c,'held1'))==x['frozen']==(not old),'captured camera policy')
++        ev=x['events']
++        if k=='playback':
++            w=x['playingWitness'];need(w['state']['playing'] and w['state']['captured'] and w['state']['owner']==owner and w['state']['t']>s['held1']['t']+.6 and w['document']['nodes']==nodes(c,'held1'),'actively playing actual native witness')
++            need((w['document']['camera']==camera(c,'held1'))==(not old),'live camera policy')
++            need(len([e for e in ev if e['type']=='click' and e['id']=='play' and e['trusted'] and e['owner']==owner and e['captured']])==2,'two trusted play activations')
++        else:
++            need(any(e['type']=='keydown' and e['id']=='scrub' and e['key']=='End' and e['trusted'] and e['owner']==owner and e['captured'] for e in ev) and any(e['type']=='input' and e['id']=='scrub' and e['trusted'] and e['owner']==owner and e['captured'] for e in ev),'trusted scrub')
++    else:need(c['action'] is None,'control no timeline intervention')
++    need(not s['released']['dragging'] and not s['released']['captured'] and s['released']['owner'] is None,'released owner')
++    if k=='cancel':
++        hist(s['released'],0);need(nodes(c,'ready')==nodes(c,'released') and any(e['type']=='keydown' and e['key']=='Escape' and e['trusted'] for e in pointer['events']),'cancel exact authored rollback')
++    else:
++        held(s['held2'],owner);hist(s['released'],1);hist(s['undone'],0,1);need(nodes(c,'released')==nodes(c,'held2') and nodes(c,'undone')==nodes(c,'ready'),'one command and undo exact')
++        need([m['index'] for m in pointer['motion']]==[1,2] and all(m['event']['trusted'] and m['event']['pointer']==owner for m in pointer['motion']),'two actual endpoint moves')
++    need(s['idle-after']['t']!=s['idle-before']['t'] and camera(c,'idle-after')!=camera(c,'idle-before') and nodes(c,'idle-after')==nodes(c,'idle-before'),'idle timeline retains orbit and authored state')
++base=cases[0];comparisons=[]
++for c in cases[1:3]:
++    need(c['pointer']['points']==base['pointer']['points'] and c['pointer']['rect']==base['pointer']['rect'] and nodes(c,'ready')==nodes(base,'ready') and nodes(c,'held1')==nodes(base,'held1'),'exact matched pointer baseline')
++    x,y=nodes(c,'held2'),nodes(base,'held2');dy=x[0]['translation'][1]-y[0]['translation'][1];same=x==y
++    need(same!=old and (abs(dy)>1e-4 if old else abs(dy)<1e-6),'authored pose outcome')
++    if not old:need(camera(c,'held2')==camera(base,'held2'),'frozen captured camera basis')
++    comparisons.append({'kind':c['kind'],'frozen':not old,'dy':dy,'same':same})
++need(comparisons==receipt['comparisons']==brief['comparisons'],'independent comparison')
++need(set(x.name for x in a.raw.iterdir())==files and len(files)==59 and brief['rawFiles']==59,'complete raw witness inventory')
++print(json.dumps({'schema':'tria-r113-studio-timeline-gizmo-independent-v1','phase':a.phase,'controlledTargets':2,'controlledHealthy':3,'browserTargets':2,'browserHealthy':2,'rawFiles':len(files),'receipt':P(read(a.raw/'receipt.json')),'comparisons':comparisons,'compilerInputs':363,'scope':'actual trusted CPU/WASM page pointer and timeline, no physical GPU'},sort_keys=True))

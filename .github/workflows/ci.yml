@@ -1,6 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore: [hezarfen/r113-old-proof]
   pull_request:
   workflow_dispatch:
 permissions:
