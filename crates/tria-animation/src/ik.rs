@@ -572,8 +572,19 @@ impl BlendTree1D {
             let (t0, c0) = pair[0];
             let (t1, c1) = pair[1];
             if parameter >= t0 && parameter <= t1 {
-                let span = (t1 - t0).max(1e-6);
-                let w1 = ((parameter - t0) / span).clamp(0.0, 1.0);
+                let span = t1 - t0;
+                // Small distinct thresholds must reach their authored key, and a
+                // wide finite interval must not overflow before division.
+                let w1 = if t0.is_finite()
+                    && t1.is_finite()
+                    && t0 < t1
+                    && (span < 1e-6 || !span.is_finite())
+                {
+                    ((f64::from(parameter) - f64::from(t0)) / (f64::from(t1) - f64::from(t0)))
+                        .clamp(0.0, 1.0) as f32
+                } else {
+                    ((parameter - t0) / span.max(1e-6)).clamp(0.0, 1.0)
+                };
                 return vec![(c0, 1.0 - w1), (c1, w1)];
             }
         }

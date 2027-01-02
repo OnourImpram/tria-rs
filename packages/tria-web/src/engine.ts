@@ -2918,8 +2918,9 @@ export class Scene {
       const { parent, trs, visible } = placement(this.raw, positionOrOptions);
       return this.raw.add_node(name, parent, this.raw.primitive_geometry(kind), material, trs, visible);
     }
-    return this.add(name, this.raw.primitive_geometry(kind), material,
-      { position: positionOrOptions as Vec3Tuple, scale });
+    // Validate legacy placement before interning a previously unseen primitive.
+    const { parent, trs, visible } = placement(this.raw, { position: positionOrOptions as Vec3Tuple, scale });
+    return this.raw.add_node(name, parent, this.raw.primitive_geometry(kind), material, trs, visible);
   }
 
   /**

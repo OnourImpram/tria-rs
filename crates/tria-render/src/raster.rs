@@ -7243,7 +7243,26 @@ fn project_splats(frame: &Frame, width: usize, height: usize) -> Vec<DrawSplat> 
                 let Some(ndc) = cpu_vp.transform_point(world_pos) else {
                     continue;
                 };
-                if ndc.x.abs() > 1.3 || ndc.y.abs() > 1.3 || !(0.0..=1.0).contains(&ndc.z) {
+                if !(0.0..=1.0).contains(&ndc.z) {
+                    continue;
+                }
+                // Keep legacy guard-band admission unchanged. Beyond it, the
+                // existing capped footprint, not the center alone, can intersect.
+                let outside_guard = ndc.x.abs() > 1.3 || ndc.y.abs() > 1.3;
+                let intersects = |radius: f32| {
+                    // Match SplatFootprint's represented pixel centers. Include
+                    // touching bounds conservatively; the raster clips half-open.
+                    let cx = (ndc.x * 0.5 + 0.5) * w;
+                    let cy = (0.5 - ndc.y * 0.5) * h;
+                    radius.is_finite()
+                        && cx.is_finite()
+                        && cy.is_finite()
+                        && cx + radius >= 0.0
+                        && cx - radius <= w
+                        && cy + radius >= 0.0
+                        && cy - radius <= h
+                };
+                if outside_guard && !intersects(w.max(h)) {
                     continue;
                 }
                 let view_depth = if is_persp {
@@ -7279,6 +7298,14 @@ fn project_splats(frame: &Frame, width: usize, height: usize) -> Vec<DrawSplat> 
                         let radius_px = (3.0 * var_x.max(var_y).sqrt()).clamp(1.0, w.max(h));
                         (conic, radius_px)
                     });
+                if outside_guard
+                    && (!intersects(radius_px)
+                        || !conic.iter().all(|v| v.is_finite())
+                        || conic[0] <= 0.0
+                        || conic[2] <= 0.0)
+                {
+                    continue;
+                }
                 projected.push(DrawSplat {
                     ndc_x: ndc.x,
                     ndc_y: ndc.y,
@@ -8503,3 +8530,7 @@ mod r111_csm_rest_stream_tests;
 #[cfg(test)]
 #[path = "r112_line_clip_tests.rs"]
 mod r112_line_clip_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r113_splat_footprint_tests.rs"]
+mod r113_splat_footprint_tests;

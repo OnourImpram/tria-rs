@@ -297,7 +297,15 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                 topology_test = "r110_visible_raw_custom_shader_topology_requires_typed_denial"
                 sprite_test = "r111_cold_decoded_empty_particle_texture_has_no_residency_or_upload"
                 size_test = "r112_nonpositive_particle_size_must_not_render"
+                alpha_test = "r113_additive_particle_alpha_preserves_destination"
                 if strict:
+                    self.assertIn(alpha_test, skipped)
+                    self.assertEqual(broad.split().count(alpha_test), 1)
+                    self.assertEqual(names.count("r113-additive-particle-alpha-proof"), 1)
+                    self.assertLess(names.index("r112-nonpositive-particle-size-proof"), names.index("r113-additive-particle-alpha-proof"))
+                    self.assertLess(names.index("r113-additive-particle-alpha-proof"), names.index("native-window"))
+                    alpha = next(row["command"] for row in checks if row["name"] == "r113-additive-particle-alpha-proof")
+                    self.assertEqual(alpha, "bash scripts/r113-particle-additive-alpha/run.sh " + str(report.parent / "r113-native-particle-additive-alpha"))
                     self.assertIn(size_test, skipped)
                     self.assertEqual(broad.split().count(size_test), 1)
                     self.assertEqual(names.count("r112-nonpositive-particle-size-proof"), 1)
@@ -328,6 +336,9 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                     selected = next(row["command"] for row in checks if row["name"] == "r74-display-capture-proof")
                     self.assertEqual(selected, "bash scripts/r74-display-capture/run-quality.sh " + str(report.parent / "r74-display-capture"))
                 else:
+                    self.assertNotIn(alpha_test, skipped)
+                    self.assertEqual(broad.split().count(alpha_test), 0)
+                    self.assertNotIn("r113-additive-particle-alpha-proof", names)
                     self.assertNotIn(size_test, skipped)
                     self.assertEqual(broad.split().count(size_test), 0)
                     self.assertNotIn("r112-nonpositive-particle-size-proof", names)
@@ -1295,9 +1306,22 @@ class R109OrdinaryRegistrationTests(unittest.TestCase):
         self.assertEqual(script.count('package_report["animationSelfStopWitness"]=check_packed_animation('),1)
         for name in ("r111-tga32-alpha.test.mjs","r111-animation-self-stop.test.mjs"):
             self.assertTrue((ROOT/"packages/tria-web/test"/name).is_file(),name)
+        # R112 accepted helper SHA a72a4d8f37662e0ec807cfbe70b67af74d9c9d61fc5e388c71b669898405fad9 is historical.
         self.assertEqual(hashlib.sha256((ROOT/"scripts/r111_animation_ordinary.py").read_bytes()).hexdigest(),
-                         "a72a4d8f37662e0ec807cfbe70b67af74d9c9d61fc5e388c71b669898405fad9")
+                         "e451ce119633b71030c80f8a99d7ef79c4844866d12b204718faf456551ef31b")
 
+
+    def test_r113_additive_alpha_historical_and_current_pins(self):
+        helper = ROOT / "scripts/r113-particle-additive-alpha"
+        runner = (helper / "run.sh").read_text()
+        self.assertIn("HISTORICAL_FIXTURE_SHA256=ad834efc1c18b86ce03bb623b983f2c8faa4081984a1730b2d59fe7edef9621e", runner)
+        self.assertIn("HISTORICAL_PIPELINE_SHA256=9d22547aeabc09367ec48753487d158afe2a5f03c9191037ad656884674c5528", runner)
+        for name, digest in (("actual-old-receipt.json", "27305315e2c7b6106628288768fdeebc5ce3c37da0cf53de42cf91e64c9b4982"),
+                             ("actual-old-channels.json", "9b0dc96ca8c937744e756eb5776721a7c0d2f954c31dc061231b25bbd757221b")):
+            self.assertEqual(hashlib.sha256((helper / name).read_bytes()).hexdigest(), digest)
+        for key, path in (("CURRENT_FIXTURE_SHA256", "crates/tria-wgpu/tests/r113_particle_additive_alpha.rs"),
+                          ("CURRENT_PIPELINE_SHA256", "crates/tria-wgpu/src/pipeline.rs")):
+            self.assertIn(key + "=" + hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), runner)
 
     def test_r112_native_fixtures_join_existing_report_without_rerun(self):
         import copy
@@ -1350,8 +1374,78 @@ class R109OrdinaryRegistrationTests(unittest.TestCase):
         self.assertEqual(script.count('package_report["perspectiveSnapshotWitness"]=check_packed_perspective('),1)
         for name in ("r112-stl-facet-boundaries.test.mjs","r112-perspective-snapshot.test.mjs"):
             self.assertTrue((ROOT/"packages/tria-web/test"/name).is_file(),name)
+        # R112 accepted helper SHA 29d1d64b3f0d212a0d0ac1ffdba20d33bb1a8b30daa0224352d9cf6849009872 is historical.
         self.assertEqual(hashlib.sha256((ROOT/"scripts/r112_perspective_ordinary.py").read_bytes()).hexdigest(),
-                         "29d1d64b3f0d212a0d0ac1ffdba20d33bb1a8b30daa0224352d9cf6849009872")
+                         "041a1bc5e652c25ea10d1820c4f5521b2b98824c3994b59a7789bcf329d5fe8a")
+
+
+    def test_r113_package_witnesses_join_one_current_aggregate(self):
+        workflow=(ROOT/".github/workflows/ci.yml").read_text()
+        block=workflow.split("Web package is current, typechecks and passes its tests",1)[1].split("Clean-room first local GLB preview",1)[0]
+        aggregate="node --test --test-reporter=spec packages/tria-web/test/*.test.mjs"
+        consumer="python3 scripts/npm_consumer.py --r109-genuine-browser"
+        self.assertEqual(block.count(aggregate),1)
+        self.assertEqual(block.count(consumer),1)
+        self.assertEqual(block.count("mkdir -p dist/r113-sdk"),1)
+        for name in ("r113_primitive_admission_ordinary.py","verify-r113-tangent-handedness-ordinary.py"):
+            command='python3 -B scripts/'+name+' --source-log "$source_tap"'
+            self.assertEqual(block.count(command),1)
+            self.assertLess(block.index(consumer),block.index(command))
+            self.assertLess(block.index("mkdir -p dist/r113-sdk"),block.index(command))
+        script=(ROOT/"scripts/npm_consumer.py").read_text()
+        self.assertEqual(script.count('package_report["primitivePlacementAdmissionWitness"]=check_packed_primitive_admission('),1)
+        self.assertEqual(script.count('package_report["tangentHandednessWitness"]=check_packed_tangent_handedness('),1)
+        self.assertEqual(hashlib.sha256((ROOT/"packages/tria-web/test/r113-primitive-admission.test.mjs").read_bytes()).hexdigest(),
+                         "f5a779bb2e5bbe5bb5f1648f6fdab33633a2f5f526f94028002c6bcf9be41db2")
+        self.assertEqual(hashlib.sha256((ROOT/"scripts/r113_primitive_admission_ordinary.py").read_bytes()).hexdigest(),
+                         "c49b4544d4d78c7287558af4ac94c04f55f948ab62a400b24624ed2ff4ef8608")
+        self.assertEqual(hashlib.sha256((ROOT/"packages/tria-web/test/r113-tangent-handedness.test.mjs").read_bytes()).hexdigest(),
+                         "7fb7b8e4b76eba3ca99dbd326f457f072149a5c9f3cdc2f87de0427ec5d98e5e")
+        self.assertEqual(hashlib.sha256((ROOT/"scripts/verify-r113-tangent-handedness-ordinary.py").read_bytes()).hexdigest(),
+                         "73fdb6e227886ed93b3152f2ad724750afebfcba3ef25c68a8d82af14dcc536b")
+
+
+    def test_r113_native_and_packing_fixtures_join_existing_reports_without_rerun(self):
+        import copy
+        import runpy
+        guard=runpy.run_path(str(ROOT/"scripts/verify-r113-native-ordinary.py"))
+        for group,count in (("core",11),("gpu",2)):
+            with self.subTest(group=group):
+                prefix=group.upper()
+                names=[n for group_names in guard[prefix+"_REQUIRED"].values() for n in group_names]
+                self.assertEqual(len(names),count)
+                commands=[(group+"-tests",guard[prefix+"_COMMAND"])]
+                if group=="core":
+                    commands.append(("core-release-tests",guard["CORE_COMMAND"]+" --release"))
+                report={"checks":[{"name":name,"command":command,"exit":0,"failed":0,
+                    "passed":guard[prefix+"_MIN_AGGREGATE"],"ignored":0,"tests":names.copy()}
+                    for name,command in commands]}
+                self.assertEqual(len(guard["verify_report"](report,group)),len(commands))
+                for action in ("missing","duplicate","failed","wrong-command","duplicate-row","selected-only"):
+                    with self.subTest(action=action):
+                        bad=copy.deepcopy(report)
+                        row=bad["checks"][0]
+                        if action=="missing": row["tests"].pop()
+                        elif action=="duplicate": row["tests"].append(names[0])
+                        elif action=="failed": row["failed"]=1
+                        elif action=="wrong-command": row["command"]+=" --ignored"
+                        elif action=="duplicate-row": bad["checks"].append(copy.deepcopy(row))
+                        else: row["passed"]=count
+                        with self.assertRaises(ValueError):
+                            guard["verify_report"](bad,group)
+                for name in guard[prefix+"_SOURCES"]:
+                    self.assertTrue((ROOT/name).is_file(),name)
+        script=(ROOT/"scripts/check.py").read_text()
+        self.assertEqual(script.count("scripts/verify-r113-native-ordinary.py"),2)
+        self.assertLess(script.index("run(label+'-tests'"),script.index("'--group','gpu','--report'"))
+        self.assertLess(script.index("'--group','gpu','--report'"),script.index("run(label+'-docs'"))
+        self.assertLess(script.index("scripts/verify-r112-native-ordinary.py"),script.index("'--group','core','--report'"))
+        self.assertLess(script.index("'--group','core','--report'"),script.index("run('core-no-default-tests'"))
+        for path in ("crates/tria-render/src/raster.rs","crates/tria-wgpu/src/scene.rs"):
+            self.assertIn("mod r113_splat_footprint_tests;",(ROOT/path).read_text())
+        workflow=(ROOT/".github/workflows/ci.yml").read_text()
+        for selected in ("r113_splat_footprint","r113_blend_tree_distinct_intervals","r113_tangent_handedness"):
+            self.assertNotIn("--test "+selected,workflow)
 
 
 if __name__ == "__main__":

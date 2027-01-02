@@ -1057,6 +1057,16 @@ import, including sparse targets and targets on Draco-compressed base geometry.
 This does not restrict legal unsigned quantized **base** positions or change
 valid decoded deltas, sparse/interleaved layout checks, or resource budgets.
 
+Retained authored glTF base `TANGENT` streams require an exact handedness
+component (`w = +1` or `w = -1`), per [glTF 2.0.1, mesh attributes](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#meshes).
+The final decoded VEC4 value is checked in both ordinary and Draco base geometry,
+after existing accessor validation, including normalized signed BYTE/SHORT and
+sparse accessors. Other finite handedness values are rejected with
+`invalid tangent handedness`, rather than silently changing the sign on export.
+As before, triangles without authored normals discard the authored tangent
+stream after accessor validation; legal VEC3 morph tangent deltas, tangent XYZ
+policy and non-glTF native mesh tangent APIs are unchanged.
+
 The pinned [KHR meshopt Release Candidate](https://github.com/KhronosGroup/glTF/blob/748284ce8a88a147e7369ac404963d561a80b44f/extensions/2.0/Khronos/KHR_meshopt_compression/README.md)
 uses the existing pure Rust meshopt decoder (ATTRIBUTES v0/v1, TRIANGLES and INDICES, and
 the supported NONE, OCTAHEDRAL, QUATERNION, EXPONENTIAL and COLOR filters). Required
