@@ -1,0 +1,62 @@
+{
+  "assets": {
+    "changed": {
+      "crates/tria-geometry/src/formats.rs": {
+        "blob": "b6dc8a8fc2da035b68bfbf93d179aa0292f9d073",
+        "sha256": "58a2ecce975c75a7b4245304c5500f85aca39064fbc136e797b5313ac0b8cc3b"
+      },
+      "crates/tria-geometry/tests/r112-stl-facet-boundaries.tsv": {
+        "blob": "2540284de75713ee7d824077c2f340262f1d8c88",
+        "sha256": "0066a76d5d6ae8ea857f8af26dc884afa93ed3d1a4a4a2206618989f998939e6"
+      },
+      "crates/tria-geometry/tests/r112_stl_facet_boundaries.rs": {
+        "blob": "1427d6ffe0a5f6f3c7adf95ce51673f2e220f8ef",
+        "sha256": "67f72a970f7c992156955c536382619a658c375834babfd435e8901b16633a01"
+      },
+      "scripts/verify-r112-stl-facet-boundaries.py": {
+        "blob": "31cbfaa9ffa4045f4a48c0d4f80485eb74ea6cc0",
+        "sha256": "901ebfeb3e835577870b8ac2346a35fbf6c7a7b2a12c6a1e778a5da99694a421"
+      }
+    },
+    "tree": "fe4efc86e3f102ddc0279ab78aa76608226b3b28"
+  },
+  "cpu": {
+    "changed": {
+      "crates/tria-render/src/r112_line_clip_tests.rs": {
+        "blob": "3afe12850262a4fa5c8771e6b82a2639d15d8fbd",
+        "sha256": "160f6cf8718216851b6bdf1a3de2393b40f1b76b4f1724ebc77a012b307e0237"
+      },
+      "crates/tria-render/src/raster.rs": {
+        "blob": "f3775d8627ddcd4c972259f1368ecdf58ead5858",
+        "sha256": "c291b340400502b5040d6afae3d55ce91e0e9c4b416ce48128e8f5df15d9350a"
+      }
+    },
+    "tree": "369eb7dd10d7cb168b758793d6c1e3029ff0a27f"
+  },
+  "geometry": {
+    "changed": {
+      "crates/tria-geometry/src/procedural_v5.rs": {
+        "blob": "8e7898e2e42f0e78a1d304701051f65836d5319e",
+        "sha256": "3982b993ad9d36c9193b378cdf7c5f8f975cfd5648f60f008947d252348b2954"
+      },
+      "crates/tria-geometry/tests/r112_terrain_boundary_normals.rs": {
+        "blob": "463f0093e8968a309d86560ea94245d9186aa163",
+        "sha256": "07db54fa81f006ffc4612fd98bbf06722fbec6376d4f8dce1e7d32d2a9950c60"
+      }
+    },
+    "tree": "f3e71e10c85fabbb818129d33da12884cb75c522"
+  },
+  "gpu": {
+    "changed": {
+      "crates/tria-wgpu/shaders/particles_v4.wgsl": {
+        "blob": "18eeddcdbe5bd7a2b2a4da20db2c099713f600b5",
+        "sha256": "35d85a917deec091daff91591469fe02c75bc5b77dc640432d70378ecdaadef7"
+      },
+      "crates/tria-wgpu/tests/r112_nonpositive_particle_size.rs": {
+        "blob": "3d915bb1eb3822a456a71439a8844a369e7828b8",
+        "sha256": "ee839efd065d9c6d1c53f89d54144b53af8c3bf2b037589f693f04cf0ed00db0"
+      }
+    },
+    "tree": "6b5640a8bb9efded4c162d16bd469893ef2edd57"
+  }
+}

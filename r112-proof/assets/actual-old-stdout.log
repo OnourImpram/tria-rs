@@ -1,0 +1,31 @@
+
+running 3 tests
+test r112_stl_facet_boundary_controls ... R112_STL_NATIVE lf-single	healthy	111	d9dbfc5b787e307d	mesh:A
+R112_STL_NATIVE crlf-upper-latin1	healthy	216	688bb7aebbfe82d2	mesh:AB
+R112_STL_NATIVE tolerant-nonfacet	healthy	104	293e5499d8df438a	mesh:A
+R112_STL_NATIVE degenerate-given-normal	healthy	111	5a9698b2d00596d0	mesh:C
+R112_STL_NATIVE binary-solid-header	healthy	184	a236bdf44f8ac290	mesh:AB
+R112_STL_NATIVE binary-trailing-bytes	healthy	187	772d365dbba7e542	mesh:AB
+ok
+test r112_stl_facet_boundary_prior_denials ... R112_STL_NATIVE prior-bad-number	deny	114	e0bc85232c7e7781	deny:line 5: expected three numbers
+R112_STL_NATIVE prior-short-facet	deny	98	cc5adfcf9ec8f280	deny:line 7: a facet has 2 corners, expected 3
+R112_STL_NATIVE prior-empty-closed	deny	72	2ad0b90951c8398f	deny:line 5: a facet has 0 corners, expected 3
+R112_STL_NATIVE prior-nonempty-unclosed	deny	43	7495a86b12147d0b	deny:the last facet has no `endfacet`
+R112_STL_NATIVE prior-no-facets	deny	25	0aa031c2765aef18	deny:the STL file has no facets
+R112_STL_NATIVE prior-orphan-empty-end	deny	34	70b5735d58a67106	deny:line 2: a facet has 0 corners, expected 3
+ok
+test r112_stl_facet_boundary_required ... R112_STL_NATIVE empty-final-open	target	127	2cb8f51106479f11	mesh:A
+R112_STL_NATIVE empty-final-before-endsolid	target	141	787de7799da658a5	mesh:A
+R112_STL_NATIVE nested-partial	target	111	d51dd905b60a8b2c	mesh:A
+R112_STL_NATIVE nested-empty	target	111	8598d912d77a2f8e	mesh:A
+R112_STL_NATIVE orphan-initial-vertices	target	73	fc506a17a4a53194	mesh:A
+R112_STL_NATIVE orphan-after-complete	target	162	4779e254c2778964	mesh:AB
+FAILED
+
+failures:
+
+failures:
+    r112_stl_facet_boundary_required
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
