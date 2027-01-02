@@ -1,0 +1,68 @@
+{
+  "assets": {
+    "changed": {
+      "crates/tria/tests/r115-dds24-dword.tsv": {
+        "blob": "3979deb22de90146a0e80ee636a8bd4f95b5b8ae",
+        "bytes": 12746,
+        "mode": "100644",
+        "sha256": "5d938c3437005ed51ff5168c4316884cf3ca5cad13565dfc86517522e3b7950a"
+      },
+      "crates/tria/tests/r115_dds24_dword.rs": {
+        "blob": "96e3332b18e38ed510200d81f068f891187d0d84",
+        "bytes": 8411,
+        "mode": "100644",
+        "sha256": "3030b53becdf372f5d35409153a4eb318da359578a192b2188535ab97457de5c"
+      },
+      "scripts/verify-r115-dds24-dword.py": {
+        "blob": "656e487afe67ea94362c9564faa8ec3767c31e03",
+        "bytes": 16552,
+        "mode": "100644",
+        "sha256": "b862be402deffaf8b1cdad578621dca1a7b5766279debf1a32bf5f96df755f08"
+      }
+    },
+    "patchSHA256": "048606c5d055b1815cf7d4d58d645c5cc9a023a4078a67d189272785b7345fe4",
+    "tree": "2bd4ac3e9c6037988f0ed13868566f967f20be1e"
+  },
+  "cpu": {
+    "changed": {
+      "crates/tria-render/src/raw_ray.rs": {
+        "blob": "e88121d2721b69d6ae8dee0b81f4affac93431b3",
+        "bytes": 19553,
+        "mode": "100644",
+        "sha256": "d1aed6888b29e7cfc9bd3700dc479ebfe9ad3f12c7e954778bf7299fbc0cb520"
+      },
+      "crates/tria-render/src/raw_ray/r115_sparse_raw_ray_tests.rs": {
+        "blob": "1429566e4b16d221ab42116f3cab1405f6cee642",
+        "bytes": 6939,
+        "mode": "100644",
+        "sha256": "04bfb3ccd3d736cfd10c0c2a8449712ad31e71063dff30dfc2dd33c92ee721cb"
+      }
+    },
+    "patchSHA256": "ba61b3832dea192fc434229d94872cdc7d51f240417a3b0b6ea25bec3fbbfe1f",
+    "tree": "2ae0702caf5e70dfeb7f93593f691d63e615d169"
+  },
+  "geometry": {
+    "changed": {
+      "crates/tria-scene/tests/r115_scene_query_world_independent.rs": {
+        "blob": "07c340a6c3b6b2ae93412e63cbe956f831292015",
+        "bytes": 4786,
+        "mode": "100644",
+        "sha256": "dfd3d0a11cbeaa519f32373b63c0d23ca37424f06fc18c49cd0815dee4b2615c"
+      }
+    },
+    "patchSHA256": "171fb2fd720285b933a7e0748f6a68ce8a19fc3e1ff833152b4752a55d31a3c8",
+    "tree": "6a0630fd011b9268ace43f3172eb83aa420b6eed"
+  },
+  "gpu": {
+    "changed": {
+      "crates/tria-wgpu/tests/r115_visible_custom_unused_maps.rs": {
+        "blob": "17abdaaac22192609884a3f2ae3be79f8a8b8dee",
+        "bytes": 10821,
+        "mode": "100644",
+        "sha256": "2f8ed9b36e2f7efc974a8fdb6d1e30ed70295be80c63826d97d70bec36db8851"
+      }
+    },
+    "patchSHA256": "09fd226ef9987c547b55d5c4e0bc11d842a91fc22cdda472ed17ba6f3abb0c64",
+    "tree": "c0ea907f7b907f186b9874cfda346a7e80a0aa5e"
+  }
+}

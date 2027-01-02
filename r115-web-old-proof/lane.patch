@@ -1,0 +1,803 @@
+diff --git a/packages/tria-web/test/r115-content-projection-oracle.mjs b/packages/tria-web/test/r115-content-projection-oracle.mjs
+new file mode 100644
+index 0000000..9dd1a61
+--- /dev/null
++++ b/packages/tria-web/test/r115-content-projection-oracle.mjs
+@@ -0,0 +1,110 @@
++// R115 additive content-box projection: shared structural Node and genuine DOM oracle.
++const W=128,H=96,CW=64,CH=48,Z=4,FOV=Math.PI/3,API="toScreenContent";
++const check=(ok,label)=>{if(!ok)throw Error(label)};
++const eq=(a,b,label)=>check(JSON.stringify(a)===JSON.stringify(b),label);
++const near=(a,b,label)=>check(Number.isFinite(a)&&Math.abs(a-b)<=4e-5,label+": "+a+" != "+b);
++const vec=(a,b,label)=>{check(a.length===b.length,label);a.forEach((x,i)=>near(x,b[i],label))};
++const planeAt=(x,y)=>[(x/W*2-1)*Z*Math.tan(FOV/2)*W/H,(1-y/H*2)*Z*Math.tan(FOV/2),0];
++const analytic=p=>[CW*(.5+p[0]/(2*(Z-p[2])*Math.tan(FOV/2)*(W/H))),CH*(.5-p[1]/(2*(Z-p[2])*Math.tan(FOV/2)))];
++const specs=[
++ ["plain","content-box",64,48,"0px",[64,48],[70,54]],
++ ["padded","content-box",64,48,"24px 16px",[96,96],[102,102]],
++ ["borderBox","border-box",102,102,"24px 16px",[96,96],[102,102]],
++ ["zeroWidth","content-box",0,48,"24px 16px",[32,96],[38,102]],
++ ["zeroHeight","content-box",64,0,"24px 16px",[96,48],[102,54]],
++];
++const pixel=(b,x,y)=>Array.from(b.subarray(4*(y*W+x),4*(y*W+x+1)));
++const snap=e=>({frame:e.telemetry().frame_count,nodes:e.scene.ids(),scene:e.exportSceneJson(),camera:e.camera.get(),up:e.camera.getUp(),matrix:Array.from(e.camera.getViewMatrices().viewProjection)});
++function rejects(fn,label){let name=null;try{fn()}catch(e){name=e?.name}eq(name,"TypeError",label)}
++export function runProjection(Engine,entry,mode,kind){
++ check(["CPU","GPU module"].includes(entry)&&["healthy","projection","limits"].includes(kind),"case admission");
++ check(["browser","structural"].includes(mode),"explicit layout mode");
++ const e=new Engine(W,H),owned=[],elements={},layout={};
++ try{
++  e.camera.lookAt({eye:[0,0,Z],target:[0,0,0],up:[0,1,0],fovY:FOV,near:.1,far:10});
++  e.setClearColor([0,0,0,1]);e.postProcess.set({toneMap:"linear"});
++  const g=e.geometries.create({positions:[-.32,-.32,0,.32,-.32,0,0,.32,0],indices:[0,1,2]});
++  const red=e.materials.create({baseColor:[1,0,0,1],unlit:true,doubleSided:true});
++  const green=e.materials.create({baseColor:[0,1,0,1],unlit:true,doubleSided:true});
++  const offpoint=planeAt(96.5,24.5),center=e.scene.addMesh("center",g,red),off=e.scene.addMesh("off-center",g,green,{position:offpoint});
++  const rgba=new Uint8Array(e.renderCpu());
++  check(rgba.length===W*H*4,"CPU image extent");
++  eq(pixel(rgba,64,48),[255,0,0,255],"rendered center");
++  eq(pixel(rgba,96,24),[0,255,0,255],"rendered off-center");
++  eq(pixel(rgba,0,95),[0,0,0,255],"rendered corner");
++  check(e.pickPixel(64,48)?.nodeId===center&&e.pickPixel(96,24)?.nodeId===off&&center!==off,"nonvacuous distinct pixel hits");
++  for(const [name,box,width,height,padding,client,rect] of specs){
++   const pad=name==="plain"?["0px","0px","0px","0px"]:["16px","16px","24px","24px"];
++   if(mode==="browser"){
++    check(typeof window==="object"&&typeof document==="object"&&isSecureContext,"genuine secure DOM");
++    const c=document.createElement("canvas");c.width=W;c.height=H;
++    Object.assign(c.style,{display:"block",margin:"0",minWidth:"0",minHeight:"0",boxSizing:box,width:width+"px",height:height+"px",padding,border:"3px solid black",transform:"none"});
++    document.body.append(c);owned.push(c);
++    const ctx=c.getContext("2d",{willReadFrequently:true});check(ctx,"native canvas 2D");
++    ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba),W,H),0,0);
++    const s=c.ownerDocument.defaultView.getComputedStyle(c),b=c.getBoundingClientRect();
++    check(c instanceof HTMLCanvasElement&&c.isConnected,"connected actual canvas");
++    eq([c.width,c.height],[W,H],"physical canvas");eq([c.clientWidth,c.clientHeight],client,"actual client");
++    eq([b.width,b.height],rect,"actual rect");
++    eq([s.paddingLeft,s.paddingRight,s.paddingTop,s.paddingBottom],pad,"actual computed padding");
++    eq(s.boxSizing,box,"actual box sizing");eq(s.transform,"none","untransformed canvas");
++    const readback=ctx.getImageData(0,0,W,H).data;
++    check(readback.length===rgba.length&&readback.every((v,i)=>v===rgba[i]),"actual canvas RGBA identity");
++    elements[name]=c;layout[name]={client,rect,padding:pad,boxSizing:s.boxSizing,nativeCanvas:true};
++   }else{
++    const view={getComputedStyle(element){check(this===view&&element===elements[name],"owner realm");
++     return {paddingLeft:pad[0],paddingRight:pad[1],paddingTop:pad[2],paddingBottom:pad[3]}}};
++    elements[name]={nodeType:1,ownerDocument:{defaultView:view},clientWidth:client[0],clientHeight:client[1]};
++    layout[name]={client,nativeCanvas:false};
++   }
++  }
++  const c=elements,before=snap(e),legacy=e.camera.toScreen([0,0,0],c.padded),native=e.camera.toScreen([0,0,0]);
++  eq([legacy.x,legacy.y,legacy.visible],[48,48,true],"legacy padded client coordinates");
++  eq([native.x,native.y,native.visible],[64,48,true],"legacy physical coordinates");
++  eq(e.camera.rayAt(32,24,c.padded),e.camera.ray(0,0),"R36 content ray");
++  eq(e.pickPixel(32,24,c.padded),e.pickPixel(64,48),"R36 content pick");
++  check(e.pickAt(48,48,c.padded)?.nodeId===center,"legacy pickAt inverse");
++  eq(e.camera.rayAt(48,48,c.padded),e.camera.ray(.5,-1),"legacy coordinates are not content");
++  eq(e.pickPixel(48,48,c.padded),null,"legacy projected Y is content edge");
++  eq(e.camera.rayAt(0,24,c.zeroWidth),null,"R36 collapsed width");
++  eq(e.pickPixel(32,0,c.zeroHeight),null,"R36 collapsed height");
++  let row;
++  if(kind==="healthy")row={entry,kind,legacy:[48,48],physical:[64,48],contentRay:true,contentPick:true,legacyPick:true,zeroQueries:true,renderedPixels:true,stateUnchanged:true};
++  else if(typeof e.camera[API]==="undefined"){
++   rejects(()=>e.camera[API]([0,0,0],c.padded),"explicit absent capability TypeError");
++   row={entry,kind,capability:"absent",wrapper:"undefined",stateUnchanged:true};
++  }else{
++   check(typeof e.camera[API]==="function","capability is callable");
++   const f=(p,el)=>e.camera[API](p,el);
++   if(kind==="projection"){
++    for(const p of [[0,0,0],offpoint]){
++     const physical=e.camera.toScreen(p);eq(f(p),physical,"no-element parity");
++     for(const el of [c.plain,c.padded,c.borderBox,{clientWidth:CW,clientHeight:CH}]){
++      const screen=f(p,el);check(screen?.visible===true,"in view");
++      vec([screen.x,screen.y],analytic(p),"analytic content coordinates");
++      eq(screen.depth,physical.depth,"native clip depth");
++      const ray=e.camera.rayAt(screen.x,screen.y,el);
++      check(ray&&Number.isFinite(ray.direction[2])&&ray.direction[2]!==0,"world inverse ray");
++      const t=-ray.origin[2]/ray.direction[2];
++      vec(ray.origin.map((v,i)=>v+t*ray.direction[i]),p,"independent plane intersection");
++      check(e.pickPixel(screen.x,screen.y,el)?.nodeId===(p===offpoint?off:center),"projected actual pixel hit");
++     }
++    }
++    row={entry,kind,capability:"present",center:[32,24],offcenter:[48.25,12.25],contentLayouts:4,rayInverses:8,pixelHits:8,noElementParity:true,stateUnchanged:true};
++   }else{
++    const outside=[-10,0,0],s=f(outside,c.padded);
++    vec([s.x,s.y],analytic(outside),"finite offscreen projection");
++    check(s.visible===false&&e.camera.rayAt(s.x,s.y,c.padded)!==null&&e.pickPixel(s.x,s.y,c.padded)===null,"unbounded ray but outside pixel");
++    eq(f([0,0,5],c.padded),null,"behind camera");
++    check(f([0,0,3.95],c.padded)?.visible===false,"before near");
++    check(f([0,0,-20],c.padded)?.visible===false,"beyond far");
++    for(const el of [c.zeroWidth,c.zeroHeight,{clientWidth:NaN,clientHeight:CH},{clientWidth:CW,clientHeight:Infinity},{clientWidth:-1,clientHeight:CH}])eq(f([0,0,0],el),null,"no finite positive content");
++    for(const p of [[NaN,0,0],[0,Infinity,0]]){let threw=false;try{f(p,c.padded)}catch{threw=true}check(threw,"nonfinite point rejected")}
++    rejects(()=>f([0,0],c.padded),"wrong-size point");
++    row={entry,kind,capability:"present",offscreen:true,behindNull:true,depthClipped:2,zeroOrInvalidSizes:5,invalidPoints:3,stateUnchanged:true};
++   }
++  }
++  eq(snap(e),before,"camera/scene/frame unchanged");
++  return {row,layout,frame:before.frame,rendered:[[64,48,...pixel(rgba,64,48)],[96,24,...pixel(rgba,96,24)],[0,95,...pixel(rgba,0,95)]],actualRgba:mode==="browser"?Array.from(rgba):undefined};
++ }finally{owned.forEach(c=>c.remove());e.dispose()}
++}
+diff --git a/packages/tria-web/test/r115-content-projection.test.mjs b/packages/tria-web/test/r115-content-projection.test.mjs
+new file mode 100644
+index 0000000..f183fd1
+--- /dev/null
++++ b/packages/tria-web/test/r115-content-projection.test.mjs
+@@ -0,0 +1,19 @@
++// Exact source and installed public entry assertions; DOM is a separate witness.
++import assert from "node:assert/strict";
++import { before,test } from "node:test";
++import { readFileSync } from "node:fs";
++import { initTriaSync as initBase,TriaEngine as Base } from "../src/index.ts";
++import { initTriaSync as initAssets,TriaEngine as Assets } from "../src/gpu.ts";
++import { runProjection } from "./r115-content-projection-oracle.mjs";
++before(()=>{
++ initBase(readFileSync(new URL("../wasm/tria_wasm_bg.wasm",import.meta.url)));
++ initAssets(readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm",import.meta.url)));
++});
++for(const [entry,Engine] of [["CPU",Base],["GPU module",Assets]])for(const kind of ["healthy","projection","limits"]){
++ test("R115 "+entry+" "+kind,()=>{
++  const {row}=runProjection(Engine,entry,"structural",kind);
++  console.log("R115_CONTENT_PROJECTION "+JSON.stringify(row));
++  if(kind!=="healthy"&&row.capability==="absent")assert.fail("R115_ADDITIVE_CONTENT_PROJECTION_REQUIRED");
++  if(kind!=="healthy")assert.equal(row.capability,"present");
++ });
++}
+diff --git a/scripts/r115-content-projection-browser.cjs b/scripts/r115-content-projection-browser.cjs
+new file mode 100644
+index 0000000..646ac9f
+--- /dev/null
++++ b/scripts/r115-content-projection-browser.cjs
+@@ -0,0 +1,125 @@
++#!/usr/bin/env node
++// R115 actual Chromium source-stage and npm-installed DOM witness.
++// Both stages must be from a single canonical build and pack. This script
++// never builds, installs, fetches, edits package bytes or uses a GPU renderer.
++const assert=require("node:assert/strict");
++const {createHash}=require("node:crypto");
++const {createServer}=require("node:http");
++const {readFile,readdir,realpath,writeFile,mkdir,lstat}=require("node:fs/promises");
++const {resolve,join,relative,sep,extname}=require("node:path");
++const hash=b=>createHash("sha256").update(b).digest("hex");
++const item=b=>({bytes:b.length,sha256:hash(b)});
++const [phase,source0,installed0,reportPath,tgzPath,evidence0]=process.argv.slice(2);
++const entries=[["CPU","index.js","tria_wasm_bg.wasm"],["GPU module","gpu.js","tria_wasm_gpu_bg.wasm"]];
++const kinds=["healthy","projection","limits"],routes=["source","installed"];
++const expected=(entry,kind,phase)=>{
++ if(kind==="healthy")return {entry,kind,legacy:[48,48],physical:[64,48],contentRay:true,contentPick:true,legacyPick:true,zeroQueries:true,renderedPixels:true,stateUnchanged:true};
++ if(phase==="old")return {entry,kind,capability:"absent",wrapper:"undefined",stateUnchanged:true};
++ if(kind==="projection")return {entry,kind,capability:"present",center:[32,24],offcenter:[48.25,12.25],contentLayouts:4,rayInverses:8,pixelHits:8,noElementParity:true,stateUnchanged:true};
++ return {entry,kind,capability:"present",offscreen:true,behindNull:true,depthClipped:2,zeroOrInvalidSizes:5,invalidPoints:3,stateUnchanged:true};
++};
++async function walk(root,dir=root){
++ const out={};
++ for(const ent of await readdir(dir,{withFileTypes:true})){
++  const p=join(dir,ent.name);assert.ok(!ent.isSymbolicLink(),"symlink");
++  if(ent.isDirectory())Object.assign(out,await walk(root,p));
++  else {assert.ok(ent.isFile());out[relative(root,p).split(sep).join("/")]=item(await readFile(p))}
++ }
++ return out;
++}
++const stable=o=>JSON.stringify(Object.entries(o).sort(([a],[b])=>a.localeCompare(b)));
++async function main(){
++ assert.ok(["old","new"].includes(phase)&&source0&&installed0&&reportPath&&tgzPath&&evidence0,"explicit phase/source/installed/report/archive/evidence");
++ const source=resolve(source0),installed=resolve(installed0),evidence=resolve(evidence0);
++ assert.notEqual(source,installed);assert.equal(await realpath(source),source);assert.equal(await realpath(installed),installed);
++ await mkdir(evidence,{recursive:false});
++ const report={schema:"tria-r115-content-projection-genuine-browser-v1",phase,status:"INCOMPLETE",cases:[],requests:[],errors:[],scope:"Actual Chromium DOM, both CPU public entries from one canonical compiled source-stage and installed package. No GPU, event-offset, transform or physical claim."};
++ let server,browser,exit=2;
++ try{
++  const nr=JSON.parse(await readFile(reportPath,"utf8")),tgz=await readFile(tgzPath);
++  assert.equal(nr.name,"@tria-rs/web");assert.equal(nr.version,"1.0.0");assert.equal(nr.archiveBytes,tgz.length);assert.equal(nr.archiveSha256,hash(tgz));
++  assert.equal(nr.files.length,70);const files={};for(const x of nr.files){
++   assert.ok(typeof x.path==="string"&&!x.path.startsWith("/")&&!x.path.split("/").some(p=>!p||p==="."||p==="..")&&!Object.hasOwn(files,x.path));
++   files[x.path]={bytes:x.bytes,sha256:x.sha256};
++  }
++  const checkStages=async()=>{
++   assert.equal(stable(await walk(installed)),stable(files),"exact installed package physical inventory");
++   for(const [p,want] of Object.entries(files)){
++    const from=join(source,p);assert.equal(await realpath(from),from);assert.ok((await lstat(from)).isFile());
++    assert.deepEqual(item(await readFile(from)),want,"source emitted stage "+p);
++   }
++  };
++  await checkStages();
++  // Historical OLD canonical accepted M. NEW source pin is supplied and
++  // independently enforced by the outer current-source/producer guard.
++  if(phase==="old"){
++   assert.equal(hash(tgz),"553e8344fa977543027ca6fe5389d5179b248dda8f75cd01779dcc0792f8f176");
++   assert.equal(files["src/engine.ts"].sha256,"f3982020999d142010d18ed65e73418527566a9205be783bba3f29894538349c");
++   assert.equal(files["wasm/BUILD_BINDING.json"].sha256,"c187d31a2187349f308f308fb9bfb689ad4f98106482ef0df13fba513dbbcbce");
++  }
++  const fixture=await readFile(resolve(__dirname,"../packages/tria-web/test/r115-content-projection-oracle.mjs"));
++  report.fixture=item(fixture);report.package={archive:item(tgz),report:item(await readFile(reportPath)),members:files};
++  server=createServer(async(req,res)=>{
++   const url=new URL(req.url,"http://127.0.0.1"),u=url.pathname+url.search;
++   report.requests.push({method:req.method,url:u});
++   const send=(code,type,b)=>{res.writeHead(code,{"Content-Type":type,"Cache-Control":"no-store"});res.end(b)};
++   try{
++    assert.equal(req.method,"GET");
++    if(url.pathname==="/scene/")return send(200,"text/html","<!doctype html><meta charset=utf-8><body></body>");
++    if(u==="/favicon.ico")return send(204,"text/plain","");
++    if(u==="/fixture.mjs")return send(200,"text/javascript",fixture);
++    const m=/^\/(source|installed)\/((?:dist|wasm)\/.+)$/.exec(u);
++    if(m&&Object.hasOwn(files,m[2])){
++     const root=m[1]==="source"?source:installed,file=resolve(root,m[2]);
++     assert.ok(file.startsWith(root+sep));assert.equal(await realpath(file),file);
++     const b=await readFile(file);assert.deepEqual(item(b),files[m[2]]);
++     return send(200,extname(file)===".wasm"?"application/wasm":"text/javascript",b);
++    }
++    throw Error("unexpected route "+u);
++   }catch(e){report.errors.push(String(e));return send(500,"text/plain","guard rejected route")}
++  });
++  await new Promise((ok,bad)=>{server.once("error",bad);server.listen(0,"127.0.0.1",ok)});
++  const origin="http://127.0.0.1:"+server.address().port;report.origin=origin;
++  browser=await require("playwright").chromium.launch({headless:true});report.browser=browser.version();report.node=process.version;
++  for(const route of routes)for(const [entry,module,wasm] of entries){
++   const ctx=await browser.newContext({viewport:{width:800,height:600},deviceScaleFactor:1});
++   try{
++    const page=await ctx.newPage(),errors=[],requests=[],failed=[];
++    page.on("pageerror",e=>errors.push(String(e)));page.on("request",r=>requests.push(r.url()));
++    page.on("requestfailed",r=>failed.push(r.url()));page.on("response",r=>{if(r.status()>=400)errors.push(r.status()+":"+r.url())});
++    await page.goto(origin+"/scene/?route="+route+"&entry="+encodeURIComponent(entry));
++    const observed=await page.evaluate(async({route,entry,module,kinds})=>{
++     const mod=await import("/"+route+"/dist/"+module);await mod.initTria();
++     const {runProjection}=await import("/fixture.mjs");
++     return kinds.map(kind=>runProjection(mod.TriaEngine,entry,"browser",kind));
++    },{route,entry,module,kinds});
++    assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);assert.ok(requests.every(r=>new URL(r).origin===origin));
++    const paths=requests.map(r=>new URL(r).pathname);
++    assert.ok(paths.includes("/"+route+"/dist/"+module)&&paths.includes("/"+route+"/wasm/"+wasm)&&paths.includes("/fixture.mjs"));
++    assert.ok(paths.filter(p=>p.endsWith("_bg.wasm")).every(p=>p==="/"+route+"/wasm/"+wasm));
++    assert.ok(paths.every(p=>p==="/scene/"||p==="/fixture.mjs"||p==="/favicon.ico"||p.startsWith("/"+route+"/")));
++    for(let i=0;i<kinds.length;i++){
++     const result=observed[i];assert.deepEqual(result.row,expected(entry,kinds[i],phase));
++     assert.equal(result.actualRgba.length,128*96*4);assert.ok(result.actualRgba.every(v=>Number.isInteger(v)&&v>=0&&v<=255));
++     const b=Buffer.from(result.actualRgba);delete result.actualRgba;
++     for(const [x,y,...rgba] of [[64,48,255,0,0,255],[96,24,0,255,0,255],[0,95,0,0,0,255]])assert.deepEqual([...b.subarray(4*(y*128+x),4*(y*128+x+1))],rgba);
++     assert.deepEqual(Object.keys(result.layout),["plain","padded","borderBox","zeroWidth","zeroHeight"]);
++     assert.ok(Object.values(result.layout).every(l=>l.nativeCanvas===true));
++     const filename=route+"-"+module.split(".")[0]+"-"+kinds[i]+".rgba";
++     await writeFile(join(evidence,filename),b,{flag:"wx"});
++     report.cases.push({route,entry,kind:kinds[i],...result,rgba:{path:filename,...item(b)},requests:paths});
++    }
++   }finally{await ctx.close()}
++  }
++  assert.deepEqual(report.errors,[]);assert.equal(report.cases.length,12);await checkStages();
++  // Exact same source/installed rows and raw image bytes, independent routes.
++  for(let i=0;i<6;i++){const a=report.cases[i],b=report.cases[i+6];assert.deepEqual(a.row,b.row);assert.deepEqual(a.layout,b.layout);assert.equal(a.rgba.sha256,b.rgba.sha256)}
++  report.status=phase==="old"?"ADDITIVE_CAPABILITY_ABSENT":"ADDITIVE_CAPABILITY_PRESENT";exit=phase==="old"?1:0;
++ }catch(e){report.error=String(e?.stack??e)}
++ finally{
++  try{if(browser)await browser.close();if(server)await new Promise((ok,bad)=>server.close(e=>e?bad(e):ok()))}catch(e){report.cleanupError=String(e);report.status="INCOMPLETE";exit=2}
++  report.exit=exit;await writeFile(join(evidence,"report.json"),JSON.stringify(report,null,2)+"\n",{flag:"wx"});
++ }
++ return exit;
++}
++main().then(exit=>{process.exitCode=exit},e=>{console.error(e);process.exitCode=2});
+diff --git a/scripts/r115-content-projection-guard.py b/scripts/r115-content-projection-guard.py
+new file mode 100644
+index 0000000..0d012d9
+--- /dev/null
++++ b/scripts/r115-content-projection-guard.py
+@@ -0,0 +1,128 @@
++#!/usr/bin/env python3
++"""Pure R115 actual source/installed TAP and genuine DOM evidence guard."""
++import argparse, hashlib, io, json, re, tarfile
++from pathlib import Path
++
++ENTRIES=("CPU","GPU module")
++KINDS=("healthy","projection","limits")
++ROUTES=("source","installed")
++TAG="R115_CONTENT_PROJECTION "
++SENTINEL="R115_ADDITIVE_CONTENT_PROJECTION_REQUIRED"
++def measure(b): return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
++def read(p):
++    assert p.is_file() and not p.is_symlink(),p
++    return p.read_bytes()
++def expected(entry,kind,phase):
++    common={"entry":entry,"kind":kind}
++    if kind=="healthy": return {**common,"legacy":[48,48],"physical":[64,48],"contentRay":True,"contentPick":True,"legacyPick":True,"zeroQueries":True,"renderedPixels":True,"stateUnchanged":True}
++    if phase=="old": return {**common,"capability":"absent","wrapper":"undefined","stateUnchanged":True}
++    if kind=="projection": return {**common,"capability":"present","center":[32,24],"offcenter":[48.25,12.25],"contentLayouts":4,"rayInverses":8,"pixelHits":8,"noElementParity":True,"stateUnchanged":True}
++    return {**common,"capability":"present","offscreen":True,"behindNull":True,"depthClipped":2,"zeroOrInvalidSizes":5,"invalidPoints":3,"stateUnchanged":True}
++def canonical(row):return json.dumps(row,separators=(",",":"))
++def stream(rows):return ("\n".join(rows)+"\n").encode()
++def transform(b):
++    replacements=((b'"../src/index.ts"',b'"@tria-rs/web"'),(b'"../src/gpu.ts"',b'"@tria-rs/web/gpu"'),(b'"../wasm/tria_wasm_bg.wasm"',b'"./node_modules/@tria-rs/web/wasm/tria_wasm_bg.wasm"'),(b'"../wasm/tria_wasm_gpu_bg.wasm"',b'"./node_modules/@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"'))
++    out=b
++    for old,new in replacements:
++        assert out.count(old)==1 and new not in out
++        out=out.replace(old,new,1)
++    inverse=out
++    for old,new in reversed(replacements):
++        assert inverse.count(new)==1 and old not in inverse
++        inverse=inverse.replace(new,old,1)
++    assert inverse==b
++    return out
++def tap(stdout,stderr,exit,phase):
++    assert not stderr and exit==(1 if phase=="old" else 0)
++    s=stdout.decode("utf8","strict")
++    assert s.splitlines()[0]=="TAP version 13"
++    assert not re.search(r"(?m)^# (?:error|uncaughtException|unhandledRejection)",s)
++    expect=[expected(e,k,phase) for e in ENTRIES for k in KINDS]
++    rows=re.findall(r"(?m)^# "+TAG+r"([^\r\n]+)$",s)
++    assert rows==[canonical(r) for r in expect]
++    title=[f"R115 {e} {k}" for e in ENTRIES for k in KINDS]
++    assert re.findall(r"(?m)^# Subtest: (.+)$",s)==title
++    results=re.findall(r"(?m)^(ok|not ok) (\d+) - (.+)$",s)
++    assert results==[("not ok" if phase=="old" and k!="healthy" else "ok",str(i+1),title[i]) for i,k in enumerate(KINDS*2)]
++    assert re.findall(r"(?m)^1\.\.(\d+)$",s)==["6"]
++    summary={"tests":6,"suites":0,"pass":2 if phase=="old" else 6,"fail":4 if phase=="old" else 0,"cancelled":0,"skipped":0,"todo":0}
++    for k,v in summary.items(): assert re.findall(r"(?m)^# "+k+r" (\d+)$",s)==[str(v)]
++    assert len(re.findall(r"(?m)^  error: '"+SENTINEL+r"'",s))==(4 if phase=="old" else 0)
++    assert len(re.findall(r"(?m)^  failureType: 'testCodeFailure'$",s))==(4 if phase=="old" else 0)
++    healthy=[rows[0],rows[3]]
++    old=[canonical(expected(e,k,"old")) for e in ENTRIES for k in KINDS]
++    return {"status":"PASS","tests":6,"rows":rows,"marker":measure(stream(rows)),"healthyMarker":measure(stream(healthy)),"inverseOldMarker":measure(stream(old)),"retained":2,"targets":4,"stdout":measure(stdout),"stderr":measure(stderr),"exit":exit}
++def dom(root,phase,package_report,tgz,oracle):
++    report=json.loads(read(root/"report.json"))
++    assert report["schema"]=="tria-r115-content-projection-genuine-browser-v1" and report["phase"]==phase
++    assert report["status"]==("ADDITIVE_CAPABILITY_ABSENT" if phase=="old" else "ADDITIVE_CAPABILITY_PRESENT") and report["exit"]==(1 if phase=="old" else 0)
++    assert report["errors"]==[] and not any(k in report for k in ("error","cleanupError"))
++    assert isinstance(report["browser"],str) and report["browser"] and report["origin"].startswith("http://127.0.0.1:")
++    assert report["fixture"]==measure(oracle)
++    nr=json.loads(package_report);assert nr["archiveSha256"]==measure(tgz)["sha256"] and nr["archiveBytes"]==len(tgz)
++    files={r["path"]:{"bytes":r["bytes"],"sha256":r["sha256"]} for r in nr["files"]}
++    assert len(nr["files"])==len(files)==70
++    with tarfile.open(fileobj=io.BytesIO(tgz),mode="r:gz") as t:
++        actual={}
++        for m in t:
++            assert m.isfile() and m.name.startswith("package/") and m.name[8:] not in actual
++            actual[m.name[8:]]=measure(t.extractfile(m).read())
++        assert actual==files
++    assert report["package"]=={"archive":measure(tgz),"report":measure(package_report),"members":files}
++    if phase=="old":assert measure(tgz)["sha256"]=="553e8344fa977543027ca6fe5389d5179b248dda8f75cd01779dcc0792f8f176"
++    specs={"plain":([64,48],[70,54],["0px"]*4,"content-box"),"padded":([96,96],[102,102],["16px","16px","24px","24px"],"content-box"),"borderBox":([96,96],[102,102],["16px","16px","24px","24px"],"border-box"),"zeroWidth":([32,96],[38,102],["16px","16px","24px","24px"],"content-box"),"zeroHeight":([96,48],[102,54],["16px","16px","24px","24px"],"content-box")}
++    layout={k:{"client":v[0],"rect":v[1],"padding":v[2],"boxSizing":v[3],"nativeCanvas":True} for k,v in specs.items()}
++    pixels=[[64,48,255,0,0,255],[96,24,0,255,0,255],[0,95,0,0,0,255]]
++    assert len(report["cases"])==12
++    rows=[]
++    for case,(route,entry,kind) in zip(report["cases"],((r,e,k) for r in ROUTES for e in ENTRIES for k in KINDS)):
++        assert (case["route"],case["entry"],case["kind"])==(route,entry,kind)
++        assert case["row"]==expected(entry,kind,phase) and case["layout"]==layout and case["rendered"]==pixels
++        module,wasm=("index","tria_wasm_bg.wasm") if entry=="CPU" else ("gpu","tria_wasm_gpu_bg.wasm")
++        name=f"{route}-{module}-{kind}.rgba";raw=read(root/name)
++        assert case["rgba"]=={"path":name,**measure(raw)} and len(raw)==128*96*4
++        for x,y,*rgba in pixels: assert list(raw[4*(y*128+x):4*(y*128+x+1)])==rgba
++        p=case["requests"]
++        assert f"/{route}/dist/{module}.js" in p and f"/{route}/wasm/{wasm}" in p and "/fixture.mjs" in p
++        assert all(x==f"/{route}/wasm/{wasm}" for x in p if x.endswith("_bg.wasm"))
++        assert all(x in ("/scene/","/favicon.ico","/fixture.mjs") or x.startswith("/"+route+"/") for x in p)
++        rows.append(case["row"])
++    for a,b in zip(report["cases"][:6],report["cases"][6:]):
++        assert a["row"]==b["row"] and a["layout"]==b["layout"] and a["rgba"]["sha256"]==b["rgba"]["sha256"]
++    return {"status":"PASS","rows":rows,"actualCases":12,"controls":4,"targets":8,"report":measure(read(root/"report.json"))}
++def synthetic_tap(phase):
++    rows=["TAP version 13"]
++    for i,(e,k) in enumerate(((e,k) for e in ENTRIES for k in KINDS),1):
++        title=f"R115 {e} {k}"
++        rows.extend(["# "+TAG+canonical(expected(e,k,phase)),"# Subtest: "+title])
++        if phase=="old" and k!="healthy":
++            rows.extend([f"not ok {i} - {title}","  failureType: 'testCodeFailure'","  error: '"+SENTINEL+"'"])
++        else: rows.append(f"ok {i} - {title}")
++    rows.extend(["1..6","# tests 6","# suites 0","# pass "+("2" if phase=="old" else "6"),"# fail "+("4" if phase=="old" else "0"),"# cancelled 0","# skipped 0","# todo 0"])
++    return stream(rows)
++def selftest():
++    old,new=synthetic_tap("old"),synthetic_tap("new")
++    a=tap(old,b"",1,"old");b=tap(new,b"",0,"new")
++    assert a["healthyMarker"]==b["healthyMarker"] and a["marker"]==b["inverseOldMarker"]
++    for raw,err,exit,phase in [(old,b"",0,"old"),(new,b"",1,"new"),(old,b"x",1,"old"),(new.replace(b'"pixelHits":8',b'"pixelHits":7',1),b"",0,"new"),(old.replace(SENTINEL.encode(),b"other",1),b"",1,"old"),(new.replace(b"# tests 6",b"# tests 7"),b"",0,"new"),(old.replace(b"# pass 2",b"# pass 6"),b"",1,"old"),(new.replace(b"ok 2 -",b"not ok 2 -",1),b"",0,"new")]:
++        try:tap(raw,err,exit,phase)
++        except AssertionError:pass
++        else:raise AssertionError("synthetic tamper accepted")
++    print(json.dumps({"scope":"synthetic guard only, no Tria or browser runtime","oldExpectedMarker":a["marker"],"newExpectedMarker":b["marker"],"healthyExpectedMarker":a["healthyMarker"],"positive":2,"negative":8}))
++def main():
++    import sys
++    if sys.argv[1:]==["--self-test"]:selftest();return
++    p=argparse.ArgumentParser()
++    p.add_argument("phase",choices=("old","new"))
++    for a in ("evidence","source-fixture","installed-fixture","source-oracle","installed-oracle","archive","package-report"):p.add_argument("--"+a,required=True,type=Path)
++    a=p.parse_args();d=a.evidence
++    assert transform(read(a.source_fixture))==read(a.installed_fixture)
++    assert read(a.source_oracle)==read(a.installed_oracle)
++    q={}
++    for route in ROUTES:
++        q[route]=tap(read(d/(route+".stdout")),read(d/(route+".stderr")),int(read(d/(route+".exit")).decode()),a.phase)
++    assert q["source"]["rows"]==q["installed"]["rows"]
++    browser=dom(d/"browser",a.phase,read(a.package_report),read(a.archive),read(a.source_oracle))
++    assert browser["rows"][:6]==[json.loads(x) for x in q["source"]["rows"]]
++    print(json.dumps({"schema":"tria-r115-content-projection-old-new-v1","phase":a.phase,"source":q["source"],"installed":q["installed"],"browser":browser,"status":"PASS"},sort_keys=True,separators=(",",":")))
++if __name__=="__main__":main()
+diff --git a/crates/tria/tests/r115-dds24-dword.tsv b/crates/tria/tests/r115-dds24-dword.tsv
+new file mode 100644
+index 0000000..3979deb
+--- /dev/null
++++ b/crates/tria/tests/r115-dds24-dword.tsv
+@@ -0,0 +1,28 @@
++case	group	web	w	h	bytes_cap	dim_cap	pixel_cap	old	new	wire	rgba	png
++tight-w1	healthy	1	1	2	134	2	2	-	-	444453207c0000000f10000002000000010000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00	ff0000ff00ff00ff	89504e470d0a1a0a0000000d49484452000000010000000208060000009981b6270000000e4944415478da63f8cfc00046ff0112f703fdc4db515b0000000049454e44ae426082
++padded-w1	target	1	1	2	136	2	2	D:DDS row pitch mismatch	-	444453207c0000000f10000002000000010000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ffa100ff00b1	ff0000ff00ff00ff	89504e470d0a1a0a0000000d49484452000000010000000208060000009981b6270000000e4944415478da63f8cfc00046ff0112f703fdc4db515b0000000049454e44ae426082
++tight-w2	healthy	1	2	2	140	2	4	-	-	444453207c0000000f10000002000000020000000600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000412111	ff0000ff00ff00ff0000ffff112141ff	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d24000000154944415478da63f8cfc0f01f0c81f47f4145c7ff0041fa076dbf9144380000000049454e44ae426082
++padded-w2	target	1	2	2	144	2	4	D:DDS row pitch mismatch	-	444453207c0000000f10000002000000020000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00a1a4ff0000412111b1b4	ff0000ff00ff00ff0000ffff112141ff	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d24000000154944415478da63f8cfc0f01f0c81f47f4145c7ff0041fa076dbf9144380000000049454e44ae426082
++tight-w3	healthy	1	3	2	146	3	6	-	-	444453207c0000000f10000002000000030000000900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff00004121110380ff090502	ff0000ff00ff00ff0000ffff112141ffff8003ff020509ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a0000001f4944415478da63f8cfc0f01f0c19feff67105474fcffbf81f93f132be77f00910d0afde02f73800000000049454e44ae426082
++padded-w3	target	1	3	2	152	3	6	D:DDS row pitch mismatch	-	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	ff0000ff00ff00ff0000ffff112141ffff8003ff020509ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a0000001f4944415478da63f8cfc0f01f0c19feff67105474fcffbf81f93f132be77f00910d0afde02f73800000000049454e44ae426082
++tight-w4	healthy	1	4	2	152	4	8	-	-	444453207c0000000f10000002000000040000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff00004121110380ff090502530dcf65e72a	ff0000ff00ff00ff0000ffff112141ffff8003ff020509ffcf0d53ff2ae765ff	89504e470d0a1a0a0000000d49484452000000040000000208060000007fa87d63000000264944415478da63f8cfc0f01f0c19feff17547404b21a98ff33b172fe3fcf1bfc5feb79ea7f00fd4d0fa096d0386e0000000049454e44ae426082
++bgra32	healthy	1	3	2	152	3	6	-	-	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004100000000000000200000000000ff0000ff0000ff000000000000ff00100000000000000000000000000000000000000000ff0000ff0001ff00007f412111800380fffe090502ff	ff00000000ff00010000ff7f11214180ff8003fe020509ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a0000001f4944415478da63f8cf0004ff191881443d83a0a263c3ff06e67f4cac9cff015dcb08003b01a8fe0000000049454e44ae426082
++bc1	healthy	1	4	4	136	4	16	-	-	444453207c00000007100800040000000400000008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000004000000445854310000000000000000000000000000000000000000001000000000000000000000000000000000000000f81f00e4e4e4e4	ff0000ff0000ffffaa0055ff5500aaffff0000ff0000ffffaa0055ff5500aaffff0000ff0000ffffaa0055ff5500aaffff0000ff0000ffffaa0055ff5500aaff	89504e470d0a1a0a0000000d4948445200000004000000040806000000a9f19e7e0000001a4944415478da63f8cfc00042ff573184fe0f6558f59f817401002c501fe1054f48ba0000000049454e44ae426082
++bc2	healthy	1	4	4	144	4	16	-	-	444453207c0000000710080004000000040000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000400000044585433000000000000000000000000000000000000000000100000000000000000000000000000000000001032547698badcfe00f81f00e4e4e4e4	ff0000000000ff11aa0055225500aa33ff0000440000ff55aa0055665500aa77ff0000880000ff99aa0055aa5500aabbff0000cc0000ffddaa0055ee5500aaff	89504e470d0a1a0a0000000d4948445200000004000000040806000000a9f19e7e0000003b4944415478da63f8cf0002ff055731842a8532ac3266000ab800054281026940817290400750602650601550603748e00c50e02e50e01d50e03f00c99617e9847cb3580000000049454e44ae426082
++bc3	healthy	1	4	4	144	4	16	-	-	444453207c000000071008000400000004000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000040000004458543500000000000000000000000000000000000000000010000000000000000000000000000000000000ff0008822008822000f81f00e4e4e4e4	ff0000ff0000ff00aa0055ff5500aa00ff0000ff0000ff00aa0055ff5500aa00ff0000ff0000ff00aa0055ff5500aa00ff0000ff0000ff00aa0055ff5500aa00	89504e470d0a1a0a0000000d4948445200000004000000040806000000a9f19e7e000000174944415478da63f8cfc00046ab1842ff87024906d20500393517e9e2ded0a50000000049454e44ae426082
++r90-pitch-long	deny	1	3	2	146	3	6	D:DDS row pitch mismatch	D:DDS row pitch mismatch	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff00004121110380ff090502	-	-
++pitch-short	deny	1	3	2	146	3	6	D:DDS row pitch mismatch	D:DDS row pitch mismatch	444453207c0000000f10000002000000030000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff00004121110380ff090502	-	-
++pitch-zero	deny	1	3	2	146	3	6	D:DDS row pitch mismatch	D:DDS row pitch mismatch	444453207c0000000f10000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff00004121110380ff090502	-	-
++pitch-beyond-dword	deny	1	3	2	160	3	6	D:DDS row pitch mismatch	D:DDS row pitch mismatch	444453207c0000000f10000002000000030000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7aaaaaaaaaaaaaaaa	-	-
++padded-truncated	deny	1	3	2	151	3	6	D:DDS row pitch mismatch	D:DDS row pitch mismatch	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4	-	-
++padded-extra	deny	1	3	2	153	3	6	D:DDS row pitch mismatch	D:DDS row pitch mismatch	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7dd	-	-
++tight-extra	deny	1	3	2	147	3	6	D:DDS raw pixel payload length mismatch	D:DDS raw pixel payload length mismatch	444453207c0000000f10000002000000030000000900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff00004121110380ff090502dd	-	-
++padded-body-tight-claim	deny	1	3	2	152	3	6	D:DDS raw pixel payload length mismatch	D:DDS raw pixel payload length mismatch	444453207c0000000f10000002000000030000000900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
++wrong-mask	deny	1	3	2	152	3	6	U:DDS supports only tightly packed legacy BGR24 or BGRA32	U:DDS supports only tightly packed legacy BGR24 or BGRA32	444453207c0000000f10000002000000030000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000400000000000000018000000ff00000000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
++mip-two	deny	1	3	2	152	3	6	U:DDS supports only ordinary single-level 2D textures	U:DDS supports only ordinary single-level 2D textures	444453207c0000000f10000002000000030000000c00000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
++cube	deny	1	3	2	152	3	6	U:DDS supports only ordinary single-level 2D textures	U:DDS supports only ordinary single-level 2D textures	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000200000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
++dx10-raw-fourcc	deny	1	3	2	152	3	6	U:DDS supports only tightly packed legacy BGR24 or BGRA32	U:DDS supports only tightly packed legacy BGR24 or BGRA32	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000044583130180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
++short-header	deny	1	3	2	127	3	6	D:invalid or truncated DDS header	D:invalid or truncated DDS header	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000	-	-
++encoded-cap	deny	0	3	2	151	3	6	L:encoded image bytes	L:encoded image bytes	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
++dimension-cap	deny	0	3	2	152	2	6	L:DDS image dimensions	L:DDS image dimensions	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
++pixel-cap	deny	0	3	2	152	3	5	L:DDS image pixels	L:DDS image pixels	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
+diff --git a/packages/tria-web/test/r115-dds24-dword.test.mjs b/packages/tria-web/test/r115-dds24-dword.test.mjs
+new file mode 100644
+index 0000000..705f568
+--- /dev/null
++++ b/packages/tria-web/test/r115-dds24-dword.test.mjs
+@@ -0,0 +1,91 @@
++// R115 test-first legacy DWORD-aligned BGR24 DDS sidecars, CPU rendering in asset-capable Web entry.
++import assert from "node:assert/strict";
++import {createHash} from "node:crypto";
++import {readFileSync} from "node:fs";
++import {test} from "node:test";
++import {TriaEngine as Base,initTriaSync as initBase} from "../src/index.ts";
++import {Model,TriaEngine as Asset,initTriaSync as initAsset} from "../src/gpu.ts";
++initBase(readFileSync(new URL("../wasm/tria_wasm_bg.wasm",import.meta.url)));
++initAsset(readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm",import.meta.url)));
++const hash=b=>createHash("sha256").update(b).digest("hex"),hex=b=>Buffer.from(b).toString("hex"),bytes=s=>Uint8Array.from(Buffer.from(s,"hex"));
++const fixture=readFileSync(new URL("../../../crates/tria/tests/r115-dds24-dword.tsv",import.meta.url));
++assert.equal(hash(fixture),"5d938c3437005ed51ff5168c4316884cf3ca5cad13565dfc86517522e3b7950a");
++const [header,...lines]=fixture.toString("ascii").trimEnd().split("\n"),keys=header.split("\t");
++const cases=lines.map(line=>Object.fromEntries(line.split("\t").map((v,i)=>[keys[i],v]))).filter(c=>c.web==="1");
++assert.equal(cases.length,24);
++const OBJ="mtllib dword.mtl\no R115\nv -.8 -.8 .25\nv .8 -.8 .25\nv .8 .8 .25\nv -.8 .8 .25\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nvn 0 0 1\nusemtl Ink\nf 1/1/1 2/2/1 3/3/1\nf 1/1/1 3/3/1 4/4/1\n";
++const MTL="newmtl Ink\nKd 1 1 1\nPm 0\nPr 1\nd .75\nmap_Kd ./color map.dds\n";
++const enc=s=>new TextEncoder().encode(s), mark=o=>console.log("R115_DDS_WEB "+JSON.stringify(o));
++const display=s=>"asset: "+({D:"decoding failed",U:"unsupported asset feature",L:"asset limit exceeded"}[s[0]])+": "+s.slice(2);
++const healthy=cases.find(c=>c.case==="tight-w3");
++function engine(Engine=Asset){
++ const e=new Engine(48,40);e.camera.lookAt({eye:[0,0,3],target:[0,0,0],up:[0,1,0],fovY:.9,near:.25,far:32});
++ e.setClearColor([0,0,0,1]);e.postProcess.set({toneMap:"linear"});return e;
++}
++function load(e,wire,name="actual"){
++ const src=enc(OBJ),mtl=enc(MTL),carrier=new Uint8Array(wire.length+8).fill(0xa5),view=carrier.subarray(3,3+wire.length);
++ view.set(wire);const files=new Map([["dword.mtl",mtl],["./color map.dds",view]]),before=[hex(src),hex(mtl),hex(carrier)];
++ try{const model=e.models.loadObj(src,files,{name});assert.ok(model instanceof Model);return model;}
++ finally{assert.deepEqual([hex(src),hex(mtl),hex(carrier)],before);src.fill(0);mtl.fill(0);carrier.fill(0);files.clear();}
++}
++function inspect(e,m,c,reopened=false){
++ const node=m.find("R115");assert.ok(Number.isInteger(node));const attached=e.scene.getMaterials(node);assert.equal(attached.length,1);
++ const material=attached[0];assert.ok(Number.isInteger(material));if(!reopened)assert.equal(m.material("Ink"),material);
++ const geometry=e.scene.getGeometries(node)[0],mesh=e.geometries.readMesh(geometry),mat=e.materials.get(material);
++ assert.deepEqual([...mesh.indices],[0,1,2,0,2,3]);assert.deepEqual(mat.baseColor,[1,1,1,.75]);assert.equal(mat.blend,true);
++ const texture=mat.texture,cap=+c.w*+c.h*4;assert.ok(Number.isInteger(texture));
++ const tx=e.textures.readPixels(texture,cap);
++ assert.deepEqual([tx.width,tx.height,tx.colorSpace,tx.wrapU,tx.wrapV,tx.filter,tx.linearLevelZero],[+c.w,+c.h,"srgb","repeat","repeat","linear",false]);
++ assert.equal(hex(tx.data),c.rgba);tx.data.fill(0);assert.equal(hex(e.textures.readPixels(texture,cap).data),c.rgba);
++ return {root:m.root,node,geometry,material,texture};
++}
++function state(e){
++ const frame=Buffer.from(e.renderCpu()),glb=Buffer.from(e.exportGlb({camera:false})),telemetry=e.telemetry();delete telemetry.frame_count;
++ assert.equal(frame.length,48*40*4);return {nodes:e.scene.ids(),lights:e.lights.ids(),telemetry,scene:e.exportSceneJson(),frame,glb};
++}
++function digest(s){return hash(JSON.stringify({nodes:s.nodes,lights:s.lights,telemetry:s.telemetry,scene:s.scene,frame:hash(s.frame),glb:hash(s.glb)}));}
++function recover(e,r,before){
++ const after=state(e);assert.deepEqual(after,before);
++ const a=inspect(e,load(e,bytes(healthy.wire),"recovery"),healthy),b=inspect(r,load(r,bytes(healthy.wire),"recovery"),healthy);
++ assert.deepEqual(a,b);assert.deepEqual(state(e),state(r));
++ return {before:digest(before),after:digest(after),next:a,expectedNext:b,atomic:true,recovered:true,owned:true};
++}
++function positive(c){
++ const e=engine(),r=engine(),reopened=engine();
++ try{
++  const before=state(e);assert.deepEqual(before,state(r));let m,error;
++  try{m=load(e,bytes(c.wire));}catch(ex){error=String(ex.message??ex);}
++  if(error!==undefined){
++   assert.equal(c.group,"target");assert.equal(error,display(c.old));
++   mark({case:c.case,group:c.group,old:true,wire:c.wire,error,...recover(e,r,before)});return true;
++  }
++  const ref=load(r,bytes(c.png)),ids=inspect(e,m,c),expected=inspect(r,ref,c);assert.deepEqual(ids,expected);
++  const a=state(e),b=state(r);assert.deepEqual(a,b);assert.notDeepEqual(a.scene,before.scene);
++  assert.ok(a.frame.some((v,i)=>i%4!==3&&v!==0));
++  const wire=Uint8Array.from(a.glb),saved=hex(wire),m2=reopened.models.loadGlb(wire,{name:"roundtrip",lights:false});
++  assert.equal(hex(wire),saved);wire.fill(0);inspect(reopened,m2,c,true);assert.deepEqual(Buffer.from(reopened.renderCpu()),a.frame);
++  mark({case:c.case,group:c.group,old:false,wire:c.wire,rgba:c.rgba,ids,frame:hex(a.frame),glb:saved,referenceExact:true,roundtripExact:true,owned:true});return false;
++ }finally{e.dispose();r.dispose();reopened.dispose();}
++}
++function invalid(c){
++ const e=engine(),r=engine();
++ try{
++  const seed=inspect(e,load(e,bytes(healthy.wire),"seed"),healthy),expectedSeed=inspect(r,load(r,bytes(healthy.wire),"seed"),healthy);assert.deepEqual(seed,expectedSeed);
++  const before=state(e);assert.deepEqual(before,state(r));let error;
++  try{load(e,bytes(c.wire),"invalid");}catch(ex){error=String(ex.message??ex);}
++  assert.equal(error,display(c.new),c.case);mark({case:c.case,group:c.group,old:false,wire:c.wire,error,seed,...recover(e,r,before)});
++ }finally{e.dispose();r.dispose();}
++}
++test("R115 DDS BGR24 base entry remains model-free and owned",()=>{
++ const e=engine(Base);try{assert.equal(e.models,undefined);const p=bytes(healthy.rgba),id=e.textures.create({width:3,height:2,data:p});p.fill(0);assert.equal(hex(e.textures.readPixels(id,24).data),healthy.rgba);
++ mark({case:"base",group:"base",old:false,modelFree:true,rgba:healthy.rgba,owned:true});}finally{e.dispose();}
++});
++test("R115 DDS retained tight BGR24 BGRA32 and BC sidecars",()=>{
++ const all=cases.filter(c=>c.group==="healthy");assert.equal(all.length,8);for(const c of all)assert.equal(positive(c),false);
++});
++test("R115 DDS malformed pitches and layouts deny atomically",()=>{
++ const all=cases.filter(c=>c.group==="deny");assert.equal(all.length,13);for(const c of all)invalid(c);
++});
++test("R115 DDS DWORD padded BGR24 sidecars required",()=>{
++ const all=cases.filter(c=>c.group==="target");assert.equal(all.length,3);let missing=0;for(const c of all)missing+=Number(positive(c));assert.equal(missing,0,"R115_DDS24_WEB_REQUIRED");
++});
+diff --git a/scripts/verify-r115-dds24-dword.py b/scripts/verify-r115-dds24-dword.py
+new file mode 100644
+index 0000000..656e487
+--- /dev/null
++++ b/scripts/verify-r115-dds24-dword.py
+@@ -0,0 +1,260 @@
++#!/usr/bin/env python3
++"""Replay R115 actual OLD/NEW evidence. Independent authored DDS/PNG oracle; no runtime."""
++import argparse, csv, hashlib, json, re, struct, zlib
++from collections import Counter
++from pathlib import Path
++
++ROOT=Path(__file__).resolve().parents[1]
++CORPUS="crates/tria/tests/r115-dds24-dword.tsv"
++NATIVE="crates/tria/tests/r115_dds24_dword.rs"
++WEB="packages/tria-web/test/r115-dds24-dword.test.mjs"
++CORPUS_SHA="5d938c3437005ed51ff5168c4316884cf3ca5cad13565dfc86517522e3b7950a"
++NATIVE_SHA="3030b53becdf372f5d35409153a4eb318da359578a192b2188535ab97457de5c"
++SOURCE_SHA="fe3b5296f6c742edf813274b042307a6913624c550865941c3257633b8d842bb"
++INSTALLED_SHA="7e2352e4d9f05c2f218b7da7b10186448de51b997b32b11222c3320786e75e91"
++R90="crates/tria/tests/r90_dds_rgb.rs"
++R90_SHA="126ad2c143a25662b48852de2d50ebce35ef3e46eb5632eae909ea68b8622166"
++REPLACE=(
++ (b"../src/index.ts",b"@tria-rs/web"),
++ (b"../src/gpu.ts",b"@tria-rs/web/gpu"),
++ (b"../wasm/tria_wasm_bg.wasm",b"./node_modules/@tria-rs/web/wasm/tria_wasm_bg.wasm"),
++ (b"../wasm/tria_wasm_gpu_bg.wasm",b"./node_modules/@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"),
++ (b"../../../crates/tria/tests/r115-dds24-dword.tsv",b"./r115-dds24-dword.tsv"))
++REFERENCE={
++ "primary":"https://github.com/microsoft/DirectXTex/wiki/DDS-I-O-Functions/6597a3c4b9c8cea031f267af109f35fc74015ade",
++ "pitch":"https://github.com/microsoft/DirectXTex/wiki/ComputePitch/86f0e63a88ccd359e142c487b7f75ebf9066a2dd",
++ "header":"https://learn.microsoft.com/windows/win32/direct3ddds/dds-header",
++ "scope":"documented legacy Direct3D8 DWORD-aligned 24bpp scanlines; strict explicit pitch and complete payload; source/spec evidence only, no reference runtime or Three.js parity"}
++TESTS=("r115_dds24_legacy_controls","r115_dds24_padded_models_required","r115_dds24_padded_pixels_required","r115_dds24_typed_controls")
++REDS=TESTS[1:3]
++TITLES=("R115 DDS BGR24 base entry remains model-free and owned","R115 DDS retained tight BGR24 BGRA32 and BC sidecars","R115 DDS malformed pitches and layouts deny atomically","R115 DDS DWORD padded BGR24 sidecars required")
++PITCH="D:DDS row pitch mismatch"
++PAYLOAD="D:DDS raw pixel payload length mismatch"
++PROFILE="U:DDS supports only ordinary single-level 2D textures"
++LAYOUT="U:DDS supports only tightly packed legacy BGR24 or BGRA32"
++def sha(b):return hashlib.sha256(b).hexdigest()
++def decode_hex(s):
++ b=bytes.fromhex(s);assert b.hex()==s;return b
++def unique_json(s):
++ def pairs(items):
++  d={}
++  for k,v in items:assert k not in d;d[k]=v
++  return d
++ return json.loads(s,object_pairs_hook=pairs)
++def transform(data):
++ assert sha(data)==SOURCE_SHA
++ x=data
++ for old,new in REPLACE:
++  old+=b'"';new+=b'"';assert x.count(old)==1 and x.count(new)==0;x=x.replace(old,new,1)
++ assert sha(x)==INSTALLED_SHA
++ back=x
++ for old,new in reversed(REPLACE):
++  old+=b'"';new+=b'"';assert back.count(new)==1 and back.count(old)==0;back=back.replace(new,old,1)
++ assert back==data
++ return x
++def png_rgba(raw,w,h):
++ assert raw[:8]==b"\x89PNG\r\n\x1a\n"
++ at=8;stream=bytearray();types=[]
++ while at<len(raw):
++  n=struct.unpack_from(">I",raw,at)[0];typ=raw[at+4:at+8];data=raw[at+8:at+8+n]
++  assert len(data)==n and zlib.crc32(typ+data)&0xffffffff==struct.unpack_from(">I",raw,at+8+n)[0];at+=12+n;types.append(typ)
++  if typ==b"IHDR":assert struct.unpack(">IIBBBBB",data)==(w,h,8,6,0,0,0)
++  elif typ==b"IDAT":stream.extend(data)
++  elif typ==b"IEND":assert not data and at==len(raw)
++  else:assert False,typ
++ assert types[0]==b"IHDR" and types[-1]==b"IEND" and all(t==b"IDAT" for t in types[1:-1])
++ data=zlib.decompress(stream);width=w*4;assert len(data)==h*(width+1)
++ result=bytearray();previous=[0]*width
++ for y in range(h):
++  filt,*row=data[y*(width+1):(y+1)*(width+1)];assert filt in range(5);out=[]
++  for x,v in enumerate(row):
++   a=out[x-4] if x>=4 else 0;b=previous[x];c=previous[x-4] if x>=4 else 0;p=a+b-c
++   pred=(0,a,b,(a+b)//2,a if abs(p-a)<=min(abs(p-b),abs(p-c)) else b if abs(p-b)<=abs(p-c) else c)[filt]
++   out.append((v+pred)&255)
++  result.extend(out);previous=out
++ return bytes(result)
++def bc_pixels(wire):
++ # Independent exact authored single block RGB565 + selectors.
++ fourcc=wire[84:88];body=wire[128:]
++ assert fourcc in (b"DXT1",b"DXT3",b"DXT5") and len(body)==(8 if fourcc==b"DXT1" else 16)
++ c0,c1,bits=struct.unpack("<HHI",body[-8:]);assert c0>c1
++ def rgb(v):
++  r,g,b=v>>11,(v>>5)&63,v&31
++  return ((r<<3)|(r>>2),(g<<2)|(g>>4),(b<<3)|(b>>2))
++ a,b=rgb(c0),rgb(c1);colors=(a,b,tuple((2*x+y)//3 for x,y in zip(a,b)),tuple((x+2*y)//3 for x,y in zip(a,b)))
++ if fourcc==b"DXT1":alpha=[255]*16
++ elif fourcc==b"DXT3":
++  word=int.from_bytes(body[:8],"little");alpha=[17*((word>>(4*i))&15) for i in range(16)]
++ else:
++  assert body[:2]==b"\xff\0";word=int.from_bytes(body[2:8],"little")
++  select=[(word>>(3*i))&7 for i in range(16)];assert set(select)=={0,1};alpha=[255 if a==0 else 0 for a in select]
++ return bytes(x for i,v in enumerate(alpha) for x in (*colors[(bits>>(2*i))&3],v))
++def oracle(c,old):
++ wire=decode_hex(c["wire"]);n,d,p=map(int,(c["bytes_cap"],c["dim_cap"],c["pixel_cap"]))
++ if len(wire)>n:return "L:encoded image bytes",None
++ if len(wire)<128:return "D:invalid or truncated DDS header",None
++ assert wire[:4]==b"DDS "
++ word=lambda i:struct.unpack_from("<I",wire,i)[0]
++ assert word(4)==124 and word(76)==32
++ raw=word(8)==0x100f;assert raw or word(8)==0x81007
++ if word(24)>1 or word(28)>1 or word(108)!=0x1000 or any(word(i) for i in (112,116,120)):return PROFILE,None
++ if raw:
++  if word(84) or [word(i) for i in (92,96,100)]!=[0xff0000,0xff00,0xff] or (word(80),word(88),word(104)) not in ((0x40,24,0),(0x41,32,0xff000000)):return LAYOUT,None
++ w,h=word(16),word(12);assert (w,h)==(int(c["w"]),int(c["h"]))
++ if max(w,h)>d:return "L:DDS image dimensions",None
++ if w*h>p:return "L:DDS image pixels",None
++ if not raw:
++  assert (w,h)==(4,4) and word(20)==len(wire)-128
++  return "-",bc_pixels(wire)
++ stride=word(88)//8;row=w*stride;pitch=word(20);body=wire[128:]
++ valid_padded=not old and stride==3 and pitch==(row+3)//4*4 and pitch>row and len(body)==pitch*h
++ if pitch!=row and not valid_padded:return PITCH,None
++ if len(body)!=pitch*h:return PAYLOAD,None
++ return "-",bytes(x for y in range(h) for i in range(w) for pix in (body[y*pitch+i*stride:y*pitch+i*stride+stride],) for x in (pix[2],pix[1],pix[0],pix[3] if stride==4 else 255))
++def fixtures(root):
++ raw=(root/CORPUS).read_bytes();assert sha(raw)==CORPUS_SHA
++ rows=list(csv.DictReader(raw.decode("ascii").splitlines(),delimiter="\t"))
++ assert len(rows)==len({r["case"] for r in rows})==27
++ assert Counter(r["group"] for r in rows)=={"healthy":8,"target":3,"deny":16}
++ assert Counter(r["group"] for r in rows if r["web"]=="1")=={"healthy":8,"target":3,"deny":13}
++ assert all(set(c)==set("case group web w h bytes_cap dim_cap pixel_cap old new wire rgba png".split()) for c in rows)
++ prior=(root/R90).read_bytes();assert sha(prior)==R90_SHA
++ m=re.search(rb'"bgr24",\s*3,\s*2,\s*"([0-9a-f]+)",\s*"([0-9a-f]+)"',prior);assert m
++ r90wire=decode_hex(m[1].decode());r90rgba=m[2].decode();mapping={r["case"]:r for r in rows}
++ assert mapping["tight-w3"]["wire"]==r90wire.hex() and mapping["tight-w3"]["rgba"]==r90rgba
++ assert mapping["r90-pitch-long"]["wire"]==(r90wire[:20]+struct.pack("<I",12)+r90wire[24:]).hex()
++ assert len(decode_hex(mapping["r90-pitch-long"]["wire"]))==146
++ for c in rows:
++  for old in (True,False):
++   error,pixels=oracle(c,old);assert error==c["old" if old else "new"],(c["case"],old,error)
++   if pixels is not None:assert pixels.hex()==c["rgba"]
++  if c["group"]!="deny":
++   assert png_rgba(decode_hex(c["png"]),int(c["w"]),int(c["h"])).hex()==c["rgba"]
++  else:assert c["rgba"]==c["png"]=="-" and c["old"]==c["new"]
++ for w in range(1,4):
++  c=mapping[f"padded-w{w}"];tight=mapping[f"tight-w{w}"];assert c["rgba"]==tight["rgba"] and c["old"]==PITCH and c["new"]=="-"
++  wire=decode_hex(c["wire"]);pitch=struct.unpack_from("<I",wire,20)[0]
++  pads=[wire[128+y*pitch+3*w:128+(y+1)*pitch] for y in range(2)]
++  assert len(pads[0])==len(pads[1])==w and all(pads[0]) and all(pads[1]) and len(set(pads[0]+pads[1]))==2*w
++ return rows
++def message(s,web=False):
++ return ("asset: " if web else "")+{"D":"decoding failed","U":"unsupported asset feature","L":"asset limit exceeded"}[s[0]]+": "+s[2:]
++def check_glb(raw,c):
++ assert raw[:4]==b"glTF" and struct.unpack_from("<II",raw,4)==(2,len(raw));jlen=struct.unpack_from("<I",raw,12)[0]
++ assert jlen%4==0 and raw[16:20]==b"JSON";doc=unique_json(raw[20:20+jlen]);blen=struct.unpack_from("<I",raw,20+jlen)[0]
++ assert raw[24+jlen:28+jlen]==b"BIN\0" and blen%4==0 and len(raw)==28+jlen+blen
++ nodes=[n for n in doc["nodes"] if n.get("name")=="R115"];assert len(nodes)==1
++ primitive=doc["meshes"][nodes[0]["mesh"]]["primitives"][0];assert primitive.get("mode",4)==4
++ m=doc["materials"][primitive["material"]];p=m["pbrMetallicRoughness"]
++ assert p["baseColorFactor"]==[1,1,1,.75] and p["metallicFactor"]==0 and p["roughnessFactor"]==1 and m["alphaMode"]=="BLEND"
++ assert "normalTexture" not in m and "occlusionTexture" not in m and "emissiveTexture" not in m and "metallicRoughnessTexture" not in p
++ slot=p["baseColorTexture"];assert slot.get("texCoord",0)==0 and "extensions" not in slot
++ t=doc["textures"][slot["index"]];assert doc["samplers"][t["sampler"]]=={"magFilter":9729,"minFilter":9987,"wrapS":10497,"wrapT":10497}
++ im=doc["images"][t["source"]];assert im["mimeType"]=="image/png";v=doc["bufferViews"][im["bufferView"]]
++ off=v.get("byteOffset",0);n=v["byteLength"];assert 0<=off<off+n<=blen
++ assert png_rgba(raw[28+jlen+off:28+jlen+off+n],int(c["w"]),int(c["h"])).hex()==c["rgba"]
++def records(stdout,tag,native=False):
++ out=[]
++ for line in stdout.splitlines():
++  if tag in line:
++   assert line.count(tag)==1
++   prefix,row=line.split(tag,1)
++   if native:assert not prefix or re.fullmatch(r"test [a-z0-9_]+ \.\.\. ",prefix)
++   else:assert prefix=="# "
++   out.append(row)
++ assert len(set(out))==len(out)
++ return out
++def check_native_rows(literal,rows,old):
++ expected={(c["case"],route):c for c in rows for route in (("direct","model") if c["web"]=="1" else ("direct",))}
++ assert len(literal)==len(expected)==51
++ observed={};retained=[]
++ for line in literal:
++  name,route,kind,wire,data,frame,depth,glb,proof=line.split("\t")
++  key=(name,route);assert key not in observed and key in expected;c=expected[key]
++  assert wire==c["wire"]
++  if c["group"]!="target":retained.append(line)
++  error=c["old" if old else "new"]
++  if error!="-":
++   assert kind=="denied" and decode_hex(data)==message(error).encode() and (frame,depth,glb)==("-","-","-")
++   assert proof==("owned" if route=="direct" else "asset_owned")
++  else:
++   assert kind=="pixels" and data==c["rgba"]
++   if route=="direct":assert (frame,depth,glb,proof)==("-","-","-","owned")
++   else:
++    f=decode_hex(frame);assert len(f)==24*20*4 and any(v for i,v in enumerate(f) if i%4!=3)
++    assert len(decode_hex(depth))==24*20*4
++    check_glb(decode_hex(glb),c);assert proof=="owned+budget+workers+roundtrip+reference"
++  observed[key]=(kind,data,frame,depth,glb)
++ assert set(observed)==set(expected) and len(retained)==45
++ if not old:
++  for w in range(1,4):
++   for route in ("direct","model"):assert observed[(f"padded-w{w}",route)]==observed[(f"tight-w{w}",route)]
++ return retained
++def check_web_rows(literal,rows,old):
++ expected={r["case"]:r for r in rows if r["web"]=="1"};assert len(expected)==24 and len(literal)==25
++ actual={};retained=[]
++ for line in literal:
++  r=unique_json(line);name=r["case"];assert name not in actual;actual[name]=r
++  if name=="base":
++   assert r=={"case":"base","group":"base","old":False,"modelFree":True,"rgba":expected["tight-w3"]["rgba"],"owned":True};retained.append(line);continue
++  c=expected[name];assert r["group"]==c["group"] and r["wire"]==c["wire"]
++  if c["group"]!="target":retained.append(line)
++  assert r["old"]==(old and c["group"]=="target")
++  err=c["old" if old else "new"]
++  if err!="-":
++   keys={"case","group","old","wire","error","before","after","next","expectedNext","atomic","recovered","owned"}|({"seed"} if c["group"]=="deny" else set())
++   assert set(r)==keys and r["error"]==message(err,True)
++   assert r["atomic"] is r["recovered"] is r["owned"] is True and r["before"]==r["after"] and re.fullmatch("[0-9a-f]{64}",r["before"])
++   assert r["next"]==r["expectedNext"]
++   for k in ("next","expectedNext")+(("seed",) if c["group"]=="deny" else ()):ids(r[k])
++  else:
++   assert set(r)=={"case","group","old","wire","rgba","ids","frame","glb","referenceExact","roundtripExact","owned"}
++   assert r["rgba"]==c["rgba"] and r["owned"] is r["referenceExact"] is r["roundtripExact"] is True
++   ids(r["ids"]);f=decode_hex(r["frame"]);assert len(f)==48*40*4 and any(v for i,v in enumerate(f) if i%4!=3)
++   check_glb(decode_hex(r["glb"]),c)
++ assert set(actual)==set(expected)|{"base"} and len(retained)==22
++ if not old:
++  for w in range(1,4):
++   a=actual[f"padded-w{w}"];b=actual[f"tight-w{w}"]
++   assert all(a[k]==b[k] for k in ("rgba","ids","frame","glb"))
++ return retained
++def ids(x):
++ assert set(x)=={"root","node","geometry","material","texture"} and all(type(v)is int and v>=0 for v in x.values())
++def native(root,stdout,stderr,rc,old):
++ assert sha((root/NATIVE).read_bytes())==NATIVE_SHA
++ assert rc==(101 if old else 0)
++ combined=stdout+"\n"+stderr
++ assert re.findall(r"(?m)^test ([a-z0-9_]+) \.\.\. ",stdout)==list(TESTS)
++ summary=f"{'FAILED' if old else 'ok'}. {2 if old else 4} passed; {2 if old else 0} failed; 0 ignored; 0 measured; 0 filtered out;"
++ results=re.findall(r"(?m)^test result: (.*)$",stdout)
++ assert len(results)==1 and results[0].startswith(summary)
++ assert re.findall(r"(?m)^thread '([^']+)'(?: \(\d+\))? panicked at ",combined)==(list(REDS) if old else [])
++ assert combined.count("R115_DDS24_REQUIRED pixels")==int(old) and combined.count("R115_DDS24_REQUIRED models")==int(old)
++ for name in TESTS:assert len(re.findall(r"(?m)^\s+"+name+r"$",stdout))==int(old and name in REDS)
++ if old:
++  assert re.findall(r"(?m)^\s*left: (\d+)\s*$",combined)==["3","3"]
++  assert re.findall(r"(?m)^\s*right: (\d+)\s*$",combined)==["0","0"]
++ assert not re.search(r"(?m)^error(?:\[[^\]]+\])?: (?!test failed)",stderr)
++ literal=records(stdout,"R115_DDS_NATIVE ",True);retained=check_native_rows(literal,fixtures(root),old)
++ return {"tests":4,"passed":2 if old else 4,"failed":2 if old else 0,"rows":51,"divergences":6 if old else 0,"retained":45,"markerSha256":sha("\n".join(literal).encode()),"retainedMarkerSha256":sha("\n".join(retained).encode()),"reference":REFERENCE}
++def web(root,stdout,stderr,rc,old,route,executed):
++ source=(root/WEB).read_bytes();installed=transform(source);assert executed.read_bytes()==(source if route=="source" else installed)
++ assert rc==(1 if old else 0) and not stderr
++ assert re.findall(r"(?m)^(ok|not ok) (\d+) - (.+)$",stdout)==[("not ok" if old and i==4 else "ok",str(i),title) for i,title in enumerate(TITLES,1)]
++ assert re.findall(r"(?m)^1\.\.(\d+)$",stdout)==["4"]
++ for k,v in {"tests":4,"suites":0,"pass":3 if old else 4,"fail":int(old),"cancelled":0,"skipped":0,"todo":0}.items():
++  assert re.findall(rf"(?m)^# {k} (\d+)$",stdout)==[str(v)]
++ assert stdout.count("R115_DDS24_WEB_REQUIRED")==int(old)
++ if old:
++  assert re.findall(r"(?m)^  expected: (.+)$",stdout)==["0"] and re.findall(r"(?m)^  actual: (.+)$",stdout)==["3"]
++ literal=records(stdout,"R115_DDS_WEB ");retained=check_web_rows(literal,fixtures(root),old)
++ return {"tests":4,"passed":3 if old else 4,"failed":int(old),"rows":25,"divergences":3 if old else 0,"retained":22,"markerSha256":sha("\n".join(literal).encode()),"retainedMarkerSha256":sha("\n".join(retained).encode()),"sourceFixtureSha256":SOURCE_SHA,"executedFixtureSha256":sha(executed.read_bytes()),"literalReplacements":5 if route=="installed" else 0,"route":route,"reference":REFERENCE}
++def main():
++ p=argparse.ArgumentParser(description=__doc__);p.add_argument("--root",type=Path,default=ROOT)
++ p.add_argument("--mode",choices=("old","new"),required=True);p.add_argument("--route",choices=("native","source","installed"),required=True)
++ for name in ("stdout","stderr","exit","executed-fixture"):p.add_argument("--"+name,type=Path,required=name!="executed-fixture")
++ a=p.parse_args();stdout=a.stdout.read_text(encoding="utf8");stderr=a.stderr.read_text(encoding="utf8");code=a.exit.read_text(encoding="ascii");assert re.fullmatch(r"(?:0|1|101)\n",code)
++ if a.route=="native":r=native(a.root,stdout,stderr,int(code),a.mode=="old")
++ else:assert a.executed_fixture is not None;r=web(a.root,stdout,stderr,int(code),a.mode=="old",a.route,a.executed_fixture)
++ print(json.dumps(r,sort_keys=True))
++if __name__=="__main__":main()

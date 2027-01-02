@@ -1,0 +1,116 @@
+diff --git a/crates/tria-scene/tests/r115_scene_query_world_independent.rs b/crates/tria-scene/tests/r115_scene_query_world_independent.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/tria-scene/tests/r115_scene_query_world_independent.rs
+@@ -0,0 +1,111 @@
++//! R115 authored semantic queries must not depend on world-matrix validity.
++
++use tria_math::{Quat, Vec3};
++use tria_scene::{LayerMask, Node, NodeId, Scene, SceneError, SceneQueryIndex, Transform};
++
++fn fixture() -> (Scene, SceneQueryIndex, [NodeId; 7]) {
++    let mut scene = Scene::new();
++    let a = scene.add_root(Node::new("prefix")).unwrap();
++    let ac = scene.add_child(a, Node::new("prefix-child")).unwrap();
++    let b = scene.add_root(Node::new("middle")).unwrap();
++    let bc = scene.add_child(b, Node::new("middle-child")).unwrap();
++    let bg = scene.add_child(bc, Node::new("middle-grandchild")).unwrap();
++    let c = scene.add_root(Node::new("suffix")).unwrap();
++    let cc = scene.add_child(c, Node::new("suffix-child")).unwrap();
++    let ids = [a, ac, b, bc, bg, c, cc];
++    let mut index = SceneQueryIndex::new();
++    for id in ids {
++        index.add_tag(id, "pick");
++    }
++    scene.node_mut(b).unwrap().set_visible(false);
++    (scene, index, ids)
++}
++
++fn query(
++    label: &str,
++    scene: &Scene,
++    index: &SceneQueryIndex,
++    ids: &[NodeId; 7],
++    layer: LayerMask,
++    tag: Option<&str>,
++    expected: &[usize],
++) -> bool {
++    let before = scene.revision();
++    let actual: Vec<_> = index
++        .query_nodes(scene, layer, tag)
++        .iter()
++        .map(|id| ids.iter().position(|candidate| candidate == id).unwrap())
++        .collect();
++    assert_eq!(scene.revision(), before);
++    println!("R115_QUERY {label} actual={actual:?} expected={expected:?}");
++    actual == expected
++}
++
++fn world_fault(scene: &Scene, ids: &[NodeId; 7], prefix: usize) {
++    assert_eq!(scene.world_nodes(), Err(SceneError::InvalidTransform));
++    let mut seen = Vec::new();
++    assert_eq!(
++        scene.visit_world(|wn, _| seen.push(wn.id)),
++        Err(SceneError::InvalidTransform)
++    );
++    assert_eq!(seen, ids[..prefix]);
++    assert_eq!(scene.world_matrix(ids[prefix]), Err(SceneError::InvalidTransform));
++}
++
++#[test]
++fn authored_query_survives_invalid_world_transforms() {
++    let (mut scene, index, ids) = fixture();
++    scene.node_mut(ids[2]).unwrap().transform_mut()
++        .set_rotation(Quat::new(0., 0., 0., 0.));
++    world_fault(&scene, &ids, 2);
++    let a = query("hidden-root", &scene, &index, &ids, LayerMask::DEFAULT,
++        Some("pick"), &[0, 1, 5, 6]);
++
++    // An authored query is structural even for a visible node; the world
++    // APIs still reject that node. Visibility does not imply a valid matrix.
++    scene.node_mut(ids[2]).unwrap().set_visible(true);
++    world_fault(&scene, &ids, 2);
++    let b = query("visible-root", &scene, &index, &ids, LayerMask::DEFAULT,
++        Some("pick"), &[0, 1, 2, 3, 4, 5, 6]);
++
++    *scene.node_mut(ids[2]).unwrap().transform_mut() = Transform::IDENTITY;
++    scene.node_mut(ids[2]).unwrap().set_visible(false);
++    // Both local transforms are valid; multiplication of two 2^100 axes
++    // overflows the represented world matrix in the hidden descendant.
++    for id in [ids[2], ids[3]] {
++        scene.node_mut(id).unwrap().transform_mut().set_scale(
++            Vec3::new(2.0_f32.powi(100), 1., 1.));
++        assert!(scene.node(id).unwrap().transform().matrix().unwrap().is_finite());
++    }
++    world_fault(&scene, &ids, 3);
++    let c = query("hidden-overflow", &scene, &index, &ids, LayerMask::DEFAULT,
++        Some("pick"), &[0, 1, 5, 6]);
++
++    // Repair restores world APIs, independently of authored visibility.
++    for id in [ids[2], ids[3]] {
++        *scene.node_mut(id).unwrap().transform_mut() = Transform::IDENTITY;
++    }
++    assert_eq!(scene.world_nodes().unwrap().len(), 7);
++    assert!(query("repaired", &scene, &index, &ids, LayerMask::DEFAULT,
++        Some("pick"), &[0, 1, 5, 6]));
++    assert!(a && b && c, "R115_STRUCTURAL_QUERY_REQUIRED");
++}
++
++#[test]
++fn authored_query_retains_layer_tag_sidecar_and_order() {
++    let (mut scene, mut index, ids) = fixture();
++    let check = |label, scene: &Scene, index: &SceneQueryIndex, layer, tag, expected: &[usize]| {
++        assert!(query(label, scene, index, &ids, layer, tag, expected));
++    };
++    check("healthy-baseline", &scene, &index, LayerMask::DEFAULT, Some("pick"), &[0, 1, 5, 6]);
++    index.set_visible(ids[0], false);
++    index.set_layers(ids[5], LayerMask::layer(2));
++    index.entry_mut(ids[6]).tags.remove("pick");
++    check("healthy-local-filters", &scene, &index, LayerMask::DEFAULT, Some("pick"), &[1]);
++    check("healthy-all-layers", &scene, &index, LayerMask::ALL, None, &[1, 5, 6]);
++    check("healthy-no-layer", &scene, &index, LayerMask::NONE, None, &[]);
++    scene.reparent(ids[4], Some(ids[0])).unwrap();
++    check("healthy-reparent", &scene, &index, LayerMask::DEFAULT, Some("pick"), &[1, 4]);
++    scene.reparent(ids[4], Some(ids[3])).unwrap();
++    check("healthy-restored", &scene, &index, LayerMask::DEFAULT, Some("pick"), &[1]);
++}

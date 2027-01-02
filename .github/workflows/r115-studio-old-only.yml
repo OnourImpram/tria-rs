@@ -1,0 +1,35 @@
+name: R115 exact Studio OLD proof
+on:
+  push:
+    branches:
+      - hezarfen/r115-old-proof
+permissions:
+  contents: read
+jobs:
+  studio-old:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 46
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact direct-base Studio OLD native and genuine browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          O="$RUNNER_TEMP/r115-studio-old-evidence"
+          mkdir -p "$O"
+          printf '%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$O/workflow-origin.txt"
+          bash r115-studio-proof/run.sh "$GITHUB_WORKSPACE/r115-studio-proof" "$RUNNER_TEMP/r115-studio-old-lane" "$O"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r115-studio-old-proof
+          path: ${{ runner.temp }}/r115-studio-old-evidence/
+          if-no-files-found: error

@@ -1,0 +1,407 @@
+diff --git a/crates/tria/tests/r115-dds24-dword.tsv b/crates/tria/tests/r115-dds24-dword.tsv
+new file mode 100644
+index 0000000..3979deb
+--- /dev/null
++++ b/crates/tria/tests/r115-dds24-dword.tsv
+@@ -0,0 +1,28 @@
++case	group	web	w	h	bytes_cap	dim_cap	pixel_cap	old	new	wire	rgba	png
++tight-w1	healthy	1	1	2	134	2	2	-	-	444453207c0000000f10000002000000010000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00	ff0000ff00ff00ff	89504e470d0a1a0a0000000d49484452000000010000000208060000009981b6270000000e4944415478da63f8cfc00046ff0112f703fdc4db515b0000000049454e44ae426082
++padded-w1	target	1	1	2	136	2	2	D:DDS row pitch mismatch	-	444453207c0000000f10000002000000010000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ffa100ff00b1	ff0000ff00ff00ff	89504e470d0a1a0a0000000d49484452000000010000000208060000009981b6270000000e4944415478da63f8cfc00046ff0112f703fdc4db515b0000000049454e44ae426082
++tight-w2	healthy	1	2	2	140	2	4	-	-	444453207c0000000f10000002000000020000000600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000412111	ff0000ff00ff00ff0000ffff112141ff	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d24000000154944415478da63f8cfc0f01f0c81f47f4145c7ff0041fa076dbf9144380000000049454e44ae426082
++padded-w2	target	1	2	2	144	2	4	D:DDS row pitch mismatch	-	444453207c0000000f10000002000000020000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00a1a4ff0000412111b1b4	ff0000ff00ff00ff0000ffff112141ff	89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d24000000154944415478da63f8cfc0f01f0c81f47f4145c7ff0041fa076dbf9144380000000049454e44ae426082
++tight-w3	healthy	1	3	2	146	3	6	-	-	444453207c0000000f10000002000000030000000900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff00004121110380ff090502	ff0000ff00ff00ff0000ffff112141ffff8003ff020509ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a0000001f4944415478da63f8cfc0f01f0c19feff67105474fcffbf81f93f132be77f00910d0afde02f73800000000049454e44ae426082
++padded-w3	target	1	3	2	152	3	6	D:DDS row pitch mismatch	-	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	ff0000ff00ff00ff0000ffff112141ffff8003ff020509ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a0000001f4944415478da63f8cfc0f01f0c19feff67105474fcffbf81f93f132be77f00910d0afde02f73800000000049454e44ae426082
++tight-w4	healthy	1	4	2	152	4	8	-	-	444453207c0000000f10000002000000040000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff00004121110380ff090502530dcf65e72a	ff0000ff00ff00ff0000ffff112141ffff8003ff020509ffcf0d53ff2ae765ff	89504e470d0a1a0a0000000d49484452000000040000000208060000007fa87d63000000264944415478da63f8cfc0f01f0c19feff17547404b21a98ff33b172fe3fcf1bfc5feb79ea7f00fd4d0fa096d0386e0000000049454e44ae426082
++bgra32	healthy	1	3	2	152	3	6	-	-	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004100000000000000200000000000ff0000ff0000ff000000000000ff00100000000000000000000000000000000000000000ff0000ff0001ff00007f412111800380fffe090502ff	ff00000000ff00010000ff7f11214180ff8003fe020509ff	89504e470d0a1a0a0000000d49484452000000030000000208060000009d74661a0000001f4944415478da63f8cf0004ff191881443d83a0a263c3ff06e67f4cac9cff015dcb08003b01a8fe0000000049454e44ae426082
++bc1	healthy	1	4	4	136	4	16	-	-	444453207c00000007100800040000000400000008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000004000000445854310000000000000000000000000000000000000000001000000000000000000000000000000000000000f81f00e4e4e4e4	ff0000ff0000ffffaa0055ff5500aaffff0000ff0000ffffaa0055ff5500aaffff0000ff0000ffffaa0055ff5500aaffff0000ff0000ffffaa0055ff5500aaff	89504e470d0a1a0a0000000d4948445200000004000000040806000000a9f19e7e0000001a4944415478da63f8cfc00042ff573184fe0f6558f59f817401002c501fe1054f48ba0000000049454e44ae426082
++bc2	healthy	1	4	4	144	4	16	-	-	444453207c0000000710080004000000040000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000400000044585433000000000000000000000000000000000000000000100000000000000000000000000000000000001032547698badcfe00f81f00e4e4e4e4	ff0000000000ff11aa0055225500aa33ff0000440000ff55aa0055665500aa77ff0000880000ff99aa0055aa5500aabbff0000cc0000ffddaa0055ee5500aaff	89504e470d0a1a0a0000000d4948445200000004000000040806000000a9f19e7e0000003b4944415478da63f8cf0002ff055731842a8532ac3266000ab800054281026940817290400750602650601550603748e00c50e02e50e01d50e03f00c99617e9847cb3580000000049454e44ae426082
++bc3	healthy	1	4	4	144	4	16	-	-	444453207c000000071008000400000004000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000040000004458543500000000000000000000000000000000000000000010000000000000000000000000000000000000ff0008822008822000f81f00e4e4e4e4	ff0000ff0000ff00aa0055ff5500aa00ff0000ff0000ff00aa0055ff5500aa00ff0000ff0000ff00aa0055ff5500aa00ff0000ff0000ff00aa0055ff5500aa00	89504e470d0a1a0a0000000d4948445200000004000000040806000000a9f19e7e000000174944415478da63f8cfc00046ab1842ff87024906d20500393517e9e2ded0a50000000049454e44ae426082
++r90-pitch-long	deny	1	3	2	146	3	6	D:DDS row pitch mismatch	D:DDS row pitch mismatch	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff00004121110380ff090502	-	-
++pitch-short	deny	1	3	2	146	3	6	D:DDS row pitch mismatch	D:DDS row pitch mismatch	444453207c0000000f10000002000000030000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff00004121110380ff090502	-	-
++pitch-zero	deny	1	3	2	146	3	6	D:DDS row pitch mismatch	D:DDS row pitch mismatch	444453207c0000000f10000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff00004121110380ff090502	-	-
++pitch-beyond-dword	deny	1	3	2	160	3	6	D:DDS row pitch mismatch	D:DDS row pitch mismatch	444453207c0000000f10000002000000030000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7aaaaaaaaaaaaaaaa	-	-
++padded-truncated	deny	1	3	2	151	3	6	D:DDS row pitch mismatch	D:DDS row pitch mismatch	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4	-	-
++padded-extra	deny	1	3	2	153	3	6	D:DDS row pitch mismatch	D:DDS row pitch mismatch	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7dd	-	-
++tight-extra	deny	1	3	2	147	3	6	D:DDS raw pixel payload length mismatch	D:DDS raw pixel payload length mismatch	444453207c0000000f10000002000000030000000900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff00004121110380ff090502dd	-	-
++padded-body-tight-claim	deny	1	3	2	152	3	6	D:DDS raw pixel payload length mismatch	D:DDS raw pixel payload length mismatch	444453207c0000000f10000002000000030000000900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
++wrong-mask	deny	1	3	2	152	3	6	U:DDS supports only tightly packed legacy BGR24 or BGRA32	U:DDS supports only tightly packed legacy BGR24 or BGRA32	444453207c0000000f10000002000000030000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000400000000000000018000000ff00000000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
++mip-two	deny	1	3	2	152	3	6	U:DDS supports only ordinary single-level 2D textures	U:DDS supports only ordinary single-level 2D textures	444453207c0000000f10000002000000030000000c00000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
++cube	deny	1	3	2	152	3	6	U:DDS supports only ordinary single-level 2D textures	U:DDS supports only ordinary single-level 2D textures	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000200000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
++dx10-raw-fourcc	deny	1	3	2	152	3	6	U:DDS supports only tightly packed legacy BGR24 or BGRA32	U:DDS supports only tightly packed legacy BGR24 or BGRA32	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000044583130180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
++short-header	deny	1	3	2	127	3	6	D:invalid or truncated DDS header	D:invalid or truncated DDS header	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000	-	-
++encoded-cap	deny	0	3	2	151	3	6	L:encoded image bytes	L:encoded image bytes	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
++dimension-cap	deny	0	3	2	152	2	6	L:DDS image dimensions	L:DDS image dimensions	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
++pixel-cap	deny	0	3	2	152	3	5	L:DDS image pixels	L:DDS image pixels	444453207c0000000f10000002000000030000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000004000000000000000180000000000ff0000ff0000ff0000000000000000100000000000000000000000000000000000000000ff00ff00ff0000a1a4a74121110380ff090502b1b4b7	-	-
+diff --git a/crates/tria/tests/r115_dds24_dword.rs b/crates/tria/tests/r115_dds24_dword.rs
+new file mode 100644
+index 0000000..96e3332
+--- /dev/null
++++ b/crates/tria/tests/r115_dds24_dword.rs
+@@ -0,0 +1,101 @@
++//! OLD-first R115 legacy DWORD-aligned BGR24 DDS rows; no new codec or arbitrary pitch.
++#![cfg(feature = "assets")]
++
++use std::fmt::Write as _;
++use tria::{ImportError, assets::{self, Asset, AssetError, Limits, RgbaImage}, export::GlbExport, prelude::*};
++
++const DATA:&str=include_str!("r115-dds24-dword.tsv");
++const OBJ:&str="mtllib dword.mtl\no R115\nv -.8 -.8 .25\nv .8 -.8 .25\nv .8 .8 .25\nv -.8 .8 .25\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nvn 0 0 1\nusemtl Ink\nf 1/1/1 2/2/1 3/3/1\nf 1/1/1 3/3/1 4/4/1\n";
++const MTL:&[u8]=b"newmtl Ink\nKd 1 1 1\nPm 0\nPr 1\nd .75\nmap_Kd ./color map.dds\n";
++#[derive(Clone,Copy)]
++struct Case<'a>{name:&'a str,group:&'a str,web:bool,w:u32,h:u32,encoded:usize,dimension:u32,pixels:usize,old:&'a str,new:&'a str,wire:&'a str,rgba:&'a str,png:&'a str}
++fn cases()->impl Iterator<Item=Case<'static>>{DATA.lines().skip(1).map(|line|{
++ let fields:Vec<_>=line.split('\t').collect();
++ let &[name,group,web,w,h,encoded,dimension,pixels,old,new,wire,rgba,png]=fields.as_slice() else {panic!("R115 frozen corpus columns")};
++ Case{name,group,web:web=="1",w:w.parse().unwrap(),h:h.parse().unwrap(),encoded:encoded.parse().unwrap(),dimension:dimension.parse().unwrap(),pixels:pixels.parse().unwrap(),old,new,wire,rgba,png}
++})}
++fn unhex(s:&str)->Vec<u8>{let (v,rem)=s.as_bytes().as_chunks::<2>();assert!(rem.is_empty());v.iter().map(|x|u8::from_str_radix(std::str::from_utf8(x).unwrap(),16).unwrap()).collect()}
++fn hex(b:&[u8])->String{let mut out=String::with_capacity(b.len()*2);for byte in b{write!(&mut out,"{byte:02x}").unwrap();}out}
++fn err(e:&str)->AssetError{match &e[..2]{
++ "D:"=>AssetError::Decode(e[2..].to_owned()),"U:"=>AssetError::Unsupported(e[2..].to_owned()),
++ "L:"=>AssetError::Limit(match &e[2..]{"encoded image bytes"=>"encoded image bytes","DDS image dimensions"=>"DDS image dimensions","DDS image pixels"=>"DDS image pixels",_=>panic!("R115 unknown limit")}),
++ _=>panic!("R115 invalid error literal")
++}}
++fn bounds(c:Case<'_>)->Limits{Limits{max_buffer_bytes:c.encoded,max_image_dimension:c.dimension,max_image_pixels:c.pixels,..Limits::default()}}
++fn exact(c:Case<'_>,im:&RgbaImage){assert_eq!([im.width,im.height],[c.w,c.h]);assert_eq!(im.pixels,unhex(c.rgba));}
++fn mark(c:Case<'_>,route:&str,kind:&str,data:&str,shot:Option<&Shot>,proof:&str){
++ let (frame,depth,glb)=shot.map_or_else(||("-".into(),"-".into(),"-".into()),|s|(hex(&s.frame),hex(&s.depth),hex(&s.glb)));
++ println!("R115_DDS_NATIVE {name}\t{route}\t{kind}\t{wire}\t{data}\t{frame}\t{depth}\t{glb}\t{proof}",name=c.name,wire=c.wire);
++}
++fn direct(c:Case<'_>)->bool{
++ let mut wire=unhex(c.wire);let result=assets::decode_image(&wire,bounds(c));assert_eq!(hex(&wire),c.wire);wire.fill(0xa5);
++ match result{Ok(image)=>{assert_ne!(c.group,"deny");exact(c,&image);
++ mark(c,"direct","pixels",&hex(&image.pixels),None,"owned");false},
++ Err(e)=>{if c.group=="deny"{assert_eq!(e,err(c.new));}else{assert_eq!(c.group,"target");assert_eq!(e,err(c.old));}
++ mark(c,"direct","denied",&hex(e.to_string().as_bytes()),None,"owned");c.group=="target"}}
++}
++fn asset(bytes:&[u8])->(Asset,usize){
++ let mut calls=Vec::new();let a=assets::load_obj_with(OBJ,Limits::default(),|uri|{
++ calls.push(uri.to_owned());match uri{"dword.mtl"=>Some(MTL),"./color map.dds"=>Some(bytes),_=>panic!("unexpected R115 literal resolver name")}
++ }).unwrap();
++ assert_eq!(calls,["dword.mtl","./color map.dds"]);assert_eq!(a.images.len(),1);assert_eq!(a.textures.len(),1);
++ assert_eq!(a.meshes.len(),1);let mesh=&a.meshes[0].primitives[0].mesh;
++ assert_eq!(mesh.indices(),[0,1,2,0,2,3]);assert_eq!(mesh.vertices().len(),4);
++ assert_eq!(mesh.vertices().iter().map(|v|v.uv).collect::<Vec<_>>(),[[0.,1.],[1.,1.],[1.,0.],[0.,0.]]);
++ let m=&a.materials[0];assert_eq!(m.base_color,[1.,1.,1.,0.75]);assert_eq!(m.alpha_mode,assets::AlphaMode::Blend);
++ let slot=m.base_color_texture.unwrap();let t=&a.textures[slot];
++ assert_eq!((t.wrap_s,t.wrap_t),(assets::WrapMode::Repeat,assets::WrapMode::Repeat));
++ assert!(matches!(&a.images[t.image],assets::Image::Encoded(b) if b==bytes));(a,slot)
++}
++fn material(model:&Imported)->&Material{
++ let binding=model.nodes.iter().flatten().find_map(|&n|model.stage.node_bindings(n).first()).unwrap();
++ model.stage.materials.get(binding.material).unwrap()
++}
++fn texture(c:Case<'_>,model:&Imported){
++ let m=material(model);assert_eq!(m.base_color,[1.,1.,1.,0.75]);assert!(m.blend&&m.alpha_cutoff.is_none());
++ let t=m.texture.as_ref().unwrap();assert_eq!([t.width(),t.height()],[c.w,c.h]);assert_eq!(t.rgba(),unhex(c.rgba));
++ assert_eq!(t.color_space(),ColorSpace::Srgb);assert_eq!(t.address_modes(),[AddressMode::Repeat;2]);assert_eq!(t.filter(),TextureFilter::Linear);
++ assert!(!t.uses_secondary_uv());
++}
++fn frame(stage:&Stage,workers:usize)->SoftwareFramebuffer{
++ let mut f=stage.extract(Mat4::IDENTITY,Vec3::Z*2.,false).unwrap();f.clear=[0.;4];f.ambient=[0.3;3];f.sun.direction=Vec3::Z;f.sun.color=[0.8;3];f.lights.sun=Some(f.sun);
++ f.lights.hemisphere=None;f.lights.environment=None;f.lights.directionals.clear();f.lights.points.clear();f.lights.spots.clear();f.lights.rects.clear();f.lights.point_shadows.clear();f.lights.spot_shadows.clear();
++ f.environment=None;f.csm=None;f.post_process.tone_map=ToneMapMode::Linear;
++ let mut out=SoftwareFramebuffer::new(24,20).unwrap();out.render_with_workers(&f,workers).unwrap();out
++}
++#[derive(Debug,Eq,PartialEq)]struct Shot{frame:Vec<u8>,depth:Vec<u8>,glb:Vec<u8>}
++fn snapshot(c:Case<'_>,a:&Asset,model:&Imported)->Shot{
++ texture(c,model);let budget=(c.w*c.h*4)as usize;
++ assert!(matches!(Imported::from_asset_with_texture_budget(a,budget-1),Err(ImportError::Asset(AssetError::Limit("decoded stage textures")))));
++ texture(c,&Imported::from_asset_with_texture_budget(a,budget).unwrap());
++ let f=frame(&model.stage,1);let parallel=frame(&model.stage,4);assert_eq!(f.pixels(),parallel.pixels());assert_eq!(f.depth(),parallel.depth());
++ assert!(f.pixels().iter().any(|p|p[..3].iter().any(|&v|v!=0)));
++ let glb=GlbExport::new(&model.stage).to_bytes().unwrap();let parsed=assets::load_glb(&glb).unwrap();
++ let m=&parsed.materials[0];assert_eq!(m.alpha_mode,assets::AlphaMode::Blend);assert_eq!(m.base_color,[1.,1.,1.,0.75]);
++ exact(c,&parsed.decode_texture(m.base_color_texture.unwrap()).unwrap());
++ let reopened=Imported::glb(&glb).unwrap();texture(c,&reopened);let back=frame(&reopened.stage,1);assert_eq!(back.pixels(),f.pixels());assert_eq!(back.depth(),f.depth());
++ Shot{frame:f.pixels().iter().flatten().copied().collect(),depth:f.depth().iter().flat_map(|d|d.to_le_bytes()).collect(),glb}
++}
++fn model(c:Case<'_>)->bool{
++ assert!(c.web);
++ let mut src=unhex(c.wire);let (a,slot)=asset(&src);assert_eq!(hex(&src),c.wire);src.fill(0xa5);
++ assert!(matches!(&a.images[0],assets::Image::Encoded(b) if hex(b)==c.wire));
++ let decode=a.decode_texture(slot);let stage=Imported::from_asset(&a);
++ match(decode,stage){
++ (Ok(im),Ok(model))=>{
++  assert_ne!(c.group,"deny");exact(c,&im);let shot=snapshot(c,&a,&model);
++  let (reference,slot)=asset(&unhex(c.png));exact(c,&reference.decode_texture(slot).unwrap());
++  let refstage=Imported::from_asset(&reference).unwrap();assert_eq!(shot,snapshot(c,&reference,&refstage));
++  mark(c,"model","pixels",&hex(&im.pixels),Some(&shot),"owned+budget+workers+roundtrip+reference");false
++ },
++ (Err(e),Err(ImportError::Asset(stage_error)))=>{
++  assert_eq!(stage_error,e);if c.group=="deny"{assert_eq!(e,err(c.new));}else{assert_eq!(c.group,"target");assert_eq!(e,err(c.old));}
++  mark(c,"model","denied",&hex(e.to_string().as_bytes()),None,"asset_owned");c.group=="target"
++ },
++ _=>panic!("R115 generic decoder and owned stage admission disagree")
++ }
++}
++#[test]fn r115_dds24_legacy_controls(){let mut n=0;for c in cases().filter(|c|c.group=="healthy"){assert!(!direct(c));assert!(!model(c));n+=1;}assert_eq!(n,8);}
++#[test]fn r115_dds24_typed_controls(){let mut n=0;let mut m=0;for c in cases().filter(|c|c.group=="deny"){assert!(!direct(c));n+=1;if c.web{assert!(!model(c));m+=1;}}assert_eq!((n,m),(16,13));}
++#[test]fn r115_dds24_padded_pixels_required(){let mut missing=0;let mut n=0;for c in cases().filter(|c|c.group=="target"){missing+=usize::from(direct(c));n+=1;}assert_eq!(n,3);assert_eq!(missing,0,"R115_DDS24_REQUIRED pixels");}
++#[test]fn r115_dds24_padded_models_required(){let mut missing=0;let mut n=0;for c in cases().filter(|c|c.group=="target"){missing+=usize::from(model(c));n+=1;}assert_eq!(n,3);assert_eq!(missing,0,"R115_DDS24_REQUIRED models");}
+diff --git a/scripts/verify-r115-dds24-dword.py b/scripts/verify-r115-dds24-dword.py
+new file mode 100644
+index 0000000..656e487
+--- /dev/null
++++ b/scripts/verify-r115-dds24-dword.py
+@@ -0,0 +1,260 @@
++#!/usr/bin/env python3
++"""Replay R115 actual OLD/NEW evidence. Independent authored DDS/PNG oracle; no runtime."""
++import argparse, csv, hashlib, json, re, struct, zlib
++from collections import Counter
++from pathlib import Path
++
++ROOT=Path(__file__).resolve().parents[1]
++CORPUS="crates/tria/tests/r115-dds24-dword.tsv"
++NATIVE="crates/tria/tests/r115_dds24_dword.rs"
++WEB="packages/tria-web/test/r115-dds24-dword.test.mjs"
++CORPUS_SHA="5d938c3437005ed51ff5168c4316884cf3ca5cad13565dfc86517522e3b7950a"
++NATIVE_SHA="3030b53becdf372f5d35409153a4eb318da359578a192b2188535ab97457de5c"
++SOURCE_SHA="fe3b5296f6c742edf813274b042307a6913624c550865941c3257633b8d842bb"
++INSTALLED_SHA="7e2352e4d9f05c2f218b7da7b10186448de51b997b32b11222c3320786e75e91"
++R90="crates/tria/tests/r90_dds_rgb.rs"
++R90_SHA="126ad2c143a25662b48852de2d50ebce35ef3e46eb5632eae909ea68b8622166"
++REPLACE=(
++ (b"../src/index.ts",b"@tria-rs/web"),
++ (b"../src/gpu.ts",b"@tria-rs/web/gpu"),
++ (b"../wasm/tria_wasm_bg.wasm",b"./node_modules/@tria-rs/web/wasm/tria_wasm_bg.wasm"),
++ (b"../wasm/tria_wasm_gpu_bg.wasm",b"./node_modules/@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"),
++ (b"../../../crates/tria/tests/r115-dds24-dword.tsv",b"./r115-dds24-dword.tsv"))
++REFERENCE={
++ "primary":"https://github.com/microsoft/DirectXTex/wiki/DDS-I-O-Functions/6597a3c4b9c8cea031f267af109f35fc74015ade",
++ "pitch":"https://github.com/microsoft/DirectXTex/wiki/ComputePitch/86f0e63a88ccd359e142c487b7f75ebf9066a2dd",
++ "header":"https://learn.microsoft.com/windows/win32/direct3ddds/dds-header",
++ "scope":"documented legacy Direct3D8 DWORD-aligned 24bpp scanlines; strict explicit pitch and complete payload; source/spec evidence only, no reference runtime or Three.js parity"}
++TESTS=("r115_dds24_legacy_controls","r115_dds24_padded_models_required","r115_dds24_padded_pixels_required","r115_dds24_typed_controls")
++REDS=TESTS[1:3]
++TITLES=("R115 DDS BGR24 base entry remains model-free and owned","R115 DDS retained tight BGR24 BGRA32 and BC sidecars","R115 DDS malformed pitches and layouts deny atomically","R115 DDS DWORD padded BGR24 sidecars required")
++PITCH="D:DDS row pitch mismatch"
++PAYLOAD="D:DDS raw pixel payload length mismatch"
++PROFILE="U:DDS supports only ordinary single-level 2D textures"
++LAYOUT="U:DDS supports only tightly packed legacy BGR24 or BGRA32"
++def sha(b):return hashlib.sha256(b).hexdigest()
++def decode_hex(s):
++ b=bytes.fromhex(s);assert b.hex()==s;return b
++def unique_json(s):
++ def pairs(items):
++  d={}
++  for k,v in items:assert k not in d;d[k]=v
++  return d
++ return json.loads(s,object_pairs_hook=pairs)
++def transform(data):
++ assert sha(data)==SOURCE_SHA
++ x=data
++ for old,new in REPLACE:
++  old+=b'"';new+=b'"';assert x.count(old)==1 and x.count(new)==0;x=x.replace(old,new,1)
++ assert sha(x)==INSTALLED_SHA
++ back=x
++ for old,new in reversed(REPLACE):
++  old+=b'"';new+=b'"';assert back.count(new)==1 and back.count(old)==0;back=back.replace(new,old,1)
++ assert back==data
++ return x
++def png_rgba(raw,w,h):
++ assert raw[:8]==b"\x89PNG\r\n\x1a\n"
++ at=8;stream=bytearray();types=[]
++ while at<len(raw):
++  n=struct.unpack_from(">I",raw,at)[0];typ=raw[at+4:at+8];data=raw[at+8:at+8+n]
++  assert len(data)==n and zlib.crc32(typ+data)&0xffffffff==struct.unpack_from(">I",raw,at+8+n)[0];at+=12+n;types.append(typ)
++  if typ==b"IHDR":assert struct.unpack(">IIBBBBB",data)==(w,h,8,6,0,0,0)
++  elif typ==b"IDAT":stream.extend(data)
++  elif typ==b"IEND":assert not data and at==len(raw)
++  else:assert False,typ
++ assert types[0]==b"IHDR" and types[-1]==b"IEND" and all(t==b"IDAT" for t in types[1:-1])
++ data=zlib.decompress(stream);width=w*4;assert len(data)==h*(width+1)
++ result=bytearray();previous=[0]*width
++ for y in range(h):
++  filt,*row=data[y*(width+1):(y+1)*(width+1)];assert filt in range(5);out=[]
++  for x,v in enumerate(row):
++   a=out[x-4] if x>=4 else 0;b=previous[x];c=previous[x-4] if x>=4 else 0;p=a+b-c
++   pred=(0,a,b,(a+b)//2,a if abs(p-a)<=min(abs(p-b),abs(p-c)) else b if abs(p-b)<=abs(p-c) else c)[filt]
++   out.append((v+pred)&255)
++  result.extend(out);previous=out
++ return bytes(result)
++def bc_pixels(wire):
++ # Independent exact authored single block RGB565 + selectors.
++ fourcc=wire[84:88];body=wire[128:]
++ assert fourcc in (b"DXT1",b"DXT3",b"DXT5") and len(body)==(8 if fourcc==b"DXT1" else 16)
++ c0,c1,bits=struct.unpack("<HHI",body[-8:]);assert c0>c1
++ def rgb(v):
++  r,g,b=v>>11,(v>>5)&63,v&31
++  return ((r<<3)|(r>>2),(g<<2)|(g>>4),(b<<3)|(b>>2))
++ a,b=rgb(c0),rgb(c1);colors=(a,b,tuple((2*x+y)//3 for x,y in zip(a,b)),tuple((x+2*y)//3 for x,y in zip(a,b)))
++ if fourcc==b"DXT1":alpha=[255]*16
++ elif fourcc==b"DXT3":
++  word=int.from_bytes(body[:8],"little");alpha=[17*((word>>(4*i))&15) for i in range(16)]
++ else:
++  assert body[:2]==b"\xff\0";word=int.from_bytes(body[2:8],"little")
++  select=[(word>>(3*i))&7 for i in range(16)];assert set(select)=={0,1};alpha=[255 if a==0 else 0 for a in select]
++ return bytes(x for i,v in enumerate(alpha) for x in (*colors[(bits>>(2*i))&3],v))
++def oracle(c,old):
++ wire=decode_hex(c["wire"]);n,d,p=map(int,(c["bytes_cap"],c["dim_cap"],c["pixel_cap"]))
++ if len(wire)>n:return "L:encoded image bytes",None
++ if len(wire)<128:return "D:invalid or truncated DDS header",None
++ assert wire[:4]==b"DDS "
++ word=lambda i:struct.unpack_from("<I",wire,i)[0]
++ assert word(4)==124 and word(76)==32
++ raw=word(8)==0x100f;assert raw or word(8)==0x81007
++ if word(24)>1 or word(28)>1 or word(108)!=0x1000 or any(word(i) for i in (112,116,120)):return PROFILE,None
++ if raw:
++  if word(84) or [word(i) for i in (92,96,100)]!=[0xff0000,0xff00,0xff] or (word(80),word(88),word(104)) not in ((0x40,24,0),(0x41,32,0xff000000)):return LAYOUT,None
++ w,h=word(16),word(12);assert (w,h)==(int(c["w"]),int(c["h"]))
++ if max(w,h)>d:return "L:DDS image dimensions",None
++ if w*h>p:return "L:DDS image pixels",None
++ if not raw:
++  assert (w,h)==(4,4) and word(20)==len(wire)-128
++  return "-",bc_pixels(wire)
++ stride=word(88)//8;row=w*stride;pitch=word(20);body=wire[128:]
++ valid_padded=not old and stride==3 and pitch==(row+3)//4*4 and pitch>row and len(body)==pitch*h
++ if pitch!=row and not valid_padded:return PITCH,None
++ if len(body)!=pitch*h:return PAYLOAD,None
++ return "-",bytes(x for y in range(h) for i in range(w) for pix in (body[y*pitch+i*stride:y*pitch+i*stride+stride],) for x in (pix[2],pix[1],pix[0],pix[3] if stride==4 else 255))
++def fixtures(root):
++ raw=(root/CORPUS).read_bytes();assert sha(raw)==CORPUS_SHA
++ rows=list(csv.DictReader(raw.decode("ascii").splitlines(),delimiter="\t"))
++ assert len(rows)==len({r["case"] for r in rows})==27
++ assert Counter(r["group"] for r in rows)=={"healthy":8,"target":3,"deny":16}
++ assert Counter(r["group"] for r in rows if r["web"]=="1")=={"healthy":8,"target":3,"deny":13}
++ assert all(set(c)==set("case group web w h bytes_cap dim_cap pixel_cap old new wire rgba png".split()) for c in rows)
++ prior=(root/R90).read_bytes();assert sha(prior)==R90_SHA
++ m=re.search(rb'"bgr24",\s*3,\s*2,\s*"([0-9a-f]+)",\s*"([0-9a-f]+)"',prior);assert m
++ r90wire=decode_hex(m[1].decode());r90rgba=m[2].decode();mapping={r["case"]:r for r in rows}
++ assert mapping["tight-w3"]["wire"]==r90wire.hex() and mapping["tight-w3"]["rgba"]==r90rgba
++ assert mapping["r90-pitch-long"]["wire"]==(r90wire[:20]+struct.pack("<I",12)+r90wire[24:]).hex()
++ assert len(decode_hex(mapping["r90-pitch-long"]["wire"]))==146
++ for c in rows:
++  for old in (True,False):
++   error,pixels=oracle(c,old);assert error==c["old" if old else "new"],(c["case"],old,error)
++   if pixels is not None:assert pixels.hex()==c["rgba"]
++  if c["group"]!="deny":
++   assert png_rgba(decode_hex(c["png"]),int(c["w"]),int(c["h"])).hex()==c["rgba"]
++  else:assert c["rgba"]==c["png"]=="-" and c["old"]==c["new"]
++ for w in range(1,4):
++  c=mapping[f"padded-w{w}"];tight=mapping[f"tight-w{w}"];assert c["rgba"]==tight["rgba"] and c["old"]==PITCH and c["new"]=="-"
++  wire=decode_hex(c["wire"]);pitch=struct.unpack_from("<I",wire,20)[0]
++  pads=[wire[128+y*pitch+3*w:128+(y+1)*pitch] for y in range(2)]
++  assert len(pads[0])==len(pads[1])==w and all(pads[0]) and all(pads[1]) and len(set(pads[0]+pads[1]))==2*w
++ return rows
++def message(s,web=False):
++ return ("asset: " if web else "")+{"D":"decoding failed","U":"unsupported asset feature","L":"asset limit exceeded"}[s[0]]+": "+s[2:]
++def check_glb(raw,c):
++ assert raw[:4]==b"glTF" and struct.unpack_from("<II",raw,4)==(2,len(raw));jlen=struct.unpack_from("<I",raw,12)[0]
++ assert jlen%4==0 and raw[16:20]==b"JSON";doc=unique_json(raw[20:20+jlen]);blen=struct.unpack_from("<I",raw,20+jlen)[0]
++ assert raw[24+jlen:28+jlen]==b"BIN\0" and blen%4==0 and len(raw)==28+jlen+blen
++ nodes=[n for n in doc["nodes"] if n.get("name")=="R115"];assert len(nodes)==1
++ primitive=doc["meshes"][nodes[0]["mesh"]]["primitives"][0];assert primitive.get("mode",4)==4
++ m=doc["materials"][primitive["material"]];p=m["pbrMetallicRoughness"]
++ assert p["baseColorFactor"]==[1,1,1,.75] and p["metallicFactor"]==0 and p["roughnessFactor"]==1 and m["alphaMode"]=="BLEND"
++ assert "normalTexture" not in m and "occlusionTexture" not in m and "emissiveTexture" not in m and "metallicRoughnessTexture" not in p
++ slot=p["baseColorTexture"];assert slot.get("texCoord",0)==0 and "extensions" not in slot
++ t=doc["textures"][slot["index"]];assert doc["samplers"][t["sampler"]]=={"magFilter":9729,"minFilter":9987,"wrapS":10497,"wrapT":10497}
++ im=doc["images"][t["source"]];assert im["mimeType"]=="image/png";v=doc["bufferViews"][im["bufferView"]]
++ off=v.get("byteOffset",0);n=v["byteLength"];assert 0<=off<off+n<=blen
++ assert png_rgba(raw[28+jlen+off:28+jlen+off+n],int(c["w"]),int(c["h"])).hex()==c["rgba"]
++def records(stdout,tag,native=False):
++ out=[]
++ for line in stdout.splitlines():
++  if tag in line:
++   assert line.count(tag)==1
++   prefix,row=line.split(tag,1)
++   if native:assert not prefix or re.fullmatch(r"test [a-z0-9_]+ \.\.\. ",prefix)
++   else:assert prefix=="# "
++   out.append(row)
++ assert len(set(out))==len(out)
++ return out
++def check_native_rows(literal,rows,old):
++ expected={(c["case"],route):c for c in rows for route in (("direct","model") if c["web"]=="1" else ("direct",))}
++ assert len(literal)==len(expected)==51
++ observed={};retained=[]
++ for line in literal:
++  name,route,kind,wire,data,frame,depth,glb,proof=line.split("\t")
++  key=(name,route);assert key not in observed and key in expected;c=expected[key]
++  assert wire==c["wire"]
++  if c["group"]!="target":retained.append(line)
++  error=c["old" if old else "new"]
++  if error!="-":
++   assert kind=="denied" and decode_hex(data)==message(error).encode() and (frame,depth,glb)==("-","-","-")
++   assert proof==("owned" if route=="direct" else "asset_owned")
++  else:
++   assert kind=="pixels" and data==c["rgba"]
++   if route=="direct":assert (frame,depth,glb,proof)==("-","-","-","owned")
++   else:
++    f=decode_hex(frame);assert len(f)==24*20*4 and any(v for i,v in enumerate(f) if i%4!=3)
++    assert len(decode_hex(depth))==24*20*4
++    check_glb(decode_hex(glb),c);assert proof=="owned+budget+workers+roundtrip+reference"
++  observed[key]=(kind,data,frame,depth,glb)
++ assert set(observed)==set(expected) and len(retained)==45
++ if not old:
++  for w in range(1,4):
++   for route in ("direct","model"):assert observed[(f"padded-w{w}",route)]==observed[(f"tight-w{w}",route)]
++ return retained
++def check_web_rows(literal,rows,old):
++ expected={r["case"]:r for r in rows if r["web"]=="1"};assert len(expected)==24 and len(literal)==25
++ actual={};retained=[]
++ for line in literal:
++  r=unique_json(line);name=r["case"];assert name not in actual;actual[name]=r
++  if name=="base":
++   assert r=={"case":"base","group":"base","old":False,"modelFree":True,"rgba":expected["tight-w3"]["rgba"],"owned":True};retained.append(line);continue
++  c=expected[name];assert r["group"]==c["group"] and r["wire"]==c["wire"]
++  if c["group"]!="target":retained.append(line)
++  assert r["old"]==(old and c["group"]=="target")
++  err=c["old" if old else "new"]
++  if err!="-":
++   keys={"case","group","old","wire","error","before","after","next","expectedNext","atomic","recovered","owned"}|({"seed"} if c["group"]=="deny" else set())
++   assert set(r)==keys and r["error"]==message(err,True)
++   assert r["atomic"] is r["recovered"] is r["owned"] is True and r["before"]==r["after"] and re.fullmatch("[0-9a-f]{64}",r["before"])
++   assert r["next"]==r["expectedNext"]
++   for k in ("next","expectedNext")+(("seed",) if c["group"]=="deny" else ()):ids(r[k])
++  else:
++   assert set(r)=={"case","group","old","wire","rgba","ids","frame","glb","referenceExact","roundtripExact","owned"}
++   assert r["rgba"]==c["rgba"] and r["owned"] is r["referenceExact"] is r["roundtripExact"] is True
++   ids(r["ids"]);f=decode_hex(r["frame"]);assert len(f)==48*40*4 and any(v for i,v in enumerate(f) if i%4!=3)
++   check_glb(decode_hex(r["glb"]),c)
++ assert set(actual)==set(expected)|{"base"} and len(retained)==22
++ if not old:
++  for w in range(1,4):
++   a=actual[f"padded-w{w}"];b=actual[f"tight-w{w}"]
++   assert all(a[k]==b[k] for k in ("rgba","ids","frame","glb"))
++ return retained
++def ids(x):
++ assert set(x)=={"root","node","geometry","material","texture"} and all(type(v)is int and v>=0 for v in x.values())
++def native(root,stdout,stderr,rc,old):
++ assert sha((root/NATIVE).read_bytes())==NATIVE_SHA
++ assert rc==(101 if old else 0)
++ combined=stdout+"\n"+stderr
++ assert re.findall(r"(?m)^test ([a-z0-9_]+) \.\.\. ",stdout)==list(TESTS)
++ summary=f"{'FAILED' if old else 'ok'}. {2 if old else 4} passed; {2 if old else 0} failed; 0 ignored; 0 measured; 0 filtered out;"
++ results=re.findall(r"(?m)^test result: (.*)$",stdout)
++ assert len(results)==1 and results[0].startswith(summary)
++ assert re.findall(r"(?m)^thread '([^']+)'(?: \(\d+\))? panicked at ",combined)==(list(REDS) if old else [])
++ assert combined.count("R115_DDS24_REQUIRED pixels")==int(old) and combined.count("R115_DDS24_REQUIRED models")==int(old)
++ for name in TESTS:assert len(re.findall(r"(?m)^\s+"+name+r"$",stdout))==int(old and name in REDS)
++ if old:
++  assert re.findall(r"(?m)^\s*left: (\d+)\s*$",combined)==["3","3"]
++  assert re.findall(r"(?m)^\s*right: (\d+)\s*$",combined)==["0","0"]
++ assert not re.search(r"(?m)^error(?:\[[^\]]+\])?: (?!test failed)",stderr)
++ literal=records(stdout,"R115_DDS_NATIVE ",True);retained=check_native_rows(literal,fixtures(root),old)
++ return {"tests":4,"passed":2 if old else 4,"failed":2 if old else 0,"rows":51,"divergences":6 if old else 0,"retained":45,"markerSha256":sha("\n".join(literal).encode()),"retainedMarkerSha256":sha("\n".join(retained).encode()),"reference":REFERENCE}
++def web(root,stdout,stderr,rc,old,route,executed):
++ source=(root/WEB).read_bytes();installed=transform(source);assert executed.read_bytes()==(source if route=="source" else installed)
++ assert rc==(1 if old else 0) and not stderr
++ assert re.findall(r"(?m)^(ok|not ok) (\d+) - (.+)$",stdout)==[("not ok" if old and i==4 else "ok",str(i),title) for i,title in enumerate(TITLES,1)]
++ assert re.findall(r"(?m)^1\.\.(\d+)$",stdout)==["4"]
++ for k,v in {"tests":4,"suites":0,"pass":3 if old else 4,"fail":int(old),"cancelled":0,"skipped":0,"todo":0}.items():
++  assert re.findall(rf"(?m)^# {k} (\d+)$",stdout)==[str(v)]
++ assert stdout.count("R115_DDS24_WEB_REQUIRED")==int(old)
++ if old:
++  assert re.findall(r"(?m)^  expected: (.+)$",stdout)==["0"] and re.findall(r"(?m)^  actual: (.+)$",stdout)==["3"]
++ literal=records(stdout,"R115_DDS_WEB ");retained=check_web_rows(literal,fixtures(root),old)
++ return {"tests":4,"passed":3 if old else 4,"failed":int(old),"rows":25,"divergences":3 if old else 0,"retained":22,"markerSha256":sha("\n".join(literal).encode()),"retainedMarkerSha256":sha("\n".join(retained).encode()),"sourceFixtureSha256":SOURCE_SHA,"executedFixtureSha256":sha(executed.read_bytes()),"literalReplacements":5 if route=="installed" else 0,"route":route,"reference":REFERENCE}
++def main():
++ p=argparse.ArgumentParser(description=__doc__);p.add_argument("--root",type=Path,default=ROOT)
++ p.add_argument("--mode",choices=("old","new"),required=True);p.add_argument("--route",choices=("native","source","installed"),required=True)
++ for name in ("stdout","stderr","exit","executed-fixture"):p.add_argument("--"+name,type=Path,required=name!="executed-fixture")
++ a=p.parse_args();stdout=a.stdout.read_text(encoding="utf8");stderr=a.stderr.read_text(encoding="utf8");code=a.exit.read_text(encoding="ascii");assert re.fullmatch(r"(?:0|1|101)\n",code)
++ if a.route=="native":r=native(a.root,stdout,stderr,int(code),a.mode=="old")
++ else:assert a.executed_fixture is not None;r=web(a.root,stdout,stderr,int(code),a.mode=="old",a.route,a.executed_fixture)
++ print(json.dumps(r,sort_keys=True))
++if __name__=="__main__":main()

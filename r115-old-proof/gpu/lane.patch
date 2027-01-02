@@ -1,0 +1,158 @@
+diff --git a/crates/tria-wgpu/tests/r115_visible_custom_unused_maps.rs b/crates/tria-wgpu/tests/r115_visible_custom_unused_maps.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..17abdaaac22192609884a3f2ae3be79f8a8b8dee
+--- /dev/null
++++ b/crates/tria-wgpu/tests/r115_visible_custom_unused_maps.rs
+@@ -0,0 +1,152 @@
++//! R115 visible custom WGSL retains only the base map. Test-only OLD witness.
++#![cfg(not(target_arch = "wasm32"))]
++use std::sync::Arc;
++use tria_geometry::MeshData;
++use tria_math::{Mat4, Vec3};
++use tria_render::{ColorSpace, CompressedFormat, CompressedMip, CpuBakedLightmapUv, CustomShaderSource, Draw, Frame, Material, NodeShadows, ShadingModel, Stage, Sun, Texture, TextureTransform, ToneMapMode};
++use tria_scene::{Node, Scene};
++use tria_wgpu::{GpuBakedLightmap, GpuBakedLightmapStatus, GpuError, Options, RenderTier, Renderer, Stats};
++const SIZE: u32 = 96;
++const MODES: [(&str, bool, u32, RenderTier); 3] = [
++    ("full1", false, 1, RenderTier::WebGpuFull),
++    ("full4", false, 4, RenderTier::WebGpuFull),
++    ("tier1", true, 1, RenderTier::WebGl2Downlevel),
++];
++fn texture(rgba: [u8; 4]) -> Arc<Texture> {
++    Arc::new(Texture::new(64,64,rgba.repeat(4096)).unwrap().with_color_space(ColorSpace::Linear))
++}
++fn frames() -> (Frame, Frame, Frame, Frame, Frame) {
++    let mut stage=Stage::default();
++    let source=CustomShaderSource::new("R115 base-only custom",r#"
++@group(1) @binding(1) var image: texture_2d<f32>;
++@group(1) @binding(2) var samp: sampler;
++@fragment fn fs_main() -> @location(0) vec4<f32> {
++    return textureSampleLevel(image, samp, vec2<f32>(0.5), 0.0);
++}
++"#);
++    let handle=stage.register_shader(source.clone());
++    let mut scene=Scene::new();
++    let left=scene.add_root(Node::new("authored textured material")).unwrap();
++    let right=scene.add_root(Node::new("shared ordinary peer")).unwrap();
++    let mesh=Arc::new(MeshData::plane(0.5,0.5).unwrap());
++    let base=texture([255,0,0,255]);
++    let norm=texture([128,128,255,255]);
++    let ordinary=Material{texture:Some(base),normal_texture:Some(norm.clone()),metallic_roughness_texture:Some(texture([16,64,192,255])),occlusion_texture:Some(texture([64,16,32,255])),emissive_texture:Some(texture([32,255,64,255])),emissive:[0.25;3],double_sided:true,..Default::default()};
++    let mut custom=ordinary.clone();
++    custom.shading_model=ShadingModel::CustomShader(handle);
++    let mut stripped=custom.clone();
++    stripped.normal_texture=None;
++    stripped.metallic_roughness_texture=None;
++    stripped.occlusion_texture=None;
++    stripped.emissive_texture=None;
++    let mut f=Frame::new(Mat4::IDENTITY,Vec3::Z*2.);
++    f.clear=[0.,0.,0.,1.];f.ambient=[0.;3];
++    f.sun=Sun{direction:Vec3::Z,color:[0.;3]};
++    f.lights.sun=Some(f.sun);f.lights.hemisphere=None;f.lights.environment=None;f.environment=None;f.csm=None;
++    f.post_process.tone_map=ToneMapMode::Linear;
++    f.custom_shaders.insert(handle,Arc::new(source));
++    let make=|node,material,x| Draw::new(node,mesh.clone(),Arc::new(material),Mat4::from_translation(Vec3::new(x,0.,0.5))).unwrap().with_shadows(NodeShadows{cast:false,receive:false});
++    let mut o=f.clone();o.draws.push(make(left,ordinary,-0.4));
++    let mut c=f.clone();c.draws.push(make(left,custom,-0.4));
++    let mut r=f;r.draws.push(make(left,stripped,-0.4));
++    let peer=make(right,Material{texture:Some(norm),unlit:true,double_sided:true,..Default::default()},0.4);
++    let mut shared=c.clone();shared.draws.push(peer.clone());
++    let mut shared_ref=r.clone();shared_ref.draws.push(peer);
++    for f in [&o,&c,&r,&shared,&shared_ref]{f.validate().unwrap();}
++    (o,c,r,shared,shared_ref)
++}
++fn metrics(s:Stats)->[usize;4]{[s.mesh_uploads as usize,s.texture_uploads as usize,s.resident_meshes,s.resident_textures]}
++fn draws(s:Stats)->(u32,u64,u32,u32){(s.instances,s.triangles,s.color_draws,s.shadow_draws)}
++fn fnv(b:&[u8])->u64{b.iter().fold(0xcbf29ce484222325,|h,x|(h^u64::from(*x)).wrapping_mul(0x100000001b3))}
++type Seen=(Vec<u8>,Stats,usize);
++fn save(gpu:&Renderer,mode:&str,case:&str,image:tria_wgpu::RenderedImage)->Seen{
++    gpu.check_errors().unwrap();
++    assert_eq!(image.rgba.len(),(SIZE*SIZE*4) as usize);
++    if let Some(path)=std::env::var_os("TRIA_R115_RAW"){
++        let path=std::path::Path::new(&path);
++        std::fs::create_dir_all(path).unwrap();
++        std::fs::write(path.join(format!("{mode}-{case}.rgba")),&image.rgba).unwrap();
++    }
++    let p=gpu.custom_pipeline_count();let m=metrics(image.stats);let d=draws(image.stats);
++    println!("R115_VISIBLE_CUSTOM_ROW mode={mode} case={case} mesh={} texture={} resident_mesh={} resident_texture={} instances={} triangles={} color={} shadow={} pipeline={p} fnv={:016x}",m[0],m[1],m[2],m[3],d.0,d.1,d.2,d.3,fnv(&image.rgba));
++    (image.rgba,image.stats,p)
++}
++fn observe(gpu:&mut Renderer,mode:&str,case:&str,f:&Frame)->Seen{let image=gpu.render_to_rgba(f,SIZE,SIZE).unwrap();save(gpu,mode,case,image)}
++fn same(a:&Seen,b:&Seen){assert_eq!(a.0,b.0);assert_eq!(draws(a.1),draws(b.1));}
++fn healthy(a:&Seen,expected:[usize;4],pipelines:usize){assert_eq!(metrics(a.1),expected);assert_eq!(a.2,pipelines);}
++fn slot(m:&mut Material,i:usize)->&mut Option<Arc<Texture>>{match i{0=>&mut m.normal_texture,1=>&mut m.metallic_roughness_texture,2=>&mut m.occlusion_texture,3=>&mut m.emissive_texture,_=>unreachable!()}}
++#[test]
++#[ignore="requires actual native software Vulkan adapter"]
++fn r115_visible_custom_maps_do_not_upload_unused_decoded_slots(){
++    let mut observations=Vec::new();
++    for(mode,force_tier1,sample_count,tier) in MODES{
++        let mut gpu=pollster::block_on(Renderer::headless(Options{force_tier1,force_fallback_adapter:true,sample_count,shadow_size:0})).unwrap();
++        assert_eq!(gpu.tier(),tier);assert_eq!(gpu.sample_count(),sample_count);
++        println!("R115_VISIBLE_CUSTOM_ADAPTER mode={mode} tier={tier:?} samples={sample_count} {:?}",gpu.adapter_info());
++        let(ordinary,custom,reference,shared,shared_ref)=frames();
++        let r=observe(&mut gpu,mode,"reference",&reference);
++        healthy(&r,[1,1,1,1],1);assert!(r.0.as_chunks::<4>().0.contains(&[255,0,0,255]));
++        gpu.clear_cache();
++        let o=observe(&mut gpu,mode,"ordinary_reference",&ordinary);
++        healthy(&o,[1,5,1,5],0);assert_ne!(o.0,r.0);
++        gpu.clear_cache();
++        let cold=observe(&mut gpu,mode,"custom_cold",&custom);same(&cold,&r);assert_eq!(cold.2,1);
++        let warm=observe(&mut gpu,mode,"custom_warm",&custom);same(&warm,&r);assert_eq!(warm.2,1);
++        let reveal=observe(&mut gpu,mode,"ordinary_reveal",&ordinary);same(&reveal,&o);assert_eq!(reveal.2,1);
++        let ow=observe(&mut gpu,mode,"ordinary_warm",&ordinary);same(&ow,&o);healthy(&ow,[0,0,1,5],1);
++        let resident=observe(&mut gpu,mode,"custom_resident",&custom);same(&resident,&r);healthy(&resident,[0,0,1,5],1);
++        gpu.clear_cache();
++        let sr=observe(&mut gpu,mode,"shared_reference",&shared_ref);healthy(&sr,[1,2,1,2],1);assert_ne!(sr.0,r.0);
++        gpu.clear_cache();
++        let sc=observe(&mut gpu,mode,"shared_custom_first",&shared);same(&sc,&sr);assert_eq!(sc.2,1);
++        let sw=observe(&mut gpu,mode,"shared_warm",&shared);same(&sw,&sr);assert_eq!(sw.2,1);
++        gpu.clear_cache();
++        let mut reverse=shared.clone();reverse.draws.reverse();
++        let rc=observe(&mut gpu,mode,"shared_ordinary_first",&reverse);same(&rc,&sr);assert_eq!(rc.2,1);
++        gpu.clear_cache();
++        let mut outline_ref=reference.clone();outline_ref.draws[0].selected=true;outline_ref.post_process.outline_width=2.0;
++        let or=observe(&mut gpu,mode,"outline_reference",&outline_ref);healthy(&or,[1,1,1,1],1);assert_ne!(or.0,r.0);
++        gpu.clear_cache();
++        let mut outline=custom.clone();outline.draws[0].selected=true;outline.post_process.outline_width=2.0;
++        let oc=observe(&mut gpu,mode,"outline_custom",&outline);same(&oc,&or);assert_eq!(oc.2,1);
++        // Compressed source retains actual admission (native compression or fallback).
++        gpu.clear_cache();
++        let mut compressed=reference.clone();
++        Arc::make_mut(&mut compressed.draws[0].material).normal_texture=Some(Arc::new(Texture::from_compressed(4,4,CompressedFormat::Bc7RgbaUnorm,vec![CompressedMip{width:4,height:4,data:vec![1;16]}]).unwrap()));
++        let cc=observe(&mut gpu,mode,"compressed_cold",&compressed);same(&cc,&r);healthy(&cc,[1,2,1,2],1);
++        let cw=observe(&mut gpu,mode,"compressed_warm",&compressed);same(&cw,&r);healthy(&cw,[0,0,1,2],1);
++        // All four slots: earlier width failure must precede next height failure.
++        let max=gpu.device().limits().max_texture_dimension_2d;let huge=max.checked_add(1).unwrap();
++        let wide=Arc::new(Texture::new(huge,1,vec![255;huge as usize*4]).unwrap());
++        let tall=Arc::new(Texture::new(1,huge,vec![255;huge as usize*4]).unwrap());
++        for i in 0..4{
++            gpu.clear_cache();
++            let mut bad=reference.clone();let m=Arc::make_mut(&mut bad.draws[0].material);
++            *slot(m,i)=Some(wide.clone());if i<3{*slot(m,i+1)=Some(tall.clone());}
++            match gpu.render_to_rgba(&bad,SIZE,SIZE){
++                Err(GpuError::Size{width,height,max:m})=>assert_eq!((width,height,m),(huge,1,max)),
++                other=>panic!("unexpected unused map extent result: {other:?}"),
++            }
++            println!("R115_VISIBLE_CUSTOM_EXTENT mode={mode} slot={i} width={huge} height=1 max={max} typed=true");
++            gpu.check_errors().unwrap();
++            let recovered=observe(&mut gpu,mode,&format!("recovery{i}"),&reference);same(&recovered,&r);healthy(&recovered,[0,0,1,1],1);
++        }
++        // R70 resident baked-first promotion, only on admitted Full tier.
++        if !force_tier1{
++            gpu.clear_cache();
++            let mut dark=reference.clone();
++            dark.draws[0].material=Arc::new(Material{base_color:[1.,0.5,0.25,1.],double_sided:true,..Default::default()});
++            let source=custom.draws[0].material.normal_texture.as_ref().unwrap();
++            let(b,status)=gpu.render_to_rgba_with_baked_lightmaps(&dark,SIZE,SIZE,&[GpuBakedLightmap{draw_index:0,source,uv:CpuBakedLightmapUv::Primary,transform:TextureTransform::default(),intensity:std::f32::consts::PI*0.5}]).unwrap();
++            assert_eq!(status,GpuBakedLightmapStatus::Applied);
++            let b=save(&gpu,mode,"baked_first",b);healthy(&b,[1,1,1,1],0);
++            let mut promoted=reference.clone();Arc::make_mut(&mut promoted.draws[0].material).normal_texture=Some(source.clone());
++            let bp=observe(&mut gpu,mode,"baked_preserved_promotion",&promoted);same(&bp,&r);healthy(&bp,[0,2,1,2],1);
++            let bw=observe(&mut gpu,mode,"baked_warm",&promoted);same(&bw,&r);healthy(&bw,[0,0,1,2],1);
++        }
++        observations.push([metrics(cold.1),metrics(warm.1),metrics(reveal.1),metrics(sc.1),metrics(sw.1),metrics(rc.1),metrics(oc.1)]);
++    }
++    println!("R115_VISIBLE_CUSTOM_TERMINAL modes={} target_rows={}",observations.len(),observations.len()*7);
++    let expected=[[1,1,1,1],[0,0,1,1],[0,4,1,5],[1,2,1,2],[0,0,1,2],[1,2,1,2],[1,1,1,1]];
++    assert_eq!(observations,vec![expected;3],"R115_VISIBLE_CUSTOM_UNUSED_MAP_RESIDENCY");
++}

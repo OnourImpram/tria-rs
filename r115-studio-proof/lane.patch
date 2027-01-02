@@ -1,0 +1,399 @@
+diff --git a/scripts/r115-studio-shader-uniform.test.cjs b/scripts/r115-studio-shader-uniform.test.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..7b2780ce31833c3237a139579e0b6c071bff06f1
+--- /dev/null
++++ b/scripts/r115-studio-shader-uniform.test.cjs
+@@ -0,0 +1,33 @@
++'use strict';
++const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),{test}=require('node:test'),{createHash}=require('node:crypto');
++const source=fs.readFileSync(process.env.TRIA_R115_STUDIO_SOURCE||path.join(__dirname,'../apps/studio/index.html'));
++const H=b=>createHash('sha256').update(b).digest('hex');
++console.log('R115_UNIFORM_SOURCE '+JSON.stringify({bytes:source.length,sha256:H(source)}));
++const start='// Shader Graph controls\n',end="$('copy-wgsl').onclick =";
++const text=source.toString('utf8');A.equal(text.split(start).length,2);A.equal(text.split(end).length,2);A(text.indexOf(start)<text.indexOf(end));
++const block=text.slice(text.indexOf(start),text.indexOf(end));
++function harness(){
++ const fields={'shader-preset':{value:'4'},'shader-param':{value:'0'},'shader-param-val':{value:'0.00'}};
++ const calls=[],graph={value:'authored-dissolve',layout:'moved',selected:1};
++ let refresh=0,signal=[];
++ const studio={
++  set_shader_preset(p,v){calls.push(['preset',p,v]);graph.value='stock-'+p;graph.layout='default';},
++  set_shader_param0(v){calls.push(['uniform',v]);},
++  shader_info_json(){return JSON.stringify({param0:0.4})},
++  shader_graph_json(){return graph.value},
++ };
++ const ctx=vm.createContext({studio,mode:7,dirty:false,$:id=>fields[id],refreshShaderPanel(){refresh++;graph.layout='default';},signal:x=>signal.push(String(x)),fmtErr:String,Number});
++ vm.runInContext(block,ctx,{filename:'literal-studio-shader-controls'});
++ const snapshot=()=>({calls:structuredClone(calls),graph:structuredClone(graph),refresh,dirty:ctx.dirty,value:fields['shader-param-val'].value,signals:signal.slice()});
++ return {snapshot,slider(v){fields['shader-param'].value=v;fields['shader-param'].oninput()},preset(p){fields['shader-preset'].value=String(p);fields['shader-preset'].onchange()},outside(){ctx.mode=0}};
++}
++const log=(label,row)=>console.log('R115_UNIFORM_ROW '+JSON.stringify({label,...row}));
++test('R115_REQUIRED slider changes only the active shader uniform and preserves authored layout',()=>{
++ const h=harness(),before=h.snapshot();h.slider('0.40');const after=h.snapshot();log('uniform',{before,after});A.deepEqual(after.calls,[['uniform',0.4]]);A.deepEqual(after.graph,before.graph);A.equal(after.refresh,0);A.equal(after.value,'0.40');A.equal(after.dirty,true);A.deepEqual(after.signals,[]);
++});
++test('R115_POSITIVE explicit preset change still replaces the authored shader',()=>{
++ const h=harness(),before=h.snapshot();h.preset(5);const after=h.snapshot();log('preset',{before,after});A.deepEqual(after.calls,[['preset',5,0]]);A.equal(after.graph.value,'stock-5');A.equal(after.refresh,1);A.equal(after.dirty,true);A.deepEqual(after.signals,[]);
++});
++test('R115_POSITIVE shader controls outside Scene 7 have no effects',()=>{
++ const h=harness(),before=h.snapshot();h.outside();h.slider('0.40');h.preset(5);const after=h.snapshot();log('outside',{before,after});A.deepEqual(after,before);
++});
+diff --git a/scripts/r115-studio-shader-uniform/browser.cjs b/scripts/r115-studio-shader-uniform/browser.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c1cd279a957649018fe2b3908db924ecccc09227
+--- /dev/null
++++ b/scripts/r115-studio-shader-uniform/browser.cjs
+@@ -0,0 +1,64 @@
++'use strict';
++const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{createHash}=require('node:crypto'),{createRequire}=require('node:module'),{gunzipSync}=require('node:zlib');
++const H=b=>createHash('sha256').update(b).digest('hex'),P=b=>({bytes:b.length,sha256:H(b)});
++const [phase,rootArg,htmlArg,bindingArg,outArg]=process.argv.slice(2);A(['old','new'].includes(phase));A.equal(process.argv.length,7);
++const root=fs.realpathSync(rootArg),htmlPath=fs.realpathSync(htmlArg),bindingPath=fs.realpathSync(bindingArg),out=path.resolve(outArg);A(!fs.existsSync(out));fs.mkdirSync(out);
++const helper=path.join(root,'scripts/r77-studio-shader-editor/shader-editor-browser.cjs'),original=fs.readFileSync(helper);
++A.equal(H(original),'6afc66a5f0ee118e2dd561dbb4056c2fbf1fdfc7ea62f052ef8b9ca6aaebbbc7');
++const source=original.toString('utf8'),endMarker='main().catch(e=>{console.error(e);process.exitCode=2});';A.equal(source.split(endMarker).length,2);A.equal(source.slice(source.indexOf(endMarker)+endMarker.length).trim(),'');
++const req=createRequire(helper);
++const {state,capture,tick,waitFrame,equalSource,sameStable,context,selectNode,apply}=new Function('require','Buffer','process','console',source.slice(0,source.indexOf(endMarker))+'\nreturn {state,capture,tick,waitFrame,equalSource,sameStable,context,selectNode,apply};')(req,Buffer,process,console);
++const template=fs.readFileSync(path.join(root,'apps/studio/index.html')),editor=fs.readFileSync(path.join(root,'apps/studio/node_editor.js')),html=fs.readFileSync(htmlPath),bindingBytes=fs.readFileSync(bindingPath),binding=JSON.parse(bindingBytes);
++A.deepEqual([binding.schema,binding.kind,binding.mode],['tria-build-input-binding-v1','studio','fresh_build']);A.equal(binding.inputs.files['apps/studio/index.html'],H(template));A.equal(binding.inputs.files['apps/studio/node_editor.js'],H(editor));A.equal(binding.outputs['dist/Tria-Studio.html'],H(html));A(html.includes(Buffer.from(editor.toString('utf8').replaceAll('</script','<\\/script'))));
++const m=html.toString('utf8').match(/const wasmGz = Uint8Array\.from\(atob\('([A-Za-z0-9+/=]+)'\)/);A(m);const wasm=gunzipSync(Buffer.from(m[1],'base64'),{maxOutputLength:64*1024*1024});A.equal(H(wasm),binding.embedded_wasm_sha256);
++A.equal(H(template)==='a9833d4e48fb903188ca649fb4c84b0db4d52f7b9845faa0a6b447acd7703246',phase==='old');A.equal(H(editor),'b3ed79fb759c3e3f68b08a3ec5627934453548e0fcff38bdf119e3f76e5f185e');
++const scope='Actual trusted Studio graph authoring and parameter adjustment; CPU/WASM graph/WGSL/native frame, no GPU shader execution or physical device claim';
++const shapes=s=>s.boxes.map(b=>[b.nodeIndex,b.transform]);
++const nodeValue=s=>JSON.parse(s.graph).nodes[1].value;
++const near=(x,y)=>A(Math.abs(x-y)<1e-6,[x,y]);
++const sameCode=(a,b)=>a.graph===b.graph&&a.wgsl===b.wgsl&&a.display===b.display&&a.info.hash===b.info.hash;
++async function snap(p,stem){
++ const c=await capture(p,out,stem);c.viewBox=await p.locator('#node-editor-mount svg').getAttribute('viewBox');
++ c.ui=await p.evaluate(()=>({slider:document.querySelector('#shader-param').value,readout:document.querySelector('#shader-param-val').value,telemetry:JSON.parse(studio.telemetry_json())}));
++ A.equal(c.state.scene,7);A.equal(c.state.playing,false);A.equal(c.state.engine,'cpu');A.equal(c.state.backend,'CPU · Rust/WASM');A.equal(c.state.serial,c.pixels.serial);A.equal(c.state.preset,String(c.state.info.preset));near(Number(c.ui.slider),c.state.info.param0);near(Number(c.ui.readout),c.state.info.param0);return c;
++}
++async function presetKey(p,key){const s=await state(p);await p.locator('#shader-preset').press(key);await waitFrame(p,s.serial);await tick(p)}
++async function sliderKey(p,key){const s=await state(p);await p.locator('#shader-param').press(key);await waitFrame(p,s.serial);await tick(p)}
++async function point(p,id){const box=p.locator('#node-editor-mount svg g[data-node-index="'+id+'"] rect');await box.scrollIntoViewIfNeeded();const r=await box.boundingBox();A(r&&r.width>0&&r.height>0);const x=r.x+r.width/2,y=r.y+r.height/2;A.equal(await p.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('g[data-node-index]')?.getAttribute('data-node-index'),[x,y]),String(id));return {x,y,id:String(id),rect:r}}
++async function run(browser,origin,url,signals){
++ const {p,c}=await context(browser,origin,'desktop',1440,900,signals);try{
++ await p.goto(url,{waitUntil:'load'});await waitFrame(p);await tick(p);
++ await p.evaluate(()=>{window.__r115Events=[];for(const type of ['pointerdown','pointermove','pointerup','keydown','click','input','change'])document.addEventListener(type,e=>{window.__r115Events.push({type,trusted:e.isTrusted,pointer:e.pointerId??null,buttons:e.buttons??null,key:e.key??null,id:e.target.id||null,label:e.target.getAttribute?.('aria-label')??null,text:e.target.tagName==='BUTTON'?e.target.textContent?.trim():null,value:e.target.value??null,node:e.target.closest?.('g[data-node-index]')?.getAttribute('data-node-index')??null})},true)});
++ await presetKey(p,'End');await presetKey(p,'ArrowUp');await presetKey(p,'ArrowUp');
++ const stock=await snap(p,'stock');A.equal(stock.state.preset,'4');near(nodeValue(stock.state),2.4);A(JSON.parse(stock.state.graph).nodes.some(x=>x.op==='UniformFloat'&&x.slot===0));near(stock.state.info.param0,0);
++ await sliderKey(p,'ArrowRight');const stockSlider=await snap(p,'stock-slider');near(stockSlider.state.info.param0,0.02);A(sameCode(stock.state,stockSlider.state));sameStable(stock.state,stockSlider.state);A.equal(stock.files.rgba.sha256,stockSlider.files.rgba.sha256);A(stockSlider.state.serial>stock.state.serial);
++ await selectNode(p,1);await apply(p,['Value'],['3.2'],true);const authored=await snap(p,'authored');near(nodeValue(authored.state),3.2);A.notEqual(authored.state.graph,stock.state.graph);A.notEqual(authored.state.wgsl,stock.state.wgsl);A.notEqual(authored.state.info.hash,stock.state.info.hash);A.equal(authored.state.pickerValue,'1');sameStable(stock.state,authored.state);
++ await apply(p,['Value'],['1e39'],false);const denied=await snap(p,'denied');A(sameCode(authored.state,denied.state));A.equal(denied.state.serial,authored.state.serial);A.equal(denied.files.rgba.sha256,authored.files.rgba.sha256);A(/reject|finite|range|invalid/i.test(denied.state.hint));
++ const hit=await point(p,1);await p.mouse.move(hit.x,hit.y);await p.mouse.down();await p.mouse.move(hit.x+26,hit.y+12);await p.mouse.up();await tick(p);
++ const moved=await snap(p,'moved');A(sameCode(authored.state,moved.state));A.equal(moved.state.serial,authored.state.serial);A.equal(moved.files.rgba.sha256,authored.files.rgba.sha256);A.equal(moved.state.pickerValue,'1');A.notDeepEqual(shapes(moved.state),shapes(authored.state));A.deepEqual(shapes(moved.state).filter(x=>x[0]!=='1'),shapes(authored.state).filter(x=>x[0]!=='1'));
++ await sliderKey(p,'ArrowRight');const changed=await snap(p,'changed');near(changed.state.info.param0,0.04);A(changed.state.serial>moved.state.serial);sameStable(moved.state,changed.state);A.equal(changed.state.pickerValue,'1');
++ await sliderKey(p,'End');const end=await snap(p,'end');near(end.state.info.param0,1.8);A(end.state.serial>changed.state.serial);sameStable(moved.state,end.state);A.equal(end.state.pickerValue,'1');
++ const pass=[changed,end].every(x=>sameCode(x.state,moved.state)&&JSON.stringify(shapes(x.state))===JSON.stringify(shapes(moved.state))&&x.viewBox===moved.viewBox&&x.files.rgba.sha256===moved.files.rgba.sha256);
++ if(pass){for(const x of [changed,end])near(nodeValue(x.state),3.2)}
++ else {for(const x of [changed,end]){near(nodeValue(x.state),2.4);A(sameCode(x.state,stock.state));A.deepEqual(shapes(x.state),shapes(stock.state));A.equal(x.files.rgba.sha256,stock.files.rgba.sha256);}}
++ await presetKey(p,'ArrowDown');const switched=await snap(p,'switched');A.equal(switched.state.preset,'5');A.notEqual(switched.state.graph,stock.state.graph);A.notEqual(switched.state.wgsl,stock.state.wgsl);near(switched.state.info.param0,1.8);
++ await presetKey(p,'ArrowUp');const restored=await snap(p,'restored');A.equal(restored.state.preset,'4');A(sameCode(restored.state,stock.state));near(nodeValue(restored.state),2.4);A.deepEqual(shapes(restored.state),shapes(stock.state));A.equal(restored.files.rgba.sha256,stock.files.rgba.sha256);
++ // A genuine scene switch hides the shader tools and replaces native state.
++ await p.locator('#viewport').focus();await p.locator('#viewport').press('2');
++ await p.waitForFunction(()=>mode===1&&document.getElementById('cpu').dataset.renderedScene==='1'&&Number(document.getElementById('cpu').dataset.renderSerial)>0);
++ const outside=await p.evaluate(()=>({scene:mode,hidden:document.getElementById('ctx-shader').hidden,graph:studio.shader_graph_json(),wgsl:studio.shader_wgsl(),info:JSON.parse(studio.shader_info_json())}));A.deepEqual(outside,{scene:1,hidden:true,graph:'',wgsl:'',info:null});
++ const events=await p.evaluate(()=>window.__r115Events.slice());
++ A(events.some(e=>e.type==='keydown'&&e.key==='Enter'&&e.trusted&&e.text==='Apply'));
++ A(events.some(e=>e.type==='input'&&e.trusted&&e.id==='shader-param'&&e.value==='0.04'));A(events.some(e=>e.type==='input'&&e.trusted&&e.id==='shader-param'&&e.value==='1.8'));A(events.some(e=>e.type==='change'&&e.trusted&&e.id==='shader-preset'&&e.value==='5'));
++ const down=events.find(e=>e.type==='pointerdown'&&e.trusted&&e.node==='1');A(down&&events.some(e=>e.type==='pointermove'&&e.trusted&&e.pointer===down.pointer&&e.buttons===1)&&events.some(e=>e.type==='pointerup'&&e.trusted&&e.pointer===down.pointer));
++ return {passed:pass,hit,events,outside,caps:{stock,stockSlider,authored,denied,moved,changed,end,switched,restored}};
++ }finally{await c.close()}
++}
++(async()=>{
++ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');if(u.pathname==='/tria-rs/studio/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html);return}if(u.pathname.endsWith('/favicon.ico')){res.writeHead(204).end();return}res.writeHead(404).end('not found')});
++ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,url=origin+'/tria-rs/studio/?scene=live-shader-graph&keep=opaque%20value#cpu',signals={errors:[],external:[],http:[]};
++ let browser;try{browser=await req('playwright').chromium.launch({headless:true,args:['--no-sandbox']});const result=await run(browser,origin,url,signals);A.deepEqual(signals,{errors:[],external:[],http:[]});
++ const report={schema:'tria-r115-studio-shader-uniform-browser-v1',phase,scope,source:{template:P(template),editor:P(editor),studio:P(html),binding:P(bindingBytes),compilerCount:Object.keys(binding.inputs.files).length,compilerSHA256:binding.inputs.sha256,embeddedWasm:P(wasm),helper:P(original)},browser:browser.version(),playwright:req('playwright/package.json').version,result,signals,passed:result.passed};
++ fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify(report,null,2),{flag:'wx'});A.equal(fs.readdirSync(out).length,28);console.log(JSON.stringify({schema:report.schema,phase,passed:result.passed,rawFiles:28}));if(!result.passed)process.exitCode=1;
++ }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
++})().catch(e=>{console.error('R115_UNIFORM_SETUP_FAILURE',e);process.exitCode=2});
+diff --git a/scripts/r115-studio-shader-uniform/verify.py b/scripts/r115-studio-shader-uniform/verify.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f3478290324c7660a731b3ade9474367861b9d7e
+--- /dev/null
++++ b/scripts/r115-studio-shader-uniform/verify.py
+@@ -0,0 +1,84 @@
++#!/usr/bin/env python3
++"""Strict raw R115 browser and controlled-source guard; no runtime/build."""
++import argparse,hashlib,json,pathlib,re,gzip,base64
++p=argparse.ArgumentParser()
++for n in ('phase','root','html','binding','raw','source_stdout','source_stderr','source_exit','browser_stdout','browser_stderr','browser_exit'):
++    p.add_argument(n,choices=['old','new'] if n=='phase' else None,type=str if n=='phase' else pathlib.Path)
++p.add_argument('--expected-template-sha256',required=True)
++p.add_argument('--expected-compiler-count',type=int,required=True)
++p.add_argument('--chromium-version',required=True)
++a=p.parse_args();old=a.phase=='old'
++H=lambda b:hashlib.sha256(b).hexdigest()
++P=lambda b:{'bytes':len(b),'sha256':H(b)}
++read=lambda p:p.read_bytes()
++J=lambda p:json.loads(read(p))
++def need(v,m):
++    if not v:raise AssertionError(m)
++for q in (a.source_stderr,a.browser_stderr):need(read(q)==b'',q)
++for q in (a.source_exit,a.browser_exit):need(int(read(q))==(1 if old else 0),q)
++template=read(a.root/'apps/studio/index.html');editor=read(a.root/'apps/studio/node_editor.js');html=read(a.html);binding=J(a.binding)
++need(H(template)==a.expected_template_sha256 and (H(template)=='a9833d4e48fb903188ca649fb4c84b0db4d52f7b9845faa0a6b447acd7703246')==old,'exact phase template')
++need(H(editor)=='b3ed79fb759c3e3f68b08a3ec5627934453548e0fcff38bdf119e3f76e5f185e','editor unchanged')
++need(binding['schema']=='tria-build-input-binding-v1' and binding['kind']=='studio' and binding['mode']=='fresh_build','actual fresh compiler')
++inputs=binding['inputs']['files'];need(len(inputs)==a.expected_compiler_count and a.expected_compiler_count>0 and H(json.dumps(inputs,sort_keys=True,separators=(',',':')).encode())==binding['inputs']['sha256'],'compiler inventory')
++for n,h in inputs.items():need(H(read(a.root/n))==h,n)
++need(inputs['apps/studio/index.html']==H(template) and inputs['apps/studio/node_editor.js']==H(editor) and binding['outputs']=={'dist/Tria-Studio.html':H(html)},'exact current source/output')
++need(editor.replace(b'</script',b'<\\/script') in html,'literal editor')
++m=re.search(rb"const wasmGz = Uint8Array\.from\(atob\('([A-Za-z0-9+/=]+)'\)",html);need(m is not None,'embedded WASM')
++wasm=gzip.decompress(base64.b64decode(m[1],validate=True));need(wasm[:8]==b'\0asm\1\0\0\0' and len(wasm)<=64*1024*1024 and H(wasm)==binding['embedded_wasm_sha256'],'actual WASM')
++helper=read(a.root/'scripts/r77-studio-shader-editor/shader-editor-browser.cjs');need(H(helper)=='6afc66a5f0ee118e2dd561dbb4056c2fbf1fdfc7ea62f052ef8b9ca6aaebbbc7','frozen R77 helper')
++tap=read(a.source_stdout).decode()
++marker=lambda x:[json.loads(l.split(x,1)[1]) for l in tap.splitlines() if l.startswith('# '+x)]
++need(marker('R115_UNIFORM_SOURCE ')==[P(template)],'literal source marker')
++rows=marker('R115_UNIFORM_ROW ');need([r['label'] for r in rows]==['uniform','preset','outside'],'controlled labels')
++names=['R115_REQUIRED slider changes only the active shader uniform and preserves authored layout','R115_POSITIVE explicit preset change still replaces the authored shader','R115_POSITIVE shader controls outside Scene 7 have no effects']
++out=re.findall(r'^(not ok|ok) (\d+) - (R115_[^\n]+)$',tap,re.M)
++need([x[0] for x in out]==(['not ok','ok','ok'] if old else ['ok']*3) and [x[1] for x in out]==list('123') and [x[2] for x in out]==names,'actual TAP titles/outcomes')
++for k,v in [('tests',3),('pass',2 if old else 3),('fail',1 if old else 0),('cancelled',0),('skipped',0),('todo',0),('suites',0)]:need(re.findall(r'^# '+k+r' (\d+)$',tap,re.M)==[str(v)],k)
++need(not re.search(r'^\s*(?:not )?ok \d+[^\n]*#\s*(?:SKIP|TODO)\b',tap,re.M|re.I),'no skip')
++r=rows[0];x,y=r['before'],r['after'];need(y['calls']==([['preset',4,0.4]] if old else [['uniform',0.4]]) and y['graph']==({'value':'stock-4','layout':'default','selected':1} if old else x['graph']) and y['refresh']==int(old) and y['dirty'] and y['value']=='0.40' and not y['signals'],'actual changed dispatch')
++r=rows[1];need(r['after']['calls']==[['preset',5,0]] and r['after']['graph']['value']=='stock-5' and r['after']['refresh']==1 and r['after']['dirty'] and not r['after']['signals'],'healthy explicit preset')
++need(rows[2]['before']==rows[2]['after'],'healthy outside')
++report=J(a.raw/'receipt.json');brief=J(a.browser_stdout);need(report['schema']==brief['schema']=='tria-r115-studio-shader-uniform-browser-v1' and report['phase']==brief['phase']==a.phase and report['passed']==brief['passed']==(not old),'actual phase browser')
++need(report['playwright']=='1.62.1' and report['browser']==a.chromium_version and report['signals']=={'errors':[],'external':[],'http':[]},'browser envelope')
++need(report['source']=={'template':P(template),'editor':P(editor),'studio':P(html),'binding':P(read(a.binding)),'compilerCount':len(inputs),'compilerSHA256':binding['inputs']['sha256'],'embeddedWasm':P(wasm),'helper':P(helper)},'source provenance')
++result=report['result'];caps=result['caps'];labels=['stock','stockSlider','authored','denied','moved','changed','end','switched','restored'];need(list(caps)==labels and result['passed']==(not old),'exact browser captures')
++files={'receipt.json'}
++for k in labels:
++    c=caps[k];s=c['state'];stem={'stockSlider':'stock-slider'}.get(k,k)
++    for ext,f in c['files'].items():
++        n=stem+'.'+ext;need(ext in ('rgba','json','wgsl') and f['file']==n and n not in files,'unique raw filename');files.add(n);raw=read(a.raw/n);need(P(raw)=={x:f[x] for x in ('bytes','sha256')},n)
++        if ext=='rgba':
++            w,h=c['pixels']['w'],c['pixels']['h'];need(len(raw)==w*h*4 and all(x==255 for x in raw[3::4]) and any(raw[i:i+4]!=raw[:4] for i in range(0,len(raw),4)),'actual opaque nonflat pixels')
++        if ext=='json':need(raw.decode()==s['graph'] and json.loads(raw)['schema_version']==1,'native graph')
++        if ext=='wgsl':need(raw.decode()==s['wgsl']==s['display'] and len(raw)>0,'native displayed WGSL')
++    need(set(c['files'])=={'rgba','json','wgsl'} and s['scene']==7 and not s['playing'] and s['engine']=='cpu' and s['backend']=='CPU · Rust/WASM' and s['serial']==c['pixels']['serial'],'actual CPU fenced frame')
++    need(int(s['preset'])==s['info']['preset'] and abs(float(c['ui']['slider'])-s['info']['param0'])<1e-6 and abs(float(c['ui']['readout'])-s['info']['param0'])<1e-6,'actual slider/native readback')
++need(set(x.name for x in a.raw.iterdir())==files and len(files)==brief['rawFiles']==28,'exact raw files')
++def code(c):s=c['state'];return s['graph'],s['wgsl'],s['display'],s['info']['hash']
++def shapes(c):return [(x['nodeIndex'],x['transform']) for x in c['state']['boxes']]
++def pixels(c):return c['files']['rgba']['sha256']
++def serial(c):return c['state']['serial']
++def value(c):return json.loads(c['state']['graph'])['nodes'][1]['value']
++def param(c):return c['state']['info']['param0']
++def same(a,b):
++    for k in ('scene','playing','t','yaw','pitch','zoom','engine','backend','tree','nativeName','undo','redo','address'):need(a['state'][k]==b['state'][k],k)
++stock,slide,auth,den,moved,changed,end,switched,restored=(caps[k] for k in labels)
++near=lambda x,y:abs(x-y)<1e-6
++need(stock['state']['preset']=='4' and near(value(stock),2.4) and near(param(stock),0) and any(x['op']=='UniformFloat' and x.get('slot')==0 for x in json.loads(stock['state']['graph'])['nodes']),'real stock dissolve')
++need(code(stock)==code(slide) and pixels(stock)==pixels(slide) and serial(slide)>serial(stock) and near(param(slide),.02),'healthy stock slider')
++need(near(value(auth),3.2) and all(x!=y for x,y in zip(code(auth),code(stock))) and auth['state']['pickerValue']=='1' and serial(auth)>serial(slide),'actual authored edit')
++need(code(auth)==code(den)==code(moved) and pixels(auth)==pixels(den)==pixels(moved) and serial(auth)==serial(den)==serial(moved) and re.search(r'reject|finite|range|invalid',den['state']['hint'],re.I),'healthy invalid finite and layout only')
++need(shapes(auth)!=shapes(moved) and [x for x in shapes(auth) if x[0]!='1']==[x for x in shapes(moved) if x[0]!='1'] and moved['state']['pickerValue']=='1','one authored layout node moved')
++for c,v,prev in ((changed,.04,moved),(end,1.8,changed)):
++    need(near(param(c),v) and serial(c)>serial(prev) and c['state']['pickerValue']=='1','actual slider and fresh frame')
++    ref=stock if old else moved
++    need(code(c)==code(ref) and pixels(c)==pixels(ref) and shapes(c)==shapes(ref) and c['viewBox']==ref['viewBox'] and near(value(c),2.4 if old else 3.2),'phase graph/layout/pixels ownership')
++    same(moved,c)
++need(switched['state']['preset']=='5' and code(switched)!=code(stock) and near(param(switched),1.8) and serial(switched)>serial(end),'healthy explicit preset replacement')
++need(restored['state']['preset']=='4' and code(restored)==code(stock) and shapes(restored)==shapes(stock) and pixels(restored)==pixels(stock) and serial(restored)>serial(switched),'healthy intentional restore')
++need(result['outside']=={'scene':1,'hidden':True,'graph':'','wgsl':'','info':None},'healthy non-scene')
++es=result['events'];event=lambda **v:any(all(e.get(k)==x for k,x in v.items()) for e in es)
++need(event(type='keydown',key='Enter',trusted=True,text='Apply') and event(type='input',trusted=True,id='shader-param',value='0.04') and event(type='input',trusted=True,id='shader-param',value='1.8') and event(type='change',trusted=True,id='shader-preset',value='5'),'actual trusted controls')
++down=next(e for e in es if e['type']=='pointerdown' and e['trusted'] and e['node']=='1');need(event(type='pointermove',trusted=True,pointer=down['pointer'],buttons=1) and event(type='pointerup',trusted=True,pointer=down['pointer']),'actual trusted layout')
++print(json.dumps({'schema':'tria-r115-studio-uniform-independent-v1','phase':a.phase,'controlledTargets':1,'controlledHealthy':2,'browserTargets':1,'browserHealthy':4,'rawFiles':28,'receipt':P(read(a.raw/'receipt.json')),'compilerInputs':len(inputs),'authoredPreserved':not old,'scope':'trusted actual controls and native CPU/WASM graph/WGSL/frame; no GPU shader execution'},sort_keys=True))
+diff --git a/scripts/r115-studio-shader-uniform/verify-native.py b/scripts/r115-studio-shader-uniform/verify-native.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2206447c99108dc3275a10791acf3d97ca25939a
+--- /dev/null
++++ b/scripts/r115-studio-shader-uniform/verify-native.py
+@@ -0,0 +1,46 @@
++#!/usr/bin/env python3
++"""Raw independent R115 native phase-adapter guard. No test execution."""
++import argparse,hashlib,json,pathlib,re
++p=argparse.ArgumentParser()
++p.add_argument('phase',choices=['old','new'])
++for n in ('stdout','stderr','exit','raw'):p.add_argument(n,type=pathlib.Path)
++a=p.parse_args();old=a.phase=='old'
++H=lambda b:hashlib.sha256(b).hexdigest()
++P=lambda b:{'bytes':len(b),'sha256':H(b)}
++need=lambda v,m: None if v else (_ for _ in ()).throw(AssertionError(m))
++s=a.stdout.read_text();err=a.stderr.read_text()
++need(int(a.exit.read_text())==(101 if old else 0),'actual cargo exit')
++tests=['oracle::r115_positive_explicit_preset_and_rejected_graph_remain_transactional','oracle::r115_required_uniform_only_preserves_authored_graph_and_live_resources']
++if not old:tests.append('r115_new_api_invalid_parameter_and_non_shader_scene_are_atomic')
++# --test-threads=1 and --nocapture: test result line is split by native prints.
++for n in tests:need(s.count('test '+n+' ... ')==1,n)
++need(s.count('R115_NATIVE_HEALTHY '+a.phase+' explicit=true rejected=true restore=true')==1,'healthy actual native')
++need(s.count('R115_NATIVE_TARGET '+a.phase+' preserved='+str(not old).lower()+' actual_old_route='+str(old).lower())==1,'native phase target')
++need(('uniform-only edit discarded authored graph or changed resource ownership' in err)==old,'exact targeted failure reason')
++need(re.search(r'test result: '+('FAILED' if old else 'ok')+r'\. '+('1 passed; 1 failed' if old else '3 passed; 0 failed')+r'; 0 ignored; 0 measured; 0 filtered out',s) is not None,'exact native totals')
++if not old:need(s.count('R115_NATIVE_NEW_API finite_rejection=true outside_unchanged=true')==1,'new-only API admission')
++labels=['stock','authored','first','end','healthy-base','healthy-denied','healthy-switch','healthy-restore'];rows={}
++for m in re.finditer(r'R115_NATIVE_SAMPLE (old|new) ([A-Za-z-]+) shaders=(\d+) materials=(\d+) meshes=(\d+) param0=([0-9.]+) shader=([0-9:@]+) material=(\[[^\n]+\])$',s,re.M):
++    phase,n,sh,mat,mesh,param,handle,mats=m.groups();need(phase==a.phase and n not in rows,n);rows[n]={'shaderCount':int(sh),'materialCount':int(mat),'meshCount':int(mesh),'param':float(param),'handle':handle,'materials':json.loads(mats)}
++need(set(rows)==set(labels),'actual native sample inventory')
++raw={}
++for n in labels:
++    r=rows[n];d={}
++    for e in ('json','wgsl','info.json','rgba'):
++        path=a.raw/(n+'.'+e);data=path.read_bytes();raw[path.name]=P(data);d[e]=data
++    graph=json.loads(d['json']);info=json.loads(d['info.json']);need(graph['schema_version']==1 and len(graph['nodes'])>0,'canonical graph')
++    need(info['param0']==r['param'] and len(d['rgba'])==96*72*4 and all(x==255 for x in d['rgba'][3::4]) and any(d['rgba'][i:i+4]!=d['rgba'][:4] for i in range(0,len(d['rgba']),4)),'actual native metadata/pixels')
++    need(b'@fragment' in d['wgsl'] and len(r['materials'])==3 and len(set(r['materials']))==1,'native shared three draw material')
++    r['graph']=graph;r['info']=info;r['raw']=d
++need(set(x.name for x in a.raw.iterdir())==set(raw) and len(raw)==32,'exact native raw')
++a0,a1,x,y,h0,h1,h2,h3=(rows[k] for k in labels)
++same=lambda l,r: all(l['raw'][e]==r['raw'][e] for e in ('json','wgsl','rgba'))
++need(a0['graph']['nodes'][1]['value']==2.4 and a1['graph']['nodes'][1]['value']==3.2 and a1['raw']['wgsl']!=a0['raw']['wgsl'] and a1['info']['hash']!=a0['info']['hash'],'actual native authored')
++need([r['param'] for r in (a0,a1,x,y)]==[.02,.02,.04,1.8],'actual uniform values')
++for i,r in enumerate((x,y),1):
++    ref=a0 if old else a1;need(same(ref,r) and r['info']['hash']==ref['info']['hash'],'phase native code/pixel ownership')
++    need(r['shaderCount']==a1['shaderCount']+(i if old else 0) and r['materialCount']==a1['materialCount']+(i if old else 0) and r['meshCount']==a1['meshCount'],'actual resource growth vs stability')
++    need((r['handle']==a1['handle'])==(not old) and (r['materials']==a1['materials'])==(not old),'actual shader/material handle identity')
++need(same(h0,h1) and h0['raw']['info.json']==h1['raw']['info.json'] and h0['handle']==h1['handle'] and h0['materials']==h1['materials'] and h0['shaderCount']==h1['shaderCount'] and h0['materialCount']==h1['materialCount'],'healthy atomic rejection')
++need(not same(h0,h2) and h2['info']['preset']==5 and same(h0,h3) and h3['info']['preset']==4,'healthy explicit switch/restore')
++print(json.dumps({'schema':'tria-r115-studio-native-uniform-independent-v1','phase':a.phase,'actualTargetPreserved':not old,'healthyNative':1,'newOnlyFiniteOutside':not old,'nativeRawFiles':len(raw),'raw':raw,'stdout':P(a.stdout.read_bytes()),'stderr':P(a.stderr.read_bytes()),'scope':'explicit phase adapter; actual native CPU fallback, no physical or GPU shader execution'},sort_keys=True))
+diff --git a/apps/studio/tests/fixtures/r115_shader_uniform_oracle.rs b/apps/studio/tests/fixtures/r115_shader_uniform_oracle.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..55ddbe1c5bccc6e3d62ab3f9ca09729ea9c08a3a
+--- /dev/null
++++ b/apps/studio/tests/fixtures/r115_shader_uniform_oracle.rs
+@@ -0,0 +1,128 @@
++//! Shared frozen R115 native oracle, used by explicitly phase-labeled adapters.
++use std::{path::PathBuf, sync::Arc};
++use tria::prelude::*;
++use tria_studio::Exhibit;
++
++fn save(name: &str, bytes: &[u8]) {
++    if let Some(dir) = std::env::var_os("TRIA_R115_STUDIO_NATIVE_OUT").map(PathBuf::from) {
++        std::fs::create_dir_all(&dir).unwrap();
++        let p = dir.join(name);
++        assert!(!p.exists());
++        std::fs::write(p, bytes).unwrap();
++    }
++}
++struct Sample {
++    graph: String,
++    wgsl: String,
++    info: String,
++    shader: String,
++    material: Vec<String>,
++    shader_count: usize,
++    material_count: usize,
++    mesh_count: usize,
++    params: [f32; 16],
++    pixels: Vec<u8>,
++    material_refs: Vec<Arc<Material>>,
++}
++fn sample(e: &mut Exhibit, name: &str) -> Sample {
++    let graph = e.shader_graph_json().to_owned();
++    let wgsl = e.shader_wgsl().to_owned();
++    let info = e.shader_info_json();
++    let parsed = tria_shader::ShaderGraph::from_json(&graph).unwrap();
++    assert_eq!(parsed.graph.to_json(parsed.output, parsed.displacement).unwrap(), graph);
++    assert_eq!(parsed.graph.compile_wgsl(parsed.output).unwrap().wgsl, wgsl);
++    let (frame, _) = e.frame_sized(96, 72, 0.0, 0.45, 0.28, 1.0, -0.28).unwrap();
++    assert_eq!(frame.custom_shaders.len(), 1);
++    let (shader, source) = frame.custom_shaders.iter().next().unwrap();
++    assert_eq!(source.wgsl, wgsl);
++    let mut material = Vec::new();
++    let mut material_refs = Vec::new();
++    for d in &frame.draws {
++        if let ShadingModel::CustomShader(h) = d.material.shading_model {
++            assert_eq!(h, *shader);
++            let binds = e.stage().node_bindings(d.node);
++            assert_eq!(binds.len(), 1);
++            assert!(Arc::ptr_eq(e.stage().materials.get(binds[0].material).unwrap(), &d.material));
++            material.push(format!("{:?}", binds[0].material));
++            material_refs.push(d.material.clone());
++        }
++    }
++    assert_eq!(material.len(), 3);
++    material.sort();
++    let mut fb = SoftwareFramebuffer::new(96, 72).unwrap();
++    fb.render(&frame).unwrap();
++    let pixels = fb.rgba8().to_vec();
++    assert_eq!(pixels.len(), 96 * 72 * 4);
++    assert!(pixels.chunks_exact(4).all(|p| p[3] == 255));
++    assert!(pixels.chunks_exact(4).any(|p| p != &pixels[..4]));
++    assert!(e.selected_name().is_empty() && !e.can_undo() && !e.can_redo());
++    let s = Sample { graph, wgsl, info, shader: format!("{shader:?}"), material, shader_count: e.stage().custom_shaders.len(), material_count: e.stage().materials.len(), mesh_count: e.stage().meshes.len(), params: source.uniform_params, pixels, material_refs };
++    save(&format!("{name}.json"), s.graph.as_bytes());
++    save(&format!("{name}.wgsl"), s.wgsl.as_bytes());
++    save(&format!("{name}.info.json"), s.info.as_bytes());
++    save(&format!("{name}.rgba"), &s.pixels);
++    println!("R115_NATIVE_SAMPLE {} {} shaders={} materials={} meshes={} param0={:.3} shader={} material={:?}",super::PHASE,name,s.shader_count,s.material_count,s.mesh_count,s.params[0],s.shader,s.material);
++    s
++}
++fn stable(a: &Sample, b: &Sample) -> bool {
++    a.graph == b.graph && a.wgsl == b.wgsl && a.shader == b.shader && a.material == b.material && a.shader_count == b.shader_count && a.material_count == b.material_count && a.mesh_count == b.mesh_count && a.params[1..] == b.params[1..] && a.pixels == b.pixels && a.material_refs.iter().all(|v| b.material_refs.iter().any(|w| Arc::ptr_eq(v,w)))
++}
++#[test]
++fn r115_required_uniform_only_preserves_authored_graph_and_live_resources() {
++    let mut e = Exhibit::new(7).unwrap();
++    e.set_shader_preset(4, 0.02).unwrap();
++    let stock = sample(&mut e, "stock");
++    let custom = stock.graph.replacen(r#"{"op":"ConstFloat","value":2.4}"#, r#"{"op":"ConstFloat","value":3.2}"#, 1);
++    assert_ne!(custom, stock.graph);
++    e.load_shader_graph_json(&custom, 0.02).unwrap();
++    let authored = sample(&mut e, "authored");
++    assert_eq!(authored.graph, custom);
++    assert_ne!(authored.wgsl, stock.wgsl);
++    assert_eq!(authored.params[0], 0.02);
++    super::update(&mut e, 0.04).unwrap();
++    let first = sample(&mut e, "first");
++    super::update(&mut e, 1.8).unwrap();
++    let end = sample(&mut e, "end");
++    assert_eq!(first.params[0], 0.04);
++    assert_eq!(end.params[0], 1.8);
++    assert!(first.info.contains(r#""param0":0.040"#) && end.info.contains(r#""param0":1.800"#));
++    let unchanged = stable(&authored, &first) && stable(&authored, &end);
++    if !unchanged {
++        assert_eq!(first.graph, stock.graph);
++        assert_eq!(end.graph, stock.graph);
++        assert_eq!(first.wgsl, stock.wgsl);
++        assert_eq!(end.wgsl, stock.wgsl);
++        assert_eq!(first.pixels, stock.pixels);
++        assert_eq!(end.pixels, stock.pixels);
++        assert_eq!(first.shader_count, authored.shader_count+1);
++        assert_eq!(end.shader_count, authored.shader_count+2);
++        assert_eq!(first.material_count, authored.material_count+1);
++        assert_eq!(end.material_count, authored.material_count+2);
++        assert_eq!(end.mesh_count, authored.mesh_count);
++        assert_ne!(first.shader, authored.shader);
++        assert_ne!(end.shader, first.shader);
++    }
++    println!("R115_NATIVE_TARGET {} preserved={unchanged} actual_old_route={}",super::PHASE,!unchanged);
++    assert!(unchanged,"uniform-only edit discarded authored graph or changed resource ownership");
++}
++#[test]
++fn r115_positive_explicit_preset_and_rejected_graph_remain_transactional() {
++    let mut e = Exhibit::new(7).unwrap();
++    e.set_shader_preset(4, 0.02).unwrap();
++    let baseline = sample(&mut e, "healthy-base");
++    assert!(e.load_shader_graph_json(r#"{"schema_version":999}"#, 0.02).is_err());
++    let denied = sample(&mut e, "healthy-denied");
++    assert!(stable(&baseline, &denied));
++    assert_eq!(baseline.params, denied.params);
++    e.set_shader_preset(5, 0.02).unwrap();
++    let switched = sample(&mut e, "healthy-switch");
++    assert_ne!(switched.graph, baseline.graph);
++    assert_ne!(switched.wgsl, baseline.wgsl);
++    e.set_shader_preset(4, 0.02).unwrap();
++    let restored = sample(&mut e, "healthy-restore");
++    assert_eq!(restored.graph, baseline.graph);
++    assert_eq!(restored.wgsl, baseline.wgsl);
++    assert_eq!(restored.params, baseline.params);
++    assert_eq!(restored.pixels, baseline.pixels);
++    println!("R115_NATIVE_HEALTHY {} explicit=true rejected=true restore=true",super::PHASE);
++}
+diff --git a/apps/studio/tests/r115_shader_uniform_old.rs b/apps/studio/tests/r115_shader_uniform_old.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..fb68f72918bcf977e5554efb4e2e77dff671f521
+--- /dev/null
++++ b/apps/studio/tests/r115_shader_uniform_old.rs
+@@ -0,0 +1,8 @@
++//! R115 OLD adapter: exact pre-fix slider route (stock preset 4).
++use tria_studio::Exhibit;
++const PHASE: &str = "old";
++fn update(e: &mut Exhibit, value: f32) -> Result<(), Box<dyn std::error::Error>> {
++    e.set_shader_preset(4,value)
++}
++#[path = "fixtures/r115_shader_uniform_oracle.rs"]
++mod oracle;

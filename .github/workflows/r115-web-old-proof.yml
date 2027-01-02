@@ -1,0 +1,66 @@
+name: R115 isolated Web OLD proof
+on:
+  push:
+    branches: ["hezarfen/r115-old-proof"]
+permissions:
+  contents: read
+jobs:
+  old-web-sdk-assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.3"
+      - name: Verify frozen helper and exact OLD branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/hezarfen/r115-old-proof
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse c2bf5088267ff9f70fe34e796b69641b6cba8970^{tree})" = f90fb1350b11dc77841001ec6c92aa2e0d1ee3ae
+          (cd r115-web-old-proof && sha256sum --strict -c SHA256SUMS)
+          test "$(node --version)" = v24.22.3
+          test "$(npm --version)" = 11.19.1
+      - name: Install exact genuine Chromium harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          pw="$RUNNER_TEMP/r115-playwright"
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/r115-playwright-browsers"
+          mkdir "$pw"
+          npm install --prefix "$pw" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          test "$(node -p "require('$pw/node_modules/playwright/package.json').version")" = 1.62.1
+          "$pw/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$pw/node_modules" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
+      - name: Run isolated source, installed and genuine Chromium OLD witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 r115-web-old-proof/run.py "$RUNNER_TEMP/r115-web-old-evidence" "$RUNNER_TEMP/r115-web-old-lane"
+      - name: Seal actual raw evidence even if incomplete
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r115-web-old-evidence"
+          if test -d "$e"; then
+            cd "$e"
+            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+            sha256sum --strict -c SHA256SUMS
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r115-old-web-sdk-assets
+          path: ${{ runner.temp }}/r115-web-old-evidence
+          if-no-files-found: error
+          retention-days: 7

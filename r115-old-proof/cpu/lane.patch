@@ -1,0 +1,146 @@
+diff --git a/crates/tria-render/src/raw_ray/r115_sparse_raw_ray_tests.rs b/crates/tria-render/src/raw_ray/r115_sparse_raw_ray_tests.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1429566e4b16d221ab42116f3cab1405f6cee642
+--- /dev/null
++++ b/crates/tria-render/src/raw_ray/r115_sparse_raw_ray_tests.rs
+@@ -0,0 +1,120 @@
++//! R115 native logical world-cache allocations. No timing/RSS claim.
++use super::{RawRayPick, RawRayPickSettings, RawRayPrimitive};
++use crate::{Draw, Frame, FrameError, Material, PointStyle};
++use std::cell::Cell;
++use std::sync::Arc;
++use tria_geometry::{MeshData, MorphTarget, Ray, Vertex};
++use tria_math::{Mat4, Vec3};
++use tria_scene::{Node, Scene};
++
++const BIG: usize = 262144;
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++struct Work { buffers: usize, slots: usize, capacity: usize }
++thread_local! { static TRACE: Cell<Option<Work>> = const { Cell::new(None) }; }
++pub(super) fn world_cache(slots: usize, capacity: usize) {
++    TRACE.with(|t| if let Some(mut w) = t.get() {
++        w.buffers += 1; w.slots += slots; w.capacity += capacity; t.set(Some(w));
++    });
++}
++struct Capture;
++impl Capture {
++    fn start() -> Self { TRACE.with(|t| { assert!(t.get().is_none()); t.set(Some(Work::default())); }); Self }
++    fn finish(self) -> Work { TRACE.with(|t| t.replace(None).unwrap()) }
++}
++impl Drop for Capture { fn drop(&mut self) { TRACE.with(|t| t.set(None)); } }
++fn v(x: f32,y: f32,z: f32,uv: [f32;2]) -> Vertex {
++    Vertex { position: Vec3::new(x,y,z), normal: Vec3::Z, uv }
++}
++fn points(n: usize, extra: bool, overflow: bool, used: bool) -> (Vec<Vertex>, Vec<u32>) {
++    let mut vs = vec![v(1.,0.,1.,[0.,0.]);n];
++    vs[1]=v(0.,0.,3.,[1.,0.]);
++    vs[2]=v(0.,0.,1.,[-0.,0.5]);
++    vs[3]=v(0.,0.,1.,[0.75,0.25]);
++    vs[4]=v(0.,0.,-1.,[0.5,0.5]);
++    if overflow { vs[n-1]=v(f32::MAX,0.,1.,[0.,0.]); }
++    let mut ids=vec![1,2,2,3,4,4,0,0];
++    if used { ids[7]=(n-1) as u32; }
++    if extra { ids.push(0); }
++    (vs,ids)
++}
++fn point_mesh(n: usize,extra: bool,overflow: bool,used: bool)->MeshData {
++    let (vs,ids)=points(n,extra,overflow,used); MeshData::from_points(vs,ids).unwrap()
++}
++fn line_mesh(n: usize)->MeshData {
++    let mut vs=vec![v(1.,0.,1.,[0.,0.]);n];
++    vs[2]=v(-1.,0.,2.,[0.,0.25]); vs[3]=v(1.,0.,2.,[1.,0.75]);
++    vs[4]=v(1.,0.,2.,[0.,0.]); vs[5]=v(-1.,0.,2.,[1.,1.]);
++    vs[6]=v(-1.,1.,1.,[0.,0.]); vs[7]=v(1.,1.,1.,[1.,1.]);
++    MeshData::from_lines(vs,vec![1,1,2,3,4,5,6,7]).unwrap()
++}
++fn draw(mesh: MeshData,model: Mat4)->Draw {
++    let mut scene=Scene::new(); let node=scene.add_root(Node::new("R115 sparse raw ray")).unwrap();
++    Draw::new(node,Arc::new(mesh),Arc::new(Material::default()),model).unwrap()
++}
++fn frame(draw: Draw)->Frame {
++    let mut f=Frame::new(Mat4::IDENTITY,Vec3::Z);f.layer_mask=1;f.draws.push(draw);f
++}
++fn query(f:&Frame,label:&str)->(Result<Option<RawRayPick>,FrameError>,Work) {
++    let c=Capture::start();
++    let result=f.pick_raw_ray(Ray::new(Vec3::ZERO,Vec3::Z).unwrap(),RawRayPickSettings::new(0.,0.,8.).unwrap());
++    let w=c.finish();
++    println!("R115_RAY_WORK case={label} buffers={} slots={} capacity={} stride={}",w.buffers,w.slots,w.capacity,std::mem::size_of::<Option<Vec3>>());
++    (result,w)
++}
++const POINT: RawRayPrimitive=RawRayPrimitive::Point{occurrence:1,vertex:2};
++const LINE: RawRayPrimitive=RawRayPrimitive::Line{segment:1,vertices:[2,3]};
++fn hit(f:&Frame,label:&str,primitive:RawRayPrimitive,z:f32,uv:[f32;2],fraction:Option<f64>)->Work {
++    let (result,w)=query(f,label);let h=result.unwrap().unwrap();
++    assert_eq!(h.node,f.draws[0].node);assert_eq!(h.draw,0);assert_eq!(h.primitive,primitive);
++    assert_eq!(h.position.to_array().map(f32::to_bits),[0.0f32.to_bits(),0.0f32.to_bits(),z.to_bits()]);
++    assert_eq!(h.uv.map(f32::to_bits),uv.map(f32::to_bits));
++    assert_eq!(h.ray_distance.to_bits(),f64::from(z).to_bits());
++    assert_eq!(h.separation.to_bits(),0.0f64.to_bits());
++    assert_eq!(h.segment_fraction.map(f64::to_bits),fraction.map(f64::to_bits));
++    println!("R115_RAY_HIT case={label} primitive={primitive:?} depth_bits={:016x} uv={:08x},{:08x} fraction={:?}",h.ray_distance.to_bits(),h.uv[0].to_bits(),h.uv[1].to_bits(),h.segment_fraction.map(f64::to_bits));
++    w
++}
++fn point_hit(f:&Frame,label:&str,z:f32)->Work { hit(f,label,POINT,z,[-0.,0.5],None) }
++fn legacy(w:Work,n:usize){ assert_eq!(w,Work{buffers:1,slots:n,capacity:n}); }
++#[test]
++fn r115_raw_ray_legacy_and_validation_controls(){
++    assert_eq!(std::mem::size_of::<Option<Vec3>>(),16);
++    let dense=frame(draw(point_mesh(64,true,false,false),Mat4::IDENTITY));
++    legacy(point_hit(&dense,"above-threshold",1.),64);
++    let small=frame(draw(point_mesh(63,false,false,false),Mat4::IDENTITY));
++    legacy(point_hit(&small,"below-authored-threshold",1.),63);
++    let (vs,ids)=points(64,false,false,false);
++    let mut delta=vec![[0.;3];64];delta[2]=[0.,0.,0.5];delta[3]=[0.,0.,0.5];
++    let morph=MeshData::from_points(vs,ids).unwrap().with_morph_targets(vec![MorphTarget{position_deltas:delta,..Default::default()}]).unwrap();
++    let dormant=frame(draw(morph.clone(),Mat4::IDENTITY).with_morph_weights(vec![-0.]));
++    legacy(point_hit(&dormant,"dormant",1.),64);
++    let posed=frame(draw(morph,Mat4::IDENTITY).with_morph_weights(vec![1.]));
++    legacy(point_hit(&posed,"posed",1.5),64);
++    let mut tied=dense.clone();tied.draws.push(draw(point_mesh(64,true,false,false),Mat4::IDENTITY));
++    assert_eq!(point_hit(&tied,"cross-draw-tie",1.),Work{buffers:2,slots:128,capacity:128});
++    let hidden=frame(draw(point_mesh(64,false,false,false),Mat4::IDENTITY).with_layer_mask(0));
++    let (r,w)=query(&hidden,"hidden");assert!(r.unwrap().is_none());assert_eq!(w,Work::default());
++    println!("R115_RAY_CONTROL hidden=miss");
++    let mut styled=draw(point_mesh(64,false,false,false),Mat4::IDENTITY);
++    styled.material=Arc::new(Material{point:Some(PointStyle::default()),..Default::default()});
++    let (r,w)=query(&frame(styled),"styled");assert!(r.unwrap().is_none());assert_eq!(w,Work::default());
++    println!("R115_RAY_CONTROL styled=miss");
++    assert!(RawRayPickSettings::new(-1.,0.,8.).is_none());assert!(RawRayPickSettings::new(0.,2.,1.).is_none());
++    println!("R115_RAY_CONTROL invalid-settings=denied");
++}
++#[test]
++fn r115_sparse_undeformed_raw_ray_has_no_dense_cache(){
++    let p=frame(draw(point_mesh(BIG,false,false,false),Mat4::IDENTITY));
++    let l=frame(draw(line_mesh(BIG),Mat4::IDENTITY));
++    let edge=frame(draw(point_mesh(64,false,false,false),Mat4::IDENTITY));
++    let scale=Mat4::from_scale(Vec3::new(2.,1.,1.));
++    let unused=frame(draw(point_mesh(64,false,true,false),scale));
++    let used=frame(draw(point_mesh(64,false,true,true),scale));
++    let work=[point_hit(&p,"sparse-points",1.),
++        hit(&l,"sparse-lines",LINE,2.,[0.5,0.5],Some(0.5)),
++        point_hit(&edge,"exact-threshold",1.),point_hit(&unused,"unused-overflow",1.),
++        {let (r,w)=query(&used,"used-overflow");assert!(matches!(r,Err(FrameError::Transform(node)) if node==used.draws[0].node));
++         println!("R115_RAY_CONTROL used-overflow=Transform");w}];
++    println!("R115_RAY_COMPLETE cases=5 authored_large={BIG} references=8");
++    assert!(work.iter().all(|w|*w==Work::default()),"R115_RAY_TARGET: sparse undeformed world ray allocates authored vertex cache");
++}
+diff --git a/crates/tria-render/src/raw_ray.rs b/crates/tria-render/src/raw_ray.rs
+index b6531e32b6879a03c54d0e2a9d0adde292cde9db..e88121d2721b69d6ae8dee0b81f4affac93431b3 100644
+--- a/crates/tria-render/src/raw_ray.rs
++++ b/crates/tria-render/src/raw_ray.rs
+@@ -418,6 +418,8 @@
+                 .try_reserve_exact(vertices.len())
+                 .map_err(|_| FrameError::Size)?;
+             world.resize(vertices.len(), None);
++            #[cfg(test)]
++            r115_sparse_raw_ray_tests::world_cache(world.len(), world.capacity());
+             for &index in indices {
+                 let i = index as usize;
+                 if world[i].is_some() {
+@@ -508,3 +510,6 @@
+         Ok(best)
+     }
+ }
++
++#[cfg(test)]
++mod r115_sparse_raw_ray_tests;
