@@ -1,0 +1,3208 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index cf92f8fb72a7d0e71ecaa4f36e691c0937b7b47b..203f576f678488b00009814c473110e22974ed1d 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -394,6 +394,8 @@ jobs:
+           python3 -B scripts/verify-r110-ply-header-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r110-ply-header-terminator.test.mjs | tee dist/r110-sdk/ply-header-terminator-joined-receipt.json
+           mkdir -p dist/r111-sdk
+           python3 -B scripts/verify-r111-tga32-alpha-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r111-tga32-alpha.test.mjs --evidence dist/r111-sdk/tga32 | tee dist/r111-sdk/tga32-alpha-joined-receipt.json
++          mkdir -p dist/r112-sdk
++          python3 -B scripts/verify-r112-stl-facet-boundaries-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r112-stl-facet-boundaries.test.mjs --evidence dist/r112-sdk/stl | tee dist/r112-sdk/stl-facet-boundaries-joined-receipt.json
+           python3 -B scripts/verify-r104-uv-range-update-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r104-uv-range-update.test.mjs | tee dist/r104-sdk/uv-range-update-joined-receipt.json
+           python3 -B scripts/verify-r105-node-direction-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r105-node-direction.test.mjs | tee dist/r105-sdk/node-direction-joined-receipt.json
+           python3 -B scripts/verify-r106-transform-batch-ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --source-fixture packages/tria-web/test/r106-transform-batch.test.mjs | tee dist/r106-sdk/transform-batch-joined-receipt.json
+@@ -402,6 +404,7 @@ jobs:
+           python3 -B scripts/r109_gl2_ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --evidence dist/r109-sdk | tee dist/r109-sdk/gl2-joined-receipt.json
+           python3 -B scripts/r110_orbit_ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --archive dist/npm/tria-rs-web-1.0.0.tgz --evidence dist/r110-sdk/orbit | tee dist/r110-sdk/orbit-joined-receipt.json
+           python3 -B scripts/r111_animation_ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --archive dist/npm/tria-rs-web-1.0.0.tgz --evidence dist/r111-sdk/animation | tee dist/r111-sdk/animation-joined-receipt.json
++          python3 -B scripts/r112_perspective_ordinary.py --source-log "$source_tap" --package-report dist/npm/web-package-report.json --archive dist/npm/tria-rs-web-1.0.0.tgz --evidence dist/r112-sdk/perspective | tee dist/r112-sdk/perspective-joined-receipt.json
+           node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
+       - name: Clean-room first local GLB preview from the canonical Web package
+         run: |
+diff --git a/.github/workflows/pages.yml b/.github/workflows/pages.yml
+index a4da39a4aa2c05cdf07e15649101c5c83dbad366..8eb4bfc82e237839eaf24c65f4672c6710444c5c 100644
+--- a/.github/workflows/pages.yml
++++ b/.github/workflows/pages.yml
+@@ -80,6 +80,8 @@ on:
+       - 'scripts/r110-studio-tab-ownership/**'
+       - 'scripts/r111-studio-scene-pointer-ownership.test.cjs'
+       - 'scripts/r111-studio-scene-pointer-ownership/**'
++      - 'scripts/r112-studio-png-request-ownership.test.cjs'
++      - 'scripts/r112-studio-png-request-ownership/**'
+       - 'scripts/r101-gpu-acquire/**'
+       - 'scripts/studio.py'
+       - 'scripts/package.py'
+@@ -3823,7 +3825,14 @@ jobs:
+           ROOT="$GITHUB_WORKSPACE"
+           E="$RUNNER_TEMP/pages-browser-evidence/studio-scene-pointer-ownership"
+           P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+-          bash scripts/r111-studio-scene-pointer-ownership/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
++          bash scripts/r111-studio-scene-pointer-ownership/run-r112-current.sh "$ROOT" "$P" "$B" "$E"
++      - name: R112 current Studio PNG request ownership
++        run: |
++          set -euo pipefail
++          ROOT="$GITHUB_WORKSPACE"
++          E="$RUNNER_TEMP/pages-browser-evidence/studio-png-request-ownership"
++          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
++          bash scripts/r112-studio-png-request-ownership/run-ordinary.sh "$ROOT" "$P" "$B" "$E"
+       - uses: actions/upload-artifact@v4
+         if: always()
+         with:
+diff --git a/apps/studio/index.html b/apps/studio/index.html
+index 86e5ceefb884945b7ee616026c1ae295a16223da..f56f4cad644eddd41b60abc593665d721ce69912 100644
+--- a/apps/studio/index.html
++++ b/apps/studio/index.html
+@@ -2384,6 +2384,7 @@ function resetCamera() {
+ 
+ function syncSceneHeader(i) {
+   retireScenePointers(); // A replacement Exhibit never inherits a pointer gesture.
++  shot = false; // A pending PNG request belongs to the previous Exhibit.
+   clearSceneJsonReport();
+   mode = i;
+   treeFocusId = null; // Newly authored/imported scene, never reuse an old row cursor.
+diff --git a/crates/tria-geometry/src/formats.rs b/crates/tria-geometry/src/formats.rs
+index d06a67d28350039e590db897501bbb0a7976bcb3..b6dc8a8fc2da035b68bfbf93d179aa0292f9d073 100644
+--- a/crates/tria-geometry/src/formats.rs
++++ b/crates/tria-geometry/src/formats.rs
+@@ -122,7 +122,9 @@ fn binary_stl_colors(header: &[u8], records: &[[u8; 50]]) -> Result<Option<Vec<[
+ /// Reads a binary or text STL file. Facets keep hard edges.
+ ///
+ /// Bytes after the facets of a binary file are ignored, and keywords of a text file may be
+-/// in upper case. A complete binary-header `COLOR=RGBA` marker admits the Magics-style
++/// in upper case. ASCII vertices must belong to one explicit facet terminated by
++/// `endfacet`; a nested or unfinished facet is rejected. A complete binary-header
++/// `COLOR=RGBA` marker admits the Magics-style
+ /// facet color convention. The last complete marker supplies the default sRGB color and
+ /// global alpha; facet overrides become linear RGBA vertex colors. Unmarked files and
+ /// incomplete markers remain colorless. No material blend mode or other color convention
+@@ -177,14 +179,27 @@ pub fn parse_stl(bytes: &[u8]) -> Result<MeshData> {
+     let mut triangles = Vec::new();
+     let mut normal = Vec3::ZERO;
+     let mut points = Vec::new();
++    let mut facet_open = false;
+     for (i, line) in text.lines().enumerate() {
+         let mut words = line.split_whitespace();
+         let word = words.next().unwrap_or_default().to_ascii_lowercase();
+         match word.as_str() {
+             "facet" => {
++                if facet_open {
++                    return bad(format!(
++                        "line {}: previous facet has no `endfacet`",
++                        i + 1
++                    ));
++                }
++                facet_open = true;
+                 normal = vector(words.by_ref().skip(1), i + 1).unwrap_or(Vec3::ZERO);
+             }
+-            "vertex" => points.push(vector(words, i + 1)?),
++            "vertex" => {
++                if !facet_open {
++                    return bad(format!("line {}: vertex outside facet", i + 1));
++                }
++                points.push(vector(words, i + 1)?);
++            }
+             "endfacet" => {
+                 let [a, b, c] = points[..] else {
+                     return bad(format!(
+@@ -195,11 +210,12 @@ pub fn parse_stl(bytes: &[u8]) -> Result<MeshData> {
+                 };
+                 triangles.push(([a, b, c], normal));
+                 points.clear();
++                facet_open = false;
+             }
+             _ => {}
+         }
+     }
+-    if !points.is_empty() {
++    if facet_open || !points.is_empty() {
+         return bad("the last facet has no `endfacet`");
+     }
+     if triangles.is_empty() {
+diff --git a/crates/tria-geometry/src/procedural_v5.rs b/crates/tria-geometry/src/procedural_v5.rs
+index 56b2b8281cad241a738cd40944bc9ac9af11e9d5..8e7898e2e42f0e78a1d304701051f65836d5319e 100644
+--- a/crates/tria-geometry/src/procedural_v5.rs
++++ b/crates/tria-geometry/src/procedural_v5.rs
+@@ -90,7 +90,18 @@ pub fn terrain_from_heightmap(
+             let hr = heights[(z * width + (x + 1).min(width - 1)) as usize];
+             let hd = heights[(z.saturating_sub(1) * width + x) as usize];
+             let hu = heights[((z + 1).min(depth - 1) * width + x) as usize];
+-            let normal = Vec3::new((hl - hr) / (2.0 * dx), 1.0, (hd - hu) / (2.0 * dz))
++            // Clamped neighbors span one interval at the boundary, two inside.
++            let span_x = if x == 0 || x == width - 1 {
++                dx
++            } else {
++                2.0 * dx
++            };
++            let span_z = if z == 0 || z == depth - 1 {
++                dz
++            } else {
++                2.0 * dz
++            };
++            let normal = Vec3::new((hl - hr) / span_x, 1.0, (hd - hu) / span_z)
+                 .try_normalize()
+                 .unwrap_or(Vec3::Y);
+             let px = (x as f32 / (width - 1) as f32 - 0.5) * size_x;
+diff --git a/crates/tria-geometry/tests/r112-stl-facet-boundaries.tsv b/crates/tria-geometry/tests/r112-stl-facet-boundaries.tsv
+new file mode 100644
+index 0000000000000000000000000000000000000000..2540284de75713ee7d824077c2f340262f1d8c88
+--- /dev/null
++++ b/crates/tria-geometry/tests/r112-stl-facet-boundaries.tsv
+@@ -0,0 +1,19 @@
++case	group	wire	desired	old
++lf-single	healthy	736f6c696420723131320a6661636574206e6f726d616c2030203020310a6f75746572206c6f6f700a7665727465782030203020300a7665727465782031203020300a7665727465782030203120300a656e646c6f6f700a656e6466616365740a656e64736f6c696420723131320a	mesh:A	mesh:A
++crlf-upper-latin1	healthy	534f4c494420e93131320d0a4641434554204e4f524d414c2030203020310d0a4f55544552204c4f4f500d0a5645525445582030203020300d0a5645525445582031203020300d0a5645525445582030203120300d0a454e444c4f4f500d0a454e4446414345540d0a4641434554204e4f524d414c2031203020300d0a4f55544552204c4f4f500d0a564552544558203130203020300d0a564552544558203130203120300d0a564552544558203130203020310d0a454e444c4f4f500d0a454e4446414345540d0a454e44534f4c494420583131320d0a	mesh:AB	mesh:AB
++tolerant-nonfacet	healthy	736f6c696420723131320a637573746f6d206e6f74650a66616365740a7665727465782030203020300a7665727465782031203020300a7665727465782030203120300a756e6b6e6f776e206e6f74650a656e6466616365740a656e64736f6c696420723131320a	mesh:A	mesh:A
++degenerate-given-normal	healthy	736f6c696420723131320a6661636574206e6f726d616c2030203120300a6f75746572206c6f6f700a7665727465782030203020300a7665727465782031203020300a7665727465782032203020300a656e646c6f6f700a656e6466616365740a656e64736f6c696420723131320a	mesh:C	mesh:C
++binary-solid-header	healthy	736f6c696420723131322062696e6172790000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000803f0000000000000000000000000000803f0000000000000000000000000000803f0000000000000000803f0000000000000000000020410000000000000000000020410000803f0000000000002041000000000000803f0000	mesh:AB	mesh:AB
++binary-trailing-bytes	healthy	736f6c696420723131322062696e6172790000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000803f0000000000000000000000000000803f0000000000000000000000000000803f0000000000000000803f0000000000000000000020410000000000000000000020410000803f0000000000002041000000000000803f00005a5a5a	mesh:AB	mesh:AB
++empty-final-open	target	736f6c696420723131320a6661636574206e6f726d616c2030203020310a6f75746572206c6f6f700a7665727465782030203020300a7665727465782031203020300a7665727465782030203120300a656e646c6f6f700a656e6466616365740a6661636574206e6f726d616c2030203020310a6f75746572206c6f6f700a	deny:the last facet has no `endfacet`	mesh:A
++empty-final-before-endsolid	target	736f6c696420723131320a6661636574206e6f726d616c2030203020310a6f75746572206c6f6f700a7665727465782030203020300a7665727465782031203020300a7665727465782030203120300a656e646c6f6f700a656e6466616365740a6661636574206e6f726d616c2030203020310a6f75746572206c6f6f700a656e64736f6c696420723131320a	deny:the last facet has no `endfacet`	mesh:A
++nested-partial	target	736f6c696420723131320a6661636574206e6f726d616c2030203020310a7665727465782030203020300a6661636574206e6f726d616c2030203020310a7665727465782031203020300a7665727465782030203120300a656e6466616365740a656e64736f6c696420723131320a	deny:line 4: previous facet has no `endfacet`	mesh:A
++nested-empty	target	736f6c696420723131320a6661636574206e6f726d616c2030203020310a6661636574206e6f726d616c2030203020310a7665727465782030203020300a7665727465782031203020300a7665727465782030203120300a656e6466616365740a656e64736f6c696420723131320a	deny:line 3: previous facet has no `endfacet`	mesh:A
++orphan-initial-vertices	target	736f6c696420723131320a7665727465782030203020300a7665727465782031203020300a7665727465782030203120300a656e6466616365740a656e64736f6c696420723131320a	deny:line 2: vertex outside facet	mesh:A
++orphan-after-complete	target	736f6c696420723131320a6661636574206e6f726d616c2030203020310a6f75746572206c6f6f700a7665727465782030203020300a7665727465782031203020300a7665727465782030203120300a656e646c6f6f700a656e6466616365740a766572746578203130203020300a766572746578203130203120300a766572746578203130203020310a656e6466616365740a656e64736f6c696420723131320a	deny:line 9: vertex outside facet	mesh:AB
++prior-bad-number	deny	736f6c696420723131320a6661636574206e6f726d616c2030203020310a6f75746572206c6f6f700a7665727465782030203020300a7665727465782031207a65726f20300a7665727465782030203120300a656e646c6f6f700a656e6466616365740a656e64736f6c696420723131320a	deny:line 5: expected three numbers	deny:line 5: expected three numbers
++prior-short-facet	deny	736f6c696420723131320a6661636574206e6f726d616c2030203020310a6f75746572206c6f6f700a7665727465782030203020300a7665727465782030203120300a656e646c6f6f700a656e6466616365740a656e64736f6c696420723131320a	deny:line 7: a facet has 2 corners, expected 3	deny:line 7: a facet has 2 corners, expected 3
++prior-empty-closed	deny	736f6c696420723131320a6661636574206e6f726d616c2030203020310a6f75746572206c6f6f700a656e646c6f6f700a656e6466616365740a656e64736f6c696420723131320a	deny:line 5: a facet has 0 corners, expected 3	deny:line 5: a facet has 0 corners, expected 3
++prior-nonempty-unclosed	deny	736f6c696420723131320a6661636574206e6f726d616c2030203020310a7665727465782030203020300a	deny:the last facet has no `endfacet`	deny:the last facet has no `endfacet`
++prior-no-facets	deny	736f6c696420723131320a656e64736f6c696420723131320a	deny:the STL file has no facets	deny:the STL file has no facets
++prior-orphan-empty-end	deny	736f6c696420723131320a656e6466616365740a656e64736f6c696420723131320a	deny:line 2: a facet has 0 corners, expected 3	deny:line 2: a facet has 0 corners, expected 3
+diff --git a/crates/tria-geometry/tests/r112_stl_facet_boundaries.rs b/crates/tria-geometry/tests/r112_stl_facet_boundaries.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1427d6ffe0a5f6f3c7adf95ce51673f2e220f8ef
+--- /dev/null
++++ b/crates/tria-geometry/tests/r112_stl_facet_boundaries.rs
+@@ -0,0 +1,106 @@
++//! Frozen ASCII STL facet boundary witnesses; no production implementation.
++use tria_geometry::{MeshData, MeshFileError, Topology, parse_stl};
++use tria_math::Vec3;
++
++const CORPUS: &str = include_str!("r112-stl-facet-boundaries.tsv");
++
++fn decode(s: &str) -> Vec<u8> {
++    assert!(s.len().is_multiple_of(2));
++    s.as_bytes()
++        .as_chunks::<2>()
++        .0
++        .iter()
++        .map(|p| u8::from_str_radix(std::str::from_utf8(p).unwrap(), 16).unwrap())
++        .collect()
++}
++
++fn fnv(bytes: &[u8]) -> u64 {
++    bytes.iter().fold(0xcbf29ce484222325_u64, |h, &b| {
++        (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
++    })
++}
++
++fn check_mesh(mesh: &MeshData, code: &str) {
++    let a = [
++        (Vec3::ZERO, Vec3::Z),
++        (Vec3::X, Vec3::Z),
++        (Vec3::Y, Vec3::Z),
++    ];
++    let b = [
++        (Vec3::new(10., 0., 0.), Vec3::X),
++        (Vec3::new(10., 1., 0.), Vec3::X),
++        (Vec3::new(10., 0., 1.), Vec3::X),
++    ];
++    let c = [
++        (Vec3::ZERO, Vec3::Y),
++        (Vec3::X, Vec3::Y),
++        (Vec3::new(2., 0., 0.), Vec3::Y),
++    ];
++    let expected = match code {
++        "A" => a.to_vec(),
++        "AB" => a.into_iter().chain(b).collect(),
++        "C" => c.to_vec(),
++        _ => panic!("unexpected mesh oracle {code}"),
++    };
++    assert_eq!(mesh.topology(), Topology::TriangleList);
++    assert_eq!(mesh.vertices().len(), expected.len());
++    assert_eq!(
++        mesh.indices(),
++        (0..expected.len() as u32).collect::<Vec<_>>()
++    );
++    assert!(mesh.colors().is_none());
++    for (vertex, (position, normal)) in mesh.vertices().iter().zip(expected) {
++        assert_eq!(vertex.position, position);
++        assert_eq!(vertex.normal, normal);
++        assert_eq!(vertex.uv, [0.; 2]);
++    }
++}
++
++fn observe(group: &str) -> usize {
++    let mut divergences = 0;
++    for row in CORPUS.lines().skip(1) {
++        let fields: Vec<_> = row.split('\t').collect();
++        let [name, kind, wire, desired, old] = fields[..] else {
++            panic!("bad frozen corpus row");
++        };
++        if kind != group {
++            continue;
++        }
++        let bytes = decode(wire);
++        let before = bytes.clone();
++        let actual = match parse_stl(&bytes) {
++            Ok(mesh) => {
++                let expected = if group == "target" { old } else { desired };
++                let code = expected.strip_prefix("mesh:").expect("unexpected success");
++                check_mesh(&mesh, code);
++                expected.to_owned()
++            }
++            Err(MeshFileError::Format(message)) => format!("deny:{message}"),
++            Err(err) => panic!("unexpected typed error {err:?}"),
++        };
++        assert_eq!(bytes, before);
++        assert!(actual == desired || actual == old, "{name}: {actual}");
++        divergences += usize::from(actual != desired);
++        println!(
++            "R112_STL_NATIVE {name}\t{kind}\t{}\t{:016x}\t{actual}",
++            bytes.len(),
++            fnv(&bytes)
++        );
++    }
++    divergences
++}
++
++#[test]
++fn r112_stl_facet_boundary_controls() {
++    assert_eq!(observe("healthy"), 0);
++}
++
++#[test]
++fn r112_stl_facet_boundary_prior_denials() {
++    assert_eq!(observe("deny"), 0);
++}
++
++#[test]
++fn r112_stl_facet_boundary_required() {
++    assert_eq!(observe("target"), 0, "R112_STL_BOUNDARY_REQUIRED");
++}
+diff --git a/crates/tria-geometry/tests/r112_terrain_boundary_normals.rs b/crates/tria-geometry/tests/r112_terrain_boundary_normals.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..463f0093e8968a309d86560ea94245d9186aa163
+--- /dev/null
++++ b/crates/tria-geometry/tests/r112_terrain_boundary_normals.rs
+@@ -0,0 +1,139 @@
++//! Terrain normals on finite planar ramps must agree with every incident face.
++use tria_geometry::{MeshData, MeshError, terrain_from_heightmap};
++
++fn words(rows: &[[f32; 3]]) -> String {
++    rows.iter()
++        .flatten()
++        .map(|value| format!("{:08x}", value.to_bits()))
++        .collect::<Vec<_>>()
++        .join(" ")
++}
++
++fn unit(v: [f64; 3]) -> [f64; 3] {
++    let norm = v[0].hypot(v[1]).hypot(v[2]);
++    assert!(norm.is_finite() && norm > 0.0);
++    v.map(|component| component / norm)
++}
++
++fn close(a: [f64; 3], b: [f64; 3]) -> bool {
++    a.into_iter()
++        .zip(b)
++        .all(|(x, y)| (x - y).abs() <= 2e-7)
++}
++
++// Verify every authored height, regular grid footprint, UV and index order
++// independently of the normal algorithm. Fixtures have exact dyadic sizes.
++fn grid(mesh: &MeshData, heights: &[f32], width: u32, depth: u32, sx: f32, sz: f32) {
++    mesh.validate().unwrap();
++    assert_eq!(mesh.vertices().len(), (width * depth) as usize);
++    assert_eq!(mesh.triangle_count(), ((width - 1) * (depth - 1) * 2) as usize);
++    let mut indices = Vec::new();
++    for z in 0..depth {
++        for x in 0..width {
++            let vertex = mesh.vertices()[(z * width + x) as usize];
++            let u = x as f32 / (width - 1) as f32;
++            let v = z as f32 / (depth - 1) as f32;
++            assert_eq!(vertex.position.to_array(), [(u - 0.5) * sx, heights[(z * width + x) as usize], (v - 0.5) * sz]);
++            assert_eq!(vertex.uv.map(f32::to_bits), [u, v].map(f32::to_bits));
++            if x + 1 < width && z + 1 < depth {
++                let a = z * width + x;
++                indices.extend([a, a + width, a + 1, a + 1, a + width, a + width + 1]);
++            }
++        }
++    }
++    assert_eq!(mesh.indices(), indices);
++}
++
++fn plane(mesh: &MeshData, normal: [f64; 3], name: &str, width: u32, depth: u32) {
++    // The face normal is independently computed from represented positions,
++    // not from the authored neighbor stencil or the generated vertex normal.
++    for triangle in mesh.indices().as_chunks::<3>().0 {
++        let [a, b, c] = triangle.map(|i| mesh.vertices()[i as usize].position.to_array().map(f64::from));
++        let u = std::array::from_fn::<_, 3, _>(|i| b[i] - a[i]);
++        let v = std::array::from_fn::<_, 3, _>(|i| c[i] - a[i]);
++        let face = unit([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]);
++        assert!(close(face, normal), "analytic planar face {name}");
++    }
++    let rows: Vec<_> = mesh.vertices().iter().map(|v| v.normal.to_array()).collect();
++    let mut mismatch = 0;
++    let mut interior_mismatch = 0;
++    for (index, row) in rows.iter().enumerate() {
++        let x = index as u32 % width;
++        let z = index as u32 / width;
++        let wide = row.map(f64::from);
++        assert!(close(unit(wide), wide));
++        if !close(wide, normal) {
++            mismatch += 1;
++            if x > 0 && x + 1 < width && z > 0 && z + 1 < depth {
++                interior_mismatch += 1;
++            }
++        }
++    }
++    println!("R112_TERRAIN {name} {} {} {mismatch} {interior_mismatch} {}", rows.len(), mesh.triangle_count(), words(&rows));
++    assert_eq!(interior_mismatch, 0, "interior centered stencil");
++    assert!(mismatch == 0, "R112_TERRAIN_PLANAR_BOUNDARY_NORMAL");
++}
++
++#[test]
++fn anisotropic_planar_dual_slope() {
++    // World x step=2, world z step=1: h=x+2*z+4, all positions dyadic.
++    let heights = [0.0, 2.0, 4.0, 2.0, 4.0, 6.0, 4.0, 6.0, 8.0];
++    let mesh = terrain_from_heightmap(&heights, 3, 3, 4.0, 2.0).unwrap();
++    grid(&mesh, &heights, 3, 3, 4.0, 2.0);
++    plane(&mesh, unit([-1.0, 1.0, -2.0]), "dual", 3, 3);
++}
++
++#[test]
++fn two_by_two_reflected_single_slope() {
++    // Both x neighbors are boundaries: h=-2*x, z gradient is exactly zero.
++    let heights = [2.0, -2.0, 2.0, -2.0];
++    let mesh = terrain_from_heightmap(&heights, 2, 2, 2.0, 4.0).unwrap();
++    grid(&mesh, &heights, 2, 2, 2.0, 4.0);
++    plane(&mesh, unit([2.0, 1.0, 0.0]), "reflected", 2, 2);
++}
++
++#[test]
++fn flat_grid_exact_control() {
++    let heights = [3.0; 12];
++    let mesh = terrain_from_heightmap(&heights, 3, 4, 4.0, 3.0).unwrap();
++    grid(&mesh, &heights, 3, 4, 4.0, 3.0);
++    let rows: Vec<_> = mesh.vertices().iter().map(|v| v.normal.to_array()).collect();
++    assert!(rows.iter().all(|r| r.map(f32::to_bits) == [0, 0x3f80_0000, 0]));
++    plane(&mesh, [0.0, 1.0, 0.0], "flat", 3, 4);
++}
++
++#[test]
++fn nonlinear_interior_centered_stencil_control() {
++    // h(index_x,index_z)=x²+2z²; step x=2 and step z=1.
++    let heights = [0.0, 1.0, 4.0, 9.0, 2.0, 3.0, 6.0, 11.0, 8.0, 9.0, 12.0, 17.0, 18.0, 19.0, 22.0, 27.0];
++    let mesh = terrain_from_heightmap(&heights, 4, 4, 6.0, 3.0).unwrap();
++    grid(&mesh, &heights, 4, 4, 6.0, 3.0);
++    let mut rows = Vec::new();
++    for z in 1..=2 {
++        for x in 1..=2 {
++            let row = mesh.vertices()[z * 4 + x].normal.to_array();
++            // Exact centered differences of the authored quadratic.
++            let want = [-f64::from(x as u32), 1.0, -4.0 * f64::from(z as u32)];
++            assert!(close(row.map(f64::from), unit(want)));
++            rows.push(row);
++        }
++    }
++    println!("R112_TERRAIN interior 4 18 0 0 {}", words(&rows));
++}
++
++#[test]
++fn invalid_terrain_inputs_control() {
++    for result in [
++        terrain_from_heightmap(&[0.0; 4], 1, 4, 1.0, 1.0),
++        terrain_from_heightmap(&[0.0; 4], 4, 1, 1.0, 1.0),
++        terrain_from_heightmap(&[0.0; 3], 2, 2, 1.0, 1.0),
++        terrain_from_heightmap(&[0.0; 4], 2, 2, 0.0, 1.0),
++        terrain_from_heightmap(&[0.0; 4], 2, 2, 1.0, f32::INFINITY),
++    ] {
++        assert_eq!(result.err(), Some(MeshError::InvalidPrimitive));
++    }
++    for bad in [f32::NAN, f32::INFINITY] {
++        assert_eq!(terrain_from_heightmap(&[0.0, bad, 0.0, 0.0], 2, 2, 1.0, 1.0).err(), Some(MeshError::NonFiniteVertex));
++    }
++    println!("R112_TERRAIN invalid OK 5 InvalidPrimitive 2 NonFiniteVertex");
++}
+diff --git a/crates/tria-render/src/r112_line_clip_tests.rs b/crates/tria-render/src/r112_line_clip_tests.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3afe12850262a4fa5c8771e6b82a2639d15d8fbd
+--- /dev/null
++++ b/crates/tria-render/src/r112_line_clip_tests.rs
+@@ -0,0 +1,151 @@
++//! R112 finite outside-first homogeneous line clipping. Native CPU only.
++use super::{Corner, clip_segment};
++use crate::{DebugLineBatch, Draw, Frame, Material, SoftwareFramebuffer, ToneMapMode};
++use std::sync::Arc;
++use tria_geometry::{MeshData, Vertex};
++use tria_math::{Mat4, Vec3};
++use tria_scene::{Node, Scene};
++
++const SIZE: usize = 32;
++const FAR: f32 = 268_435_456.0; // Exact 2^28.
++const RED: [f32; 4] = [1.0, 0.0, 0.0, 1.0];
++const BLACK: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
++const WORKERS: [usize; 3] = [1, 4, 16];
++
++fn corner(x: f32, w: f32) -> Corner {
++    Corner {
++        clip: [x, 0.0, 0.5 * w, w],
++        world: Vec3::new(x, 0.0, 0.5 * w),
++        normal: Vec3::Z,
++        tangent: [1.0, 0.0, 0.0, 1.0],
++        uv: [0.25, 0.75],
++        secondary_uv: [0.5, 0.25],
++        color: RED,
++    }
++}
++fn cut(case: &str, a: Corner, b: Corner) -> (Corner, Corner) {
++    let (a, b) = clip_segment(a, b).expect("partially visible finite segment");
++    println!(
++        "R112_CLIP case={case} ax={:08x} bx={:08x} aw={:08x} bw={:08x} az={:08x} bz={:08x} world_a={:08x} world_b={:08x}",
++        a.clip[0].to_bits(), b.clip[0].to_bits(), a.clip[3].to_bits(), b.clip[3].to_bits(),
++        a.clip[2].to_bits(), b.clip[2].to_bits(), a.world.x.to_bits(), b.world.x.to_bits()
++    );
++    assert_eq!(a.color, RED);
++    assert_eq!(b.color, RED);
++    assert_eq!(a.uv, [0.25, 0.75]);
++    assert_eq!(b.uv, [0.25, 0.75]);
++    assert_eq!(a.secondary_uv, [0.5, 0.25]);
++    assert_eq!(b.secondary_uv, [0.5, 0.25]);
++    (a, b)
++}
++#[test]
++fn extreme_outside_first_clips_to_plane() {
++    let mut correct = true;
++    for (side, sign) in [("left", -1.0), ("right", 1.0)] {
++        let (a, b) = cut(&format!("target-{side}"), corner(sign * FAR, 1.0), corner(0.0, 1.0));
++        correct &= a.clip == [sign, 0.0, 0.5, 1.0]
++            && b.clip == [0.0, 0.0, 0.5, 1.0] && a.world.x == sign;
++    }
++    assert!(correct, "R112_LINE_CLIP_TARGET: finite outside-first segment lost its boundary");
++}
++#[derive(Clone, Copy)]
++enum Route { Raw, DebugScene, DebugOverlay }
++impl Route {
++    fn name(self) -> &'static str {
++        match self { Self::Raw => "raw", Self::DebugScene => "debug-scene", Self::DebugOverlay => "debug-overlay" }
++    }
++}
++const ROUTES: [Route; 3] = [Route::Raw, Route::DebugScene, Route::DebugOverlay];
++fn frame(route: Route, a: f32, b: f32) -> Frame {
++    let mut f = Frame::new(Mat4::IDENTITY, Vec3::Z);
++    f.clear = BLACK;
++    f.post_process.tone_map = ToneMapMode::Linear;
++    let points = [a, b].map(|x| Vec3::new(x, 0.0, 0.5));
++    match route {
++        Route::Raw => {
++            let vertices = points.map(|position| Vertex { position, normal: Vec3::Z, uv: [0.0; 2] });
++            let mesh = MeshData::from_lines(vertices.to_vec(), vec![0, 1]).unwrap();
++            let node = Scene::new().add_root(Node::new("R112 finite line")).unwrap();
++            f.draws.push(Draw::new(node, Arc::new(mesh),
++                Arc::new(Material { base_color: RED, unlit: true, ..Default::default() }),
++                Mat4::IDENTITY).unwrap());
++        }
++        Route::DebugScene | Route::DebugOverlay => {
++            let mut batch = DebugLineBatch { depth_test: matches!(route, Route::DebugScene), ..Default::default() };
++            batch.push_line(points[0], points[1], RED);
++            f.debug_lines.push(batch);
++        }
++    }
++    f.validate().unwrap();
++    f
++}
++fn raw(case: &str, workers: usize, img: &SoftwareFramebuffer) {
++    if let Some(root) = std::env::var_os("TRIA_R112_LINE_CLIP_RAW") {
++        let root = std::path::PathBuf::from(root);
++        std::fs::create_dir_all(&root).unwrap();
++        let depth: Vec<_> = img.depth().iter().flat_map(|d| d.to_le_bytes()).collect();
++        for (suffix, data) in [("rgba", img.rgba8()), ("depth", depth.as_slice())] {
++            let path = root.join(format!("{case}-w{workers}.{suffix}"));
++            assert!(!path.exists());
++            std::fs::write(path, data).unwrap();
++        }
++    }
++}
++fn expected(side: &str, route: Route) -> (Vec<u8>, Vec<u32>) {
++    // Identity clip: x=-1 -> column 0, x=0 -> 16, x=+1 -> exclusive 32.
++    // Exactly 16 DDA steps, top-left y=16. Debug does not write mesh depth.
++    let cols = if side == "left" { 0..17 } else { 16..32 };
++    let mut rgba = vec![0; SIZE * SIZE * 4];
++    for pixel in rgba.chunks_exact_mut(4) { pixel[3] = 255; }
++    let mut depth = vec![1.0_f32.to_bits(); SIZE * SIZE];
++    for x in cols {
++        let i = 16 * SIZE + x;
++        rgba[4 * i] = 255;
++        if matches!(route, Route::Raw) { depth[i] = 0.5_f32.to_bits(); }
++    }
++    (rgba, depth)
++}
++fn render(case: &str, side: &str, route: Route, a: f32, b: f32) -> bool {
++    let frame = frame(route, a, b);
++    let (rgba, depth) = expected(side, route);
++    let mut correct = true;
++    for workers in WORKERS {
++        let mut img = SoftwareFramebuffer::new(SIZE as u32, SIZE as u32).unwrap();
++        img.render_with_workers(&frame, workers).unwrap();
++        raw(case, workers, &img);
++        let red = img.pixels().iter().filter(|&&p| p == [255, 0, 0, 255]).count();
++        let written = img.depth().iter().filter(|&&d| d.to_bits() == 0.5_f32.to_bits()).count();
++        println!("R112_RASTER case={case} workers={workers} red={red} written={written}");
++        correct &= img.rgba8() == rgba.as_slice()
++            && img.depth().iter().map(|d| d.to_bits()).eq(depth.iter().copied());
++    }
++    correct
++}
++#[test]
++fn extreme_outside_first_raster_preserves_visible_segment() {
++    let mut correct = true;
++    for (side, sign) in [("left", -1.0), ("right", 1.0)] {
++        for route in ROUTES {
++            correct &= render(&format!("target-{side}-{}", route.name()), side, route, sign * FAR, 0.0);
++        }
++    }
++    assert!(correct, "R112_LINE_RASTER_TARGET: visible finite line coverage lost");
++}
++#[test]
++fn healthy_clipping_and_direction_controls() {
++    for (side, sign) in [("left", -1.0), ("right", 1.0)] {
++        let (a, b) = cut(&format!("reverse-{side}"), corner(0.0, 1.0), corner(sign * FAR, 1.0));
++        assert_eq!((a.clip, b.clip), ([0.0, 0.0, 0.5, 1.0], [sign, 0.0, 0.5, 1.0]));
++        let (a, b) = cut(&format!("ordinary-{side}"), corner(sign * 2.0, 1.0), corner(0.0, 1.0));
++        assert_eq!((a.clip, b.clip), ([sign, 0.0, 0.5, 1.0], [0.0, 0.0, 0.5, 1.0]));
++        for route in ROUTES {
++            for (label, a, b) in [("reverse", 0.0, sign * FAR), ("ordinary", sign * 2.0, 0.0)] {
++                assert!(render(&format!("{label}-{side}-{}", route.name()), side, route, a, b));
++            }
++        }
++        assert!(clip_segment(corner(sign * FAR, 1.0), corner(sign * 2.0, 1.0)).is_none());
++    }
++    let (a, b) = cut("unequal-w", corner(-3.0, 1.0), corner(0.0, 2.0));
++    assert_eq!((a.clip, b.clip), ([-1.5, 0.0, 0.75, 1.5], [0.0, 0.0, 1.0, 2.0]));
++    println!("R112_CLIP_HEALTHY fully_outside=2 unequal_w=1");
++}
+diff --git a/crates/tria-render/src/raster.rs b/crates/tria-render/src/raster.rs
+index df8dc191aad591eefe97e044489552ad0c8f5d65..f3775d8627ddcd4c972259f1368ecdf58ead5858 100644
+--- a/crates/tria-render/src/raster.rs
++++ b/crates/tria-render/src/raster.rs
+@@ -156,7 +156,14 @@ fn clip_segment(mut a: Corner, mut b: Corner) -> Option<(Corner, Corner)> {
+         }
+         if da < 0.0 {
+             let t = da / (da - db);
+-            a = a.mix(b, t);
++            a = if t == 1.0 && db > 0.0 {
++                // The outside-first parameter can round to one, erasing
++                // the still-interior endpoint's distance to the plane.
++                // Recover only that collapsed crossing from the inside.
++                b.mix(a, db / (db - da))
++            } else {
++                a.mix(b, t)
++            };
+         } else if db < 0.0 {
+             let t = da / (da - db);
+             b = a.mix(b, t);
+@@ -8492,3 +8499,7 @@ mod r110_raw_point_rest_stream_tests;
+ #[cfg(test)]
+ #[path = "r111_csm_rest_stream_tests.rs"]
+ mod r111_csm_rest_stream_tests;
++
++#[cfg(test)]
++#[path = "r112_line_clip_tests.rs"]
++mod r112_line_clip_tests;
+diff --git a/crates/tria-wgpu/shaders/particles_v4.wgsl b/crates/tria-wgpu/shaders/particles_v4.wgsl
+index 91f9a3464614b35df5b5cf8e256a1d55aba21e78..18eeddcdbe5bd7a2b2a4da20db2c099713f600b5 100644
+--- a/crates/tria-wgpu/shaders/particles_v4.wgsl
++++ b/crates/tria-wgpu/shaders/particles_v4.wgsl
+@@ -26,7 +26,8 @@ struct ParticleOut {
+ 
+ @vertex
+ fn vs_main(inp: InstanceIn) -> ParticleOut {
+-    let size = inp.world_pos_size.w;
++    // Match CPU projection: nonpositive finite sizes have no coverage.
++    let size = max(inp.world_pos_size.w, 0.0);
+     let world = inp.world_pos_size.xyz
+         + u_cam.camera_right * (inp.corner.x * size)
+         + u_cam.camera_up * (inp.corner.y * size);
+diff --git a/crates/tria-wgpu/tests/r112_nonpositive_particle_size.rs b/crates/tria-wgpu/tests/r112_nonpositive_particle_size.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3d915bb1eb3822a456a71439a8844a369e7828b8
+--- /dev/null
++++ b/crates/tria-wgpu/tests/r112_nonpositive_particle_size.rs
+@@ -0,0 +1,193 @@
++//! R112 test-only CPU/GPU billboard coverage contract.
++//! Portable finite nonpositive sizes are accepted but CPU projection and
++//! particle-pick deliberately give them no coverage. Raw signed GPU geometry
++//! must not turn a disabled negative-size instance into a visible sprite.
++#![cfg(not(target_arch = "wasm32"))]
++
++use std::sync::Arc;
++use tria_math::{Mat4, Vec3};
++use tria_render::{
++    ColorSpace, Frame, FrameError, ParticleBatch, ParticleInstance, SoftwareFramebuffer, Texture,
++    TextureFilter, ToneMapMode,
++};
++use tria_wgpu::{GpuError, Options, RenderTier, Renderer};
++
++const SIDE: u32 = 64;
++const BLACK: [u8; 4] = [0, 0, 0, 255];
++
++fn instance(x: f32, size: f32, color: [f32; 4]) -> ParticleInstance {
++    ParticleInstance {
++        position_size: [x, 0.0, -2.0, size],
++        color,
++    }
++}
++
++fn frame(texture: Option<&Arc<Texture>>, additive: bool, instances: &[ParticleInstance]) -> Frame {
++    let projection = Mat4::orthographic_rh_zo(-1.0, 1.0, -1.0, 1.0, 0.0, 4.0).unwrap();
++    let mut frame = Frame::new_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO);
++    frame.clear = [0.0, 0.0, 0.0, 1.0];
++    frame.post_process.tone_map = ToneMapMode::Linear;
++    if !instances.is_empty() {
++        frame.particle_batches.push(ParticleBatch {
++            instances: instances.to_vec().into(),
++            additive,
++            texture: texture.cloned(),
++        });
++    }
++    frame
++}
++
++fn counts(bytes: &[u8]) -> (usize, usize) {
++    assert_eq!(bytes.len(), (SIDE * SIDE * 4) as usize);
++    let mut left = 0;
++    let mut right = 0;
++    for (i, pixel) in bytes.as_chunks::<4>().0.iter().enumerate() {
++        if *pixel != BLACK {
++            if i % (SIDE as usize) < SIDE as usize / 2 {
++                left += 1;
++            } else {
++                right += 1;
++            }
++        }
++    }
++    (left, right)
++}
++
++fn hash(bytes: &[u8]) -> u64 {
++    bytes.iter().fold(0xcbf29ce484222325u64, |h, byte| {
++        (h ^ u64::from(*byte)).wrapping_mul(0x100000001b3)
++    })
++}
++
++fn read(
++    gpu: &mut Renderer,
++    mode: &str,
++    name: &str,
++    frame: &Frame,
++    pick_left: bool,
++    pick_right: bool,
++) -> (Vec<u8>, Vec<u8>) {
++    frame.validate().unwrap();
++    let mut cpu = SoftwareFramebuffer::new(SIDE, SIDE).unwrap();
++    cpu.render_with_workers(frame, 1).unwrap();
++    let mut many = SoftwareFramebuffer::new(SIDE, SIDE).unwrap();
++    many.render_with_workers(frame, 4).unwrap();
++    assert_eq!(cpu.pixels(), many.pixels());
++    assert_eq!(cpu.depth(), many.depth());
++    let left = frame
++        .pick_particle_pixel([16, 32], [SIDE, SIDE])
++        .unwrap()
++        .is_some();
++    let right = frame
++        .pick_particle_pixel([48, 32], [SIDE, SIDE])
++        .unwrap()
++        .is_some();
++    assert_eq!((left, right), (pick_left, pick_right));
++    let cpu = cpu.pixels().as_flattened().to_vec();
++    let image = gpu.render_to_rgba(frame, SIDE, SIDE).unwrap();
++    gpu.check_errors().unwrap();
++    let (cl, cr) = counts(&cpu);
++    let (gl, gr) = counts(&image.rgba);
++    println!(
++        "R112_PARTICLE_SIZE_ROW tier={:?} mode={mode} name={name} cpu_left={cl} cpu_right={cr} gpu_left={gl} gpu_right={gr} pick_left={left} pick_right={right} cpu_fnv={:016x} gpu_fnv={:016x}",
++        gpu.tier(),
++        hash(&cpu),
++        hash(&image.rgba)
++    );
++    (cpu, image.rgba)
++}
++
++#[test]
++#[ignore = "requires a native GPU or software adapter"]
++fn r112_nonpositive_particle_size_must_not_render() {
++    let sprite = Arc::new(
++        Texture::new(1, 1, vec![255, 255, 255, 255])
++            .unwrap()
++            .with_color_space(ColorSpace::Linear)
++            .with_filter(TextureFilter::Nearest),
++    );
++    let red = [1.0, 0.0, 0.0, 1.0];
++    let green = [0.0, 1.0, 0.0, 1.0];
++    let left = instance(-0.5, 0.25, red);
++    let right = instance(0.5, 0.25, green);
++    let zero = instance(-0.5, 0.0, red);
++    let minus_zero = instance(-0.5, -0.0, red);
++    let negative = instance(-0.5, -0.25, red);
++    let baseline = frame(None, false, &[]);
++    let mut observations = Vec::new();
++    for force_tier1 in [false, true] {
++        let mut gpu = pollster::block_on(Renderer::headless(Options {
++            sample_count: 1,
++            shadow_size: 0,
++            force_tier1,
++            ..Default::default()
++        }))
++        .unwrap();
++        let expected = if force_tier1 {
++            RenderTier::WebGl2Downlevel
++        } else {
++            RenderTier::WebGpuFull
++        };
++        assert_eq!(gpu.tier(), expected);
++        assert_eq!(gpu.sample_count(), 1);
++        println!(
++            "R112_PARTICLE_SIZE_ADAPTER tier={:?} {:?}",
++            gpu.tier(),
++            gpu.adapter_info()
++        );
++        for (mode, texture, additive) in [
++            ("plain-alpha", None, false),
++            ("plain-additive", None, true),
++            ("textured-alpha", Some(&sprite), false),
++            ("textured-additive", Some(&sprite), true),
++        ] {
++            let mut capture = |name: &str, instances: &[ParticleInstance], l: bool, r: bool| {
++                read(&mut gpu, mode, name, &frame(texture, additive, instances), l, r)
++            };
++            let (cpu_blank, blank) = capture("blank", &[], false, false);
++            assert!(cpu_blank.as_chunks::<4>().0.iter().all(|p| *p == BLACK));
++            assert!(blank.as_chunks::<4>().0.iter().all(|p| *p == BLACK));
++            let (cl, gl) = capture("positive-left", &[left], true, false);
++            assert!(counts(&cl).0 > 0 && counts(&gl).0 > 0);
++            assert_eq!((counts(&cl).1, counts(&gl).1), (0, 0));
++            let (cr, gr) = capture("positive-right", &[right], false, true);
++            assert!(counts(&cr).1 > 0 && counts(&gr).1 > 0);
++            assert_eq!((counts(&cr).0, counts(&gr).0), (0, 0));
++            let (cz, gz) = capture("zero", &[zero], false, false);
++            assert_eq!(cz, cpu_blank);
++            assert_eq!(gz, blank);
++            let (cmz, gmz) = capture("minus-zero", &[minus_zero], false, false);
++            assert_eq!(cmz, cpu_blank);
++            assert_eq!(gmz, blank);
++            let (cn, gn) = capture("negative", &[negative], false, false);
++            assert_eq!(cn, cpu_blank);
++            let (cm, gm) = capture("mixed", &[negative, right], false, true);
++            assert_eq!(cm, cr);
++            // Independently retain the valid right image, not only its count.
++            for (row, reference) in gm.chunks_exact(SIDE as usize * 4).zip(gr.chunks_exact(SIDE as usize * 4)) {
++                assert_eq!(&row[SIDE as usize * 2..], &reference[SIDE as usize * 2..]);
++            }
++            let (crec, grec) = capture("recovery", &[right], false, true);
++            assert_eq!(crec, cr);
++            assert_eq!(grec, gr);
++            observations.push((gn == blank, gm == gr, counts(&gn).0, counts(&gm).0));
++        }
++        let invalid = frame(None, false, &[instance(0.0, f32::NAN, red)]);
++        assert!(matches!(invalid.validate(), Err(FrameError::InvalidBatch)));
++        assert!(matches!(
++            gpu.render_to_rgba(&invalid, SIDE, SIDE),
++            Err(GpuError::Frame(FrameError::InvalidBatch))
++        ));
++        gpu.check_errors().unwrap();
++        let recovered = gpu.render_to_rgba(&baseline, SIDE, SIDE).unwrap();
++        assert!(recovered.rgba.as_chunks::<4>().0.iter().all(|p| *p == BLACK));
++        println!("R112_PARTICLE_SIZE_DENIAL tier={:?} typed=true recovered=true", gpu.tier());
++    }
++    // Complete both negotiated tiers and all healthy references before a
++    // single deterministic OLD-red assertion. No timing or physical claim.
++    assert_eq!(
++        observations,
++        vec![(true, true, 0, 0); 8],
++        "R112_NONPOSITIVE_PARTICLE_SIZE_MUST_NOT_RENDER"
++    );
++}
+diff --git a/docs/ASSETS.md b/docs/ASSETS.md
+index d10e52e1910775cb9b78dba168311c769f489da2..0785de479a00c68e00ad08e12c2a9a0bb7bb27da 100644
+--- a/docs/ASSETS.md
++++ b/docs/ASSETS.md
+@@ -815,6 +815,15 @@ or consume a geometry ID. This is explicit static geometry adoption, not a
+ browser OBJ/MTL geometry-only loader, a STL writer or a promise of visual
+ parity with other renderers.
+ 
++For ASCII STL, vertex records must belong to an explicitly opened `facet`
++that ends with `endfacet`. A nested facet start, orphan vertex, or unfinished
++facet (including a final facet with zero vertices) is rejected instead of
++silently dropping or splicing geometry. LF/CRLF, case-insensitive keywords,
++tolerant nonfacet records and the existing missing-normal fallback are
++unchanged. Binary STL, including the existing trailing-byte and explicit
++Magics color policies, is unchanged. This is not a general ASCII grammar
++or watertightness validator.
++
+ ### Web ordinary PLY geometry from explicit file bytes
+ 
+ Both CPU-capable Web entries expose `engine.geometries.fromPly(bytes)` using
+diff --git a/docs/R112_TARGETED_REGRESSIONS.md b/docs/R112_TARGETED_REGRESSIONS.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..bacf81b9041917f01409543907806952e663b388
+--- /dev/null
++++ b/docs/R112_TARGETED_REGRESSIONS.md
+@@ -0,0 +1,57 @@
++# R112 targeted regression evidence
++
++Six isolated corrections were investigated against accepted R111 main. The
++ordinary release requires its own current native, canonical Web source and
++installed package, browser, distribution and deployment evidence. Isolated
++results are not an elapsed-time, total-memory, physical-GPU or general
++Three.js superiority measurement.
++
++- **CPU line clipping.** Recover the inside-relative parameter only when the
++  outside-first parameter rounds to one while the inside endpoint still has
++  positive plane distance. The ordinary interpolation and on-plane endpoint
++  cases are retained. In both actual native profiles the three frozen tests
++  passed. The finite extreme left and right lines retain visible pixels in all
++  three routes and correct depth in the raw route; 24 of 108 complete color/depth files
++  were corrected and 84 were byte-identical to OLD per profile. Debug and
++  release raw inventories match. This is a finite precision witness, not a
++  general overflow or rasterization equivalence claim.
++- **Terrain normals.** Boundary differences use their represented one-step
++  interval rather than an interior two-step denominator. Both actual native
++  profiles passed all five frozen tests: two corrected planar/reflected
++  boundary controls and three retained flat, interior and typed-invalid
++  controls.
++- **Nonpositive particle sizes.** Clamp negative billboard sizes to zero so
++  they do not produce a reflected visible billboard. The isolated native
++  software Vulkan observation spans Full and forced downlevel tiers:
++  16 corrected GPU target rows, 48 retained healthy GPU rows, 64 retained
++  CPU rows and two retained typed denials. It does not establish a physical
++  GPU or browser result.
++- **ASCII STL facet boundaries.** Malformed facet and loop boundaries fail
++  closed rather than being accepted by the ASCII parser. The three frozen
++  native tests passed both profiles, with six corrected typed rows and
++  twelve literal retained controls each. The fresh ordinary source and
++  canonical installed package must independently exercise the Web fixture;
++  isolated native results are not a Web result.
++- **Perspective projection snapshots.** Admitted perspective camera vector components
++  are read once and snapshotted before use, bypassing caller iterators, preserving the previous camera controls.
++  Controlled local SDK tests passed six frozen cases, including four
++  corrected and two healthy cases, plus 44 related tests. The ordinary
++  source aggregate and canonical installed SDK retain distinct evidence.
++- **Studio PNG request ownership.** Replacing the scene retires its pending
++  PNG request, including while the application's scheduled render is held.
++  The isolated controlled-source result passed five tests, covering three
++  target routes, four healthy tests and five healthy marker rows.
++  Genuine browser testing separately exercised one corrected and one
++  healthy case, with independent PNG decoding and trusted clicks. Four
++  healthy raw files are byte-identical OLD to NEW. The current ordinary
++  Pages build retains both the prior and the new witnesses.
++
++The isolated native/software Vulkan NEW run is
++[53221016630](https://github.com/OnourImpram/tria-rs/actions/runs/53221016630);
++the separate Studio NEW run is
++[53220874372](https://github.com/OnourImpram/tria-rs/actions/runs/53220874372).
++Ordinary native evidence joins eleven exact new names from the existing
++broad debug and release test reports. The ignored GPU witness runs once in
++the strict software-Vulkan capture, omitted from that caller's broad
++adapter invocation. The ordinary Web package is produced once and the
++existing Pages build is shared by its browser gates.
+diff --git a/packages/tria-web/src/engine.ts b/packages/tria-web/src/engine.ts
+index 869c66c85bc645727480b75c40d41b6264ae6ba1..32e28f8d40268efdb4fc30a38680a55cc43ba8db 100644
+--- a/packages/tria-web/src/engine.ts
++++ b/packages/tria-web/src/engine.ts
+@@ -197,7 +197,16 @@ export class Camera {
+     // active, so returning to perspective keeps its previous projection defaults.
+     const now = this.raw.camera_values();
+     const { up = this.getUp(), fovY = now[6], near = now[7], far = now[8] } = options;
+-    const vector = (name: string, value: Vec3Tuple) => Float32Array.from(checkTuple(name, value, 3));
++    // Snapshot each admitted indexed component once; do not consult a caller's
++    // iterator or reread a getter after validation.
++    const vector = (name: string, value: Vec3Tuple): Float32Array => {
++      if (typeof value !== "object" || value === null || value.length !== 3) {
++        throw new TypeError(`\`${name}\` is ${JSON.stringify(value) ?? String(value)}, expected 3 numbers`);
++      }
++      const packed = new Float32Array(3);
++      for (let i = 0; i < 3; i += 1) packed[i] = checkNumber(`${name}[${i}]`, value[i]);
++      return packed;
++    };
+     const e = vector("eye", options.eye), t = vector("target", options.target), u = vector("up", up);
+     const f = checkNumber("fovY", fovY), n = checkNumber("near", near), a = checkNumber("far", far);
+     assertEngineLive(this.raw);
+diff --git a/packages/tria-web/test/r112-perspective-snapshot.test.mjs b/packages/tria-web/test/r112-perspective-snapshot.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e4cd21e2ec8d8c7d2c02cdb8076b7324dd9e03c1
+--- /dev/null
++++ b/packages/tria-web/test/r112-perspective-snapshot.test.mjs
+@@ -0,0 +1,121 @@
++// Exact current CPU and GPU-module WASM; camera queries and controlled pointer
++// events only. No browser or physical GPU rendering claim.
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { before, test } from "node:test";
++import * as CPU from "../src/index.ts";
++import * as Asset from "../src/gpu.ts";
++
++before(() => {
++  CPU.initTriaSync(readFileSync(new URL("../wasm/tria_wasm_bg.wasm", import.meta.url)));
++  Asset.initTriaSync(readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm", import.meta.url)));
++});
++
++const pose = () => ({
++  eye: [1, 2, 8], target: [0, 0, 0], up: [0, 1, 0],
++  fovY: 0.9, near: 0.25, far: 50,
++});
++const snapshot = e => ({
++  pose: e.camera.get(), up: e.camera.getUp(),
++  screen: e.camera.toScreen([0.25, 0.25, 0]),
++  matrices: [...e.camera.getViewMatrices().viewProjection],
++  ids: e.scene.ids(),
++});
++const mark = (entry, kind, data) => console.log("R112_PERSPECTIVE_SNAPSHOT " + JSON.stringify({ entry, kind, ...data }));
++
++function engines(t, module) {
++  const reference = new module.TriaEngine(96, 72), e = new module.TriaEngine(96, 72);
++  t.after(() => { e.dispose(); reference.dispose(); });
++  reference.camera.lookAt(pose());
++  e.camera.lookAt({ ...pose(), eye: [0, 0, 12] });
++  return { e, reference };
++}
++
++function element() {
++  return new class extends EventTarget {
++    style = { touchAction: "auto" };
++    clientWidth = 96;
++    clientHeight = 72;
++    setPointerCapture() {}
++    hasPointerCapture() { return false; }
++  }();
++}
++function gesture(el, e) {
++  for (const [type, x] of [["pointerdown", 24], ["pointermove", 35], ["pointerup", 35]]) {
++    const event = new Event(type);
++    Object.assign(event, { pointerId: 1, clientX: x, clientY: 24, button: 0 });
++    el.dispatchEvent(event);
++  }
++  e.update(0.05);
++}
++
++for (const [entry, module] of [["CPU", CPU], ["GPU module", Asset]]) {
++  test(`R112 ${entry} healthy plain perspective and rejection atomicity`, t => {
++    const { e, reference } = engines(t, module);
++    assert.equal(e.camera.lookAt(pose()), e.camera);
++    assert.deepEqual(snapshot(e), snapshot(reference));
++    const plain = snapshot(e), p = pose();
++    assert.equal(e.camera.lookAt({ ...p, eye: new Float32Array(p.eye), target: new Float32Array(p.target), up: new Float32Array(p.up) }), e.camera);
++    assert.deepEqual(snapshot(e), plain);
++    e.camera.setOrthographic({ eye: p.eye, target: p.target, up: p.up, near: p.near, far: p.far, xMag: 2, yMag: 1 });
++    assert.notEqual(e.camera.getOrthographic(), null);
++    e.camera.lookAt({ eye: pose().eye, target: pose().target });
++    assert.equal(e.camera.getOrthographic(), null);
++    assert.deepEqual(snapshot(e), plain);
++    const left = element(), right = element();
++    const one = e.camera.orbit(left), two = reference.camera.orbit(right);
++    try {
++      e.update(0); reference.update(0);
++      const before = snapshot(e);
++      assert.deepEqual(before, snapshot(reference));
++      for (const bad of [
++        { ...pose(), eye: ["1", 2, 8] },
++        { ...pose(), target: pose().eye },
++        { ...pose(), up: [0, 0, 0] },
++        { ...pose(), near: -1 },
++      ]) {
++        assert.throws(() => e.camera.lookAt(bad));
++        assert.deepEqual(snapshot(e), before);
++        assert.equal(left.style.touchAction, "none");
++      }
++      gesture(left, e); gesture(right, reference);
++      const after = snapshot(e);
++      assert.notDeepEqual(after.pose.eye, before.pose.eye);
++      assert.deepEqual(after, snapshot(reference));
++      mark(entry, "healthy", { plain, invalid: 4, orthoReturn: true, before, after, orbitActive: true });
++    } finally { one.dispose(); two.dispose(); }
++    assert.equal(left.style.touchAction, "auto");
++    assert.equal(right.style.touchAction, "auto");
++  });
++
++  test(`R112 ${entry} perspective uses admitted indexed tuples not a second getter read`, t => {
++    const { e, reference } = engines(t, module), expected = snapshot(reference);
++    const p = pose(), reads = [];
++    for (const [field, changed] of [["eye", [4, 3, 9]], ["target", [1, 1, 0]], ["up", [1, 0, 0]]]) {
++      const first = p[field], tuple = [...first], count = [0, 0, 0];
++      for (let i = 0; i < 3; i++) Object.defineProperty(tuple, i, {
++        get: () => (++count[i] === 1 ? first[i] : changed[i]), configurable: true,
++      });
++      p[field] = tuple; reads.push(count);
++    }
++    assert.equal(e.camera.lookAt(p), e.camera);
++    const actual = snapshot(e);
++    mark(entry, "getter", { reads, expected, actual });
++    assert.deepEqual({ reads, actual }, { reads: [[1,1,1],[1,1,1],[1,1,1]], actual: expected }, "R112_PERSPECTIVE_GETTER_SNAPSHOT_REQUIRED");
++  });
++
++  test(`R112 ${entry} perspective validates and uses one indexed tuple representation`, t => {
++    const { e, reference } = engines(t, module), expected = snapshot(reference);
++    const p = pose(), calls = [];
++    for (const [field, changed] of [["eye", [4, 3, 9]], ["target", [1, 1, 0]], ["up", [1, 0, 0]]]) {
++      const tuple = p[field];
++      Object.defineProperty(tuple, Symbol.iterator, {
++        value: function* () { calls.push(field); yield* changed; }, configurable: true,
++      });
++    }
++    assert.equal(e.camera.lookAt(p), e.camera);
++    const actual = snapshot(e);
++    mark(entry, "iterator", { calls, expected, actual });
++    assert.deepEqual({ calls, actual }, { calls: [], actual: expected }, "R112_PERSPECTIVE_ITERATOR_SNAPSHOT_REQUIRED");
++  });
++}
+diff --git a/packages/tria-web/test/r112-stl-facet-boundaries.test.mjs b/packages/tria-web/test/r112-stl-facet-boundaries.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b057a89d32fd55b312c0c5fd15c6415725c8f25b
+--- /dev/null
++++ b/packages/tria-web/test/r112-stl-facet-boundaries.test.mjs
+@@ -0,0 +1,78 @@
++// Frozen R112 ASCII STL facet boundary integrity, both CPU-capable Web entries.
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { test } from "node:test";
++import { TriaEngine as Base, initTriaSync as initBase } from "../src/index.ts";
++import { TriaEngine as Asset, initTriaSync as initAsset } from "../src/gpu.ts";
++initBase(readFileSync(new URL("../wasm/tria_wasm_bg.wasm", import.meta.url)));
++initAsset(readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm", import.meta.url)));
++
++const rows = readFileSync(new URL("../../../crates/tria-geometry/tests/r112-stl-facet-boundaries.tsv", import.meta.url), "utf8")
++ .trimEnd().split("\n").slice(1).map(line => {
++   const [name, group, hex, desired, old] = line.split("\t");
++   return {name, group, bytes: Uint8Array.from(Buffer.from(hex, "hex")), desired, old};
++ });
++const plain = rows.find(r => r.name === "lf-single").bytes;
++const A = {positions: [0,0,0,1,0,0,0,1,0], normals: [0,0,1,0,0,1,0,0,1]};
++const B = {positions: [10,0,0,10,1,0,10,0,1], normals: [1,0,0,1,0,0,1,0,0]};
++const C = {positions: [0,0,0,1,0,0,2,0,0], normals: [0,1,0,0,1,0,0,1,0]};
++const AB = {positions: [...A.positions,...B.positions], normals: [...A.normals,...B.normals]};
++const meshes = {A, AB, C};
++function verify(e, id, code) {
++  const a = e.geometries.readAttributes(id), want = meshes[code];
++  assert.ok(want, "unexpected mesh oracle");
++  assert.deepEqual([...a.positions], want.positions);
++  assert.deepEqual([...a.normals], want.normals);
++  assert.deepEqual([...a.uvs], Array(want.positions.length / 3 * 2).fill(0));
++  assert.deepEqual([...a.indices], Array.from({length: want.positions.length / 3}, (_,i) => i));
++  assert.equal(a.topology, "triangles"); assert.equal(a.colors, null);
++  assert.equal(a.tangents, null); assert.equal(a.uvs1, null); assert.equal(a.sourceUv0, null);
++}
++function fnv(b) {
++  let h = 0xcbf29ce484222325n;
++  for (const v of b) h = BigInt.asUintN(64, (h ^ BigInt(v)) * 0x100000001b3n);
++  return h.toString(16).padStart(16,"0");
++}
++function one(e, r) {
++  const g = e.geometries, before = g.fromStl(plain);
++  verify(e, before, "A");
++  const scene = e.exportSceneJson(), ids = e.scene.ids();
++  let id, error;
++  const carrier = new Uint8Array(r.bytes.length + 9).fill(0xa5);
++  const view = carrier.subarray(3, 3+r.bytes.length); view.set(r.bytes);
++  const wireBefore = Buffer.from(carrier);
++  try { id = g.fromStl(view); } catch (ex) { error = ex; }
++  assert.deepEqual(Buffer.from(carrier), wireBefore);
++  carrier.fill(0); // accepted geometry must own its represented data
++  let got;
++  if (error === undefined) {
++    assert.equal(id, before+1);
++    const expected = r.group === "target" ? r.old : r.desired;
++    assert.ok(expected.startsWith("mesh:"));
++    verify(e, id, expected.slice(5)); got = expected;
++  } else {
++    assert.equal(id, undefined);
++    got = "deny:"+String(error?.message ?? error);
++  }
++  assert.ok(got === r.desired || got === r.old, `${r.name}: ${got}`);
++  assert.equal(e.exportSceneJson(), scene); assert.deepEqual(e.scene.ids(), ids);
++  verify(e, before, "A");
++  const after = g.fromStl(plain); verify(e, after, "A");
++  assert.equal(after, before+(error === undefined ? 2 : 1));
++  g.remove(after); if (id !== undefined) g.remove(id); g.remove(before);
++  return got;
++}
++for (const [entry,Engine] of [["base",Base],["asset",Asset]]) {
++  for (const [group,label] of [["healthy","healthy controls"],["deny","prior denials"],["target","facet boundary required"]]) {
++    test(`R112 ${entry} STL ${label}`, t => {
++      const e = new Engine(16,16); t.after(() => e.dispose());
++      let divergences = 0;
++      for (const r of rows.filter(r => r.group === group)) {
++        const got = one(e,r);
++        console.log("R112_STL_WEB "+[entry,r.name,r.group,r.bytes.length,fnv(r.bytes),got].join("\t"));
++        divergences += Number(got !== r.desired);
++      }
++      assert.equal(divergences,0,"R112_STL_WEB_BOUNDARY_REQUIRED");
++    });
++  }
++}
+diff --git a/scripts/check.py b/scripts/check.py
+index 273b46241bcc9b1f6efdf5a7dc651d11860da15a..8bdd325b6c72c55d66c24da973d6a5606ddd03bd 100644
+--- a/scripts/check.py
++++ b/scripts/check.py
+@@ -204,6 +204,9 @@ def main():
+             subprocess.run([sys.executable,'scripts/verify-r111-native-ordinary.py',
+                 '--report',str(opts.report),'--out',str(opts.report.parent/'r111-native-ordinary-receipt.json')],
+                 cwd=ROOT,check=True)
++            subprocess.run([sys.executable,'scripts/verify-r112-native-ordinary.py',
++                '--report',str(opts.report),'--out',str(opts.report.parent/'r112-native-ordinary-receipt.json')],
++                cwd=ROOT,check=True)
+             run('core-no-default-tests',['cargo','test','--locked','-p','tria','--no-default-features'])
+         if label=='gpu':
+             run('gpu-webgl-wasm',['cargo','clippy',*manifest,'--locked','--features','webgl','--lib','--target',WASM,'--','-D','warnings'])
+@@ -223,6 +226,8 @@ def main():
+                 harness+=['--skip','r110_visible_raw_custom_shader_topology_requires_typed_denial']
+                 # R111 keeps exactly one retained software Vulkan fixture.
+                 harness+=['--skip','r111_cold_decoded_empty_particle_texture_has_no_residency_or_upload']
++                # R112 retains one exact nonpositive billboard render witness.
++                harness+=['--skip','r112_nonpositive_particle_size_must_not_render']
+             run('adapter-tests',['cargo','test',*common,'--tests','--',*harness])
+             if opts.require_vulkan_parity:
+                 run('r74-display-capture-proof',['bash','scripts/r74-display-capture/run-quality.sh',
+@@ -231,6 +236,8 @@ def main():
+                     str(opts.report.parent/'r110-native-custom-topology')])
+                 run('r111-empty-particle-texture-proof',['bash','scripts/r111-empty-particle-texture/run.sh',
+                     str(opts.report.parent/'r111-native-empty-particle-texture')])
++                run('r112-nonpositive-particle-size-proof',['bash','scripts/r112-nonpositive-particle-size/run.sh',
++                    str(opts.report.parent/'r112-native-nonpositive-particle-size')])
+         if label=='gpu' and opts.window:
+             run('native-window',['cargo','run',*manifest,'--locked','--features','window','--example','viewer'],{'TRIA_VIEWER_FRAMES':'3'})
+     print('Passed',len(results['checks']),'gates')
+diff --git a/scripts/npm_consumer.py b/scripts/npm_consumer.py
+index 10d6cfacb0584144b85e2b87094040d9d803c6f7..a854abc497ed98c41927cab1a0042e3c8b00e615 100644
+--- a/scripts/npm_consumer.py
++++ b/scripts/npm_consumer.py
+@@ -17,6 +17,7 @@ from npm_package_inventory import expected_members, verify_tarball
+ from r109_gl2_ordinary import check_packed_gl2_generation, check_genuine_gl2_generation
+ from r110_orbit_ordinary import check_packed_orbit
+ from r111_animation_ordinary import check_packed_animation
++from r112_perspective_ordinary import check_packed_perspective
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ PACKAGE = ROOT / "packages/tria-web"
+@@ -4293,6 +4294,41 @@ def check_packed_tga32_alpha(stage, consumer, evidence):
+     return receipt
+ 
+ 
++def check_packed_stl_facet_boundaries(stage, consumer, evidence):
++    # One installed execution of the strict facet boundary fixture, from the
++    # same canonical consumer. Preserve raw bytes before checking exit status.
++    import runpy
++
++    guard = runpy.run_path(str(ROOT / "scripts/verify-r112-stl-facet-boundaries-ordinary.py"))
++    name = "r112-stl-facet-boundaries.test.mjs"
++    original = (stage / "test" / name).read_bytes()
++    installed = guard["transformed"](original, ROOT)
++    target = consumer / name
++    corpus = consumer / "r112-stl-facet-boundaries.tsv"
++    assert not target.exists() and not corpus.exists()
++    corpus_data = guard["corpus"](ROOT)
++    corpus.write_bytes(corpus_data)
++    target.write_bytes(installed)
++    evidence.mkdir(parents=True)
++    (evidence / ("source-" + name)).write_bytes(original)
++    (evidence / ("installed-" + name)).write_bytes(installed)
++    (evidence / corpus.name).write_bytes(corpus_data)
++    command = guard["COMMAND"]
++    (evidence / "installed.command.json").write_text(json.dumps(command) + "\n")
++    result = subprocess.run(command, cwd=consumer, capture_output=True)
++    (evidence / "installed.stdout").write_bytes(result.stdout)
++    (evidence / "installed.stderr").write_bytes(result.stderr)
++    (evidence / "installed.exit").write_text(f"{result.returncode}\n")
++    stdout, stderr = result.stdout.decode("utf8", errors="strict"), result.stderr.decode("utf8", errors="strict")
++    print(stdout, end="", flush=True)
++    if stderr:
++        print(stderr, end="", flush=True)
++    result.check_returncode()
++    receipt = guard["installed_observation"](ROOT, stdout, stderr, result.returncode, target)
++    (evidence / "installed-receipt.json").write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n")
++    return receipt
++
++
+ def main():
+     args = argparse.ArgumentParser(description=__doc__)
+     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
+@@ -4501,6 +4537,8 @@ def main():
+         package_report["plyHeaderTerminatorWitness"]=check_packed_ply_header_terminator(stage,consumer)
+         package_report["tga32AlphaWitness"]=check_packed_tga32_alpha(
+             stage, consumer, target.parent / "r111-sdk" / "tga32")
++        package_report["stlFacetBoundaryWitness"]=check_packed_stl_facet_boundaries(
++            stage, consumer, target.parent / "r112-sdk" / "stl")
+         package_report["lightBindingWitness"]["types"]=packed_types["r100-light-binding.types.ts"]
+         package_report["indexRangeWitness"]=check_packed_index_range(stage,consumer)
+         package_report["indexRangeWitness"]["types"]=packed_types["r101-index-range.types.ts"]
+@@ -4524,6 +4562,8 @@ def main():
+             stage, consumer, archive, package_report, target.parent / "r110-sdk" / "orbit")
+         package_report["animationSelfStopWitness"]=check_packed_animation(
+             stage, consumer, archive, package_report, target.parent / "r111-sdk" / "animation")
++        package_report["perspectiveSnapshotWitness"]=check_packed_perspective(
++            stage, consumer, archive, package_report, target.parent / "r112-sdk" / "perspective")
+         path=ROOT/"scripts/verify-r109-text-ordinary.py"
+         guard_source=path.read_bytes()
+         assert hashlib.sha256(guard_source).hexdigest()=="56ffb8678163d0d31a20171efa0a7e9e616d1a518368cefee0f419cdd4ebe756"
+diff --git a/scripts/r111-studio-scene-pointer-ownership/prepare-r112.py b/scripts/r111-studio-scene-pointer-ownership/prepare-r112.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..219da0f002c2019385e630e497e74c4431ed27c3
+--- /dev/null
++++ b/scripts/r111-studio-scene-pointer-ownership/prepare-r112.py
+@@ -0,0 +1,39 @@
++#!/usr/bin/env python3
++"""Bind unchanged R111 frozen controls to explicit R112 current template; preserve historical R111."""
++import hashlib
++import json
++import os
++import pathlib
++import subprocess
++import sys
++
++PINS = {"scripts/r111-studio-scene-pointer-ownership/prepare-ordinary.py":"4f50ea2a0ee0c3250c432459136a97dee45067376beacf905eb934bc06be69d4","scripts/r111-studio-scene-pointer-ownership/run-ordinary.sh":"9576dcb6af00e936e2cebba1f7fc19ca82599c66cf8d533a4b15812aee519a12",'scripts/r111-studio-scene-pointer-ownership.test.cjs': 'b7e9ace01fec0c9e690fa2c734dc6053e67169115cbcc2fddfb29bcc849df8bb', 'scripts/r111-studio-scene-pointer-ownership/README.md': '0111443e7818fd28b1714565cf048ea3a06aefb5b619c454b33eb16c0eac64af', 'scripts/r111-studio-scene-pointer-ownership/browser.cjs': 'ed307f17adff7a8bce96e4a2c2fafa790dbb538e1f42ad3f2e74d415560dbab7', 'scripts/r111-studio-scene-pointer-ownership/browser-v2.cjs': '3a77038fe122d0b23d1533c09074d2b00fe3cabfcbb9c128f9004225fed7d175', 'scripts/r111-studio-scene-pointer-ownership/verify-browser.py': '146df63da55a6bd6b345f3d19836d966187311e0cd13b8668a5945bac854c04a', 'scripts/r111-studio-scene-pointer-ownership/verify-source.py': '0ab0f181005133115dbbbbaa72b0fa1eaeb4afbe9b153c45539067cd08de60aa', 'scripts/r111-studio-scene-pointer-ownership/verify-browser-v2.py': 'b621e5d2d0715a09ef687a3dda0a8e0f5c3f558e0a5062ecd256a8970cd05e19'}
++HISTORICAL_TEMPLATE = "079229b3542a9a4ee5e6cd0d53ef9da58b1d11350220673ed355684f5a544c47"
++TEMPLATE = "c71d3af966a397e856081234b7c3c72243bc34149bfc8135232e6d7143d41cda"
++R112_LINE = b"  shot = false; // A pending PNG request belongs to the previous Exhibit.\n"
++H=lambda b: hashlib.sha256(b).hexdigest()
++M=lambda b: {"bytes":len(b),"sha256":H(b)}
++root,pages,binding,prepare=(pathlib.Path(x).resolve() for x in sys.argv[1:])
++git=lambda *a: subprocess.check_output(["git","-C",str(root),*a])
++commit,tree=git("rev-parse","HEAD","HEAD^{tree}").decode().splitlines()
++assert commit==os.environ["GITHUB_SHA"] and os.environ["GITHUB_JOB"]=="build"
++assert not git("status","--porcelain","--untracked-files=no")
++folder=pathlib.Path(__file__).resolve().parent
++assert folder==root/"scripts/r111-studio-scene-pointer-ownership"
++pins={}
++for n in (*PINS,"scripts/r111-studio-scene-pointer-ownership/prepare-r112.py","scripts/r111-studio-scene-pointer-ownership/run-r112-current.sh","apps/studio/index.html"):
++    f=root/n
++    assert f.is_file() and f.resolve()==f and not f.is_symlink()
++    b=f.read_bytes();assert b==git("show","HEAD:"+n),n
++    if n in PINS: assert H(b)==PINS[n],n
++    if n=="apps/studio/index.html":
++        assert H(b)==TEMPLATE and b.count(R112_LINE)==1 and H(b.replace(R112_LINE,b""))==HISTORICAL_TEMPLATE
++    pins[n]=M(b)
++record=json.loads(prepare.read_bytes())
++assert record["schema"]=="tria-r109-studio-metallic-ordinary-v1"
++runner={"run":int(os.environ["GITHUB_RUN_ID"]),"attempt":int(os.environ["GITHUB_RUN_ATTEMPT"]),"job":"build"}
++assert record["source"]=={"commit":commit,"tree":tree} and record["runner"]==record["compileOrigin"]==runner
++assert runner["run"]>0 and runner["attempt"]>0 and record["reusedCurrentPagesBuild"] is True
++assert record["binding"]==M(binding.read_bytes()) and record["studio"]==M((pages/"studio/index.html").read_bytes())
++assert len(record["pagesFiles"])==37 and record["pagesFiles"]["studio/index.html"]==record["studio"]
++print(json.dumps({"schema":"tria-r111-studio-pointer-ordinary-r112-v1","historicalTemplateSha256":HISTORICAL_TEMPLATE,"currentTemplateSha256":TEMPLATE,"source":record["source"],"runner":runner,"compileOrigin":runner,"prepare":M(prepare.read_bytes()),"binding":record["binding"],"studio":record["studio"],"inputCount":record["inputCount"],"inputSHA256":record["inputSHA256"],"embeddedWasmSHA256":record["embeddedWasmSHA256"],"sourcePins":pins,"reusedCurrentPagesBuild":True},sort_keys=True,indent=2))
+diff --git a/scripts/r111-studio-scene-pointer-ownership/run-r112-current.sh b/scripts/r111-studio-scene-pointer-ownership/run-r112-current.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..62b0ce6c3adc1c89f00dce7835161c3ed12566ff
+--- /dev/null
++++ b/scripts/r111-studio-scene-pointer-ownership/run-r112-current.sh
+@@ -0,0 +1,42 @@
++#!/usr/bin/env bash
++# Exact current Pages output, frozen controlled test and actual browser. No build.
++set -euo pipefail
++[[ $# = 4 ]]
++R="$(realpath "$1")"; P="$(realpath "$2")"; B="$(realpath "$3")"; E="$(realpath -m "$4")"
++S="$(cd "$(dirname "$0")" && pwd -P)"
++[[ "$S" == "$R/scripts/r111-studio-scene-pointer-ownership" && ! -e "$E" ]]
++mkdir -p "$E"
++manifest() {
++  (cd "$E"; find . -type f ! -path './SHA256SUMS' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS || exit 1
++   test -s SHA256SUMS && sha256sum --strict -c SHA256SUMS >/dev/null)
++}
++finish() {
++  local rc=$?; trap - EXIT
++  printf '%s\n' "$rc" > "$E/gate.exit"
++  if ! manifest; then rc=1; printf '%s\n' "$rc" > "$E/gate.exit"; manifest || true; fi
++  exit "$rc"
++}
++trap finish EXIT
++capture() {
++  local tag=$1 rc=0; shift
++  printf '%q ' "$@" > "$E/$tag.command"; printf '\n' >> "$E/$tag.command"
++  "$@" > "$E/$tag.stdout" 2> "$E/$tag.stderr" || rc=$?
++  printf '%s\n' "$rc" > "$E/$tag.exit"
++  cat "$E/$tag.stdout"; cat "$E/$tag.stderr" >&2
++  [[ "$rc" == 0 && ! -s "$E/$tag.stderr" ]]
++}
++cd "$R"
++node --version > "$E/node.txt"
++[[ "$(cat "$E/node.txt")" =~ ^v24\.[0-9]+\.[0-9]+$ ]]
++node --check scripts/r111-studio-scene-pointer-ownership.test.cjs
++node --check "$S/browser-v2.cjs"
++capture prepare python3 -B scripts/r109-studio-authored-metallic/prepare-ordinary.py "$R" "$P" "$B"
++capture current python3 -B "$S/prepare-r112.py" "$R" "$P" "$B" "$E/prepare.stdout"
++capture source env TRIA_R111_STUDIO_SOURCE="$R/apps/studio/index.html" node --test --test-reporter=tap scripts/r111-studio-scene-pointer-ownership.test.cjs
++capture source-guard python3 -B "$S/verify-source.py" new "$R/apps/studio/index.html" "$E/source.stdout" "$E/source.stderr" "$E/source.exit"
++capture browser node "$S/browser-v2.cjs" "$R" "$P/studio/index.html" "$E/raw" new
++capture verify python3 -B "$S/verify-browser-v2.py" "$R" "$P/studio/index.html" "$B" "$E/raw" new
++test "$(find "$E/raw" -type f | wc -l)" = 13
++# 6 captures × 4 files, node.txt, 13 raw. Final gate.exit and manifest follow.
++test "$(find "$E" -type f | wc -l)" = 38
++echo 'R111_PAGES_STUDIO_POINTER_OWNERSHIP_HARD_PASS controlled_fixed=2 controlled_healthy=8 browser_fixed=2 browser_healthy=2 raw_browser=13 reused_pages_build=1'
+diff --git a/scripts/r111_animation_ordinary.py b/scripts/r111_animation_ordinary.py
+index 019818861995c2b6823ad06f99102b1fe8a5ddca..73ddc413e2acf05d7d2322ad5f27cc707af0b172 100644
+--- a/scripts/r111_animation_ordinary.py
++++ b/scripts/r111_animation_ordinary.py
+@@ -13,7 +13,10 @@ SCOPE = "actual SDK and tracked candidate WASM under Node synthetic EventTarget/
+ NAME = "r111-animation-self-stop.test.mjs"
+ SOURCE = "fde0840cd503e6d2542bbf340de9a5d1a5bb084f41e5e2b4fb80302e524ea0c9"
+ INSTALLED = "31a30b16a711f55f63bc01bf04c7807cdb66af2cc0529f8560e53597fae3db3b"
+-ENGINE = "9930e645609074575e8bca18e59ff612a83bcc8ba81bb09c96a12bb9623d08c7"
++# Historical R111 isolated and ordinary receipts retain this exact source pin.
++HISTORICAL_ENGINE = "9930e645609074575e8bca18e59ff612a83bcc8ba81bb09c96a12bb9623d08c7"
++# Current candidate adds the independently verified R112 perspective snapshot.
++CURRENT_ENGINE = "f94f6f5fbda2b1ee334b57d24339e6a07ad6b6e7ad98ec8e164e95e94dfda03a"
+ OLD_MARKERS = "7108bf2327d5ee2857c3291909bbf1e3958fa91fa0196a17f8f725c6bc1cb311"
+ NEW_MARKERS = "c8adf0b8b90106865230faaa03c2a5b37e46167d841300ba04a54b4aa1392a1d"
+ TAG = "R111_ANIMATION_SELF_STOP "
+@@ -116,8 +119,8 @@ def origin_for(archive, report, members):
+     # Reuse the audited canonical origin verifier on the same existing package;
+     # current candidate source+WASM and all compiled output inventory must match.
+     origin = current_origin(archive,report,members)
+-    assert sha(read(PACKAGE/"src/engine.ts")) == ENGINE
+-    assert origin["sourceAndWasmMembers"]["src/engine.ts"]["sha256"] == ENGINE
++    assert sha(read(PACKAGE/"src/engine.ts")) == CURRENT_ENGINE
++    assert origin["sourceAndWasmMembers"]["src/engine.ts"]["sha256"] == CURRENT_ENGINE
+     assert "dist/engine.js" in origin["compiledMembers"]
+     return origin
+ 
+diff --git a/scripts/r112-nonpositive-particle-size/actual-old-receipt.json b/scripts/r112-nonpositive-particle-size/actual-old-receipt.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..2999e56fd99f3534e1323512024789e42d6e1100
+--- /dev/null
++++ b/scripts/r112-nonpositive-particle-size/actual-old-receipt.json
+@@ -0,0 +1 @@
++{"exit": 101, "exit_sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c", "expected_old_visible": 16, "healthy_rows": 48, "native_software_only": true, "phase": "old", "rows": [{"adapter": "R112_PARTICLE_SIZE_ADAPTER tier=WebGpuFull AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }", "mode": "plain-alpha", "rows": {"blank": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "minus-zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "mixed": [0, 208, 208, 208, false, true, "5d0859e611731d25", "b26886b4a97289ad"], "negative": [0, 0, 208, 0, false, false, "6927fac75e74a325", "4878c52c284509ed"], "positive-left": [208, 0, 208, 0, true, false, "4878c52c284509ed", "4878c52c284509ed"], "positive-right": [0, 208, 0, 208, false, true, "5d0859e611731d25", "5d0859e611731d25"], "recovery": [0, 208, 0, 208, false, true, "5d0859e611731d25", "5d0859e611731d25"], "zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"]}, "tier": "WebGpuFull"}, {"adapter": "R112_PARTICLE_SIZE_ADAPTER tier=WebGpuFull AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }", "mode": "plain-additive", "rows": {"blank": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "minus-zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "mixed": [0, 208, 208, 208, false, true, "5d0859e611731d25", "b26886b4a97289ad"], "negative": [0, 0, 208, 0, false, false, "6927fac75e74a325", "4878c52c284509ed"], "positive-left": [208, 0, 208, 0, true, false, "4878c52c284509ed", "4878c52c284509ed"], "positive-right": [0, 208, 0, 208, false, true, "5d0859e611731d25", "5d0859e611731d25"], "recovery": [0, 208, 0, 208, false, true, "5d0859e611731d25", "5d0859e611731d25"], "zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"]}, "tier": "WebGpuFull"}, {"adapter": "R112_PARTICLE_SIZE_ADAPTER tier=WebGpuFull AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }", "mode": "textured-alpha", "rows": {"blank": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "minus-zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "mixed": [0, 256, 256, 256, false, true, "35df1cfeea71e325", "913268faf4359d25"], "negative": [0, 0, 256, 0, false, false, "6927fac75e74a325", "68757365e344fd25"], "positive-left": [256, 0, 256, 0, true, false, "68757365e344fd25", "68757365e344fd25"], "positive-right": [0, 256, 0, 256, false, true, "35df1cfeea71e325", "35df1cfeea71e325"], "recovery": [0, 256, 0, 256, false, true, "35df1cfeea71e325", "35df1cfeea71e325"], "zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"]}, "tier": "WebGpuFull"}, {"adapter": "R112_PARTICLE_SIZE_ADAPTER tier=WebGpuFull AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }", "mode": "textured-additive", "rows": {"blank": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "minus-zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "mixed": [0, 256, 256, 256, false, true, "35df1cfeea71e325", "913268faf4359d25"], "negative": [0, 0, 256, 0, false, false, "6927fac75e74a325", "68757365e344fd25"], "positive-left": [256, 0, 256, 0, true, false, "68757365e344fd25", "68757365e344fd25"], "positive-right": [0, 256, 0, 256, false, true, "35df1cfeea71e325", "35df1cfeea71e325"], "recovery": [0, 256, 0, 256, false, true, "35df1cfeea71e325", "35df1cfeea71e325"], "zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"]}, "tier": "WebGpuFull"}, {"adapter": "R112_PARTICLE_SIZE_ADAPTER tier=WebGl2Downlevel AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }", "mode": "plain-alpha", "rows": {"blank": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "minus-zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "mixed": [0, 208, 208, 208, false, true, "5d0859e611731d25", "b26886b4a97289ad"], "negative": [0, 0, 208, 0, false, false, "6927fac75e74a325", "4878c52c284509ed"], "positive-left": [208, 0, 208, 0, true, false, "4878c52c284509ed", "4878c52c284509ed"], "positive-right": [0, 208, 0, 208, false, true, "5d0859e611731d25", "5d0859e611731d25"], "recovery": [0, 208, 0, 208, false, true, "5d0859e611731d25", "5d0859e611731d25"], "zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"]}, "tier": "WebGl2Downlevel"}, {"adapter": "R112_PARTICLE_SIZE_ADAPTER tier=WebGl2Downlevel AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }", "mode": "plain-additive", "rows": {"blank": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "minus-zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "mixed": [0, 208, 208, 208, false, true, "5d0859e611731d25", "b26886b4a97289ad"], "negative": [0, 0, 208, 0, false, false, "6927fac75e74a325", "4878c52c284509ed"], "positive-left": [208, 0, 208, 0, true, false, "4878c52c284509ed", "4878c52c284509ed"], "positive-right": [0, 208, 0, 208, false, true, "5d0859e611731d25", "5d0859e611731d25"], "recovery": [0, 208, 0, 208, false, true, "5d0859e611731d25", "5d0859e611731d25"], "zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"]}, "tier": "WebGl2Downlevel"}, {"adapter": "R112_PARTICLE_SIZE_ADAPTER tier=WebGl2Downlevel AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }", "mode": "textured-alpha", "rows": {"blank": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "minus-zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "mixed": [0, 256, 256, 256, false, true, "35df1cfeea71e325", "913268faf4359d25"], "negative": [0, 0, 256, 0, false, false, "6927fac75e74a325", "68757365e344fd25"], "positive-left": [256, 0, 256, 0, true, false, "68757365e344fd25", "68757365e344fd25"], "positive-right": [0, 256, 0, 256, false, true, "35df1cfeea71e325", "35df1cfeea71e325"], "recovery": [0, 256, 0, 256, false, true, "35df1cfeea71e325", "35df1cfeea71e325"], "zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"]}, "tier": "WebGl2Downlevel"}, {"adapter": "R112_PARTICLE_SIZE_ADAPTER tier=WebGl2Downlevel AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }", "mode": "textured-additive", "rows": {"blank": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "minus-zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"], "mixed": [0, 256, 256, 256, false, true, "35df1cfeea71e325", "913268faf4359d25"], "negative": [0, 0, 256, 0, false, false, "6927fac75e74a325", "68757365e344fd25"], "positive-left": [256, 0, 256, 0, true, false, "68757365e344fd25", "68757365e344fd25"], "positive-right": [0, 256, 0, 256, false, true, "35df1cfeea71e325", "35df1cfeea71e325"], "recovery": [0, 256, 0, 256, false, true, "35df1cfeea71e325", "35df1cfeea71e325"], "zero": [0, 0, 0, 0, false, false, "6927fac75e74a325", "6927fac75e74a325"]}, "tier": "WebGl2Downlevel"}], "stderr_sha256": "dcf101987c5de039e24a2e9eb05c28b552beb742c2d409ef4b9749145f69b928", "stdout_sha256": "49bcc405a1e4653c9ce8fcc854b461480f068ddf836314efdda661801b6c7cfc", "targets": 16, "typed_denials": 2}
+diff --git a/scripts/r112-nonpositive-particle-size/run.sh b/scripts/r112-nonpositive-particle-size/run.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..b636a400b193e23cd1f3b13e197ff8643dfcd717
+--- /dev/null
++++ b/scripts/r112-nonpositive-particle-size/run.sh
+@@ -0,0 +1,65 @@
++#!/usr/bin/env bash
++# Dedicated R112 strict software Vulkan execution; run once after broad native
++# coverage skips this ignored fixture. No GPU hardware/performance claim.
++set -euo pipefail
++test "$#" = 1
++O=$(realpath -m "$1")
++test ! -e "$O"; mkdir -p "$O"
++R=$(git rev-parse --show-toplevel); cd "$R"
++S=scripts/r112-nonpositive-particle-size
++F=crates/tria-wgpu/tests/r112_nonpositive_particle_size.rs
++# Immutable targeted OLD/NEW external witness retained separately. Current pin
++# is identical until an independently reviewed rustfmt-only migration.
++HISTORICAL_FIXTURE_SHA256=ee839efd065d9c6d1c53f89d54144b53af8c3bf2b037589f693f04cf0ed00db0
++CURRENT_FIXTURE_SHA256=ee839efd065d9c6d1c53f89d54144b53af8c3bf2b037589f693f04cf0ed00db0
++manifest() {
++    (cd "$O" || exit 1; find . -type f ! -path './SHA256SUMS' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS || exit 1; sha256sum --strict -c SHA256SUMS >/dev/null)
++}
++finish() {
++    local rc=$?
++    trap - EXIT
++    printf '%s\n' "$rc" > "$O/gate.exit"
++    if ! manifest; then
++        rc=1; printf '%s\n' "$rc" > "$O/gate.exit"
++        manifest || true
++    fi
++    exit "$rc"
++}
++trap finish EXIT
++printf '%s\n' "$HISTORICAL_FIXTURE_SHA256" > "$O/historical-fixture.sha256"
++printf '%s  %s\n' 35d85a917deec091daff91591469fe02c75bc5b77dc640432d70378ecdaadef7 crates/tria-wgpu/shaders/particles_v4.wgsl "$CURRENT_FIXTURE_SHA256" "$F" 1edd6a1cae61ff25a258e3632ec1e4ef6a3385320947b5423638ff3338d749bc "$S/verify.py" ffe3c474d3cb6f00d42cd6925665959a10607bef631ab48c64da64b19fe98b09 "$S/verify-pair.py" 52db9442176d1df8a7232ea763a69688c294e2208add8b626af5dae70921df19 "$S/actual-old-receipt.json" | sha256sum --strict -c > "$O/pins.txt"
++paths=(crates/tria-wgpu/shaders/particles_v4.wgsl crates/tria-wgpu/src/pipeline.rs crates/tria-render/src/frame.rs crates/tria-render/src/raster.rs "$F" "$S/run.sh" "$S/verify.py" "$S/verify-pair.py" "$S/actual-old-receipt.json")
++snapshot() {
++    git rev-parse HEAD HEAD^{tree}
++    local path ref current
++    for path in "${paths[@]}"; do
++        ref=$(git rev-parse "HEAD:$path")
++        current=$(git hash-object "$path")
++        test "$ref" = "$current"
++        printf '%s\t%s\t' "$ref" "$path"
++        sha256sum "$path" | cut -d' ' -f1
++    done
++}
++snapshot > "$O/source-before.tsv"
++{ rustc -Vv; cargo -Vv; } > "$O/toolchain.log"
++mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print)
++test "${#icds[@]}" = 1
++export VK_ICD_FILENAMES="${icds[0]}" VK_DRIVER_FILES="${icds[0]}" WGPU_BACKEND=vulkan CARGO_TERM_COLOR=never
++export XDG_RUNTIME_DIR="$O/xdg"
++mkdir -m 700 "$XDG_RUNTIME_DIR"
++{ printf '%s\n' "$VK_ICD_FILENAMES"; sha256sum "$VK_ICD_FILENAMES"; } > "$O/adapter.txt"
++args=(cargo test --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml -p tria-wgpu --all-features --test r112_nonpositive_particle_size r112_nonpositive_particle_size_must_not_render -- --ignored --exact --nocapture --test-threads=1)
++printf '%q ' "${args[@]}" > "$O/command"; printf '\n' >> "$O/command"
++rc=0; "${args[@]}" > "$O/stdout" 2> "$O/stderr" || rc=$?
++printf '%s\n' "$rc" > "$O/exit"
++cat "$O/stdout"; cat "$O/stderr" >&2
++guard=0; python3 -B "$S/verify.py" new "$O" > "$O/receipt.json" 2> "$O/guard.stderr" || guard=$?
++printf '%s\n' "$guard" > "$O/guard.exit"
++cat "$O/receipt.json"; cat "$O/guard.stderr" >&2
++test "$rc" = 0; test "$guard" = 0; test ! -s "$O/guard.stderr"
++pair=0; python3 -B "$S/verify-pair.py" "$S/actual-old-receipt.json" "$O/receipt.json" > "$O/pair-receipt.json" 2> "$O/pair.stderr" || pair=$?
++printf '%s\n' "$pair" > "$O/pair.exit"
++cat "$O/pair-receipt.json"; cat "$O/pair.stderr" >&2
++test "$pair" = 0; test ! -s "$O/pair.stderr"
++snapshot > "$O/source-after.tsv"
++cmp "$O/source-before.tsv" "$O/source-after.tsv"
+diff --git a/scripts/r112-nonpositive-particle-size/verify-pair.py b/scripts/r112-nonpositive-particle-size/verify-pair.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0e6560d5902f6f342a0aaa267968b455facc251f
+--- /dev/null
++++ b/scripts/r112-nonpositive-particle-size/verify-pair.py
+@@ -0,0 +1,48 @@
++#!/usr/bin/env python3
++"""Join two actual guarded R112 receipts; no runtime or provider action."""
++import hashlib
++import json
++import sys
++from pathlib import Path
++
++old_path, new_path = map(Path, sys.argv[1:])
++old_raw, new_raw = old_path.read_bytes(), new_path.read_bytes()
++sha = lambda b: hashlib.sha256(b).hexdigest()
++assert sha(old_raw) == "52db9442176d1df8a7232ea763a69688c294e2208add8b626af5dae70921df19"
++old, new = json.loads(old_raw), json.loads(new_raw)
++for x, phase, code, old_targets in ((old,"old",101,16),(new,"new",0,0)):
++    assert x["phase"] == phase and x["exit"] == code
++    assert x["native_software_only"] is True and x["targets"] == 16
++    assert x["expected_old_visible"] == old_targets and x["healthy_rows"] == 48
++    assert x["typed_denials"] == 2 and len(x["rows"]) == 8
++tiers=("WebGpuFull","WebGl2Downlevel")
++modes=("plain-alpha","plain-additive","textured-alpha","textured-additive")
++order=[(tier,mode) for tier in tiers for mode in modes]
++names={"blank","positive-left","positive-right","zero","minus-zero","negative","mixed","recovery"}
++target=healthy=cpu=0
++for a,b,(tier,mode) in zip(old["rows"],new["rows"],order,strict=True):
++    assert (a["tier"],a["mode"]) == (b["tier"],b["mode"]) == (tier,mode)
++    # Adapter names include LLVM/Mesa versions; guard verifies actual tier/backend
++    # on both runs. Do not require identical driver version across separate hosts.
++    for q in (a,b):
++        assert f"tier={tier} AdapterInfo" in q["adapter"]
++        assert 'name: "llvmpipe' in q["adapter"] and "device_type: Cpu" in q["adapter"] and "backend: Vulkan" in q["adapter"]
++        assert set(q["rows"]) == names
++    for n in names:
++        x,y=a["rows"][n],b["rows"][n]
++        assert len(x)==len(y)==8
++        assert tuple(x[i] for i in (0,1,4,5,6))==tuple(y[i] for i in (0,1,4,5,6))
++        cpu+=1
++        if n=="negative":
++            assert x[2]>0 and y==b["rows"]["blank"]
++            assert x[3]==y[3]==0 and x[7]!=y[7]
++            target+=1
++        elif n=="mixed":
++            assert x[2]>0 and y==b["rows"]["positive-right"]
++            assert x[3]==y[3] and x[7]!=y[7]
++            target+=1
++        else:
++            assert x==y
++            healthy+=1
++assert (target,healthy,cpu)==(16,48,64)
++print(json.dumps({"schema":"tria-r112-native-particle-size-old-new-v1","phase":"pair","oldReceiptSha256":sha(old_raw),"newReceiptSha256":sha(new_raw),"targetGpuCorrected":target,"healthyLiteralRows":healthy,"cpuLiteralRows":cpu,"typedDenialsRetained":2,"softwareTiers":list(tiers),"scope":"actual guarded native CPU/Vulkan llvmpipe receipts; no physical GPU or browser claim"},sort_keys=True))
+diff --git a/scripts/r112-nonpositive-particle-size/verify.py b/scripts/r112-nonpositive-particle-size/verify.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..520a98ac6190e551b83e0a6fa90bcc03dd9d6291
+--- /dev/null
++++ b/scripts/r112-nonpositive-particle-size/verify.py
+@@ -0,0 +1,96 @@
++#!/usr/bin/env python3
++"""Pure R112 actual evidence verification, no runtime or provider invocation."""
++import hashlib
++import json
++import re
++import sys
++from pathlib import Path
++
++phase, path = sys.argv[1:]
++assert phase in ("old", "new")
++root = Path(path)
++out, err, exit_raw = ((root / n).read_bytes() for n in ("stdout", "stderr", "exit"))
++code = int(exit_raw)
++assert code == (101 if phase == "old" else 0)
++stdout, stderr = out.decode(), err.decode()
++test = "r112_nonpositive_particle_size_must_not_render"
++sentinel = "R112_NONPOSITIVE_PARTICLE_SIZE_MUST_NOT_RENDER"
++assert re.findall(r"(?m)^running (\d+) tests?$", stdout) == ["1"]
++assert len(re.findall(fr"(?m)^test {test} \.\.\. ", stdout)) == 1
++assert len(re.findall(r"test result:", stdout)) == 1
++assert "error:" not in stdout
++if phase == "old":
++    assert "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out" in stdout
++    assert len(re.findall(r"(?m)^thread '.*' .*panicked at ", stderr)) == 1
++    assert re.search(fr"(?m)^thread '{test}' (?:\(\d+\) )?panicked at ", stderr)
++    assert stderr.count(sentinel) == 1
++    assert f"test {test} ... FAILED" in stdout or re.search(r"(?m)^FAILED$", stdout)
++else:
++    assert "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out" in stdout
++    assert sentinel not in stderr and "panicked at" not in stderr and "error:" not in stderr
++    assert f"test {test} ... ok" in stdout or re.search(r"(?m)^ok$", stdout)
++markers = []
++for line in stdout.splitlines():
++    if line.startswith(f"test {test} ... "):
++        line = line[len(f"test {test} ... "):]
++    if line.startswith("R112_PARTICLE_SIZE_"):
++        markers.append(line)
++    else:
++        assert "R112_PARTICLE_SIZE_" not in line
++assert len(markers) == 68
++black = 0xcbf29ce484222325
++for byte in bytes([0,0,0,255])*4096:
++    black = ((black ^ byte)*0x100000001b3)&0xffffffffffffffff
++black = f"{black:016x}"
++tiers = ("WebGpuFull", "WebGl2Downlevel")
++modes = ("plain-alpha", "plain-additive", "textured-alpha", "textured-additive")
++names = ("blank", "positive-left", "positive-right", "zero", "minus-zero", "negative", "mixed", "recovery")
++observations = []
++target = []
++for ti,tier in enumerate(tiers):
++    group = markers[ti*34:(ti+1)*34]
++    adapter = group[0]
++    assert adapter.startswith(f"R112_PARTICLE_SIZE_ADAPTER tier={tier} AdapterInfo {{")
++    assert 'name: "llvmpipe' in adapter and "device_type: Cpu" in adapter and "backend: Vulkan" in adapter
++    assert group[-1] == f"R112_PARTICLE_SIZE_DENIAL tier={tier} typed=true recovered=true"
++    for mi,mode in enumerate(modes):
++        rows={}
++        for name,line in zip(names,group[1+mi*8:1+(mi+1)*8],strict=True):
++            m=re.fullmatch(fr"R112_PARTICLE_SIZE_ROW tier={tier} mode={mode} name={name} cpu_left=(\d+) cpu_right=(\d+) gpu_left=(\d+) gpu_right=(\d+) pick_left=(true|false) pick_right=(true|false) cpu_fnv=([a-f0-9]{{16}}) gpu_fnv=([a-f0-9]{{16}})",line)
++            assert m,line
++            cl,cr,gl,gr=map(int,m.groups()[:4])
++            assert all(0<=v<=2048 for v in (cl,cr,gl,gr))
++            pl,pr=m[5]=="true",m[6]=="true"
++            cpu,gpu=m[7],m[8]
++            assert (pl,pr)==(name=="positive-left",name in ("positive-right","mixed","recovery"))
++            if name in ("blank","zero","minus-zero"):
++                assert (cl,cr,gl,gr)==(0,0,0,0) and cpu==gpu==black
++            elif name=="positive-left":
++                assert cl>0 and gl>0 and cr==gr==0 and cpu!=black and gpu!=black
++            elif name in ("positive-right","recovery"):
++                assert cl==gl==0 and cr>0 and gr>0 and cpu!=black and gpu!=black
++            elif name=="negative":
++                assert cl==cr==gr==0 and cpu==black
++                if phase=="old":assert gl>0 and gpu!=black
++                else:assert gl==0 and gpu==black
++            else:
++                assert cl==0 and cr>0 and gr>0
++                if phase=="old":assert gl>0
++                else:assert gl==0
++            rows[name]=(cl,cr,gl,gr,pl,pr,cpu,gpu)
++        assert rows["positive-right"]==rows["recovery"]
++        mix=rows["mixed"];pos=rows["positive-right"];neg=rows["negative"]
++        assert (mix[0],mix[1],mix[3],mix[6])==(pos[0],pos[1],pos[3],pos[6])
++        if phase=="new":assert mix==pos
++        else:
++            assert mix[2]==neg[2] and mix[7]!=pos[7]
++            target.append(f"(false, false, {neg[2]}, {mix[2]})")
++        observations.append({"tier":tier,"adapter":adapter,"mode":mode,"rows":rows})
++if phase=="old":
++    assert len(target)==8
++    assert "left: ["+", ".join(target)+"]" in stderr
++    assert "right: ["+", ".join(["(true, true, 0, 0)"]*8)+"]" in stderr
++print(json.dumps({"phase":phase,"exit":code,"stdout_sha256":hashlib.sha256(out).hexdigest(),
++    "stderr_sha256":hashlib.sha256(err).hexdigest(),"exit_sha256":hashlib.sha256(exit_raw).hexdigest(),
++    "native_software_only":True,"targets":16,"expected_old_visible":16 if phase=="old" else 0,
++    "healthy_rows":48,"typed_denials":2,"rows":observations},sort_keys=True))
+diff --git a/scripts/r112-studio-png-request-ownership.test.cjs b/scripts/r112-studio-png-request-ownership.test.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..49fc1ed1047fd40d92d4c7e0d59e7e42b6442567
+--- /dev/null
++++ b/scripts/r112-studio-png-request-ownership.test.cjs
+@@ -0,0 +1,80 @@
++'use strict';
++// Literal source VM witness: controlled native draw, canvas encode and download spies.
++const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
++const {test}=require('node:test'),{createHash}=require('node:crypto');
++const source=fs.readFileSync(process.env.TRIA_R112_STUDIO_SOURCE||path.join(__dirname,'../apps/studio/index.html'));
++const text=source.toString('utf8'),H=b=>createHash('sha256').update(b).digest('hex');
++const markers=[['scenes','const SCENES = [','// Exact scene-builder file'],['state','let t = 0, yaw =','const forcedCpu ='],['replacement','function resetCamera() {','function resetGpuCanvas() {'],['render','function renderFrame() {','function tick(now) {'],['shot-handler',"$('shot').onclick =","$('play').onclick ="]];
++const blocks=markers.map(([id,a,b])=>{A.equal(text.split(a).length,2,id);A.equal(text.split(b).length,2,id);A(text.indexOf(a)<text.indexOf(b));return[id,text.slice(text.indexOf(a),text.indexOf(b))]});
++console.log('R112_STUDIO_PNG_SOURCE '+JSON.stringify({sourceSha256:H(source),segments:Object.fromEntries(blocks.map(([id,b])=>[id,H(b)]))}));
++function harness({gpuEnabled=false,gizmo=false}={}){
++ const controls=new Map(),downloads=[],signals=[],encodes=[],draws=[],urls=new Map();let ctx,serial=0,rejectConstructor=false,skipNext=false,cpuPending=null,encodePending=[];
++ const copy=x=>JSON.parse(JSON.stringify(x)),run=s=>vm.runInContext(s,ctx);
++ const ctrl=id=>{if(!controls.has(id))controls.set(id,{id,value:'',textContent:'',checked:false,hidden:false,dataset:{},setAttribute(){}});return controls.get(id)};
++ const vp={getBoundingClientRect:()=>({width:4,height:3}),hasPointerCapture:()=>false,releasePointerCapture(){throw Error('unowned capture')}};
++ const cpu=ctrl('cpu'),gpu=ctrl('gpu');
++ for(const c of [cpu,gpu]){
++  c.width=4;c.height=3;c.frame=null;
++  c.toBlob=(cb,type)=>{A.equal(type,'image/png');A(c.frame);const frame=copy(c.frame);encodes.push({canvas:c.id,frame});encodePending.push(()=>cb({frame,size:4}))};
++ }
++ class Native{
++  constructor(scene){if(rejectConstructor)throw Error('fixture constructor rejected');this.scene=scene;this.serial=++serial;this.freed=false}
++  free(){A(!this.freed);this.freed=true}
++  restore_previous_view(){}
++  update(){A(!this.freed)}
++  cpu(w,h){A(!this.freed);cpuPending={scene:this.scene,serial:this.serial};return new Uint8Array(w*h*4)}
++ }
++ const backend={draw(native){draws.push({scene:native.scene,serial:native.serial,skipped:skipNext});if(skipNext){skipNext=false;return false}gpu.frame={scene:native.scene,serial:native.serial};return true}};
++ const noops=['clearSceneJsonReport','syncHierarchyFind','syncLighting','syncFrameSelectionControls','updatePresetShare','updatePresetSource','syncPostProcess','syncMaterial','updateContextPanels','refreshClips','refreshShaderPanel','refreshTree','resetShaderRetrievalStatus','updateAdvancedPostStatus','updateTelemetryUI'];
++ ctx=vm.createContext({__backend:backend,$:ctrl,vp,wasm_bindgen:{Studio:Native},matchMedia:()=>({matches:true}),devicePixelRatio:1,performance:{now:()=>1},
++  previousFrameOrbit:null,treeFocusId:null,treeCollapsed:new Set(),hierarchyFindRows:[],choiceButtons:Array.from({length:10},()=>({setAttribute(){}})),
++  pointers:new Map(),gizmoDragOwner:gizmo?7:null,moved:false,gizmoDragging:()=>ctx.gizmoDragOwner!==null,dropGizmoOwner:()=>{ctx.gizmoDragOwner=null;return true},
++  cpuCtx:{putImageData(){A(cpuPending);cpu.frame=copy(cpuPending)}},ImageData:class {},
++  URL:{createObjectURL(blob){const url='blob:'+urls.size;urls.set(url,blob);return url},revokeObjectURL(){}},
++  document:{createElement(tag){A.equal(tag,'a');return{click(){downloads.push({filename:this.download,frame:copy(urls.get(this.href).frame)})}}}},
++  setTimeout(){},signal:(text,ok)=>signals.push({text,ok}),fmtErr:e=>e.message,useCpuOnly(){throw Error('unexpected GPU exception')},
++  ...Object.fromEntries(noops.map(n=>[n,()=>{}]))});
++ for(const [id,b] of blocks)vm.runInContext(b,ctx,{filename:'literal-studio-'+id+'.js'});
++ run('studio = new wasm_bindgen.Studio(0);'); // use lexical production declaration, not an object shadow
++ run('gpu = '+(gpuEnabled?'__backend':'null'));ctrl('engine').value=gpuEnabled?'auto':'cpu';ctrl('light').value='-16';
++ return {shot:()=>ctrl('shot').onclick(),render:()=>run('renderFrame()'),select:i=>run('selectScene('+i+')'),
++  flush(){while(encodePending.length)encodePending.shift()()},skip:()=>{skipNext=true},busy:v=>run('busy = '+v),reject:()=>{rejectConstructor=true},
++  state:()=>({mode:run('mode'),serial:run('studio.serial'),renderSerial:run('renderSerial'),dirty:run('dirty'),gizmo:ctx.gizmoDragOwner,downloads:copy(downloads),encodes:copy(encodes),draws:copy(draws),signals:copy(signals)})};
++}
++const report=(label,row)=>console.log('R112_PNG_REQUEST '+JSON.stringify({label,...row}));
++const gallery='Tria-Studio-gltf-pbr-gallery.png',matrix='Tria-Studio-physical-pbr-matrix.png';
++function expected(filename,scene,serial){return{filename,frame:{scene,serial}}}
++test('R112_REQUIRED pending PNG must not download the successful replacement Exhibit',()=>{
++ const rows=[];
++ for(const route of ['cpu-before-render','gpu-skipped','same-preset-new-exhibit']){
++  const f=harness({gpuEnabled:route==='gpu-skipped'});f.render();const initial=f.state();f.shot();
++  if(route==='gpu-skipped'){f.skip();f.render();A.equal(f.state().renderSerial,initial.renderSerial);A.deepEqual(f.state().encodes,[])}
++  const target=route==='same-preset-new-exhibit'?0:1;f.select(target);A.equal(f.state().mode,target);A.notEqual(f.state().serial,initial.serial);
++  f.render();f.flush();const replaced=f.state();
++  f.shot();f.render();f.flush();const fresh=f.state();rows.push({route,initial,replaced,fresh});
++ }
++ for(const row of rows)report('replacement',row);
++ for(const {route,replaced,fresh} of rows){
++  A.deepEqual(replaced.encodes,[]);A.deepEqual(replaced.downloads,[]);
++  const target=route==='same-preset-new-exhibit'?0:1;A.deepEqual(fresh.downloads,[expected(target===0?gallery:matrix,target,2)]);
++ }
++});
++test('R112_POSITIVE pending PNG survives same Exhibit skipped GPU draw exactly once',()=>{
++ const f=harness({gpuEnabled:true});f.render();f.shot();const before=f.state();f.skip();f.render();const skipped=f.state();
++ A.equal(skipped.renderSerial,before.renderSerial);A.deepEqual(skipped.encodes,[]);f.render();f.flush();f.render();f.flush();
++ const after=f.state();A.deepEqual(after.downloads,[expected(gallery,0,1)]);A.equal(after.encodes.length,1);report('same-exhibit-retry',{before,skipped,after});
++});
++test('R112_POSITIVE rejected replacement preserves still-current PNG request',()=>{
++ for(const cause of ['busy','constructor']){
++  const f=harness();f.render();f.shot();if(cause==='busy')f.busy(true);else f.reject();f.select(1);f.busy(false);
++  A.equal(f.state().mode,0);A.equal(f.state().serial,1);f.render();f.flush();const after=f.state();A.deepEqual(after.downloads,[expected(gallery,0,1)]);report('rejected-replacement',{cause,after});
++ }
++});
++test('R112_POSITIVE already encoded old Exhibit PNG keeps correct original name',()=>{
++ const f=harness();f.render();f.shot();f.render();A.equal(f.state().encodes.length,1);A.deepEqual(f.state().downloads,[]);
++ f.select(1);f.render();f.flush();const after=f.state();A.deepEqual(after.downloads,[expected(gallery,0,1)]);report('already-encoded',{after});
++});
++test('R112_POSITIVE diagnostic PNG remains available while gizmo captured',()=>{
++ const f=harness({gizmo:true});f.render();f.shot();f.render();f.flush();const after=f.state();
++ A.equal(after.gizmo,7);A.deepEqual(after.downloads,[expected(gallery,0,1)]);report('held-gizmo-diagnostic',{after});
++});
+diff --git a/scripts/r112-studio-png-request-ownership/browser.cjs b/scripts/r112-studio-png-request-ownership/browser.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..74acd55feac6308dbd830eb8bddc9ed9cf0ce5b2
+--- /dev/null
++++ b/scripts/r112-studio-png-request-ownership/browser.cjs
+@@ -0,0 +1,72 @@
++'use strict';
++// Genuine trusted browser clicks and real CPU/WASM canvas PNG downloads.
++// Only the app's requestAnimationFrame callbacks are held/released to make the
++// inter-frame replacement deterministic; actual render/toBlob/download unchanged.
++const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{createHash}=require('node:crypto');
++const H=b=>createHash('sha256').update(b).digest('hex'),M=b=>({bytes:b.length,sha256:H(b)});
++const markers=[['scenes','const SCENES = [','// Exact scene-builder file'],['state','let t = 0, yaw =','const forcedCpu ='],['replacement','function resetCamera() {','function resetGpuCanvas() {'],['render','function renderFrame() {','function tick(now) {'],['shot-handler',"$('shot').onclick =","$('play').onclick ="]];
++function spans(b){const t=b.toString('utf8');return Object.fromEntries(markers.map(([id,a,z])=>{A.equal(t.split(a).length,2);A.equal(t.split(z).length,2);A(t.indexOf(a)<t.indexOf(z));return[id,H(t.slice(t.indexOf(a),t.indexOf(z)))]}))}
++const write=(d,n,b)=>{fs.writeFileSync(path.join(d,n),b,{flag:'wx'});return{file:n,...M(b)}};
++async function ready(p,scene,after=0){await p.waitForFunction(({scene,after})=>{let c=$('cpu');return studio&&!dirty&&!busy&&!playing&&!document.hidden&&!c.hidden&&$('gpu').hidden&&$('backend').textContent==='CPU · Rust/WASM'&&mode===scene&&c.dataset.renderedScene===String(scene)&&Number(c.dataset.renderSerial)>after},{scene,after},{timeout:90000})}
++async function snap(p){return p.evaluate(()=>window.__r112Png.snap())}
++async function capture(p,d,n){
++ const a=await p.evaluate(()=>{const c=$('cpu'),b=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let raw='';for(let i=0;i<b.length;i+=32768)raw+=String.fromCharCode(...b.subarray(i,i+32768));return{state:window.__r112Png.snap(),rgba:btoa(raw)}});
++ const b=Buffer.from(a.rgba,'base64');A.equal(b.length,a.state.width*a.state.height*4);return{state:a.state,rgba:write(d,n+'.rgba',b)}
++}
++async function install(p){
++ await p.evaluate(()=>{
++  const realRAF=window.requestAnimationFrame.bind(window),realEncode=HTMLCanvasElement.prototype.toBlob;
++  const held=[];let hold=false,serial=0;const ids=new WeakMap();
++  const q={events:[],encodes:[],held,hold(){hold=true},release(){hold=false;for(const f of held.splice(0))realRAF(f)},
++   snap(){if(!ids.has(studio))ids.set(studio,++serial);const c=$('cpu');return{exhibit:ids.get(studio),mode,renderSerial:Number(c.dataset.renderSerial),renderedScene:c.dataset.renderedScene,backend:$('backend').textContent,width:c.width,height:c.height,visible:!c.hidden&&$('gpu').hidden&&!document.hidden,playing,dirty,held:held.length,encodes:q.encodes.length,href:location.href,timeOrigin:performance.timeOrigin}}};
++  window.requestAnimationFrame=f=>realRAF(t=>{if(hold)held.push(f);else f(t)});
++  HTMLCanvasElement.prototype.toBlob=function(cb,...args){q.encodes.push({canvas:this.id,mode,serial:Number(this.dataset.renderSerial),type:args[0]??null});return realEncode.call(this,cb,...args)};
++  window.addEventListener('click',e=>{const b=e.target.closest('button');if(b)q.events.push({trusted:e.isTrusted,id:b.id,index:[...$('choices').children].indexOf(b),mode})});
++  Object.defineProperty(window,'__r112Png',{value:q});
++ });
++}
++async function getDownload(p,dir,label,dl){const file=path.join(dir,label+'.png');await dl.saveAs(file);const b=fs.readFileSync(file);A(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));return{filename:dl.suggestedFilename(),file:label+'.png',...M(b)}}
++async function main(){
++ A.equal(process.argv.length,6);const root=fs.realpathSync(process.argv[2]),htmlPath=fs.realpathSync(process.argv[3]),d=path.resolve(process.argv[4]),phase=process.argv[5];A(['old','new'].includes(phase));fs.mkdirSync(d);
++ const template=fs.readFileSync(path.join(root,'apps/studio/index.html')),html=fs.readFileSync(htmlPath);A.deepEqual(spans(template),spans(html));if(phase==='old')A.equal(H(template),'079229b3542a9a4ee5e6cd0d53ef9da58b1d11350220673ed355684f5a544c47');
++ const source={template:M(template),studio:M(html),segments:spans(template)};
++ const signals={pageErrors:[],consoleErrors:[],external:[],requestFailed:[],http:[]},downloads=[];
++ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');if(u.pathname.endsWith('/favicon.ico'))return res.writeHead(204).end();if(u.pathname==='/tria-rs/studio/')return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(html);res.writeHead(404).end('not found')});
++ await new Promise((ok,err)=>{server.once('error',err);server.listen(0,'127.0.0.1',ok)});const origin='http://127.0.0.1:'+server.address().port;let browser;
++ try{
++  const{chromium}=require('playwright');browser=await chromium.launch({headless:true});A.equal(require('playwright/package.json').version,'1.62.1');A.equal(browser.version(),'151.0.7922.34');
++  const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce',acceptDownloads:true});const p=await context.newPage();p.setDefaultTimeout(90000);
++  await context.route('**/*',r=>/^https?:/.test(r.request().url())&&new URL(r.request().url()).origin!==origin?r.abort():r.continue());
++  p.on('pageerror',e=>signals.pageErrors.push(e.message));p.on('console',e=>{if(e.type()==='error')signals.consoleErrors.push(e.text())});
++  p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==origin)signals.external.push(r.url())});p.on('requestfailed',r=>signals.requestFailed.push(r.url()));p.on('response',r=>{if(r.status()>=400)signals.http.push(r.status())});p.on('download',dl=>downloads.push(dl));
++  await p.goto(origin+'/tria-rs/studio/?scene=gltf-pbr-gallery#cpu',{waitUntil:'load'});await ready(p,0);await p.locator('#choices > button').nth(1).scrollIntoViewIfNeeded();await ready(p,0);await install(p);
++  const first=await capture(p,d,'initial');A(first.state.visible);A.equal(first.state.mode,0);
++  await p.evaluate(()=>window.__r112Png.hold());await p.waitForFunction(()=>window.__r112Png.held.length===1,null,{polling:50,timeout:10000});
++  const held=await snap(p);A.equal(held.renderSerial,first.state.renderSerial);
++  // Real user clicks, no dispatchEvent or direct product handler invocation.
++  const shot=await p.locator('#shot').boundingBox(),choice=await p.locator('#choices > button').nth(1).boundingBox();A(shot&&choice);
++  await p.mouse.click(shot.x+shot.width/2,shot.y+shot.height/2);const requested=await snap(p);A.equal(requested.mode,0);A.equal(requested.renderSerial,first.state.renderSerial);A.equal(requested.encodes,0);
++  await p.mouse.click(choice.x+choice.width/2,choice.y+choice.height/2);const switched=await snap(p);A.equal(switched.mode,1);A.notEqual(switched.exhibit,first.state.exhibit);A.equal(switched.renderSerial,first.state.renderSerial);A.equal(switched.encodes,0);
++  await p.evaluate(()=>window.__r112Png.release());await ready(p,1,first.state.renderSerial);
++  const replacement=await capture(p,d,'replacement');A.equal(replacement.state.mode,1);A.notEqual(replacement.rgba.sha256,first.rgba.sha256);
++  const staleEncodeCount=replacement.state.encodes;let stale=null;
++  // Exact old defect: real encode owned by replacement, not the clicked Exhibit.
++  if(phase==='old'){
++   A.equal(staleEncodeCount,1);
++   await p.waitForFunction(()=>window.__r112Png.encodes.length===1);
++   const end=Date.now()+10000;while(downloads.length===0&&Date.now()<end)await new Promise(r=>setTimeout(r,20));
++   A.equal(downloads.length,1);stale=await getDownload(p,d,'stale',downloads[0]);A.equal(stale.filename,'Tria-Studio-physical-pbr-matrix.png');
++  }else{A.equal(staleEncodeCount,0);A.equal(downloads.length,0)}
++  const healthyShot=await p.locator('#shot').boundingBox();A(healthyShot);const healthyPromise=p.waitForEvent('download',{timeout:20000});await p.mouse.click(healthyShot.x+healthyShot.width/2,healthyShot.y+healthyShot.height/2);const dl=await healthyPromise;
++  const healthy=await getDownload(p,d,'healthy',dl);A.equal(healthy.filename,'Tria-Studio-physical-pbr-matrix.png');const final=await capture(p,d,'healthy-frame');
++  A.equal(final.rgba.sha256,replacement.rgba.sha256);A.equal(final.state.exhibit,replacement.state.exhibit);A.equal(final.state.encodes,staleEncodeCount+1);
++  if(stale)A.equal(stale.sha256,healthy.sha256);
++  const events=await p.evaluate(()=>({clicks:window.__r112Png.events,encodes:window.__r112Png.encodes}));
++  A.deepEqual(events.clicks.map(e=>[e.trusted,e.index,e.id,e.mode]),[[true,-1,'shot',0],[true,1,'',1],[true,-1,'shot',1]]);
++  A.equal(events.encodes.length,phase==='old'?2:1);A(events.encodes.every(e=>e.canvas==='cpu'&&e.mode===1&&e.type==='image/png'));
++  A(Object.values(signals).every(v=>v.length===0));
++  const receipt={schema:'tria-r112-studio-png-browser-v1',phase,source,browser:browser.version(),playwright:'1.62.1',first,held,requested,switched,replacement,final,stale,healthy,events,signals,scope:'trusted page clicks; controlled app RAF scheduling; actual CPU/WASM and genuine PNG download; no GPU or OS claim'};
++  write(d,'receipt.json',Buffer.from(JSON.stringify(receipt,null,2)+'\n'));console.log(JSON.stringify(receipt,null,2));await context.close();
++ }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
++}
++main().catch(e=>{console.error('R112_PNG_BROWSER_FAILURE',e);process.exitCode=2});
+diff --git a/scripts/r112-studio-png-request-ownership/old-pair-pin.json b/scripts/r112-studio-png-request-ownership/old-pair-pin.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..4fdb3e64826402655d8ee940290d3302eee22d9a
+--- /dev/null
++++ b/scripts/r112-studio-png-request-ownership/old-pair-pin.json
+@@ -0,0 +1,247 @@
++{
++  "healthySourceRows": [
++    {
++      "after": {
++        "dirty": false,
++        "downloads": [
++          {
++            "filename": "Tria-Studio-gltf-pbr-gallery.png",
++            "frame": {
++              "scene": 0,
++              "serial": 1
++            }
++          }
++        ],
++        "draws": [
++          {
++            "scene": 0,
++            "serial": 1,
++            "skipped": false
++          },
++          {
++            "scene": 0,
++            "serial": 1,
++            "skipped": true
++          },
++          {
++            "scene": 0,
++            "serial": 1,
++            "skipped": false
++          },
++          {
++            "scene": 0,
++            "serial": 1,
++            "skipped": false
++          }
++        ],
++        "encodes": [
++          {
++            "canvas": "gpu",
++            "frame": {
++              "scene": 0,
++              "serial": 1
++            }
++          }
++        ],
++        "gizmo": null,
++        "mode": 0,
++        "renderSerial": 3,
++        "serial": 1,
++        "signals": []
++      },
++      "before": {
++        "dirty": true,
++        "downloads": [],
++        "draws": [
++          {
++            "scene": 0,
++            "serial": 1,
++            "skipped": false
++          }
++        ],
++        "encodes": [],
++        "gizmo": null,
++        "mode": 0,
++        "renderSerial": 1,
++        "serial": 1,
++        "signals": []
++      },
++      "label": "same-exhibit-retry",
++      "skipped": {
++        "dirty": true,
++        "downloads": [],
++        "draws": [
++          {
++            "scene": 0,
++            "serial": 1,
++            "skipped": false
++          },
++          {
++            "scene": 0,
++            "serial": 1,
++            "skipped": true
++          }
++        ],
++        "encodes": [],
++        "gizmo": null,
++        "mode": 0,
++        "renderSerial": 1,
++        "serial": 1,
++        "signals": []
++      }
++    },
++    {
++      "after": {
++        "dirty": false,
++        "downloads": [
++          {
++            "filename": "Tria-Studio-gltf-pbr-gallery.png",
++            "frame": {
++              "scene": 0,
++              "serial": 1
++            }
++          }
++        ],
++        "draws": [],
++        "encodes": [
++          {
++            "canvas": "cpu",
++            "frame": {
++              "scene": 0,
++              "serial": 1
++            }
++          }
++        ],
++        "gizmo": null,
++        "mode": 0,
++        "renderSerial": 2,
++        "serial": 1,
++        "signals": []
++      },
++      "cause": "busy",
++      "label": "rejected-replacement"
++    },
++    {
++      "after": {
++        "dirty": false,
++        "downloads": [
++          {
++            "filename": "Tria-Studio-gltf-pbr-gallery.png",
++            "frame": {
++              "scene": 0,
++              "serial": 1
++            }
++          }
++        ],
++        "draws": [],
++        "encodes": [
++          {
++            "canvas": "cpu",
++            "frame": {
++              "scene": 0,
++              "serial": 1
++            }
++          }
++        ],
++        "gizmo": null,
++        "mode": 0,
++        "renderSerial": 2,
++        "serial": 1,
++        "signals": [
++          {
++            "text": "fixture constructor rejected"
++          }
++        ]
++      },
++      "cause": "constructor",
++      "label": "rejected-replacement"
++    },
++    {
++      "after": {
++        "dirty": false,
++        "downloads": [
++          {
++            "filename": "Tria-Studio-gltf-pbr-gallery.png",
++            "frame": {
++              "scene": 0,
++              "serial": 1
++            }
++          }
++        ],
++        "draws": [],
++        "encodes": [
++          {
++            "canvas": "cpu",
++            "frame": {
++              "scene": 0,
++              "serial": 1
++            }
++          }
++        ],
++        "gizmo": null,
++        "mode": 1,
++        "renderSerial": 3,
++        "serial": 2,
++        "signals": [
++          {
++            "text": ""
++          }
++        ]
++      },
++      "label": "already-encoded"
++    },
++    {
++      "after": {
++        "dirty": false,
++        "downloads": [
++          {
++            "filename": "Tria-Studio-gltf-pbr-gallery.png",
++            "frame": {
++              "scene": 0,
++              "serial": 1
++            }
++          }
++        ],
++        "draws": [],
++        "encodes": [
++          {
++            "canvas": "cpu",
++            "frame": {
++              "scene": 0,
++              "serial": 1
++            }
++          }
++        ],
++        "gizmo": 7,
++        "mode": 0,
++        "renderSerial": 2,
++        "serial": 1,
++        "signals": []
++      },
++      "label": "held-gizmo-diagnostic"
++    }
++  ],
++  "oldArtifactId": 18433023313,
++  "oldBrowserReceiptSha256": "1cb474ea3cfef85ed9f23e31cbac8192dc1a8372b2fe6578c14bdf9cb1d41258",
++  "oldOriginalZipSha256": "6cb6d0273321f94118ffa39e9e9783dee71d46b41a96370926956c8e2f1f9d34",
++  "oldProviderJob": 164802250550,
++  "oldProviderRun": 53218148057,
++  "raw": {
++    "healthy-frame.rgba": {
++      "bytes": 1696320,
++      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
++    },
++    "healthy.png": {
++      "bytes": 306484,
++      "sha256": "1dbe1c64ead4fc42e9687b8834da987464df24cfa2fbb4d6b2dde2fa07f33016"
++    },
++    "initial.rgba": {
++      "bytes": 1696320,
++      "sha256": "3a5bbafb1f79b578fea6b9ad0db1fc53db2e60e53cd7364b0fefd0fcc63a5ed4"
++    },
++    "replacement.rgba": {
++      "bytes": 1696320,
++      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
++    }
++  }
++}
+diff --git a/scripts/r112-studio-png-request-ownership/prepare-ordinary.py b/scripts/r112-studio-png-request-ownership/prepare-ordinary.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..8cc60521c9c1d13a01b84a22d908ff17e6f7dc58
+--- /dev/null
++++ b/scripts/r112-studio-png-request-ownership/prepare-ordinary.py
+@@ -0,0 +1,30 @@
++#!/usr/bin/env python3
++"""Same-job current Pages build, exact frozen R112 PNG evidence inputs."""
++import hashlib,json,os,pathlib,subprocess,sys
++PINS = {'scripts/r112-studio-png-request-ownership.test.cjs': '03f4300e750c0453449567b62af9f6b786084886da37c7efbcb910b31770333c', 'scripts/r112-studio-png-request-ownership/verify-pair.py': '44682535eeb211654157cace7b4ef420429813eaab9a1e9403b403bf27b5e747', 'scripts/r112-studio-png-request-ownership/browser.cjs': '20d0c29f9169e5d15b71e3a063ba5f421199521ca26d26bdea845978199d6d97', 'scripts/r112-studio-png-request-ownership/verify-browser.py': '69b1ae89589efec4295dbef9166a7dc1537f2bfee66f49c9d6b1f58d9e72910e', 'scripts/r112-studio-png-request-ownership/verify-source.py': '6f7b8519adcb9fa64bcef6e1c29521bb1df92a8d9d169fd6c18e699c9ccfd3b9', 'scripts/r112-studio-png-request-ownership/old-pair-pin.json': '0a1cfdf82f6f7b7c74d0ce26e12c3018df1b557a6dc116d3fb7f39525b762ad1'}
++TEMPLATE = "c71d3af966a397e856081234b7c3c72243bc34149bfc8135232e6d7143d41cda"
++H=lambda b: hashlib.sha256(b).hexdigest()
++M=lambda b: {"bytes":len(b),"sha256":H(b)}
++root,pages,binding,prepare=(pathlib.Path(x).resolve() for x in sys.argv[1:])
++git=lambda *a: subprocess.check_output(["git","-C",str(root),*a])
++commit,tree=git("rev-parse","HEAD","HEAD^{tree}").decode().splitlines()
++assert commit==os.environ["GITHUB_SHA"] and os.environ["GITHUB_JOB"]=="build"
++assert not git("status","--porcelain","--untracked-files=no")
++folder=pathlib.Path(__file__).resolve().parent
++assert folder==root/"scripts/r112-studio-png-request-ownership"
++pins={}
++for n in (*PINS,"scripts/r112-studio-png-request-ownership/prepare-ordinary.py","scripts/r112-studio-png-request-ownership/run-ordinary.sh","apps/studio/index.html"):
++    f=root/n
++    assert f.is_file() and f.resolve()==f and not f.is_symlink()
++    b=f.read_bytes();assert b==git("show","HEAD:"+n),n
++    if n in PINS: assert H(b)==PINS[n],n
++    if n=="apps/studio/index.html": assert H(b)==TEMPLATE
++    pins[n]=M(b)
++record=json.loads(prepare.read_bytes())
++assert record["schema"]=="tria-r109-studio-metallic-ordinary-v1"
++runner={"run":int(os.environ["GITHUB_RUN_ID"]),"attempt":int(os.environ["GITHUB_RUN_ATTEMPT"]),"job":"build"}
++assert record["source"]=={"commit":commit,"tree":tree} and record["runner"]==record["compileOrigin"]==runner
++assert runner["run"]>0 and runner["attempt"]>0 and record["reusedCurrentPagesBuild"] is True
++assert record["binding"]==M(binding.read_bytes()) and record["studio"]==M((pages/"studio/index.html").read_bytes())
++assert len(record["pagesFiles"])==37 and record["pagesFiles"]["studio/index.html"]==record["studio"]
++print(json.dumps({"schema":"tria-r112-studio-png-ordinary-v1","source":record["source"],"runner":runner,"compileOrigin":runner,"prepare":M(prepare.read_bytes()),"binding":record["binding"],"studio":record["studio"],"inputCount":record["inputCount"],"inputSHA256":record["inputSHA256"],"embeddedWasmSHA256":record["embeddedWasmSHA256"],"sourcePins":pins,"reusedCurrentPagesBuild":True},sort_keys=True,indent=2))
+diff --git a/scripts/r112-studio-png-request-ownership/run-ordinary.sh b/scripts/r112-studio-png-request-ownership/run-ordinary.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..70da5215cb17614efef668045b4959792987bd16
+--- /dev/null
++++ b/scripts/r112-studio-png-request-ownership/run-ordinary.sh
+@@ -0,0 +1,43 @@
++#!/usr/bin/env bash
++# Exact current Pages output, frozen controlled test and actual browser. No build.
++set -euo pipefail
++[[ $# = 4 ]]
++R="$(realpath "$1")"; P="$(realpath "$2")"; B="$(realpath "$3")"; E="$(realpath -m "$4")"
++S="$(cd "$(dirname "$0")" && pwd -P)"
++[[ "$S" == "$R/scripts/r112-studio-png-request-ownership" && ! -e "$E" ]]
++mkdir -p "$E"
++manifest() {
++  (cd "$E"; find . -type f ! -path './SHA256SUMS' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS || exit 1
++   test -s SHA256SUMS && sha256sum --strict -c SHA256SUMS >/dev/null)
++}
++finish() {
++  local rc=$?; trap - EXIT
++  printf '%s\n' "$rc" > "$E/gate.exit"
++  if ! manifest; then rc=1; printf '%s\n' "$rc" > "$E/gate.exit"; manifest || true; fi
++  exit "$rc"
++}
++trap finish EXIT
++capture() {
++  local tag=$1 rc=0; shift
++  printf '%q ' "$@" > "$E/$tag.command"; printf '\n' >> "$E/$tag.command"
++  "$@" > "$E/$tag.stdout" 2> "$E/$tag.stderr" || rc=$?
++  printf '%s\n' "$rc" > "$E/$tag.exit"
++  cat "$E/$tag.stdout"; cat "$E/$tag.stderr" >&2
++  [[ "$rc" == 0 && ! -s "$E/$tag.stderr" ]]
++}
++cd "$R"
++node --version > "$E/node.txt"
++[[ "$(cat "$E/node.txt")" =~ ^v24\.[0-9]+\.[0-9]+$ ]]
++node --check scripts/r112-studio-png-request-ownership.test.cjs
++node --check "$S/browser.cjs"
++capture prepare python3 -B scripts/r109-studio-authored-metallic/prepare-ordinary.py "$R" "$P" "$B"
++capture current python3 -B "$S/prepare-ordinary.py" "$R" "$P" "$B" "$E/prepare.stdout"
++capture source env TRIA_R112_STUDIO_SOURCE="$R/apps/studio/index.html" node --test --test-reporter=tap scripts/r112-studio-png-request-ownership.test.cjs
++capture source-guard python3 -B "$S/verify-source.py" new "$R/apps/studio/index.html" "$E/source.stdout" "$E/source.stderr" "$E/source.exit"
++capture browser node "$S/browser.cjs" "$R" "$P/studio/index.html" "$E/raw" new
++capture verify python3 -B "$S/verify-browser.py" "$R" "$P/studio/index.html" "$B" "$E/raw" new
++capture pair python3 -B "$S/verify-pair.py" "$S/old-pair-pin.json" "$E/source.stdout" "$E/raw"
++test "$(find "$E/raw" -type f | wc -l)" = 5
++# 7 captures × 4 files, node.txt, 5 raw. Final gate.exit and manifest follow.
++test "$(find "$E" -type f | wc -l)" = 34
++echo 'R112_PAGES_STUDIO_PNG_OWNERSHIP_HARD_PASS controlled_fixed=1 controlled_healthy=4 browser_fixed=1 browser_healthy=1 raw_browser=5 paired_healthy_exact=1 reused_pages_build=1'
+diff --git a/scripts/r112-studio-png-request-ownership/verify-browser.py b/scripts/r112-studio-png-request-ownership/verify-browser.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d165e231f5c51258e2aa39e5fb2f4bc1def64515
+--- /dev/null
++++ b/scripts/r112-studio-png-request-ownership/verify-browser.py
+@@ -0,0 +1,88 @@
++#!/usr/bin/env python3
++"""Independent genuine raw proof. Never starts a browser or fabricates a receipt."""
++import hashlib,json,pathlib,struct,subprocess,sys,zlib
++h=lambda b:hashlib.sha256(b).hexdigest()
++m=lambda b:{'bytes':len(b),'sha256':h(b)}
++root,html,binding,d=map(lambda s:pathlib.Path(s).resolve(),sys.argv[1:5]);phase=sys.argv[5];assert phase in ('old','new')
++def read(p):
++ assert p.is_file() and p.resolve()==p and not p.is_symlink();return p.read_bytes()
++def load(p):return json.loads(read(p))
++def spans(b):
++ pairs=[('scenes',b'const SCENES = [',b'// Exact scene-builder file'),('state',b'let t = 0, yaw =',b'const forcedCpu ='),('replacement',b'function resetCamera() {',b'function resetGpuCanvas() {'),('render',b'function renderFrame() {',b'function tick(now) {'),('shot-handler',b"$('shot').onclick =",b"$('play').onclick =")]
++ ans={}
++ for n,a,z in pairs:
++  assert b.count(a)==b.count(z)==1 and b.index(a)<b.index(z);ans[n]=h(b[b.index(a):b.index(z)])
++ return ans
++template=read(root/'apps/studio/index.html');built=read(html);assert spans(template)==spans(built)
++if phase=='old':assert h(template)=='079229b3542a9a4ee5e6cd0d53ef9da58b1d11350220673ed355684f5a544c47'
++source={'template':m(template),'studio':m(built),'segments':spans(template)}
++sys.path.insert(0,str(root/'scripts'))
++from artifact_inputs import input_snapshot,verify_binding
++from package import STUDIO,validate_studio
++names=set(subprocess.check_output(['git','-C',str(root),'ls-files','-z']).decode().rstrip('\0').split('\0'));record=load(binding)
++assert record['mode']=='fresh_build' and record['inputs']==input_snapshot(root,names,'studio')
++verify_binding(root,names,'studio',record,{STUDIO:html});assert record['embedded_wasm_sha256']==validate_studio(html)
++assert all(h(read(root/n))==v for n,v in record['inputs']['files'].items())
++r=load(d/'receipt.json');assert r['schema']=='tria-r112-studio-png-browser-v1' and r['phase']==phase and r['source']==source
++assert r['browser']=='151.0.7922.34' and r['playwright']=='1.62.1'
++assert r['signals']=={k:[] for k in ('pageErrors','consoleErrors','external','requestFailed','http')}
++assert r['scope']=='trusted page clicks; controlled app RAF scheduling; actual CPU/WASM and genuine PNG download; no GPU or OS claim'
++def frame(n,f):
++ a=read(d/(n+'.rgba'));assert f['rgba']=={'file':n+'.rgba',**m(a)}
++ s=f['state'];assert len(a)==s['width']*s['height']*4 and s['width']>0 and s['height']>0 and set(a[3::4])=={255}
++ assert any(a[i:i+4]!=a[:4] for i in range(4,len(a),4))
++ assert s['visible'] is True and s['backend']=='CPU · Rust/WASM' and s['playing'] is False and s['renderedScene']==str(s['mode'])
++ return s,a
++a,initial=frame('initial',r['first']);b,replacement=frame('replacement',r['replacement']);c,healthy=frame('healthy-frame',r['final'])
++assert a['mode']==0 and b['mode']==c['mode']==1 and a['exhibit']!=b['exhibit']==c['exhibit']
++assert initial!=replacement==healthy and b['renderSerial']>a['renderSerial'] and c['renderSerial']>b['renderSerial']
++assert len({s['href'] for s in (a,b,c)})==len({s['timeOrigin'] for s in (a,b,c)})==1
++held,req,switched=(r[k] for k in ('held','requested','switched'))
++assert held['held']==req['held']==switched['held']==1
++assert held['mode']==req['mode']==0 and switched['mode']==1 and req['exhibit']==a['exhibit']!=switched['exhibit']==b['exhibit']
++assert held['renderSerial']==req['renderSerial']==switched['renderSerial']==a['renderSerial']
++assert req['encodes']==switched['encodes']==0
++assert r['events']['clicks']==[{'trusted':True,'id':'shot','index':-1,'mode':0},{'trusted':True,'id':'','index':1,'mode':1},{'trusted':True,'id':'shot','index':-1,'mode':1}]
++assert len(r['events']['encodes'])==(2 if phase=='old' else 1)
++assert all(e['canvas']=='cpu' and e['mode']==1 and e['type']=='image/png' for e in r['events']['encodes'])
++assert b['encodes']==(1 if phase=='old' else 0) and c['encodes']==b['encodes']+1
++# Decode actual browser-written PNG losslessly without any image libraries.
++# Browser CPU canvas outputs 8-bit RGB/RGBA non-interlaced PNG.
++def rgba_png(b):
++ assert b[:8]==b'\x89PNG\r\n\x1a\n'
++ off=8;chunks=[];header=None;end=False
++ while off<len(b):
++  n=struct.unpack('>I',b[off:off+4])[0];k=b[off+4:off+8];v=b[off+8:off+8+n];crc=struct.unpack('>I',b[off+8+n:off+12+n])[0];assert zlib.crc32(k+v)&0xffffffff==crc
++  off+=12+n
++  if k==b'IHDR':assert header is None;header=struct.unpack('>IIBBBBB',v)
++  if k==b'IDAT':chunks.append(v)
++  if k==b'IEND':assert not v and off==len(b);end=True;break
++ assert end and header and chunks
++ w,ht,depth,kind,comp,filt,interlace=header;assert depth==8 and kind in (2,6) and comp==filt==interlace==0
++ stride=w*(4 if kind==6 else 3);bpp=4 if kind==6 else 3;raw=zlib.decompress(b''.join(chunks));assert len(raw)==ht*(stride+1)
++ prev=bytearray(stride);out=bytearray()
++ for y in range(ht):
++  ft=raw[y*(stride+1)];assert ft in range(5);row=bytearray(raw[y*(stride+1)+1:(y+1)*(stride+1)])
++  for i,x in enumerate(row):
++   a=row[i-bpp] if i>=bpp else 0;b0=prev[i];c0=prev[i-bpp] if i>=bpp else 0
++   if ft==1:k=a
++   elif ft==2:k=b0
++   elif ft==3:k=(a+b0)//2
++   elif ft==4:
++    q=a+b0-c0;pa,pb,pc=abs(q-a),abs(q-b0),abs(q-c0);k=a if pa<=pb and pa<=pc else b0 if pb<=pc else c0
++   else:k=0
++   row[i]=(x+k)&255
++  prev=row
++  if kind==6:out+=row
++  else:
++   for i in range(0,len(row),3):out+=row[i:i+3]+b'\xff'
++ return w,ht,bytes(out)
++def download(n,o,expected,state):
++ b=read(d/(n+'.png'));assert o=={'filename':'Tria-Studio-physical-pbr-matrix.png','file':n+'.png',**m(b)}
++ w,ht,raw=rgba_png(b);assert (w,ht)==(state['width'],state['height']) and raw==expected;return b
++good=download('healthy',r['healthy'],healthy,c)
++expected={'receipt.json','initial.rgba','replacement.rgba','healthy-frame.rgba','healthy.png'}
++if phase=='old':assert download('stale',r['stale'],replacement,b)==good;expected.add('stale.png')
++else:assert r['stale'] is None
++assert {p.name for p in d.iterdir()}==expected
++print(json.dumps({'schema':'tria-r112-studio-png-independent-v1','phase':phase,'source':source,'binding':m(read(binding)),'compilerInputs':len(record['inputs']['files']),'compilerInputSha256':record['inputs']['sha256'],'oldRed':int(phase=='old'),'fixed':int(phase=='new'),'healthy':1,'rawFiles':len(expected),'scope':r['scope']},indent=2,sort_keys=True))
+diff --git a/scripts/r112-studio-png-request-ownership/verify-pair.py b/scripts/r112-studio-png-request-ownership/verify-pair.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..30b6a5b5b5883dc5633f6c066e00bf8efe9a4e39
+--- /dev/null
++++ b/scripts/r112-studio-png-request-ownership/verify-pair.py
+@@ -0,0 +1,12 @@
++#!/usr/bin/env python3
++"""Supplemental exact retained healthy pair, never substitutes for frozen NEW guard."""
++import hashlib,json,pathlib,sys
++p,tap,d=map(pathlib.Path,sys.argv[1:]);pin=json.loads(p.read_bytes());assert pin["oldOriginalZipSha256"]=="6cb6d0273321f94118ffa39e9e9783dee71d46b41a96370926956c8e2f1f9d34"
++h=lambda b:hashlib.sha256(b).hexdigest()
++rows=[json.loads(x.split("R112_PNG_REQUEST ",1)[1]) for x in tap.read_text().splitlines() if x.startswith("# R112_PNG_REQUEST ")]
++assert len(rows)==8 and rows[3:]==pin["healthySourceRows"] and len(pin["healthySourceRows"])==5
++r=json.loads((d/"receipt.json").read_bytes());assert r["phase"]=="new" and r["stale"] is None and r["replacement"]["state"]["encodes"]==0 and r["final"]["state"]["encodes"]==1
++for n,v in pin["raw"].items():
++ b=(d/n).read_bytes();assert v=={"bytes":len(b),"sha256":h(b)},n
++assert set(pin["raw"])=={"initial.rgba","replacement.rgba","healthy-frame.rgba","healthy.png"}
++print(json.dumps({"schema":"tria-r112-png-paired-healthy-v1","oldOriginalZipSha256":pin["oldOriginalZipSha256"],"healthySourceRows":5,"exactRawFiles":pin["raw"],"newReceiptSha256":h((d/"receipt.json").read_bytes()),"scope":"exact retained actual OLD healthy rows and pixels; independent frozen browser guard still required"},sort_keys=True,indent=2))
+diff --git a/scripts/r112-studio-png-request-ownership/verify-source.py b/scripts/r112-studio-png-request-ownership/verify-source.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..73ff0950ef73b93d7140ac542071ea0ac4d7e24b
+--- /dev/null
++++ b/scripts/r112-studio-png-request-ownership/verify-source.py
+@@ -0,0 +1,41 @@
++#!/usr/bin/env python3
++"""Independent exact literal raw markers and OLD/NEW outcome."""
++import hashlib,json,pathlib,sys
++phase,source,tap,stderr,exitfile=sys.argv[1:];assert phase in ('old','new')
++source,tap,stderr,exitfile=map(pathlib.Path,(source,tap,stderr,exitfile))
++h=lambda b:hashlib.sha256(b).hexdigest()
++b=source.read_bytes();lines=tap.read_text().splitlines();assert stderr.read_bytes()==b''
++assert exitfile.read_text().strip()==('1' if phase=='old' else '0')
++spans=[('scenes',b'const SCENES = [',b'// Exact scene-builder file'),('state',b'let t = 0, yaw =',b'const forcedCpu ='),('replacement',b'function resetCamera() {',b'function resetGpuCanvas() {'),('render',b'function renderFrame() {',b'function tick(now) {'),('shot-handler',b"$('shot').onclick =",b"$('play').onclick =")]
++source_record={'sourceSha256':h(b),'segments':{}}
++for n,a,z in spans:
++ assert b.count(a)==b.count(z)==1 and b.index(a)<b.index(z)
++ source_record['segments'][n]=h(b[b.index(a):b.index(z)])
++if phase=='old':assert source_record['sourceSha256']=='079229b3542a9a4ee5e6cd0d53ef9da58b1d11350220673ed355684f5a544c47'
++assert [json.loads(x.split('R112_STUDIO_PNG_SOURCE ',1)[1]) for x in lines if x.startswith('# R112_STUDIO_PNG_SOURCE ')]==[source_record]
++names=['R112_REQUIRED pending PNG must not download the successful replacement Exhibit','R112_POSITIVE pending PNG survives same Exhibit skipped GPU draw exactly once','R112_POSITIVE rejected replacement preserves still-current PNG request','R112_POSITIVE already encoded old Exhibit PNG keeps correct original name','R112_POSITIVE diagnostic PNG remains available while gizmo captured']
++assert lines[0]=='TAP version 13'
++assert [x for x in lines if x.startswith('# Subtest: ')]==['# Subtest: '+n for n in names]
++assert [x for x in lines if x.startswith(('ok ','not ok '))]==[('not ok ' if i==1 and phase=='old' else 'ok ')+str(i)+' - '+n for i,n in enumerate(names,1)]
++for x in ['1..5','# tests 5','# suites 0','# pass '+('4' if phase=='old' else '5'),'# fail '+('1' if phase=='old' else '0'),'# cancelled 0','# skipped 0','# todo 0']:assert lines.count(x)==1
++rows=[json.loads(x.split('R112_PNG_REQUEST ',1)[1]) for x in lines if x.startswith('# R112_PNG_REQUEST ')]
++assert [r['label'] for r in rows]==['replacement']*3+['same-exhibit-retry','rejected-replacement','rejected-replacement','already-encoded','held-gizmo-diagnostic']
++gallery='Tria-Studio-gltf-pbr-gallery.png';matrix='Tria-Studio-physical-pbr-matrix.png'
++def output(filename,scene,serial):return {'filename':filename,'frame':{'scene':scene,'serial':serial}}
++def encode(canvas,scene,serial):return {'canvas':canvas,'frame':{'scene':scene,'serial':serial}}
++for r,route in zip(rows[:3],['cpu-before-render','gpu-skipped','same-preset-new-exhibit']):
++ assert r['route']==route
++ initial,rep,fresh=(r[k] for k in ('initial','replaced','fresh'));target=0 if route=='same-preset-new-exhibit' else 1;canvas='gpu' if route=='gpu-skipped' else 'cpu'
++ assert initial['mode']==0 and initial['serial']==1 and initial['renderSerial']==1 and initial['encodes']==initial['downloads']==[]
++ assert rep['mode']==fresh['mode']==target and rep['serial']==fresh['serial']==2 and rep['renderSerial']==2 and fresh['renderSerial']==3
++ expected=output(gallery if target==0 else matrix,target,2);enc=encode(canvas,target,2)
++ assert rep['downloads']==([expected] if phase=='old' else []) and rep['encodes']==([enc] if phase=='old' else [])
++ assert fresh['downloads']==[expected]*(2 if phase=='old' else 1) and fresh['encodes']==[enc]*(2 if phase=='old' else 1)
++ if route=='gpu-skipped':assert rep['draws']==[{'scene':0,'serial':1,'skipped':False},{'scene':0,'serial':1,'skipped':True},{'scene':1,'serial':2,'skipped':False}]
++r=rows[3];assert r['before']['renderSerial']==r['skipped']['renderSerial']==1 and r['skipped']['dirty'] is True and r['skipped']['encodes']==[]
++assert r['after']['downloads']==[output(gallery,0,1)] and r['after']['encodes']==[encode('gpu',0,1)] and r['after']['serial']==1
++for r,cause in zip(rows[4:6],['busy','constructor']):
++ assert r['cause']==cause and r['after']['serial']==1 and r['after']['mode']==0 and r['after']['downloads']==[output(gallery,0,1)] and r['after']['encodes']==[encode('cpu',0,1)]
++assert rows[6]['after']['serial']==2 and rows[6]['after']['mode']==1 and rows[6]['after']['downloads']==[output(gallery,0,1)] and rows[6]['after']['encodes']==[encode('cpu',0,1)]
++assert rows[7]['after']['gizmo']==7 and rows[7]['after']['downloads']==[output(gallery,0,1)] and rows[7]['after']['encodes']==[encode('cpu',0,1)]
++print(json.dumps({'schema':'tria-r112-studio-png-controlled-v1','phase':phase,'source':source_record,'oldRed':1 if phase=='old' else 0,'fixed':1 if phase=='new' else 0,'targetRoutes':3,'healthyTests':4,'healthyRows':5,'rawMarkers':8,'tapBytes':tap.stat().st_size,'tapSHA256':h(tap.read_bytes()),'scope':'literal Studio source VM and native/canvas spies; not actual browser or GPU'},sort_keys=True,indent=2))
+diff --git a/scripts/r112_perspective_ordinary.py b/scripts/r112_perspective_ordinary.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..fc5195bbdeb5c6954ce7181840cb48df645697d5
+--- /dev/null
++++ b/scripts/r112_perspective_ordinary.py
+@@ -0,0 +1,200 @@
++#!/usr/bin/env python3
++"""Join actual R112 perspective camera witnesses in the existing npm consumer."""
++import argparse
++import json
++from pathlib import Path
++import re
++import subprocess
++
++from r110_orbit_ordinary import (PACKAGE, archive_inventory, current_origin,
++                                 emit, measure, read, sha, strict_json, write)
++
++SCOPE = "actual SDK and candidate WASM under Node controlled EventTarget; no browser or physical GPU"
++NAME = "r112-perspective-snapshot.test.mjs"
++SOURCE = "0f13f72d3adde6a4df4bad49d38c325cacec3b8576f6481be4f8ee3d55b29c71"
++INSTALLED = "7429baf9bf860d9ef23e71d8c14fc7f4cd22839c75429f764834ca7deb96bbd6"
++ENGINE = "f94f6f5fbda2b1ee334b57d24339e6a07ad6b6e7ad98ec8e164e95e94dfda03a"
++OLD_MARKERS = "20679f17120cd1efa04333f6852adfd05fdd2ae3a539d7141ba5eef282e22e1f"
++NEW_MARKERS = "501ee4f45fa8a4d7b2c06bdbde692572306092a2082740df86ce2176518ab678"
++TAG = "R112_PERSPECTIVE_SNAPSHOT "
++REPLACEMENTS = (
++    (b'"../src/index.ts"', b'"@tria-rs/web"'),
++    (b'"../src/gpu.ts"', b'"@tria-rs/web/gpu"'),
++    (b'"../wasm/tria_wasm_bg.wasm"', b'"./node_modules/@tria-rs/web/wasm/tria_wasm_bg.wasm"'),
++    (b'"../wasm/tria_wasm_gpu_bg.wasm"', b'"./node_modules/@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"'),
++)
++ENTRIES = ("CPU", "GPU module")
++KINDS = ("healthy", "getter", "iterator")
++TITLES = [f"R112 {entry} {title}" for entry in ENTRIES for title in (
++    "healthy plain perspective and rejection atomicity",
++    "perspective uses admitted indexed tuples not a second getter read",
++    "perspective validates and uses one indexed tuple representation",
++)]
++COMMAND = ["node", "--test", "--test-reporter=tap", NAME]
++
++# Exact observed OLD native camera snapshot, common to all four targeted
++# getter/iterator rows. The distinct current reference remains unchanged.
++OLD_ACTUAL = {'pose': {'eye': [4, 3, 9], 'target': [1, 1, 0], 'fovY': 0.8999999761581421, 'near': 0.25, 'far': 50}, 'up': [1, 0, 0], 'screen': {'x': 53.41187286376953, 'y': 40.89968490600586, 'depth': 0.9801042079925537, 'visible': True}, 'matrices': [0, 1.9685609340667725, -0.31098127365112305, -0.30942636728286743, -1.5156455039978027, -0.13895724713802338, -0.20732085406780243, -0.20628423988819122, 0.3368101119995117, -0.6253076195716858, -0.9329438209533691, -0.9282791018486023, 1.5156457424163818, -1.8296040296554565, 10.011126518249512, 10.21107006072998], 'ids': []}
++
++
++def transform(source):
++    assert sha(source) == SOURCE
++    installed = source
++    for old, new in REPLACEMENTS:
++        assert installed.count(old) == 1 and new not in installed
++        installed = installed.replace(old, new, 1)
++    assert sha(installed) == INSTALLED
++    inverse = installed
++    for old, new in reversed(REPLACEMENTS):
++        assert inverse.count(new) == 1 and old not in inverse
++        inverse = inverse.replace(new, old, 1)
++    assert inverse == source
++    return installed
++
++
++def marker_bytes(rows):
++    return ("\n".join(rows) + "\n").encode()
++
++
++def marker_observation(lines, prefix):
++    literal = [line.removeprefix(prefix + TAG) for line in lines if line.startswith(prefix + TAG)]
++    assert len(literal) == len(set(literal)) == sum(TAG in line for line in lines) == 6
++    assert sha(marker_bytes(literal)) == NEW_MARKERS
++    old_rows = []
++    corrected = retained = 0
++    for raw, (entry, kind) in zip(literal, ((e,k) for e in ENTRIES for k in KINDS), strict=True):
++        row = strict_json(raw)
++        assert row["entry"] == entry and row["kind"] == kind
++        if kind == "healthy":
++            assert row["invalid"] == 4 and row["orthoReturn"] is True and row["orbitActive"] is True
++            old_rows.append(raw)
++            retained += 1
++            continue
++        assert row["actual"] == row["expected"] and row["actual"] != OLD_ACTUAL
++        if kind == "getter":
++            assert set(row) == {"entry", "kind", "reads", "expected", "actual"}
++            assert row["reads"] == [[1,1,1],[1,1,1],[1,1,1]]
++            row["reads"] = [[2,2,2],[2,2,2],[2,2,2]]
++        else:
++            assert set(row) == {"entry", "kind", "calls", "expected", "actual"}
++            assert row["calls"] == []
++            row["calls"] = ["eye", "target", "up"]
++        row["actual"] = OLD_ACTUAL
++        old_rows.append(json.dumps(row, separators=(",", ":"), ensure_ascii=False))
++        corrected += 1
++    assert corrected == 4 and retained == 2
++    assert sha(marker_bytes(old_rows)) == OLD_MARKERS
++    return {"rawRows": literal, "markerSha256": NEW_MARKERS, "inverseOldMarkerSha256": OLD_MARKERS,
++            "correctedRows": corrected, "retainedRows": retained}
++
++
++def source_observation(raw):
++    lines = raw.decode("utf8", errors="strict").splitlines()
++    totals = [line for line in lines if line.startswith("ℹ tests ")]
++    assert len(totals) == 1 and re.fullmatch(r"ℹ tests [1-9][0-9]*", totals[0])
++    total = int(totals[0].split()[-1])
++    # R111 1254 retained; R112 perspective6 and STL6 newly discovered.
++    assert total >= 1254 + 6 + 6
++    assert not any(line.startswith("# tests ") for line in lines)
++    for name, value in {"pass":total,"suites":0,"fail":0,"cancelled":0,"skipped":0,"todo":0}.items():
++        assert [line for line in lines if line.startswith("ℹ " + name + " ")] == [f"ℹ {name} {value}"]
++    pattern = re.compile(r"✔ (" + "|".join(re.escape(t) for t in TITLES) + r") \([0-9]+(?:\.[0-9]+)?ms\)")
++    assert [m[1] for line in lines if (m := pattern.fullmatch(line))] == TITLES
++    assert sum(any(t in line for t in TITLES) for line in lines) == 6
++    return {"reporter":"spec","aggregateTests":total,"aggregatePasses":total,
++            "tests":6,"passed":6,"titles":TITLES,**marker_observation(lines,"")}
++
++
++def tap_observation(raw, stderr, code):
++    assert code == 0 and not stderr
++    lines = raw.decode("utf8", errors="strict").splitlines()
++    assert lines.count("TAP version 13") == 1
++    assert [line for line in lines if re.fullmatch(r"1\.\.[0-9]+",line)] == ["1..6"]
++    assert [line.removeprefix("# Subtest: ") for line in lines if line.startswith("# Subtest: ")] == TITLES
++    actual = [(m[1],int(m[2]),m[3]) for line in lines if (m:=re.fullmatch(r"(ok|not ok) ([1-9][0-9]*) - (.+)",line))]
++    assert actual == [("ok",i,title) for i,title in enumerate(TITLES,1)]
++    for name,value in {"tests":6,"pass":6,"suites":0,"fail":0,"cancelled":0,"skipped":0,"todo":0}.items():
++        assert [line for line in lines if line.startswith("# " + name + " ")] == [f"# {name} {value}"]
++    return {"reporter":"tap","tests":6,"passed":6,"titles":TITLES,**marker_observation(lines,"# ")}
++
++
++def origin_for(archive, report, members):
++    origin = current_origin(archive,report,members)
++    assert sha(read(PACKAGE/"src/engine.ts")) == ENGINE
++    assert origin["sourceAndWasmMembers"]["src/engine.ts"]["sha256"] == ENGINE
++    assert "dist/engine.js" in origin["compiledMembers"]
++    return origin
++
++
++def check_packed_perspective(stage, consumer, archive, report, evidence):
++    evidence.mkdir(parents=True)
++    members = archive_inventory(archive,report)
++    origin = origin_for(archive,report,members)
++    actual_root = consumer/"node_modules/@tria-rs/web"
++    assert actual_root.is_dir() and actual_root.resolve() == actual_root
++    assert all(not p.is_symlink() for p in actual_root.rglob("*"))
++    actual = {str(p.relative_to(actual_root)):read(p) for p in actual_root.rglob("*") if p.is_file()}
++    assert actual == members and all(read(stage/name)==data for name,data in members.items())
++    source = read(stage/"test"/NAME)
++    assert source == read(PACKAGE/"test"/NAME)
++    installed = transform(source)
++    write(consumer/NAME,installed)
++    write(evidence/("source-"+NAME),source)
++    write(evidence/("installed-"+NAME),installed)
++    emit(evidence/"installed.command.json",COMMAND)
++    try:
++        result = subprocess.run(COMMAND,cwd=consumer,capture_output=True,check=False,timeout=300)
++        code,stdout,stderr = result.returncode,result.stdout,result.stderr
++    except subprocess.TimeoutExpired as exc:
++        code,stdout,stderr = 124,exc.stdout or b"",exc.stderr or b""
++    write(evidence/"installed.stdout",stdout)
++    write(evidence/"installed.stderr",stderr)
++    write(evidence/"installed.exit",f"{code}\n".encode())
++    observed = tap_observation(stdout,stderr,code)
++    value = {"schema":"tria-r112-perspective-ordinary-installed-v1","status":"PASS","scope":SCOPE,
++             "origin":origin,"fixture":{"source":measure(source),"installed":measure(installed),
++                                        "literalReplacements":4,"inverseExact":True},
++             "run":{"exit":code,"stdout":measure(stdout),"stderr":measure(stderr),
++                    "actualTapStdout":stdout.decode("utf8",errors="strict"),**observed}}
++    emit(evidence/"installed-receipt.json",value)
++    return value
++
++
++def join(source_log, package_report, archive, evidence):
++    raw_report = read(package_report)
++    report = strict_json(raw_report)
++    packed = report["perspectiveSnapshotWitness"]
++    assert set(packed)=={"schema","status","scope","origin","fixture","run"}
++    assert packed["schema"]=="tria-r112-perspective-ordinary-installed-v1"
++    assert packed["status"]=="PASS" and packed["scope"]==SCOPE
++    assert strict_json(read(evidence/"installed-receipt.json")) == packed
++    assert origin_for(archive,report,archive_inventory(archive,report)) == packed["origin"]
++    source = read(PACKAGE/"test"/NAME)
++    installed = transform(source)
++    assert read(evidence/("source-"+NAME))==source and read(evidence/("installed-"+NAME))==installed
++    assert packed["fixture"]=={"source":measure(source),"installed":measure(installed),"literalReplacements":4,"inverseExact":True}
++    assert strict_json(read(evidence/"installed.command.json"))==COMMAND
++    stdout,stderr = read(evidence/"installed.stdout"),read(evidence/"installed.stderr")
++    assert read(evidence/"installed.exit")==b"0\n"
++    observed = tap_observation(stdout,stderr,0)
++    assert packed["run"]=={"exit":0,"stdout":measure(stdout),"stderr":measure(stderr),
++                           "actualTapStdout":stdout.decode("utf8",errors="strict"),**observed}
++    raw_source = read(source_log)
++    source_observed = source_observation(raw_source)
++    assert source_observed["titles"]==observed["titles"] and source_observed["rawRows"]==observed["rawRows"]
++    return {"schema":"tria-r112-perspective-ordinary-source-installed-v1","status":"PASS","scope":SCOPE,
++            "origin":packed["origin"],"sourceLog":measure(raw_source),"packageReport":measure(raw_report),
++            "source":source_observed,"installed":observed,"installedRaw":{"stdout":measure(stdout),"stderr":measure(stderr)},
++            "literalSourceInstalledEqual":True,"noRepeatedRuntime":True}
++
++
++def main():
++    p=argparse.ArgumentParser(description=__doc__)
++    for name in ("source-log","package-report","archive","evidence"):
++        p.add_argument("--"+name,required=True,type=Path)
++    a=p.parse_args()
++    print(json.dumps(join(a.source_log,a.package_report,a.archive,a.evidence),sort_keys=True,separators=(",",":")))
++
++
++if __name__=="__main__":
++    main()
+diff --git a/scripts/test_build_pages.py b/scripts/test_build_pages.py
+index 4dbcda8cfe2a7abe919701e521b1bae729b841b7..015266ba52459908b01b6dec97ea619fa6c44fbd 100644
+--- a/scripts/test_build_pages.py
++++ b/scripts/test_build_pages.py
+@@ -5405,19 +5405,20 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
+                       "- 'scripts/r111-studio-scene-pointer-ownership/**'"):
+             self.assertIn(exact, workflow)
+         body = workflow.split(step, 1)[1].split('\n      - ', 1)[0]
+-        command = 'bash scripts/r111-studio-scene-pointer-ownership/run-ordinary.sh "$ROOT" "$P" "$B" "$E"'
++        command = 'bash scripts/r111-studio-scene-pointer-ownership/run-r112-current.sh "$ROOT" "$P" "$B" "$E"'
+         self.assertEqual(workflow.count(command), 1)
+         for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-scene-pointer-ownership"',
+                       'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', command):
+             self.assertIn(exact, body)
+         pins = {'scripts/r111-studio-scene-pointer-ownership.test.cjs': 'b7e9ace01fec0c9e690fa2c734dc6053e67169115cbcc2fddfb29bcc849df8bb', 'scripts/r111-studio-scene-pointer-ownership/README.md': '0111443e7818fd28b1714565cf048ea3a06aefb5b619c454b33eb16c0eac64af', 'scripts/r111-studio-scene-pointer-ownership/browser.cjs': 'ed307f17adff7a8bce96e4a2c2fafa790dbb538e1f42ad3f2e74d415560dbab7', 'scripts/r111-studio-scene-pointer-ownership/run-ordinary.sh': '9576dcb6af00e936e2cebba1f7fc19ca82599c66cf8d533a4b15812aee519a12', 'scripts/r111-studio-scene-pointer-ownership/browser-v2.cjs': '3a77038fe122d0b23d1533c09074d2b00fe3cabfcbb9c128f9004225fed7d175', 'scripts/r111-studio-scene-pointer-ownership/verify-browser.py': '146df63da55a6bd6b345f3d19836d966187311e0cd13b8668a5945bac854c04a', 'scripts/r111-studio-scene-pointer-ownership/verify-source.py': '0ab0f181005133115dbbbbaa72b0fa1eaeb4afbe9b153c45539067cd08de60aa', 'scripts/r111-studio-scene-pointer-ownership/prepare-ordinary.py': '4f50ea2a0ee0c3250c432459136a97dee45067376beacf905eb934bc06be69d4', 'scripts/r111-studio-scene-pointer-ownership/verify-browser-v2.py': 'b621e5d2d0715a09ef687a3dda0a8e0f5c3f558e0a5062ecd256a8970cd05e19'}
++        pins.update({'scripts/r111-studio-scene-pointer-ownership/prepare-r112.py': 'd3e70b7174ed086d061efdbf161e07980af434dd50814811e3ac7681adf0e0ac', 'scripts/r111-studio-scene-pointer-ownership/run-r112-current.sh': '7f5ece48f56304a80616b5b5a998ac10a2aa8a80d00aeb4999efc45d521fe387'})
+         folder = ROOT / "scripts/r111-studio-scene-pointer-ownership"
+         self.assertEqual({n for n in pins if n.startswith("scripts/r111-studio-scene-pointer-ownership/")},
+                          {p.relative_to(ROOT).as_posix() for p in folder.rglob("*") if p.is_file()})
+         for name, expected in pins.items():
+             self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
+-        wrapper = (folder / "run-ordinary.sh").read_text(encoding="utf8")
+-        prepare = (folder / "prepare-ordinary.py").read_text(encoding="utf8")
++        wrapper = (folder / "run-r112-current.sh").read_text(encoding="utf8")
++        prepare = (folder / "prepare-r112.py").read_text(encoding="utf8")
+         browser = (folder / "browser-v2.cjs").read_text(encoding="utf8")
+         ast.parse(prepare)
+         ast.parse((folder / "verify-browser-v2.py").read_text(encoding="utf8"))
+@@ -5438,7 +5439,66 @@ class PagesNormalRepairLessonTests(unittest.TestCase):
+             self.assertNotIn(forbidden, wrapper)
+             self.assertNotIn(forbidden, prepare)
+         html = (ROOT / "apps/studio/index.html").read_bytes()
+-        self.assertEqual(hashlib.sha256(html).hexdigest(), "079229b3542a9a4ee5e6cd0d53ef9da58b1d11350220673ed355684f5a544c47")
++        self.assertEqual(hashlib.sha256(html).hexdigest(), "c71d3af966a397e856081234b7c3c72243bc34149bfc8135232e6d7143d41cda")
++        line = b"  shot = false; // A pending PNG request belongs to the previous Exhibit.\n"
++        self.assertEqual(html.count(line), 1)
++        self.assertEqual(hashlib.sha256(html.replace(line,b"")).hexdigest(), "079229b3542a9a4ee5e6cd0d53ef9da58b1d11350220673ed355684f5a544c47")
++        self.assertIn('capture current python3 -B "$S/prepare-r112.py"', wrapper)
++
++
++    def test_permanent_r112_studio_png_request_ownership_gate(self):
++        import ast
++        import hashlib
++        from package import ROOT
++        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
++        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
++        prior = '      - name: R111 current Studio scene pointer ownership\n'
++        step = '      - name: R112 current Studio PNG request ownership\n'
++        upload = '      - uses: actions/upload-artifact@v4'
++        self.assertEqual(workflow.count(build), 1)
++        self.assertEqual(workflow.count(step), 1)
++        self.assertLess(workflow.index(build), workflow.index(prior))
++        self.assertLess(workflow.index(prior), workflow.index(step))
++        self.assertLess(workflow.index(step), workflow.index(upload))
++        for exact in ("- 'scripts/r112-studio-png-request-ownership.test.cjs'",
++                      "- 'scripts/r112-studio-png-request-ownership/**'"):
++            self.assertIn(exact, workflow)
++        body = workflow.split(step,1)[1].split('\n      - ',1)[0]
++        command = 'bash scripts/r112-studio-png-request-ownership/run-ordinary.sh "$ROOT" "$P" "$B" "$E"'
++        self.assertEqual(workflow.count(command),1)
++        for exact in ('E="$RUNNER_TEMP/pages-browser-evidence/studio-png-request-ownership"',
++                      'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',command):
++            self.assertIn(exact,body)
++        pins = {'scripts/r112-studio-png-request-ownership.test.cjs': '03f4300e750c0453449567b62af9f6b786084886da37c7efbcb910b31770333c', 'scripts/r112-studio-png-request-ownership/verify-pair.py': '44682535eeb211654157cace7b4ef420429813eaab9a1e9403b403bf27b5e747', 'scripts/r112-studio-png-request-ownership/browser.cjs': '20d0c29f9169e5d15b71e3a063ba5f421199521ca26d26bdea845978199d6d97', 'scripts/r112-studio-png-request-ownership/run-ordinary.sh': '52b05bae173cd2dcefe762e98ee5774a4a8ee208b42c45da2e608943853a2fb5', 'scripts/r112-studio-png-request-ownership/verify-browser.py': '69b1ae89589efec4295dbef9166a7dc1537f2bfee66f49c9d6b1f58d9e72910e', 'scripts/r112-studio-png-request-ownership/verify-source.py': '6f7b8519adcb9fa64bcef6e1c29521bb1df92a8d9d169fd6c18e699c9ccfd3b9', 'scripts/r112-studio-png-request-ownership/prepare-ordinary.py': 'e41f204152254eeb2532ddcdf23efd5817be0d4f418168d0d50f6eb53a93e41c', 'scripts/r112-studio-png-request-ownership/old-pair-pin.json': '0a1cfdf82f6f7b7c74d0ce26e12c3018df1b557a6dc116d3fb7f39525b762ad1'}
++        folder = ROOT / "scripts/r112-studio-png-request-ownership"
++        self.assertEqual({n for n in pins if n.startswith("scripts/r112-studio-png-request-ownership/")},
++                         {p.relative_to(ROOT).as_posix() for p in folder.rglob("*") if p.is_file()})
++        for name, expected in pins.items():
++            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(),expected,name)
++        wrapper = (folder / "run-ordinary.sh").read_text(encoding="utf8")
++        prepare = (folder / "prepare-ordinary.py").read_text(encoding="utf8")
++        browser = (folder / "browser.cjs").read_text(encoding="utf8")
++        for name in ("prepare-ordinary.py","verify-source.py","verify-browser.py","verify-pair.py"):
++            ast.parse((folder / name).read_text(encoding="utf8"))
++        for exact in ('trap finish EXIT','capture prepare python3 -B scripts/r109-studio-authored-metallic/prepare-ordinary.py',
++                      'capture source env TRIA_R112_STUDIO_SOURCE="$R/apps/studio/index.html" node --test --test-reporter=tap',
++                      'capture source-guard python3 -B "$S/verify-source.py" new',
++                      'capture browser node "$S/browser.cjs" "$R" "$P/studio/index.html" "$E/raw" new',
++                      'capture verify python3 -B "$S/verify-browser.py" "$R" "$P/studio/index.html" "$B" "$E/raw" new',
++                      'capture pair python3 -B "$S/verify-pair.py" "$S/old-pair-pin.json"',
++                      'controlled_fixed=1 controlled_healthy=4 browser_fixed=1 browser_healthy=1 raw_browser=5 paired_healthy_exact=1 reused_pages_build=1'):
++            self.assertIn(exact,wrapper)
++        self.assertEqual(wrapper.count('capture browser node "$S/browser.cjs"'),1)
++        self.assertIn("e.isTrusted",browser)
++        self.assertIn("p.mouse.click(",browser)
++        self.assertNotIn("dispatchEvent(",browser.replace("no dispatchEvent or direct product handler invocation.",""))
++        for forbidden in ('continue-on-error:','cargo build','npm install','scripts/studio.py --output',
++                          'scripts/build_pages.py --output','cp -a "$P"'):
++            self.assertNotIn(forbidden,body)
++            self.assertNotIn(forbidden,wrapper)
++            self.assertNotIn(forbidden,prepare)
++        self.assertEqual(hashlib.sha256((ROOT / "apps/studio/index.html").read_bytes()).hexdigest(),
++                         "c71d3af966a397e856081234b7c3c72243bc34149bfc8135232e6d7143d41cda")
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/scripts/test_release_quality.py b/scripts/test_release_quality.py
+index 6ab52c07570b6c774429776e6277502399b5dae0..428d1f61c67eecfda7f80f086935afd4e2a5ccd8 100644
+--- a/scripts/test_release_quality.py
++++ b/scripts/test_release_quality.py
+@@ -296,7 +296,15 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
+                 self.assertEqual(broad.split().count(cell_test), 1)
+                 topology_test = "r110_visible_raw_custom_shader_topology_requires_typed_denial"
+                 sprite_test = "r111_cold_decoded_empty_particle_texture_has_no_residency_or_upload"
++                size_test = "r112_nonpositive_particle_size_must_not_render"
+                 if strict:
++                    self.assertIn(size_test, skipped)
++                    self.assertEqual(broad.split().count(size_test), 1)
++                    self.assertEqual(names.count("r112-nonpositive-particle-size-proof"), 1)
++                    self.assertLess(names.index("r111-empty-particle-texture-proof"), names.index("r112-nonpositive-particle-size-proof"))
++                    self.assertLess(names.index("r112-nonpositive-particle-size-proof"), names.index("native-window"))
++                    size = next(row["command"] for row in checks if row["name"] == "r112-nonpositive-particle-size-proof")
++                    self.assertEqual(size, "bash scripts/r112-nonpositive-particle-size/run.sh " + str(report.parent / "r112-native-nonpositive-particle-size"))
+                     self.assertIn(sprite_test, skipped)
+                     self.assertEqual(broad.split().count(sprite_test), 1)
+                     self.assertEqual(names.count("r111-empty-particle-texture-proof"), 1)
+@@ -320,6 +328,9 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
+                     selected = next(row["command"] for row in checks if row["name"] == "r74-display-capture-proof")
+                     self.assertEqual(selected, "bash scripts/r74-display-capture/run-quality.sh " + str(report.parent / "r74-display-capture"))
+                 else:
++                    self.assertNotIn(size_test, skipped)
++                    self.assertEqual(broad.split().count(size_test), 0)
++                    self.assertNotIn("r112-nonpositive-particle-size-proof", names)
+                     self.assertNotIn(topology_test, skipped)
+                     self.assertNotIn("r110-raw-custom-topology-proof", names)
+                     self.assertNotIn(sprite_test, skipped)
+@@ -1285,7 +1296,62 @@ class R109OrdinaryRegistrationTests(unittest.TestCase):
+         for name in ("r111-tga32-alpha.test.mjs","r111-animation-self-stop.test.mjs"):
+             self.assertTrue((ROOT/"packages/tria-web/test"/name).is_file(),name)
+         self.assertEqual(hashlib.sha256((ROOT/"scripts/r111_animation_ordinary.py").read_bytes()).hexdigest(),
+-                         "5983415e7103c98a6a663c22d64fa412c3e18647645d3e19bea18d59c28e3c28")
++                         "a72a4d8f37662e0ec807cfbe70b67af74d9c9d61fc5e388c71b669898405fad9")
++
++
++    def test_r112_native_fixtures_join_existing_report_without_rerun(self):
++        import copy
++        import runpy
++        guard=runpy.run_path(str(ROOT/"scripts/verify-r112-native-ordinary.py"))
++        names=[name for group in guard["REQUIRED"].values() for name in group]
++        self.assertEqual(len(names),11)
++        rows=[{"name":name,"command":guard["CORE_COMMAND"]+suffix,
++               "exit":0,"failed":0,"passed":guard["MIN_AGGREGATE"],"ignored":0,"tests":names}
++              for name,suffix in (("core-tests",""),("core-release-tests"," --release"))]
++        report={"checks":rows}
++        self.assertEqual(len(guard["verify_report"](report)),2)
++        for action in ("missing","duplicate","failed","wrong-command","duplicate-row","selected-only"):
++            with self.subTest(action=action):
++                bad=copy.deepcopy(report)
++                if action=="missing": bad["checks"][0]["tests"].pop()
++                elif action=="duplicate": bad["checks"][1]["tests"].append(names[0])
++                elif action=="failed": bad["checks"][0]["failed"]=1
++                elif action=="wrong-command": bad["checks"][1]["command"]+=" --ignored"
++                elif action=="duplicate-row": bad["checks"].append(bad["checks"][0])
++                else: bad["checks"][0]["passed"]=len(names)
++                with self.assertRaises(ValueError): guard["verify_report"](bad)
++        for path in guard["SOURCES"]:
++            self.assertTrue((ROOT/path).is_file(),path)
++        script=(ROOT/"scripts/check.py").read_text()
++        self.assertEqual(script.count("scripts/verify-r112-native-ordinary.py"),1)
++        self.assertLess(script.index("scripts/verify-r111-native-ordinary.py"),script.index("scripts/verify-r112-native-ordinary.py"))
++        self.assertLess(script.index("scripts/verify-r112-native-ordinary.py"),script.index("run('core-no-default-tests'"))
++        self.assertIn("mod r112_line_clip_tests;",(ROOT/"crates/tria-render/src/raster.rs").read_text())
++        workflow=(ROOT/".github/workflows/ci.yml").read_text()
++        for name in ("r112_terrain_boundary_normals","r112_stl_facet_boundaries","r112_line_clip_tests"):
++            self.assertNotIn("--test "+name,workflow)
++
++
++    def test_r112_package_witnesses_join_one_current_aggregate(self):
++        workflow=(ROOT/".github/workflows/ci.yml").read_text()
++        block=workflow.split("Web package is current, typechecks and passes its tests",1)[1].split("Clean-room first local GLB preview",1)[0]
++        aggregate="node --test --test-reporter=spec packages/tria-web/test/*.test.mjs"
++        consumer="python3 scripts/npm_consumer.py --r109-genuine-browser"
++        self.assertEqual(block.count(aggregate),1)
++        self.assertEqual(block.count(consumer),1)
++        self.assertEqual(block.count("mkdir -p dist/r112-sdk"),1)
++        for name in ("verify-r112-stl-facet-boundaries-ordinary.py","r112_perspective_ordinary.py"):
++            command="python3 -B scripts/"+name+' --source-log "$source_tap"'
++            self.assertEqual(block.count(command),1)
++            self.assertLess(block.index(consumer),block.index(command))
++            self.assertLess(block.index("mkdir -p dist/r112-sdk"),block.index(command))
++        script=(ROOT/"scripts/npm_consumer.py").read_text()
++        self.assertEqual(script.count('package_report["stlFacetBoundaryWitness"]=check_packed_stl_facet_boundaries('),1)
++        self.assertEqual(script.count('package_report["perspectiveSnapshotWitness"]=check_packed_perspective('),1)
++        for name in ("r112-stl-facet-boundaries.test.mjs","r112-perspective-snapshot.test.mjs"):
++            self.assertTrue((ROOT/"packages/tria-web/test"/name).is_file(),name)
++        self.assertEqual(hashlib.sha256((ROOT/"scripts/r112_perspective_ordinary.py").read_bytes()).hexdigest(),
++                         "29d1d64b3f0d212a0d0ac1ffdba20d33bb1a8b30daa0224352d9cf6849009872")
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/scripts/verify-r112-native-ordinary.py b/scripts/verify-r112-native-ordinary.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..afd33f04008f94bc67917419af84122a6a8ee53d
+--- /dev/null
++++ b/scripts/verify-r112-native-ordinary.py
+@@ -0,0 +1,130 @@
++#!/usr/bin/env python3
++"""Join R112 native test discovery to the existing broad core report, without rerunning tests."""
++import argparse
++from collections import Counter
++import hashlib
++import json
++import os
++from pathlib import Path
++import subprocess
++
++ROOT = Path(__file__).resolve().parents[1]
++REQUIRED = {
++    'cpu': (
++        'raster::r112_line_clip_tests::extreme_outside_first_clips_to_plane',
++        'raster::r112_line_clip_tests::extreme_outside_first_raster_preserves_visible_segment',
++        'raster::r112_line_clip_tests::healthy_clipping_and_direction_controls',
++    ),
++    'geometry': (
++        'anisotropic_planar_dual_slope',
++        'two_by_two_reflected_single_slope',
++        'flat_grid_exact_control',
++        'nonlinear_interior_centered_stencil_control',
++        'invalid_terrain_inputs_control',
++    ),
++    'stl': (
++        'r112_stl_facet_boundary_controls',
++        'r112_stl_facet_boundary_prior_denials',
++        'r112_stl_facet_boundary_required',
++    ),
++}
++SOURCES = (
++    'crates/tria-render/src/raster.rs',
++    'crates/tria-render/src/r112_line_clip_tests.rs',
++    'crates/tria-geometry/src/procedural_v5.rs',
++    'crates/tria-geometry/tests/r112_terrain_boundary_normals.rs',
++    'crates/tria-geometry/src/formats.rs',
++    'crates/tria-geometry/tests/r112_stl_facet_boundaries.rs',
++    'crates/tria-geometry/tests/r112-stl-facet-boundaries.tsv',
++    'scripts/verify-r112-stl-facet-boundaries.py',
++    'scripts/check.py',
++    'scripts/verify-r112-native-ordinary.py',
++)
++# Previous accepted broad aggregate 2234, plus these eleven new tests.
++MIN_AGGREGATE = 2234 + 11
++CORE_COMMAND = 'cargo test --manifest-path Cargo.toml --locked --workspace --all-features'
++
++
++def sha(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def verify_report(report):
++    rows = {}
++    for name, command in (
++        ('core-tests', CORE_COMMAND),
++        ('core-release-tests', CORE_COMMAND + ' --release'),
++    ):
++        matching = [row for row in report['checks'] if row['name'] == name]
++        if len(matching) != 1:
++            raise ValueError(f'{name}: expected exactly one existing broad test report')
++        row = matching[0]
++        if row.get('command') != command or row.get('exit') != 0 or row.get('failed') != 0:
++            raise ValueError(f'{name}: broad locked test command or completion mismatch')
++        tests = row.get('tests')
++        if not isinstance(tests, list) or not all(isinstance(test, str) for test in tests):
++            raise ValueError(f'{name}: missing actual named successful test inventory')
++        counts = Counter(tests)
++        for scope, required in REQUIRED.items():
++            for test in required:
++                if counts[test] != 1:
++                    raise ValueError(f'{name}/{scope}: expected exactly one successful {test!r}; got {counts[test]}')
++        if not isinstance(row.get('passed'), int) or row['passed'] < MIN_AGGREGATE:
++            raise ValueError(f'{name}: incomplete aggregate pass count')
++        rows[name] = {
++            'command': command,
++            'passedAggregate': row['passed'],
++            'failedAggregate': row['failed'],
++            'ignoredAggregate': row.get('ignored'),
++            'r112NamedSuccesses': {scope: list(required) for scope, required in REQUIRED.items()},
++        }
++    return rows
++
++
++def source_receipt():
++    files = {}
++    for name in SOURCES:
++        data = (ROOT / name).read_bytes()
++        files[name] = {'bytes': len(data), 'sha256': sha(data)}
++    # A gitless distribution still supports local native checks; only claim
++    # provider checkout provenance when a current exact Git identity is available.
++    git = None
++    if (ROOT / '.git').exists():
++        head, tree = subprocess.check_output(
++            ['git', 'rev-parse', 'HEAD', 'HEAD^{tree}'], cwd=ROOT, text=True
++        ).splitlines()
++        git = {'commit': head, 'tree': tree}
++    if os.environ.get('GITHUB_ACTIONS') == 'true':
++        if git is None or git['commit'] != os.environ.get('GITHUB_SHA'):
++            raise ValueError('R112 native source receipt differs from current provider checkout')
++        for name in SOURCES:
++            blob = subprocess.check_output(['git', 'show', f'HEAD:{name}'], cwd=ROOT)
++            if sha(blob) != files[name]['sha256']:
++                raise ValueError(f'R112 native source changed after checkout: {name}')
++    return {'git': git, 'files': files}
++
++
++def main():
++    p = argparse.ArgumentParser(description=__doc__)
++    p.add_argument('--report', type=Path, required=True)
++    p.add_argument('--out', type=Path, required=True)
++    a = p.parse_args()
++    raw = a.report.read_bytes()
++    report = json.loads(raw)
++    receipt = {
++        'schema': 'tria-r112-native-ordinary-broad-discovery-v1',
++        'status': 'PASS',
++        'scope': 'named native source test successes; no targeted rerun, raw output or timing claim',
++        'report': {'bytes': len(raw), 'sha256': sha(raw), 'platform': report['platform'], 'rustc': report['rustc']},
++        'checks': verify_report(report),
++        'source': source_receipt(),
++        'noRepeatedRuntime': True,
++    }
++    a.out.parent.mkdir(parents=True, exist_ok=True)
++    text = json.dumps(receipt, sort_keys=True, separators=(',', ':')) + '\n'
++    a.out.write_text(text, encoding='utf-8')
++    print('R112_NATIVE_ORDINARY ' + text, end='')
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/scripts/verify-r112-stl-facet-boundaries-ordinary.py b/scripts/verify-r112-stl-facet-boundaries-ordinary.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..22b41b7d644fbb180bf0b72d130df3fd1e45eb77
+--- /dev/null
++++ b/scripts/verify-r112-stl-facet-boundaries-ordinary.py
+@@ -0,0 +1,228 @@
++#!/usr/bin/env python3
++"""Join one broad R112 Web source spec run to one retained installed STL TAP witness."""
++import argparse
++import hashlib
++import json
++import re
++import runpy
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++FIXTURE = "packages/tria-web/test/r112-stl-facet-boundaries.test.mjs"
++CORPUS = "crates/tria-geometry/tests/r112-stl-facet-boundaries.tsv"
++NATIVE = "crates/tria-geometry/tests/r112_stl_facet_boundaries.rs"
++GUARD = "scripts/verify-r112-stl-facet-boundaries.py"
++SOURCE_SHA = "96d1f4aa37f3bda12f3a346e0403ffd7c3823ba10ee21667ca8a40979590fd57"
++INSTALLED_SHA = "39049352793e9be0988e60df14255c037dd6988eb4cc2f171476cfede1a246a9"
++CORPUS_SHA = "0066a76d5d6ae8ea857f8af26dc884afa93ed3d1a4a4a2206618989f998939e6"
++FROZEN_GUARD_SHA = "901ebfeb3e835577870b8ac2346a35fbf6c7a7b2a12c6a1e778a5da99694a421"
++NATIVE_FROZEN_SHA = "67f72a970f7c992156955c536382619a658c375834babfd435e8901b16633a01"
++# Only the current fixture pin may be updated following the actual canonical
++# formatter; historical native evidence and immutable test semantics stay fixed.
++NATIVE_CURRENT_SHA = "67f72a970f7c992156955c536382619a658c375834babfd435e8901b16633a01"
++OLD_CANONICAL_MARKERS = "6bb346efa438122477536aefe2a6f6d9c613a195330c39099b06d5b4f79b8522"
++OLD_TAP_MARKERS = "4f32879df1ba43bc46bc143de3e889d9ad4e1d72e4e76fa4c233ef87535acaea"
++# Expected current marker stream is the frozen independently authored desired
++# oracle, not a claim that a new compiled WASM runtime has already executed.
++NEW_CANONICAL_MARKERS = "4e8320410e876ace67be35f72abcff616544381370cf5b4bc3574fde31aeba17"
++NEW_TAP_MARKERS = "0f2e2768de071b25cecd39ffde0c5550eff707fa6cad4e8870c50b69cfa06190"
++TAG = "R112_STL_WEB "
++COMMAND = ["node", "--test", "--test-reporter=tap", "r112-stl-facet-boundaries.test.mjs"]
++TAP_SEPARATOR = chr(92) * 2 + "t"
++
++
++def sha(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def unique_json(text):
++    def pairs(items):
++        result = {}
++        for key, value in items:
++            assert key not in result
++            result[key] = value
++        return result
++    return json.loads(text, object_pairs_hook=pairs)
++
++
++def frozen(root):
++    path = root / GUARD
++    assert sha(path.read_bytes()) == FROZEN_GUARD_SHA
++    g = runpy.run_path(str(path), run_name="r112_stl_frozen_guard")
++    assert g["CORPUS_SHA"] == CORPUS_SHA and g["SOURCE_SHA"] == SOURCE_SHA
++    assert g["INSTALLED_SHA"] == INSTALLED_SHA and g["NATIVE_SHA"] == NATIVE_FROZEN_SHA
++    assert sha((root / NATIVE).read_bytes()) == NATIVE_CURRENT_SHA
++    return g
++
++
++def corpus(root):
++    guard = frozen(root)
++    guard["fixtures"](root)
++    data = (root / CORPUS).read_bytes()
++    assert sha(data) == CORPUS_SHA
++    return data
++
++
++def transformed(source, root):
++    guard = frozen(root)
++    assert sha(source) == SOURCE_SHA
++    installed = guard["transform"](source)
++    assert sha(installed) == INSTALLED_SHA
++    return installed
++
++
++def origin(root):
++    assert sha((root / NATIVE).read_bytes()) == NATIVE_CURRENT_SHA
++    # Previous actual OLD provenance is fixed; neither receipt implies a new
++    # execution. The ordinary native discovery gate checks current test names.
++    return {
++        "nativeFrozenFixtureSha256": NATIVE_FROZEN_SHA, "nativeCurrentFixtureSha256": NATIVE_CURRENT_SHA,
++        "nativeOld": {"run":53218149137,"job":164802254673,"artifact":18432973168,
++                      "archiveSha256":"07b9dec0be109f1c365fe115773447bbc98fdcd16f9dddabc96591f5d901e125",
++                      "laneCommit":"7115298b20de5a81de3738a08a994b6918599ca9",
++                      "laneTree":"16e981f76c9da6062e6d0055ac7c039e0e8a85a7",
++                      "debugReleaseReceiptSha256":"a0eb32f822858a30a270c4984b6fde9c975bf591b6f07a856d1b2d64c6994c2c",
++                      "markerSha256":"9f3b2cc768b8fbf3fd5e9b850f5ef43b968cfc6154154302e1673701a543a758",
++                      "testsPerProfile":3,"passed":2,"failed":1,"rows":18,"divergences":6},
++        "webOld": {"archiveSha256":"2e5b9c04aced782a3654ff9659eed949ea4eac5a53e4c636b686484fa7d1c2fc",
++                   "canonicalSha256":"aa8406beb7ec9be4f6ad81a5ffd944ebca15a4f5739b0b21b653037a375c80b2",
++                   "sourceStdoutSha256":"9cf3ceb889f04675e8c4a1cb2805da05f18043d76b21f27e39e40e6d959e3c84",
++                   "sourceReceiptSha256":"91f176df11faeab0458c1e7801ff90199582ae0baaa64d4d2194bb34cb0c20c6",
++                   "installedStdoutSha256":"53084d6542619798e722214bf56e03252f2f4a8f37d928e00c9b792c57b689c4",
++                   "installedReceiptSha256":"689449452a78cd02cffa1933435800ae6bbfe3e608c9af86f1cfd5cfccf6aee3",
++                   "rawMarkerSha256":OLD_TAP_MARKERS,"canonicalMarkerSha256":OLD_CANONICAL_MARKERS,
++                   "testsPerRoute":6,"passed":4,"failed":2,"rows":36,"divergences":12,"retained":24},
++    }
++
++
++def stream(rows):
++    return "\n".join(rows).encode()
++
++
++def marker_rows(stdout, prefix):
++    lines = stdout.splitlines()
++    rows = [line.removeprefix(prefix) for line in lines if line.startswith(prefix)]
++    assert len(rows) == sum(TAG in line for line in lines) == 36
++    return rows
++
++
++def canonical_rows(root, guard, actual):
++    fixtures = guard["fixtures"](root)
++    expected = [line for e in guard["ENTRIES"] for line in guard["expected_rows"](fixtures, False, e)]
++    old = [line for e in guard["ENTRIES"] for line in guard["expected_rows"](fixtures, True, e)]
++    assert actual == expected and len(set(actual)) == 36
++    assert sha(stream(actual)) == NEW_CANONICAL_MARKERS
++    assert sha(stream([row.replace("\t", TAP_SEPARATOR) for row in actual])) == NEW_TAP_MARKERS
++    # Invert only the final observation column for target cases. Every wire,
++    # case, route, length and digest must match the actual old scope.
++    restored, retained = [], []
++    changed = 0
++    for current, historical in zip(actual, old, strict=True):
++        cur = current.split("\t")
++        prev = historical.split("\t")
++        assert len(cur) == len(prev) == 6 and cur[:-1] == prev[:-1]
++        if cur[2] == "target":
++            assert cur[5].startswith("deny:") and prev[5].startswith("mesh:")
++            changed += 1
++            restored.append("\t".join(cur[:-1] + [prev[5]]))
++        else:
++            assert current == historical
++            retained.append(current)
++            restored.append(current)
++    assert changed == 12 and len(retained) == 24 and restored == old
++    assert sha(stream(restored)) == OLD_CANONICAL_MARKERS
++    assert sha(stream([row.replace("\t", TAP_SEPARATOR) for row in restored])) == OLD_TAP_MARKERS
++    return {"status":"PASS","rows":36,"correctedRows":12,"retainedRows":24,"oldDivergences":0,
++            "canonicalMarkerSha256":sha(stream(actual)),"retainedMarkerSha256":sha(stream(retained)),
++            "inverseActualOldCanonicalMarkerSha256":OLD_CANONICAL_MARKERS,
++            "inverseActualOldTapMarkerSha256":OLD_TAP_MARKERS,"canonicalMarkerRows":actual}
++
++
++def source_observation(root, stdout):
++    guard = frozen(root)
++    lines = stdout.splitlines()
++    tests = [line for line in lines if line.startswith("ℹ tests ")]
++    assert len(tests) == 1 and not any(line.startswith("# tests ") for line in lines)
++    assert re.fullmatch(r"ℹ tests [1-9][0-9]*", tests[0])
++    total = int(tests[0].split()[-1])
++    # Prior accepted R111 aggregate 1254 + six STL and six SDK tests.
++    assert total >= 1266
++    for key,count in (("suites",0),("pass",total),("fail",0),("cancelled",0),("skipped",0),("todo",0)):
++        assert [line for line in lines if line.startswith("ℹ " + key + " ")] == [f"ℹ {key} {count}"]
++    titles = guard["TITLES"]
++    pattern = re.compile(r"✔ (" + "|".join(re.escape(x) for x in titles) + r") \([0-9]+(?:\.[0-9]+)?ms\)")
++    assert [m[1] for line in lines if (m := pattern.fullmatch(line))] == list(titles)
++    assert sum(any(title in line for title in titles) for line in lines) == len(titles)
++    assert "R112_STL_WEB_BOUNDARY_REQUIRED" not in stdout
++    rows = marker_rows(stdout, TAG)
++    return {"reporter":"spec","aggregateTests":total,"aggregatePasses":total,"tests":6,"passed":6,
++            "sourceFixtureSha256":SOURCE_SHA,**canonical_rows(root,guard,rows)}
++
++
++def installed_observation(root, stdout, stderr, exitcode, executed):
++    guard = frozen(root)
++    receipt = guard["web"](root,stdout,stderr,exitcode,False,"installed",executed)
++    assert receipt == {"tests":6,"passed":6,"failed":0,"rows":36,"divergences":0,"retained":24,
++                       "markerSha256":NEW_TAP_MARKERS,"canonicalMarkerSha256":NEW_CANONICAL_MARKERS,
++                       "sourceFixtureSha256":SOURCE_SHA,"executedFixtureSha256":INSTALLED_SHA,
++                       "route":"installed","literalReplacements":5}
++    raw = marker_rows(stdout, "# "+TAG)
++    canonical = [row.replace(TAP_SEPARATOR,"\t") for row in raw]
++    assert exitcode == 0 and not stderr
++    return {"schema":"tria-r112-stl-facet-boundary-installed-v1","reporter":"tap",
++            **receipt,"corpusSha256":CORPUS_SHA,"frozenGuardSha256":FROZEN_GUARD_SHA,"inverseExact":True,
++            "exit":0,"stderrBytes":0,"stderrSha256":sha(b""),"stdoutBytes":len(stdout.encode()),
++            "stdoutSha256":sha(stdout.encode()),"actualStderrEmpty":True,"historicalOrigin":origin(root),
++            "literalTapMarkerRows":raw,**canonical_rows(root,guard,canonical)}
++
++
++def regular_file(p):
++    assert p.is_file() and not p.is_symlink()
++    return p.read_bytes()
++
++
++def actual_installed_evidence(root, evidence, fixture, reported):
++    assert evidence.is_dir() and not evidence.is_symlink()
++    source_path = evidence / "source-r112-stl-facet-boundaries.test.mjs"
++    installed_path = evidence / "installed-r112-stl-facet-boundaries.test.mjs"
++    assert regular_file(source_path) == fixture
++    assert regular_file(installed_path) == transformed(fixture,root)
++    assert regular_file(evidence / "r112-stl-facet-boundaries.tsv") == corpus(root)
++    assert unique_json(regular_file(evidence / "installed.command.json").decode()) == COMMAND
++    raw,err = (regular_file(evidence / x) for x in ("installed.stdout","installed.stderr"))
++    assert regular_file(evidence / "installed.exit") == b"0\n"
++    replay = installed_observation(root,raw.decode("utf8",errors="strict"),err.decode("utf8",errors="strict"),0,installed_path)
++    assert replay == unique_json(regular_file(evidence/"installed-receipt.json").decode()) == reported
++    return {"command":COMMAND,"exit":0,"stdoutBytes":len(raw),"stdoutSha256":sha(raw),
++            "stderrBytes":len(err),"stderrSha256":sha(err),"actualRawTapReplayed":True,
++            "sourceFixtureSha256":SOURCE_SHA,"installedFixtureSha256":INSTALLED_SHA,"corpusSha256":CORPUS_SHA}
++
++
++def join(source_log, report, fixture, evidence, root=ROOT):
++    fixture_bytes = fixture.read_bytes()
++    assert fixture_bytes == (root / FIXTURE).read_bytes()
++    transformed(fixture_bytes,root)
++    source_raw, report_raw = source_log.read_bytes(), report.read_bytes()
++    source = source_observation(root,source_raw.decode("utf8",errors="strict"))
++    installed = unique_json(report_raw.decode("utf8",errors="strict"))["stlFacetBoundaryWitness"]
++    raw = actual_installed_evidence(root,evidence,fixture_bytes,installed)
++    assert source["canonicalMarkerRows"] == installed["canonicalMarkerRows"]
++    return {"schema":"tria-r112-stl-facet-boundary-ordinary-source-installed-v1","status":"PASS",
++            "sourceLogSha256":sha(source_raw),"packageReportSha256":sha(report_raw),
++            "source":source,"installed":installed,"installedRaw":raw,
++            "literalCanonicalSourceInstalledEqual":True,"noRepeatedRuntime":True,
++            "actualNewRows":36,"actualCorrectedRows":12,"actualRetainedRows":24}
++
++
++def main():
++    p=argparse.ArgumentParser(description=__doc__)
++    p.add_argument("--source-log",type=Path,required=True)
++    p.add_argument("--package-report",type=Path,required=True)
++    p.add_argument("--source-fixture",type=Path,required=True)
++    p.add_argument("--evidence",type=Path,required=True)
++    a=p.parse_args()
++    print(json.dumps(join(a.source_log,a.package_report,a.source_fixture,a.evidence),sort_keys=True))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/verify-r112-stl-facet-boundaries.py b/scripts/verify-r112-stl-facet-boundaries.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..31cbfaa9ffa4045f4a48c0d4f80485eb74ea6cc0
+--- /dev/null
++++ b/scripts/verify-r112-stl-facet-boundaries.py
+@@ -0,0 +1,177 @@
++#!/usr/bin/env python3
++"""Frozen R112 ASCII STL actual OLD/NEW raw observer. No product invocation."""
++import argparse
++import hashlib
++import json
++import re
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++CORPUS = "crates/tria-geometry/tests/r112-stl-facet-boundaries.tsv"
++NATIVE = "crates/tria-geometry/tests/r112_stl_facet_boundaries.rs"
++WEB = "packages/tria-web/test/r112-stl-facet-boundaries.test.mjs"
++CORPUS_SHA = "0066a76d5d6ae8ea857f8af26dc884afa93ed3d1a4a4a2206618989f998939e6"
++NATIVE_SHA = "67f72a970f7c992156955c536382619a658c375834babfd435e8901b16633a01"
++SOURCE_SHA = "96d1f4aa37f3bda12f3a346e0403ffd7c3823ba10ee21667ca8a40979590fd57"
++INSTALLED_SHA = "39049352793e9be0988e60df14255c037dd6988eb4cc2f171476cfede1a246a9"
++TESTS = ("r112_stl_facet_boundary_controls", "r112_stl_facet_boundary_prior_denials",
++         "r112_stl_facet_boundary_required")
++GROUPS = ("healthy", "deny", "target")
++ENTRIES = ("base", "asset")
++TITLES = tuple(f"R112 {entry} STL {label}" for entry in ENTRIES for label in
++               ("healthy controls", "prior denials", "facet boundary required"))
++REPLACE = (
++    (b"../src/index.ts", b"@tria-rs/web"),
++    (b"../src/gpu.ts", b"@tria-rs/web/gpu"),
++    (b"../wasm/tria_wasm_bg.wasm", b"./node_modules/@tria-rs/web/wasm/tria_wasm_bg.wasm"),
++    (b"../wasm/tria_wasm_gpu_bg.wasm", b"./node_modules/@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"),
++    (b"../../../crates/tria-geometry/tests/r112-stl-facet-boundaries.tsv", b"./r112-stl-facet-boundaries.tsv"),
++)
++
++
++def sha(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def fnv(data):
++    h = 0xcbf29ce484222325
++    for b in data:
++        h = ((h ^ b) * 0x100000001b3) & ((1 << 64) - 1)
++    return f"{h:016x}"
++
++
++def transform(data):
++    assert sha(data) == SOURCE_SHA
++    for old, new in REPLACE:
++        assert data.count(old) == 1
++        data = data.replace(old, new)
++    assert sha(data) == INSTALLED_SHA
++    inverse = data
++    for old, new in reversed(REPLACE):
++        assert inverse.count(new + b'"') == 1
++        inverse = inverse.replace(new + b'"', old + b'"')
++    assert sha(inverse) == SOURCE_SHA
++    return data
++
++
++def fixtures(root):
++    corpus = (root / CORPUS).read_bytes()
++    assert sha(corpus) == CORPUS_SHA
++    rows = corpus.decode("ascii").splitlines()
++    assert rows[0] == "case\tgroup\twire\tdesired\told"
++    data = [dict(zip(("case","group","wire","desired","old"), row.split("\t"), strict=True))
++            for row in rows[1:]]
++    assert len(data) == len({r["case"] for r in data}) == 18
++    assert [sum(r["group"] == group for r in data) for group in GROUPS] == [6,6,6]
++    for row in data:
++        wire = bytes.fromhex(row["wire"])
++        assert wire.hex() == row["wire"] and wire and len(wire) < 1024
++        assert (row["desired"] != row["old"]) == (row["group"] == "target")
++    return data
++
++
++def expected_rows(rows, old, entry=None):
++    result = []
++    for group in GROUPS:
++        for row in rows:
++            if row["group"] == group:
++                wire = bytes.fromhex(row["wire"])
++                fields = [row["case"], group, str(len(wire)), fnv(wire),
++                          row["old"] if old else row["desired"]]
++                result.append("\t".join(([entry] if entry else []) + fields))
++    return result
++
++
++def native(root, stdout, stderr, rc, old):
++    assert sha((root / NATIVE).read_bytes()) == NATIVE_SHA
++    assert rc == (101 if old else 0)
++    combined = stdout + "\n" + stderr
++    assert re.findall(r"(?m)^test ([A-Za-z0-9_]+) \.\.\. ", stdout) == list(TESTS)
++    summaries = re.findall(r"(?m)^test result: (.*)$", stdout)
++    summary = f"{'FAILED' if old else 'ok'}. {2 if old else 3} passed; {1 if old else 0} failed; 0 ignored; 0 measured; 0 filtered out;"
++    assert len(summaries) == 1 and summaries[0].startswith(summary)
++    for name in TESTS:
++        assert len(re.findall(r"(?m)^\s+"+name+r"$", stdout)) == int(old and name==TESTS[-1])
++    assert len(re.findall(r"(?m)^thread .* panicked at ", combined)) == int(old)
++    assert combined.count("R112_STL_BOUNDARY_REQUIRED") == int(old)
++    if old:
++        assert re.findall(r"(?m)^thread '([^']+)'(?: \(\d+\))? panicked at ", combined) == [TESTS[-1]]
++        assert re.findall(r"(?m)^\s*left: (\d+)\s*$", combined) == ["6"]
++        assert re.findall(r"(?m)^\s*right: (\d+)\s*$", combined) == ["0"]
++    assert not re.search(r"(?m)^error(?:\[[^\]]+\])?: (?!test failed)", stderr)
++    literal = []
++    for line in stdout.splitlines():
++        if "R112_STL_NATIVE " in line:
++            prefix, row = line.split("R112_STL_NATIVE ", 1)
++            assert not prefix or re.fullmatch(r"test [A-Za-z0-9_]+ \.\.\. ", prefix)
++            literal.append(row)
++    rows = fixtures(root)
++    assert literal == expected_rows(rows, old)
++    return {"tests":3, "passed":2 if old else 3, "failed":int(old), "rows":18,
++            "divergences":6 if old else 0, "retained":12, "markerSha256":sha("\n".join(literal).encode())}
++
++
++def web(root, stdout, stderr, rc, old, route, executed_fixture):
++    source = (root / WEB).read_bytes()
++    transformed = transform(source)
++    assert executed_fixture.read_bytes() == (source if route == "source" else transformed)
++    assert rc == (1 if old else 0) and stderr == ""
++    statuses = re.findall(r"(?m)^(ok|not ok) (\d+) - (.+)$", stdout)
++    assert statuses == [("not ok" if old and i in (3,6) else "ok", str(i), title)
++                        for i,title in enumerate(TITLES, 1)]
++    assert re.findall(r"(?m)^1\.\.(\d+)$", stdout) == ["6"]
++    for k,v in {"tests":6,"suites":0,"pass":4 if old else 6,"fail":2 if old else 0,
++                "cancelled":0,"skipped":0,"todo":0}.items():
++        assert re.findall(rf"(?m)^# {k} (\d+)$",stdout) == [str(v)]
++    assert stdout.count("R112_STL_WEB_BOUNDARY_REQUIRED") == (2 if old else 0)
++    if old:
++        assert re.findall(r"(?m)^  expected: (.+)$",stdout) == ["0","0"]
++        assert re.findall(r"(?m)^  actual: (.+)$",stdout) == ["6","6"]
++    literal = []
++    for line in stdout.splitlines():
++        if "R112_STL_WEB " in line:
++            assert line.startswith("# R112_STL_WEB ")
++            literal.append(line[len("# R112_STL_WEB "):])
++    rows = fixtures(root)
++    # Node TAP retains the console rows with tab separators escaped as
++    # literal backslash-t. Verify the exact raw representation first, then
++    # report a separate canonical marker digest. Never normalize anything
++    # outside the six explicitly delimited fields.
++    expected = [v for e in ENTRIES for v in expected_rows(rows,old,e)]
++    tap_separator = chr(92) * 2 + "t"  # actual Node24 TAP escapes the tab twice
++    assert literal == [v.replace("\t", tap_separator) for v in expected]
++    canonical = [v.replace(tap_separator, "\t") for v in literal]
++    assert canonical == expected
++    return {"tests":6,"passed":4 if old else 6,"failed":2 if old else 0,"rows":36,
++            "divergences":12 if old else 0,"retained":24,"markerSha256":sha("\n".join(literal).encode()),
++            "canonicalMarkerSha256":sha("\n".join(canonical).encode()),
++            "sourceFixtureSha256":SOURCE_SHA,"executedFixtureSha256":sha(executed_fixture.read_bytes()),
++            "route":route,"literalReplacements":5 if route=="installed" else 0}
++
++
++def main():
++    p = argparse.ArgumentParser(description=__doc__)
++    p.add_argument("--root", type=Path, default=ROOT)
++    p.add_argument("--mode", choices=("old","new"), required=True)
++    p.add_argument("--route", choices=("native","source","installed"), required=True)
++    p.add_argument("--stdout", type=Path, required=True)
++    p.add_argument("--stderr", type=Path, required=True)
++    p.add_argument("--exit", type=Path, required=True)
++    p.add_argument("--executed-fixture", type=Path)
++    a=p.parse_args()
++    stdout=a.stdout.read_bytes().decode("utf8",errors="strict")
++    stderr=a.stderr.read_bytes().decode("utf8",errors="strict")
++    value=a.exit.read_text(encoding="ascii")
++    assert re.fullmatch(r"(?:0|1|101)\n",value)
++    rc=int(value); old=a.mode=="old"
++    if a.route=="native":
++        assert a.executed_fixture is None
++        result=native(a.root,stdout,stderr,rc,old)
++    else:
++        assert a.executed_fixture is not None
++        result=web(a.root,stdout,stderr,rc,old,a.route,a.executed_fixture)
++    print(json.dumps(result,sort_keys=True))
++
++
++if __name__ == "__main__":
++    main()
