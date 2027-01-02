@@ -1,0 +1,62 @@
+{
+  "base": "5c8f6df580a7ec0de5c11ef91f217d457dc209e2",
+  "expectedMarkerSHA256": {
+    "new-native": "2c3bf3d452e25022df58a891f0a4b36b7a58ff41159c7748ddd9dce5107d37c4",
+    "new-web": "c7dd365013dcce2609388b75bbf34ae13d82f4dfd24e9755231f59146791ed67",
+    "old-native": "ee2dce943ac9a66b7b3c958065fd49b14fcbc262c09e1ef93bf3fe49d65600c2",
+    "old-web": "18a2bbd2c36652cc62bc5b57ebbd26c4d30493bdc17f39d74c592a397eceea89"
+  },
+  "files": {
+    "crates/tria/tests/r113-tangent-handedness.tsv": "c72edc153cec6322e733bfc17b7a09c11b4f3211c46a3f1e2ca552d163db4aac",
+    "crates/tria/tests/r113_tangent_handedness.rs": "b31c6d591526835a987112114125cdb0bb8db5df512398b85fe1c60acfad3acc",
+    "packages/tria-web/test/r113-tangent-handedness.test.mjs": "7fb7b8e4b76eba3ca99dbd326f457f072149a5c9f3cdc2f87de0427ec5d98e5e",
+    "scripts/verify-r113-tangent-handedness.py": "601bef5df3e6e9efb580053f6898618ba2ef3842dc21b1ecae750a605c7eb354"
+  },
+  "patches": {
+    "full": {
+      "bytes": 172310,
+      "path": "r113-tangent-handedness-full-old-v2.patch",
+      "paths": [
+        "crates/tria/tests/r113-tangent-handedness.tsv",
+        "crates/tria/tests/r113_tangent_handedness.rs",
+        "packages/tria-web/test/r113-tangent-handedness.test.mjs",
+        "scripts/verify-r113-tangent-handedness.py"
+      ],
+      "sha256": "9d17d0a27aa16a48d6b6cc13f2b19a3ef45452f162b08b57cfa6ef860a5ae222",
+      "tree": "02a035533e5c44fc50b9341dfb0fa2bc9537a210"
+    },
+    "native": {
+      "bytes": 167272,
+      "path": "r113-tangent-handedness-native-old-v2.patch",
+      "paths": [
+        "crates/tria/tests/r113-tangent-handedness.tsv",
+        "crates/tria/tests/r113_tangent_handedness.rs",
+        "scripts/verify-r113-tangent-handedness.py"
+      ],
+      "sha256": "a9961bed07bb72c80b66dcfeee17aa1eb160bc65c8233121bd0d87388d565d1f",
+      "tree": "f2e5ee4cc873334da9da34dee9bcfd7981c578d1"
+    },
+    "web": {
+      "bytes": 164097,
+      "path": "r113-tangent-handedness-web-old-v2.patch",
+      "paths": [
+        "crates/tria/tests/r113-tangent-handedness.tsv",
+        "packages/tria-web/test/r113-tangent-handedness.test.mjs",
+        "scripts/verify-r113-tangent-handedness.py"
+      ],
+      "sha256": "20efee58851434f7142453164d7f9b618136e322bfbf7a0e5721085e598cc9ff",
+      "tree": "97ee4e45308cbf30cee4f31ac0b15cc3efedc5a8"
+    }
+  },
+  "tree": "aedba1285cc0ff9d21ed8fe21987e50e21efc95f",
+  "v1ActualNativeFailed": {
+    "archiveSHA256": "aec37870732255fc82ae9afdb054cb3f30a9910f584c6684845495c2b6148eac",
+    "artifactMembers": 195,
+    "laneCommit": "8d611f508ec19b3a27bc98195d19a1f7e6ec7ff1",
+    "laneTree": "981d25ae557f78b8ae613e7107d80e5568d1a743",
+    "literalRows": 34,
+    "markerSHA256": "0e20aa1ecb2a613e68d3fee503a8c054ae7fb43eca561bcc936be338ce43d633",
+    "observed": "both profiles 1/3 pass, healthy morph mistaken expected target length 1 on baked stage at native line63; intended target also14/0; guard1, not admitted"
+  },
+  "v2Scope": "Native healthy morph control distinguishes documented baked Imported snapshot and unbaked authoring-stage roundtrip; exact original 36 other rows, corpus, Web source and installed fixture, projected marker SHA, and all old/new expectations unchanged. V2 guard differs only native SHA. No new runtime."
+}

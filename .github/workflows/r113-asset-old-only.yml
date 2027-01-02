@@ -1,0 +1,52 @@
+name: R113 asset-only corrected native OLD evidence
+on:
+  push:
+    branches: [hezarfen/r113-old-asset-proof]
+permissions:
+  contents: read
+jobs:
+  asset-native-old-v2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact locked Rust toolchain
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r113-asset-evidence"
+          mkdir "$E"
+          rc=0; rustup toolchain install 1.101.0 --profile minimal > "$E/toolchain.stdout" 2> "$E/toolchain.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$E/toolchain.exit"
+          test "$rc" = 0
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: r112-proof-locked-registry-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'crates/tria-wgpu/Cargo.lock') }}
+      - name: Isolated asset-only native debug and release OLD
+        timeout-minutes: 24
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/r113-asset-target
+        run: bash "$GITHUB_WORKSPACE/r113-asset-proof/run.sh" "$GITHUB_WORKSPACE/r113-asset-proof" "$RUNNER_TEMP/r113-asset-lane" "$RUNNER_TEMP/r113-asset-evidence/proof"
+      - name: Seal actual original evidence including failures
+        if: always()
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r113-asset-evidence"
+          mkdir -p "$E"
+          cd "$E"
+          find . -type f ! -path './SHA256SUMS' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r113-assets-old-v2
+          path: ${{ runner.temp }}/r113-asset-evidence
+          if-no-files-found: error
