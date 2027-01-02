@@ -1,0 +1,468 @@
+{
+  "base": "5c8f6df580a7ec0de5c11ef91f217d457dc209e2",
+  "baseTree": "aedba1285cc0ff9d21ed8fe21987e50e21efc95f",
+  "changedCount": 61,
+  "compilerInputs": {
+    "studio": {
+      "count": 365,
+      "sha256": "8a1ad7b210dd43fe0cca84e63eae7db48225b910c93b707ab900e72399a6b2a8"
+    },
+    "web": {
+      "count": 478,
+      "sha256": "bf0526362f3ef8659c05548247461931c5f03e1fd1af39422ed70f1cc6f74071"
+    }
+  },
+  "files": {
+    ".github/workflows/ci.yml": {
+      "blob": "58def92fb2cc67e2347e4fa34873193fe7bd03d9",
+      "bytes": 39588,
+      "mode": "100644",
+      "sha256": "3062b1dcdcce16b31f62765e32ab1666fa69223e8111d51e2fe4e38ccb90dc12"
+    },
+    ".github/workflows/pages.yml": {
+      "blob": "fcf7c735a6e4c7aa8e72d1cef33b4ed96e93f0e6",
+      "bytes": 347367,
+      "mode": "100644",
+      "sha256": "010f301ab3371b182c250325e533fa9522de5db5cd93c1a3c9b5fdfc39d04352"
+    },
+    "README.md": {
+      "blob": "7bc33a12b520cec453f48c5a6592c41b25b9c3bc",
+      "bytes": 30014,
+      "mode": "100644",
+      "sha256": "e88c13bc2cf9198ab270db42e097398e7a0275e74011285861194b091cdd594b"
+    },
+    "apps/studio/index.html": {
+      "blob": "19c15675c2a6fafa1676dccfc6005de4054b87de",
+      "bytes": 196624,
+      "mode": "100644",
+      "sha256": "a9833d4e48fb903188ca649fb4c84b0db4d52f7b9845faa0a6b447acd7703246"
+    },
+    "crates/tria-animation/src/ik.rs": {
+      "blob": "bf57ea28e4ab62625023920be6dc4586b49cfa9e",
+      "bytes": 36504,
+      "mode": "100644",
+      "sha256": "d5283f0c393315ab85f637155a88cca252395a899c97ec067012308e03645650"
+    },
+    "crates/tria-animation/tests/r113_blend_tree_distinct_intervals.rs": {
+      "blob": "b5c4beda309720419be13d7fc46f74756660aa61",
+      "bytes": 4825,
+      "mode": "100644",
+      "sha256": "f4a10c3196341ccaf58982a45315f4707f790b1b77e2ecff1ae3ac5f3eed1901"
+    },
+    "crates/tria-assets/src/gltf/draco.rs": {
+      "blob": "0868639f535987604d743717d44cdb913bb5e139",
+      "bytes": 16447,
+      "mode": "100644",
+      "sha256": "7bbe7db77ba9eedb1330df2d9d9eb400a482a20c0afead39def2676bb845c4af"
+    },
+    "crates/tria-assets/src/gltf/geometry.rs": {
+      "blob": "9713fb18a6e00eecbc90f33092e2d55ba64da75e",
+      "bytes": 20656,
+      "mode": "100644",
+      "sha256": "a10e1a466e66341b2724043f313e17b52ca9127c4ff602de577c27ad0a8e88bf"
+    },
+    "crates/tria-render/src/r113_splat_footprint_tests.rs": {
+      "blob": "08eeeeae489ce6d87ebdbb908814b7bf436a85de",
+      "bytes": 4461,
+      "mode": "100644",
+      "sha256": "1240fd92bf451a66c50984614c9dc9bdba5c2a1537d2ed1ee85c06563f5657b6"
+    },
+    "crates/tria-render/src/raster.rs": {
+      "blob": "c6119009206716e71962043518c89707ac042067",
+      "bytes": 346130,
+      "mode": "100644",
+      "sha256": "d3037f060394d67123b5e5fb6e62c7c351f681142884be3f8684d252d432ad87"
+    },
+    "crates/tria-splats/src/lib.rs": {
+      "blob": "6af17461ec883b8f595694d42bd680a2f37969e0",
+      "bytes": 26783,
+      "mode": "100644",
+      "sha256": "7920d2f564960664cc9abaf3fb7591e87f7ddc5c0f3d693894bab53e56542edc"
+    },
+    "crates/tria-splats/tests/r113_splat_footprint.rs": {
+      "blob": "2b787a2704b8a221b706ae220bd687e7b11af2d1",
+      "bytes": 2476,
+      "mode": "100644",
+      "sha256": "8f20bdf1e148221dbd2eb98b7ca7a7d61497b3cac300fb78e50d74cd6cced910"
+    },
+    "crates/tria-wgpu/src/pipeline.rs": {
+      "blob": "abee10ba9beda315ed9f0c5edf1cb58445673527",
+      "bytes": 69701,
+      "mode": "100644",
+      "sha256": "9d22547aeabc09367ec48753487d158afe2a5f03c9191037ad656884674c5528"
+    },
+    "crates/tria-wgpu/src/r113_splat_footprint_tests.rs": {
+      "blob": "c8429741f6f54939a5842136150040c56ceec106",
+      "bytes": 4243,
+      "mode": "100644",
+      "sha256": "f9d134f2447803b631650acaab1eb750f884f3db11e5f5e8c3b25c5ab95e8688"
+    },
+    "crates/tria-wgpu/src/scene.rs": {
+      "blob": "20894bac2a66b3ac21216cd1fc4fe3afb0b2eb6b",
+      "bytes": 157469,
+      "mode": "100644",
+      "sha256": "486b5885b99b81b9fa88c3c72b6bd4a3c3279b099aa9799dee4272e6c24fd592"
+    },
+    "crates/tria-wgpu/tests/r113_particle_additive_alpha.rs": {
+      "blob": "6223c7c9547e524b1172df4697df445b185a9f96",
+      "bytes": 9078,
+      "mode": "100644",
+      "sha256": "ad834efc1c18b86ce03bb623b983f2c8faa4081984a1730b2d59fe7edef9621e"
+    },
+    "crates/tria/tests/r113-tangent-handedness.tsv": {
+      "blob": "144c675c124644212ca238a12a701d7f5c666c6d",
+      "bytes": 147035,
+      "mode": "100644",
+      "sha256": "c72edc153cec6322e733bfc17b7a09c11b4f3211c46a3f1e2ca552d163db4aac"
+    },
+    "crates/tria/tests/r113_tangent_handedness.rs": {
+      "blob": "67e137e3775c0895cb385f34c9be869ac561256f",
+      "bytes": 7706,
+      "mode": "100644",
+      "sha256": "b31c6d591526835a987112114125cdb0bb8db5df512398b85fe1c60acfad3acc"
+    },
+    "docs/ASSETS.md": {
+      "blob": "32c3cb9e25823cfdf96a04c7072c6869075307fc",
+      "bytes": 140192,
+      "mode": "100644",
+      "sha256": "e4ed3dbb3b0b0f26c00ccde850e69049987515787da57a9d28bda9eb4bfcb638"
+    },
+    "docs/BLEND_TREE_DISTINCT_INTERVALS.md": {
+      "blob": "b52193b7264daeac03b130aea1797987efb7bb9f",
+      "bytes": 817,
+      "mode": "100644",
+      "sha256": "e8d0a7b0981e13c0bee28c71f2caa1f7fc9d6320c557b2412a0378d6372d79d1"
+    },
+    "docs/RAW_SPLAT_VIEWPORT_FOOTPRINT.md": {
+      "blob": "c7f4160f5eb78213fcd732b239fc44d906432a78",
+      "bytes": 1426,
+      "mode": "100644",
+      "sha256": "bca657e941b3976bffc7a8c1fa95e804fde4598873e9dda6e2dbe35a10ad54de"
+    },
+    "packages/tria-web/src/engine.ts": {
+      "blob": "4e3248fe714d9e2238004f93b9ecf5ff4088e2d2",
+      "bytes": 213826,
+      "mode": "100644",
+      "sha256": "34cff697551ebbf03bf4d4cc7e5939d3ef247e6b8f7db6b9a02d717b5a3fb65d"
+    },
+    "packages/tria-web/test/r113-primitive-admission.test.mjs": {
+      "blob": "0ab5901ae435fdc6f3c7aabf1635b976f99bdc9c",
+      "bytes": 4604,
+      "mode": "100644",
+      "sha256": "f5a779bb2e5bbe5bb5f1648f6fdab33633a2f5f526f94028002c6bcf9be41db2"
+    },
+    "packages/tria-web/test/r113-tangent-handedness.test.mjs": {
+      "blob": "23d450ee5c853c40aff2b03a514c0439ed314adf",
+      "bytes": 4619,
+      "mode": "100644",
+      "sha256": "7fb7b8e4b76eba3ca99dbd326f457f072149a5c9f3cdc2f87de0427ec5d98e5e"
+    },
+    "scripts/check.py": {
+      "blob": "5b4b9b44386622e178411fb3bd797f8e82cfc6ae",
+      "bytes": 17004,
+      "mode": "100644",
+      "sha256": "a2a67b0103b0b8ca82cc25050745c436c70903359bbf2bf4bb0a3cbd34705706"
+    },
+    "scripts/npm_consumer.py": {
+      "blob": "70b6bf899364e2b0456af6f3d21c09b1d625a422",
+      "bytes": 309868,
+      "mode": "100644",
+      "sha256": "7b0b8976e625ba365a0e7d295003d189636c9e41329b227504a045c03d360c9d"
+    },
+    "scripts/r102-studio-legacy-import-transaction/normalized-v2/run-r113-current.sh": {
+      "blob": "fa1bdea583a1e8a044be43a2e1fcf1c510afa70b",
+      "bytes": 5298,
+      "mode": "100644",
+      "sha256": "537c0523f70701c7df07b489c343755d8ee0ed6ad8cf7dab03c168c585f2fc5e"
+    },
+    "scripts/r102-studio-legacy-import-transaction/normalized-v2/source-check-r113.cjs": {
+      "blob": "4e834369b7b1ff46039650b1c366e2c0a18cdc83",
+      "bytes": 12454,
+      "mode": "100644",
+      "sha256": "d0b3594c14109778b86f4268573a79855d1155949c422fb3c7b0f951a55251f1"
+    },
+    "scripts/r106-studio-gizmo-config/prepare-r113.py": {
+      "blob": "8a1cb36ef07672e9d38629d593e7213deb48f24f",
+      "bytes": 7665,
+      "mode": "100644",
+      "sha256": "36ce94c94cddbe84dc13099fd7a9b6c3945c40d418dafa4c3ae960fa779883e3"
+    },
+    "scripts/r106-studio-gizmo-config/run-r113-current.sh": {
+      "blob": "987cd415b406ea83fca088a3beb27a55d648c2cb",
+      "bytes": 2914,
+      "mode": "100644",
+      "sha256": "fcb49af2a51f997e3f100d8124ac21aad2bcf7b44d99b72d9c7db524a08158bd"
+    },
+    "scripts/r106-studio-gizmo-config/verify-r113.py": {
+      "blob": "db875b88a7b8ea081caca1f77be20706f2de7f79",
+      "bytes": 19280,
+      "mode": "100644",
+      "sha256": "28b0b9b85ca273cfc245c1eaeded45329d14eeffed9c650d72e87fc759d82f92"
+    },
+    "scripts/r107-studio-gizmo-camera/prepare-r113.py": {
+      "blob": "ef5efe5925968c511ace599e577c00939bdd8216",
+      "bytes": 7935,
+      "mode": "100644",
+      "sha256": "0d468eebeb4cae04edf1788fdd9fec911c453e27fe626f375ebdd1d87e457fa6"
+    },
+    "scripts/r107-studio-gizmo-camera/run-r113-current.sh": {
+      "blob": "8112314d1132bc720a0293580236125e8d86bf49",
+      "bytes": 3070,
+      "mode": "100644",
+      "sha256": "4cd73eda3f706de69d6d6ea77406fe74d12ece2782ccd912f7f0002005506e9c"
+    },
+    "scripts/r107-studio-gizmo-camera/verify-r113.py": {
+      "blob": "fc57fc87dc8b23d2ecbb8784e28521f3f77bf01f",
+      "bytes": 26106,
+      "mode": "100644",
+      "sha256": "53fcd68d9fa9bec1d3f68405522c36cb91f153a6d23cb7732cc7c822c984721a"
+    },
+    "scripts/r111-studio-scene-pointer-ownership/prepare-r113.py": {
+      "blob": "ad86b469e497bf7219a6a61bd839a039d033fd0e",
+      "bytes": 4548,
+      "mode": "100644",
+      "sha256": "f5274d2a2c6bbebd4a7849b9a6ee4f87eadee4a6139c055a836c30d0ce5245c3"
+    },
+    "scripts/r111-studio-scene-pointer-ownership/run-r113-current.sh": {
+      "blob": "7ed589e3a1dd4d4a33ec186483815bad92779f6c",
+      "bytes": 2240,
+      "mode": "100644",
+      "sha256": "a66e5f019b751cc517ea4eaf3359f7bafa6c0ed9fb6c4eec44db7145d5773bbe"
+    },
+    "scripts/r111_animation_ordinary.py": {
+      "blob": "f8ad4effdaadc6839b4403385623bbacda1df2e5",
+      "bytes": 10902,
+      "mode": "100644",
+      "sha256": "e451ce119633b71030c80f8a99d7ef79c4844866d12b204718faf456551ef31b"
+    },
+    "scripts/r112-studio-png-request-ownership/prepare-r113.py": {
+      "blob": "da44b901ce3d90410eecf58a2397309af90771a9",
+      "bytes": 3837,
+      "mode": "100644",
+      "sha256": "cbb4dbaa6e42f0acddd743bb6863617993581629cf7cd4a53fad815d7ef80dca"
+    },
+    "scripts/r112-studio-png-request-ownership/run-r113-current.sh": {
+      "blob": "a962cc5edfcccb009df647bf69df0b6ee517337c",
+      "bytes": 2288,
+      "mode": "100644",
+      "sha256": "6350626909c15f2fcf44c25b1af25cb7130b5baa9563a6be036a65ebfad4abfb"
+    },
+    "scripts/r112-studio-png-request-ownership/source-check-r113.cjs": {
+      "blob": "365eeace12ae11de1f97ce319b0b486b31bdec64",
+      "bytes": 7705,
+      "mode": "100644",
+      "sha256": "335f83e7e6e643bdb550923f33a7b134c4611a7039584b3449f97bef8f243462"
+    },
+    "scripts/r112_perspective_ordinary.py": {
+      "blob": "90ff211ea6a289f6c64f2c70ca3d16c7be34a540",
+      "bytes": 11223,
+      "mode": "100644",
+      "sha256": "041a1bc5e652c25ea10d1820c4f5521b2b98824c3994b59a7789bcf329d5fe8a"
+    },
+    "scripts/r113-particle-additive-alpha/actual-old-channels.json": {
+      "blob": "8c885300f5a308917a1773c6074f0e34bdb7eef4",
+      "bytes": 47229,
+      "mode": "100644",
+      "sha256": "9b0dc96ca8c937744e756eb5776721a7c0d2f954c31dc061231b25bbd757221b"
+    },
+    "scripts/r113-particle-additive-alpha/actual-old-receipt.json": {
+      "blob": "467e4e7b360b8c9e87913ac2009445fefde1c5a3",
+      "bytes": 27579,
+      "mode": "100644",
+      "sha256": "27305315e2c7b6106628288768fdeebc5ce3c37da0cf53de42cf91e64c9b4982"
+    },
+    "scripts/r113-particle-additive-alpha/run.sh": {
+      "blob": "b4acc76177c5f5d5b1f76ea807ced48c87bd4e04",
+      "bytes": 4242,
+      "mode": "100755",
+      "sha256": "f9f6dc78d6db1851b0c33c62a9343f8cae1d06e6f0827c1ff7633cd883290a6d"
+    },
+    "scripts/r113-particle-additive-alpha/verify-pair.py": {
+      "blob": "7bb13faa49720ce7781fa645bdfd3604eb640d6f",
+      "bytes": 3291,
+      "mode": "100644",
+      "sha256": "b8a7c251579a98c1dde54ebb2f5fe5202522b1168e8d0f898386754f939a1ec5"
+    },
+    "scripts/r113-particle-additive-alpha/verify.py": {
+      "blob": "bdf05ddb777a0296f52e36009cef6022d54a1076",
+      "bytes": 6553,
+      "mode": "100644",
+      "sha256": "f89fa38c6a356e8a5467966657165f7b9c6f0c25bb68c8c14ba770ac84189ee2"
+    },
+    "scripts/r113-studio-timeline-gizmo.test.cjs": {
+      "blob": "ef7227facedee5be634654bff5b95014ae457f43",
+      "bytes": 5416,
+      "mode": "100644",
+      "sha256": "49575014ab0cac497c3840103a7c7033d04654769a739bcbe8da5dc59d903ad6"
+    },
+    "scripts/r113-studio-timeline-gizmo/browser.cjs": {
+      "blob": "a0b9330f0d09ec9ea4c6c063199639ed6afebf80",
+      "bytes": 9246,
+      "mode": "100644",
+      "sha256": "a9b1c4dc74a852ba572e282f6cf61ec123604608f0feeda02cc9852a4e2c4e8d"
+    },
+    "scripts/r113-studio-timeline-gizmo/old-pair-pin.json": {
+      "blob": "99b3395c1505afe5203917ef83b6d3c4cc34dda6",
+      "bytes": 23405,
+      "mode": "100644",
+      "sha256": "d5437db9d3702623f1c5b5c42bc53a2cb4a780ca95b2f674462bb71ec64ff2f4"
+    },
+    "scripts/r113-studio-timeline-gizmo/prepare-ordinary.py": {
+      "blob": "56d29e6b963309967df886d061c30707e76022bc",
+      "bytes": 3319,
+      "mode": "100644",
+      "sha256": "0b8230e2fd4b609be5fade8a72c0e1befa1eaa5cb0a434cc6794ab6b0b49b0bf"
+    },
+    "scripts/r113-studio-timeline-gizmo/run-ordinary.sh": {
+      "blob": "66ae1e44b3ae95cc1e0c9eba690037c8c44376eb",
+      "bytes": 2616,
+      "mode": "100644",
+      "sha256": "12fa531c11232f8ac32b43bd18aa031b81034ab4bae947b2657d315aebbaf2c1"
+    },
+    "scripts/r113-studio-timeline-gizmo/template-current.py": {
+      "blob": "98f6cc1e6f9957f6514b4afff48116c35846f7dc",
+      "bytes": 1062,
+      "mode": "100644",
+      "sha256": "cc06f90b591da8674be57adfbc0479d6551e087641426f6237e3ba150071ec31"
+    },
+    "scripts/r113-studio-timeline-gizmo/verify-current.py": {
+      "blob": "6bee82d072b9325e704a785dac5ae2509c9d8415",
+      "bytes": 12044,
+      "mode": "100644",
+      "sha256": "c1047d4e51fec85c8871b8667acbe2bdd892d9547773a1b61e30a7af9435c973"
+    },
+    "scripts/r113-studio-timeline-gizmo/verify-pair.py": {
+      "blob": "27e1119d714f0718018f40c0e176a99b79765378",
+      "bytes": 3338,
+      "mode": "100644",
+      "sha256": "e398c5e7d69731d00efb49a612c62c1fcb2c9713e38b1744f600bb89f86f6041"
+    },
+    "scripts/r113-studio-timeline-gizmo/verify.py": {
+      "blob": "ff536b734aaa6024331377e21f8c13d41efe84c5",
+      "bytes": 11810,
+      "mode": "100644",
+      "sha256": "586fabae125e9b1a67ebeb5178e4f17b556e8cfe876e06299430c90fc89771a9"
+    },
+    "scripts/r113_primitive_admission_ordinary.py": {
+      "blob": "b89bf54ac6ef2575030d997fdb1e4933f51063e1",
+      "bytes": 10788,
+      "mode": "100644",
+      "sha256": "c49b4544d4d78c7287558af4ac94c04f55f948ab62a400b24624ed2ff4ef8608"
+    },
+    "scripts/test_build_pages.py": {
+      "blob": "689960cbe15c873adc347893e32f9b8df61cd780",
+      "bytes": 418879,
+      "mode": "100644",
+      "sha256": "a87ded2454941105adf023171bddd1f680977c85de7adcc3884c62718d704555"
+    },
+    "scripts/test_release_quality.py": {
+      "blob": "b6ccb35629c8f66fa7fd2e7afe0fca587c9eebe5",
+      "bytes": 96892,
+      "mode": "100644",
+      "sha256": "29065bf5b5a4393dc189d084fe8c89d955c9593a6286a4fc7f08842512ac3c83"
+    },
+    "scripts/verify-r113-native-ordinary.py": {
+      "blob": "a50382f1d2f3f1cc939b3298b329234782571e32",
+      "bytes": 6646,
+      "mode": "100644",
+      "sha256": "761d2355b53f75030592dce2f28d24b4e9d0bd9927ed332815407dbfb3893793"
+    },
+    "scripts/verify-r113-tangent-handedness-ordinary.py": {
+      "blob": "1ac75ed950ea9463f1ca3c4fb60dfaf386b38d14",
+      "bytes": 15036,
+      "mode": "100644",
+      "sha256": "51ce148ed25a48d5513fee835cee6d79d38af19e6fdd5f373b561a2ae5d05f76"
+    },
+    "scripts/verify-r113-tangent-handedness.py": {
+      "blob": "d983769f83d4792185f8eb5f8b1e87341bb6b862",
+      "bytes": 11175,
+      "mode": "100644",
+      "sha256": "601bef5df3e6e9efb580053f6898618ba2ef3842dc21b1ecae750a605c7eb354"
+    }
+  },
+  "manifestPolicy": "Root BUNDLE.json and SHA256SUMS unchanged historical accepted until actual canonical format and fresh dual Web generation; no manual blessing of stale outputs.",
+  "oldReceiptPairGuardSHA256": "1da75c494eb7158afdb14a80edd2404c057cf317d520d813d99b9a5bc7e80df1",
+  "patchSHA256": "0ce3b49a2d155dfb9a28df4d5b2cb8a3f13dc59481a49fc78a64db5e3f63f2ce",
+  "pureStatic": "Three selected R113 pure unittest registrations PASS; changed AST/shell/JS syntax PASS. Initial full Pages static read-only run 27 temp-access errors not admitted; no retry escalation.",
+  "runtimeClaim": false,
+  "rustSourceSHA256": {
+    "crates/tria-animation/src/ik.rs": "d5283f0c393315ab85f637155a88cca252395a899c97ec067012308e03645650",
+    "crates/tria-animation/tests/r113_blend_tree_distinct_intervals.rs": "f4a10c3196341ccaf58982a45315f4707f790b1b77e2ecff1ae3ac5f3eed1901",
+    "crates/tria-assets/src/gltf/draco.rs": "7bbe7db77ba9eedb1330df2d9d9eb400a482a20c0afead39def2676bb845c4af",
+    "crates/tria-assets/src/gltf/geometry.rs": "a10e1a466e66341b2724043f313e17b52ca9127c4ff602de577c27ad0a8e88bf",
+    "crates/tria-render/src/r113_splat_footprint_tests.rs": "1240fd92bf451a66c50984614c9dc9bdba5c2a1537d2ed1ee85c06563f5657b6",
+    "crates/tria-render/src/raster.rs": "d3037f060394d67123b5e5fb6e62c7c351f681142884be3f8684d252d432ad87",
+    "crates/tria-splats/src/lib.rs": "7920d2f564960664cc9abaf3fb7591e87f7ddc5c0f3d693894bab53e56542edc",
+    "crates/tria-splats/tests/r113_splat_footprint.rs": "8f20bdf1e148221dbd2eb98b7ca7a7d61497b3cac300fb78e50d74cd6cced910",
+    "crates/tria-wgpu/src/pipeline.rs": "9d22547aeabc09367ec48753487d158afe2a5f03c9191037ad656884674c5528",
+    "crates/tria-wgpu/src/r113_splat_footprint_tests.rs": "f9d134f2447803b631650acaab1eb750f884f3db11e5f5e8c3b25c5ab95e8688",
+    "crates/tria-wgpu/src/scene.rs": "486b5885b99b81b9fa88c3c72b6bd4a3c3279b099aa9799dee4272e6c24fd592",
+    "crates/tria-wgpu/tests/r113_particle_additive_alpha.rs": "ad834efc1c18b86ce03bb623b983f2c8faa4081984a1730b2d59fe7edef9621e",
+    "crates/tria/tests/r113_tangent_handedness.rs": "b31c6d591526835a987112114125cdb0bb8db5df512398b85fe1c60acfad3acc"
+  },
+  "sourceSHA256": {
+    ".github/workflows/ci.yml": "3062b1dcdcce16b31f62765e32ab1666fa69223e8111d51e2fe4e38ccb90dc12",
+    ".github/workflows/pages.yml": "010f301ab3371b182c250325e533fa9522de5db5cd93c1a3c9b5fdfc39d04352",
+    "README.md": "e88c13bc2cf9198ab270db42e097398e7a0275e74011285861194b091cdd594b",
+    "apps/studio/index.html": "a9833d4e48fb903188ca649fb4c84b0db4d52f7b9845faa0a6b447acd7703246",
+    "crates/tria-animation/src/ik.rs": "d5283f0c393315ab85f637155a88cca252395a899c97ec067012308e03645650",
+    "crates/tria-animation/tests/r113_blend_tree_distinct_intervals.rs": "f4a10c3196341ccaf58982a45315f4707f790b1b77e2ecff1ae3ac5f3eed1901",
+    "crates/tria-assets/src/gltf/draco.rs": "7bbe7db77ba9eedb1330df2d9d9eb400a482a20c0afead39def2676bb845c4af",
+    "crates/tria-assets/src/gltf/geometry.rs": "a10e1a466e66341b2724043f313e17b52ca9127c4ff602de577c27ad0a8e88bf",
+    "crates/tria-render/src/r113_splat_footprint_tests.rs": "1240fd92bf451a66c50984614c9dc9bdba5c2a1537d2ed1ee85c06563f5657b6",
+    "crates/tria-render/src/raster.rs": "d3037f060394d67123b5e5fb6e62c7c351f681142884be3f8684d252d432ad87",
+    "crates/tria-splats/src/lib.rs": "7920d2f564960664cc9abaf3fb7591e87f7ddc5c0f3d693894bab53e56542edc",
+    "crates/tria-splats/tests/r113_splat_footprint.rs": "8f20bdf1e148221dbd2eb98b7ca7a7d61497b3cac300fb78e50d74cd6cced910",
+    "crates/tria-wgpu/src/pipeline.rs": "9d22547aeabc09367ec48753487d158afe2a5f03c9191037ad656884674c5528",
+    "crates/tria-wgpu/src/r113_splat_footprint_tests.rs": "f9d134f2447803b631650acaab1eb750f884f3db11e5f5e8c3b25c5ab95e8688",
+    "crates/tria-wgpu/src/scene.rs": "486b5885b99b81b9fa88c3c72b6bd4a3c3279b099aa9799dee4272e6c24fd592",
+    "crates/tria-wgpu/tests/r113_particle_additive_alpha.rs": "ad834efc1c18b86ce03bb623b983f2c8faa4081984a1730b2d59fe7edef9621e",
+    "crates/tria/tests/r113-tangent-handedness.tsv": "c72edc153cec6322e733bfc17b7a09c11b4f3211c46a3f1e2ca552d163db4aac",
+    "crates/tria/tests/r113_tangent_handedness.rs": "b31c6d591526835a987112114125cdb0bb8db5df512398b85fe1c60acfad3acc",
+    "docs/ASSETS.md": "e4ed3dbb3b0b0f26c00ccde850e69049987515787da57a9d28bda9eb4bfcb638",
+    "docs/BLEND_TREE_DISTINCT_INTERVALS.md": "e8d0a7b0981e13c0bee28c71f2caa1f7fc9d6320c557b2412a0378d6372d79d1",
+    "docs/RAW_SPLAT_VIEWPORT_FOOTPRINT.md": "bca657e941b3976bffc7a8c1fa95e804fde4598873e9dda6e2dbe35a10ad54de",
+    "packages/tria-web/src/engine.ts": "34cff697551ebbf03bf4d4cc7e5939d3ef247e6b8f7db6b9a02d717b5a3fb65d",
+    "packages/tria-web/test/r113-primitive-admission.test.mjs": "f5a779bb2e5bbe5bb5f1648f6fdab33633a2f5f526f94028002c6bcf9be41db2",
+    "packages/tria-web/test/r113-tangent-handedness.test.mjs": "7fb7b8e4b76eba3ca99dbd326f457f072149a5c9f3cdc2f87de0427ec5d98e5e",
+    "scripts/check.py": "a2a67b0103b0b8ca82cc25050745c436c70903359bbf2bf4bb0a3cbd34705706",
+    "scripts/npm_consumer.py": "7b0b8976e625ba365a0e7d295003d189636c9e41329b227504a045c03d360c9d",
+    "scripts/r102-studio-legacy-import-transaction/normalized-v2/run-r113-current.sh": "537c0523f70701c7df07b489c343755d8ee0ed6ad8cf7dab03c168c585f2fc5e",
+    "scripts/r102-studio-legacy-import-transaction/normalized-v2/source-check-r113.cjs": "d0b3594c14109778b86f4268573a79855d1155949c422fb3c7b0f951a55251f1",
+    "scripts/r106-studio-gizmo-config/prepare-r113.py": "36ce94c94cddbe84dc13099fd7a9b6c3945c40d418dafa4c3ae960fa779883e3",
+    "scripts/r106-studio-gizmo-config/run-r113-current.sh": "fcb49af2a51f997e3f100d8124ac21aad2bcf7b44d99b72d9c7db524a08158bd",
+    "scripts/r106-studio-gizmo-config/verify-r113.py": "28b0b9b85ca273cfc245c1eaeded45329d14eeffed9c650d72e87fc759d82f92",
+    "scripts/r107-studio-gizmo-camera/prepare-r113.py": "0d468eebeb4cae04edf1788fdd9fec911c453e27fe626f375ebdd1d87e457fa6",
+    "scripts/r107-studio-gizmo-camera/run-r113-current.sh": "4cd73eda3f706de69d6d6ea77406fe74d12ece2782ccd912f7f0002005506e9c",
+    "scripts/r107-studio-gizmo-camera/verify-r113.py": "53fcd68d9fa9bec1d3f68405522c36cb91f153a6d23cb7732cc7c822c984721a",
+    "scripts/r111-studio-scene-pointer-ownership/prepare-r113.py": "f5274d2a2c6bbebd4a7849b9a6ee4f87eadee4a6139c055a836c30d0ce5245c3",
+    "scripts/r111-studio-scene-pointer-ownership/run-r113-current.sh": "a66e5f019b751cc517ea4eaf3359f7bafa6c0ed9fb6c4eec44db7145d5773bbe",
+    "scripts/r111_animation_ordinary.py": "e451ce119633b71030c80f8a99d7ef79c4844866d12b204718faf456551ef31b",
+    "scripts/r112-studio-png-request-ownership/prepare-r113.py": "cbb4dbaa6e42f0acddd743bb6863617993581629cf7cd4a53fad815d7ef80dca",
+    "scripts/r112-studio-png-request-ownership/run-r113-current.sh": "6350626909c15f2fcf44c25b1af25cb7130b5baa9563a6be036a65ebfad4abfb",
+    "scripts/r112-studio-png-request-ownership/source-check-r113.cjs": "335f83e7e6e643bdb550923f33a7b134c4611a7039584b3449f97bef8f243462",
+    "scripts/r112_perspective_ordinary.py": "041a1bc5e652c25ea10d1820c4f5521b2b98824c3994b59a7789bcf329d5fe8a",
+    "scripts/r113-particle-additive-alpha/actual-old-channels.json": "9b0dc96ca8c937744e756eb5776721a7c0d2f954c31dc061231b25bbd757221b",
+    "scripts/r113-particle-additive-alpha/actual-old-receipt.json": "27305315e2c7b6106628288768fdeebc5ce3c37da0cf53de42cf91e64c9b4982",
+    "scripts/r113-particle-additive-alpha/run.sh": "f9f6dc78d6db1851b0c33c62a9343f8cae1d06e6f0827c1ff7633cd883290a6d",
+    "scripts/r113-particle-additive-alpha/verify-pair.py": "b8a7c251579a98c1dde54ebb2f5fe5202522b1168e8d0f898386754f939a1ec5",
+    "scripts/r113-particle-additive-alpha/verify.py": "f89fa38c6a356e8a5467966657165f7b9c6f0c25bb68c8c14ba770ac84189ee2",
+    "scripts/r113-studio-timeline-gizmo.test.cjs": "49575014ab0cac497c3840103a7c7033d04654769a739bcbe8da5dc59d903ad6",
+    "scripts/r113-studio-timeline-gizmo/browser.cjs": "a9b1c4dc74a852ba572e282f6cf61ec123604608f0feeda02cc9852a4e2c4e8d",
+    "scripts/r113-studio-timeline-gizmo/old-pair-pin.json": "d5437db9d3702623f1c5b5c42bc53a2cb4a780ca95b2f674462bb71ec64ff2f4",
+    "scripts/r113-studio-timeline-gizmo/prepare-ordinary.py": "0b8230e2fd4b609be5fade8a72c0e1befa1eaa5cb0a434cc6794ab6b0b49b0bf",
+    "scripts/r113-studio-timeline-gizmo/run-ordinary.sh": "12fa531c11232f8ac32b43bd18aa031b81034ab4bae947b2657d315aebbaf2c1",
+    "scripts/r113-studio-timeline-gizmo/template-current.py": "cc06f90b591da8674be57adfbc0479d6551e087641426f6237e3ba150071ec31",
+    "scripts/r113-studio-timeline-gizmo/verify-current.py": "c1047d4e51fec85c8871b8667acbe2bdd892d9547773a1b61e30a7af9435c973",
+    "scripts/r113-studio-timeline-gizmo/verify-pair.py": "e398c5e7d69731d00efb49a612c62c1fcb2c9713e38b1744f600bb89f86f6041",
+    "scripts/r113-studio-timeline-gizmo/verify.py": "586fabae125e9b1a67ebeb5178e4f17b556e8cfe876e06299430c90fc89771a9",
+    "scripts/r113_primitive_admission_ordinary.py": "c49b4544d4d78c7287558af4ac94c04f55f948ab62a400b24624ed2ff4ef8608",
+    "scripts/test_build_pages.py": "a87ded2454941105adf023171bddd1f680977c85de7adcc3884c62718d704555",
+    "scripts/test_release_quality.py": "29065bf5b5a4393dc189d084fe8c89d955c9593a6286a4fc7f08842512ac3c83",
+    "scripts/verify-r113-native-ordinary.py": "761d2355b53f75030592dce2f28d24b4e9d0bd9927ed332815407dbfb3893793",
+    "scripts/verify-r113-tangent-handedness-ordinary.py": "51ce148ed25a48d5513fee835cee6d79d38af19e6fdd5f373b561a2ae5d05f76",
+    "scripts/verify-r113-tangent-handedness.py": "601bef5df3e6e9efb580053f6898618ba2ef3842dc21b1ecae750a605c7eb354"
+  },
+  "trackedCount": 6390,
+  "tree": "fd644dc1200d621855093e56430cd87cd60cc3ef"
+}
