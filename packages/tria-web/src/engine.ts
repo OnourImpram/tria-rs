@@ -197,7 +197,16 @@ export class Camera {
     // active, so returning to perspective keeps its previous projection defaults.
     const now = this.raw.camera_values();
     const { up = this.getUp(), fovY = now[6], near = now[7], far = now[8] } = options;
-    const vector = (name: string, value: Vec3Tuple) => Float32Array.from(checkTuple(name, value, 3));
+    // Snapshot each admitted indexed component once; do not consult a caller's
+    // iterator or reread a getter after validation.
+    const vector = (name: string, value: Vec3Tuple): Float32Array => {
+      if (typeof value !== "object" || value === null || value.length !== 3) {
+        throw new TypeError(`\`${name}\` is ${JSON.stringify(value) ?? String(value)}, expected 3 numbers`);
+      }
+      const packed = new Float32Array(3);
+      for (let i = 0; i < 3; i += 1) packed[i] = checkNumber(`${name}[${i}]`, value[i]);
+      return packed;
+    };
     const e = vector("eye", options.eye), t = vector("target", options.target), u = vector("up", up);
     const f = checkNumber("fovY", fovY), n = checkNumber("near", near), a = checkNumber("far", far);
     assertEngineLive(this.raw);

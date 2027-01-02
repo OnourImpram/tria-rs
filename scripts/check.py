@@ -204,6 +204,9 @@ def main():
             subprocess.run([sys.executable,'scripts/verify-r111-native-ordinary.py',
                 '--report',str(opts.report),'--out',str(opts.report.parent/'r111-native-ordinary-receipt.json')],
                 cwd=ROOT,check=True)
+            subprocess.run([sys.executable,'scripts/verify-r112-native-ordinary.py',
+                '--report',str(opts.report),'--out',str(opts.report.parent/'r112-native-ordinary-receipt.json')],
+                cwd=ROOT,check=True)
             run('core-no-default-tests',['cargo','test','--locked','-p','tria','--no-default-features'])
         if label=='gpu':
             run('gpu-webgl-wasm',['cargo','clippy',*manifest,'--locked','--features','webgl','--lib','--target',WASM,'--','-D','warnings'])
@@ -223,6 +226,8 @@ def main():
                 harness+=['--skip','r110_visible_raw_custom_shader_topology_requires_typed_denial']
                 # R111 keeps exactly one retained software Vulkan fixture.
                 harness+=['--skip','r111_cold_decoded_empty_particle_texture_has_no_residency_or_upload']
+                # R112 retains one exact nonpositive billboard render witness.
+                harness+=['--skip','r112_nonpositive_particle_size_must_not_render']
             run('adapter-tests',['cargo','test',*common,'--tests','--',*harness])
             if opts.require_vulkan_parity:
                 run('r74-display-capture-proof',['bash','scripts/r74-display-capture/run-quality.sh',
@@ -231,6 +236,8 @@ def main():
                     str(opts.report.parent/'r110-native-custom-topology')])
                 run('r111-empty-particle-texture-proof',['bash','scripts/r111-empty-particle-texture/run.sh',
                     str(opts.report.parent/'r111-native-empty-particle-texture')])
+                run('r112-nonpositive-particle-size-proof',['bash','scripts/r112-nonpositive-particle-size/run.sh',
+                    str(opts.report.parent/'r112-native-nonpositive-particle-size')])
         if label=='gpu' and opts.window:
             run('native-window',['cargo','run',*manifest,'--locked','--features','window','--example','viewer'],{'TRIA_VIEWER_FRAMES':'3'})
     print('Passed',len(results['checks']),'gates')

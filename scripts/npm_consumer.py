@@ -17,6 +17,7 @@ from npm_package_inventory import expected_members, verify_tarball
 from r109_gl2_ordinary import check_packed_gl2_generation, check_genuine_gl2_generation
 from r110_orbit_ordinary import check_packed_orbit
 from r111_animation_ordinary import check_packed_animation
+from r112_perspective_ordinary import check_packed_perspective
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packages/tria-web"
@@ -4293,6 +4294,41 @@ def check_packed_tga32_alpha(stage, consumer, evidence):
     return receipt
 
 
+def check_packed_stl_facet_boundaries(stage, consumer, evidence):
+    # One installed execution of the strict facet boundary fixture, from the
+    # same canonical consumer. Preserve raw bytes before checking exit status.
+    import runpy
+
+    guard = runpy.run_path(str(ROOT / "scripts/verify-r112-stl-facet-boundaries-ordinary.py"))
+    name = "r112-stl-facet-boundaries.test.mjs"
+    original = (stage / "test" / name).read_bytes()
+    installed = guard["transformed"](original, ROOT)
+    target = consumer / name
+    corpus = consumer / "r112-stl-facet-boundaries.tsv"
+    assert not target.exists() and not corpus.exists()
+    corpus_data = guard["corpus"](ROOT)
+    corpus.write_bytes(corpus_data)
+    target.write_bytes(installed)
+    evidence.mkdir(parents=True)
+    (evidence / ("source-" + name)).write_bytes(original)
+    (evidence / ("installed-" + name)).write_bytes(installed)
+    (evidence / corpus.name).write_bytes(corpus_data)
+    command = guard["COMMAND"]
+    (evidence / "installed.command.json").write_text(json.dumps(command) + "\n")
+    result = subprocess.run(command, cwd=consumer, capture_output=True)
+    (evidence / "installed.stdout").write_bytes(result.stdout)
+    (evidence / "installed.stderr").write_bytes(result.stderr)
+    (evidence / "installed.exit").write_text(f"{result.returncode}\n")
+    stdout, stderr = result.stdout.decode("utf8", errors="strict"), result.stderr.decode("utf8", errors="strict")
+    print(stdout, end="", flush=True)
+    if stderr:
+        print(stderr, end="", flush=True)
+    result.check_returncode()
+    receipt = guard["installed_observation"](ROOT, stdout, stderr, result.returncode, target)
+    (evidence / "installed-receipt.json").write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n")
+    return receipt
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -4501,6 +4537,8 @@ def main():
         package_report["plyHeaderTerminatorWitness"]=check_packed_ply_header_terminator(stage,consumer)
         package_report["tga32AlphaWitness"]=check_packed_tga32_alpha(
             stage, consumer, target.parent / "r111-sdk" / "tga32")
+        package_report["stlFacetBoundaryWitness"]=check_packed_stl_facet_boundaries(
+            stage, consumer, target.parent / "r112-sdk" / "stl")
         package_report["lightBindingWitness"]["types"]=packed_types["r100-light-binding.types.ts"]
         package_report["indexRangeWitness"]=check_packed_index_range(stage,consumer)
         package_report["indexRangeWitness"]["types"]=packed_types["r101-index-range.types.ts"]
@@ -4524,6 +4562,8 @@ def main():
             stage, consumer, archive, package_report, target.parent / "r110-sdk" / "orbit")
         package_report["animationSelfStopWitness"]=check_packed_animation(
             stage, consumer, archive, package_report, target.parent / "r111-sdk" / "animation")
+        package_report["perspectiveSnapshotWitness"]=check_packed_perspective(
+            stage, consumer, archive, package_report, target.parent / "r112-sdk" / "perspective")
         path=ROOT/"scripts/verify-r109-text-ordinary.py"
         guard_source=path.read_bytes()
         assert hashlib.sha256(guard_source).hexdigest()=="56ffb8678163d0d31a20171efa0a7e9e616d1a518368cefee0f419cdd4ebe756"

@@ -156,7 +156,14 @@ fn clip_segment(mut a: Corner, mut b: Corner) -> Option<(Corner, Corner)> {
         }
         if da < 0.0 {
             let t = da / (da - db);
-            a = a.mix(b, t);
+            a = if t == 1.0 && db > 0.0 {
+                // The outside-first parameter can round to one, erasing
+                // the still-interior endpoint's distance to the plane.
+                // Recover only that collapsed crossing from the inside.
+                b.mix(a, db / (db - da))
+            } else {
+                a.mix(b, t)
+            };
         } else if db < 0.0 {
             let t = da / (da - db);
             b = a.mix(b, t);
@@ -8492,3 +8499,7 @@ mod r110_raw_point_rest_stream_tests;
 #[cfg(test)]
 #[path = "r111_csm_rest_stream_tests.rs"]
 mod r111_csm_rest_stream_tests;
+
+#[cfg(test)]
+#[path = "r112_line_clip_tests.rs"]
+mod r112_line_clip_tests;

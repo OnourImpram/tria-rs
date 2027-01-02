@@ -122,7 +122,9 @@ fn binary_stl_colors(header: &[u8], records: &[[u8; 50]]) -> Result<Option<Vec<[
 /// Reads a binary or text STL file. Facets keep hard edges.
 ///
 /// Bytes after the facets of a binary file are ignored, and keywords of a text file may be
-/// in upper case. A complete binary-header `COLOR=RGBA` marker admits the Magics-style
+/// in upper case. ASCII vertices must belong to one explicit facet terminated by
+/// `endfacet`; a nested or unfinished facet is rejected. A complete binary-header
+/// `COLOR=RGBA` marker admits the Magics-style
 /// facet color convention. The last complete marker supplies the default sRGB color and
 /// global alpha; facet overrides become linear RGBA vertex colors. Unmarked files and
 /// incomplete markers remain colorless. No material blend mode or other color convention
@@ -177,14 +179,24 @@ pub fn parse_stl(bytes: &[u8]) -> Result<MeshData> {
     let mut triangles = Vec::new();
     let mut normal = Vec3::ZERO;
     let mut points = Vec::new();
+    let mut facet_open = false;
     for (i, line) in text.lines().enumerate() {
         let mut words = line.split_whitespace();
         let word = words.next().unwrap_or_default().to_ascii_lowercase();
         match word.as_str() {
             "facet" => {
+                if facet_open {
+                    return bad(format!("line {}: previous facet has no `endfacet`", i + 1));
+                }
+                facet_open = true;
                 normal = vector(words.by_ref().skip(1), i + 1).unwrap_or(Vec3::ZERO);
             }
-            "vertex" => points.push(vector(words, i + 1)?),
+            "vertex" => {
+                if !facet_open {
+                    return bad(format!("line {}: vertex outside facet", i + 1));
+                }
+                points.push(vector(words, i + 1)?);
+            }
             "endfacet" => {
                 let [a, b, c] = points[..] else {
                     return bad(format!(
@@ -195,11 +207,12 @@ pub fn parse_stl(bytes: &[u8]) -> Result<MeshData> {
                 };
                 triangles.push(([a, b, c], normal));
                 points.clear();
+                facet_open = false;
             }
             _ => {}
         }
     }
-    if !points.is_empty() {
+    if facet_open || !points.is_empty() {
         return bad("the last facet has no `endfacet`");
     }
     if triangles.is_empty() {

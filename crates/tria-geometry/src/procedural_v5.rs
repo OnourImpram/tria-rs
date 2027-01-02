@@ -90,7 +90,18 @@ pub fn terrain_from_heightmap(
             let hr = heights[(z * width + (x + 1).min(width - 1)) as usize];
             let hd = heights[(z.saturating_sub(1) * width + x) as usize];
             let hu = heights[((z + 1).min(depth - 1) * width + x) as usize];
-            let normal = Vec3::new((hl - hr) / (2.0 * dx), 1.0, (hd - hu) / (2.0 * dz))
+            // Clamped neighbors span one interval at the boundary, two inside.
+            let span_x = if x == 0 || x == width - 1 {
+                dx
+            } else {
+                2.0 * dx
+            };
+            let span_z = if z == 0 || z == depth - 1 {
+                dz
+            } else {
+                2.0 * dz
+            };
+            let normal = Vec3::new((hl - hr) / span_x, 1.0, (hd - hu) / span_z)
                 .try_normalize()
                 .unwrap_or(Vec3::Y);
             let px = (x as f32 / (width - 1) as f32 - 0.5) * size_x;
