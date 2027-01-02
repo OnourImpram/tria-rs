@@ -1,0 +1,247 @@
+{
+  "healthySourceRows": [
+    {
+      "after": {
+        "dirty": false,
+        "downloads": [
+          {
+            "filename": "Tria-Studio-gltf-pbr-gallery.png",
+            "frame": {
+              "scene": 0,
+              "serial": 1
+            }
+          }
+        ],
+        "draws": [
+          {
+            "scene": 0,
+            "serial": 1,
+            "skipped": false
+          },
+          {
+            "scene": 0,
+            "serial": 1,
+            "skipped": true
+          },
+          {
+            "scene": 0,
+            "serial": 1,
+            "skipped": false
+          },
+          {
+            "scene": 0,
+            "serial": 1,
+            "skipped": false
+          }
+        ],
+        "encodes": [
+          {
+            "canvas": "gpu",
+            "frame": {
+              "scene": 0,
+              "serial": 1
+            }
+          }
+        ],
+        "gizmo": null,
+        "mode": 0,
+        "renderSerial": 3,
+        "serial": 1,
+        "signals": []
+      },
+      "before": {
+        "dirty": true,
+        "downloads": [],
+        "draws": [
+          {
+            "scene": 0,
+            "serial": 1,
+            "skipped": false
+          }
+        ],
+        "encodes": [],
+        "gizmo": null,
+        "mode": 0,
+        "renderSerial": 1,
+        "serial": 1,
+        "signals": []
+      },
+      "label": "same-exhibit-retry",
+      "skipped": {
+        "dirty": true,
+        "downloads": [],
+        "draws": [
+          {
+            "scene": 0,
+            "serial": 1,
+            "skipped": false
+          },
+          {
+            "scene": 0,
+            "serial": 1,
+            "skipped": true
+          }
+        ],
+        "encodes": [],
+        "gizmo": null,
+        "mode": 0,
+        "renderSerial": 1,
+        "serial": 1,
+        "signals": []
+      }
+    },
+    {
+      "after": {
+        "dirty": false,
+        "downloads": [
+          {
+            "filename": "Tria-Studio-gltf-pbr-gallery.png",
+            "frame": {
+              "scene": 0,
+              "serial": 1
+            }
+          }
+        ],
+        "draws": [],
+        "encodes": [
+          {
+            "canvas": "cpu",
+            "frame": {
+              "scene": 0,
+              "serial": 1
+            }
+          }
+        ],
+        "gizmo": null,
+        "mode": 0,
+        "renderSerial": 2,
+        "serial": 1,
+        "signals": []
+      },
+      "cause": "busy",
+      "label": "rejected-replacement"
+    },
+    {
+      "after": {
+        "dirty": false,
+        "downloads": [
+          {
+            "filename": "Tria-Studio-gltf-pbr-gallery.png",
+            "frame": {
+              "scene": 0,
+              "serial": 1
+            }
+          }
+        ],
+        "draws": [],
+        "encodes": [
+          {
+            "canvas": "cpu",
+            "frame": {
+              "scene": 0,
+              "serial": 1
+            }
+          }
+        ],
+        "gizmo": null,
+        "mode": 0,
+        "renderSerial": 2,
+        "serial": 1,
+        "signals": [
+          {
+            "text": "fixture constructor rejected"
+          }
+        ]
+      },
+      "cause": "constructor",
+      "label": "rejected-replacement"
+    },
+    {
+      "after": {
+        "dirty": false,
+        "downloads": [
+          {
+            "filename": "Tria-Studio-gltf-pbr-gallery.png",
+            "frame": {
+              "scene": 0,
+              "serial": 1
+            }
+          }
+        ],
+        "draws": [],
+        "encodes": [
+          {
+            "canvas": "cpu",
+            "frame": {
+              "scene": 0,
+              "serial": 1
+            }
+          }
+        ],
+        "gizmo": null,
+        "mode": 1,
+        "renderSerial": 3,
+        "serial": 2,
+        "signals": [
+          {
+            "text": ""
+          }
+        ]
+      },
+      "label": "already-encoded"
+    },
+    {
+      "after": {
+        "dirty": false,
+        "downloads": [
+          {
+            "filename": "Tria-Studio-gltf-pbr-gallery.png",
+            "frame": {
+              "scene": 0,
+              "serial": 1
+            }
+          }
+        ],
+        "draws": [],
+        "encodes": [
+          {
+            "canvas": "cpu",
+            "frame": {
+              "scene": 0,
+              "serial": 1
+            }
+          }
+        ],
+        "gizmo": 7,
+        "mode": 0,
+        "renderSerial": 2,
+        "serial": 1,
+        "signals": []
+      },
+      "label": "held-gizmo-diagnostic"
+    }
+  ],
+  "oldArtifactId": 18433023313,
+  "oldBrowserReceiptSha256": "1cb474ea3cfef85ed9f23e31cbac8192dc1a8372b2fe6578c14bdf9cb1d41258",
+  "oldOriginalZipSha256": "6cb6d0273321f94118ffa39e9e9783dee71d46b41a96370926956c8e2f1f9d34",
+  "oldProviderJob": 164802250550,
+  "oldProviderRun": 53218148057,
+  "raw": {
+    "healthy-frame.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    },
+    "healthy.png": {
+      "bytes": 306484,
+      "sha256": "1dbe1c64ead4fc42e9687b8834da987464df24cfa2fbb4d6b2dde2fa07f33016"
+    },
+    "initial.rgba": {
+      "bytes": 1696320,
+      "sha256": "3a5bbafb1f79b578fea6b9ad0db1fc53db2e60e53cd7364b0fefd0fcc63a5ed4"
+    },
+    "replacement.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    }
+  }
+}

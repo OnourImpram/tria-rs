@@ -1,0 +1,305 @@
+diff --git a/scripts/r112-studio-png-request-ownership.test.cjs b/scripts/r112-studio-png-request-ownership.test.cjs
+new file mode 100644
+index 0000000..49fc1ed
+--- /dev/null
++++ b/scripts/r112-studio-png-request-ownership.test.cjs
+@@ -0,0 +1,80 @@
++'use strict';
++// Literal source VM witness: controlled native draw, canvas encode and download spies.
++const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
++const {test}=require('node:test'),{createHash}=require('node:crypto');
++const source=fs.readFileSync(process.env.TRIA_R112_STUDIO_SOURCE||path.join(__dirname,'../apps/studio/index.html'));
++const text=source.toString('utf8'),H=b=>createHash('sha256').update(b).digest('hex');
++const markers=[['scenes','const SCENES = [','// Exact scene-builder file'],['state','let t = 0, yaw =','const forcedCpu ='],['replacement','function resetCamera() {','function resetGpuCanvas() {'],['render','function renderFrame() {','function tick(now) {'],['shot-handler',"$('shot').onclick =","$('play').onclick ="]];
++const blocks=markers.map(([id,a,b])=>{A.equal(text.split(a).length,2,id);A.equal(text.split(b).length,2,id);A(text.indexOf(a)<text.indexOf(b));return[id,text.slice(text.indexOf(a),text.indexOf(b))]});
++console.log('R112_STUDIO_PNG_SOURCE '+JSON.stringify({sourceSha256:H(source),segments:Object.fromEntries(blocks.map(([id,b])=>[id,H(b)]))}));
++function harness({gpuEnabled=false,gizmo=false}={}){
++ const controls=new Map(),downloads=[],signals=[],encodes=[],draws=[],urls=new Map();let ctx,serial=0,rejectConstructor=false,skipNext=false,cpuPending=null,encodePending=[];
++ const copy=x=>JSON.parse(JSON.stringify(x)),run=s=>vm.runInContext(s,ctx);
++ const ctrl=id=>{if(!controls.has(id))controls.set(id,{id,value:'',textContent:'',checked:false,hidden:false,dataset:{},setAttribute(){}});return controls.get(id)};
++ const vp={getBoundingClientRect:()=>({width:4,height:3}),hasPointerCapture:()=>false,releasePointerCapture(){throw Error('unowned capture')}};
++ const cpu=ctrl('cpu'),gpu=ctrl('gpu');
++ for(const c of [cpu,gpu]){
++  c.width=4;c.height=3;c.frame=null;
++  c.toBlob=(cb,type)=>{A.equal(type,'image/png');A(c.frame);const frame=copy(c.frame);encodes.push({canvas:c.id,frame});encodePending.push(()=>cb({frame,size:4}))};
++ }
++ class Native{
++  constructor(scene){if(rejectConstructor)throw Error('fixture constructor rejected');this.scene=scene;this.serial=++serial;this.freed=false}
++  free(){A(!this.freed);this.freed=true}
++  restore_previous_view(){}
++  update(){A(!this.freed)}
++  cpu(w,h){A(!this.freed);cpuPending={scene:this.scene,serial:this.serial};return new Uint8Array(w*h*4)}
++ }
++ const backend={draw(native){draws.push({scene:native.scene,serial:native.serial,skipped:skipNext});if(skipNext){skipNext=false;return false}gpu.frame={scene:native.scene,serial:native.serial};return true}};
++ const noops=['clearSceneJsonReport','syncHierarchyFind','syncLighting','syncFrameSelectionControls','updatePresetShare','updatePresetSource','syncPostProcess','syncMaterial','updateContextPanels','refreshClips','refreshShaderPanel','refreshTree','resetShaderRetrievalStatus','updateAdvancedPostStatus','updateTelemetryUI'];
++ ctx=vm.createContext({__backend:backend,$:ctrl,vp,wasm_bindgen:{Studio:Native},matchMedia:()=>({matches:true}),devicePixelRatio:1,performance:{now:()=>1},
++  previousFrameOrbit:null,treeFocusId:null,treeCollapsed:new Set(),hierarchyFindRows:[],choiceButtons:Array.from({length:10},()=>({setAttribute(){}})),
++  pointers:new Map(),gizmoDragOwner:gizmo?7:null,moved:false,gizmoDragging:()=>ctx.gizmoDragOwner!==null,dropGizmoOwner:()=>{ctx.gizmoDragOwner=null;return true},
++  cpuCtx:{putImageData(){A(cpuPending);cpu.frame=copy(cpuPending)}},ImageData:class {},
++  URL:{createObjectURL(blob){const url='blob:'+urls.size;urls.set(url,blob);return url},revokeObjectURL(){}},
++  document:{createElement(tag){A.equal(tag,'a');return{click(){downloads.push({filename:this.download,frame:copy(urls.get(this.href).frame)})}}}},
++  setTimeout(){},signal:(text,ok)=>signals.push({text,ok}),fmtErr:e=>e.message,useCpuOnly(){throw Error('unexpected GPU exception')},
++  ...Object.fromEntries(noops.map(n=>[n,()=>{}]))});
++ for(const [id,b] of blocks)vm.runInContext(b,ctx,{filename:'literal-studio-'+id+'.js'});
++ run('studio = new wasm_bindgen.Studio(0);'); // use lexical production declaration, not an object shadow
++ run('gpu = '+(gpuEnabled?'__backend':'null'));ctrl('engine').value=gpuEnabled?'auto':'cpu';ctrl('light').value='-16';
++ return {shot:()=>ctrl('shot').onclick(),render:()=>run('renderFrame()'),select:i=>run('selectScene('+i+')'),
++  flush(){while(encodePending.length)encodePending.shift()()},skip:()=>{skipNext=true},busy:v=>run('busy = '+v),reject:()=>{rejectConstructor=true},
++  state:()=>({mode:run('mode'),serial:run('studio.serial'),renderSerial:run('renderSerial'),dirty:run('dirty'),gizmo:ctx.gizmoDragOwner,downloads:copy(downloads),encodes:copy(encodes),draws:copy(draws),signals:copy(signals)})};
++}
++const report=(label,row)=>console.log('R112_PNG_REQUEST '+JSON.stringify({label,...row}));
++const gallery='Tria-Studio-gltf-pbr-gallery.png',matrix='Tria-Studio-physical-pbr-matrix.png';
++function expected(filename,scene,serial){return{filename,frame:{scene,serial}}}
++test('R112_REQUIRED pending PNG must not download the successful replacement Exhibit',()=>{
++ const rows=[];
++ for(const route of ['cpu-before-render','gpu-skipped','same-preset-new-exhibit']){
++  const f=harness({gpuEnabled:route==='gpu-skipped'});f.render();const initial=f.state();f.shot();
++  if(route==='gpu-skipped'){f.skip();f.render();A.equal(f.state().renderSerial,initial.renderSerial);A.deepEqual(f.state().encodes,[])}
++  const target=route==='same-preset-new-exhibit'?0:1;f.select(target);A.equal(f.state().mode,target);A.notEqual(f.state().serial,initial.serial);
++  f.render();f.flush();const replaced=f.state();
++  f.shot();f.render();f.flush();const fresh=f.state();rows.push({route,initial,replaced,fresh});
++ }
++ for(const row of rows)report('replacement',row);
++ for(const {route,replaced,fresh} of rows){
++  A.deepEqual(replaced.encodes,[]);A.deepEqual(replaced.downloads,[]);
++  const target=route==='same-preset-new-exhibit'?0:1;A.deepEqual(fresh.downloads,[expected(target===0?gallery:matrix,target,2)]);
++ }
++});
++test('R112_POSITIVE pending PNG survives same Exhibit skipped GPU draw exactly once',()=>{
++ const f=harness({gpuEnabled:true});f.render();f.shot();const before=f.state();f.skip();f.render();const skipped=f.state();
++ A.equal(skipped.renderSerial,before.renderSerial);A.deepEqual(skipped.encodes,[]);f.render();f.flush();f.render();f.flush();
++ const after=f.state();A.deepEqual(after.downloads,[expected(gallery,0,1)]);A.equal(after.encodes.length,1);report('same-exhibit-retry',{before,skipped,after});
++});
++test('R112_POSITIVE rejected replacement preserves still-current PNG request',()=>{
++ for(const cause of ['busy','constructor']){
++  const f=harness();f.render();f.shot();if(cause==='busy')f.busy(true);else f.reject();f.select(1);f.busy(false);
++  A.equal(f.state().mode,0);A.equal(f.state().serial,1);f.render();f.flush();const after=f.state();A.deepEqual(after.downloads,[expected(gallery,0,1)]);report('rejected-replacement',{cause,after});
++ }
++});
++test('R112_POSITIVE already encoded old Exhibit PNG keeps correct original name',()=>{
++ const f=harness();f.render();f.shot();f.render();A.equal(f.state().encodes.length,1);A.deepEqual(f.state().downloads,[]);
++ f.select(1);f.render();f.flush();const after=f.state();A.deepEqual(after.downloads,[expected(gallery,0,1)]);report('already-encoded',{after});
++});
++test('R112_POSITIVE diagnostic PNG remains available while gizmo captured',()=>{
++ const f=harness({gizmo:true});f.render();f.shot();f.render();f.flush();const after=f.state();
++ A.equal(after.gizmo,7);A.deepEqual(after.downloads,[expected(gallery,0,1)]);report('held-gizmo-diagnostic',{after});
++});
+diff --git a/scripts/r112-studio-png-request-ownership/browser.cjs b/scripts/r112-studio-png-request-ownership/browser.cjs
+new file mode 100644
+index 0000000..74acd55
+--- /dev/null
++++ b/scripts/r112-studio-png-request-ownership/browser.cjs
+@@ -0,0 +1,72 @@
++'use strict';
++// Genuine trusted browser clicks and real CPU/WASM canvas PNG downloads.
++// Only the app's requestAnimationFrame callbacks are held/released to make the
++// inter-frame replacement deterministic; actual render/toBlob/download unchanged.
++const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{createHash}=require('node:crypto');
++const H=b=>createHash('sha256').update(b).digest('hex'),M=b=>({bytes:b.length,sha256:H(b)});
++const markers=[['scenes','const SCENES = [','// Exact scene-builder file'],['state','let t = 0, yaw =','const forcedCpu ='],['replacement','function resetCamera() {','function resetGpuCanvas() {'],['render','function renderFrame() {','function tick(now) {'],['shot-handler',"$('shot').onclick =","$('play').onclick ="]];
++function spans(b){const t=b.toString('utf8');return Object.fromEntries(markers.map(([id,a,z])=>{A.equal(t.split(a).length,2);A.equal(t.split(z).length,2);A(t.indexOf(a)<t.indexOf(z));return[id,H(t.slice(t.indexOf(a),t.indexOf(z)))]}))}
++const write=(d,n,b)=>{fs.writeFileSync(path.join(d,n),b,{flag:'wx'});return{file:n,...M(b)}};
++async function ready(p,scene,after=0){await p.waitForFunction(({scene,after})=>{let c=$('cpu');return studio&&!dirty&&!busy&&!playing&&!document.hidden&&!c.hidden&&$('gpu').hidden&&$('backend').textContent==='CPU · Rust/WASM'&&mode===scene&&c.dataset.renderedScene===String(scene)&&Number(c.dataset.renderSerial)>after},{scene,after},{timeout:90000})}
++async function snap(p){return p.evaluate(()=>window.__r112Png.snap())}
++async function capture(p,d,n){
++ const a=await p.evaluate(()=>{const c=$('cpu'),b=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let raw='';for(let i=0;i<b.length;i+=32768)raw+=String.fromCharCode(...b.subarray(i,i+32768));return{state:window.__r112Png.snap(),rgba:btoa(raw)}});
++ const b=Buffer.from(a.rgba,'base64');A.equal(b.length,a.state.width*a.state.height*4);return{state:a.state,rgba:write(d,n+'.rgba',b)}
++}
++async function install(p){
++ await p.evaluate(()=>{
++  const realRAF=window.requestAnimationFrame.bind(window),realEncode=HTMLCanvasElement.prototype.toBlob;
++  const held=[];let hold=false,serial=0;const ids=new WeakMap();
++  const q={events:[],encodes:[],held,hold(){hold=true},release(){hold=false;for(const f of held.splice(0))realRAF(f)},
++   snap(){if(!ids.has(studio))ids.set(studio,++serial);const c=$('cpu');return{exhibit:ids.get(studio),mode,renderSerial:Number(c.dataset.renderSerial),renderedScene:c.dataset.renderedScene,backend:$('backend').textContent,width:c.width,height:c.height,visible:!c.hidden&&$('gpu').hidden&&!document.hidden,playing,dirty,held:held.length,encodes:q.encodes.length,href:location.href,timeOrigin:performance.timeOrigin}}};
++  window.requestAnimationFrame=f=>realRAF(t=>{if(hold)held.push(f);else f(t)});
++  HTMLCanvasElement.prototype.toBlob=function(cb,...args){q.encodes.push({canvas:this.id,mode,serial:Number(this.dataset.renderSerial),type:args[0]??null});return realEncode.call(this,cb,...args)};
++  window.addEventListener('click',e=>{const b=e.target.closest('button');if(b)q.events.push({trusted:e.isTrusted,id:b.id,index:[...$('choices').children].indexOf(b),mode})});
++  Object.defineProperty(window,'__r112Png',{value:q});
++ });
++}
++async function getDownload(p,dir,label,dl){const file=path.join(dir,label+'.png');await dl.saveAs(file);const b=fs.readFileSync(file);A(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));return{filename:dl.suggestedFilename(),file:label+'.png',...M(b)}}
++async function main(){
++ A.equal(process.argv.length,6);const root=fs.realpathSync(process.argv[2]),htmlPath=fs.realpathSync(process.argv[3]),d=path.resolve(process.argv[4]),phase=process.argv[5];A(['old','new'].includes(phase));fs.mkdirSync(d);
++ const template=fs.readFileSync(path.join(root,'apps/studio/index.html')),html=fs.readFileSync(htmlPath);A.deepEqual(spans(template),spans(html));if(phase==='old')A.equal(H(template),'079229b3542a9a4ee5e6cd0d53ef9da58b1d11350220673ed355684f5a544c47');
++ const source={template:M(template),studio:M(html),segments:spans(template)};
++ const signals={pageErrors:[],consoleErrors:[],external:[],requestFailed:[],http:[]},downloads=[];
++ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');if(u.pathname.endsWith('/favicon.ico'))return res.writeHead(204).end();if(u.pathname==='/tria-rs/studio/')return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(html);res.writeHead(404).end('not found')});
++ await new Promise((ok,err)=>{server.once('error',err);server.listen(0,'127.0.0.1',ok)});const origin='http://127.0.0.1:'+server.address().port;let browser;
++ try{
++  const{chromium}=require('playwright');browser=await chromium.launch({headless:true});A.equal(require('playwright/package.json').version,'1.62.1');A.equal(browser.version(),'151.0.7922.34');
++  const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce',acceptDownloads:true});const p=await context.newPage();p.setDefaultTimeout(90000);
++  await context.route('**/*',r=>/^https?:/.test(r.request().url())&&new URL(r.request().url()).origin!==origin?r.abort():r.continue());
++  p.on('pageerror',e=>signals.pageErrors.push(e.message));p.on('console',e=>{if(e.type()==='error')signals.consoleErrors.push(e.text())});
++  p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==origin)signals.external.push(r.url())});p.on('requestfailed',r=>signals.requestFailed.push(r.url()));p.on('response',r=>{if(r.status()>=400)signals.http.push(r.status())});p.on('download',dl=>downloads.push(dl));
++  await p.goto(origin+'/tria-rs/studio/?scene=gltf-pbr-gallery#cpu',{waitUntil:'load'});await ready(p,0);await p.locator('#choices > button').nth(1).scrollIntoViewIfNeeded();await ready(p,0);await install(p);
++  const first=await capture(p,d,'initial');A(first.state.visible);A.equal(first.state.mode,0);
++  await p.evaluate(()=>window.__r112Png.hold());await p.waitForFunction(()=>window.__r112Png.held.length===1,null,{polling:50,timeout:10000});
++  const held=await snap(p);A.equal(held.renderSerial,first.state.renderSerial);
++  // Real user clicks, no dispatchEvent or direct product handler invocation.
++  const shot=await p.locator('#shot').boundingBox(),choice=await p.locator('#choices > button').nth(1).boundingBox();A(shot&&choice);
++  await p.mouse.click(shot.x+shot.width/2,shot.y+shot.height/2);const requested=await snap(p);A.equal(requested.mode,0);A.equal(requested.renderSerial,first.state.renderSerial);A.equal(requested.encodes,0);
++  await p.mouse.click(choice.x+choice.width/2,choice.y+choice.height/2);const switched=await snap(p);A.equal(switched.mode,1);A.notEqual(switched.exhibit,first.state.exhibit);A.equal(switched.renderSerial,first.state.renderSerial);A.equal(switched.encodes,0);
++  await p.evaluate(()=>window.__r112Png.release());await ready(p,1,first.state.renderSerial);
++  const replacement=await capture(p,d,'replacement');A.equal(replacement.state.mode,1);A.notEqual(replacement.rgba.sha256,first.rgba.sha256);
++  const staleEncodeCount=replacement.state.encodes;let stale=null;
++  // Exact old defect: real encode owned by replacement, not the clicked Exhibit.
++  if(phase==='old'){
++   A.equal(staleEncodeCount,1);
++   await p.waitForFunction(()=>window.__r112Png.encodes.length===1);
++   const end=Date.now()+10000;while(downloads.length===0&&Date.now()<end)await new Promise(r=>setTimeout(r,20));
++   A.equal(downloads.length,1);stale=await getDownload(p,d,'stale',downloads[0]);A.equal(stale.filename,'Tria-Studio-physical-pbr-matrix.png');
++  }else{A.equal(staleEncodeCount,0);A.equal(downloads.length,0)}
++  const healthyShot=await p.locator('#shot').boundingBox();A(healthyShot);const healthyPromise=p.waitForEvent('download',{timeout:20000});await p.mouse.click(healthyShot.x+healthyShot.width/2,healthyShot.y+healthyShot.height/2);const dl=await healthyPromise;
++  const healthy=await getDownload(p,d,'healthy',dl);A.equal(healthy.filename,'Tria-Studio-physical-pbr-matrix.png');const final=await capture(p,d,'healthy-frame');
++  A.equal(final.rgba.sha256,replacement.rgba.sha256);A.equal(final.state.exhibit,replacement.state.exhibit);A.equal(final.state.encodes,staleEncodeCount+1);
++  if(stale)A.equal(stale.sha256,healthy.sha256);
++  const events=await p.evaluate(()=>({clicks:window.__r112Png.events,encodes:window.__r112Png.encodes}));
++  A.deepEqual(events.clicks.map(e=>[e.trusted,e.index,e.id,e.mode]),[[true,-1,'shot',0],[true,1,'',1],[true,-1,'shot',1]]);
++  A.equal(events.encodes.length,phase==='old'?2:1);A(events.encodes.every(e=>e.canvas==='cpu'&&e.mode===1&&e.type==='image/png'));
++  A(Object.values(signals).every(v=>v.length===0));
++  const receipt={schema:'tria-r112-studio-png-browser-v1',phase,source,browser:browser.version(),playwright:'1.62.1',first,held,requested,switched,replacement,final,stale,healthy,events,signals,scope:'trusted page clicks; controlled app RAF scheduling; actual CPU/WASM and genuine PNG download; no GPU or OS claim'};
++  write(d,'receipt.json',Buffer.from(JSON.stringify(receipt,null,2)+'\n'));console.log(JSON.stringify(receipt,null,2));await context.close();
++ }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
++}
++main().catch(e=>{console.error('R112_PNG_BROWSER_FAILURE',e);process.exitCode=2});
+diff --git a/scripts/r112-studio-png-request-ownership/verify-browser.py b/scripts/r112-studio-png-request-ownership/verify-browser.py
+new file mode 100644
+index 0000000..d165e23
+--- /dev/null
++++ b/scripts/r112-studio-png-request-ownership/verify-browser.py
+@@ -0,0 +1,88 @@
++#!/usr/bin/env python3
++"""Independent genuine raw proof. Never starts a browser or fabricates a receipt."""
++import hashlib,json,pathlib,struct,subprocess,sys,zlib
++h=lambda b:hashlib.sha256(b).hexdigest()
++m=lambda b:{'bytes':len(b),'sha256':h(b)}
++root,html,binding,d=map(lambda s:pathlib.Path(s).resolve(),sys.argv[1:5]);phase=sys.argv[5];assert phase in ('old','new')
++def read(p):
++ assert p.is_file() and p.resolve()==p and not p.is_symlink();return p.read_bytes()
++def load(p):return json.loads(read(p))
++def spans(b):
++ pairs=[('scenes',b'const SCENES = [',b'// Exact scene-builder file'),('state',b'let t = 0, yaw =',b'const forcedCpu ='),('replacement',b'function resetCamera() {',b'function resetGpuCanvas() {'),('render',b'function renderFrame() {',b'function tick(now) {'),('shot-handler',b"$('shot').onclick =",b"$('play').onclick =")]
++ ans={}
++ for n,a,z in pairs:
++  assert b.count(a)==b.count(z)==1 and b.index(a)<b.index(z);ans[n]=h(b[b.index(a):b.index(z)])
++ return ans
++template=read(root/'apps/studio/index.html');built=read(html);assert spans(template)==spans(built)
++if phase=='old':assert h(template)=='079229b3542a9a4ee5e6cd0d53ef9da58b1d11350220673ed355684f5a544c47'
++source={'template':m(template),'studio':m(built),'segments':spans(template)}
++sys.path.insert(0,str(root/'scripts'))
++from artifact_inputs import input_snapshot,verify_binding
++from package import STUDIO,validate_studio
++names=set(subprocess.check_output(['git','-C',str(root),'ls-files','-z']).decode().rstrip('\0').split('\0'));record=load(binding)
++assert record['mode']=='fresh_build' and record['inputs']==input_snapshot(root,names,'studio')
++verify_binding(root,names,'studio',record,{STUDIO:html});assert record['embedded_wasm_sha256']==validate_studio(html)
++assert all(h(read(root/n))==v for n,v in record['inputs']['files'].items())
++r=load(d/'receipt.json');assert r['schema']=='tria-r112-studio-png-browser-v1' and r['phase']==phase and r['source']==source
++assert r['browser']=='151.0.7922.34' and r['playwright']=='1.62.1'
++assert r['signals']=={k:[] for k in ('pageErrors','consoleErrors','external','requestFailed','http')}
++assert r['scope']=='trusted page clicks; controlled app RAF scheduling; actual CPU/WASM and genuine PNG download; no GPU or OS claim'
++def frame(n,f):
++ a=read(d/(n+'.rgba'));assert f['rgba']=={'file':n+'.rgba',**m(a)}
++ s=f['state'];assert len(a)==s['width']*s['height']*4 and s['width']>0 and s['height']>0 and set(a[3::4])=={255}
++ assert any(a[i:i+4]!=a[:4] for i in range(4,len(a),4))
++ assert s['visible'] is True and s['backend']=='CPU · Rust/WASM' and s['playing'] is False and s['renderedScene']==str(s['mode'])
++ return s,a
++a,initial=frame('initial',r['first']);b,replacement=frame('replacement',r['replacement']);c,healthy=frame('healthy-frame',r['final'])
++assert a['mode']==0 and b['mode']==c['mode']==1 and a['exhibit']!=b['exhibit']==c['exhibit']
++assert initial!=replacement==healthy and b['renderSerial']>a['renderSerial'] and c['renderSerial']>b['renderSerial']
++assert len({s['href'] for s in (a,b,c)})==len({s['timeOrigin'] for s in (a,b,c)})==1
++held,req,switched=(r[k] for k in ('held','requested','switched'))
++assert held['held']==req['held']==switched['held']==1
++assert held['mode']==req['mode']==0 and switched['mode']==1 and req['exhibit']==a['exhibit']!=switched['exhibit']==b['exhibit']
++assert held['renderSerial']==req['renderSerial']==switched['renderSerial']==a['renderSerial']
++assert req['encodes']==switched['encodes']==0
++assert r['events']['clicks']==[{'trusted':True,'id':'shot','index':-1,'mode':0},{'trusted':True,'id':'','index':1,'mode':1},{'trusted':True,'id':'shot','index':-1,'mode':1}]
++assert len(r['events']['encodes'])==(2 if phase=='old' else 1)
++assert all(e['canvas']=='cpu' and e['mode']==1 and e['type']=='image/png' for e in r['events']['encodes'])
++assert b['encodes']==(1 if phase=='old' else 0) and c['encodes']==b['encodes']+1
++# Decode actual browser-written PNG losslessly without any image libraries.
++# Browser CPU canvas outputs 8-bit RGB/RGBA non-interlaced PNG.
++def rgba_png(b):
++ assert b[:8]==b'\x89PNG\r\n\x1a\n'
++ off=8;chunks=[];header=None;end=False
++ while off<len(b):
++  n=struct.unpack('>I',b[off:off+4])[0];k=b[off+4:off+8];v=b[off+8:off+8+n];crc=struct.unpack('>I',b[off+8+n:off+12+n])[0];assert zlib.crc32(k+v)&0xffffffff==crc
++  off+=12+n
++  if k==b'IHDR':assert header is None;header=struct.unpack('>IIBBBBB',v)
++  if k==b'IDAT':chunks.append(v)
++  if k==b'IEND':assert not v and off==len(b);end=True;break
++ assert end and header and chunks
++ w,ht,depth,kind,comp,filt,interlace=header;assert depth==8 and kind in (2,6) and comp==filt==interlace==0
++ stride=w*(4 if kind==6 else 3);bpp=4 if kind==6 else 3;raw=zlib.decompress(b''.join(chunks));assert len(raw)==ht*(stride+1)
++ prev=bytearray(stride);out=bytearray()
++ for y in range(ht):
++  ft=raw[y*(stride+1)];assert ft in range(5);row=bytearray(raw[y*(stride+1)+1:(y+1)*(stride+1)])
++  for i,x in enumerate(row):
++   a=row[i-bpp] if i>=bpp else 0;b0=prev[i];c0=prev[i-bpp] if i>=bpp else 0
++   if ft==1:k=a
++   elif ft==2:k=b0
++   elif ft==3:k=(a+b0)//2
++   elif ft==4:
++    q=a+b0-c0;pa,pb,pc=abs(q-a),abs(q-b0),abs(q-c0);k=a if pa<=pb and pa<=pc else b0 if pb<=pc else c0
++   else:k=0
++   row[i]=(x+k)&255
++  prev=row
++  if kind==6:out+=row
++  else:
++   for i in range(0,len(row),3):out+=row[i:i+3]+b'\xff'
++ return w,ht,bytes(out)
++def download(n,o,expected,state):
++ b=read(d/(n+'.png'));assert o=={'filename':'Tria-Studio-physical-pbr-matrix.png','file':n+'.png',**m(b)}
++ w,ht,raw=rgba_png(b);assert (w,ht)==(state['width'],state['height']) and raw==expected;return b
++good=download('healthy',r['healthy'],healthy,c)
++expected={'receipt.json','initial.rgba','replacement.rgba','healthy-frame.rgba','healthy.png'}
++if phase=='old':assert download('stale',r['stale'],replacement,b)==good;expected.add('stale.png')
++else:assert r['stale'] is None
++assert {p.name for p in d.iterdir()}==expected
++print(json.dumps({'schema':'tria-r112-studio-png-independent-v1','phase':phase,'source':source,'binding':m(read(binding)),'compilerInputs':len(record['inputs']['files']),'compilerInputSha256':record['inputs']['sha256'],'oldRed':int(phase=='old'),'fixed':int(phase=='new'),'healthy':1,'rawFiles':len(expected),'scope':r['scope']},indent=2,sort_keys=True))
+diff --git a/scripts/r112-studio-png-request-ownership/verify-source.py b/scripts/r112-studio-png-request-ownership/verify-source.py
+new file mode 100644
+index 0000000..73ff095
+--- /dev/null
++++ b/scripts/r112-studio-png-request-ownership/verify-source.py
+@@ -0,0 +1,41 @@
++#!/usr/bin/env python3
++"""Independent exact literal raw markers and OLD/NEW outcome."""
++import hashlib,json,pathlib,sys
++phase,source,tap,stderr,exitfile=sys.argv[1:];assert phase in ('old','new')
++source,tap,stderr,exitfile=map(pathlib.Path,(source,tap,stderr,exitfile))
++h=lambda b:hashlib.sha256(b).hexdigest()
++b=source.read_bytes();lines=tap.read_text().splitlines();assert stderr.read_bytes()==b''
++assert exitfile.read_text().strip()==('1' if phase=='old' else '0')
++spans=[('scenes',b'const SCENES = [',b'// Exact scene-builder file'),('state',b'let t = 0, yaw =',b'const forcedCpu ='),('replacement',b'function resetCamera() {',b'function resetGpuCanvas() {'),('render',b'function renderFrame() {',b'function tick(now) {'),('shot-handler',b"$('shot').onclick =",b"$('play').onclick =")]
++source_record={'sourceSha256':h(b),'segments':{}}
++for n,a,z in spans:
++ assert b.count(a)==b.count(z)==1 and b.index(a)<b.index(z)
++ source_record['segments'][n]=h(b[b.index(a):b.index(z)])
++if phase=='old':assert source_record['sourceSha256']=='079229b3542a9a4ee5e6cd0d53ef9da58b1d11350220673ed355684f5a544c47'
++assert [json.loads(x.split('R112_STUDIO_PNG_SOURCE ',1)[1]) for x in lines if x.startswith('# R112_STUDIO_PNG_SOURCE ')]==[source_record]
++names=['R112_REQUIRED pending PNG must not download the successful replacement Exhibit','R112_POSITIVE pending PNG survives same Exhibit skipped GPU draw exactly once','R112_POSITIVE rejected replacement preserves still-current PNG request','R112_POSITIVE already encoded old Exhibit PNG keeps correct original name','R112_POSITIVE diagnostic PNG remains available while gizmo captured']
++assert lines[0]=='TAP version 13'
++assert [x for x in lines if x.startswith('# Subtest: ')]==['# Subtest: '+n for n in names]
++assert [x for x in lines if x.startswith(('ok ','not ok '))]==[('not ok ' if i==1 and phase=='old' else 'ok ')+str(i)+' - '+n for i,n in enumerate(names,1)]
++for x in ['1..5','# tests 5','# suites 0','# pass '+('4' if phase=='old' else '5'),'# fail '+('1' if phase=='old' else '0'),'# cancelled 0','# skipped 0','# todo 0']:assert lines.count(x)==1
++rows=[json.loads(x.split('R112_PNG_REQUEST ',1)[1]) for x in lines if x.startswith('# R112_PNG_REQUEST ')]
++assert [r['label'] for r in rows]==['replacement']*3+['same-exhibit-retry','rejected-replacement','rejected-replacement','already-encoded','held-gizmo-diagnostic']
++gallery='Tria-Studio-gltf-pbr-gallery.png';matrix='Tria-Studio-physical-pbr-matrix.png'
++def output(filename,scene,serial):return {'filename':filename,'frame':{'scene':scene,'serial':serial}}
++def encode(canvas,scene,serial):return {'canvas':canvas,'frame':{'scene':scene,'serial':serial}}
++for r,route in zip(rows[:3],['cpu-before-render','gpu-skipped','same-preset-new-exhibit']):
++ assert r['route']==route
++ initial,rep,fresh=(r[k] for k in ('initial','replaced','fresh'));target=0 if route=='same-preset-new-exhibit' else 1;canvas='gpu' if route=='gpu-skipped' else 'cpu'
++ assert initial['mode']==0 and initial['serial']==1 and initial['renderSerial']==1 and initial['encodes']==initial['downloads']==[]
++ assert rep['mode']==fresh['mode']==target and rep['serial']==fresh['serial']==2 and rep['renderSerial']==2 and fresh['renderSerial']==3
++ expected=output(gallery if target==0 else matrix,target,2);enc=encode(canvas,target,2)
++ assert rep['downloads']==([expected] if phase=='old' else []) and rep['encodes']==([enc] if phase=='old' else [])
++ assert fresh['downloads']==[expected]*(2 if phase=='old' else 1) and fresh['encodes']==[enc]*(2 if phase=='old' else 1)
++ if route=='gpu-skipped':assert rep['draws']==[{'scene':0,'serial':1,'skipped':False},{'scene':0,'serial':1,'skipped':True},{'scene':1,'serial':2,'skipped':False}]
++r=rows[3];assert r['before']['renderSerial']==r['skipped']['renderSerial']==1 and r['skipped']['dirty'] is True and r['skipped']['encodes']==[]
++assert r['after']['downloads']==[output(gallery,0,1)] and r['after']['encodes']==[encode('gpu',0,1)] and r['after']['serial']==1
++for r,cause in zip(rows[4:6],['busy','constructor']):
++ assert r['cause']==cause and r['after']['serial']==1 and r['after']['mode']==0 and r['after']['downloads']==[output(gallery,0,1)] and r['after']['encodes']==[encode('cpu',0,1)]
++assert rows[6]['after']['serial']==2 and rows[6]['after']['mode']==1 and rows[6]['after']['downloads']==[output(gallery,0,1)] and rows[6]['after']['encodes']==[encode('cpu',0,1)]
++assert rows[7]['after']['gizmo']==7 and rows[7]['after']['downloads']==[output(gallery,0,1)] and rows[7]['after']['encodes']==[encode('cpu',0,1)]
++print(json.dumps({'schema':'tria-r112-studio-png-controlled-v1','phase':phase,'source':source_record,'oldRed':1 if phase=='old' else 0,'fixed':1 if phase=='new' else 0,'targetRoutes':3,'healthyTests':4,'healthyRows':5,'rawMarkers':8,'tapBytes':tap.stat().st_size,'tapSHA256':h(tap.read_bytes()),'scope':'literal Studio source VM and native/canvas spies; not actual browser or GPU'},sort_keys=True,indent=2))

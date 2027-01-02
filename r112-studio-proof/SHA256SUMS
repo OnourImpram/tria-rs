@@ -1,0 +1,8 @@
+44f02a646eaa5f1aa79a88889eea7e5b953c82582cdc74c199049646e5b1c55a  .github/workflows/r112-studio-new-only.yml
+e1a76c72db1a2ac0ae5d505b90bd53ee95faee1d19206076ba12e3a99498cd95  r112-studio-proof/lane.patch
+0a1cfdf82f6f7b7c74d0ce26e12c3018df1b557a6dc116d3fb7f39525b762ad1  r112-studio-proof/old-pair-pin.json
+38a06d1da2b8d8f86a3c9073fe5043ae29426b058d6afaea6f5480fab1545d46  r112-studio-proof/product.patch
+7fd9b7d7b389f995a52f790d8c96593b268d2a2af78616bb218cac412deb5794  r112-studio-proof/run.sh
+054dcf19c306533d20b48e2e01ecce7b0c02f3ee91c9a55164a142b75bdf5206  r112-studio-proof/seal.sh
+44b0e2f4673e0e5b0ad39191caac520c4bff79872ff2c89ad4af1c1321ee15c8  r112-studio-proof/verify-build.py
+44682535eeb211654157cace7b4ef420429813eaab9a1e9403b403bf27b5e747  r112-studio-proof/verify-pair.py

@@ -1,0 +1,11 @@
+diff --git a/apps/studio/index.html b/apps/studio/index.html
+--- a/apps/studio/index.html
++++ b/apps/studio/index.html
+@@ -2384,6 +2384,7 @@
+ 
+ function syncSceneHeader(i) {
+   retireScenePointers(); // A replacement Exhibit never inherits a pointer gesture.
++  shot = false; // A pending PNG request belongs to the previous Exhibit.
+   clearSceneJsonReport();
+   mode = i;
+   treeFocusId = null; // Newly authored/imported scene, never reuse an old row cursor.
